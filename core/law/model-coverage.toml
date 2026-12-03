@@ -1127,6 +1127,15 @@ coverage = "provisional"
 since = "2026-11-19"
 reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈types〉在执法登记册无在册数学模型锚"
 
+# 回炉补笔（F1 台账门批，2026-12-03）：D 精确判重批新增 [work] 判据段漏挂单位——
+# test_memory_law 实跑点名（out.red 非空），照 taskbook-policy/* 同形补 provisional。
+[[unit]]
+name = "taskbook-policy/work"
+kind = "policy"
+coverage = "provisional"
+since = "2026-12-03"
+reason = "taskbook-policy [work] 判据段尚无在册数学模型锚（D 精确判重批，2026-12-03）"
+
 [[unit]]
 name = "workorder-policy/events"
 kind = "policy"
@@ -2538,3 +2547,23 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "PGL-14"
 since = "2026-12-03"
+
+# 正式台账门批（law/page-ledger-v2-f1，2026-12-03）：页账命令行两件上台随册——
+# 门「台账」（GATES 第 25 道）把 page-ledger verify 立为常驻门，工具行照四态闸挂号。
+[[unit]]
+name = "page-ledger"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-01"
+since = "2026-12-03"
+note = "活页账命令行（门「台账」执法面）：verify 全账判定＝PGL-01 内容寻址＋PGL-03 因果闭合＋PGL-09 决定唯一＋PGL-13 批清单完整＋PGL-14 检查点单调的接线面；锚挂 PGL-01（page_id 重算是判定的第一环），执法点细节照引擎面九行（py/page_ledger/*）。"
+
+[[unit]]
+name = "page-ledger-extverify"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-01"
+since = "2026-12-03"
+note = "活页账外部独立验证器（C 席，spec v2 §7）：只凭公开导出物重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套——锚挂 PGL-01（外部复算与落号必一致即其第一执法点）。"

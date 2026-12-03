@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿八道门；任一红即红。
+"""总门禁（gates）——一条命令跑完廿九道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，28 道门）
-    python3 py/gates.py --face session # 会话面（跳 4 跑 21，见下）
+    python3 py/gates.py                # 全量面（缺省，29 道门）
+    python3 py/gates.py --face session # 会话面（跳 4 跑 25，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -16,7 +16,7 @@ stdout 末行输出单行 JSON。
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-廿八道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+廿九道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -61,19 +61,26 @@ stdout 末行输出单行 JSON。
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
  24. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
- 25. 执法登记  enforcement-registry verify
+ 25. 台账      page-ledger verify     （活页账全账判定——生产页根 ledger/ 纯只读：
+              内容寻址重算＋DAG 闭合＋冲突＋批清单恰一份〔集合相等＋后代汇合〕＋
+              检查点单调＋覆盖（--require-checkpoint）；在途批（已开未收口）列
+              pending 不红、过期即红（阈值住政策件 [pending]）；spec-page-ledger-v2 §9）
+ 26. 执法登记  enforcement-registry verify
                                     （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
               语义钉在台账最近行真绿∧对表无差〕＋门禁台账判读〔最新行 commit==HEAD ∧
               dirty=false〕＋候选面新鲜；RUL enforcement-registry-law）
- 26. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
+ 27. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
               RUL model-coverage-law）
- 27. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
+ 28. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
               那些法条的执法点；钉面清单住 core/law/gate-wiring.toml）
- 28. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
+ 29. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
               在位∧留红码纪律〕＋负例四型自证）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
+门命令构造（注册表现读）：py/ 顶层件直跑；py/ 子包件（如 py/page_ledger/cli.py）
+带相对 import、直跑必 ImportError——机械转模块形 `python3 -m <包.件>` 并补
+PYTHONPATH=py（派生自注册表路径，非私设规则；与该件文档用法同款）。
 """
 from __future__ import annotations
 
@@ -118,11 +125,39 @@ GATES = [
     ("聊天口", "chat-entry", ["--selftest"]),
     ("严酷", "severity", ["check"]),
     ("防漂", "header-claims", ["--check"]),
+    # 台账门（活页账 v2 波三 F，spec §9）：生产页根 ledger/ 纯只读全账判定——
+    # 门序照 plan W7 放执法登记之前（不挪既有门的执法依赖）；页根已入 git，
+    # 会话工作树在场即可跑，不入会话面跳过清单。
+    ("台账", "page-ledger", ["verify", "--root", "ledger", "--require-checkpoint"]),
     ("执法登记", "enforcement-registry", ["verify"]),
     ("模型覆盖", "model-coverage", []),
     ("真机运行时", "runtime-tests", []),
     ("接门", "gate-wiring", []),
 ]
+
+
+def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:
+    """门命令构造（注册表现读，机械派生）：带相对 import 的子包件转模块形 -m。
+
+    判据从件身现读：py/ 子包件头部用 `from .`／`from ..` 相对 import 的
+    （如 py/page_ledger/cli.py）直跑必 ImportError——机械转
+    `python3 -m <包.件>`（模块名由注册表路径派生，PYTHONPATH=py 由跑门循环补）；
+    无相对 import 的子包件（如 py/ironbird/pcm.py，自带直跑引导）照旧直跑，
+    既有门行为逐字节不变。
+    """
+    path = ROOT / rel_path
+    parts = Path(rel_path).parts
+    if parts and parts[0] == "py" and len(parts) > 2:
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            text = ""
+        head = text[:8192]
+        if any(line.startswith(("from .", "from .."))
+               for line in head.splitlines()):
+            module = ".".join(Path(rel_path).with_suffix("").parts[1:])
+            return [sys.executable, "-m", module, *args]
+    return [sys.executable, str(path), *args]
 
 
 def alignment_problems(rows: list[dict], gates=None) -> list[str]:
@@ -307,8 +342,14 @@ def main(argv: list[str]) -> int:
     failed = []
     results_map: dict[str, str] = {}
     for name, cli_name, args in selected:
-        cmd = [str(ROOT / by_name[cli_name]["path"]), *args]
-        proc = subprocess.run([sys.executable, *cmd], cwd=ROOT, env=env,
+        cmd = _gate_cmd(by_name[cli_name]["path"], args)
+        run_env = env
+        if len(cmd) > 1 and cmd[1] == "-m":
+            py_dir = str(ROOT / "py")
+            run_env = dict(env)
+            run_env["PYTHONPATH"] = py_dir + (
+                os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        proc = subprocess.run(cmd, cwd=ROOT, env=run_env,
                               capture_output=True, text=True, timeout=1800)
         tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
         mark = "PASS" if proc.returncode == 0 else "FAIL"

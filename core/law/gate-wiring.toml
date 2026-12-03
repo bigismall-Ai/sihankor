@@ -116,3 +116,15 @@ cli = "derive-check"
 pin = ["py/derive_check.py"]
 runs = ["py/derive_check.py"]
 note = "推导门（本批新增）：钉面＝执法面＝反例搜索器本体——「父真∧子假」的有限模型搜索、缺解释项即黄不默认真、单一声明模型才判红、同书全册满足性都在该件里；本门当前无直接挂靠的法条（它核的是推导边本身，法条待补）。"
+
+[[gate]]
+name = "台账"
+cli = "page-ledger"
+pin = [
+  "py/page_ledger/cli.py",
+  "runtime/tests/test_page_ledger_gate.py",
+]
+runs = [
+  "py/page_ledger/",
+]
+note = "台账门（活页账 v2 波三 F，spec-page-ledger-v2 §9）：门命令＝page-ledger verify --root ledger --require-checkpoint（生产页根纯只读）——钉面＝verify 接线本体 py/page_ledger/cli.py（页面→DAG→冲突→清单→检查点→覆盖的判定序）＋门考题面 runtime/tests/test_page_ledger_gate.py（六负例逐型红：篡改页/尾截断/冲突/缺清单/未覆盖/引用指空＋门注册面，文件内注 PGL 法条映射）；执法面＝py/page_ledger/ 判定件族（page/dag/conflict/manifest/checkpoint 即 PGL-01/03/09/13/14 的执法点所在）。在途批口径（已开未收口列 pending、过期即红，阈值住 core/law/ledger-policy.toml [pending]）不弱化已收口批的恰一份清单＋集合相等＋后代汇合。执法登记册 PGL 七条现落 pure_law（upgrade_when 在册）——本段落 pin 只是接线在位，转 enforced 仍待人重定性（不硬凑名义接线）。"

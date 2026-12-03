@@ -419,16 +419,22 @@ class ScannerSelfCheck(unittest.TestCase):
 
 
 class GateWiring(unittest.TestCase):
-    """门面接线：第 24 道门在 GATES 表、注册表行在场、台账由 gates 落行。"""
+    """门面接线：执法登记门在 GATES 表、注册表行在场、台账由 gates 落行。
+
+    门序断言改现算（正式台账门批改）：执法登记门在表且恰一次＝承重不变量；
+    位次不再钉死（门表随批增门——接门批后补真机运行时/接门两道，正式台账门批
+    又在执法登记前插台账门，names[-1] 死断言与门表脱节转 known-red）。
+    """
 
     def test_gate24_in_gates_table(self):
         src = (ROOT / "py" / "gates.py").read_text(encoding="utf-8")
         self.assertIn('("执法登记", "enforcement-registry", ["verify"])', src,
-                      "第 24 道门必须进 GATES 表（每批必跑）")
+                      "执法登记门必须进 GATES 表（每批必跑）")
         sys.path.insert(0, str(ROOT / "py"))
         import gates
         names = [name for name, _, _ in gates.GATES]
-        self.assertEqual(names[-1], "执法登记")
+        self.assertEqual(names.count("执法登记"), 1,
+                         "执法登记门在 GATES 恰一次（一门一 CLI）")
 
     def test_cli_registry_row_present(self):
         doc = tomllib.loads((ROOT / "core" / "law" / "cli-registry.toml")

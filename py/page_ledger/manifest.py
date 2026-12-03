@@ -140,11 +140,17 @@ def build_manifest(*, batch_id, pages_in_batch, parents, by, via, ts,
 
 
 # ── 校验 ──────────────────────────────────────────────────────────────────
-def verify_manifest(manifest, pages, policy) -> list[str]:
+def verify_manifest(manifest, pages, policy, *, pending_batches=()) -> list[str]:
     """校验清单页本身及其所在账本的批清单面；返回红单（空＝过）。
 
     检查面：页模型合规、kind／batch 一致、每非控制批恰一份清单、根与条数按实有页集
     重算相等、清单是批内每页后代（parents 汇合）、父指针存在。
+
+    pending_batches（v2 波三 F 在途批口径，spec §9）：在途批（已开未收口：批内
+    无终局事件、无清单）的批号集合——普查对这些批免点「缺清单」（判 pending／
+    过期是 cli verify 全账面的职责，过期的点名带阈值读数，不落「缺清单」文案）。
+    缺省 ()＝逐字 v1 行为（close_batch 预验与既有考题不受影响）；已收口批的
+    「恰一份清单＋集合相等＋后代汇合」不因本参弱化——在途批本无清单可验。
     """
     if not isinstance(manifest, dict):
         return ["清单必须是对象"]
@@ -187,9 +193,12 @@ def verify_manifest(manifest, pages, policy) -> list[str]:
         batches.add(batch)
         if page.get("kind") == manifest_kind:
             manifests_by_batch[batch].append(page)
+    pending = set(pending_batches or ())
     for batch in sorted(batches):
         found = manifests_by_batch.get(batch, [])
         if not found:
+            if batch in pending:
+                continue  # 在途批：cli 全账面判 pending／过期，普查不点「缺清单」
             problems.append(f"批 {batch} 缺清单")
         elif len(found) > 1:
             problems.append(

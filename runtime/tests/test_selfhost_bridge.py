@@ -452,7 +452,11 @@ class ExamSessionFace(unittest.TestCase):
 
     def test_face_session_skips_exactly_four_with_banner(self):
         """考题①：--face session 跳过恰 4 道（跳过清单住数据件）且输出带明标；
-        台账不落行（会话克隆里的台账行无执法位、还会污染交付对账集合）。"""
+        台账不落行（会话克隆里的台账行无执法位、还会污染交付对账集合）。
+
+        门数现算（正式台账门批改）：跳过清单照数据件逐字点名（四道是语义钉），
+        跑几道＝GATES 总数减跳过数，不再手抄死数——门表增门考题不回红。
+        """
         import gates as gatesmod
         faces, problems = gatesmod.load_gate_faces(self.faces_path)
         self.assertEqual(problems, [])
@@ -461,13 +465,13 @@ class ExamSessionFace(unittest.TestCase):
         self.assertEqual(set(skip),
                          {"执法登记", "核签", "提交门", "自报"})   # 施工图定死四道
         selected, skipped = gatesmod.gates_for_face("session", faces)
-        self.assertEqual(len(selected), 20)
+        self.assertEqual(len(selected), len(gatesmod.GATES) - len(skip))
         self.assertEqual(skipped, skip)
         self.assertTrue({g[0] for g in selected}.isdisjoint(skip))
         rc, output, calls, ledger = self._main(["--face", "session"])
         self.assertEqual(rc, 0, output)
-        self.assertEqual(len(calls), 20)
-        self.assertIn("会话面：跳过 4 道", output)
+        self.assertEqual(len(calls), len(selected))
+        self.assertIn(f"会话面：跳过 {len(skip)} 道", output)
         self.assertIn("（合并时点跑全量面）", output)
         last = json.loads(output.strip().splitlines()[-1])
         self.assertEqual(last["status"], "ok")
@@ -476,22 +480,23 @@ class ExamSessionFace(unittest.TestCase):
         ledger.assert_not_called()                        # 会话面不落台账行
 
     def test_default_face_unchanged(self):
-        """考题②：缺省全量面行为逐字节不变——24 道命令原序原参、台账照落、
-        JSON detail 形不变、无会话面明标。"""
+        """考题②：缺省全量面行为逐字节不变——GATES 全表命令原序原参、台账照落、
+        JSON detail 形不变、无会话面明标（门数现算，正式台账门批改）。"""
         import gates as gatesmod
         rows, problems = gatesmod.cr.load()
         self.assertEqual(problems, [])
         by_name = {r["name"]: r for r in rows}
-        expected = [[sys.executable, str(gatesmod.ROOT / by_name[cli]["path"]), *args]
+        expected = [gatesmod._gate_cmd(by_name[cli]["path"], args)
                     for _, cli, args in gatesmod.GATES]
         rc, output, calls, ledger = self._main([])
         self.assertEqual(rc, 0, output)
-        self.assertEqual(len(calls), 24)
+        self.assertEqual(len(calls), len(gatesmod.GATES))
         self.assertEqual([cmd for cmd, _ in calls], expected)   # 命令与顺序不变
         self.assertEqual(calls[0][1].get("cwd"), gatesmod.ROOT)
         self.assertEqual(calls[0][1].get("timeout"), 1800)
         self.assertNotIn("会话面", output)
-        self.assertIn("  24 道门：24/24 绿", output)
+        total = len(gatesmod.GATES)
+        self.assertIn(f"  {total} 道门：{total}/{total} 绿", output)
         last = json.loads(output.strip().splitlines()[-1])
         self.assertEqual(last["detail"], {"failed": []})        # detail 形逐键不变
         self.assertEqual(ledger.call_count, 1)                  # 台账照落
@@ -515,12 +520,13 @@ class ExamSessionFace(unittest.TestCase):
         self.assertEqual(last["status"], "reject")
 
     def test_red_gate_still_rejects_whole_face(self):
-        """考题④：面内某门红 → 整体 reject 照旧（failed 点名红门、台账不落行）。"""
+        """考题④：面内某门红 → 整体 reject 照旧（failed 点名红门、台账不落行；
+        跑门数现算＝GATES 总数减跳过清单，正式台账门批改）。"""
         import gates as gatesmod
         rc, output, calls, ledger = self._main(
             ["--face", "session"], returncodes={"py/coverage.py": 1})
         self.assertEqual(rc, 1, output)
-        self.assertEqual(len(calls), 20)
+        self.assertEqual(len(calls), len(gatesmod.GATES) - 4)
         self.assertIn("[FAIL] 覆盖", output)
         last = json.loads(output.strip().splitlines()[-1])
         self.assertEqual(last["status"], "reject")

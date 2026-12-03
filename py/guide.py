@@ -299,9 +299,16 @@ def human_lines(f: dict, redlines: list[dict]) -> list[str]:
 # ———————————————— 自检面：--check（负例内存自证） ————————————————
 
 def disk_cli_paths() -> set[str]:
-    """盘上 CLI：py/ 与 py/ironbird/ 下带 __main__ 守卫的脚本（相对仓根路径集）。"""
+    """盘上 CLI：py/ 顶层与 py/ 各子包一层带 __main__ 守卫的脚本（相对仓根路径集）。
+
+    子包一层扫描（活页账 v2 波三 F 台账门批扩）：py/<子包>/*.py——页账命令行
+    （py/page_ledger/cli.py／extverify.py）等包内 CLI 上册后，册盘对表才闭合
+    （缺此层＝册外有 CLI 查不到，自报门瞎）。
+    """
     out: set[str] = set()
-    for d in (ROOT / "py", ROOT / "py" / "ironbird"):
+    dirs = [ROOT / "py"]
+    dirs += sorted(d for d in (ROOT / "py").iterdir() if d.is_dir())
+    for d in dirs:
         for f in sorted(d.glob("*.py")):
             text = f.read_text(encoding="utf-8")
             if "__main__" in text and "__name__" in text:

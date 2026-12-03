@@ -11,7 +11,7 @@
 两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
 
 地图（机械扫，今日盘况）：
-- 仓根：core／docs／experiments／generated／lean／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、REPORT-p0-lean-tier.md、REPORT-p05-signoff-scope.md、REPORT-p06-evidence-debt.md、REPORT-p07-sign-mandate.md、REPORT-p1a-proof-ledger.md、REPORT-p1b-derive-check.md、REPORT-p1c-witness-neg.md、REPORT-p2-type-names.md、REPORT-p3-mathlib-pkg.md、REPORT-p4-first-proof.md、REPORT-p4b-conv07.md、REPORT-p5a-heavy-types.md、REPORT-p5b-split-names.md、REPORT-p5c-global-model.md、REPORT-p5d1-book-models.md、REPORT-p5d2-book-models.md、REPORT-p5e-split-2.md、REPORT-p6a-mathlib-ci.md、REPORT-p6b-four-numbers.md、REPORT-t1-signoff.md、REPORT-t2-cert.md、REPORT-t3-cache.md、REPORT-t4-symbolmap.md、REPORT-t5-types.md、REPORT-t6-proptests.md、REPORT-t7-proofs.md、REPORT-t8-compress.md、REPORT-t9-boundary.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
+- 仓根：core／docs／experiments／generated／lean／ledger／models／philosophy-feedback／py／runtime／rust（另 BACKLOG.md、DONE-B61.txt、DONE-B75.txt、DONE-B78.txt、DONE-B80.txt、DONE-B81.txt、DONE-B82.txt、DONE-B83.txt、DONE-B84.txt、DONE-B86.txt、README.md、REPORT-p0-lean-tier.md、REPORT-p05-signoff-scope.md、REPORT-p06-evidence-debt.md、REPORT-p07-sign-mandate.md、REPORT-p1a-proof-ledger.md、REPORT-p1b-derive-check.md、REPORT-p1c-witness-neg.md、REPORT-p2-type-names.md、REPORT-p3-mathlib-pkg.md、REPORT-p4-first-proof.md、REPORT-p4b-conv07.md、REPORT-p5a-heavy-types.md、REPORT-p5b-split-names.md、REPORT-p5c-global-model.md、REPORT-p5d1-book-models.md、REPORT-p5d2-book-models.md、REPORT-p5e-split-2.md、REPORT-p6a-mathlib-ci.md、REPORT-p6b-four-numbers.md、REPORT-t1-signoff.md、REPORT-t2-cert.md、REPORT-t3-cache.md、REPORT-t4-symbolmap.md、REPORT-t5-types.md、REPORT-t6-proptests.md、REPORT-t7-proofs.md、REPORT-t8-compress.md、REPORT-t9-boundary.md、ROADMAP.md、lean-toolchain、siinfer-disk-migration.sh、web-6ae1a7391.ndjson、web-6ae1a82c.ndjson、web-main.ndjson、web-main.pre-3pane-demo.ndjson、web-projects.json、web-projects.pre-3pane-demo.json、我的会话.ndjson）
 - core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、coverage.toml、decision-policy.toml、device-plates.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-policy.toml、sorts.toml、symbol-map.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、workorder-policy.toml＋子目录 axioms、mutations、plates、rebases、rulings；core/mathematical-model/：15 本模型书＋_material/
 - py/：68 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
 - rust/：sihankor-core（真机内核）
@@ -31,14 +31,14 @@
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
 - 裁定：86 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：28 道（py/gates.py GATES 现数）
-- CLI：59 件仓内（被门引 28 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：29 道（py/gates.py GATES 现数）
+- CLI：61 件仓内（被门引 29 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（28 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（29 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -63,12 +63,13 @@
 22. 聊天口 ← chat-entry（py/chat_entry.py）
 23. 严酷 ← severity（py/severity.py）
 24. 防漂 ← header-claims（py/header_claims.py）
-25. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
-26. 模型覆盖 ← model-coverage（py/model_coverage.py）
-27. 真机运行时 ← runtime-tests（py/runtime_tests.py）
-28. 接门 ← gate-wiring（py/gate_wiring.py）
+25. 台账 ← page-ledger（py/page_ledger/cli.py）
+26. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
+27. 模型覆盖 ← model-coverage（py/model_coverage.py）
+28. 真机运行时 ← runtime-tests（py/runtime_tests.py）
+29. 接门 ← gate-wiring（py/gate_wiring.py）
 
-命令（59 件仓内＋3 行指针）：
+命令（61 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -94,7 +95,7 @@
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 - four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
-- gates 总门禁（gates）——一条命令跑完廿八道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完廿九道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
@@ -118,6 +119,7 @@
 - model-coverage（门） 模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
 - runtime-tests（门） 真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。
 - gate-wiring（门） 接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。
+- page-ledger（门） 活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。
 - lesion 病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。
 - health 健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
 - model-snapshot 模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。
@@ -128,6 +130,7 @@
 - render-philosophy-patch 哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。
 - roadmap-view 路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。
 - ledgerdb 台账 SQLite 底座（ledgerdb）——事务只追加＋哈希链＋旧账导入对表；S1 基建批，不切读者。
+- page-ledger-extverify 活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

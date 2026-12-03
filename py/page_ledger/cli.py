@@ -15,6 +15,10 @@
         全账判定：逐页 validate_page ＋ dag.validate ＋ conflict.unresolved ＋
         每非控制批恰一份清单（verify_manifest，红单去重）＋ 每检查点
         verify_checkpoint ＋ verify_monotonic ＋ 可选 checkpoint.uncovered。（F）
+        【v2 波三 F 在途批口径】已开未收口批（批内无终局事件、无清单）不判
+        「缺清单」红，列 pending（detail.pending 如实报数）；批内最新页 ts 距今
+        超 [pending].max_age_hours（政策件）即红（开批不收口＝账面漂移）；
+        已收口批（含终局事件）「恰一份清单＋集合相等＋后代汇合」一字不弱化。
     python3 -m page_ledger.cli reconcile --root <dir> [--require-checkpoint]
         verify 全套 ＋ 索引一致性对表（<root>/index.sqlite 在才对；无索引不凭空红）。（F）
     python3 -m page_ledger.cli reconcile --root <dir> --db <old.sqlite> [--streams gate,lease,taskbook]
@@ -257,7 +261,7 @@ def _verify_pages(args) -> int:
     return 0
 
 
-# ── verify（F：全账判定） ─────────────────────────────────────────────────
+# ── verify（F：全账判定；v2 波三 F 增在途批 pending 口径，spec §9） ────────
 def _pointer(policy: dict, key: str, default: str) -> str:
     page = policy.get("page")
     if not isinstance(page, dict):
@@ -265,9 +269,116 @@ def _pointer(policy: dict, key: str, default: str) -> str:
     return str(page.get(key, default))
 
 
+def _terminal_events(policy: dict, kind: str) -> tuple[str, ...]:
+    """某 kind 的终局事件闭集（政策件 [page.kinds.<kind>].terminal_events 现读）。
+
+    未声明该键的 kind（如 gate_run/work_*）＝空表——其页永不判「终局」。
+    """
+    page = policy.get("page")
+    if not isinstance(page, dict):
+        page = policy
+    kinds = page.get("kinds")
+    rule = kinds.get(kind) if isinstance(kinds, dict) else None
+    value = rule.get("terminal_events") if isinstance(rule, dict) else None
+    if isinstance(value, list) and all(isinstance(x, str) for x in value):
+        return tuple(value)
+    return ()
+
+
+def _batch_has_terminal(batch_pages: list[dict], policy: dict) -> bool:
+    """批内是否含终局事件页（含终局＝已收口批：缺清单照旧红，不判 pending）。"""
+    for page in batch_pages:
+        events = _terminal_events(policy, str(page.get("kind")))
+        if not events:
+            continue
+        public = page.get("public")
+        event = public.get("event") if isinstance(public, dict) else None
+        if isinstance(event, str) and event in events:
+            return True
+    return False
+
+
+def _pending_max_hours(policy: dict):
+    """在途批滞留阈值（政策件 [pending].max_age_hours 现读）；缺段/缺键/坏形＝None。"""
+    section = policy.get("pending")
+    if not isinstance(section, dict):
+        return None
+    value = section.get("max_age_hours")
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    return float(value)
+
+
+def _ts_age_hours(ts, now: datetime):
+    """页 ts 距今小时数；缺/坏形＝None（调用方 fail-closed）。"""
+    if not isinstance(ts, str):
+        return None
+    try:
+        stamp = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=timezone.utc)
+    except ValueError:
+        return None
+    return (now - stamp).total_seconds() / 3600.0
+
+
+def _pending_census(pages: list[dict], policy: dict) -> tuple[list[str], list[str],
+                                                              list[str], str | None]:
+    """批普查（在途批口径，spec v2 §9）。返回 (已收口缺清单批, 在途批, 过期在途批, 阈值红)。
+
+    - 已收口缺清单批＝批内有页且含终局事件而无清单——照旧红（PGL-13 不弱化）；
+    - 在途批＝批内有页、无终局事件、无清单——列 pending 不红（detail.pending 如实报）；
+    - 过期在途批＝在途批里最新页 ts 距今超 [pending].max_age_hours——红（开批不收口）；
+    - 阈值红＝政策件 [pending] 段缺/坏形（fail-closed：pending 无从判即不豁免任何批，
+      全部无清单批照旧点名「缺清单」——不静默放行）。
+    控制批（[page].batch_control）不入普查；已收口批的「恰一份清单＋集合相等＋
+    后代汇合」检查一字不变（verify_manifest 只收到 pending/过期两桶豁免「缺清单」点名）。
+    """
+    manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
+    control_batch = _pointer(policy, "batch_control", "batch:control")
+    batch_pages: dict[str, list[dict]] = {}
+    for page in pages:
+        batch = page.get("batch_id")
+        if not isinstance(batch, str) or not batch.startswith("batch:") \
+                or batch == control_batch:
+            continue
+        batch_pages.setdefault(batch, []).append(page)
+
+    max_hours = _pending_max_hours(policy)
+    threshold_problem: str | None = None
+    if max_hours is None:
+        threshold_problem = ("pending 阈值缺（政策件 [pending].max_age_hours 缺段/缺键/"
+                             "坏形——fail-closed，在途批无从判过期）")
+        max_hours = None
+
+    terminal_missing: list[str] = []
+    pending: list[str] = []
+    expired: list[str] = []
+    now = datetime.now(timezone.utc)
+    for batch in sorted(batch_pages):
+        pages_of = batch_pages[batch]
+        if any(p.get("kind") == manifest_kind for p in pages_of):
+            continue  # 已有清单的批归 verify_manifest 全套检查（恰一份/根/后代）
+        if _batch_has_terminal(pages_of, policy):
+            terminal_missing.append(batch)  # 已收口而缺清单——照旧红
+            continue
+        if threshold_problem is not None:
+            continue  # 阈值坏形：不豁免（verify_manifest 普查照点），另有阈值红
+        latest = max((_ts_age_hours(p.get("ts"), now) for p in pages_of
+                      if _ts_age_hours(p.get("ts"), now) is not None),
+                     default=None)
+        if latest is None:
+            terminal_missing.append(batch)  # ts 不可解析＝fail-closed，不豁免
+            continue
+        if latest > max_hours:
+            expired.append(batch)
+        else:
+            pending.append(batch)
+    return terminal_missing, pending, expired, threshold_problem
+
+
 def _verify_problems(root: Path, policy: dict, *, require_checkpoint: bool,
                      pages: list[dict], scan_problems: list[str]) -> list[str]:
-    """全账红单收集（顺序稳定去重）：页面 → DAG → 冲突 → 清单 → 检查点 → 覆盖。"""
+    """全账红单收集（顺序稳定去重）：页面 → DAG → 冲突 → 清单（含 pending）→ 检查点 → 覆盖。"""
     problems: list[str] = []
     seen: set[str] = set()
 
@@ -284,28 +395,37 @@ def _verify_problems(root: Path, policy: dict, *, require_checkpoint: bool,
 
     manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
     checkpoint_kind = _pointer(policy, "checkpoint_kind", "checkpoint")
-    control_batch = _pointer(policy, "batch_control", "batch:control")
+    terminal_missing, pending, expired, threshold_problem = _pending_census(pages, policy)
+    if threshold_problem:
+        add([threshold_problem])
     manifests = [p for p in pages if p.get("kind") == manifest_kind]
     if manifests:
-        # 每份清单各验一遍（含「每非控制批恰一份」全账面），红单去重。
+        # 每份清单各验一遍（含「每非控制批恰一份」全账面），红单去重；
+        # 在途批与过期在途批豁免普查的「缺清单」点名——在途列 pending 不红，
+        # 过期由本面点带阈值读数的专红（verify_manifest 无阈值上下文）。
         for manifest in manifests:
-            add(verify_manifest(manifest, pages, policy))
+            add(verify_manifest(manifest, pages, policy,
+                                pending_batches=pending + expired))
     else:
-        # 账本里一份清单都没有：非控制批直接点名缺清单（verify_manifest 无从谈起）。
-        batches = sorted({
-            p.get("batch_id") for p in pages
-            if isinstance(p.get("batch_id"), str)
-            and p.get("batch_id").startswith("batch:")
-            and p.get("batch_id") != control_batch
-        })
-        add(f"批 {batch} 缺清单（账本无任何清单页）" for batch in batches)
+        # 账本里一份清单都没有：已收口批直接点名缺清单；在途批归 pending／过期面。
+        add(f"批 {batch} 缺清单（账本无任何清单页）" for batch in terminal_missing)
+    max_hours = _pending_max_hours(policy)
+    for batch in expired:
+        latest = max((p.get("ts") for p in pages
+                      if p.get("batch_id") == batch), default="?")
+        add([f"批 {batch} pending 过期：批内最新页 {latest} 距今超 {max_hours:g} 小时"
+             "（开批不收口＝账面漂移）"])
 
     checkpoints = [p for p in pages if p.get("kind") == checkpoint_kind]
     for checkpoint in checkpoints:
         add(verify_checkpoint(checkpoint, pages, policy))
     add(verify_monotonic(pages, policy))
     if require_checkpoint:
-        add(uncovered(pages, policy))
+        # 覆盖判定豁免在途批（pending／过期 pending——它们已按在途口径列名或点名，
+        # 不再逐页点覆盖红；已收口批的页照旧页页须被检查点覆盖，一字不弱化）。
+        in_flight = set(pending) | set(expired)
+        add(uncovered([p for p in pages if p.get("batch_id") not in in_flight],
+                      policy))
     return problems
 
 
@@ -317,12 +437,14 @@ def _run_verify(args) -> int:
     pages, scan_problems = _scan_pages(PageStore(root), policy)
     problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
                                 pages=pages, scan_problems=scan_problems)
+    _, pending, _, _ = _pending_census(pages, policy)
     detail = {
         "root": str(root),
         "pages": len(pages),
         "checkpoints": sum(1 for p in pages
                            if p.get("kind") == _pointer(policy, "checkpoint_kind", "checkpoint")),
         "require_checkpoint": bool(args.require_checkpoint),
+        "pending": pending,
         "problems": problems,
     }
     if problems:
@@ -537,11 +659,13 @@ def _run_reconcile(args) -> int:
         streams_face = _streams_compare(root, Path(args.db).expanduser(), streams, policy)
         problems = problems + [p for p in streams_face["problems"]
                                if p not in set(problems)]
+    _, pending, _, _ = _pending_census(pages, policy)
     detail = {
         "root": str(root),
         "pages": len(pages),
         "require_checkpoint": bool(args.require_checkpoint),
         "index": {"state": index_face["state"], "pages": index_face["pages"]},
+        "pending": pending,
         "problems": problems,
     }
     if streams is not None:
