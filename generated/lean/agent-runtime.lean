@@ -128,7 +128,8 @@ axiom plate_sha : U → U
 axiom plate_table : U → U
 axiom precondition : U → U
 axiom push_tool : U → Prop
-axiom rec : U → U
+axiom rec_pair : U → U
+axiom rec_triple : U → U
 axiom ref : U → U
 axiom registered : U → Prop
 axiom repair : U → Prop
@@ -234,16 +235,16 @@ axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ref (ctx a t))))
 axiom F_AGT_14 (a t : U) : (Eq (spent a t) (uAdd (ctx_tokens (ctx a t)) (responded_tokens a t)))
 
 -- [AGT-03] 每步必入账
---   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)
+--   原文：invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec e) (Pair a d)))))
+axiom F_AGT_03 (a d : U) : ((invoked a d) → (∃ e : U, (And (Mem e L) (Eq (rec_pair e) (Pair a d)))))
 
 -- [AGT-15] 执行面自述
---   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))
+--   原文：(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec x) (Pair a d))) (sealed x)))))
+axiom F_AGT_15 (e a d : U) : (And (Iff (sealed e) (And (And (And (declared (declared_effect e)) (declared (declared_risk e))) (Eq (Pair (declared_effect e) (declared_risk e)) (plate_at (epoch (sess e)) (subj e)))) (Eq (plate_sha e) (hash (canon_tuple (Pair (subj e) (Pair (declared_effect e) (declared_risk e)))))))) ((invoked a d) → (∃ x : U, (And (And (Mem x L) (Eq (rec_pair x) (Pair a d))) (sealed x)))))
 
 -- [AGT-16] 纪元分表
 --   原文：epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))
@@ -267,10 +268,10 @@ axiom F_AGT_18 (s : U) : (∀ b : U, ((Mem b (wo.batches s)) → (Eq (wo.hash (w
 axiom F_AGT_19 (s pass : U) : ((completed s) → (∃ c : U, (And (Mem c (wo.accept (wo s))) (Eq (ev c (deliverable s)) pass))))
 
 -- [AGT-20] 失败留证
---   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))
+--   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))
 --   注：元组降级为不透明二元组桩 `Pair`（只保结构，不保投影语义）
 --   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec e) (Pair b (Pair c (output b)))))))
+axiom F_AGT_20 (b c : U) : ((wo.failed b) → (∃ e : U, (And (Mem e (ledger_refs L)) (Eq (rec_triple e) (Pair b (Pair c (output b)))))))
 
 -- [AGT-21] 闲置零消耗
 --   原文：object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)

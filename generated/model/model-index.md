@@ -1,9 +1,9 @@
-<!-- source: ledger@ee24c1657c149877 -->
+<!-- source: ledger@fd3616a435acc8cc -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
 - AGT-02｜工具必在铭牌｜alpha_normalized｜`invoked(a, d) → registered(d)`｜人话：代理只能调用已在铭牌册声明的工具。｜公理：AX-CANON-SUBSET｜回指：←M-121
-- AGT-03｜每步必入账｜alpha_normalized｜`invoked(a, d) → ∃ e . e ∈ L ∧ rec(e) = (a, d)`｜人话：每次动手，账本里必有一条对应记录。｜公理：AX-APPEND｜回指：←M-133
+- AGT-03｜每步必入账｜alpha_normalized｜`invoked(a, d) → ∃ e . e ∈ L ∧ rec_pair(e) = (a, d)`｜人话：每次动手，账本里必有一条对应记录。｜公理：AX-APPEND｜回指：←M-133
 - AGT-04｜上下文钉版｜alpha_normalized｜`turn_at(a, t) → registered(ctx_version(a, t))`｜人话：每一轮看到的东西都有版本号，事后查得到。｜公理：AX-HASH｜回指：←M-123
 - AGT-05｜委派不扩权｜alpha_normalized｜`delegate(a, b) → tools(b) ⊆ tools(a)`｜人话：子代理能用的工具，不能比父代理更多。｜公理：AX-CANON-SUBSET｜回指：←M-124
 - AGT-06｜预算不可越｜alpha_normalized｜`spent(a, t) ≤ budget(a)`｜人话：花超预算，当场停。｜公理：AX-CANON-SUBSET｜回指：←M-125
@@ -14,12 +14,12 @@
 - AGT-12｜不推远程｜alpha_normalized｜`¬∃ p . push_tool(p)`｜人话：运行时根本没有推远程这件工具，想推也调不到。｜公理：AX-CANON-SUBSET｜回指：←M-130
 - AGT-13｜上下文只记引用｜alpha_normalized｜`ctx_recorded(a, t) → resolvable(ref(ctx(a, t)))`｜人话：账上只留版本与引用，引用必须指得到原文。｜公理：AX-HASH、AX-APPEND｜回指：←M-131
 - AGT-14｜花费按上下文复算｜alpha_normalized｜`spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)`｜人话：花费等于装进去的加模型回来的，逐条相加。｜公理：AX-HASH｜回指：←M-132
-- AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
+- AGT-15｜执行面自述｜alpha_normalized｜`(sealed(e) ⟺ (declared(declared_effect(e)) ∧ declared(declared_risk(e)) ∧ (declared_effect(e), declared_risk(e)) = plate_at(epoch(sess(e)), subj(e)) ∧ plate_sha(e) = hash(canon_tuple((subj(e), declared_effect(e), declared_risk(e)))))) ∧ (invoked(a, d) → ∃ x . x ∈ L ∧ rec_pair(x) = (a, d) ∧ sealed(x))`｜人话：每次动手都要在账上自报「当时那张铭牌怎么写的」；事后不许拿今天的代码反推。｜公理：AX-HASH、AX-APPEND｜回指：←M-168
 - AGT-16｜纪元分表｜alpha_normalized｜`epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))`｜人话：改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。｜公理：AX-HASH｜回指：←M-169
 - AGT-17｜工单闭集｜alpha_normalized｜`start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))`｜人话：没认准不许开工，包线非空、每条验收标来源、已封口。｜公理：AX-CANON-SUBSET｜回指：←M-176
 - AGT-18｜封口即冻结｜alpha_normalized｜`∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))`｜人话：跑的过程考题一个字不能变，对不上即作废。｜公理：AX-HASH｜回指：←M-177
 - AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
-- AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
+- AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
 - AGT-21｜闲置零消耗｜alpha_normalized｜`object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
 - AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → object_state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
 - AGT-23｜团队静默判据｜alpha_normalized｜`silent(t) ⟺ ∀ m . ¬advanced(m, t)`｜人话：团队静默就是全员都没推进。｜公理：AX-CANON-SUBSET｜回指：←M-211
@@ -241,7 +241,7 @@
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
-- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
+- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(L1) = hash(L0) ∧ stale.value = derived_value(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET｜回指：←M-072
 - TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH｜回指：←M-061
 - TID-02｜哈希门控｜alpha_normalized｜`wave(u, v) ⟺ hash(v) ≠ hash(u)`｜人话：输出没变，波就地停下。｜公理：AX-HASH｜回指：←M-062
