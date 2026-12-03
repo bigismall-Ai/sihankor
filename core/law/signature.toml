@@ -272,10 +272,10 @@ name = "acyclic"
 kind = "predicate"
 arity = 1
 defined_in = "GRA-07"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "set id"
+term = "acyclic"
 note = "布尔位出现，按谓词记；左侧出现位：GRA-07。"
 
 [[symbol]]
@@ -1013,10 +1013,10 @@ name = "closure"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set id -> id -> set id"
+term = "closure"
 note = "项位被套用，按函数记；闭包要最小不动点，式子语言没有集合推导，故列本原。"
 
 [[symbol]]
@@ -1057,10 +1057,10 @@ name = "commit"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "commit"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1545,16 +1545,16 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = "receipt"
-note = "下挂名词位：全部回执（集合，零元）。"
+note = "下挂名词位：全部回执（集合，零元）。类型待裁：count 只吃 set claim，而账本 L 是 set content，回执集两读冲突。"
 
 [[symbol]]
 name = "ebb.check"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = "receipt"
 note = "下挂动词：取回这条落潮的回执（一元）；回执是账本内部对象，取回要账本索引，故列本原。"
 
@@ -1589,7 +1589,7 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = "wiring"
-note = "下挂名词位：某个东西的全部边（一元；筛选就是这个参数，不另立符号）。"
+note = "下挂名词位：某个东西的全部边（一元；筛选就是这个参数，不另立符号）。类型待裁：图的全部边 vs 计划的全部步（P5-A 病灶 L3，代码无调用点），且 count 只吃 set claim。"
 
 [[symbol]]
 name = "effect"
@@ -1757,17 +1757,17 @@ status = "proposed"
 role = "primitive"
 type = ""
 term = ""
-note = "下挂名词位：全部涨潮步（集合，零元）。"
+note = "下挂名词位：全部涨潮步（集合，零元）。类型待裁：count 只吃 set claim，而账本 L 是 set content，涨潮步集两读冲突。"
 
 [[symbol]]
 name = "flow.record"
 kind = "function"
 arity = 3
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> id -> content -> content"
+term = "flow-record"
 note = "下挂动词：记一条涨潮步（三元）。"
 
 [[symbol]]
@@ -1797,10 +1797,10 @@ name = "full"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "full-recompute"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -1852,10 +1852,10 @@ name = "handwritten"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "handwritten"
 note = "档位判断：身份由人工命名（退人档）。由登记面提供，不进公式；不冒充 parseable 的否定。"
 
 [[symbol]]
@@ -3031,10 +3031,10 @@ name = "pass_all"
 kind = "predicate"
 arity = 1
 defined_in = "TID-12"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "pass-all"
 note = "布尔位出现，按谓词记；左侧出现位：TID-12。"
 
 [[symbol]]
@@ -3284,10 +3284,10 @@ name = "readonly"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-06"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "readonly"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-06；按 x 的写入面切账本比指纹（slice 代 ⌉ 切片），不再拿全账本头冒充。"
 
 [[symbol]]
@@ -3537,10 +3537,10 @@ name = "rollback"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "rollback"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -3779,10 +3779,10 @@ name = "stale.value"
 kind = "function"
 arity = 0
 defined_in = "THM-03"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "content"
+term = "derived-value"
 note = "下挂名词位：陈旧值（派生量，零元）。"
 
 [[symbol]]
