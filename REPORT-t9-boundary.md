@@ -45,7 +45,7 @@ GREEN 正常文件        : []
   - 证书：AX-GLOSS／AX-LEX 证据欠账 43 天（人签条目证据不足，世界面红，非本批引入）；
   - 聊天口：本机无模型端点（tower_onnx 缺件，环境形态红）；
   - 执法登记：台账要求「HEAD∧干净树」；跑门本身会重渲 `generated/lean/axioms-used.tsv`（时间戳），故本机上恒报 dirty——同基线。
-- 收口闸：`python3 py/taskbook.py close --base master` → 台账基线口径 4/5（唯一红＝证书被旧台账基线误判为「新增」，旧行 d57bb96b 时欠账未到 43 天）；以**本批开工基线件**（三红：证书／聊天口／执法登记，证据见上行）复跑 → **5/5 全绿，只核验不合并**。
+- 收口闸：`python3 py/taskbook.py close --base master`。台账基线口径首跑 4/5——唯一红是「证书」被旧台账行（d57bb96b）判成新增（那一行时证据欠账还没到 43 天，属基线漂移非本批引入）；以**本批开工基线件**（三红：证书／聊天口／执法登记，证据见上行）复跑 → **5/5 全绿（只核验，不合并）**。
 
 ## 四、要您拍板的事（方向类，本代理不代签）
 
@@ -73,7 +73,13 @@ python3 py/ruling.py sign core/law/rulings/product-lab-boundary.md --by <您的�
 | `runtime/tests/test_product_lab_boundary.py` | 新增考题（8 例） |
 | `generated/model/enforcement-candidates.tsv`、`AGENTS.md` | 生成物随批重渲 |
 
-提交：`8d1e1d1 feat: t9 产品与预研边界裁定（待签）＋防漂门 H-9 机械执法`
+提交（本分支三笔，均在 `law/prod-lab-boundary` 上、未合并）：
+
+- `8d1e1d1 feat: t9 产品与预研边界裁定（待签）＋防漂门 H-9 机械执法`
+- `fc24663 docs: t9 产品与预研边界施工报告`
+- `87cd706 chore: t9 报告入仓后 AGENTS 重渲`（报告入仓改变仓根件清单，生成物随批重渲）
+
+本报告自身的补读数提交见 `git log -1`。
 
 ## 七、下一步
 
