@@ -3525,9 +3525,9 @@ arity = 1
 defined_in = "RT-09"
 status = "proposed"
 role = "defined"
-type = "set claim"
+type = "∀ α ∈ {set claim, ref}. α"
 term = ""
-note = "布尔位出现，按谓词记；左侧出现位：RT-09。"
+note = "布尔位出现，按谓词记；左侧出现位：RT-09。L2 完整泛型（诊断补表）：断言集（roundtrip／context 的 query）与引用（context 的 ref(s)、agent-runtime 的 ctx_ref）两读；有限域防「任何值都可解析」假绿。"
 
 [[symbol]]
 name = "responded_tokens"

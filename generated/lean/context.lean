@@ -4,7 +4,7 @@
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（2 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：6 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：7 条公式出真类型（其中 4 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 6 次；用过转换的公式：CTX-02、CTX-22、CTX-24、CTX-27。
   本册降级 11 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · CTX-07：算子 `∪` 在论域上不可见，译作桩 `uUnion`（只保元数）
@@ -68,14 +68,12 @@ axiom labeled : U → Prop
 axiom locator : U → Prop
 axiom logged : U → Prop
 axiom logged_span : U → U → U → Prop
-axiom u_match : U → U → Prop  -- 原 match
 axiom missing : U → U
 axiom original : U → U
 axiom payload : U → U → U
 axiom payload_hash : U → U → U
 axiom pointer : U → Prop
 axiom producer : U → U
-axiom query : U → U → Prop
 axiom read : U → U
 axiom read_span : U → U → U → Prop
 axiom recorded : U → U → U → Prop
@@ -101,6 +99,7 @@ axiom volatile : U → Prop
 axiom why : U → U
 
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
+axiom SClaim : Type
 axiom SContent : Type
 axiom SId : Type
 axiom coerce_id_content : SId → SContent
@@ -121,8 +120,11 @@ axiom u_inline : SId → SContent → Prop  -- 原 inline
 axiom kind_of : SContent → List SContent
 axiom lossless_ok : SContent → Prop
 axiom lossless_tried : SId → Prop
+axiom u_match : List SClaim → SContent → Prop  -- 原 match
+axiom query : List SClaim → Nat → Prop
 axiom rejected : SContent → SContent → Prop
 axiom render : SId → SContent
+axiom resolvable : List SClaim → Prop
 axiom selected : SContent → Nat → Prop
 axiom shared : SId → SId → List SContent
 axiom size : List SContent → Nat
@@ -151,11 +153,9 @@ axiom F_CTX_03 (s t : U) : ((dropped s t) → (logged s))
 --   原文：ctx_version(a, t) = hash(canonical(ctx(a, t)))
 axiom F_CTX_04 (a t : U) : (Eq (ctx_version a t) (hash (canonical (ctx a t))))
 
--- [CTX-05] 入选有据（回指可解）
+-- [CTX-05] 入选有据（回指可解）（真类型）
 --   原文：selected(s, t) → ∃ q . query(q, t) ∧ resolvable(q) ∧ match(q, s)
---   注：`match` 是 Lean 先占名，译作 `u_match`
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_CTX_05 (s t : U) : ((selected s t) → (∃ q : U, (And (And (query q t) (resolvable q)) (u_match q s))))
+axiom F_CTX_05 (s : SContent) (t : Nat) : ((Coerced.selected s t) → (∃ q : List SClaim, (And (And (Coerced.query q t) (Coerced.resolvable q)) (Coerced.u_match q s))))
 
 -- [CTX-06] 摘要保引用
 --   原文：summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))

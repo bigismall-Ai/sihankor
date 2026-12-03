@@ -2,9 +2,9 @@
   自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 43 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
-  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（4 条公式定不了类型）。
+  语义档：开（core/law/sorts.toml，18 种类）；本册整册仍 fallback（3 条公式定不了类型）。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
-  混排：14 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
+  混排：15 条公式出真类型（其中 7 条经 id→content coercion），其符号住 `Coerced` 命名空间；其余公式仍走旧译法（U 侧同名符号不混排）。
   本册 coercion 10 次；用过转换的公式：AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-36、AGT-40。
   本册降级 8 处（只计仍走旧译法的公式，逐条注释在公理上方）：
     · AGT-07：算子 `≤` 在论域上不可见，译作桩 `uLe`（只保元数）
@@ -50,8 +50,6 @@ axiom child : U → U → Prop
 axiom close_after : U → U
 axiom completed : U → Prop
 axiom ctx : U → U → U
-axiom ctx_recorded : U → U → Prop
-axiom ctx_ref : U → U
 axiom ctx_tokens : U → U
 axiom ctx_version : U → U → U
 axiom decidable : U → Prop
@@ -97,7 +95,6 @@ axiom rec_triple : U → U
 axiom registered : U → Prop
 axiom repair : U → Prop
 axiom requirement : U → Prop
-axiom resolvable : U → Prop
 axiom responded_tokens : U → U → U
 axiom result_in_turn : U → U → Prop
 axiom same_precondition : U → U → Prop
@@ -128,6 +125,7 @@ axiom wo.snap : U → U
 -- ── 真类型零件（core/law/sorts.toml）──────────────────────
 axiom SContent : Type
 axiom SId : Type
+axiom SRef : Type
 axiom SState : Type
 axiom S_sk_1 : Type
 axiom S_sk_2 : Type
@@ -145,6 +143,9 @@ axiom budget : SContent → Nat
 axiom canon : SContent → SContent
 axiom committed : SId → Prop
 axiom count : {α : Type} → List α → Nat
+axiom ctx : SId → Nat → List SContent
+axiom ctx_recorded : SId → Nat → Prop
+axiom ctx_ref : List SContent → SRef
 axiom defined : Nat → Prop
 axiom effect : SId → Prop
 axiom epoch : SId → SContent
@@ -169,6 +170,7 @@ axiom plate_table : SId → SContent
 axiom rec_pair : SContent → Prod SId SId
 axiom registered : SContent → Prop
 axiom report : SContent → SContent
+axiom resolvable : SRef → Prop
 axiom review_gate : SId → SId
 axiom score : SId → Nat
 axiom signed : SId → SContent → Prop
@@ -233,10 +235,9 @@ axiom F_AGT_11 (c : SId) : ((Coerced.committed c) → (Eq (Coerced.tree c) (Coer
 --   原文：¬∃ p . push_tool(p)
 axiom F_AGT_12 : (Not (∃ p : U, (push_tool p)))
 
--- [AGT-13] 上下文只记引用
+-- [AGT-13] 上下文只记引用（真类型）
 --   原文：ctx_recorded(a, t) → resolvable(ctx_ref(ctx(a, t)))
---   注：`→` 译作 Lean 箭头（Lean 4 没有 `Implies`，同一个构造子）
-axiom F_AGT_13 (a t : U) : ((ctx_recorded a t) → (resolvable (ctx_ref (ctx a t))))
+axiom F_AGT_13 (a : SId) (t : Nat) : ((Coerced.ctx_recorded a t) → (Coerced.resolvable (Coerced.ctx_ref (Coerced.ctx a t))))
 
 -- [AGT-14] 花费按上下文复算
 --   原文：spent(a, t) = ctx_tokens(ctx(a, t)) + responded_tokens(a, t)
