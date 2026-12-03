@@ -60,10 +60,12 @@ from __future__ import annotations
 import ast
 import fnmatch
 import hashlib
+import itertools
 import json
 import os
 import posixpath
 import re
+import secrets
 import shutil
 import signal
 import subprocess
@@ -1555,10 +1557,22 @@ def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+# run-id 进程内序数（itertools.count.next 在 CPython 下原子，线程安全，不加锁）。
+_RUN_ID_SEQ = itertools.count(1)
+
+
 def _new_run_id(spec_sha: str) -> str:
-    """run-id＝时刻＋spec 哈希头（人面可读＋唯一；不带随机——同秒同书同 id）。"""
-    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
-    return f"tb-{stamp}-{spec_sha[:8]}"
+    """run-id＝UTC 时刻（毫秒）＋spec 哈希头＋进程序数＋随机尾（人面可读；同秒同书必不同）。
+
+    熵三重防撞号：毫秒时刻（同秒两次调用几乎必不同）＋进程内单调序数（同进程
+    同毫秒也必不同）＋4 位十六进制随机尾（跨进程同毫秒防撞）。run_id 仍只是
+    不透明串：批键 batch:run:<run_id> 一个 run 一批、rerun 重派走 rerun_of 显式
+    指页——幂等语义不靠 run_id 相等（同秒同书重派各有各的 run）。
+    """
+    ms = time.time_ns() // 1_000_000
+    stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime(ms / 1000))
+    seq = next(_RUN_ID_SEQ)
+    return f"tb-{stamp}{ms % 1000:03d}Z-{spec_sha[:8]}-{seq:04d}-{secrets.token_hex(2)}"
 
 
 def _import_redblue():
