@@ -142,6 +142,33 @@ $ env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" python3 py/certificates.py
 - **聊天口**：`model-assets` 拒载点名 `tower_onnx` 缺件（环境缺件，与本批无关）。
 - **执法登记**：跑门时工作区有未提交改动（`dirty=true`）＋候选面手改提示——提交后重跑即消。
 
+### 收口闸 close（`--base master`，不合并）
+
+提交完成后跑 `py/taskbook.py close --base master`：**3/5 红**，两条是结构性的、一条是 worktree 环境性的：
+
+```
+收口闸 close：…（分支 当前／基线 master）
+基线红名单来源：台账最近一行（commit=d57bb96b）（2 道红）
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+    （找 ['runtime/tests/test_*.py', 'runtime/proofs/**', 'experiments/rigs/**/test_*.py']）
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名（test_*.py）
+  ✗ gates 两趟对照——第二趟比基线多红：证书（基线 2 道红：聊天口、执法登记）
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）——绿
+  ✓ commit 信息含批号/规范前缀——绿
+── 合计：3/5 项红（close 只核验，不合并）
+```
+
+- **考题件两项红**：本批的测试面是 `py/prop_tests.py`（公理性质测试，非 unittest 考题），
+  close 只认 `runtime/tests/`、`runtime/proofs/`、`experiments/rigs/**/test_*.py` 三处。
+  按硬性文件清单不加考题件，故两项结构性红。
+- **gates 对照多红「证书」**：worktree 未带 `lean/analysis/.lake` 未跟踪构建产物，
+  CONV-07 的 Lean check 报 `unknown module prefix 'Basic'`（mathlib olean 不在搜索路径）；
+  根仓同一证书为绿。属 worktree 环境红，非本批改动。
+- **补笔**：`AGENTS.md` 是机械投影（地图含根目录文件名清单），新报告入盘后重渲有 1 行差异，
+  已随 `chore: t6-proptests 重渲 AGENTS 地图（新报告入盘）` 提交，补笔检查转绿。
+- **提交前缀**：前几笔用了 `feat(x):` 形（括号式），close 的固定模板要 `类型: 批号 一句话`；
+  末笔已按模板收口。
+
 ## 六、偏差申报（硬性清单之外新增两件软链）
 
 证书门第二查（`name_matches`）要求 `proof` 文件名＝公理文件名换后缀，而性质测试是**共享脚本**
@@ -164,7 +191,8 @@ core/law/axioms/AX-LEX.py   -> ../../../py/prop_tests.py
 | 3314ef7 | `py/prop_tests.py`（两族测试，+275 行） |
 | 16b9b57 | `core/law/axioms/AX-GLOSS.toml`、`AX-LEX.toml`（仅 provenance.certificate）、`AX-GLOSS.py`、`AX-LEX.py`（软链） |
 | c5fa59a | `core/law/axioms/CERTIFICATE-SCHEMA.md`（证据档说明） |
-| 本件 | `REPORT-t6-proptests.md` |
+| 37e5694 | `REPORT-t6-proptests.md`（本件初版） |
+| 其后 | `AGENTS.md`（机械投影重渲，新报告入盘；`chore: t6-proptests 重渲 AGENTS 地图`） |
 
 未改：任何公理 `statement`、`core/law/terms.toml`、`py/tide_poc.py`、`py/certificates.py`、
 `py/gates.py`、`generated/`（证书门重渲的 `generated/lean/axioms-used.tsv` 已回退）。
@@ -174,7 +202,9 @@ core/law/axioms/AX-LEX.py   -> ../../../py/prop_tests.py
 
 1. 合并时点跑全量面 `py/gates.py`：证书门在根仓应为 8 张公理证书全绿（CONV-07 在根仓为绿），
    预计只剩「聊天口」环境缺件与提交后即消的「执法登记」。
-2. 另批更新 `experiments/rigs/p06_evidence_debt` 的新基线，并把「证据档 = property」写进
-   guide 自报面的档位说明（两者都不在本批硬性范围内）。
+2. 另批补一张 `experiments/rigs/**/test_*.py` 考题（壳子跑 `py/prop_tests.py` 并断 exit 0），
+   让 close 的「考题件／考题实跑」两项可绿；同批更新 `experiments/rigs/p06_evidence_debt`
+   的新基线（6 proof＋2 property），并把「证据档 = property」写进 guide 自报面档位说明。
+   三者都不在本批硬性范围内。
 3. AX-GLOSS 若日后要形式证明，需先在裁定里裁「`pair` 的投影语义」，再 Lean 化——
    本批的证据档不替代该裁。
