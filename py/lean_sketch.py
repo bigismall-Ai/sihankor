@@ -1732,7 +1732,8 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
             promoted = [t for t in texts if t[1].coercions or t[1].instantiations]
         if promoted:
             return render_book_mixed(book, sig, sorts, symtypes, texts, promoted,
-                                     errors, coercions, freevars)
+                                     errors, coercions, freevars,
+                                     bound_errors, residual_errors)
         # 整册退旧译法：生成物与关档逐字节同构，只在头注多一行「为什么退」。
         src, meta = render_book(book, sig)
         n = len(meta["degraded"])
@@ -1856,7 +1857,9 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
 def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
                       symtypes: dict[str, SigType], texts: list, promoted: list,
                       errors: list[tuple[str, str]], coercions: list[dict],
-                      freevars: dict[str, object] | None = None) -> tuple[str, dict]:
+                      freevars: dict[str, object] | None = None,
+                      bound_errors: list[tuple[str, str]] | None = None,
+                      residual_errors: list[tuple[str, str]] | None = None) -> tuple[str, dict]:
     """混排：整册仍 fallback，但**用了 coercion 且已定型的公式**出真类型；
     其余公式仍走旧译法。真类型符号住 `Coerced` 命名空间，与旧译法的 U 侧同名声明隔离。
     降级账只计仍走旧译法的公式——被 coercion 提升的公式不再占桩。"""
@@ -2022,6 +2025,8 @@ def render_book_mixed(book: dict, sig: dict[str, dict], sorts: SortTable,
                               "coercions": coercions,
                               "skolems": sorted({s for _r, inf, _t, _a in promoted
                                                  for s in inf.skolem_types()}),
+                              "bound_errors": [f"{fid}：{msg}" for fid, msg in (bound_errors or [])],
+                              "residual_errors": [f"{fid}：{msg}" for fid, msg in (residual_errors or [])],
                               "semantic_errors": [f"{fid}：{msg}" for fid, msg in errors]}
 
 
