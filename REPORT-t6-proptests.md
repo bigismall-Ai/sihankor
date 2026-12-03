@@ -206,6 +206,20 @@ $ ls core/law/axioms/AX-GLOSS.py core/law/axioms/AX-LEX.py
 No such file or directory（两件均不存在）
 ```
 
+**口径声明进公理本体的 provenance**（补充令）：两条公理的 provenance 各加 `scope` 字段，
+把「字面不成立、钉的是哪个口径、这是证据不是证明」三件写死在读公理的人第一眼能看到的地方：
+
+- `AX-GLOSS.scope`：「字面读法经性质测试证伪：pair 读作二元组时 255/255 对不等；本证书钉
+  收窄后的口径——「人话不进指纹」这条立法；这是证据档不是证明，只证律、不证立法选择
+  （照 CERTIFICATE-SCHEMA.md 的档位口径）。」
+- `AX-LEX.scope`：「字面读法经性质测试证伪：逐字读法 0/262 通过；本证书钉收窄后的口径——
+  「词面函数」读法（terms(x)＝声明词／机械切词命中）；这是证据档不是证明，只证律、
+  不证立法选择（照 CERTIFICATE-SCHEMA.md 的档位口径）。」
+
+`scope` 只加在 provenance，`statement` 一字未动；实测算得两条公理版本与 master 完全相同
+（`AX-GLOSS 4519f43a…`、`AX-LEX d30fbf01…`），零指纹波、无需 rebase。`CERTIFICATE-SCHEMA.md`
+同步记「证据档应写 scope 三件」。
+
 ## 七、改动件清单与提交
 
 | 提交 | 件 |
