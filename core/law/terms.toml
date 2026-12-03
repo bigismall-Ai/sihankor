@@ -1175,3 +1175,101 @@ aliases = []
 definition = "账本事件里记的三元组：哪一批、哪条命令、什么输出。"
 status = "proposed"
 anchor = "数据库记录（record）的三元元组读法；关系模型里的三元关系。"
+
+# —— 类型覆盖率分片 1（2026-12-03；符号表补 type 随批补词条）——
+
+[[term]]
+id = "orchestration-graph"
+cn = "编排图"
+aliases = []
+definition = "编排族依赖关系的图，记编排步之间的先后。"
+status = "proposed"
+anchor = "图论：有向图（directed graph）；编排（orchestration）工业实践。"
+
+[[term]]
+id = "provenance-graph"
+cn = "血缘图"
+aliases = []
+definition = "血缘（派生来源）族依赖关系的图。"
+status = "proposed"
+anchor = "数据工程：数据血缘图（data provenance graph／lineage graph）。"
+
+[[term]]
+id = "tide-outcome"
+cn = "潮结论"
+aliases = []
+definition = "跑完一潮后落的结论：提交或回滚。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：事务提交结果 transaction outcome）。"
+
+[[term]]
+id = "verbatim-appearance"
+cn = "逐字出现"
+aliases = []
+definition = "某段正文按整串逐字出现在某份载荷里。"
+status = "proposed"
+anchor = "文本处理：子串匹配（substring match）／逐字包含（verbatim containment）。"
+
+[[term]]
+id = "section-changed"
+cn = "节变"
+aliases = []
+definition = "某小节在某一轮之后内容发生了变化。"
+status = "proposed"
+anchor = "版本控制：内容变更（content change）／脏标记（dirty flag）。"
+
+[[term]]
+id = "cold-face"
+cn = "冷面账"
+aliases = []
+definition = "代理在某一轮的冷面（死过的调用）清单。"
+status = "proposed"
+anchor = "内部术语，豁免待裁（近似锚：冷缓存清单 cold cache list）。"
+
+[[term]]
+id = "task-coverage"
+cn = "覆盖任务"
+aliases = []
+definition = "一组子任务合起来覆盖原任务。"
+status = "proposed"
+anchor = "测试理论：覆盖（coverage）／集合覆盖（set cover）。"
+
+[[term]]
+id = "ctx-refs"
+cn = "上下文引用集"
+aliases = []
+definition = "上下文或摘要所引用的原文集合。"
+status = "proposed"
+anchor = "数据结构：引用集（reference set）；内部术语近似锚。"
+
+[[term]]
+id = "ctx-recorded"
+cn = "上下文入账"
+aliases = []
+definition = "某一轮的上下文已经记进账本。"
+status = "proposed"
+anchor = "审计实践：入账（booked／recorded）；内部术语近似锚。"
+
+[[term]]
+id = "dead-edge"
+cn = "死边"
+aliases = []
+definition = "编排图里没有见证支撑的边。"
+status = "proposed"
+anchor = "图论：死边（dead edge）；软件工程：死代码（dead code）类比。"
+
+[[term]]
+id = "task-decompose"
+cn = "任务分解"
+aliases = []
+definition = "把一个任务拆成若干子任务。"
+status = "proposed"
+anchor = "软件工程：任务分解（task decomposition／work breakdown）。"
+
+[[term]]
+id = "close-after"
+cn = "收口阈"
+aliases = []
+definition = "同结果连续次数超过此值即强制收口。"
+status = "proposed"
+anchor = "工业实践：重试上限（retry limit）；内部术语，近似锚待裁。"

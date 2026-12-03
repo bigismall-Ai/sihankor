@@ -74,10 +74,10 @@ name = "G_orch"
 kind = "meta"
 arity = 0
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "meta"
-type = ""
-term = ""
+type = "set id"
+term = "orchestration-graph"
 note = "论域记号：编排族的图。"
 
 [[symbol]]
@@ -85,10 +85,10 @@ name = "G_prov"
 kind = "meta"
 arity = 0
 defined_in = "GRA-02"
-status = "proposed"
+status = "stable"
 role = "meta"
-type = ""
-term = ""
+type = "set id"
+term = "provenance-graph"
 note = "论域记号：血缘族的图；左侧出现位：GRA-02。"
 
 [[symbol]]
@@ -228,10 +228,10 @@ name = "Tide"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "tide-outcome"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
@@ -688,10 +688,10 @@ name = "appears"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> content"
+term = "verbatim-appearance"
 note = "某段正文逐字出现在某份载荷里（二元：载荷、正文）；按整串比对，不做模糊匹配。"
 
 [[symbol]]
@@ -936,10 +936,10 @@ name = "changed"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> time"
+term = "section-changed"
 note = "某小节在某轮之后发生变化。"
 
 [[symbol]]
@@ -947,10 +947,10 @@ name = "charter"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> content"
+term = "charter"
 note = "代理的章程（工牌文本）。"
 
 [[symbol]]
@@ -1035,10 +1035,10 @@ name = "cold_face"
 kind = "function"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = "context"
+type = "id -> time -> set content"
+term = "cold-face"
 note = "冷面账：代理 a 在第 t 轮的冷面清单（二元：代理、轮次）；会话账派生投影，非空即有死过的调用。"
 
 [[symbol]]
@@ -1178,10 +1178,10 @@ name = "covers"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "set id -> id"
+term = "task-coverage"
 note = "子任务集合覆盖原任务；二元，避撞 RT-08 的一元 covered。"
 
 [[symbol]]
@@ -1211,10 +1211,10 @@ name = "ctx.refs"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "content -> set content"
+term = "ctx-refs"
 note = "上下文／摘要的引用集合；前缀避撞 EVI-03 的 refs。"
 
 [[symbol]]
@@ -1222,10 +1222,10 @@ name = "ctx_recorded"
 kind = "predicate"
 arity = 2
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> time"
+term = "ctx-recorded"
 note = "该轮上下文已入账。"
 
 [[symbol]]
@@ -1277,10 +1277,10 @@ name = "dead"
 kind = "predicate"
 arity = 1
 defined_in = "AUD-03"
-status = "proposed"
+status = "stable"
 role = "defined"
-type = ""
-term = ""
+type = "id"
+term = "dead-edge"
 note = "布尔位出现，按谓词记；左侧出现位：AUD-03。"
 
 [[symbol]]
@@ -1332,10 +1332,10 @@ name = "decompose"
 kind = "predicate"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id"
+term = "task-decompose"
 note = "某任务被分解。"
 
 [[symbol]]
@@ -6011,10 +6011,10 @@ name = "close_after"
 kind = "function"
 arity = 1
 defined_in = ""
-status = "proposed"
+status = "stable"
 role = "primitive"
-type = ""
-term = ""
+type = "id -> count"
+term = "close-after"
 note = "不收敛强制收口阈（住 liveness-policy.toml）；批57 AGT-37。"
 
 [[symbol]]
