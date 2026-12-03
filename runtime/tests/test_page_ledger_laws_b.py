@@ -10,8 +10,8 @@
   三、覆盖面：model-coverage 九个页账机关全绿 fact 锚（锚到 PGL 在册法条）；
   四、见证面：每条 PGL 至少一正一反夹具（真臂与假臂都承重）；
   五、整册模型：book-model/ledger.toml 单一有限模型下七条同时为真（逐条复算，不靠声明）；
-  六、脱敏边界登记态：A2 未落地（政策件 work/lease/taskbook 流 sensitive_fields 非空）——
-     PGL-06 upgrade_when=test-appears 的钟面事实；
+  六、脱敏边界事实面：A2 已落地（2026-12-03，五流 sensitive_fields 置空）——
+     PGL-06 upgrade_when=test-appears 的钟已触发（登记行改定性归 B/F 批，A2 不代裁）；
   七、生成面：enforcement-candidates.tsv 与机械重渲逐字节同（生成物手改即红）。
 
 跑法（runtime 分根，2026-12-03 形状）：
@@ -61,8 +61,8 @@ STATUS_OF = {fid: "pure_law" for fid in PGL_IDS}
 UPGRADE_OF = {**{fid: "test-appears" for fid in PGL_IDS},
               "PGL-04": "structural-acknowledged"}
 
-#: A2 未落地的事实面（v1 政策件）：这些流的 sensitive_fields 仍非空——
-#: PGL-06 的转绿钟（test-appears）还不许敲，登记态必须如实 pure_law。
+#: A2 落地面（2026-12-03 置空后回钉，防 v1 敏感面倒灌）：这些流的 sensitive_fields
+#: 恒空——原文留原系统，页只写公开字段＋refs；conflict_resolved 同批置空另见考题面。
 A2_PENDING_STREAMS = ("lease_event", "taskbook_run", "work_dispatch", "work_result")
 
 
@@ -237,16 +237,22 @@ class BookModelFace(unittest.TestCase):
 
 
 class A2BoundaryFace(unittest.TestCase):
-    """六、脱敏边界登记态：A2 未落地的事实面钉住。"""
+    """六、脱敏边界事实面：A2 已落地（2026-12-03 用户定案「只脱敏，不锁」，A2 席置空）。
 
-    def test_policy_sensitive_fields_not_emptied(self):
+    落地前本面钉「sensitive_fields 非空」（PGL-06 转绿钟不许敲）；A2 落地后钟面
+    test-appears 已触发——登记行仍如实 pure_law（改登记必挂裁定，归 B/F 批转人
+    重定性，A2 不代裁），本面改为钉「已置空」的落地事实，防倒灌回 v1 敏感面。
+    """
+
+    def test_policy_sensitive_fields_emptied_by_a2(self):
         policy = load_policy()
         kinds = policy["page"]["kinds"]
         for kind in A2_PENDING_STREAMS:
             sensitive = kinds[kind].get("sensitive_fields", [])
-            self.assertNotEqual(
+            self.assertEqual(
                 sensitive, [],
-                f"{kind}.sensitive_fields 已置空＝A2 落地——PGL-06 该按 test-appears 转人重定性")
+                f"{kind}.sensitive_fields 非空＝v1 敏感面倒灌（A2 已于 2026-12-03 置空）"
+                "——原文留原系统，页只写公开字段＋refs")
 
     def test_pgl06_registered_pure_law(self):
         row = load_registry_rows()["PGL-06"]

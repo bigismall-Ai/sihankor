@@ -50,10 +50,10 @@ REF_PREFIXES: tuple[str, ...] = (
 # 事件型 kind：另带 terminal_events（终局事件闭集）与 conflict_pairs（冲突对）。
 EVENT_KINDS: tuple[str, ...] = ("lease_event", "taskbook_run")
 
-# [page] 段键闭集：12 个标量 + 3 个子表。
+# [page] 段键闭集：13 个标量 + 3 个子表。
 PAGE_KEYS: tuple[str, ...] = (
     "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
-    "checkpoint_kind", "conflict_kind", "normalization_version",
+    "checkpoint_kind", "conflict_kind", "normalization_version", "checkpoint_every_batches",
     "by_names", "human_names", "agent_names",
     "drawer", "export", "kinds",
 )
@@ -202,6 +202,10 @@ def _page_problems(page: dict) -> list[str]:
     if (not isinstance(batch_control, str) or not batch_control.strip()
             or not batch_control.startswith("batch:")):
         problems.append(f"[page].batch_control 须为非空且以 batch: 开头的串：{batch_control!r}")
+
+    every = page.get("checkpoint_every_batches")
+    if not isinstance(every, int) or isinstance(every, bool) or every < 1:
+        problems.append(f"[page].checkpoint_every_batches 须为 ≥1 的整数：{every!r}")
 
     by_names = _name_list(page, "by_names", "[page]", problems)
     human_names = _name_list(page, "human_names", "[page]", problems)
