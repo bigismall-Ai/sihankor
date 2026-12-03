@@ -9,7 +9,7 @@ name = "nameplate-registry"
 [[formula]]
 fact_id = "NPL-01"
 semantic_label = "铭牌三格"
-expression = "plate(i) = (sig(i), spec(i), prov(i))"
+expression = "plate_of(i) = (sig(i), spec(i), prov(i))"
 gloss = "铭牌：口、规格、出处。"
 axiom_context = ["AX-HASH", "AX-ALPHA"]
 

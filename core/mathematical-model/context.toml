@@ -194,7 +194,7 @@ axiom_context = ["AX-APPEND"]
 [[formula]]
 fact_id = "CTX-24"
 semantic_label = "冷面回读检查点"
-expression = "size(cold_face(a, t)) > 0 ∧ divisible(turn(a, t), N) → checkpoint(a, t)"
+expression = "size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)"
 gloss = "冷面回读检查点：冷面非空且轮次合节律即装冷面摘要。履行判定三句——①冷面摘要真的进 sections 才算履行；②被挤就留痕（why=cold-summary-over-share）并次轮重注，N 从成功注入起算；③同哈希就 skip 如实记（义务锚检查点，不锚字节）。"
 derived_from = ["CTX-23"]
 axiom_context = ["AX-APPEND", "AX-HASH"]

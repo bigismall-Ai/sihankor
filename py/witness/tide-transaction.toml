@@ -886,7 +886,7 @@ name = "count"
 args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
-name = "recompute"
+name = "recompute_count"
 args = ["u1"]
 value = 1
 
@@ -921,6 +921,6 @@ name = "count"
 args = [["e1", "e2"]]
 value = 2
 [[case.fn]]
-name = "recompute"
+name = "recompute_count"
 args = ["u1"]
 value = 1

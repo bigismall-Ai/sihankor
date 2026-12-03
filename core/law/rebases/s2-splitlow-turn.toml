@@ -1,0 +1,20 @@
+# 指纹变更申报：S2 拆名第一波·低风险第 2 条（turn）。
+# 依据：turn(a, t) 作命题、divisible(turn(a, t), N) 当计数被除数——一名两义，拆开。
+# 只换名字，不动语义：turn_at＝命题读法（AGT-04 的 turn_at(a,t) → …）；
+#                     turn_no＝计数读法（CTX-24 的 divisible(turn_no(a,t), N)）。
+# 本批两条无下游派生条（无 derived_from 指向它们），身份波只这两条。
+# 裁定引用落到类型层父裁定 p2-type-names。
+
+[[rebase]]
+fact_id = "AGT-04"
+old = "si:1e6d6f23d7f818f4"
+new = "si:10fb8c143a241b3f"
+reason = "turn→turn_at（命题读法：turn_at(a, t) → registered(...)）"
+ruling = "p2-type-names"
+
+[[rebase]]
+fact_id = "CTX-24"
+old = "si:26e7368efa367593"
+new = "si:4128b2c567535bd4"
+reason = "turn→turn_no（计数读法：divisible(turn_no(a, t), N)）"
+ruling = "p2-type-names"
