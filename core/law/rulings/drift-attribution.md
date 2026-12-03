@@ -25,7 +25,9 @@
 
 ## 五、只认已签的包
 
-- 归因来源只认已成仓库（human_signed／evidence_signed）；未签的改动即使包内记了变迁也不构成归因。
+- 归因来源只认已成仓库的签核事件：human_signed／evidence_signed／delegated_signed 三类。
+- delegated_signed 是有授权状的机器签（机器按授权状在范围内代签），与 evidence_signed 同级，同样是已签。
+- 未签的改动即使包内记了变迁也不构成归因；被拒签的代签（授权已撤销／越界／过期）不落账，同样不算。
 - 撤单行不计入来源；包仓里未签的包同样不入图。
 
 ## 六、本批自身的包可作来源（防死锁）

@@ -180,8 +180,9 @@ structural_words = [                                   # distinct 处置理由�
 
 # 身份漂移归因（RUL drift-attribution）——红线六：sim／身份不符不直接判红，先在
 # 已签包的身份变迁链里找路；成功落 drift_attributed 过程事件（不是裁决、可多条、
-# 不进一包一决），失败才红并点名缺链。只认已签包（human_signed／evidence_signed），
-# 本批自身的包可作来源（防死锁）。判据住裁定，代码只求值。
+# 不进一包一决），失败才红并点名缺链。只认已签包（human_signed／evidence_signed／
+# delegated_signed 三类都已落账的签核事件；delegated 是有授权状的机器签，与 evidence
+# 同级），本批自身的包可作来源（防死锁）。判据住裁定，代码只求值。
 [drift]
 ruling = "drift-attribution"
 

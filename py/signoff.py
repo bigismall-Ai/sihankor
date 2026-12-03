@@ -151,7 +151,10 @@ RETRACT_EVENT_KEYS = frozenset(
 # 找不到才红并点名缺哪一段链。只认已签的包（未签改动不构成归因）；本批自身的
 # 包可作来源（否则「要签才发现漂移、漂移不归因就签不了」死锁）。
 DRIFT_KIND = "drift_attributed"
-DRIFT_SIGNED_KINDS = frozenset({"human_signed", "evidence_signed"})
+# 归因只认**已成仓库**的签核事件：人签／证据签／代签。delegated_signed 是
+# 「有授权状的机器签」，与 evidence_signed 同级；被拒签（撤销／越界／过期）不落账，
+# 自然不入图——只认真正落账成功的那一行。
+DRIFT_SIGNED_KINDS = frozenset({"human_signed", "evidence_signed", "delegated_signed"})
 DRIFT_EVENT_KEYS = frozenset(
     {"kind", "policy", "packet_hash", "signer", "reason", "prev", "drift"})
 # 近邻处置三值（闭集）——与政策件 [neighbors].actions 双面绑，恰等才肯载。
@@ -3076,9 +3079,12 @@ def drift_edges_from(signed_docs, include_docs=()) -> dict[tuple[str, str], list
 def signed_drift_docs(events: list[dict], packets: dict,
                       retracted: set[int] | frozenset[int] = frozenset()
                       ) -> list[tuple[str, dict]]:
-    """台账里**已签**事件引用的包（human_signed／evidence_signed）——归因唯一来源。
+    """台账里**已签**事件引用的包（human_signed／evidence_signed／delegated_signed）
+    ——归因唯一来源。
 
-    撤单行不计；未签的包不在台账事件里，自然不入图（RUL drift-attribution §五）。
+    代签（delegated_signed）是「有授权状的机器签」，与证据签同级；被拒签（撤销／越界／
+    过期）不落账，故不在 events 里、自然不入图。撤单行不计；未签的包不在台账事件里，
+    自然不入图（RUL drift-attribution §五）。
     """
     out: list[tuple[str, dict]] = []
     for j, ev in enumerate(events):
@@ -3759,7 +3765,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                         f"{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject；"
                         f"escalate 转待人裁亦豁免）")
     # —— 身份漂移归因图（RUL drift-attribution）：来源＝已成仓库（human_signed／
-    #    evidence_signed，撤单行不计）的身份记录；未签包不入图（未签改动不构成归因）。——
+    #    evidence_signed／delegated_signed，撤单行不计）的身份记录；未签包不入图
+    #    （未签改动不构成归因；被拒签的代签不落账，故也不入图）。——
     drift_sources: dict = {**packets, **ev_packets}
     drift_edges = drift_edges_from(signed_drift_docs(events, drift_sources, retracted),
                                    include_docs=drift_include or ())
@@ -4722,8 +4729,9 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         r_doc = {"packet_hash": "ph:" + "2" * 16,
                  "identity_table": [[k1_fid, k1_b, k1_c]]}   # 已签包 R：B→C
         signed_k1 = drift_edges_from([("K1-Q", q_doc), ("K1-R", r_doc)])
+        k1_hot_event = r_ok["event"]   # 本批旧包的 human_signed 事件（后段代签块会重名 r_ok）
         attr_k1: list = []
-        probs_k1 = audit_neighbors(r_ok["event"], drift_doc, pol, face=face_k1,
+        probs_k1 = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
                                    snap=snap_k1, identity_map=ident_k1,
                                    drift_edges=signed_k1, attributions=attr_k1,
                                    audited_tag="K1-旧包")
@@ -4734,7 +4742,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             f"红={probs_k1[:2]}；归因="
             f"{[(a['fact_id'], a['from'], a['to']) for a in attr_k1][:1]}")
         attr_k1n: list = []
-        probs_k1n = audit_neighbors(r_ok["event"], drift_doc, pol, face=face_k1,
+        probs_k1n = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
                                     snap=snap_k1, identity_map=ident_k1,
                                     drift_edges=drift_edges_from([]),
                                     attributions=attr_k1n, audited_tag="K1-旧包")
@@ -4748,7 +4756,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             f"sources={unsigned_sources}")
         attr_self: list = []
         probs_self = audit_neighbors(
-            r_ok["event"], drift_doc, pol, face=face_k1, snap=snap_k1,
+            k1_hot_event, drift_doc, pol, face=face_k1, snap=snap_k1,
             identity_map=ident_k1,
             drift_edges=drift_edges_from([], include_docs=[("K1-R", r_doc)]),
             attributions=attr_self, audited_tag="K1-本批")
@@ -4756,7 +4764,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
             not any("重算漂移" in x for x in probs_self) and bool(attr_self),
             f"红={probs_self[:1]}；归因={len(attr_self)}")
         led_k1 = td / "k1-drift.ndjson"
-        led_k1.write_text(_canon(r_ok["event"]) + "\n", encoding="utf-8")
+        led_k1.write_text(_canon(k1_hot_event) + "\n", encoding="utf-8")
         n_k1 = record_drift_events(led_k1, attr_k1, pol)
         n_k1b = record_drift_events(led_k1, attr_k1, pol)
         ev_k1 = json.loads(led_k1.read_text(encoding="utf-8").splitlines()[-1])
@@ -5412,6 +5420,39 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         rec("代签负例②·已撤销拒绝（撤销立即生效）",
             rev["decision"] == "REVOKED" and r_rev["decision"] == "REFUSED"
             and "revoked" in r_rev.get("reason", ""), r_rev.get("reason", ""))
+
+        # K1·代签也是签（RUL drift-attribution §五）：delegated_signed 落账成功＝归因
+        # 来源；被拒签（撤销／越界／过期）不落账，不算。
+        k1_ph = ev_packet["packet_hash"]
+        chain_deleg = {"packet_hash": k1_ph,
+                       "identity_table": [[k1_fid, k1_b, k1_c]]}
+        signed_deleg = signed_drift_docs(load_events(sign_led)[0],
+                                         {k1_ph: ("K1-DELEG", chain_deleg)})
+        attr_deleg: list = []
+        probs_deleg = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                      snap=snap_k1, identity_map=ident_k1,
+                                      drift_edges=drift_edges_from(signed_deleg),
+                                      attributions=attr_deleg, audited_tag="K1-代签")
+        rec("K1 代签正例·delegated_signed 包记 B→C、现语料 C → 不红且记归因",
+            [t for t, _d in signed_deleg] == ["K1-DELEG"]
+            and not any("重算漂移" in x for x in probs_deleg)
+            and any(a["fact_id"] == k1_fid and a["from"] == k1_b
+                    and a["to"] == k1_c for a in attr_deleg),
+            f"来源={[t for t, _d in signed_deleg]}；红={probs_deleg[:1]}；"
+            f"归因={len(attr_deleg)}")
+        k1_rev_ph = "ph:" + "9" * 16
+        rev_chain = {"packet_hash": k1_rev_ph,
+                     "identity_table": [[k1_fid, k1_b, k1_c]]}
+        signed_rev = signed_drift_docs(load_events(sign_led)[0],
+                                       {k1_rev_ph: ("K1-REVOKED", rev_chain)})
+        probs_rev = audit_neighbors(k1_hot_event, drift_doc, pol, face=face_k1,
+                                    snap=snap_k1, identity_map=ident_k1,
+                                    drift_edges=drift_edges_from(signed_rev),
+                                    attributions=[], audited_tag="K1-撤销代签")
+        rec("K1 代签负例·授权已撤销（拒签未落账）不算归因 → 红点名缺链",
+            r_rev["decision"] == "REFUSED" and signed_rev == []
+            and any("缺链" in x and k1_b in x and k1_c in x for x in probs_rev),
+            f"拒签={r_rev['decision']}；来源={signed_rev}；红={probs_rev[:1]}")
 
         # 负例③：过期拒绝
         g4 = grant_mandate("夹具授权人", "夹具代签者", ["E1"], ["symbols_changed"],
