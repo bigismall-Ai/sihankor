@@ -5,7 +5,7 @@
     python3 py/symbols.py                        # 跑门禁＋重写派生面
     python3 py/symbols.py --list                 # 列符号与五查状态
     python3 py/symbols.py --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
-    python3 py/symbols.py --selftest             # 映射表三负一正自证（内存夹具，不落盘）
+    python3 py/symbols.py --selftest             # 映射表＋缺口台账自证（内存夹具，不落盘）
 退出码：0＝全绿（可有黄）；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -31,6 +31,11 @@ stdout 末行输出单行 JSON。
     文件须在仓内，symbol 须作为完整词元出现在文件文本里（不建 AST），line 须在行数内，
     指空即红；
   · debt=pending 的条目每次跑门都点名报黄（不阻塞），提醒该对齐了。
+
+表达力缺口台账（core/law/expr-gap.toml，S4）：
+  · 只读检查，不新增门：台账每个 symbol 必须在 signature.toml 在册，否则红；
+  · 每次跑门固定报一行黄「表达力缺口 N 条（…）——缺泛型，非命名问题」。
+    本件记的是同一谓词被套在不同类型上（泛型缺口），不是一词两义。
 """
 from __future__ import annotations
 
@@ -46,6 +51,7 @@ MODEL = ROOT / "core" / "mathematical-model"
 LAW = ROOT / "core" / "law"
 SIG = LAW / "signature.toml"
 SYMBOL_MAP = LAW / "symbol-map.toml"
+EXPR_GAP = LAW / "expr-gap.toml"
 TERMS = LAW / "terms.toml"
 OUT = ROOT / "generated" / "model" / "symbols.tsv"
 
@@ -368,8 +374,82 @@ def check_symbol_map(rows: list[dict], table: dict[str, dict],
     return problems, yellows, pending
 
 
+# ==========================================================================
+# 二之二、表达力缺口台账（S4）
+# ==========================================================================
+GAP_FIELDS = ("symbol", "gap", "impact", "decision", "revisit")
+GAP_DECISIONS = ("not_split",)
+
+
+def load_expr_gap(path: Path | None = None) -> tuple[list[dict], list[str]]:
+    """装载表达力缺口台账（失败关闭）：缺件／坏 TOML 记问题；空表合法（缺口清零）。"""
+    path = EXPR_GAP if path is None else Path(path)
+    if not path.is_file():
+        return [], [f"缺表达力缺口台账 {_rel(path)}（fail-closed，不跳过）"]
+    try:
+        doc = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as e:
+        return [], [f"表达力缺口台账解析失败：{e}"]
+    rows = doc.get("symbol", [])
+    if not isinstance(rows, list):
+        return [], ["表达力缺口台账 [symbol] 须是条目数组"]
+    return rows, []
+
+
+def check_expr_gap(rows: list[dict],
+                   table: dict[str, dict]) -> tuple[list[str], str]:
+    """只读检查：台账每个 symbol 须在 signature.toml 在册；不新增门。
+    返回 (红, 每次必报的一行黄)。黄行固定报缺口条数与符号名。"""
+    problems: list[str] = []
+    seen: set[str] = set()
+    names: list[str] = []
+    for i, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            problems.append(f"表达力缺口第 {i} 条不是表")
+            continue
+        symbol = row.get("symbol")
+        if not isinstance(symbol, str) or not symbol.strip():
+            problems.append(f"表达力缺口第 {i} 条的 symbol 缺失或为空")
+            continue
+        symbol = symbol.strip()
+        if symbol in seen:
+            problems.append(f"表达力缺口 symbol 重复登记：{symbol}")
+        seen.add(symbol)
+        names.append(symbol)
+        if symbol not in table:
+            problems.append(f"表达力缺口 {symbol} 的 symbol 不在 signature.toml 在册")
+        for field in GAP_FIELDS:
+            value = row.get(field)
+            if not isinstance(value, str) or not value.strip():
+                problems.append(f"表达力缺口 {symbol} 的 {field} 缺失或为空")
+        decision = row.get("decision")
+        if isinstance(decision, str) and decision.strip() \
+                and decision.strip() not in GAP_DECISIONS:
+            problems.append(f"表达力缺口 {symbol} 的 decision 越界：{decision!r}"
+                            f"（只许 {'/'.join(GAP_DECISIONS)}）")
+        readings = row.get("readings")
+        if not isinstance(readings, list) or not readings:
+            problems.append(f"表达力缺口 {symbol} 的 readings 须是非空数组")
+            continue
+        for j, reading in enumerate(readings, start=1):
+            if not isinstance(reading, dict):
+                problems.append(f"表达力缺口 {symbol} 的第 {j} 条读法不是表")
+                continue
+            if not isinstance(reading.get("requires"), str) \
+                    or not reading["requires"].strip():
+                problems.append(f"表达力缺口 {symbol} 第 {j} 条读法缺 requires")
+            fact_ids = reading.get("fact_ids")
+            if not isinstance(fact_ids, list) or not fact_ids \
+                    or any(not isinstance(f, str) or not f.strip() for f in fact_ids):
+                problems.append(f"表达力缺口 {symbol} 第 {j} 条读法的 fact_ids "
+                                "须是非空字符串数组")
+    who = "／".join(names) if names else "—"
+    yellow = f"表达力缺口 {len(rows)} 条（{who}）——缺泛型，非命名问题"
+    return problems, yellow
+
+
 def selftest() -> int:
-    """映射表检查的三负一正自证（内存夹具，不落盘、不改仓件）。"""
+    """映射表三负一正＋缺口台账一负一正自证（内存夹具，不落盘、不改仓件）。"""
     import tempfile
     checks: list[tuple[str, bool]] = []
     with tempfile.TemporaryDirectory() as td:
@@ -394,6 +474,23 @@ def selftest() -> int:
 
         p, y, n = check_symbol_map([{**good, "debt": "pending"}], table, root)
         checks.append(("debt=pending → 黄且不红", not p and len(y) == 1 and n == 1))
+
+        gap_table = {"declared": {"name": "declared"}, "gate": {"name": "gate"}}
+        gap_ok = [
+            {"symbol": "declared", "gap": "参数化种类", "impact": "3 本书、6 条公式",
+             "decision": "not_split", "revisit": "类型语言支持参数化种类时",
+             "readings": [{"fact_ids": ["CTX-14"], "requires": "计数"}]},
+            {"symbol": "gate", "gap": "参数化种类", "impact": "3 本书、5 条公式",
+             "decision": "not_split", "revisit": "类型语言支持参数化种类时",
+             "readings": [{"fact_ids": ["ONT-17"], "requires": "claim"}]},
+        ]
+        p, y = check_expr_gap(gap_ok, gap_table)
+        checks.append(("缺口台账正常两条 → 绿＋黄提示",
+                       not p and y == "表达力缺口 2 条（declared／gate）——缺泛型，非命名问题"))
+
+        p, _ = check_expr_gap([{**gap_ok[0], "symbol": "no_such_symbol"}], gap_table)
+        checks.append(("缺口台账 symbol 不在册 → 红",
+                       any("不在 signature.toml 在册" in x for x in p)))
 
     red = [name for name, ok in checks if not ok]
     for name, ok in checks:
@@ -542,6 +639,12 @@ def main(argv: list[str]) -> int:
     map_red, map_yellow, map_pending = check_symbol_map(map_rows, table)
     problems += map_problems + map_red
     yellows += map_yellow
+
+    gap_rows, gap_problems = load_expr_gap()
+    gap_red, gap_yellow = check_expr_gap(gap_rows, table)
+    problems += gap_problems + gap_red
+    if not gap_problems:
+        yellows.append(gap_yellow)
     missing = sorted(set(symbols) - set(table))
     if missing:
         problems.append(f"式子里用了、表里没有：{'、'.join(missing)}")
@@ -606,6 +709,10 @@ def main(argv: list[str]) -> int:
               "double_read": len(double), "yellows": len(yellows),
               "symbol_map": {"rows": len(map_rows), "pending": map_pending,
                              "problems": map_problems + map_red},
+              "expr_gap": {"entries": len(gap_rows),
+                           "symbols": [r.get("symbol") for r in gap_rows
+                                       if isinstance(r, dict)],
+                           "problems": gap_problems + gap_red},
               "tsv": str(OUT.relative_to(ROOT)), "problems": problems}
     return emit("ok" if not problems else "reject", detail, 0 if not problems else 1)
 
