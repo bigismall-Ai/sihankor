@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""活页账政策件装载与求值（page_ledger.policy）——判据住 core/law/ledger-policy.toml 的 [page] 段。
+
+授权链：experiments/rigs/spec-page-ledger-v1.md §4（活页账 v1 施工契约，A2 席）→ 本件 →
+        runtime/tests/test_page_ledger_policy.py（考题面）。
+
+边界：
+- 只装载/只验 [page] 段；[db]/[chain]/[streams] 归 py/ledgerdb.py 管，旧装载面一字不改。
+- 装载即验（fail-closed）：缺段／缺键／多键／kind 越闭集／public 与 sensitive 交叠／
+  semantic 或 decision 字段不在 public 内／observation 的 semantic 掺结果／事件对越 terminal
+  闭集／ref 前缀越闭集——一律拒载；不猜、不兜底、不静默降级。
+- 零第三方依赖（tomllib 为标准库）。
+
+对外接口（spec §4.3）：
+    load_policy(path=None) -> dict                  # 装载并验 [page] 段，fail-closed
+    kind_rule(policy, kind) -> dict
+    public_fields(policy, kind) -> tuple[str, ...]
+    semantic_fields(policy, kind) -> tuple[str, ...]
+    decision_fields(policy, kind) -> tuple[str, ...]
+
+policy 参数既接受 load_policy 返回的全文（含 "page" 键），也接受 [page] 段本身
+（含 "kinds" 键）——两种形都按同一套闭集口径求值，不猜第三种形。
+"""
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+try:  # errors 件由 A1 席并行交付；未落地时用同名替身承接（落地后自动改用真类）。
+    from .errors import PageLedgerError
+except ImportError:  # pragma: no cover - 合并 A1 后本分支不再触发
+    class PageLedgerError(RuntimeError):
+        """活页账失败关闭（fail-closed）——判据不合即拒，不猜、不兜底、不静默降级。"""
+
+
+ROOT = Path(__file__).resolve().parents[2]
+POLICY_PATH = ROOT / "core" / "law" / "ledger-policy.toml"
+
+# kind 闭集（spec §4.2 表；v1 恰九件，多一件少一件都拒载）。
+KINDS: tuple[str, ...] = (
+    "gate_run", "lease_event", "taskbook_run", "work_dispatch", "work_result",
+    "batch_manifest", "checkpoint", "conflict_resolved", "genesis",
+)
+# 合并策略闭集：观察／裁决页／工作号／人工裁决／控制页。
+MERGE_MODES: tuple[str, ...] = ("observation", "decision", "work", "adjudication", "control")
+# refs 前缀闭集（spec §4.2：「commit/gates_sha/run/lease/page/archive/work/spec」）。
+REF_PREFIXES: tuple[str, ...] = (
+    "archive", "commit", "gates_sha", "lease", "page", "run", "spec", "work",
+)
+# 事件型 kind：另带 terminal_events（终局事件闭集）与 conflict_pairs（冲突对）。
+EVENT_KINDS: tuple[str, ...] = ("lease_event", "taskbook_run")
+
+# [page] 段键闭集：12 个标量 + 3 个子表。
+PAGE_KEYS: tuple[str, ...] = (
+    "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
+    "checkpoint_kind", "conflict_kind", "normalization_version",
+    "by_names", "human_names", "agent_names",
+    "drawer", "export", "kinds",
+)
+# 每 kind 必带键闭集（事件型 kind 另加 terminal_events/conflict_pairs）。
+KIND_KEYS: tuple[str, ...] = (
+    "semantic_fields", "decision_fields", "public_fields", "sensitive_fields",
+    "merge_mode", "human_by_required", "ref_prefixes",
+)
+EVENT_KIND_KEYS: tuple[str, ...] = ("terminal_events", "conflict_pairs")
+DRAWER_KEYS: tuple[str, ...] = ("root_env", "key_env", "key_file_env", "default_root")
+EXPORT_KEYS: tuple[str, ...] = ("forbidden_patterns",)
+
+# 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
+PAGE_VERSIONS: tuple[str, ...] = ("page-v1",)
+CANON_MODES: tuple[str, ...] = ("json-sort-utf8",)
+HASHES: tuple[str, ...] = ("sha256",)
+NORMALIZATION_VERSIONS: tuple[str, ...] = ("wk-v1",)
+
+
+# ── 装载 ──────────────────────────────────────────────────────────────────
+def load_policy(path=None) -> dict:
+    """装载 ledger-policy.toml 并即验 [page] 段；不合即抛 PageLedgerError（fail-closed）。
+
+    path=None ＝读仓内默认件 core/law/ledger-policy.toml；给路径则读该件（测试与多库场景）。
+    返回全文（[db]/[chain]/[streams]/[page] 原样），只对 [page] 段做验——旧段归 ledgerdb 验。
+    """
+    p = Path(path) if path is not None else POLICY_PATH
+    p = p if p.is_absolute() else (Path.cwd() / p)
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise PageLedgerError(f"政策件装载红（fail-closed）：缺件 {p}（{exc}）") from exc
+    try:
+        doc = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise PageLedgerError(f"政策件装载红（fail-closed）：TOML 解析失败：{exc}") from exc
+    page = doc.get("page")
+    if not isinstance(page, dict):
+        raise PageLedgerError(f"政策件装载红（fail-closed）：缺 [page] 段（{p}）")
+    problems = _page_problems(page)
+    if problems:
+        raise PageLedgerError("政策件装载红（fail-closed）：" + "；".join(problems))
+    return doc
+
+
+# ── 求值 ──────────────────────────────────────────────────────────────────
+def _page_section(policy) -> dict:
+    """取 [page] 段：接受全文（有 "page" 键）或段本身（有 "kinds" 键）。"""
+    if not isinstance(policy, dict):
+        raise PageLedgerError(f"政策件不是表（实得 {type(policy).__name__}）")
+    page = policy.get("page")
+    if isinstance(page, dict):
+        return page
+    if "kinds" in policy and "version" in policy:
+        return policy
+    raise PageLedgerError("政策件缺 [page] 段（fail-closed）")
+
+
+def kind_rule(policy: dict, kind: str) -> dict:
+    """取某 kind 的规则表；kind 不在闭集即拒。"""
+    page = _page_section(policy)
+    kinds = page.get("kinds")
+    if not isinstance(kinds, dict):
+        raise PageLedgerError("政策件 [page.kinds] 缺段或不是表（fail-closed）")
+    if not isinstance(kind, str) or kind not in kinds:
+        raise PageLedgerError(f"kind 越闭集：{kind!r}（已声明：{sorted(kinds)}）")
+    rule = kinds[kind]
+    if not isinstance(rule, dict):
+        raise PageLedgerError(f"[page.kinds.{kind}] 不是表（fail-closed）")
+    return rule
+
+
+def _fields(policy: dict, kind: str, key: str) -> tuple[str, ...]:
+    rule = kind_rule(policy, kind)
+    value = rule.get(key)
+    if not isinstance(value, list) or not value or not all(isinstance(x, str) for x in value):
+        raise PageLedgerError(
+            f"[page.kinds.{kind}].{key} 缺键／为空／不是字符串列表（先过 load_policy）")
+    return tuple(value)
+
+
+def public_fields(policy: dict, kind: str) -> tuple[str, ...]:
+    """该 kind 的页面公开键闭集（按政策件声明顺序）。"""
+    return _fields(policy, kind, "public_fields")
+
+
+def semantic_fields(policy: dict, kind: str) -> tuple[str, ...]:
+    """该 kind 的 semantic_id 入算字段（按政策件声明顺序）。"""
+    return _fields(policy, kind, "semantic_fields")
+
+
+def decision_fields(policy: dict, kind: str) -> tuple[str, ...]:
+    """该 kind 的 decision_hash 入算字段（按政策件声明顺序）。"""
+    return _fields(policy, kind, "decision_fields")
+
+
+# ── 装载即验：内部校验件 ───────────────────────────────────────────────────
+def _name_list(cfg: dict, key: str, where: str, problems: list[str],
+               *, allow_empty: bool = False) -> list[str] | None:
+    """取字符串列表并验：非空、元素为非空字符串、无重复。坏形返回 None（不再做下游判断）。"""
+    if key not in cfg:
+        problems.append(f"{where} 缺键 {key}")
+        return None
+    value = cfg[key]
+    if not isinstance(value, list):
+        problems.append(f"{where}.{key} 不是列表")
+        return None
+    if not value and not allow_empty:
+        problems.append(f"{where}.{key} 为空")
+    seen: set[str] = set()
+    bad = False
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            problems.append(f"{where}.{key} 含非字符串或空白元素：{item!r}")
+            bad = True
+        elif item in seen:
+            problems.append(f"{where}.{key} 含重复元素 {item!r}")
+            bad = True
+        else:
+            seen.add(item)
+    return None if bad else list(value)
+
+
+def _closed_constant(page: dict, key: str, allowed: tuple[str, ...],
+                     problems: list[str]) -> None:
+    value = page.get(key)
+    if not isinstance(value, str) or value not in allowed:
+        problems.append(f"[page].{key} 越闭集 {list(allowed)}：{value!r}")
+
+
+def _page_problems(page: dict) -> list[str]:
+    problems: list[str] = []
+    missing = [k for k in PAGE_KEYS if k not in page]
+    extra = sorted(set(page) - set(PAGE_KEYS))
+    if missing:
+        problems.append(f"[page] 缺键 {missing}")
+    if extra:
+        problems.append(f"[page] 多键 {extra}（键闭集）")
+
+    _closed_constant(page, "version", PAGE_VERSIONS, problems)
+    _closed_constant(page, "canon", CANON_MODES, problems)
+    _closed_constant(page, "hash", HASHES, problems)
+    _closed_constant(page, "normalization_version", NORMALIZATION_VERSIONS, problems)
+
+    batch_control = page.get("batch_control")
+    if (not isinstance(batch_control, str) or not batch_control.strip()
+            or not batch_control.startswith("batch:")):
+        problems.append(f"[page].batch_control 须为非空且以 batch: 开头的串：{batch_control!r}")
+
+    by_names = _name_list(page, "by_names", "[page]", problems)
+    human_names = _name_list(page, "human_names", "[page]", problems)
+    agent_names = _name_list(page, "agent_names", "[page]", problems)
+    if by_names is not None and human_names is not None:
+        outside = sorted(set(human_names) - set(by_names))
+        if outside:
+            problems.append(f"[page].human_names 不在 by_names 内：{outside}")
+
+    kinds = page.get("kinds")
+    kinds_ok = isinstance(kinds, dict)
+    if not kinds_ok:
+        problems.append("[page.kinds] 缺段或不是表")
+    else:
+        declared = set(kinds)
+        undeclared = sorted(declared - set(KINDS))
+        missing_kinds = sorted(set(KINDS) - declared)
+        if undeclared:
+            problems.append(f"[page.kinds] kind 越闭集 {list(KINDS)}：{undeclared}")
+        if missing_kinds:
+            problems.append(f"[page.kinds] kind 缺件（闭集要求恰九件）：{missing_kinds}")
+        for name in sorted(declared & set(KINDS)):
+            problems.extend(_kind_problems(name, kinds[name]))
+        if not undeclared and not missing_kinds:
+            for pointer in ("genesis_kind", "manifest_kind", "checkpoint_kind", "conflict_kind"):
+                value = page.get(pointer)
+                if isinstance(value, str) and value not in declared:
+                    problems.append(f"[page].{pointer} 指向未声明 kind：{value!r}")
+
+    drawer = page.get("drawer")
+    if not isinstance(drawer, dict):
+        problems.append("[page.drawer] 缺段或不是表")
+    else:
+        missing = [k for k in DRAWER_KEYS if k not in drawer]
+        extra = sorted(set(drawer) - set(DRAWER_KEYS))
+        if missing:
+            problems.append(f"[page.drawer] 缺键 {missing}")
+        if extra:
+            problems.append(f"[page.drawer] 多键 {extra}（键闭集）")
+        for key in ("root_env", "key_env", "key_file_env", "default_root"):
+            value = drawer.get(key)
+            if not isinstance(value, str) or not value.strip():
+                problems.append(f"[page.drawer].{key} 须为非空字符串：{value!r}")
+        root = drawer.get("default_root")
+        if isinstance(root, str) and root.strip():
+            try:
+                expanded = str(Path(root).expanduser())
+            except RuntimeError as exc:
+                problems.append(f"[page.drawer].default_root 不可解析（~ 展开失败：{exc}）：{root!r}")
+            else:
+                if "~" in expanded:
+                    problems.append(f"[page.drawer].default_root 不可解析（~ 展开失败）：{root!r}")
+
+    export = page.get("export")
+    if not isinstance(export, dict):
+        problems.append("[page.export] 缺段或不是表")
+    else:
+        missing = [k for k in EXPORT_KEYS if k not in export]
+        extra = sorted(set(export) - set(EXPORT_KEYS))
+        if missing:
+            problems.append(f"[page.export] 缺键 {missing}")
+        if extra:
+            problems.append(f"[page.export] 多键 {extra}（键闭集）")
+        _name_list(export, "forbidden_patterns", "[page.export]", problems)
+    return problems
+
+
+def _kind_problems(name: str, cfg) -> list[str]:
+    problems: list[str] = []
+    where = f"[page.kinds.{name}]"
+    if not isinstance(cfg, dict):
+        return [f"{where} 不是表"]
+    is_event = name in EVENT_KINDS
+    required = KIND_KEYS + (EVENT_KIND_KEYS if is_event else ())
+    missing = [k for k in required if k not in cfg]
+    extra = sorted(set(cfg) - set(required))
+    if missing:
+        problems.append(f"{where} 缺键 {missing}")
+    if extra:
+        problems.append(f"{where} 多键 {extra}（键闭集）")
+
+    semantic = _name_list(cfg, "semantic_fields", where, problems)
+    decision = _name_list(cfg, "decision_fields", where, problems)
+    public = _name_list(cfg, "public_fields", where, problems)
+    sensitive = _name_list(cfg, "sensitive_fields", where, problems, allow_empty=True)
+
+    if public is not None and sensitive is not None:
+        overlap = sorted(set(public) & set(sensitive))
+        if overlap:
+            problems.append(f"{where} public_fields 与 sensitive_fields 交叠：{overlap}")
+    if semantic is not None and public is not None:
+        outside = sorted(set(semantic) - set(public))
+        if outside:
+            problems.append(f"{where} semantic_fields 不在 public_fields 内：{outside}")
+    if decision is not None and public is not None:
+        outside = sorted(set(decision) - set(public))
+        if outside:
+            problems.append(f"{where} decision_fields 不在 public_fields 内：{outside}")
+
+    mode = cfg.get("merge_mode")
+    if not isinstance(mode, str) or mode not in MERGE_MODES:
+        problems.append(f"{where}.merge_mode 越闭集 {list(MERGE_MODES)}：{mode!r}")
+    elif mode == "observation" and semantic is not None and decision is not None:
+        leaked = sorted(set(semantic) & set(decision))
+        if leaked:
+            problems.append(
+                f"{where} 观察类 semantic_fields 不得含结果（与 decision_fields 交叠）：{leaked}")
+
+    if not isinstance(cfg.get("human_by_required"), bool):
+        problems.append(f"{where}.human_by_required 不是布尔：{cfg.get('human_by_required')!r}")
+
+    refs = _name_list(cfg, "ref_prefixes", where, problems)
+    if refs is not None:
+        outside = sorted(set(refs) - set(REF_PREFIXES))
+        if outside:
+            problems.append(f"{where}.ref_prefixes 越闭集 {list(REF_PREFIXES)}：{outside}")
+
+    if is_event:
+        terminal = _name_list(cfg, "terminal_events", where, problems)
+        pairs = cfg.get("conflict_pairs")
+        if not isinstance(pairs, list) or not pairs:
+            problems.append(f"{where}.conflict_pairs 须为非空列表")
+        elif terminal is not None:
+            seen_pairs: set[tuple[str, str]] = set()
+            for pair in pairs:
+                if (not isinstance(pair, list) or len(pair) != 2
+                        or not all(isinstance(p, str) and p.strip() for p in pair)):
+                    problems.append(f"{where}.conflict_pairs 含坏冲突对：{pair!r}")
+                    continue
+                first, second = pair
+                if first == second:
+                    problems.append(f"{where}.conflict_pairs 冲突对两元素相同：{pair!r}")
+                outside = [p for p in pair if p not in terminal]
+                if outside:
+                    problems.append(
+                        f"{where}.conflict_pairs 越 terminal_events 闭集 {terminal}：{pair!r}")
+                normalized = (first, second) if first <= second else (second, first)
+                if normalized in seen_pairs:
+                    problems.append(f"{where}.conflict_pairs 重复冲突对：{pair!r}")
+                seen_pairs.add(normalized)
+    return problems
