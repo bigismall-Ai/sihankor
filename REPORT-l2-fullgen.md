@@ -133,6 +133,8 @@ CHANGED agent-runtime / context / nameplate-registry / tide-transaction
 - `render_book`／`Translator`（旧译法）一行未碰；`sorts.toml` 一字未改。
 - `set *` 已降为 `∀ α. set α` 的糖（解析层化归），保留 `sorts.toml` 立下的默认 claim；显式 `∀ α` 的残余是硬错。无两套语义并存。
 - 归因：本批跨符号同批，所有「书翻绿」读数标 **confounded**；未把后续种类对齐的功劳记到泛型头上。
+- `py/gates.py` 两趟：29 道门 **28/29 绿**，唯一红＝「证书」的 `CONV-01/CONV-07`（mathlib 未装配，`env_missing`，非证明失败；L1 报告同款基线红）。
+- `py/taskbook.py close --base master`：**3/7 项红**（只核验、不合并）——①分支 diff 无 `runtime/tests/test_*.py` 考题件；②无可跑考题件；③gates 对照的基线来自台账旧行 `d57bb96b`（红名单 聊天口／执法登记），与本 HEAD 的「证书」不同名，判「多红」但 `delta=0`。本轨是 rig 工单、非 taskbook 派单，故无考题面；其余四项（泄漏筛、补笔、commit 前缀、预测面对账）通过。未 merge。
 
 ## 九、`reg` 停点（抄工单口径）
 
