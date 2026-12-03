@@ -2622,9 +2622,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> set content"
+type = "content -> id"
 term = "section-kind"
-note = "小节的种类（指向种类注册表）。"
+note = "小节的种类（指向种类注册表）：取种类登记项的编号 id，与 unit_budget : id -> count 对齐。依据 REPORT-cov3.md §四「kind_of 取 id（故 unit_budget : id -> count）」；兄弟片若取另一头的降级由总编排裁定，本批裁取 id（CTX-16 第一层）。"
 
 [[symbol]]
 name = "labeled"

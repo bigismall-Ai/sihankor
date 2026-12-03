@@ -24,7 +24,7 @@ gap = "L2 完整泛型已落地（2026-12-04）：`∀ α ∈ {count, content, s
 impact = "3 本书、6 条公式翻不动（agent-runtime 1、context 4、memory 1）；硬拆会把「已显式声明」一个意思劈成集合／计数／种类／字段四个谓词。"
 decision = "not_split"
 decision_note = "四处读法共享同一语义「该值／字段／集合已在其数据件里显式声明」，差别只在受事种类；拆名会把语义割裂，故不拆。"
-revisit = "L2 已清 CTX-14。CTX-15/22 的「种类」读法仍随 kind_of 的种类对齐线（CTX-16 第一层）走，不是 declared 的缺口。"
+revisit = "L2 已清 CTX-14；N2 收口把 kind_of 取 id 后，CTX-15/22 的「种类」读法与 kind_of 对齐，不是 declared 的缺口。"
 readings = [
   { fact_ids = ["AGT-15"], requires = "字段值（铭牌字段：declared_effect(e)、declared_risk(e)）", note = "密封判读要求铭牌字段已声明" },
   { fact_ids = ["CTX-13"], requires = "集合（shared(a, b) 是共享陈述集）", note = "交接要求共享集已声明" },
@@ -196,10 +196,5 @@ cause = "`reg` 是公式里的自由变量，原先靠 `gate : claim -> claim` �
 owner = "机制裁定（加符号行／公式加约束／引擎预登记面三选一）；本批停在 reg，不自行选、不改公式。"
 note = "与 active_leases 不同：active_leases 由本批 [[freevar]] 预登记明确授权；reg 的钉法在工单里明写须先裁定。"
 
-[[residual]]
-fact_id = "CTX-16"
-symbol = "kind_of"
-kind = "kind_alignment"
-cause = "`kind_of : content -> set content` 与 `unit_budget : id -> count` 对不上；是内容 vs 编号的种类对齐，不是泛型。"
-owner = "种类对齐线（stable 行需一句裁定背书）；本批不做。"
-note = "泛型 resolvable 已清 CTX-16 第二层；第一层仍卡 kind_of。"
+# N2 收口（2026-12-04）：CTX-16 第一层已清——`kind_of` 取 `content -> id`，
+# 与 `unit_budget : id -> count` 对齐；依据 REPORT-cov3.md §四与总编排裁定（取 id）。
