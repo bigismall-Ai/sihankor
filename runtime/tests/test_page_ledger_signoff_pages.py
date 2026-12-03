@@ -134,18 +134,18 @@ def _seed_genesis(root: Path) -> dict:
 
 
 class FormulaParityTest(unittest.TestCase):
-    """一：行指纹公式与旧面逐行对表（255 行全量；公式漂移即红）。
+    """一：行指纹公式与旧面逐行对表（256 行全量；公式漂移即红）。
 
-    行数随真账走（2026-12-03 合并针：master H3 批在同一张代签状下追加 9 行
-    delegated_signed，246→255；人签/驳/撤三类行数未动）。
+    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
+    I1 批再追加 1 行代签 255→256；人签/驳/撤三类行数未动）。
     """
 
     def test_legacy_line_digest_matches_old_face_on_real_ledger(self):
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
-        self.assertEqual(len(events), 255)
+        self.assertEqual(len(events), 256)
         for i, ev in enumerate(events):
-            if i % 7 == 0 or i == 254:   # 抽七分之一＋末行全查（全量对表在迁移测试的真账面）
+            if i % 7 == 0 or i == 255:   # 抽七分之一＋末行全查（全量对表在迁移测试的真账面）
                 with self.subTest(line=i):
                     self.assertEqual(SP.legacy_line_digest(ev), S.event_digest(ev))
 
@@ -789,9 +789,10 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
 
 class Gra14UntouchedTest(unittest.TestCase):
-    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（255 事件）。
+    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（256 事件）。
 
-    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签，246→255）。
+    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
+    I1 批再追加 1 行代签 255→256）。
     """
 
     def test_old_check_ignores_flags(self):
@@ -801,7 +802,7 @@ class Gra14UntouchedTest(unittest.TestCase):
         try:
             problems, stats = S.check()
             self.assertEqual(problems, [])
-            self.assertEqual(stats["events"], 255)
+            self.assertEqual(stats["events"], 256)
         finally:
             for key in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
                         "SIH_LEDGER_HOME"):
