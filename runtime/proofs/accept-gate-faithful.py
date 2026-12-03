@@ -34,9 +34,9 @@ ANCHOR_COVERS = (
     {"anchor": "accept-gate", "fact_id": "AGT-19",
      "file": "core/mathematical-model/agent-runtime.toml",
      "line": 138,
-     "quote": "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass",
+     "quote": "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(refs(c), deliverable(s)) = pass",
      "scope": "收工判定：末批含非 pass ⇒ 出口必非 completed；末批全 pass ⇒ 出口必 completed"
-              "（全量真跑＋三变异对照，性质锚面完整覆盖本条）"},
+              "（全量真跑＋三变异对照，性质锚面完整覆盖本条；N1 起证据由 refs(c) 取集再判）"},
 )
 
 import itertools

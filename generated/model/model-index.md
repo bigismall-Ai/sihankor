@@ -1,4 +1,4 @@
-<!-- source: ledger@347620e0aa6194f6 -->
+<!-- source: ledger@4f980b65ebb812b7 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -18,7 +18,7 @@
 - AGT-16｜纪元分表｜alpha_normalized｜`epoch(s) = hash(canon(plate_table(s))) ∧ hash(canon(lock(epoch(s)))) = epoch(s) ∧ (epoch(s1) ≠ epoch(s2) → ¬summed(report(s1), report(s2)))`｜人话：改一行铭牌就换纪元，旧账新账永不合成一个数；锁表自己也得对上自己的哈希。｜公理：AX-HASH｜回指：←M-169
 - AGT-17｜工单闭集｜alpha_normalized｜`start(s) → ∃ h . wo(s) = wo.snap(intent.envelope(h)) ∧ intent.state(h) = intent.C ∧ (∃ k . k ∈ wo.accept(h)) ∧ (∀ c . c ∈ wo.accept(h) → wo.provenance(c)) ∧ wo.sealed(wo(s))`｜人话：没认准不许开工，包线非空、每条验收标来源、已封口。｜公理：AX-CANON-SUBSET｜回指：←M-176
 - AGT-18｜封口即冻结｜alpha_normalized｜`∀ b . b ∈ wo.batches(s) → wo.hash(wo(s)) = wo.sealed_hash(open(s))`｜人话：跑的过程考题一个字不能变，对不上即作废。｜公理：AX-HASH｜回指：←M-177
-- AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
+- AGT-19｜验收即心跳｜alpha_normalized｜`completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(refs(c), deliverable(s)) = pass`｜人话：做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。｜公理：AX-HASH｜回指：←M-178
 - AGT-20｜失败留证｜alpha_normalized｜`wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))`｜人话：验收不过的批次，账上必留哪条命令、什么输出，只存引用。｜公理：AX-HASH、AX-APPEND｜回指：←M-179
 - AGT-21｜闲置零消耗｜alpha_normalized｜`object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
 - AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → object_state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210

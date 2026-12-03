@@ -135,7 +135,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "AGT-19"
 semantic_label = "验收即心跳"
-expression = "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(c, deliverable(s)) = pass"
+expression = "completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(refs(c), deliverable(s)) = pass"
 gloss = "做完了的唯一说法是包线里的验收命令判过；干活方自报完成不算。"
 derived_from = ["EVI-02"]
 axiom_context = ["AX-HASH"]

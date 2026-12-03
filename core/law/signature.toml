@@ -1301,9 +1301,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账上自报的执行效果字段（一元：账行内容）。N1 收口（AGT-15）：字段是「内容值」不是集合——同一值既喂 declared 又进 canon_tuple 三元组，故 content -> content。"
 
 [[symbol]]
 name = "declared_risk"
@@ -1312,9 +1312,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账上自报的风险字段（一元：账行内容）。N1 收口（AGT-15）：同 declared_effect，字段是内容值。"
 
 [[symbol]]
 name = "declared_unknown"
@@ -2600,9 +2600,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "∀ α ∈ {id, content}. id -> α"
+type = "id -> id"
 term = ""
-note = "代理 a 调用了设备 d。L2 完整泛型（G1 B4）：代理位恒 id，设备位两读（id 标识／content 内容）；有限域防「任何东西都是设备」假绿。"
+note = "代理 a 调用了设备 d。N1 收口（AGT-21）：设备位收窄为 id——全仓 6 处第 2 实参均被 id 类谓词（registered／effect／rec_pair 的 prod id id）约束，AGT-31 的 must_review_cmd／pending_sign 走 id→content 取值 coercion；这是收紧不是放宽。原 L2 泛型 id -> α 的处置见 expr-gap 台账 invoked 条目（签名改动不产生公式身份波）。"
 
 [[symbol]]
 name = "is_commit"
@@ -3132,9 +3132,9 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content -> prod content content"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "某纪元下某主体的铭牌字段对（二元：纪元内容、主体）。N1 收口（AGT-15）：返回二元组＝(declared_effect, declared_risk)，两元素皆内容值。"
 
 [[symbol]]
 name = "plate_of"
@@ -3638,9 +3638,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> content"
+type = "content -> id"
 term = ""
-note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+note = "账行所属会话（一元：账行内容）。N1 收口（AGT-15）：epoch 吃 id，故会话位是引用 id；本符号为 proposed 行，可改。"
 
 [[symbol]]
 name = "shared"
@@ -5370,9 +5370,9 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "∀ β ∈ {claim, id}. id -> set β"
+type = "id -> set id"
 term = ""
-note = "一段工作的实现者集合（项位被套用，按函数记）。L2 完整泛型（G1 B4）：w 是工作标识（id），元素种类随读法变（count 读 claim／verifiers 同集读 id）；β 只在返回位，未落定按 D6 skolem 成不透明种类。"
+note = "一段工作的实现者集合（一元：工作标识）。N1 收口：元素种类收窄为 id——全仓两处用法（AGT-27 计数、AGT-28 与 verifiers 同集比较）都以设备／席位标识读；verifiers 即 set id，见证夹具亦全用 id。收紧后 AGT-27 不再按 D6 skolem，整册从 typed_skolem 落回 typed；见证判值逐条不变。"
 
 [[symbol]]
 name = "verifiers"

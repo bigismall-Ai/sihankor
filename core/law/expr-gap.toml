@@ -54,11 +54,11 @@ readings = [
 
 [[symbol]]
 symbol = "declared_effect"
-gap = "不是类型语言缺口（L2 泛型已落地）：同一式子两处对同字段各取一种种类会让等式比较不同值，类型过得去、意思已死。根因是铭牌字段语义未裁（内容值 vs 声明集）。"
-impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；declared 已单列本台账（冻结），本行记其字段访问的同源缺口。"
+gap = "已填（N1 agent-runtime 收口，2026-12-04）：`content -> content`。原缺口是铭牌字段语义未裁（内容值 vs 声明集）；裁定为内容值——同一字段既喂 declared 又进 canon_tuple 三元组，必须是 content 而非 set content。"
+impact = "已清：agent-runtime AGT-15 定型（本册未定公式归零）。"
 decision = "not_split"
 decision_note = "两处共享「铭牌字段自述」一个语义，差别只在受事种类（字段值 vs 声明集）；拆会把语义割裂，故不拆。"
-revisit = "待数据裁定：铭牌字段到底是内容值（content）还是声明集（set content）。裁完还需处理下游 epoch/sess/plate_table 的 content↔id 对齐；泛型不能替代该裁定（否则同一对字段两处实例化不同种类，等式两边不是同一个值）。"
+revisit = "无需再评估；字段为内容值已由 AGT-15 见证与类型发射共同钉住（可选下游：sess 已定 content -> id 对齐 epoch）。"
 readings = [
   { fact_ids = ["AGT-15"], requires = "内容（canon_tuple((subj, declared_effect(e), …)) 与 plate_at 的成对相等要 content）", note = "铭牌字段值参与三元组规范化" },
   { fact_ids = ["AGT-15"], requires = "集合（declared(declared_effect(e)) 要 set content）", note = "密封判读要求字段已声明" },
@@ -66,11 +66,11 @@ readings = [
 
 [[symbol]]
 symbol = "declared_risk"
-gap = "不是类型语言缺口（L2 泛型已落地）：与 declared_effect 同源，根在铭牌字段语义未裁（内容值 vs 声明集）。"
-impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；与 declared_effect 同源，根在 declared（冻结）。"
+gap = "已填（N1 agent-runtime 收口，2026-12-04）：`content -> content`，与 declared_effect 同一裁定（铭牌字段是内容值）。"
+impact = "已清：agent-runtime AGT-15 定型。"
 decision = "not_split"
 decision_note = "与 declared_effect 同语义、同受事，拆会割裂「铭牌字段自述」；不拆。"
-revisit = "待数据裁定：铭牌字段是内容值还是声明集（与 declared_effect 同一裁定），并处理下游 epoch/sess/plate_table 的 content↔id 对齐；不是泛型能清的。"
+revisit = "无需再评估；与 declared_effect 同一裁定。"
 readings = [
   { fact_ids = ["AGT-15"], requires = "内容（canon_tuple 与 plate_at 的成对相等要 content）", note = "铭牌字段值参与三元组规范化" },
   { fact_ids = ["AGT-15"], requires = "集合（declared(declared_risk(e)) 要 set content）", note = "密封判读要求字段已声明" },
@@ -78,11 +78,11 @@ readings = [
 
 [[symbol]]
 symbol = "plate_at"
-gap = "不是类型语言缺口（L2 泛型已落地）：返回二元组的元素种类被同一对字段钉死，两侧必须同种类；根在铭牌字段语义未裁。"
-impact = "1 本书、1 条公式（agent-runtime AGT-15）翻不动；与 declared_effect／declared_risk 同源。"
+gap = "已填（N1 agent-runtime 收口，2026-12-04）：`content -> content -> prod content content`。字段裁定为内容值后，二元组元素种类随之落定。"
+impact = "已清：agent-runtime AGT-15 定型。"
 decision = "not_split"
 decision_note = "plate_at 只取「纪元×主体 → 铭牌自述对」一义，拆名会割裂同一条式子的取对关系；不拆。"
-revisit = "待 declared_effect／declared_risk 的字段语义裁定落定（内容值或声明集）后再定二元组种类；泛型只会让两侧各取一种，失去成对相等的意思。"
+revisit = "无需再评估；随 declared_effect／declared_risk 同批落定。"
 readings = [
   { fact_ids = ["AGT-15"], requires = "prod content content（canon_tuple 读法：铭牌字段是内容值）", note = "对两字段值的成对相等" },
   { fact_ids = ["AGT-15"], requires = "prod (set content) (set content)（declared 读法：铭牌字段是声明集）", note = "若字段按集合读，对也随之变集" },
@@ -90,11 +90,11 @@ readings = [
 
 [[symbol]]
 symbol = "invoked"
-gap = "L2 已泛型化（2026-12-04）：`∀ α ∈ {id, content}. id -> α`，代理位恒 id、设备位两读。"
-impact = "1 本书、5 条公式（agent-runtime AGT-02/03/10/21/31）翻不动。"
+gap = "已填并收紧（N1 agent-runtime 收口，2026-12-04）：`id -> id`。L2 原为 `∀ α ∈ {id, content}. id -> α`；全仓 6 处第 2 实参都被 id 类谓词（registered／effect／rec_pair 的 prod id id）约束，AGT-31 的 must_review_cmd／pending_sign 走 id→content 取值 coercion——收紧不放宽。"
+impact = "已清：AGT-21 的 `∀ d` 落 SId；AGT-02/03/10/31 均定型。"
 decision = "not_split"
 decision_note = "invoked 的「代理调设备」一义不变，两读只差受事种类；拆名会把同一次调用劈成「内容调用／标识调用」，故不拆。"
-revisit = "AGT-21 `∀ d . ¬invoked(a, d)` 的 d 无任何其它约束（无域量词），泛型后露出「d 种类未定」的 residual；这是公式缺一种种类登记，不是签名缺口。本批按 D6 硬错不 skolem，待「d 是设备标识 id」的数据/公式裁定。"
+revisit = "已由「设备位是设备标识 id」的数据裁定落定（N1）；无需再泛型化——再放宽会让 AGT-21 的 d 重新悬空。"
 readings = [
   { fact_ids = ["AGT-02", "AGT-03", "AGT-15"], requires = "content（registered(d) 与 rec_pair(x)=(a,d) 的配对）", note = "设备须在名册、须与代理配对入账" },
   { fact_ids = ["AGT-10", "AGT-31"], requires = "id（effect(d) 与 pending_sign(d) 要设备标识）", note = "副作用与必审待签按设备标识判" },
@@ -102,11 +102,11 @@ readings = [
 
 [[symbol]]
 symbol = "impls"
-gap = "L2 已泛型化（2026-12-04）：`∀ β ∈ {claim, id}. id -> set β`；β 只在返回位。"
-impact = "1 本书、2 条公式（agent-runtime AGT-27/28）翻不动。"
+gap = "已填并收紧（N1 agent-runtime 收口，2026-12-04）：`id -> set id`。L2 原为 `∀ β ∈ {claim, id}. id -> set β`，β 只在返回位按 D6 skolem；全仓两处用法（AGT-27 计数、AGT-28 与 verifiers 同集比较）都以席位标识读，收紧后 skolem 消失。"
+impact = "已清：AGT-27／28 定型，agent-runtime 落 typed（不再 typed_skolem）。"
 decision = "not_split"
 decision_note = "impls 就是「一段工作的实现者集合」一义；拆名会割裂实现者概念，且 verifiers 仍要同集比较，故不拆。"
-revisit = "L2 已清 AGT-27/28 的集合元素种类冲突。AGT-27 两次 impls(w) 的 β 无约束，按 D6 skolem 成 S_sk_n（本仓首个 skolem）；typed 桶不计 skolem，agent-runtime 仍 fallback（另两条错误非泛型）。"
+revisit = "无需再泛型化；β 的 claim 读法无任何调用点使用，收紧为 id 是纯精度提升。"
 readings = [
   { fact_ids = ["AGT-27"], requires = "set claim（count(impls(w)) 的计数受事）", note = "实现者数落在配比区间" },
   { fact_ids = ["AGT-28"], requires = "set id（v ∈ impls(w) 与 v ∈ verifiers(w) 同集比较）", note = "验证席不兼任实现席" },
@@ -183,10 +183,10 @@ readings = [
 [[residual]]
 fact_id = "AGT-21"
 symbol = "invoked"
-kind = "residual"
+kind = "resolved"
 cause = "`∀ d . ¬invoked(a, d)` 的 d 无域量词、无第二处约束；invoked 设备位泛型后 d 的种类（id 或 content）无处落定。"
-owner = "数据/公式裁定（d 是设备标识 id）；本批不 skolem。"
-note = "若把 invoked 退回 id -> id，本条即清（实测）；但 G1 B4 要求设备位两读，故按规格保留并如实记 residual。"
+owner = "N1 已落定：设备位收紧为 id（全仓 6 处实参均 id 类约束）。"
+note = "已清：invoked 收窄 `id -> id` 后 AGT-21 的 ∀ d 落 SId（实测 0 未定）。"
 
 # N2 收口（2026-12-04）：NPL-06 的 `reg` 已清——按 G1 设计书 §九 B1 在
 # `[[freevar]]` 预登记为 `set claim`；公式一字未动、gate 未退窄、bound 未放宽。

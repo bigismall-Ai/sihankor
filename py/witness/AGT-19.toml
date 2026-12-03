@@ -1,10 +1,12 @@
 # 入库通道写入的见证夹具
+# N1 收口：取证来源改为 refs(c)——验收命令的证据由该命令自身引用集取出，
+#   再喂 ev(证据集, 交付物)；不再拿命令本身当证据。
 
 [[case]]
 id = "C-AGT-19-a"
 fact = "AGT-19"
 expected = true
-note = "宣称做完，包线里验收 c1 对交付物判过：成立。"
+note = "宣称做完，包线里验收 c1 引用的证据 e1 对交付物判过：成立。"
 [case.assign]
 s = "s1"
 pass = "pass"
@@ -27,19 +29,27 @@ name = "deliverable"
 args = ["s1"]
 value = "dv1"
 [[case.fn]]
+name = "refs"
+args = ["c1"]
+value = ["e1"]
+[[case.fn]]
+name = "refs"
+args = ["c2"]
+value = ["e2"]
+[[case.fn]]
 name = "ev"
-args = ["c1", "dv1"]
+args = [["e1"], "dv1"]
 value = "pass"
 [[case.fn]]
 name = "ev"
-args = ["c2", "dv1"]
+args = [["e2"], "dv1"]
 value = "fail"
 
 [[case]]
 id = "C-AGT-19-b"
 fact = "AGT-19"
 expected = false
-note = "负例：两条验收全判不过却宣称做完——自报不算完成。"
+note = "负例：两条验收引用的证据全判不过却宣称做完——自报不算完成。"
 [case.assign]
 s = "s1"
 pass = "pass"
@@ -62,19 +72,27 @@ name = "deliverable"
 args = ["s1"]
 value = "dv1"
 [[case.fn]]
+name = "refs"
+args = ["c1"]
+value = ["e1"]
+[[case.fn]]
+name = "refs"
+args = ["c2"]
+value = ["e2"]
+[[case.fn]]
 name = "ev"
-args = ["c1", "dv1"]
+args = [["e1"], "dv1"]
 value = "fail"
 [[case.fn]]
 name = "ev"
-args = ["c2", "dv1"]
+args = [["e2"], "dv1"]
 value = "fail"
 
 [[case]]
 id = "C-AGT-19-c"
 fact = "AGT-19"
 expected = true
-note = "没宣称做完则无义务：completed 为假，验收全不过也不违例。"
+note = "没宣称做完则无义务：completed 为假，证据全不过也不违例。"
 [case.assign]
 s = "s2"
 pass = "pass"
@@ -97,6 +115,45 @@ name = "deliverable"
 args = ["s2"]
 value = "dv2"
 [[case.fn]]
+name = "refs"
+args = ["c1"]
+value = ["e1"]
+[[case.fn]]
 name = "ev"
-args = ["c1", "dv2"]
+args = [["e1"], "dv2"]
+value = "fail"
+
+[[case]]
+id = "C-AGT-19-d"
+fact = "AGT-19"
+expected = false
+note = "负例（取证来源）：命令 c1 自身「判过」（旧读法会成立），但其引用证据 e9 判不过——按 refs(c) 取证即不成立。"
+[case.assign]
+s = "s3"
+pass = "pass"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "completed"
+args = ["s3"]
+value = true
+[[case.fn]]
+name = "wo"
+args = ["s3"]
+value = "wo3"
+[[case.fn]]
+name = "wo.accept"
+args = ["wo3"]
+value = ["c1"]
+[[case.fn]]
+name = "deliverable"
+args = ["s3"]
+value = "dv3"
+[[case.fn]]
+name = "refs"
+args = ["c1"]
+value = ["e9"]
+[[case.fn]]
+name = "ev"
+args = [["e9"], "dv3"]
 value = "fail"
