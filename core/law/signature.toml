@@ -894,7 +894,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content"
+type = "id"
 term = "cancellation"
 note = "任务已撤销。"
 
@@ -1092,7 +1092,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content"
+type = "id"
 term = ""
 note = "会话宣称做完（一元：会话）；唯一有效说法是包线验收判过（AGT-19），自报不算。"
 
@@ -1678,7 +1678,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> set (set claim)"
+type = "id -> set claim"
 term = ""
 note = "某代理本轮该读的材料集合（一元：代理）；项位被套用，按函数记；无左侧出现位；不单立 E 裸名，避与 D／I／L 元语言记号混淆。"
 
@@ -1843,7 +1843,7 @@ arity = 3
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> content -> time"
+type = "id -> id -> id"
 term = "handoff"
 note = "父代理把任务交给子代理。"
 
@@ -1964,7 +1964,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> content"
+type = "id -> content"
 term = ""
 note = "本轮把小节 s 以 inline 模式装给代理 a（二元：代理、小节）；与一元 inlined（小节形态）不同名不同义。"
 
@@ -3055,7 +3055,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> content"
+type = "id -> time -> content"
 term = "payload"
 note = "某代理某轮实际看到的原文（二元：代理、轮次）；项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -3066,7 +3066,7 @@ arity = 2
 defined_in = "CTX-17"
 status = "stable"
 role = "defined"
-type = "content -> time -> content"
+type = "id -> time -> content"
 term = "payload-hash"
 note = "载荷指纹：某代理某轮实际看到的原文的哈希（二元：代理、轮次）；左侧出现位：CTX-17。"
 
@@ -3308,7 +3308,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> prod content content"
+type = "content -> prod id content"
 term = "rec-pair"
 note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
 
@@ -3594,7 +3594,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> time -> set content"
+type = "id -> id -> set content"
 term = ""
 note = "取出某代理某轮的可选小节集合。"
 
@@ -3748,7 +3748,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> count -> count"
+type = "id -> id -> count"
 term = "spent"
 note = "某代理某轮的花费。"
 
@@ -3803,7 +3803,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content"
+type = "id"
 term = ""
 note = "代理开工（有章程才可开）。"
 
@@ -4045,7 +4045,7 @@ arity = 2
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> count"
+type = "id -> id"
 term = "turn-at"
 note = "S2 拆名（低风险三条之 turn）：某代理的某一轮（命题读法，AGT-04 的 turn_at(a, t) → …）。"
 
@@ -4233,7 +4233,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content -> set content"
+type = "id -> set content"
 term = ""
 note = "该会话在工单下跑出的批次集（一元：会话）。"
 
@@ -4244,7 +4244,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content"
+type = "id"
 term = ""
 note = "该批次验收未过（一元：批次）。"
 
@@ -4277,7 +4277,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "claim"
+type = "id"
 term = "wo-sealed"
 note = "工单快照已封口（词项面带 wo. 前缀，与 AGT-15 铭牌面 sealed 不同名不同义）。"
 
@@ -5716,7 +5716,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id"
+type = "content"
 term = "pending-sign"
 note = "调用 d 挂起待人签；批54 AGT-31。"
 
@@ -5784,7 +5784,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "content"
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 [[symbol]]
