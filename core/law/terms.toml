@@ -1140,3 +1140,13 @@ aliases = []
 definition = "一份铭牌的取值：口、规格、出处三格（取值读法）。"
 status = "proposed"
 anchor = "工业实践：设备铭牌三要素（标识/规格/出处）。"
+
+# —— S3 拆名第二波（derived／rec）新增词条：只收拆出的新名 ——
+
+[[term]]
+id = "derived-value"
+cn = "陈旧值"
+aliases = []
+definition = "版本比较后算出的陈旧那一格的值（取值读法，不是「是否陈旧」的判定）。"
+status = "proposed"
+anchor = "内部术语，豁免待裁：比照派生值（derived value）与内容寻址的值摘要。"

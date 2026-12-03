@@ -377,7 +377,7 @@ args = [[]]
 value = "hempty"
 
 [[fn]]
-name = "derived"
+name = "derived_value"
 args = ["gloss1", "version1"]
 value = true
 
