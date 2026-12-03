@@ -6796,3 +6796,13 @@ role = "primitive"
 type = "id"
 term = ""
 note = "control_page(p)：p 是控制页（genesis／checkpoint，检查点覆盖豁免面）；PGL-14。（名避 memory 册自由变量 control——规矩册批改定）"
+
+# ── 自由变量类型预登记（[[freevar]]，L2 泛型 B1）────────────────────────────
+# 纯项位裸名按「自由变量／对象实参」不入符号表（见文件头取词口径）；但有些自由变量
+# 原先的种类是某个窄签名副作用的产物，签名一泛型就悬空。这里把它们钉成显式数据：
+# 输出仍是公式的显式参数（不是常量公理），只是种类确定，生成物逐字节不变。
+# 引擎面：py/lean_sketch.py 的 load_free_var_types；只作用于 --semantic 推理。
+[[freevar]]
+name = "active_leases"
+type = "set claim"
+note = "L2 泛型 B1：在手租约集合（LSE-06 的 count 操作数）。原由 `count : set claim -> count` 的窄签名副作用钉成 set claim；count 升格为 ∀ α 后改由本行登记，元素种类不悬空。"
