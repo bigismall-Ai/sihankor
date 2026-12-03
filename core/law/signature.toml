@@ -1004,7 +1004,7 @@ arity = 0
 defined_in = "TID-07"
 status = "stable"
 role = "defined"
-type = "bool"
+type = "set id"
 term = "closed"
 note = "下挂名词位：合拢值（重放账本算出来，零元）。"
 
@@ -2589,7 +2589,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "代理 a 调用了设备 d。"
 
@@ -3308,7 +3308,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "content -> prod id content"
+type = "content -> prod id id"
 term = "rec-pair"
 note = "S3 拆名：账本事件 e 的二元记录（代理, 设备）；对应 AGT-03／AGT-15。"
 
@@ -5359,7 +5359,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set id"
 term = ""
 note = "一段工作的实现者集合（项位被套用，按函数记）。类型待裁：count 只吃 set claim，实现者集合是代理（content），跨种类无升降档。"
 
@@ -5924,7 +5924,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> set claim"
+type = "id -> set content"
 term = "catalog"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -5947,7 +5947,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "time -> content"
+type = "id -> id"
 term = ""
 note = "轮 t 内有与调用 c 配对的结果；批57 AGT-35。"
 
@@ -6057,7 +6057,7 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id"
+type = "id -> state"
 term = "call-state"
 note = "调用 c 当前的状态；批57 AGT-38。"
 
@@ -6079,7 +6079,7 @@ arity = 3
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "id -> id -> id"
+type = "id -> state -> state"
 term = "transition"
 note = "调用 c 从状态 s 转移到状态 s2；批57 AGT-38。"
 
@@ -6333,7 +6333,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> count"
 term = ""
 note = "项位被套用，按函数记；批88 AGT-40：真判计数（分子）。类型待裁：judged/total ≥ min_ratio 的除数与比例口径未定（count 与 real 无升降档）。"
 
