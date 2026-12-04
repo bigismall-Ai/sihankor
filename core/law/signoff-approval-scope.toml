@@ -1,0 +1,52 @@
+# 签收批准范围（signoff-approval-scope）——用户批准范围的机械判据面。
+# 判据住本件：py/page_ledger/migrate_signoffs.py 只查表，不再按行形状推断「用户批准过」。
+# 本件由 experiments/rigs/gen-signoff-approval-scope.py 机械生成（勿手改；改范围须改裁定再重生成）。
+# 授权链：用户 2026-12-03 只批准当时账本（截至第 260 行）live 未撤的机器代录人签
+#   （ZCode／"moc（用户批准…" 别名）共 35 行；账本此后新增的行（含第 268 行
+#   human_signed signer=ZCode）不在批准范围，一律 legacy_unverified。
+# 范围外一律 legacy_unverified；扩范围须改本件并走用户裁定，不许按形状自动获得 user_confirmed。
+# 生成器自查：approved_count=35（ZCode 直签 22 ＋ 别名 13）。
+# 元数据：approved_at＝用户裁定日；approved_basis＝回填依据标记；
+#   approved_through_line＝判定时账本快照行数（名单行必须都在这行之前）。
+schema = "signoff-approval-scope-v1"
+approved_at = "2026-12-03"
+approved_through_line = 260
+approved_basis = "user_confirmed_2026-12-03"
+approved_count = 35
+rows = [
+  "ev:748aea697a927a40",  # 第 40 行 别名代录
+  "ev:248ae0f2fcf61b78",  # 第 42 行 别名代录
+  "ev:3a61c17715a23d46",  # 第 44 行 别名代录
+  "ev:2c7aa920688bfb73",  # 第 45 行 别名代录
+  "ev:001182b55cf8627d",  # 第 46 行 别名代录
+  "ev:372a083fa6faf601",  # 第 47 行 别名代录
+  "ev:26f9fcdb13fe5664",  # 第 48 行 别名代录
+  "ev:a81922e163ab5953",  # 第 49 行 别名代录
+  "ev:24b49bb3ceb79777",  # 第 50 行 别名代录
+  "ev:faef3ed69acd4f76",  # 第 51 行 别名代录
+  "ev:0b7890f5071631a0",  # 第 52 行 别名代录
+  "ev:885934ca85946e68",  # 第 77 行 别名代录
+  "ev:c05befeca2ed79c1",  # 第 78 行 别名代录
+  "ev:f5b94dfbf0d3fa38",  # 第 100 行 ZCode 直签
+  "ev:5ccf5b6dd29c9bce",  # 第 101 行 ZCode 直签
+  "ev:61119520f69709d5",  # 第 102 行 ZCode 直签
+  "ev:7fc05863d5735b86",  # 第 103 行 ZCode 直签
+  "ev:efa7af8d0668c071",  # 第 104 行 ZCode 直签
+  "ev:6f068d5df7b7987b",  # 第 113 行 ZCode 直签
+  "ev:5ce120c6e1c1a343",  # 第 114 行 ZCode 直签
+  "ev:1e3afc7a1eaaf4c1",  # 第 116 行 ZCode 直签
+  "ev:51f45e63fd00b6de",  # 第 118 行 ZCode 直签
+  "ev:da63e37bb476e5af",  # 第 120 行 ZCode 直签
+  "ev:d10d2680a2acff52",  # 第 127 行 ZCode 直签
+  "ev:b6f5ce31c7fb65cf",  # 第 128 行 ZCode 直签
+  "ev:a8b99803a6a36cfa",  # 第 135 行 ZCode 直签
+  "ev:03c53ef631938083",  # 第 137 行 ZCode 直签
+  "ev:b05a538da92d3596",  # 第 140 行 ZCode 直签
+  "ev:c7960c9c1d25063b",  # 第 141 行 ZCode 直签
+  "ev:fab81505eaaf9e98",  # 第 142 行 ZCode 直签
+  "ev:7d14e61bc9d4211d",  # 第 143 行 ZCode 直签
+  "ev:c0feec2ca7797b06",  # 第 144 行 ZCode 直签
+  "ev:cd6e29720a91bff2",  # 第 145 行 ZCode 直签
+  "ev:3b6caac7663a535c",  # 第 154 行 ZCode 直签
+  "ev:4d5e22aa0c6d743b",  # 第 155 行 ZCode 直签
+]
