@@ -157,16 +157,173 @@ def _emit_lock(root):
 
 
 # ── 定头快路径（v2 §3.3：父取 PageIndex.heads()＋store.has()；未验回退全扫） ──
+# 目录页文件计数缓存（W4 性能批 2026-12-04）：计数是「索引 vs 页目录」新鲜度对表
+# 的唯一 O(n) 段（10k 页 4.7ms／发），而目录 st_mtime_ns＋st_size＋st_ino 是目录
+# 条目增删的可靠签名（任一条目增删必然改这三者之一）。命中签名即复用上次数；
+# 签名不符（盘外增删页）即真数一遍并写回。本进程自己落页后按「旧数＋1」更新
+# 签名，故常态写径零全扫，且盘外补页/删页仍在**下一发**即被识破（回退全扫）。
+_COUNT_CACHE: dict[str, tuple[tuple[int, int, int], int]] = {}
+# 周期性真核（W4 性能批 2026-12-04）：写径持 .emit-lock flock，故全账写者互斥；
+# 但盘外手写（不经 emit、不持锁）仍可能在本进程缓存窗口内混入。每 N 次命中强
+# 制真数一遍（10k 页 4.7ms／次 ÷ 32 ≈ 0.15ms／发），把「缓存假信」窗口压到 ≤32 发，
+# 且一旦对上真数不符即回退全扫。代价可忽略，换掉一类未知风险。
+_COUNT_RESCAN_EVERY = 32
+_COUNT_HITS: dict[str, int] = {}
+
+# 索引连接与头提示缓存（W4 性能批 2026-12-04）：单发 emit 原先每发开库一次、关库
+# 一次（10k 页实测关库 2.4ms／发；开库 0.4ms／发），头查一次（1.1ms／发）。缓存
+# 按库文件 inode 验真：同 inode 即复用连接；文件被删/重建（ino 变）即关旧开新。
+# 连接是**线程本地**的：sqlite3 连接默认不许跨线程共用（旧路径每发新开即天然隔离），
+# 缓存后每个线程自己一条，语义与旧路径等价、且不同线程永不共用同一连接。
+# 头提示另带「目录签名＋页数」双验：签名不符（他进程/盘外增删页）即真查 heads()。
+_TLS_CACHE = threading.local()
+_INDEX_CACHE_MAX = 16
+_CACHE_LOCK = threading.Lock()
+
+
+def _index_cache() -> dict[str, tuple[tuple[int, int], PageIndex]]:
+    cache = getattr(_TLS_CACHE, "index", None)
+    if cache is None:
+        cache = _TLS_CACHE.index = {}
+    return cache
+
+
+def _head_hints() -> dict[str, tuple[tuple[int, int, int], int, str | None]]:
+    hints = getattr(_TLS_CACHE, "hints", None)
+    if hints is None:
+        hints = _TLS_CACHE.hints = {}
+    return hints
+
+
+def _db_identity(db_path: Path) -> tuple[int, int] | None:
+    """索引库文件身份（dev, ino）：删后重建必换 ino；文件不在＝None。"""
+    try:
+        st = os.stat(db_path)
+    except FileNotFoundError:
+        return None
+    return (st.st_dev, st.st_ino)
+
+
+def _acquire_index(store: PageStore) -> PageIndex | None:
+    """取本线程复用的索引连接（同 inode 复用；换文件/删文件即关旧）。缺席＝None。"""
+    db_path = store.root / "index.sqlite"
+    key = str(db_path)
+    cache = _index_cache()
+    identity = _db_identity(db_path)
+    cached = cache.get(key)
+    if identity is None:
+        if cached is not None:          # 索引被删：关掉缓存连接（不留悬空 fd）
+            cache.pop(key, None)
+            cached[1].close()
+        return None                     # 索引不在盘（首写由调用方建，v1 行为保持）
+    if cached is not None and cached[0] == identity and cached[1]._conn is not None:
+        return cached[1]
+    if cached is not None:              # 旧连接指向已换掉的文件（重建）：关掉重开
+        cache.pop(key, None)
+        cached[1].close()
+    try:
+        index = PageIndex(db_path)
+    except PageLedgerError:
+        return None
+    cache[key] = (identity, index)
+    while len(cache) > _INDEX_CACHE_MAX:   # 本线程跨页根复用有界（清最老一条）
+        old_key = next(iter(cache))
+        old = cache.pop(old_key)
+        if old_key != key:
+            old[1].close()
+    return index
+
+
+def _register_index(store: PageStore, index: PageIndex) -> None:
+    """把新建的索引连接登记进本线程复用缓存（首写建库路径用）。"""
+    identity = _db_identity(index.db_path)
+    if identity is not None:
+        _index_cache()[str(index.db_path)] = (identity, index)
+
+
+def _dir_signature(pages_dir: Path) -> tuple[int, int, int] | None:
+    """页目录条目签名（mtime_ns／size／ino）；目录不在＝None。"""
+    try:
+        st = os.stat(pages_dir)
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size, st.st_ino)
+
+
 def _count_page_files(store: PageStore) -> int:
-    """页目录里页形文件的个数（只报名不读内容——快路径的新鲜度对表）。"""
+    """页目录里页形文件的个数（只报名不读内容——快路径的新鲜度对表）。
+
+    带签名缓存：目录条目签名未变即复用上次数（零全扫）；变了才真数一遍。
+    """
     pages_dir = store.pages_dir
     if not pages_dir.is_dir():
         return 0
+    key = str(pages_dir)
+    signature = _dir_signature(pages_dir)
+    if signature is not None:
+        with _CACHE_LOCK:
+            cached = _COUNT_CACHE.get(key)
+            hits = _COUNT_HITS.get(key, 0)
+            if cached is not None and cached[0] == signature \
+                    and hits < _COUNT_RESCAN_EVERY:
+                _COUNT_HITS[key] = hits + 1
+                return cached[1]
     count = 0
     for name in os.listdir(pages_dir):
         if PAGE_FILE_RE.fullmatch(name) is not None:
             count += 1
+    if signature is not None:
+        with _CACHE_LOCK:
+            _COUNT_CACHE[key] = (signature, count)
+            _COUNT_HITS[key] = 0
     return count
+
+
+def _note_page_added(store: PageStore, page_id: str, *, existed: bool,
+                     sole_head: bool) -> None:
+    """本进程落页后同步计数缓存与头提示：签名刷新、计数加一、头即本页。
+
+    sole_head 只许在「落笔前恰一头、且本页接在该头之后」时传 True（定头走
+    parents=None 的自动路径才满足）——显式 parents 可能造分叉，此时一律清提示，
+    下一发真查 heads()（宁可慢一次，不许把多头账误判成单头）。
+    未新增（同字节幂等重放）则计数不动、提示清空（保守）。
+    """
+    pages_dir = store.pages_dir
+    signature = _dir_signature(pages_dir)
+    if signature is None:
+        return
+    key = str(pages_dir)
+    hints = _head_hints()
+    with _CACHE_LOCK:
+        cached = _COUNT_CACHE.get(key)
+        if cached is None:
+            _COUNT_CACHE.pop(key, None)     # 上次数不可信：留空等下一发真数
+            hints.pop(key, None)
+            return
+        if existed:
+            _COUNT_CACHE[key] = (signature, cached[1])
+            hints.pop(key, None)
+            return
+        _COUNT_CACHE[key] = (signature, cached[1] + 1)
+        _COUNT_HITS[key] = 0            # 本进程落页即重置周期性真核计数
+        if sole_head:
+            hints[key] = (signature, cached[1] + 1, page_id)
+        else:
+            hints.pop(key, None)
+
+
+def _head_hint(store: PageStore, file_count: int,
+               index: PageIndex | None = None) -> str | None:
+    """头提示命中（目录签名＋页数＋索引头核）才给；否则 None（调用方真查 heads()）。"""
+    pages_dir = store.pages_dir
+    hint = _head_hints().get(str(pages_dir))
+    if hint is None or hint[1] != file_count:
+        return None
+    if _dir_signature(pages_dir) != hint[0]:
+        return None
+    if index is not None and hint[2] is not None and not index.is_head(hint[2]):
+        return None                     # 提示页已被他笔接上子页：提示作废
+    return hint[2]
 
 
 def _fast_head(store: PageStore, index: PageIndex | None = None):
@@ -179,18 +336,19 @@ def _fast_head(store: PageStore, index: PageIndex | None = None):
     ("one", head_id)／("multi", heads)。
     """
     owned = index is None
+    pooled = False
     if owned:
-        db_path = store.root / "index.sqlite"
-        if not db_path.is_file():
+        index = _acquire_index(store)
+        if index is None:
             return None
-        try:
-            index = PageIndex(db_path)
-        except PageLedgerError:
-            return None
+        pooled = True              # 复用连接不归本函数关（缓存持有，跨发复用）
     try:
         file_count = _count_page_files(store)
         if index.count() != file_count:
             return None
+        hint = _head_hint(store, file_count, index)
+        if hint is not None:
+            return ("one", hint) if store.has(hint) else None
         heads = index.heads()
         if not heads:
             return "empty" if file_count == 0 else None
@@ -203,7 +361,7 @@ def _fast_head(store: PageStore, index: PageIndex | None = None):
     except (PageLedgerError, OSError, sqlite3.Error):
         return None
     finally:
-        if owned:
+        if owned and not pooled:
             index.close()
 
 
@@ -282,19 +440,17 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
         db_path = store.root / "index.sqlite"
-        index: PageIndex | None = None
-        if db_path.is_file():  # 索引在场：同一连接先探头后落库（快路径省一次开库）
-            try:
-                index = PageIndex(db_path)
-            except PageLedgerError:
-                index = None
+        # 索引在场：复用缓存连接先探头后落库（跨发零开库；换文件即自动重开）。
+        index: PageIndex | None = _acquire_index(store) if db_path.is_file() else None
+        pooled = index is not None      # 缓存持有的连接不归本发关
         try:
             # 1) 拆公开/敏感面＋承诺（键面闭集由 split_public 把关，多一少一即拒）。
             public, commitment, content_ref = _split_with_drawer(
                 policy, kind, payload, drawer)
 
             # 2) 定父：None ⇒ 快路径/回扫定头；显式给 ⇒ 逐个验在场。
-            if parents is None:
+            auto_parent = parents is None
+            if auto_parent:
                 parents = _auto_parents(store, policy, kind, index=index)
             else:
                 _check_explicit_parents(store, parents)
@@ -317,13 +473,18 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
                 batch_id=batch_id,
                 policy=policy,
             )
+            existed = store.has(page[PAGE_ID_FIELD])
             path = store.write(page)
+            _note_page_added(store, page[PAGE_ID_FIELD], existed=existed,
+                             sole_head=auto_parent)
             if index is None:
                 index = PageIndex(db_path)  # 首写建索引（v1 行为保持）
+                _register_index(store, index)
+                pooled = True           # 已登记进缓存：跨发复用，不再关闭
             index.upsert(page, str(path), ops)
             return page
         finally:
-            if index is not None:
+            if index is not None and not pooled:
                 index.close()
 
 
