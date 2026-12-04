@@ -1,0 +1,67 @@
+# 方向受理法（direction-law）——RUL signoff-scope-v2 §四之二的执法判据。
+# 判据住本件，py/direction.py 只求值；方向记录只追加、哈希链封口。
+# 一句话：人一句话不是公理。方向要成为可执法条款，须逐字留档、拆成可判定条款、
+# 过冲突对表与目标偏移检查、每条配一条真能杀红的负例，冻结后方可由人签。
+# 未过五闸的方向只能记为草稿（draft），不得作为判据、公理或签核依据使用。
+
+[registry]
+schema = "direction-law@1"
+ruling = "signoff-scope-v2"
+note = "立法依据＝RUL signoff-scope-v2 §四之二（2026-12-04 用户追加条件，原文逐字：「方向类不是人的一句话，要过执法闸」「人类的一句话不能成为公理，而是方向，要通过固定化的程序拆解成执法闸能过的签约，是否和之前裁决冲突，是否和目标偏移」）。"
+
+[schema]
+id_re = "^[a-z0-9][a-z0-9-]{2,63}$"
+events = ["intake", "decompose", "freeze", "sign"]
+statuses = ["draft", "decomposed", "frozen", "signed"]
+clause_fields = ["clause_id", "statement", "acceptance", "negative", "trace", "rollback", "serves"]
+clause_optional = ["conflicts"]
+relation_values = ["supersedes", "consistent"]
+note = "方向 id 用连字符小写；事件闭集四型；条款必填七键（多键少键即拒），conflicts 可选（对照声明）。"
+
+[store]
+dir = "core/law/directions"
+goals = "core/law/goals.toml"
+genesis = "0000000000000000"
+note = "每方向一件 <id>.ndjson，只追加；每行 prev/hash 哈希链封口，改任一行即链断。原文以 base64 字节面与 sha256 双封，JSON 文本只是人读面。条款源件住 directions/sources/（输入材料，不是记录本体）。"
+
+[gates]
+ids = ["G1", "G2", "G3", "G4", "G5"]
+names = { G1 = "原文留存", G2 = "条款可判定", G3 = "冲突对表", G4 = "目标偏移", G5 = "闸可杀" }
+note = "五闸全绿才可冻结；冻结后条款或原文任何改动即 check 红。"
+
+[acceptance]
+forms = ["gate:<门名>", "cli:<工具名>", "run:<相对路径>::<参数>"]
+dry_run_args = ["--help"]
+dry_run_ok_exit = [0, 2]
+timeout_s = 60
+note = "验收须真能跑：gate: 门名须在 py/gates.py GATES 真身里；cli: 工具名须在 CLI 注册表；run: 路径须是注册表在册工具，干跑带 --help，退出码 0 或 2＝工具能起（用法错也是能起）。其余形式即红。"
+
+[negative]
+expected_exit = 1
+timeout_s = 180
+note = "负例命令必须真跑且退出码恰为 1（1＝闸已红＝可杀；0＝没杀红；其它＝跑不起来）——跑不起来的负例即红。只许 run: 形，路径须仓内注册工具，禁 shell。"
+
+[conflict]
+fact_re = '(?<![A-Za-z0-9-])([A-Z][A-Z0-9]{1,5}-[0-9]{2,3})(?![0-9])'
+axiom_re = '\b(AX-[A-Z][A-Z0-9-]*)\b'
+ruling_re = '\bRUL\s+([a-z0-9][a-z0-9-]*)'
+ref_prefixes = ["ruling:", "axiom:", "fact:", "goal:"]
+note = "条款点名在册 fact_id／axiom_id／裁定（RUL <slug>）时，必须在该条款 conflicts 里显式声明 relation＝supersedes 或 consistent，并给出非空对照说明；未声明即红。不许用「看起来不冲突」当结论。"
+
+[target]
+trace_min_chars = 4
+bigram_min_ratio = 0.6
+scope_patterns = ["numeric", "quoted", "code_token", "named_ref"]
+note = "trace 须为原文逐字子串；statement 里新出现、而 trace 里没有的数字／引号短语／代码标识符／具名法源引用即「超出 trace 能支撑的范围」＝红；另以 statement 的 CJK 二字组在 trace 中的覆盖率 ≥0.6 作机械代理（不是语义蕴含，只是防明显加料的粗筛；残余面如实写在报告里）。"
+
+[signing]
+signer = "moc"
+note = "方向签只许 --by moc（用户令）。机器只能代录拆解结果，不能代签；代签授权不覆盖方向签。"
+
+[gate]
+since = "2026-12-04"
+baseline_commit = "cfa7c9c41cba5cce9a0019e7adb750fbd39f0276"
+exempt_rulings = ["sign-mandate", "signoff-scope-v2", "p2-type-names"]
+exempt_reason = "基线豁免：这三件于基底提交 cfa7c9c 签发，早于本程序立制（同批基底），按「历史不追溯」不要求方向记录。此清单是冻结的历史面，新增豁免须改本件并说明理由。"
+pointer_re = '(?:方向受理|direction)\s*[:：]\s*([a-z0-9][a-z0-9-]*)\s*@\s*([0-9a-f]{64})'
+note = "门只对新裁定生效：签发日 ≥ since 且不在 exempt_rulings 的已签发裁定，必须含「方向受理：<id>@<frozen_hash>」指针，且指向 signed 方向、哈希对得上。历史裁定不追溯——程序不能倒灌历史债。"
