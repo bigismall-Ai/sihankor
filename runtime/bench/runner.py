@@ -75,6 +75,9 @@ from . import judge as judgemod                     # noqa: E402
 # 判卷供应链身份（P0-6）：bank 哈希／gold_e2e 读数／重放面身份读数的执法件
 # （判据住 core/law/judge-supply-chain.toml，本件只求值）。
 from . import supplychain as supplychainmod          # noqa: E402
+# 容器网络政策（用户裁定 2026-12-04：判卷/会话容器走现有代理通道＋国内 pypi
+# 镜像；判据住 bench/judge-network.toml）——会话容器创建点经它注入 env。
+from . import netpolicy as netpolicy                 # noqa: E402
 # 意图循环（exp-intent-loop）语义门＋入口形——**模块级导入**：函数内局部 import 会让
 # 考题替身缝失效（替身从 runnermod.recheck_step 缝入，缝的是模块面）。适配层零 LLM 依赖
 # （机械回退面纯本地），导入本件不引入模型调用面。
@@ -484,7 +487,8 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
                diff_bytes: int | None = None,
                coverage_class: str | None = None,
                failure_class: str | None = None,
-               judged_nodes: int | None = None) -> dict:
+               judged_nodes: int | None = None,
+               network_route: dict | None = None) -> dict:
     """成绩账一行（字段闭集现读册子；行里没有的键记 null，不猜）。
 
     P0-6 三新列：image_digest（判卷环境身份——判卷明细带出；没进判卷＝null）、
@@ -496,6 +500,8 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
     落账时现算，见 append_score）、diff_bytes（补丁字节）、coverage_class／
     failure_class（覆盖两列的复写——读侧不靠覆盖账反推也能看）、judged_nodes
     （判卷节点数；没进判卷＝null）。
+    network_route（容器网络路投影，用户裁定 2026-12-04：proxy/mirror/direct
+    与 index host——判卷明细带出；没进判卷＝null。只记路，不改判卷语义）。
     """
     ts = _now_ts()
     return {
@@ -527,6 +533,7 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
         "coverage_class": coverage_class,
         "failure_class": failure_class,
         "judged_nodes": judged_nodes,
+        "network_route": network_route,
     }
 
 
@@ -1367,7 +1374,11 @@ def ensure_session_workspace(question, target: Path) -> dict:
                    f"-{uuid.uuid4().hex[:8]}")
     _docker_cli(["rm", "--force", session_container_name(question.id, "opening")],
                 timeout=120)   # 上一局崩了留下的旧定名残场先拆
-    created = _docker_cli(["create", "--name", provisional, image,
+    # 容器网络政策（用户裁定 2026-12-04）：会话容器统一注入 proxy/pip env
+    # （本容器留作会话活测试环境——工人跑测也可能触发装包）。
+    created = _docker_cli(["create",
+                           *netpolicy.docker_run_env_args("session"),
+                           "--name", provisional, image,
                            "sleep", "infinity"],
                           timeout=WORKSPACE_CREATE_TIMEOUT)
     steps.append({"step": "docker_create", "returncode": created["returncode"],
@@ -1617,7 +1628,10 @@ def ensure_session_container(question, target: Path, session_id: str = "",
             return {"ok": False, "container": "", "error": "卷面 env.image 空（起不了活容器）",
                     "steps": steps}
         _docker_cli(["rm", "--force", name], timeout=120)     # 同名先拆（可重入）
-        created = _docker_cli(["create", "--name", name, image,
+        # 容器网络政策（用户裁定 2026-12-04）：补建的会话容器同款注入。
+        created = _docker_cli(["create",
+                               *netpolicy.docker_run_env_args("session"),
+                               "--name", name, image,
                                "sleep", "infinity"],
                               timeout=WORKSPACE_CREATE_TIMEOUT)
         steps.append({"step": "docker_create", "returncode": created["returncode"],
@@ -3695,6 +3709,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                          failure_class=str(_cov.get("failure_class") or "") or None,
                          judged_nodes=(int(_cov.get("total"))
                                        if isinstance(_cov.get("total"), int) else None),
+                         network_route=(_cov.get("network_route")
+                                        if isinstance(_cov.get("network_route"),
+                                                      dict) else None),
                          **_supply_identity(bank, qid))
         # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
         # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
@@ -3761,13 +3778,16 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
 #: 判据住 core/law/judge-supply-chain.toml）——既有十三列一字不动，只追加。
 #: 2026-12 裁定批扩位：追加十二列（版本化时间线数据集，原始层）——既有十六列
 #: 一字不动、顺序不动，只在末尾追加。
+#: 容器网络整改批（用户裁定 2026-12-04）扩位：追加 network_route 一列（容器
+#: 网络路投影——判卷明细带出，没进判卷＝null）——既有列一字不动，只在末尾追加。
 SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff",
                     "reason", "abort_kind", "image_digest", "bank_sha256",
                     "gold_e2e", "ts",
                     "engine_version", "engine_deploy", "provider", "model",
                     "ts_start", "ts_end", "lineage", "attempt", "diff_bytes",
-                    "coverage_class", "failure_class", "judged_nodes")
+                    "coverage_class", "failure_class", "judged_nodes",
+                    "network_route")
 
 
 def _count_prior_attempts(root: Path | None, qid: str) -> int:

@@ -1,0 +1,16 @@
+[Unit]
+Description=socat bridge: docker bridge gateway -> sshd reverse-tunnel proxy (127.0.0.1:7898)
+Documentation=file:///srv/siagent/judge-net-20261204-200418/RUNBOOK.md
+After=network.target docker.service
+
+[Service]
+Type=simple
+; 只绑 docker0 网桥地址（容器可达），不绑 0.0.0.0（不暴露公网/局域网）；
+; 目标是 sshd 反向隧道监听的 127.0.0.1:7898（Mac Clash 7897）。fork=每连接一进程，
+; 隧道断开时连接失败但监听仍在，隧道恢复即自愈。
+ExecStart=/usr/bin/socat TCP-LISTEN:7898,fork,reuseaddr,bind=172.17.0.1 TCP:127.0.0.1:7898
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
