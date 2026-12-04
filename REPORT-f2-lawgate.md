@@ -41,10 +41,10 @@
 
 ## 3. 已知漏签样本实测（干净 HEAD）
 
-命令：`env PYTHONPATH=py python3 py/lawcov.py check`（HEAD `d1fcfe5`，基线 `9b8b65c4`）
+命令：`env PYTHONPATH=py python3 py/lawcov.py check`（定稿 HEAD `1dea36d`，基线 `9b8b65c4`）
 
 ```
-法源覆盖（lawcov）：基线 9b8b65c4..d1fcfe58，动了法源面的提交 29 笔
+法源覆盖（lawcov）：基线 9b8b65c4..1dea36d8，动了法源面的提交 29 笔
   [红] 2f14016d merge: L2 入库——完整泛型 ∀ α 有界枚举（降级 28→18，tide 翻绿）
        改过的法源件：core/law/expr-gap.toml, core/law/signature.toml
        缺包：symbols:count[symbols_changed] —— 无已签事件的 changes 覆盖
