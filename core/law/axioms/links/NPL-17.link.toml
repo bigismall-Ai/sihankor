@@ -1,0 +1,18 @@
+# NPL-17：deny／ask／allow 是「判值闭集」的三个常量，不是自由变量——链接件的符号桥
+# 把它们指到定义层常量（symbol_map），py/formula_link.py 据此不再把它们当绑定变量。
+[statement_link]
+fact_id = "NPL-17"
+theorem = "F_NPL_17"
+proof = "core/law/axioms/NPL-17.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))"
+statement = "(r s : SId) : ((perm_verdict r = deny ∨ perm_verdict r = ask) ∨ perm_verdict r = allow) ∧ (perm_conflict r s → decided_by r s = stricter_of (perm_verdict r) (perm_verdict s))"
+symbol_map = [
+  { symbol = "perm_verdict", lean = "perm_verdict" },
+  { symbol = "deny", lean = "deny" },
+  { symbol = "ask", lean = "ask" },
+  { symbol = "allow", lean = "allow" },
+  { symbol = "perm_conflict", lean = "perm_conflict" },
+  { symbol = "decided_by", lean = "decided_by" },
+  { symbol = "stricter_of", lean = "stricter_of" },
+]
