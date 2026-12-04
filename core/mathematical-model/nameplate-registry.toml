@@ -167,3 +167,13 @@ proof = "core/law/axioms/NPL-02.lean"
 check = "python3 py/formula_link.py --check NPL-02"
 link = "core/law/axioms/links/NPL-02.link.toml"
 hash = "sha256:8f525df20d33b94c17b4dd2fadcae580c4d08c9f92836af298799545b225b585"
+
+[[formula_certificate]]
+fact_id = "NPL-05"
+theorem = "F_NPL_05"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-05.lean"
+check = "python3 py/formula_link.py --check NPL-05"
+link = "core/law/axioms/links/NPL-05.link.toml"
+hash = "sha256:95f081d6b8cfa1eeaef76471c88cdd59eb40bca654b2c167afbc142dcaed12dc"
