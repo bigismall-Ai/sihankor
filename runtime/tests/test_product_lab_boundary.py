@@ -16,18 +16,22 @@
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 ROOT = RUNTIME.parent
 sys.path.insert(0, str(ROOT / "py"))
 
 import claim_checks as cc  # noqa: E402
+import header_claims as hc  # noqa: E402
 
 CLAIMS = ROOT / "core" / "law" / "header-claims.toml"
 RULING = ROOT / "core" / "law" / "rulings" / "product-lab-boundary.md"
@@ -77,6 +81,66 @@ class ProductLabBoundaryTest(unittest.TestCase):
             _tree({"py/fine.py": "import json\nprint(json.dumps({}))\n",
                    "py/domains.toml": 'refs_prefix = ["docs/", "sia-' + 'harness/"]\n'}),
             [], "正例被误抓（分类标签不是依赖）")
+
+    def test_rust_target_is_build_output(self):
+        """Rust target 里的依赖字样是产物，不参与源码判定。"""
+        self.assertEqual(_tree({
+            "rust/sihankor-core/target/debug/build/evil.rs":
+                "use sia_" + "harness::terms;\n",
+            "rust/sihankor-core/target/release/deps/evil.py": "import briefing\n",
+            "rust/nested/target/evil.toml":
+                'dep = { path = "../sia-' + 'harness" }\n',
+            "rust/sihankor-core/src/lib.rs": "pub fn clean() {}\n",
+        }), [], "Rust 构建产物被误当源码")
+
+    def test_target_does_not_hide_source_hit(self):
+        """剪枝不能误排源码：target 旁的 src 坏料仍须红。"""
+        hits = _tree({
+            "rust/sihankor-core/target/debug/evil.rs":
+                "use sia_" + "harness::terms;\n",
+            "rust/sihankor-core/src/lib.rs": "use sia_" + "harness::terms;\n",
+        })
+        self.assertEqual(len(hits), 1, f"源码负例被 target 剪枝连带吞掉：{hits}")
+        self.assertIn("rust/sihankor-core/src/lib.rs", hits[0])
+        self.assertNotIn("/target/", hits[0])
+
+    def test_selftest_negative_cases_still_run(self):
+        """负例五型仍逐型真判读，不能因为复用扫描而跳过自证。"""
+        doc, problems = hc.load()
+        self.assertEqual(problems, [])
+        checks = {name: ("轻量夹具", lambda: (True, "ok")) for name in cc.CHECKS}
+        with mock.patch.object(hc, "evaluate", wraps=hc.evaluate) as evaluated:
+            self.assertEqual(hc.selftest(doc, checks=checks), [])
+        self.assertEqual(evaluated.call_count, 5, "负例五型没有逐型真跑")
+
+    def test_check_reuses_one_product_scan(self):
+        """一次 --check 内产品根只扫一次，evaluate 与 selftest 共用快照。"""
+        real_scan = cc._scan_product_roots
+        product_scans = []
+
+        def counted(root):
+            if root == cc.ROOT:
+                product_scans.append(root)
+            return real_scan(root)
+
+        with mock.patch.object(cc, "_scan_product_roots", side_effect=counted):
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = hc.main(["--check"])
+        self.assertEqual(code, 0, "防漂门应保持绿")
+        self.assertEqual(len(product_scans), 1, "产品根扫描没有在本次门禁内复用")
+
+    def test_foreign_check_rescans_between_calls(self):
+        """直接两次调用检查必须重新扫描，不跨调用缓存旧事实。"""
+        with tempfile.TemporaryDirectory() as tds:
+            td = Path(tds)
+            (td / "py").mkdir()
+            (td / "py" / "good.py").write_text("import json\n", encoding="utf-8")
+            with mock.patch.object(cc, "ROOT", td):
+                first = cc.foreign_dependency_free()
+                (td / "py" / "bad.py").write_text("import briefing\n", encoding="utf-8")
+                second = cc.foreign_dependency_free()
+        self.assertTrue(first[0], first)
+        self.assertFalse(second[0], second)
 
     def test_claim_anchor_verbatim(self):
         """四 H-9 在册、指本裁定、锚句逐字在正文里。"""

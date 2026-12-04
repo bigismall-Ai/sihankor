@@ -1289,10 +1289,10 @@ def _blood_fids(doc: dict) -> list[str]:
                    if set(ch.get("kinds", [])) & _NEIGHBOR_KINDS})
 
 
-def _neighbors_face_from(snapshot: dict, exclude=frozenset()) -> dict:
+def _neighbors_face_from(snapshot: dict, exclude=frozenset(), term_data=None) -> dict:
     sys.path.insert(0, str(PY))
     import probe
-    return probe.face_from_snapshot(snapshot, exclude=exclude)
+    return probe.face_from_snapshot(snapshot, exclude=exclude, term_data=term_data)
 
 
 def build_packet(before: dict, after: dict, cls: dict | None = None,
@@ -2493,19 +2493,24 @@ def _listed_entries(nb: dict) -> dict[str, dict]:
     return out
 
 
-def _why_floor(why: str, pol: dict) -> bool:
+def _why_floor(why: str, pol: dict, symbol_names: set[str] | None = None,
+               term_names: set[str] | None = None) -> bool:
     """distinct 处置理由的地板检查：含符号表内符号名、词册词条或政策结构词之一。
 
     防纯空话（「就是不一样」过不了），不是质量检查——理由写得好不好归人。
+    symbol_names／term_names 可传入本次调用已装载的纯读面，避免逐条重复读盘。
     """
     if not why.strip():
         return False
     sys.path.insert(0, str(PY))
     import probe
-    for name in probe.load_symbol_names():
+    if symbol_names is None:
+        symbol_names = probe.load_symbol_names()
+    for name in symbol_names:
         if name and name in why:
             return True
-    _alias2cn, term_names = probe.load_terms()
+    if term_names is None:
+        _alias2cn, term_names = probe.load_terms()
     for name in term_names:
         if len(name) >= 2 and name in why:
             return True
@@ -2513,30 +2518,34 @@ def _why_floor(why: str, pol: dict) -> bool:
 
 
 
-def _deterministic_eyes(eyes_mod):
+def _deterministic_eyes(eyes_mod, policy: dict | None = None):
     """审计/收签的重算面：只开确定性眼（定排者＋deterministic 提名者）。
 
     锚定眼（LLM）不参与现场重算——它按录音对表（RUL eye-socket：deterministic 眼现场
     重算、anchored 眼读录音）。否则每跑一次复核就多一套现场提名，热集不可复现。
+    policy 可传入本次 check 已装载的纯读政策；每次仍新建独立 EyesSession，绝不跨事件
+    复用 session（其 state 会记录缺席／拒用，且带粘滞性）。
     """
-    epol = eyes_mod.load_policy()
+    epol = policy if policy is not None else eyes_mod.load_policy()
     ids = [epol["policy"]["ranker"]]
     for eid in epol["policy"]["nominators"]:
         row = eyes_mod.REGISTRY.get(eid)
         if row is not None and row.determinism == "deterministic":
             ids.append(eid)
-    return eyes_mod.open_eyes(select=ids)
+    return eyes_mod.EyesSession(epol, ids)
 
 
 def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
                          snap: dict | None = None,
-                         session=None) -> dict[str, dict]:
+                         session=None, symbol_names: set[str] | None = None,
+                         term_data=None) -> dict[str, dict]:
     """注入防线的现算面：对包内动血条目，按当前语料世界重跑 probe 漏斗＋眼睛面。
 
     snap 缺省＝盘上模型书现读（含动血条目的当前身：表达式／标签／人话／断言）；
     face 缺省＝由 snap 造面并排除包内动血条目（防跟自己当近邻）；夹具两者皆可注入；
-    session 缺省＝按 eye-policy 开默认军（夹具可注入）。返回与包内 neighbors.by_fact
-    同构的 {fact_id: {"entries":…, "hot":…, "nominations":…}}。
+    session 缺省＝按 eye-policy 开默认军（夹具可注入）。symbol_names／term_data 可传入
+    本次调用已装载的纯读面。返回与包内 neighbors.by_fact 同构的
+    {fact_id: {"entries":…, "hot":…, "nominations":…}}。
     """
     sys.path.insert(0, str(PY))
     import eyes as eyes_mod
@@ -2548,8 +2557,10 @@ def _recompute_neighbors(doc: dict, pol: dict, face: dict | None = None,
     if snap is None:
         snap = repo_snapshot()
     if face is None:
-        face = _neighbors_face_from(snap, exclude=frozenset(excl))
-    sym_names = probe.load_symbol_names()
+        face = _neighbors_face_from(snap, exclude=frozenset(excl), term_data=term_data)
+    if symbol_names is None:
+        symbol_names = probe.load_symbol_names()
+    sym_names = symbol_names
     topk = int(pol["neighbors"]["topk"])
     out: dict[str, dict] = {}
     for fid in excl:
@@ -3372,7 +3383,10 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
                     identity_map: dict | None = None,
                     drift_edges: dict | None = None,
                     attributions: list | None = None,
-                    audited_tag: str = "") -> list[str]:
+                    audited_tag: str = "",
+                    symbol_names: set[str] | None = None,
+                    term_data=None,
+                    eye_policy: dict | None = None) -> list[str]:
     """对一个带近邻处置的 human_signed 事件做审计回放，返回红单（空＝过）。
 
     对表面（全按**当前**语料世界现算）：
@@ -3381,7 +3395,8 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
           「仍在前 k 名而无处置」即红；
       三、处置理由为空/纯空话（地板检查）或 action 非 distinct（人签事件只收 distinct）即红；
       四、distinct 而今 L1/L2 现判重（后来真重了）即红。
-    夹具可注入 face／snap（世界快照）；缺省＝盘上现况。
+    夹具可注入 face／snap（世界快照）；缺省＝盘上现况。symbol_names／term_data／
+    eye_policy 可传入本次 check 已装载的纯读输入；session 不由此复用，双跑仍各新开。
 
     眼睛面（RUL eye-socket §四·红线六适配）：
       零、现版包缺眼睛清单（eyes）即红；清单缺在役眼（被抹掉的静默缺席）即红；
@@ -3425,7 +3440,7 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
     # 不追改老事件；老政策全文不入档，以包内 eye_policy 指纹辨新老：现版事件按
     # 现名册全查，老版事件只查清单内眼在册且形合，不追新眼在不在清单）——
     try:
-        epol = eyes_mod.load_policy()
+        epol = eye_policy if eye_policy is not None else eyes_mod.load_policy()
         roster_ids = {epol["policy"]["ranker"], *epol["policy"]["nominators"]}
     except eyes_mod.EyeError as e:
         return problems + [f"事件 {tag} 眼睛政策不可载：{e}"]
@@ -3452,17 +3467,24 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
     if snap is None:
         snap = repo_snapshot()
     if face is None:
-        face = _neighbors_face_from(snap, exclude=frozenset(_blood_fids(doc)))
+        if term_data is None:
+            term_data = probe.load_terms()
+        face = _neighbors_face_from(snap, exclude=frozenset(_blood_fids(doc)),
+                                    term_data=term_data)
+    if symbol_names is None:
+        symbol_names = probe.load_symbol_names()
     for fid in _blood_fids(doc):
         if fid not in snap.get("facts", {}):
             problems.append(f"事件 {tag} 包内动血条目 {fid} 已不在册——审计无从重算"
                             f"（fail-closed：删公式走 D5 裁定并先了结本签）")
             return problems
     recomputed = _recompute_neighbors(doc, pol, face=face, snap=snap,
-                                      session=_deterministic_eyes(eyes_mod))
+                                      session=_deterministic_eyes(eyes_mod, policy=epol),
+                                      symbol_names=symbol_names, term_data=term_data)
     # —— deterministic 眼现场重算对表（锚定眼按录音对表，不参与现场重算）——
     recompute_twice = _recompute_neighbors(doc, pol, face=face, snap=snap,
-                                           session=_deterministic_eyes(eyes_mod))
+                                           session=_deterministic_eyes(eyes_mod, policy=epol),
+                                           symbol_names=symbol_names, term_data=term_data)
     if eyes_mod.canon(recomputed) != eyes_mod.canon(recompute_twice):
         problems.append(f"事件 {tag} 确定眼双跑 diff 非零（定排者/剧本眼非确定——底线被破）")
     for row in nb.get("by_fact", []):
@@ -3580,7 +3602,8 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
         if d.get("action") != "distinct":
             problems.append(f"事件 {tag} 近邻 {fid} 处置 {d.get('action')!r} 不是 "
                             f"distinct（人签事件只收 distinct；withdraw/escalate 走过程事件）")
-        elif not _why_floor(d.get("why", ""), pol):
+        elif not _why_floor(d.get("why", ""), pol, symbol_names=symbol_names,
+                            term_names=term_data[1] if term_data is not None else None):
             problems.append(f"事件 {tag} 近邻 {fid} 处置理由为空/纯空话——"
                             f"须含符号表内符号名、词册词条或政策结构词之一")
     for fid in sorted(dupmap):
@@ -3594,7 +3617,9 @@ def audit_neighbors(ev: dict, doc: dict, pol: dict,
 # ==========================================================================
 # 五之二、check：扫台账执行六红线（判据从政策件读入，代码只求值）
 # ==========================================================================
-def audit_voluntary(ev: dict, doc: dict, pol: dict) -> list[str]:
+def audit_voluntary(ev: dict, doc: dict, pol: dict,
+                    symbol_names: set[str] | None = None,
+                    term_data=None) -> list[str]:
     """自愿处置事件回放（RUL probe-trigger-relative）：只收清单内条目、只收 distinct、理由过地板。"""
     problems: list[str] = []
     tag = ev.get("packet_hash", "?")[:14]
@@ -3610,9 +3635,12 @@ def audit_voluntary(ev: dict, doc: dict, pol: dict) -> list[str]:
         if d.get("action") != "distinct":
             problems.append(f"自愿处置事件 {tag} 条目 {fid} action "
                             f"{d.get('action')!r} 非 distinct（自愿只收 distinct）")
-        elif not _why_floor(d.get("why", ""), pol):
+        elif not _why_floor(d.get("why", ""), pol, symbol_names=symbol_names,
+                            term_names=term_data[1] if term_data is not None else None):
             problems.append(f"自愿处置事件 {tag} 条目 {fid} 理由为空/纯空话")
     return problems
+
+
 def check(ledger_path: Path = DEFAULT_LEDGER,
           policy: dict | None = None,
           packet_dir: Path | None = None,
@@ -3967,6 +3995,16 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     n_audited = 0
     n_voluntary = 0
     n_vol_items = 0
+    sys.path.insert(0, str(PY))
+    import eyes as eyes_mod
+    import probe
+
+    # 本次 check 的纯读输入只装载一次；下一次 check 重新读盘。这里绝不缓存 session：
+    # EyesSession.state 会记录缺席／拒用且带粘滞性，每个事件、每次双跑都须独立新开。
+    audit_symbol_names: set[str] | None = None
+    audit_term_data = None
+    audit_eye_policy: dict | None = None
+    audit_eye_policy_error: str | None = None
     for i, ev in enumerate(events):
         if i in retracted or ev.get("kind") not in ("human_signed", VOLUNTARY_KIND):
             continue
@@ -3983,10 +4021,34 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 and not (isinstance(nb_doc.get("eyes"), list) and nb_doc["eyes"])):
             continue        # 眼睛插座前的老包（无清单）：按签发年代口径，不追改
         if ev.get("kind") == VOLUNTARY_KIND:
+            if audit_symbol_names is None:
+                audit_symbol_names = probe.load_symbol_names()
+            if audit_term_data is None:
+                audit_term_data = probe.load_terms()
             n_voluntary += 1
             n_vol_items += len(ev.get("neighbors") or [])
-            problems += [f"红线六·自愿#{i} {m}" for m in audit_voluntary(ev, pdoc, pol)]
+            problems += [f"红线六·自愿#{i} {m}" for m in
+                         audit_voluntary(ev, pdoc, pol,
+                                         symbol_names=audit_symbol_names,
+                                         term_data=audit_term_data)]
             continue
+        if audit_eye_policy is None and audit_eye_policy_error is None:
+            try:
+                audit_eye_policy = eyes_mod.load_policy()
+            except eyes_mod.EyeError as e:
+                audit_eye_policy_error = str(e)
+        if audit_eye_policy_error is not None:
+            n_audited += 1
+            tag = str(ev.get("packet_hash", "?"))[:14]
+            problems.append(f"红线六·#{i} 事件 {tag} 眼睛政策不可载："
+                            f"{audit_eye_policy_error}")
+            continue
+        if audit_symbol_names is None:
+            audit_symbol_names = probe.load_symbol_names()
+        if audit_term_data is None:
+            audit_term_data = probe.load_terms()
+        if audit_snap is None:
+            audit_snap = repo_snapshot()
         n_audited += 1
         problems += [f"红线六·#{i} {m}" for m in
                      audit_neighbors(ev, pdoc, pol,
@@ -3994,7 +4056,10 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                                      identity_map=_packet_identity_map(pdoc),
                                      drift_edges=drift_edges,
                                      attributions=drift_attr,
-                                     audited_tag=f"#{i}·{_ptag}")]
+                                     audited_tag=f"#{i}·{_ptag}",
+                                     symbol_names=audit_symbol_names,
+                                     term_data=audit_term_data,
+                                     eye_policy=audit_eye_policy)]
     # —— 资产声明 vs 现盘（批 87）：逐条 ok／drift／missing／unsigned ——
     # 声明件本身不可载、声明 path／pointer 不在场、签后文件或字段变了 → 进红单；
     # 尚无签核事件只报 unsigned，不红（资产可以先声明后签）。

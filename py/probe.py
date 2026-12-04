@@ -191,15 +191,16 @@ def corpus_text(label: str, gloss: str, claim_texts: list[str]) -> str:
                        + [x for x in (label, gloss) if x])
 
 
-def face_from_snapshot(snapshot: dict, exclude=frozenset()) -> dict:
+def face_from_snapshot(snapshot: dict, exclude=frozenset(), term_data=None) -> dict:
     """从一份 repo_snapshot 形快照造面（facts/claims 两键即够；签核侧 before/after 都用这口）。
 
     面＝{fid: {label, gloss, expr, canon, canon_free, shape, symbols, corpus, vec,
     claim_terms}}＋shape_index。解析不了的式子 canon/canon_free/shape 记 None、
     symbols 记空集（probe 不执法，只如实报）。exclude 里的 fid 不入面（签核重算时
-    排掉包内条目，防公式跟自己当近邻）。
+    排掉包内条目，防公式跟自己当近邻）。term_data 可传入本次调用已装载的
+    (alias2cn, term_names)，只在本调用内复用，不跨调用缓存。
     """
-    alias2cn, _term_names = load_terms()
+    alias2cn, _term_names = term_data if term_data is not None else load_terms()
     claims_by_fid: dict[str, list[str]] = {}
     claim_terms_by_fid: dict[str, list[str]] = {}
     for c in snapshot.get("claims", []):
