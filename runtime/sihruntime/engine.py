@@ -7003,23 +7003,36 @@ class Engine:
         """
         problems: list[str] = []
         events = session.ledger.events
-        requested: dict[tuple, dict] = {}
-        assembled: dict[tuple, dict] = {}
-        for ev in events:
+        # 每条 `model.rendered` 绑**它自己那次调用**的账面（重入形态友好，
+        # bench 终批审计修复批 2026-12-04）：apply 拒收打回（_bounce_apply_rejection）
+        # 会让产提案步轮号从 0 重来——同 (actor, turn) 合法出现两条装配两条请求
+        # 两条渲染。「一键一件」的首件占位会把重入渲染错绑到打回前的旧装配上
+        # （重渲染拿旧 request 出旧 body ⇒ CTX-17 假红，sphinx 局1 实锤）。
+        # 配对口径与 ctxmod._pair_ctx_faces 同源：按账本顺序最近前驱。
+        face: dict[int, dict] = {}       # 渲染事件位 → 该 call 的装配载荷
+        requested_seen: set[int] = set()  # 渲染位 → 是否有配对请求
+        cur_asm: dict[str, dict] = {}
+        cur_req: dict[str, tuple[int, dict, dict | None]] = {}
+        for idx, ev in enumerate(events):
             p = ev["payload"]
-            # 配对口径同网关：`model.requested` 只记 actor／turn（无 step），故同键。
-            key = (p.get("actor"), p.get("turn"))
-            if ev["type"] == "model.requested":
-                requested.setdefault(key, p)
-            elif ev["type"] == "context.assembled":
-                assembled.setdefault(key, p)
+            etype = ev["type"]
+            actor = str(p.get("actor") or "")
+            if etype == "context.assembled":
+                cur_asm[actor] = p
+            elif etype == "model.requested":
+                cur_req[actor] = (idx, p, cur_asm.get(actor))
+            elif etype == "model.rendered":
+                rq = cur_req.get(actor)
+                if rq is not None:
+                    requested_seen.add(idx)
+                    face[idx] = rq[2] or {}
         current = provider_renderer_version()
         for i, ev in enumerate(events):
             if ev["type"] != "model.rendered":
                 continue
             p = ev["payload"]
             key = (p.get("actor"), p.get("turn"))
-            if key not in requested:
+            if i not in requested_seen:
                 problems.append(f"#{i} model.rendered 无配对 model.requested"
                                 f"（{key[0]} t{key[1]}）")
             body_hash = p.get("body_hash")
@@ -7063,7 +7076,7 @@ class Engine:
                                     f"dropped_history {dropped} 不符（CTX-03：截断账不可数）")
             if ver != current:
                 continue                 # 跨版本：只验物件自洽，不拿新消息形判旧账
-            ctxp = assembled.get(key)
+            ctxp = face.get(i)
             if not ctxp or not ctxp.get("payload_ref"):
                 continue
             try:

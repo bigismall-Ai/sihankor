@@ -393,13 +393,16 @@ def _library_has_body(session) -> bool:
     return False
 
 
-def _render_body_problems(session, ctx_rows: list) -> list[str]:
+def _render_body_problems(session, ctx_rows: list,
+                          faces: dict | None = None) -> list[str]:
     """`ctx@2` 的 HTTP body 面复核（批 2B；对接批 2a 的 `model.rendered`）。
 
-    按批令：每条 `context.assembled` 必须能找到同 `(actor, turn)` 的
-    `model.rendered`，且 `body_ref` 取回后 `sha256(规范序列化)` == `body_hash`；
-    缺失／不符即红。另核 `body_hash` 64 hex 与 `renderer_version` 16 hex 的形状
-    （跨版本允许不等，版本面只判可读）。
+    每条 `context.assembled` 必须能找到**它自己那次调用**的 `model.rendered`
+    （装配 → 它之后首个同 actor 请求 → 该请求之后首个同 actor 渲染；重入形态
+    同键两条装配各配各的渲染），且 `body_ref` 取回后 `sha256(规范序列化)` ==
+    `body_hash`；缺失／不符即红。另核 `body_hash` 64 hex 与 `renderer_version`
+    16 hex 的形状（跨版本允许不等，版本面只判可读）。「一 call 两条渲染」的
+    真违规由 `_pair_ctx_faces` 判（调用方报，本函数不重复报）。
 
     **离线面（对象为剧本演员）**：剧本演员不发 HTTP body，`engine` 便不落
     `model.rendered`——一张都没有不等于作弊。此时唯一的证据是物件库：若库里
@@ -413,24 +416,21 @@ def _render_body_problems(session, ctx_rows: list) -> list[str]:
     """
     problems: list[str] = []
     events = session.ledger.events
-    rendered: dict[tuple, tuple[int, dict]] = {}
-    for i, ev in enumerate(events):
-        if ev["type"] != "model.rendered":
-            continue
-        p = ev["payload"]
-        key = (p.get("actor"), int(p.get("turn", -1)))
-        if key in rendered:
-            problems.append(f"#{i} 同一轮出现两条 model.rendered"
-                            f"（{key[0]} t{key[1]}；CTX-17：body 面一call一条）")
-        rendered[key] = (i, p)
-    if not rendered:
+    if faces is None:
+        faces = _pair_ctx_faces(events)
+    n_render_events = sum(1 for ev in events if ev["type"] == "model.rendered")
+    if n_render_events == 0:
         if _library_has_body(session):
             problems.append("账上一条 model.rendered 都没有，物件库里却存有 HTTP body 形物件"
                             "（CTX-17：body 面被删／账与物件不一致）")
         return problems
     for i, key, p in ctx_rows:
-        hit = rendered.get(key)
+        j = faces["req_of_asm"].get(i)
+        hit = faces["render_of_req"].get(j) if j is not None else None
         if hit is None:
+            # 孤儿渲染（无配对请求）不算数：装配必须配上「自己那次调用」的
+            # 渲染；孤儿渲染本身由 `faces["double_render"]`／
+            # engine._render_problems 侧另报红。
             problems.append(f"#{i} ctx@2 缺配对的 model.rendered（{key[0]} t{key[1]}；"
                             f"CTX-17：HTTP body 面不许缺席）")
             continue
@@ -1241,6 +1241,73 @@ def reason_code_for(rule: str, code: str | None = None) -> str:
     if mapped in closed:
         return mapped
     return spec["default"]
+
+
+def _pair_ctx_faces(events: list[dict]) -> dict:
+    """装配／请求／渲染三面的**账本顺序配对**（重入形态友好，2026-12-04）。
+
+    apply 拒收打回（engine._bounce_apply_rejection）会让产提案步**轮号从 0
+    重来**：同 (actor, turn) 键合法地出现两条装配、两条请求、两条渲染。
+    「一键一件」的字典折叠（首件占位／末件覆盖）会把第二条错绑到第一条的
+    面上——ctx_version／ctx_hash／body 三面全错位（bench 终批 sphinx 局1
+    replay 10 条假红实锤）。
+
+    配对口径（一 call 一条，按账本顺序最近前驱；与 engine._render_problems
+    同源，判据不漂）：
+      - 每条 `model.requested` 绑它前面最近的一条同 actor `context.assembled`；
+      - 每条 `model.rendered` 绑它前面最近的一条同 actor `model.requested`；
+      - 每条装配的请求见证＝它之后**首个**同 actor 请求；该请求的 body 面＝
+        该请求之后首个同 actor 渲染。
+    「一 call 一条」的真违规照旧红：同 actor 两条装配／两条渲染中间**没有**
+    同 actor 请求隔开（一次调用出了两条面）才算；有请求隔开＝两次调用共享
+    轮号（重入形态），不判。
+
+    返回：
+      {
+        "asm_of_req":    {请求位: (装配位, 装配载荷)},
+        "req_of_asm":    {装配位: 请求位},
+        "render_of_req": {请求位: (渲染位, 渲染载荷)},
+        "double_asm":    [(位, actor, turn)…]   # 一 call 两条装配
+        "double_render": [(位, actor, turn)…]   # 一 call 两条渲染
+      }
+    """
+    asm_of_req: dict[int, tuple[int, dict]] = {}
+    req_of_asm: dict[int, int] = {}
+    render_of_req: dict[int, tuple[int, dict]] = {}
+    double_asm: list[tuple[int, str, int]] = []
+    double_render: list[tuple[int, str, int]] = []
+    last_asm: dict[str, int] = {}
+    last_render: dict[str, int] = {}
+    last_req: dict[str, int] = {}
+    req_since: dict[str, bool] = {}
+    for i, ev in enumerate(events):
+        etype = str(ev.get("type") or "")
+        p = ev.get("payload") or {}
+        actor = str(p.get("actor") or "")
+        if etype == "context.assembled":
+            prev = last_asm.get(actor)
+            if prev is not None and not req_since.get(actor):
+                double_asm.append((i, actor, int(p.get("turn", -1))))
+            last_asm[actor] = i
+            req_since[actor] = False
+        elif etype == "model.requested":
+            prev = last_asm.get(actor)
+            if prev is not None:
+                asm_of_req[i] = (prev, events[prev]["payload"])
+                req_of_asm[prev] = i
+            last_req[actor] = i
+            req_since[actor] = True
+        elif etype == "model.rendered":
+            rq = last_req.get(actor)
+            prev_r = last_render.get(actor)
+            if prev_r is not None and (rq is None or rq < prev_r):
+                double_render.append((i, actor, int(p.get("turn", -1))))
+            last_render[actor] = i
+            if rq is not None:
+                render_of_req[rq] = (i, p)
+    return {"asm_of_req": asm_of_req, "req_of_asm": req_of_asm,
+            "render_of_req": render_of_req, "double_asm": double_asm,
+            "double_render": double_render}
 
 
 def _assemblies_of(events: list[dict], actor: str) -> list[dict]:
@@ -2150,9 +2217,11 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
       取原文重算 sha256 等于账上指纹；并强制见证——每条带 `payload_hash` 的
       `context.assembled` 必须有配对的 `model.requested.ctx_hash` 且等于
       `payload_hash` 前 16 位，缺席即红（不是「缺失即跳过」）。
-    - 批 2B 加第四道（HTTP body 面）：每条 `context.assembled` 必须找到同
-      `(actor, turn)` 的 `model.rendered`，且 `body_ref` 取回后规范序列化 sha256
-      等于 `body_hash`；缺失／不符即红（见 `_render_body_problems`）。
+    - 批 2B 加第四道（HTTP body 面）：每条 `context.assembled` 必须找到**它自己
+      那次调用**的 `model.rendered`（账本顺序配对，见 `_pair_ctx_faces`——apply
+      打回重入会让同 `(actor, turn)` 合法出现两条装配两条渲染），且 `body_ref`
+      取回后规范序列化 sha256 等于 `body_hash`；缺失／不符即红
+      （见 `_render_body_problems`）。
 
     批 1a 补洞：`engine.replay` 对**每个会话**都调用本函数，不再有「账上零
     ctx 痕迹＝旧臂」的分流。旧臂账本缺 `ctx_schema` → 红，只能走白名单。
@@ -2205,15 +2274,19 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
     mod = _assembler()
     reg = registry()
     declared = set(reg["kinds"])
-    assembled: dict[tuple[str, int], dict] = {}
+    # 三面按账本顺序配对（重入形态友好；判据同源见 `_pair_ctx_faces`）。
+    # 「一 call 一条」的真违规先报：同键两条装配／渲染中间无同 actor 请求隔开。
+    faces = _pair_ctx_faces(events)
+    for i, actor, turn in faces["double_asm"]:
+        problems.append(f"#{i} 同一轮出现两条 context.assembled（{actor} t{turn}）")
+    for i, actor, turn in faces["double_render"]:
+        problems.append(f"#{i} 同一轮出现两条 model.rendered"
+                        f"（{actor} t{turn}；CTX-17：body 面一call一条）")
     ctx_rows: list[tuple[int, tuple[str, int], dict]] = []
     for i, ev in enumerate(events):
         if ev["type"] == "context.assembled":
             p = ev["payload"]
             key = (p.get("actor"), int(p.get("turn", -1)))
-            if key in assembled:
-                problems.append(f"#{i} 同一轮出现两条 context.assembled（{key[0]} t{key[1]}）")
-            assembled[key] = p
             ctx_rows.append((i, key, p))
             if schema == "ctx@2":
                 problems += _payload_problems(session, i, p)
@@ -2232,19 +2305,16 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
             for sid in blob.get("candidates", []):
                 if sid not in kept and sid not in dropped:
                     problems.append(f"#{i} 候选 {sid} 既没装也没留痕（CTX-03）")
-    seen_req: dict[tuple[str, int], int] = {}
-    req_rows: dict[tuple[str, int], tuple[int, dict]] = {}
     spend: dict[str, int] = {}
     for i, ev in enumerate(events):
         if ev["type"] != "model.requested":
             continue
         p = ev["payload"]
         key = (p.get("actor"), int(p.get("turn", -1)))
-        seen_req[key] = seen_req.get(key, 0) + 1
-        req_rows.setdefault(key, (i, p))
-        if key not in assembled:
+        hit = faces["asm_of_req"].get(i)
+        if hit is None:
             problems.append(f"#{i} model.requested 无配对 context.assembled（{key[0]} t{key[1]}）")
-        elif p.get("ctx_version") != assembled[key].get("ctx_version"):
+        elif p.get("ctx_version") != hit[1].get("ctx_version"):
             problems.append(f"#{i} 请求的 ctx_version 与装配事件不符")
         spend[p.get("actor")] = spend.get(p.get("actor"), 0) + int(
             p.get("input_tokens", p.get("estimate_tokens", 0)))
@@ -2256,12 +2326,12 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
             recorded = p.get("payload_hash")
             if not _valid_sha256(recorded):
                 continue                 # 缺指纹已在 `_payload_problems` 报过
-            hit = req_rows.get(key)
-            if hit is None:
+            j = faces["req_of_asm"].get(i)
+            if j is None:
                 problems.append(f"#{i} context.assembled 缺配对的 model.requested.ctx_hash 见证"
                                 f"（{key[0]} t{key[1]}；CTX-17：见证不许缺席）")
                 continue
-            j, rp = hit
+            rp = events[j]["payload"]
             ctx_hash = rp.get("ctx_hash")
             if not (isinstance(ctx_hash, str) and ctx_hash):
                 problems.append(f"#{j} model.requested 缺 ctx_hash 见证"
@@ -2270,7 +2340,7 @@ def verify_session(session, agent_budgets: dict[str, int]) -> list[str]:
                 problems.append(f"#{j} 模型请求的 ctx_hash {ctx_hash} 与 payload_hash 前 16 位"
                                 f"不符（CTX-17：所见非所记）")
         # 批 2B：HTTP body 面（对接批 2a 的 `model.rendered`）。
-        problems += _render_body_problems(session, ctx_rows)
+        problems += _render_body_problems(session, ctx_rows, faces=faces)
     for ev in events:
         if ev["type"] == "model.responded":
             a = ev["payload"].get("actor")

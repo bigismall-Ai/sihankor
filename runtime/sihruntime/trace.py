@@ -55,10 +55,12 @@ from .canon import canonical_json
 from .ledger import Ledger
 from . import providers
 from .engine import (CONVERGE_NUDGE_MARK, DELIVERY_NUDGE_MARK,
+                     ENGINE_FAILURE_CODE, GATEWAY_TRANSPORT_MARK,
                      NO_PROPOSAL_NUDGE_MARK, RETRY_KICK_MARK,
                      STARVE_INVESTIGATE_MARK, STARVE_NUDGE_MARK,
                      STALL_NUDGE_MARK, WRAPUP_NUDGE_MARK)
 from .gateway import PEN_RESTRICT_MARK
+from .providers import TRANSPORT_ERROR_KINDS, transport_error_kind
 
 
 class TraceError(Exception):
@@ -127,6 +129,13 @@ class SessionTrace:
         self.rendered: dict[tuple, dict] = {}
         self.failures: list[dict] = []
         opened_inv: list[dict] = []
+        # 重入形态配对面（bench 终批审计修复批 2026-12-04）：apply 拒收打回
+        # （engine._bounce_apply_rejection）让产提案步**轮号从 0 重来**——同
+        # (actor, turn) 键合法地出现两条装配两条请求。请求的归档原文必须按
+        # **账本顺序**绑它前面最近的一条同 actor 装配；「首件占位」的键折叠
+        # 会把重入请求错绑到打回前的旧装配上（grep 对 t0 归档请求串零命中的
+        # 病根）。无重入的会话两条路同键同件，读数逐字节不漂。
+        current_assembly: dict[str, dict] = {}
         for i, ev in enumerate(self.events):
             etype = str(ev.get("type") or "")
             payload = ev.get("payload") or {}
@@ -167,13 +176,17 @@ class SessionTrace:
                         opened_inv.pop(k)
                         break
                 self.calls.append(row)
-            elif etype == "model.requested":
-                key = (str(payload.get("actor") or ""), int(payload.get("turn") or 0))
-                self.model_requests.append({"index": i, "key": key, "actor": key[0],
-                                      "turn": key[1], "payload": dict(payload)})
             elif etype == "context.assembled":
-                key = (str(payload.get("actor") or ""), int(payload.get("turn") or 0))
+                actor = str(payload.get("actor") or "")
+                key = (actor, int(payload.get("turn") or 0))
                 self.assembled.setdefault(key, dict(payload))
+                current_assembly[actor] = dict(payload)
+            elif etype == "model.requested":
+                actor = str(payload.get("actor") or "")
+                key = (actor, int(payload.get("turn") or 0))
+                self.model_requests.append({"index": i, "key": key, "actor": actor,
+                                      "turn": key[1], "payload": dict(payload),
+                                      "asm": current_assembly.get(actor)})
             elif etype == "model.rendered":
                 key = (str(payload.get("actor") or ""), int(payload.get("turn") or 0))
                 self.rendered.setdefault(key, dict(payload))
@@ -200,7 +213,11 @@ class SessionTrace:
     # ---- 请求侧 ----
 
     def request_artifact(self, key: tuple) -> dict | None:
-        """该轮归档的 request 原文（`context.assembled.payload_ref` 指向的物件）。"""
+        """该轮归档的 request 原文（`context.assembled.payload_ref` 指向的物件）。
+
+        旧键面 `(actor, turn)`：无重入的会话一键一装，读数不变；重入会话请用
+        `request_artifact_of`（按请求事件绑它自己的装配，见 `_fold` 配对面）。
+        """
         ctx = self.assembled.get(key)
         if not ctx:
             return None
@@ -208,13 +225,22 @@ class SessionTrace:
         obj = self.artifact(ref) if ref else None
         return obj if isinstance(obj, dict) else None
 
-    def notices_of(self, key: tuple) -> list[str]:
-        """该轮请求的 notices 绑定（提醒走的唯一真送达通道）。"""
-        req = self.request_artifact(key)
+    def request_artifact_of(self, req: dict | None) -> dict | None:
+        """**这条请求**的归档原文——绑它前面最近的一条同 actor 装配（重入友好）。"""
         if not req:
+            return None
+        asm = req.get("asm") or {}
+        ref = str(asm.get("payload_ref") or "")
+        obj = self.artifact(ref) if ref else None
+        return obj if isinstance(obj, dict) else None
+
+    def notices_of(self, req: dict | None) -> list[str]:
+        """这条请求的 notices 绑定（提醒走的唯一真送达通道）。"""
+        req_obj = self.request_artifact_of(req)
+        if not req_obj:
             return []
         out = []
-        for item in req.get("notices") or []:
+        for item in req_obj.get("notices") or []:
             if isinstance(item, str) and item.strip():
                 out.append(item)
         return out
@@ -225,6 +251,28 @@ class SessionTrace:
             if req["index"] > index and req["actor"] == actor:
                 return req
         return None
+
+    def _dose_target(self, dose: dict) -> dict:
+        """这味药对应的**那一轮请求**（请求事件本体，不是 (actor, turn) 键）。
+
+        - tool_result 通道：调用之后同一 actor 的下一轮请求；
+        - notices 通道：带标记的那一轮请求本身（event_index 即请求事件位）；
+        - 找不到请求（该 actor 再无模型请求）→ 无装配的伪请求：渲染走按账
+          fold 重建，与旧口径逐字节同。
+        """
+        if dose.get("channel") == "tool_result":
+            req = self.next_request_after(int(dose["event_index"]),
+                                          str(dose.get("actor") or ""))
+            if req is not None:
+                return req
+        else:
+            for req in self.model_requests:
+                if req["index"] == int(dose["event_index"]):
+                    return req
+        actor = str(dose.get("actor") or "")
+        return {"index": int(dose["event_index"]), "key": (actor, int(dose.get("turn") or 0)),
+                "actor": actor, "turn": int(dose.get("turn") or 0),
+                "payload": {}, "asm": None}
 
     def rebuild_request(self, key: tuple, before_index: int | None = None) -> dict:
         """按账 fold 重建一轮 request（无归档原文时的兜底口径）。"""
@@ -243,16 +291,16 @@ class SessionTrace:
         return {"charter": "", "task": str(self.opened.get("task") or ""),
                 "history": history, "notices": []}
 
-    def request_for(self, key: tuple, before_index: int | None = None) -> tuple[dict, str]:
-        """该轮 request：归档原文优先；无归档则按账 fold 重建。"""
-        req = self.request_artifact(key)
-        if req:
-            return req, "archived"
-        return self.rebuild_request(key, before_index), "ledger"
+    def request_for(self, req: dict, before_index: int | None = None) -> tuple[dict, str]:
+        """该轮 request：归档原文优先（按请求绑自己的装配）；无归档则按账 fold 重建。"""
+        archived = self.request_artifact_of(req)
+        if archived:
+            return archived, "archived"
+        return self.rebuild_request(req["key"], before_index), "ledger"
 
-    def render(self, key: tuple, before_index: int | None = None) -> tuple[list[dict], str, str]:
+    def render(self, req: dict, before_index: int | None = None) -> tuple[list[dict], str, str]:
         """重建该轮 request 并用**现仓**渲染器渲染 → `(messages, 来源, 错误)`。"""
-        request, source = self.request_for(key, before_index)
+        request, source = self.request_for(req, before_index)
         try:
             messages, _dropped, _reshaped = providers.build_messages(request)
         except Exception as exc:  # noqa: BLE001 —— 渲染炸了＝第④环断，报原文
@@ -330,7 +378,7 @@ class SessionTrace:
             marks = [m for m in NUDGE_MARKS if req["payload"].get(m)]
             if not marks:
                 continue
-            notices = self.notices_of(req["key"])
+            notices = self.notices_of(req)
             text = "\n".join(notices)
             out.append({
                 "dose_id": f"nudge@{req['actor']}t{req['turn']}:{marks[0]}",
@@ -374,8 +422,8 @@ class SessionTrace:
                        f"工件 {str(dose.get('out_hash'))[:8]} 取不回或原文不在件里")
             raw_result = raw if isinstance(raw, dict) else {}
         else:
-            req = self.request_artifact(self._dose_key(dose))
-            ok2 = isinstance(req, dict)
+            req_obj = self.request_artifact_of(self._dose_target(dose))
+            ok2 = isinstance(req_obj, dict)
             detail2 = ("归档请求原文取回得到" if ok2 else "该轮没有归档请求原文（取不回）")
             raw_result = {}
         rings.append({"ring": 2, "no": "②", "name": "工件", "ok": ok2,
@@ -401,7 +449,7 @@ class SessionTrace:
                     detail3 += f"｜丢弃={','.join(dropped)}"
                 break_label = "③投影丢弃"
         else:
-            notices = self.notices_of(self._dose_key(dose))
+            notices = self.notices_of(self._dose_target(dose))
             ok3 = bool(text) and text in "\n".join(notices)
             detail3 = (f"提醒原文在请求 notices 绑定里（{len(notices)} 条）" if ok3 else
                        "提醒原文不在请求的 notices 绑定里（或该轮没有归档请求原文）")
@@ -410,9 +458,9 @@ class SessionTrace:
                       "break_label": break_label, "detail": detail3})
 
         # ④ 渲染后含原文（重建该轮 request → 现仓 build_messages → 全文 grep）
-        key = self._dose_key(dose)
+        target = self._dose_target(dose)
         before = int(dose["event_index"])
-        messages, source, err = self.render(key, before)
+        messages, source, err = self.render(target, before)
         if err:
             ok4 = False
             detail4 = f"渲染失败：{err}"
@@ -424,7 +472,7 @@ class SessionTrace:
                       "break_label": "④渲染丢失", "detail": detail4})
 
         # ⑤ 下一轮请求的上下文计划含对应节（ctx 工件 sections 有 id 即算）
-        ctx = self.assembled.get(key)
+        ctx = target.get("asm")
         if not ctx:
             rings.append({"ring": 5, "no": "⑤", "name": "上下文计划", "ok": None,
                           "break_label": "⑤上下文计划缺节",
@@ -469,19 +517,6 @@ class SessionTrace:
                          f"{broken.get('no', '')}{broken['name']}环") if broken else "",
             "break_detail": (broken["detail"] if broken else ""),
         }
-
-    def _dose_key(self, dose: dict) -> tuple:
-        """这味药对应的**那一轮请求**的键。
-
-        - tool_result 通道：调用之后同一 actor 的下一轮请求（结果进历史后的那轮）。
-        - notices 通道：带标记的那一轮请求本身。
-        """
-        if dose.get("channel") == "tool_result":
-            req = self.next_request_after(int(dose["event_index"]),
-                                           str(dose.get("actor") or ""))
-            return req["key"] if req else (str(dose.get("actor") or ""),
-                                           int(dose.get("turn") or 0))
-        return (str(dose.get("actor") or ""), int(dose.get("turn") or 0))
 
     # ---- 轮迹（--turns／--turn N）----
 
@@ -543,7 +578,7 @@ class SessionTrace:
         for req in self.model_requests:
             if req["turn"] != int(turn):
                 continue
-            messages, source, err = self.render(req["key"], req["index"])
+            messages, source, err = self.render(req, req["index"])
             rows.append({
                 "actor": req["actor"], "turn": req["turn"],
                 "source": source, "error": err,
@@ -560,14 +595,29 @@ class SessionTrace:
     # ---- 查字（--grep）----
 
     def grep(self, text: str) -> dict:
-        """查 TEXT 是否出现在模型可见层（渲染 messages）——逐轮报，列轮号。"""
+        """查 TEXT 是否出现在模型可见层——逐轮报，列轮号。
+
+        可搜面两块（bench 终批审计修复批 2026-12-04：归档请求纳入可搜面）：
+          ① 渲染 messages（该轮 request 过现仓 build_messages 的渲染全文）；
+          ② 该轮**归档请求原文**（archived request——它就是当时发出去的模型
+            可见面本体；apply 打回的重入轮通知就住在重入轮归档请求的 notices
+            里，「首件占位」的装配索引让这一轮整块漏出可搜面）。
+        两块任一命中即算命中；两块都没有＝真缺失，照旧不命中。
+        """
         needle = str(text)
         rows = []
         hits = []
         for req in self.model_requests:
-            messages, source, err = self.render(req["key"], req["index"])
+            messages, source, err = self.render(req, req["index"])
             blob = self.messages_blob(messages)
-            hit = (not err) and (needle in blob or _json_escaped(needle) in blob)
+            hit_render = (not err) and (needle in blob or _json_escaped(needle) in blob)
+            archived = self.request_artifact_of(req)
+            hit_archived = False
+            if isinstance(archived, dict):
+                arch_text = _text_of(archived)
+                hit_archived = bool(needle) and \
+                    (needle in arch_text or _json_escaped(needle) in arch_text)
+            hit = bool(hit_render or hit_archived)
             if hit:
                 hits.append({"actor": req["actor"], "turn": req["turn"]})
             rows.append({"actor": req["actor"], "turn": req["turn"],
@@ -577,10 +627,42 @@ class SessionTrace:
 
     # ---- 死因分类（--deaths）----
 
+    @staticmethod
+    def _is_transport_death(payload: dict, rule: str, reason: str, code: str) -> bool:
+        """传输病判据（与 bench runner 死因判据同源，2026-12-04 修复批对齐）：
+
+          ① 账上结构化 `transport_kind`（runner session_death_detail 的首选判据，
+             引擎 transport_death_fields 落盘的结构化字段，值住 providers 闭集）；
+          ② reason 摘掉网关「模型调用失败：」头后有传输契约括号头
+             （providers.transport_error_kind——契约形，不是自由文本反推）；
+          ③ 旧账启发（无结构化字段的年代）：AGT-05＋network/env 失败类，或
+             reason 带网关 AGT-05 文案头。
+        """
+        if str(payload.get("transport_kind") or "") in TRANSPORT_ERROR_KINDS:
+            return True
+        body = reason.removeprefix(GATEWAY_TRANSPORT_MARK).strip()
+        if transport_error_kind(body):
+            return True
+        return (rule == "AGT-05" and code in TRANSPORT_CODES) \
+            or TRANSPORT_REASON_MARK in reason
+
     def deaths(self) -> dict:
-        """终局死因分类：传输病（网关病）／真判负（AGT-08）／其余按 rule 原文列。"""
+        """终局死因分类（判据与 bench runner 死因分类同源）：
+
+          - transport     传输病（网关／端口病，不是模型的锅）——判据见
+            `_is_transport_death`；
+          - deterministic 确定性引擎死（独立桶，bench 终批审计修复批新增）：
+            rule=AGT-05 且 reason_code=real（`engine.ENGINE_FAILURE_CODE`——
+            引擎落账复核后的签名，runner `engine_death` 同款）——渲染政策缺项、
+            装配失败关闭这类确定性引擎故障，不冒标 transport、不混 other；
+          - true_negative 真判负（AGT-08）；
+          - 其余按 rule 原文列（other，如打回用尽／强制收口等真失败）。
+
+        历史账字节不改：老账没有结构化字段与 real 复核签名时按旧启发如实归类。
+        """
         rows = []
         transport = 0
+        deterministic = 0
         true_negative = 0
         others: dict[str, int] = {}
         for row in self.failures:
@@ -590,10 +672,12 @@ class SessionTrace:
             code = str(payload.get("reason_code") or "")
             if row["type"] == "task.completed":
                 kind = "completed"
-            elif (rule == "AGT-05" and code in TRANSPORT_CODES) or \
-                    TRANSPORT_REASON_MARK in reason:
+            elif self._is_transport_death(payload, rule, reason, code):
                 kind = "transport"
                 transport += 1
+            elif rule == "AGT-05" and code == ENGINE_FAILURE_CODE:
+                kind = "deterministic"
+                deterministic += 1
             elif rule == TRUE_NEGATIVE_RULE:
                 kind = "true_negative"
                 true_negative += 1
@@ -603,6 +687,7 @@ class SessionTrace:
             rows.append({"index": row["index"], "type": row["type"], "kind": kind,
                          "rule": rule, "reason_code": code, "reason": reason})
         return {"deaths": rows, "transport": transport,
+                "deterministic": deterministic,
                 "true_negative": true_negative, "others": others,
                 "terminals": len(rows)}
 
@@ -685,7 +770,8 @@ def grep_lines(report: dict) -> list[str]:
 
 
 #: 死因分类的人读标签（JSON 里仍用机器键）。
-DEATH_LABELS = {"transport": "传输病", "true_negative": "真判负",
+DEATH_LABELS = {"transport": "传输病", "deterministic": "确定性引擎死",
+                "true_negative": "真判负",
                 "other": "其余", "completed": "完成"}
 
 
@@ -697,7 +783,8 @@ def deaths_text(report: dict) -> list[str]:
                      f"｜rule={row['rule'] or '—'}"
                      f"｜reason_code={row['reason_code'] or '—'}"
                      f"｜{row['reason']}")
-    lines.append(f"汇总：传输病 {report['transport']}／真判负 {report['true_negative']}"
+    lines.append(f"汇总：传输病 {report['transport']}／确定性引擎死 "
+                 f"{report.get('deterministic', 0)}／真判负 {report['true_negative']}"
                  f"／终局 {report['terminals']}")
     for rule, count in sorted(report["others"].items()):
         lines.append(f"其余（按 rule 原文）：{rule} × {count}")
@@ -747,6 +834,7 @@ def run(session_dir, mode: str = "chain", turn: int | None = None,
         detail["deaths"] = st.deaths()
         lines = deaths_text(detail["deaths"])
         detail["verdict"] = (f"传输病 {detail['deaths']['transport']}"
+                             f"／确定性引擎死 {detail['deaths'].get('deterministic', 0)}"
                              f"／真判负 {detail['deaths']['true_negative']}")
     else:
         raise TraceError(f"不认的子命令：{mode}")
