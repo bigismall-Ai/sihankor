@@ -31,14 +31,14 @@
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
 - 裁定：87 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：31 道（py/gates.py GATES 现数）
-- CLI：64 件仓内（被门引 31 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：32 道（py/gates.py GATES 现数）
+- CLI：65 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（31 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（32 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（py/tide_poc.py）
 2. 裁定 ← ruling（py/ruling.py）
 3. 证书 ← certificates（py/certificates.py）
@@ -70,8 +70,9 @@
 29. 接门 ← gate-wiring（py/gate_wiring.py）
 30. 类型层负例 ← type-negatives（py/type_negatives.py）
 31. 法源覆盖 ← lawcov（py/lawcov.py）
+32. 方向受理 ← direction（py/direction.py）
 
-命令（64 件仓内＋3 行指针）：
+命令（65 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -91,6 +92,7 @@
 - crosscheck（门） 真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。
 - kernel-check（门） 内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
 - lawcov（门） 法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。
+- direction（门） 方向受理（direction）——人一句话不是公理：原文留存→拆条款→五闸→冻结→人签。
 - hookgate（门） 提交门（第十六道）：GRA-14 执法面的在位检查。
 - context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 - guide（门） 自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
