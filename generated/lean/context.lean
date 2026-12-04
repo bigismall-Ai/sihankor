@@ -53,6 +53,7 @@ axiom declared_unknown : SId → Prop
 axiom decompose : SId → Prop
 axiom divisible : Nat → Nat → Prop
 axiom dropped : SContent → Nat → Prop
+axiom dropped_why_closed : List SContent
 axiom entries : SId → List SEvidence
 axiom ev : List SEvidence → SClaim → SVerdict
 axiom evidence_req : SId → List SClaim
@@ -200,12 +201,12 @@ axiom F_CTX_21 (a f span : SContent) : ((read_span a f span) → (logged_span a 
 axiom F_CTX_22 (a : SId) (s : SContent) : (And ((And (u_inline a s) (declared (kind_of s))) → (appears (render a) (text s))) ((And (u_inline a s) (Not (declared (kind_of s)))) → (rejected a s)))
 
 -- [CTX-23] 凡逐出必标类
---   原文：dropped(s, t) → labeled(s) ∧ why(s) ∈ W
-axiom F_CTX_23 (s : SContent) (t : Nat) (W : List SContent) : ((dropped s t) → (And (labeled s) ((why s) ∈ W)))
+--   原文：dropped(s, t) → labeled(s) ∧ why(s) ∈ dropped_why_closed
+axiom F_CTX_23 (s : SContent) (t : Nat) : ((dropped s t) → (And (labeled s) ((why s) ∈ dropped_why_closed)))
 
 -- [CTX-23-full] 证伪才许逐出（pure_law）
---   原文：dropped(s, t) → falsified(s) ∧ why(s) ∈ W
-axiom F_CTX_23_full (s : SContent) (t : Nat) (W : List SContent) : ((dropped s t) → (And (falsified s) ((why s) ∈ W)))
+--   原文：dropped(s, t) → falsified(s) ∧ why(s) ∈ dropped_why_closed
+axiom F_CTX_23_full (s : SContent) (t : Nat) : ((dropped s t) → (And (falsified s) ((why s) ∈ dropped_why_closed)))
 
 -- [CTX-24] 冷面回读检查点
 --   原文：size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)

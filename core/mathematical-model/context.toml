@@ -176,7 +176,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-23"
 semantic_label = "凡逐出必标类"
-expression = "dropped(s, t) → labeled(s) ∧ why(s) ∈ W"
+expression = "dropped(s, t) → labeled(s) ∧ why(s) ∈ dropped_why_closed"
 gloss = "凡逐出必标类：被逐出的小节必须带闭集内的标类——逐出的 why ∈ 数据件闭集，无名逐出即红。"
 derived_from = ["CTX-03"]
 axiom_context = ["AX-APPEND"]
@@ -186,7 +186,7 @@ axiom_context = ["AX-APPEND"]
 [[formula]]
 fact_id = "CTX-23-full"
 semantic_label = "证伪才许逐出（pure_law）"
-expression = "dropped(s, t) → falsified(s) ∧ why(s) ∈ W"
+expression = "dropped(s, t) → falsified(s) ∧ why(s) ∈ dropped_why_closed"
 gloss = "证伪才许逐出（完整语义）：逐出即证伪——挤不下本身不构成逐出的理由，why 仍须在闭集内。pure_law·候 A 批挂钟登记。"
 derived_from = ["CTX-23"]
 axiom_context = ["AX-APPEND"]
@@ -265,7 +265,7 @@ tier = "core"
 proof = "core/law/axioms/CTX-23.lean"
 check = "python3 py/formula_link.py --check CTX-23"
 link = "core/law/axioms/links/CTX-23.link.toml"
-hash = "sha256:3120f645a989edeed0fc813c83669752dd8cfbcd15c675a32cfa01c24f6504d6"
+hash = "sha256:b2c16eacc454d55895bd6121a46f949a7670135f9f99f63dede3d4a9f2192230"
 
 [[formula_certificate]]
 fact_id = "CTX-28"

@@ -27,7 +27,7 @@
     · CTX-07 只建**一轮一次交接**（父 a → 子 b，时刻 t）；其他代理／其他时刻的
       上下文取空（不在本条公式取值面）。交接要求父子不同代理（ne），这是「交接」
       一词的自然模型边界，不是公式外的前提（见 Handoff.ne 注）。
-    · CTX-23 的 W＝context-kinds@10 的 [dropped_why].closed 六值（逐字落成本件
+    · CTX-23 的 dropped_why_closed＝context-kinds@10 的 [dropped_why].closed 六值（逐字落成本件
       dropWhys）；逐出登记带 why 标签、过闸时该标签必须在闭集内；数据件改闭集
       须同批改此处并重跑证明。
     · CTX-28 的 slots 是**每轮外部输入**（任务书声明的槽位闭集），本模型不发明
@@ -184,23 +184,23 @@ def shared (a b : SId) : List Content :=
 def handoff (a b : SId) (t : Nat) : Prop :=
   a = theHandoff.pa ∧ b = theHandoff.pb ∧ t = theHandoff.tt
 
--- ── 逐出（CTX-23：dropped(s,t) → labeled(s) ∧ why(s) ∈ W） ───────────────────
+-- ── 逐出（CTX-23：dropped(s,t) → labeled(s) ∧ why(s) ∈ dropped_why_closed） ───────────────────
 /-- 逐出为什么的闭集标签：逐字取 core/law/context-kinds.toml [dropped_why].closed
     （context-kinds@10 面，六值）。数据件改闭集，本件同批改并重跑证明。 -/
 def dropWhyTags : List String :=
   [ "over-share", "over-count", "over-total", "duplicate-identical",
     "cold-evidence", "cold-summary-over-share" ]
 
-/-- 逐出 why 闭集（公式里的 W）：闭集标签逐条打成的标准内容（为什么的正文取标签）。 -/
+/-- 逐出 why 闭集（公式里的 dropped_why_closed）：闭集标签逐条打成的标准内容（为什么的正文取标签）。 -/
 def dropWhys : List Content := dropWhyTags.map fun t => .raw t [] 0 false
 
-/-- 公式 W 的落地名：逐出 why 闭集（symbol_map W → W 的符号桥）。 -/
-def W : List Content := dropWhys
+/-- 公式 dropped_why_closed 的落地名：逐出 why 闭集（symbol_map dropped_why_closed → dropped_why_closed）。 -/
+def dropped_why_closed : List Content := dropWhys
 
-/-- 闭集标签在册 ⇒ 其标准内容在 W 内（CTX-23 的桥；定义层两处同源）。 -/
+/-- 闭集标签在册 ⇒ 其标准内容在 dropped_why_closed 内（CTX-23 的桥；定义层两处同源）。 -/
 theorem mem_dropWhys_of_tag {t : String} (h : t ∈ dropWhyTags) :
-    (Content.raw t [] 0 false) ∈ dropWhys := by
-  unfold dropWhys
+    (Content.raw t [] 0 false) ∈ dropped_why_closed := by
+  unfold dropped_why_closed dropWhys
   exact mem_map_of_mem' (fun t => Content.raw t [] 0 false) h
 
 /-- 一次逐出申请：小节名标签、时刻、标类 why 的标签（内容由标签在闭集内构造）。 -/

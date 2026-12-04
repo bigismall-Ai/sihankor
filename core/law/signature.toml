@@ -4201,6 +4201,17 @@ term = "eviction-why"
 note = "逐出留痕的标类（一元：小节）；取值 ∈ 数据件逐出 why 闭集（CTX-23）。"
 
 [[symbol]]
+name = "dropped_why_closed"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "stable"
+role = "meta"
+type = "set content"
+term = "dropped-why-closed"
+note = "零元常量：逐出 why 的允许闭集；唯一真实源＝core/law/context-kinds.toml [dropped_why].closed（CTX-23／CTX-23-full）。"
+
+[[symbol]]
 name = "witnessed"
 kind = "predicate"
 arity = 1
