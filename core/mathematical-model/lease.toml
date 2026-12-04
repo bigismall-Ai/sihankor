@@ -155,3 +155,15 @@ expression = "cancel(l) → (object_state(l) = lease.cancelled ∧ count(commits
 gloss = "零提交、干净、已停的工地才能正规取消；有活就不能取消。"
 derived_from = ["LSE-01", "LSE-05", "LSE-06"]
 axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
+
+# ── 公式级证书（V1 lease＋evolution-control 批，2026-12-04）─────────────────
+# 只证 X2 判 true 的 LSE-14；其余 (b) 条的最小反例见 links/ASSUMED.toml 与 X2 报告。
+[[formula_certificate]]
+fact_id = "LSE-14"
+theorem = "F_LSE_14"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/LSE-14.lean"
+check = "python3 py/formula_link.py --check LSE-14"
+link = "core/law/axioms/links/LSE-14.link.toml"
+hash = "sha256:2a2490b2a492ce1bc9324a4596850178b8c62d181780449b382906b6d7934c67"
