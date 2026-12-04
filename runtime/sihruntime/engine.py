@@ -1057,6 +1057,18 @@ def _is_sha256(value) -> bool:
             and all(ch in "0123456789abcdefABCDEF" for ch in value))
 
 
+#: 传输键闭集（bench 复核批，2026-12-04）：这些键描述**怎么送**（wire×stream 的
+#: 传输态），不描述**送什么**（内容）。CTX-17 重渲染比对按内容级口径进行——
+#: 重渲染（`render_request` 纯函数）不带席卡传输态，流式席卡真发的 body 多
+#: `"stream": true`，逐字节比必然假红（四题批四会话逐轮全红实锤）。
+TRANSPORT_BODY_KEYS = frozenset({"stream"})
+
+
+def _content_view(body: dict) -> dict:
+    """HTTP body → 内容级视图（剔除传输键）；CTX-17 重渲染比对的对照形。"""
+    return {k: v for k, v in body.items() if k not in TRANSPORT_BODY_KEYS}
+
+
 def _sync_project_memory(src: Path, work: Path) -> None:
     """批 84：把源头工作区的 `.sih/` 带进会话工作区（开工前写的记忆能赶上注入）。
 
@@ -5817,6 +5829,7 @@ class Engine:
         if tool == "declare_unknown":
             return self._handle_declaration(s, agent, step, turn, args, result)
         if result.get("rejected"):
+            self._mirror_tool_rejection(s, agent, step, turn, tool, result)
             return result
         if tool in ("read_file", "dump"):
             raw = result.get("path") or args.get("path")
@@ -5891,6 +5904,41 @@ class Engine:
                     "source_run": s.artifacts.put(result),
                 })
         return result
+
+    @staticmethod
+    def _mirror_tool_rejection(s: Session, agent: dict, step: dict,
+                               turn: int, tool: str, result: dict) -> None:
+        """非致命工具拒收 → 拒文即时送达（bench 复核批，2026-12-04）。
+
+        病根（四题复核 trace 审计实锤，marshmallow 局2 s4057e49ec1：propose_patch
+        拒文全轮零命中、search 拒因迟到 3 轮）：拒文只随 `tool.rejected` 落账＋在
+        history 里搭车——history 是内存面，两条蒸发路：① ctx 装配时该工具小节被
+        份额挤掉（审计环⑤「缺节」），那一轮整条不可见；② 步内没有下一轮（被拒的
+        propose_patch 也计入 AGT-07 版数、当场机械收口），整步再没人看见。
+
+        修法照 apply 打回同款（P1.5 先例）：拒文镜像成
+        `final.rejected{rule: AGT-03, notice}`——复用既有事件型（EXEC2 闭集不扩），
+        下一轮由 `_missing_notices` 经 notices 通道投递（chat／ctx 两臂都进的
+        真送达通道），已投不重投（`_rejection_delivered` 按账现算）。
+
+        两条边界（`apply_step` 计数错位教训的位面纪律）：
+          - `step` 带**模型正在跑的本步** id（`step["id"]`）——与 `_missing_notices`
+            的对表键一致；不带 `apply_step` 键 ⇒ 不进 `_bounce_apply_rejection`
+            的打回计数（那边按 `apply_step` 过滤）。
+          - `task_done` 不镜像：MOD-06 设备已自落 `final.rejected`（带机械差集
+            清单）；`_missing_notices` 只认最后一条，重复投递会顶掉那条精确清单。
+        """
+        if tool == "task_done":
+            return
+        detail = str(result.get("error") or result.get("detail") or "").strip()
+        if not detail:
+            return
+        s.ledger.append("final.rejected", {
+            "rule": APPLY_BOUNCE_RULE, "actor": agent["id"],
+            "step": step["id"], "turn": int(turn), "tool": tool,
+            "detail": detail[:300],
+            "notice": f"【工具拒收·{tool}】{detail}",
+        })
 
     def _handle_declaration(self, s: Session, agent: dict, step: dict, turn: int,
                             args: dict, result: dict) -> dict:
@@ -5976,8 +6024,12 @@ class Engine:
         if not required or not missing or declared:
             return False
 
+        # 重试计数只认**取数覆盖族**（返工必修 2 同款口径：apply 打回行 AGT-03 与
+        # task_done 拒收 MOD-06 同占 (actor, step) 键位，但不是「取数覆盖」——
+        # 工具拒收镜像行也不许烧掉本闸的重试额度）。
         prior = sum(1 for p in st.get("final_rejected", [])
-                    if p.get("actor") == actor and p.get("step") == step["id"])
+                    if p.get("actor") == actor and p.get("step") == step["id"]
+                    and str(p.get("rule") or "") in EVIDENCE_GATE_RULES)
         s.ledger.append("final.rejected", {
             "rule": "CTX-18", "actor": actor, "step": step["id"], "turn": turn,
             "missing": missing, "required": required, "read": read,
@@ -6946,6 +6998,8 @@ class Engine:
           3. 与 request 的绑定：同 renderer_version 时按存储的原 request 重渲染，
              body_hash 必须对得上——只改 body 再重算 body_hash 也会在这里被抓住。
              跨版本（提示词／模板已改）不重渲染，只做 1、2 两道（旧账不按新消息形判伪造）。
+             重渲染不含传输态（席卡的 stream）——内容级比对剔除传输键后进行
+             （bench 复核批 2026-12-04：仅 `stream` 不同＝绿，内容不同＝红）。
         """
         problems: list[str] = []
         events = session.ledger.events
@@ -7024,8 +7078,16 @@ class Engine:
                 problems.append(f"#{i} 无法按账上 request 重渲染：{exc}（CTX-17）")
                 continue
             if rebuilt["body_hash"] != str(body_hash).lower():
-                problems.append(f"#{i} 按账上 request 重渲染的 body 与 body_hash 不符"
-                                f"（CTX-17：所见非所记）")
+                # bench 复核批（2026-12-04）：重渲染走 `render_request` 纯函数，
+                # 不带席卡的传输态（wire×stream）；流式席卡真发的 body 多一个
+                # `"stream": true` 传输键——四题批四会话逐轮 replay --check 全红，
+                # 逐键 diff 唯一差异键就是它。CTX-17 钉的是**内容级**可复现：
+                # 双侧各剔除传输键再比内容，仅传输参数不同＝绿；
+                # messages／tools／temperature 内容不同＝照旧红（比对不放宽）。
+                if _content_view(obj) != _content_view(rebuilt["payload"]):
+                    problems.append(
+                        f"#{i} 按账上 request 重渲染的 body 与 body_hash 不符"
+                        f"（CTX-17：所见非所记）")
         return problems
 
     def replay(self, sid: str) -> dict:
