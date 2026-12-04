@@ -1,0 +1,13 @@
+# 指纹变更申报：S3 五条假公式修复 · AGT-24 窗口任务绑定。
+# 依据：用户 2026-12-04 批准 T2 建议；反例见 experiments/rigs/theorem-line/T2-false-check.md §2.3。
+[[rebase]]
+fact_id = "AGT-24"
+old = "si:ed283539a9424a8c"
+new = "si:708fb4475b554c6a"
+reason = "task 自由变量改为 task_of(t)，completed 按 AGT-19 收该窗口的任务会话 id；同一窗口不再被任意任务的完成态同时要求催与不催。"
+
+[[rebase]]
+fact_id = "AGT-37"
+old = "si:0ae8be0ac48fafb4"
+new = "si:6e40d0ea66e45585"
+reason = "条文未改；上游 AGT-24 身份变，derived_from 含 AGT-24，身份随上游派生。"

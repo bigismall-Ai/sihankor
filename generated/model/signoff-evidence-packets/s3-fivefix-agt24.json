@@ -1,0 +1,179 @@
+{
+  "basis": {
+    "evidence_digest": "ed:1e5a2c2d875df183",
+    "facts": 262,
+    "identities_stable": 260
+  },
+  "changes": [
+    {
+      "fact_id": "AGT-24",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "AGT-37",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:task_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:1e5a2c2d875df183",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-24",
+          "AGT-37"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-24 ← AGT-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-37 ← AGT-24",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 2,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 3,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-b",
+            "note": "负例：活已干完还催——误投。"
+          },
+          {
+            "fact": "AGT-24",
+            "id": "C-AGT-24-c",
+            "note": "负例：活没干完却没催——漏催。"
+          },
+          {
+            "fact": "AGT-37",
+            "id": "C-AGT-37-b",
+            "note": "负例：连续同结果 12 次已超收口阈（6+4=10）却没强制收卷——必假。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-24",
+          "AGT-37"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-24",
+            "new": "si:708fb4475b554c6a",
+            "old": "si:ed283539a9424a8c",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "AGT-37",
+            "new": "si:6e40d0ea66e45585",
+            "old": "si:0ae8be0ac48fafb4",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-24：expression 从 'silent(t) → (nudged_window(t) ⟺ ¬completed(task))' 改成 'silent(t) → (nudged_window(t) ⟺ ¬completed(task_of(t)))'",
+          "AGT-24：identity 从 'si:ed283539a9424a8c' 改成 'si:708fb4475b554c6a'",
+          "AGT-37：identity 从 'si:0ae8be0ac48fafb4' 改成 'si:6e40d0ea66e45585'",
+          "符号 task_of：新增",
+          "符号 task_of：<row> 从 None 改成 {'name': 'task_of', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'count -> id', 'term': '', 'note': 'AGT-24：静默窗口 t 对应的任务会话 id；completed 一元形参按 AGT-19 收会话 id，故 task_of(t) 返回该窗口的会话标识。'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-24",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-37",
+            "fails": [],
+            "negative": 1,
+            "positive": 3,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:bdd860979d52a2a1",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

@@ -487,6 +487,11 @@ args = ["t1"]
 value = true
 
 [[fn]]
+name = "task_of"
+args = ["t1"]
+value = "tk1"
+
+[[fn]]
 name = "completed"
 args = ["tk1"]
 value = false

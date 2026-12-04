@@ -7,7 +7,6 @@ expected = true
 note = "正例：全员静默且活没干完——投了唤醒。"
 [case.assign]
 t = "t1"
-task = "k1"
 [[case.fn]]
 name = "silent"
 args = ["t1"]
@@ -16,6 +15,10 @@ value = true
 name = "nudged_window"
 args = ["t1"]
 value = true
+[[case.fn]]
+name = "task_of"
+args = ["t1"]
+value = "k1"
 [[case.fn]]
 name = "completed"
 args = ["k1"]
@@ -28,7 +31,6 @@ expected = false
 note = "负例：活已干完还催——误投。"
 [case.assign]
 t = "t1"
-task = "k1"
 [[case.fn]]
 name = "silent"
 args = ["t1"]
@@ -37,6 +39,10 @@ value = true
 name = "nudged_window"
 args = ["t1"]
 value = true
+[[case.fn]]
+name = "task_of"
+args = ["t1"]
+value = "k1"
 [[case.fn]]
 name = "completed"
 args = ["k1"]
@@ -49,7 +55,6 @@ expected = false
 note = "负例：活没干完却没催——漏催。"
 [case.assign]
 t = "t1"
-task = "k1"
 [[case.fn]]
 name = "silent"
 args = ["t1"]
@@ -59,6 +64,38 @@ name = "nudged_window"
 args = ["t1"]
 value = false
 [[case.fn]]
+name = "task_of"
+args = ["t1"]
+value = "k1"
+[[case.fn]]
 name = "completed"
 args = ["k1"]
 value = false
+
+[[case]]
+id = "C-AGT-24-d"
+fact = "AGT-24"
+expected = true
+note = "T2 双任务反例的修后对照：另一任务 k2 已完成不影响窗口 t1；只问 task_of(t1)=k1。"
+[case.assign]
+t = "t1"
+[[case.fn]]
+name = "silent"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "nudged_window"
+args = ["t1"]
+value = true
+[[case.fn]]
+name = "task_of"
+args = ["t1"]
+value = "k1"
+[[case.fn]]
+name = "completed"
+args = ["k1"]
+value = false
+[[case.fn]]
+name = "completed"
+args = ["k2"]
+value = true

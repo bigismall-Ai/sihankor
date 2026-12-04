@@ -141,6 +141,7 @@ axiom stalled : SId → Nat → Nat → Prop
 axiom start : SId → Prop
 axiom subj : SContent → SContent
 axiom summed : SContent → SContent → Prop
+axiom task_of : Nat → SId
 axiom tools : SContent → List SContent
 axiom total : SContent → Nat
 axiom traced : SContent → Prop
@@ -250,8 +251,8 @@ axiom F_AGT_22 (a : SContent) : ((mentioned a) → (Ne (object_state a) agt.idle
 axiom F_AGT_23 (t : Nat) : (Iff (silent t) (∀ m : SContent, (Not (advanced m t))))
 
 -- [AGT-24] 静默且未完成才催
---   原文：silent(t) → (nudged_window(t) ⟺ ¬completed(task))
-axiom F_AGT_24 (t : Nat) (task : SId) : ((silent t) → (Iff (nudged_window t) (Not (completed task))))
+--   原文：silent(t) → (nudged_window(t) ⟺ ¬completed(task_of(t)))
+axiom F_AGT_24 (t : Nat) : ((silent t) → (Iff (nudged_window t) (Not (completed (task_of t)))))
 
 -- [AGT-25] 成员态闭集
 --   原文：member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)

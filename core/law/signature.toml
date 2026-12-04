@@ -3951,6 +3951,17 @@ term = "sym-set"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
+name = "task_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "count -> id"
+term = ""
+note = "AGT-24：静默窗口 t 对应的任务会话 id；completed 一元形参按 AGT-19 收会话 id，故 task_of(t) 返回该窗口的会话标识。"
+
+[[symbol]]
 name = "terms"
 kind = "function"
 arity = 1

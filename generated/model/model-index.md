@@ -1,4 +1,4 @@
-<!-- source: ledger@e94dd714e5197c01 -->
+<!-- source: ledger@fbac92745a600fd8 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -23,7 +23,7 @@
 - AGT-21｜闲置零消耗｜alpha_normalized｜`object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
 - AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → object_state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
 - AGT-23｜团队静默判据｜alpha_normalized｜`silent(t) ⟺ ∀ m . ¬advanced(m, t)`｜人话：团队静默就是全员都没推进。｜公理：AX-CANON-SUBSET｜回指：←M-211
-- AGT-24｜静默且未完成才催｜alpha_normalized｜`silent(t) → (nudged_window(t) ⟺ ¬completed(task))`｜人话：全员静默且活没干完才催，干完了再催是误投。｜公理：AX-CANON-SUBSET｜回指：←M-212
+- AGT-24｜静默且未完成才催｜alpha_normalized｜`silent(t) → (nudged_window(t) ⟺ ¬completed(task_of(t)))`｜人话：全员静默且活没干完才催，干完了再催是误投。｜公理：AX-CANON-SUBSET｜回指：←M-212
 - AGT-25｜成员态闭集｜alpha_normalized｜`member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)`｜人话：编排面成员必在执行中、闲置、已移除三态之一。｜公理：AX-CANON-SUBSET｜回指：←M-213
 - AGT-26｜终态不可复活｜alpha_normalized｜`¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)`｜人话：已移除的成员不许回到执行中或闲置。｜公理：AX-CANON-SUBSET｜回指：←M-214
 - AGT-27｜验证者配比｜alpha_normalized｜`count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))`｜人话：实现者落在配比区间内，区间内必配验证者。｜公理：AX-CANON-SUBSET｜回指：←M-215
