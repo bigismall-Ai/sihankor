@@ -254,3 +254,22 @@ cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_pa
 | `aa3f1fd6` | ledger 入线：四条 assumed 登记＋PGL-03 缺前提反例＋文档／生成面 |
 
 （工作树根 `REPORT-c-ledger.md` 为本报告；AGENTS 随报告入盘后重渲。）
+
+## 十一、收口闸 `python3 py/taskbook.py close --base master`（只核验，不合并）
+
+实跑 **5/7**，两红均为「本批是证明批、没有新增考题件」的结构性项：
+
+```
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✓ 泄漏筛（report-only）：没有考题件清单（无考题面可对）
+  ✗ 考题实跑绿（对新考题件跑 discover）——没有可跑的考题件名
+  ✓ gates 两趟对照（第二趟不劣于基线红名单）——Δ=0 ≤ 带值 1
+  ✓ 补笔检查（guide --agents 重渲 diff 空＋handbook --check）
+  ✓ commit 信息含批号/规范前缀
+  ✓ 预测面对账（本单无预测面——施工单路径不在场）
+── 合计：2/7 项红（close 只核验，不合并）
+```
+
+这两红与 B1 批同形：本批产物是 Lean 定义层／定理／链接件，不是 `test_*.py`。
+活页账既有的 `runtime/tests/test_page_ledger_laws_b.py` 16 例已全绿（含 PGL-04
+证书与编译），本批未改运行时行为，故未另造考题件。**未 merge。**
