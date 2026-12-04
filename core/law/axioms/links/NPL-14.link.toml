@@ -1,0 +1,11 @@
+[statement_link]
+fact_id = "NPL-14"
+theorem = "F_NPL_14"
+proof = "core/law/axioms/NPL-14.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "stored(r) ⟺ r ∈ Registry"
+statement = "(r : SId) : stored r ↔ r ∈ Registry"
+symbol_map = [
+  { symbol = "stored", lean = "stored" },
+  { symbol = "Registry", lean = "Registry" },
+]
