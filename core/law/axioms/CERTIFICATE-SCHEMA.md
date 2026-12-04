@@ -99,7 +99,7 @@ symbol_map = [ { symbol = "finite", lean = "Set.Finite" },
 ```
 
 字段闭集：`fact_id`／`theorem`／`proof`／`formula`／`statement`／`symbol_map`，
-六格缺一即红。各格语义：
+六格缺一即红。另有一个 B1 批新增的可选第七格 `prelude`（定义层出处，见下）。各格语义：
 
 - `fact_id`／`theorem`／`proof`：必须与证书逐字相同（指同一条公式、同一个定理、同一份证明）。
 - `formula`：公式原文，必须与模型书 `expression` 逐字相同（空白归一）。
@@ -107,6 +107,9 @@ symbol_map = [ { symbol = "finite", lean = "Set.Finite" },
   该定理的语句逐字相同（空白归一）。
 - `symbol_map`：非空的符号桥；每条的 `symbol` 必须真在公式里出现，`lean` 的短名
   必须真在定理语句里出现。
+- `prelude`（B1 批可选第七格）：定义层文件（如 `core/law/axioms/models/nameplate.lean`），
+  公式符号在这个文件里落成 `def`。`py/formula_link.py` 用它把定义层前置到证明文件，
+  再跑语句链接闸；缺 `prelude` 的链接件过不了该闸（fail-closed）。
 
 三态口径（`certificates.py` 与 `four_numbers.py` 共用同一判法）：
 
@@ -122,6 +125,12 @@ symbol_map = [ { symbol = "finite", lean = "Set.Finite" },
 
 负例常驻证书门自测：link 指空必红、链接公式与模型书不一致必红、符号桥指空必红、
 全对上才判公式级、无 link 只判模型级且不红。四数报账的负例另测「模型级不进公式级」。
+
+**语句闸（B1 批，2026-12-04，第十三道门「语句链接」）**：链接件只保证三处文字对得上，
+仍不保证「定理的类型真的等于公式」。`py/formula_link.py` 从与 `py/lean_sketch.py`
+语义档同一棵 AST 重渲公式类型，把定理当证明项喂 `example : <渲染类型> := <定理>`——
+只有定义等价才编译过；把 `∧` 写成 `∨`、或把定理证成 `True`／别的命题，当场红并点名
+fact_id。负例两型常驻（`formula_link.py --selftest`），闸可杀才准铺量。
 
 ## 升格流程（四步，缺一即红）
 
@@ -143,9 +152,14 @@ symbol_map = [ { symbol = "finite", lean = "Set.Finite" },
 
 - 公理证书：八条在册（六条 `proof` 档＋两条 `property` 证据档），每跑证书门原样
   执行 check＋核 hash。
-- 公式级证书：五张在册（BLOB-01／PGL-04／TID-06／CONV-01／CONV-07），**均无链接件**，
-  按 C1 口径如实落「模型级」；公式级计数 0/262（此前报的 5 是模型级被当公式级）。
-  逐条判定与被证内容见 `REPORT-c1-certlink.md`。
+- 公式级证书：十九张在册。四张旧证书（BLOB-01／TID-06／CONV-01／CONV-07）**均无
+  链接件**，按 C1 口径如实落「模型级」；B1 批新增 12 张铭牌书证书
+  （NPL-01/02/05/07/08/09/10/11/12/13/14/17）带链接件且过语句闸，落「公式级」。
+  C-ledger 批把 PGL-04 由模型级升级为公式级（F_PGL_04＋链接件），并新增
+  PGL-09／14 两张公式级证书。读数：公式级 15/262＋模型级 4/262（分列）。
+  C1 批逐条判定见 `REPORT-c1-certlink.md`，B1 批见 `REPORT-b1-nameplate.md`，
+  C-ledger 批见 `REPORT-c-ledger.md`；铭牌书未证的 6 条与 ledger 未证的 4 条
+  登记在 `links/ASSUMED.toml`。
 - 负例夹具：证书门自测常驻七组——公式级证书指向真定理必绿；指向不存在定理／hash 不符必红
   （另有非分析档即红一组）；链接件指空／公式对不上／符号桥指空必红；链接件齐全才判公式级；
   无 link 判模型级且不红。

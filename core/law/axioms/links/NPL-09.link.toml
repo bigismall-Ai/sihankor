@@ -1,0 +1,11 @@
+[statement_link]
+fact_id = "NPL-09"
+theorem = "F_NPL_09"
+proof = "core/law/axioms/NPL-09.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "merge(i, j) ⟺ dup(i, j)"
+statement = "(i j : SId) : merge i j ↔ dup i j"
+symbol_map = [
+  { symbol = "merge", lean = "merge" },
+  { symbol = "dup", lean = "dup" },
+]

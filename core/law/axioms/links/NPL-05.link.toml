@@ -1,0 +1,13 @@
+[statement_link]
+fact_id = "NPL-05"
+theorem = "F_NPL_05"
+proof = "core/law/axioms/NPL-05.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))"
+statement = "(i : SId) : ¬ parseable (spec i) → needs_human i ∧ ¬ auto (spec i)"
+symbol_map = [
+  { symbol = "parseable", lean = "parseable" },
+  { symbol = "spec", lean = "spec" },
+  { symbol = "needs_human", lean = "needs_human" },
+  { symbol = "auto", lean = "auto" },
+]

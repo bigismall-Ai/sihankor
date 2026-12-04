@@ -141,3 +141,129 @@ expression = "path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))"
 gloss = "走不通就停下上报，不许自动改换路径。"
 derived_from = ["NPL-03"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── 公式级证书（B1 批，2026-12-04）：12 条定理＋语句级链接件 ──────────────
+# 证明住 core/law/axioms/NPL-*.lean，共用定义层 core/law/axioms/models/nameplate.lean；
+# check 走 py/formula_link.py——同一棵 AST 重渲公式类型，定理类型必须定义等价（干净通过才绿）。
+# 每条定义出处与模型边界见证明文件头注释；未证的 6 条登记在
+# core/law/axioms/links/ASSUMED.toml（NPL-03/04/06/15/16/18）。
+
+[[formula_certificate]]
+fact_id = "NPL-01"
+theorem = "F_NPL_01"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-01.lean"
+check = "python3 py/formula_link.py --check NPL-01"
+link = "core/law/axioms/links/NPL-01.link.toml"
+hash = "sha256:273089537f670bd1cb9aca60f3ddcdca96a46889d43f6f4cf4f472065a5dc3c7"
+
+[[formula_certificate]]
+fact_id = "NPL-02"
+theorem = "F_NPL_02"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-02.lean"
+check = "python3 py/formula_link.py --check NPL-02"
+link = "core/law/axioms/links/NPL-02.link.toml"
+hash = "sha256:8f525df20d33b94c17b4dd2fadcae580c4d08c9f92836af298799545b225b585"
+
+[[formula_certificate]]
+fact_id = "NPL-05"
+theorem = "F_NPL_05"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-05.lean"
+check = "python3 py/formula_link.py --check NPL-05"
+link = "core/law/axioms/links/NPL-05.link.toml"
+hash = "sha256:95f081d6b8cfa1eeaef76471c88cdd59eb40bca654b2c167afbc142dcaed12dc"
+
+[[formula_certificate]]
+fact_id = "NPL-07"
+theorem = "F_NPL_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-07.lean"
+check = "python3 py/formula_link.py --check NPL-07"
+link = "core/law/axioms/links/NPL-07.link.toml"
+hash = "sha256:f27dfe4cfc84358a5c5fe9450421dd12a1315e09651154c9b590ae19cc0c60a0"
+
+[[formula_certificate]]
+fact_id = "NPL-08"
+theorem = "F_NPL_08"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-08.lean"
+check = "python3 py/formula_link.py --check NPL-08"
+link = "core/law/axioms/links/NPL-08.link.toml"
+hash = "sha256:95a744ae6941e303f09a0dbf9c47d3ecc301b8fe4683b3fee5d4bf9aaa3c1297"
+
+[[formula_certificate]]
+fact_id = "NPL-09"
+theorem = "F_NPL_09"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-09.lean"
+check = "python3 py/formula_link.py --check NPL-09"
+link = "core/law/axioms/links/NPL-09.link.toml"
+hash = "sha256:0c83230495d2bbfb868de660608c9a99a172f2c5b589017a7ef2a92360eae883"
+
+[[formula_certificate]]
+fact_id = "NPL-10"
+theorem = "F_NPL_10"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-10.lean"
+check = "python3 py/formula_link.py --check NPL-10"
+link = "core/law/axioms/links/NPL-10.link.toml"
+hash = "sha256:3d5b051030f0e38499becd670f5b313ac086356db24b16c28b9b85a53a4e8813"
+
+[[formula_certificate]]
+fact_id = "NPL-11"
+theorem = "F_NPL_11"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-11.lean"
+check = "python3 py/formula_link.py --check NPL-11"
+link = "core/law/axioms/links/NPL-11.link.toml"
+hash = "sha256:0d5bfa9f3251e1e689a083fe10387134b27095adeb01fb784a01815264c4121c"
+
+[[formula_certificate]]
+fact_id = "NPL-12"
+theorem = "F_NPL_12"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-12.lean"
+check = "python3 py/formula_link.py --check NPL-12"
+link = "core/law/axioms/links/NPL-12.link.toml"
+hash = "sha256:1f809c8a34ca79b45b454bd34f7b6d86a0b2aa3aae7d52bcb7f7e357c61df128"
+
+[[formula_certificate]]
+fact_id = "NPL-13"
+theorem = "F_NPL_13"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-13.lean"
+check = "python3 py/formula_link.py --check NPL-13"
+link = "core/law/axioms/links/NPL-13.link.toml"
+hash = "sha256:7f6bf1c3e1c06202a1af6e518170315dc9732033a5e482123a680a4f16724bb4"
+
+[[formula_certificate]]
+fact_id = "NPL-14"
+theorem = "F_NPL_14"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-14.lean"
+check = "python3 py/formula_link.py --check NPL-14"
+link = "core/law/axioms/links/NPL-14.link.toml"
+hash = "sha256:b4d8d21d4589c781404cc0e1966af814c7ac1cb73bb4c7bbb0a2fc6e0e3e8e4c"
+
+[[formula_certificate]]
+fact_id = "NPL-17"
+theorem = "F_NPL_17"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/NPL-17.lean"
+check = "python3 py/formula_link.py --check NPL-17"
+link = "core/law/axioms/links/NPL-17.link.toml"
+hash = "sha256:439d02ef2004a2fd8a2c7fd0fb5b3c59d8b8b38b026d76305b8cd9f22e01fc7d"

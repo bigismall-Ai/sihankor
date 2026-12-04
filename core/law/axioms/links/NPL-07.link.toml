@@ -1,0 +1,12 @@
+[statement_link]
+fact_id = "NPL-07"
+theorem = "F_NPL_07"
+proof = "core/law/axioms/NPL-07.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)"
+statement = "(i j : SId) : suspect i j ↔ sig i = sig j ∧ ¬ dup i j"
+symbol_map = [
+  { symbol = "suspect", lean = "suspect" },
+  { symbol = "sig", lean = "sig" },
+  { symbol = "dup", lean = "dup" },
+]

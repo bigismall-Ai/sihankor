@@ -1,0 +1,16 @@
+# 语句级链接件：PGL-04（并集幂等——模型级升级为公式级）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude 是定义层出处（符号落地的唯一文件），
+# 供 py/formula_link.py 前置后做语句链接。
+[statement_link]
+fact_id = "PGL-04"
+theorem = "F_PGL_04"
+proof = "core/law/axioms/PGL-04.lean"
+prelude = "core/law/axioms/models/ledger.lean"
+formula = "∀ x . nodup(x) → (union(x, x) = x ∧ union(union(x, x), x) = union(x, union(x, x)))"
+statement = "(x : List SId) : nodup x → union x x = x ∧ union (union x x) x = union x (union x x)"
+symbol_map = [
+  { symbol = "nodup", lean = "nodup" },
+  { symbol = "union", lean = "union" },
+]

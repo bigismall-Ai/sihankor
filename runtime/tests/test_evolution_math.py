@@ -254,9 +254,10 @@ class EvolutionMathTest(unittest.TestCase):
         # 2026-12-04 两批各挂一件 provisional（均有登记理由，非乱涨）：
         #   F1 type-negatives（类型层负例门的新执法件）→ 94；
         #   F2 lawcov（法源变更签核闸，A3 结构性绕过加严）→ 95。
-        # 因此阈值随之上调一格到 96（「黄牌只能降、无登记理由不得涨」语义不弱化）。
+        # 2026-12-04 B1 formula-link（语句级链接闸，B1 单书端到端新执法件）→ 96。
+        # 因此阈值随之上调一格到 97（「黄牌只能降、无登记理由不得涨」语义不弱化）。
 
-        self.assertLess(len(prov), 96, f"黄牌数未按基线走，现 {len(prov)}")
+        self.assertLess(len(prov), 97, f"黄牌数未按基线走，现 {len(prov)}")
         self.assertEqual(BASELINE_FOUR_ORGANS_YELLOW, 23, "基线四机关黄牌数记录")
 
     # ── ⑥ 新条挂门（门表含 EVC；无新断链） ───────────────────────────────

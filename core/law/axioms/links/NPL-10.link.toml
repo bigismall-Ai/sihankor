@@ -1,0 +1,11 @@
+[statement_link]
+fact_id = "NPL-10"
+theorem = "F_NPL_10"
+proof = "core/law/axioms/NPL-10.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "human(i, j) ⟺ needs_human(i) ∨ needs_human(j)"
+statement = "(i j : SId) : human i j ↔ needs_human i ∨ needs_human j"
+symbol_map = [
+  { symbol = "human", lean = "human" },
+  { symbol = "needs_human", lean = "needs_human" },
+]

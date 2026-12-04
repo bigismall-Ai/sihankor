@@ -1,0 +1,12 @@
+[statement_link]
+fact_id = "NPL-11"
+theorem = "F_NPL_11"
+proof = "core/law/axioms/NPL-11.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "parseable(x) ⟺ canon(x) ≠ nil"
+statement = "(x : SContent) : parseable x ↔ canon x ≠ nil"
+symbol_map = [
+  { symbol = "parseable", lean = "parseable" },
+  { symbol = "canon", lean = "canon" },
+  { symbol = "nil", lean = "nil" },
+]
