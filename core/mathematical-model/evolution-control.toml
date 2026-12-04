@@ -102,3 +102,16 @@ expression = "(due(x, t) ⟺ now(t) ≥ deadline(x)) ∧ (due(x, t) → (emit_ev
 gloss = "闹钟只投到期事件（EVC-06 的执行形态）；投递幂等按租约册 LSE-08 语义（幂等键三件＝作用域×键×请求哈希；引用进 gloss 不入锚）；follow-up（一次性）／schedule（周期）二分。"
 derived_from = ["AUD-07", "GRA-13"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# ── 公式级证书（V1 lease＋evolution-control 批，2026-12-04）─────────────────
+# 只证 X2 判 true 的 EVC-06；EVC-04 原式因自由变量复算冲突保留 assumed，
+# 其字段绑定版定义式与反例见 core/law/axioms/EVC-04.lean（不计公式级）。
+[[formula_certificate]]
+fact_id = "EVC-06"
+theorem = "F_EVC_06"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/EVC-06.lean"
+check = "python3 py/formula_link.py --check EVC-06"
+link = "core/law/axioms/links/EVC-06.link.toml"
+hash = "sha256:7e212295510d93a7f94d68582262f28b5289e786f5b08123e268cb3ed7084350"

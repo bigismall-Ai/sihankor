@@ -1,0 +1,17 @@
+# 语句级链接件：EVC-06（定时律）
+# 公共类型与本书符号分层：公共层只定义一次，书内层只落 evolution-control 符号。
+[statement_link]
+fact_id = "EVC-06"
+theorem = "F_EVC_06"
+proof = "core/law/axioms/EVC-06.lean"
+preludes = [
+  "core/law/axioms/models/lease-evolution-common.lean",
+  "core/law/axioms/models/evolution-control.lean",
+]
+formula = "timer_fire(t) → emit_event(t) ∧ ¬ start_run(t)"
+statement = "(t : SId) : timer_fire t → emit_event t ∧ ¬ start_run t"
+symbol_map = [
+  { symbol = "timer_fire", lean = "timer_fire" },
+  { symbol = "emit_event", lean = "emit_event" },
+  { symbol = "start_run", lean = "start_run" },
+]

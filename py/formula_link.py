@@ -16,7 +16,7 @@
   于是「把 ∧ 写成 ∨」「证成 True／证成别的命题」都当场红，且点名 fact_id。
 
 组装规则（fail-closed，缺一即红）：
-  · 定义层：链接件的 `prelude` 字段指向的 Lean 文件（本书符号的唯一落地处）；
+  · 定义层：链接件的 `prelude`（单文件）或 `preludes`（按序拼接的多文件）指向的 Lean 定义层；多文件用于“公共类型只定义一次、各书只落本书符号”的零 import 核心档；
   · 证明：链接件的 `proof` 文件，原样前置（只写 theorem，不重复定义）；
   · 断言：`example <渲染绑定> : <渲染类型> := <定理> <未落定义的绑定>`；
   · 链接件 `symbol_map` 里映射到定义层常量的符号（如 deny／ask／allow），
@@ -187,14 +187,29 @@ def binder_text(binders: list[dict]) -> str:
     return " ".join(f"({' '.join(g['names'])} : {g['ty']})" for g in binders)
 
 
+def prelude_paths(fact_id: str, link: dict) -> list[Path]:
+    """定义层出处：兼容单 `prelude`，并支持按序拼接的 `preludes`（缺件即红）。"""
+    if "preludes" in link:
+        rels = link.get("preludes")
+        if not isinstance(rels, list) or not rels or not all(isinstance(x, str) and x.strip() for x in rels):
+            raise LinkError(f"{fact_id}：preludes 必须是非空字符串数组")
+    else:
+        rel = str(link.get("prelude") or "").strip()
+        if not rel:
+            raise LinkError(f"{fact_id}：链接件缺 prelude／preludes（定义层出处）")
+        rels = [rel]
+    paths: list[Path] = []
+    for rel in rels:
+        path = ROOT / rel.strip()
+        if not path.is_file():
+            raise LinkError(f"{fact_id}：定义层文件不存在：{rel}")
+        paths.append(path)
+    return paths
+
+
 def build_check_source(fact_id: str, link: dict, proof_text: str) -> str:
     """组装「定义层＋证明＋链接断言」的 Lean 源（全部原样前置，不改证明一字）。"""
-    prelude_rel = str(link.get("prelude") or "").strip()
-    if not prelude_rel:
-        raise LinkError(f"{fact_id}：链接件缺 prelude（定义层出处）")
-    prelude = ROOT / prelude_rel
-    if not prelude.is_file():
-        raise LinkError(f"{fact_id}：定义层文件不存在：{prelude_rel}")
+    preludes = prelude_paths(fact_id, link)
     theorem = str(link.get("theorem") or "").strip()
     if not theorem:
         raise LinkError(f"{fact_id}：链接件缺 theorem")
@@ -203,7 +218,7 @@ def build_check_source(fact_id: str, link: dict, proof_text: str) -> str:
     args = " ".join(rendered["args"])
     apply = f"{theorem} {args}".strip()
     return "\n".join([
-        prelude.read_text(encoding="utf-8"),
+        *[path.read_text(encoding="utf-8") for path in preludes],
         "",
         f"-- ── 证明（{link.get('proof')}，原样前置）────────────────────────────",
         proof_text,
@@ -331,6 +346,12 @@ SELFTEST_FACT = "NPL-02"
 
 def selftest() -> list[str]:
     problems: list[str] = []
+    try:
+        prelude_paths(SELFTEST_FACT, {"preludes": []})
+    except LinkError:
+        pass
+    else:
+        problems.append("定义层负例未抓到：空 preludes 仍被接受")
     link = load_link(SELFTEST_FACT)
     proof = ROOT / str(link.get("proof", ""))
     original = proof.read_text(encoding="utf-8")
@@ -405,7 +426,7 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(f"  [FAIL] {p}")
         print(f"  负例自证：{'红' if problems else '过'}"
-              f"（正例 1＋坏料 2）")
+              f"（正例 1＋坏料 3）")
         return emit("reject" if problems else "ok", {"problems": problems},
                     1 if problems else 0)
     if argv[0] == "--render" and len(argv) == 2:
@@ -466,7 +487,7 @@ def main(argv: list[str]) -> int:
                   f"｜第三态 {len(scoped) - len(linked_in_scope) - len(assumed_in_scope)}）")
 
         print(f"  语句链接：{len(facts) - len(reds)}/{len(facts)} 绿"
-              f"｜负例自证{'红' if problems else '过'}")
+              f"｜负例自证{'红' if problems else '过'}（正例 1＋坏料 3）")
         status = "ok" if not reds and not problems else "reject"
         return emit(status, {"facts": facts, "red": reds, "selftest": problems},
                     0 if status == "ok" else 1)
