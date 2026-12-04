@@ -75,14 +75,39 @@ gloss = "检查点只进不退：岔头或漏盖即红。"
 derived_from = ["PGL-03"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
 
-# PGL-04 的公式级证书（规矩册批）：核心档——零 import、不用 mathlib、不用 lake。
-# 证明：按页号查重并集的自并恒等＋两种结合次序同果（uunion_self 一经 drop_all 一般化）。
+# PGL-04 的公式级证书（C-ledger 批 2026-12-04：由模型级升级为公式级）：核心档——
+# 零 import、不用 mathlib、不用 lake。定义层住 core/law/axioms/models/ledger.lean；
+# check 同时跑定理与语句链接（定理类型＝同一棵 AST 渲染的公式类型）。
 # 「同号异字节即拒」是执法面错误路径，不在可证正命题取值面内（照 TID-06 先例如实声明）。
 [[formula_certificate]]
 fact_id = "PGL-04"
-theorem = "PageLedger.pgl04_union_idem"
+theorem = "F_PGL_04"
 prover = "lean4"
 tier = "core"
 proof = "core/law/axioms/PGL-04.lean"
-check = "lean core/law/axioms/PGL-04.lean"
-hash = "sha256:e91df6548c23d0962aa259138019536cad47980512bba574a0eca4dbb9252c24"
+check = "python3 py/formula_link.py --check PGL-04"
+link = "core/law/axioms/links/PGL-04.link.toml"
+hash = "sha256:a4af4cd871a5e2f235a83102792ecdb8a90087c680d2da2be67787d60fc2d67b"
+
+# PGL-09／14 的公式级证书（C-ledger 批 2026-12-04）：定义式定理——把模型书条文从
+# 公理改写成本书定义层里的定义（承 T0 侦察 §2.3 的诚实口径，不新增数学保证，
+# 新增的是「定理类型＝公式类型」的机器保证）。未证者登记 links/ASSUMED.toml。
+[[formula_certificate]]
+fact_id = "PGL-09"
+theorem = "F_PGL_09"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-09.lean"
+check = "python3 py/formula_link.py --check PGL-09"
+link = "core/law/axioms/links/PGL-09.link.toml"
+hash = "sha256:620321f265b19126b2d7f5bbac4bce1bcf3fdd2a8a76c2b01820edf5b0400444"
+
+[[formula_certificate]]
+fact_id = "PGL-14"
+theorem = "F_PGL_14"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-14.lean"
+check = "python3 py/formula_link.py --check PGL-14"
+link = "core/law/axioms/links/PGL-14.link.toml"
+hash = "sha256:f0d5503ff221ef5fb7e92ffc9fb586b9da2a942b03826356e85763f64117aaa2"
