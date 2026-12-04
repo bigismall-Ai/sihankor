@@ -1,0 +1,20 @@
+# 语句级链接件：CTX-07（交接不扩权）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处（U2 context 批第七格）。
+#
+# 诚实边界：定义层建「一轮交接」的构造记录 Handoff：子上下文＝父上下文按掩码裁留
+# ++ 明借清单（built 是构造方程）；包含关系由掩码子列 ⊆ 父列推出，不是外加前提。
+# 模型边界见 core/law/axioms/models/context.lean 头注（只建一轮一次交接；父子不同代理）。
+[statement_link]
+fact_id = "CTX-07"
+theorem = "F_CTX_07"
+proof = "core/law/axioms/CTX-07.lean"
+prelude = "core/law/axioms/models/context.lean"
+formula = "handoff(a, b, t) → ctx(b, t) ⊆ (ctx(a, t) ∪ shared(a, b))"
+statement = "(a b : SId) (t : Nat) : handoff a b t → ∀ sub1 : SContent, sub1 ∈ ctx b t → sub1 ∈ ctx a t ++ shared a b"
+symbol_map = [
+  { symbol = "handoff", lean = "handoff" },
+  { symbol = "ctx", lean = "ctx" },
+  { symbol = "shared", lean = "shared" },
+]

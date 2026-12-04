@@ -246,3 +246,13 @@ proof = "core/law/axioms/CTX-06.lean"
 check = "python3 py/formula_link.py --check CTX-06"
 link = "core/law/axioms/links/CTX-06.link.toml"
 hash = "sha256:529d8e95336a09858340580226dd9a7cdadfd4e67dc7dab6b440794d8a6b8c81"
+
+[[formula_certificate]]
+fact_id = "CTX-07"
+theorem = "F_CTX_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-07.lean"
+check = "python3 py/formula_link.py --check CTX-07"
+link = "core/law/axioms/links/CTX-07.link.toml"
+hash = "sha256:ce9d0cbbd008d3477d1cfb17d0f3c7b25a2c566f9d9e22730028b6cc4b649adc"
