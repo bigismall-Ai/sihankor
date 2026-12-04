@@ -1,0 +1,19 @@
+# 语句级链接件：AGT-25（成员态闭集）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude 是定义层出处（符号落地的唯一文件），
+# 供 py/formula_link.py 前置后做语句链接。
+[statement_link]
+fact_id = "AGT-25"
+theorem = "F_AGT_25"
+proof = "core/law/axioms/AGT-25.lean"
+prelude = "core/law/axioms/models/agent-runtime.lean"
+formula = "member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)"
+statement = "(m : SContent) : member m → ((object_state m = agt.running ∨ object_state m = agt.idle) ∨ object_state m = agt.removed)"
+symbol_map = [
+  { symbol = "member", lean = "member" },
+  { symbol = "object_state", lean = "object_state" },
+  { symbol = "agt.running", lean = "agt.running" },
+  { symbol = "agt.idle", lean = "agt.idle" },
+  { symbol = "agt.removed", lean = "agt.removed" },
+]
