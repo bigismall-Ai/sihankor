@@ -21,6 +21,9 @@ human_signed／evidence_signed／delegated_signed，且未被 signoff_retracted 
 这一条挡住拿基线前的旧包冒充覆盖）。
 
 判据边界（如实声明）：
+  · 人签事件（human_signed）按 schema 只记 packet_hash、不记 changes；其变更清单从
+    hash 绑定的签核包里取（D1／政策类必须人签，代签授权不覆盖该面）。事件与包仍是
+    两道既有闸：包要过核签四查，事件要过红线五。
   · 事件台账只存 fact_id＋kinds，不存字段级 before/after；本门因此只能绑到
     fact_id＋kind＋时间窗，字段级「同一符号后来又被别的包签过」这类冒充仍属
     审计残余面（本批不扩 schema，扩 schema 须另立批）。
@@ -151,6 +154,25 @@ def _gated_changes(before: dict, after: dict) -> list[dict]:
 # ---------------------------------------------------------------------------
 # 签核台账：已签且未撤的事件；事件「首次进树」的提交
 # ---------------------------------------------------------------------------
+def _packet_change_index() -> dict[str, list[dict]]:
+    """已签包的变更清单索引（packet_hash → changes）。
+
+    人签事件（human_signed）按 schema 只记 packet_hash，不重复记 changes；包仓里的
+    签核包才是变更清单的权威面。缺这一步，D1／政策类（必须人签、不许代签）的变更
+    在门里永远不可覆盖——门就会红在本不该由代签解决的方向类面上。本索引只读
+    hash 绑定的包文件，不放松任何判据：仍要求有已签事件、时间窗仍照算。
+    """
+    pol = signoff.load_policy()
+    out: dict[str, list[dict]] = {}
+    for store in (signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE):
+        for _tag, doc in signoff._scan_packets(store).values():
+            ph = doc.get("packet_hash")
+            changes = doc.get("changes")
+            if isinstance(ph, str) and isinstance(changes, list):
+                out.setdefault(ph, changes)
+    return out
+
+
 def _signed_events() -> tuple[list[dict], dict[str, str]]:
     events, bad = signoff.load_events(signoff.DEFAULT_LEDGER)
     if bad:
@@ -158,8 +180,15 @@ def _signed_events() -> tuple[list[dict], dict[str, str]]:
     retracted, _src, failed = signoff._resolve_retractions(events)
     if failed:
         raise LawcovError(f"撤单解析有红（fail-closed）：{next(iter(failed.values()))}")
-    signed = [e for i, e in enumerate(events)
-              if i not in retracted and e.get("kind") in SIGNED_KINDS]
+    packet_changes = _packet_change_index()
+    signed = []
+    for i, e in enumerate(events):
+        if i in retracted or e.get("kind") not in SIGNED_KINDS:
+            continue
+        ev = dict(e)
+        if not ev.get("changes"):          # 人签事件：变更清单取包内权威面
+            ev["changes"] = packet_changes.get(ev.get("packet_hash", ""), [])
+        signed.append(ev)
     return signed, {e.get("packet_hash", ""): e for e in signed}
 
 
