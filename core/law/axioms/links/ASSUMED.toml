@@ -62,12 +62,6 @@ reason = "无走私：两种读法都试过——（a）把 terms(view) 定义�
 revisit = "若把视图渲染器建成可证件（view = render(src, syms)）并给出『渲染只输出源词与符号词』的不变式，可作为该渲染器上的定理重估；公式原文与全称域不变。"
 
 [[assumed]]
-fact_id = "RT-07"
-class = "a"
-reason = "炼过（过渡条目）：minted(m) ⟺ ∃ f . m ∈ src(f) 是定义式；本批同一条提交链内即转 linked（先落定义层与 RT-05，再铺 RT-07），此条目只在中间提交存在。"
-revisit = "下一笔提交转 linked 后即删本条。"
-
-[[assumed]]
 fact_id = "RT-01"
 class = "b"
 reason = "溯源钉版本：src(form) ⊆ M ∧ prov(form) = hash(canon(material))。prov＝哈希指纹、material 是 form 自己那份材料（渲染成自由变量），两条都要 hash／canon 的模型与材料作用域；本册定义层只建了 prov 的占位与 cur 的在架版本，未建哈希与材料表，证不动。"

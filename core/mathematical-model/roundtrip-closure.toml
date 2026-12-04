@@ -115,3 +115,13 @@ proof = "core/law/axioms/RT-05.lean"
 check = "python3 py/formula_link.py --check RT-05"
 link = "core/law/axioms/links/RT-05.link.toml"
 hash = "sha256:f299343e87584415b8f0280e6322c4e882bcdf205195eb17b4b5895901e1a0bb"
+
+[[formula_certificate]]
+fact_id = "RT-07"
+theorem = "F_RT_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/RT-07.lean"
+check = "python3 py/formula_link.py --check RT-07"
+link = "core/law/axioms/links/RT-07.link.toml"
+hash = "sha256:89abbfe5990d558ddbe72a40566c1588746c1a8d9431f44c858608d3ba7cf235"
