@@ -13,7 +13,7 @@
 # 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
 
 [scope]
-books = ["ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
+books = ["ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction", "anchor-algebra"]
 
 [[assumed]]
 fact_id = "NPL-03"
@@ -346,3 +346,47 @@ class = "c"
 reason = "提交须带签核包：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c)) 是制度闸（没有已签包不许提交），非数学后果。"
 revisit = "签核包与提交的运行时判定器冻结并抽取后，按不变式重估。"
 
+# ── 锚点代数（anchor-algebra）未证登记（U1 图／审计／锚批，2026-12-04）────────
+# 本册入线；ANC-04／ANC-08 已 linked（定义层 models/anchor.lean），其余 7 条登记。
+
+[[assumed]]
+fact_id = "ANC-01"
+class = "a"
+reason = "在册定义式：anchor.registered(z) ⟺ τ ∧ sem ∧ φ ∧ ε ∧ θ 五字段齐；五谓词未建模。"
+revisit = "五字段谓词在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "ANC-02"
+class = "c"
+reason = "边带契约：anchor.link(e, x, y) → pre.on(e) ∧ post.on(e) 是边契约的制度选择，不是边定义之间的数学桥。"
+revisit = "边契约与链接入路径冻结并抽取后，按不变式重估。"
+
+[[assumed]]
+fact_id = "ANC-03"
+class = "a"
+reason = "逐边五查定义式：anchor.pass(e) ⟺ fits ∧ pre.holds ∧ post.holds ∧ phi.ok ∧ eps.ok；五谓词未建模。"
+revisit = "五查谓词在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "ANC-05"
+class = "c"
+reason = "隔离带复核与期限：quarantine → review.on ∧ expiry.on ∧ (expired → reject) 是制度选择（隔离必带复核与期限、过期即退）。"
+revisit = "隔离处置状态机冻结并抽取后，按不变式重估。"
+
+[[assumed]]
+fact_id = "ANC-06"
+class = "b"
+reason = "一边拒整链退：∃ 坏边 → verdict = reject 依赖 edge.all／pass 与判定函数的关系；本册 verdict 只建了三值取值面（ANC-04），未建「坏边⇒reject」的判定算子。"
+revisit = "判定算子 D(L) 的边检查语义在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "ANC-09"
+class = "b"
+reason = "证据件必带种类：ANC-08 已证 ekind 四值闭集；本条还要 eps.refs 引用表与 eps(z) 前提，引用表未建模。"
+revisit = "eps.refs 与 eps 谓词在定义层落地后重估（届时接 ANC-08）。"
+
+[[assumed]]
+fact_id = "ANC-10"
+class = "c"
+reason = "不可信通道收口：untrusted(c) → candidate(c) ∧ eps.draft(c) ∧ ¬exec.touch(c) 是制度选择（不可信出口碰不到执行面），非数学后果。"
+revisit = "不可信通道的运行时判定器冻结并抽取后，按不变式重估。"
