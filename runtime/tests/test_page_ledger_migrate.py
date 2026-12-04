@@ -38,7 +38,11 @@ import ledgerdb  # noqa: E402
 from page_ledger import cli  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
-from page_ledger.migrate import MIGRATED_STREAMS, migrate  # noqa: E402
+from page_ledger.migrate import (  # noqa: E402
+    MIGRATED_STREAMS,
+    freeze,
+    migrate,
+)
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 
@@ -157,6 +161,9 @@ class MigrateFlow(MigrateBase):
 
     def test_11_genesis_passes_cli_verify(self) -> None:
         migrate(db_path=self.old_db, root=self.root, archive_path=self.archive)
+        # 诚实门（W3）：无 cutover 即红（字面判据）。先冻结切正（旧库→档案→cutover
+        # 页＋收口＋贴封条），再验全账绿。冻结前只有 genesis，故水位＝全库、活动面零行。
+        freeze(db_path=self.old_db, root=self.root, by="moc")
         code, detail = run_cli(["verify", "--root", str(self.root)])
         self.assertEqual(code, 0, detail)
         code, detail = run_cli(["reconcile", "--root", str(self.root)])

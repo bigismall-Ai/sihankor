@@ -122,9 +122,11 @@ name = "台账"
 cli = "page-ledger"
 pin = [
   "py/page_ledger/cli.py",
+  "py/page_ledger/migrate.py",
   "runtime/tests/test_page_ledger_gate.py",
+  "runtime/tests/test_page_ledger_cutover.py",
 ]
 runs = [
   "py/page_ledger/",
 ]
-note = "台账门（活页账 v2 波三 F，spec-page-ledger-v2 §9）：门命令＝page-ledger verify --root ledger --require-checkpoint（生产页根纯只读）——钉面＝verify 接线本体 py/page_ledger/cli.py（页面→DAG→冲突→清单→检查点→覆盖的判定序）＋门考题面 runtime/tests/test_page_ledger_gate.py（六负例逐型红：篡改页/尾截断/冲突/缺清单/未覆盖/引用指空＋门注册面，文件内注 PGL 法条映射）；执法面＝py/page_ledger/ 判定件族（page/dag/conflict/manifest/checkpoint 即 PGL-01/03/09/13/14 的执法点所在）。在途批口径（已开未收口列 pending、过期即红，阈值住 core/law/ledger-policy.toml [pending]）不弱化已收口批的恰一份清单＋集合相等＋后代汇合。执法登记册 PGL 七条现落 pure_law（upgrade_when 在册）——本段落 pin 只是接线在位，转 enforced 仍待人重定性（不硬凑名义接线）。"
+note = "台账门＝诚实门（v2 波三 F＋W3 诚实门，spec-page-ledger-v2 §9；用户裁定 2026-12-04「先修检查，再按检查搬账」）：门命令＝page-ledger verify --root ledger --require-checkpoint（一条命令、门方参数不变；生产页根纯只读）——W3 把诚实判据落在 verify 内部、不依赖旧库在盘（换机／fresh clone 也判）：①空账永不绿（无 genesis 即红）②无 cutover 冻结水位线页 ⇒ 红「账本尚未切正（生产账仍是影子／空壳）」——字面判据无例外（不分严格面／普通面、不看archive_page_count 大小，只 freeze 自身不走此红；生产两页账修前假绿、修后如实红）③有 cutover ⇒ 档案须在盘且重算 sha＝页上 archive_root（缺件／异字节／坏形皆红）；cutover 页照页页须被检查点覆盖（所在批即便在途也不豁免——切正动作本身要贴封条）④史锚豁免只给真被 cutover 接管（supersedes／refs page:<锚>）的旧 genesis（点名detail.superseded_anchors 不静默）；未被接管却悬空的 genesis 照红（真缺底稿）；--require-archive 升级连被接管史锚也红 ⑤--db 给出且旧库未退役而本账无 cutover ⇒ 影子期no_watermark 红（verify 与 reconcile 两面同口径）；既有六负例（篡改页/尾截断/冲突/缺清单/未覆盖/引用指空）一字不弱化、pending 过期照旧红。钉面＝verify 接线本体 py/page_ledger/cli.py＋freeze/档案锚/cutover 页写者 py/page_ledger/migrate.py＋门考题面 runtime/tests/test_page_ledger_gate.py（六负例＋诚实门九型）＋冻结考题面 runtime/tests/test_page_ledger_cutover.py（archive_check 四态/水位/史锚）；执法面＝py/page_ledger/ 判定件族（page/dag/conflict/manifest/checkpoint 即 PGL-01/03/09/13/14 的执法点所在）。执法登记册 PGL 七条现落 pure_law（upgrade_when 在册）——本段落 pin 只是接线在位，转 enforced 仍待人重定性（不硬凑名义接线）。"

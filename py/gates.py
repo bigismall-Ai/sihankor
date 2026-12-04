@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完三十道门；任一红即红。
+"""总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 
 用法：
     python3 py/gates.py                # 全量面（缺省，33 道门）
@@ -16,7 +16,7 @@ stdout 末行输出单行 JSON。
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-三十道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+三十三道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -61,9 +61,11 @@ stdout 末行输出单行 JSON。
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
  24. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
- 25. 台账      page-ledger verify     （活页账全账判定——生产页根 ledger/ 纯只读：
+ 25. 台账      page-ledger verify     （活页账全账判定＝诚实门——生产页根 ledger/ 纯只读：
               内容寻址重算＋DAG 闭合＋冲突＋批清单恰一份〔集合相等＋后代汇合〕＋
-              检查点单调＋覆盖（--require-checkpoint）；在途批（已开未收口）列
+              检查点单调＋覆盖（--require-checkpoint）＋W3 诚实面：空账永不绿、无 cutover
+              的生产形账红「尚未切正」、档案锚须在盘且重算相符、史锚豁免只给被取代者
+              （detail.superseded_anchors 点名不静默）；在途批（已开未收口）列
               pending 不红、过期即红（阈值住政策件 [pending]）；spec-page-ledger-v2 §9）
  26. 执法登记  enforcement-registry verify
                                     （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
@@ -132,9 +134,12 @@ GATES = [
     ("聊天口", "chat-entry", ["--selftest"]),
     ("严酷", "severity", ["check"]),
     ("防漂", "header-claims", ["--check"]),
-    # 台账门（活页账 v2 波三 F，spec §9）：生产页根 ledger/ 纯只读全账判定——
+    # 台账门（活页账 v2 波三 F＋W3 诚实门）：生产页根 ledger/ 纯只读全账判定——
     # 门序照 plan W7 放执法登记之前（不挪既有门的执法依赖）；页根已入 git，
-    # 会话工作树在场即可跑，不入会话面跳过清单。
+    # 会话工作树在场即可跑，不入会话面跳过清单。W3 诚实门（用户裁定 2026-12-04
+    # 「先修检查，再按检查搬账」）把诚实判据落 verify 内部、门方命令一字不变：
+    # 无 cutover 的生产形账⇒红「尚未切正」；档案锚须在盘且重算相符；史锚豁免
+    # 仅给被 supersedes 取代者（点名不静默）。门红即如实红——搬账解除，不豁免。
     ("台账", "page-ledger", ["verify", "--root", "ledger", "--require-checkpoint"]),
     ("执法登记", "enforcement-registry", ["verify"]),
     ("模型覆盖", "model-coverage", []),

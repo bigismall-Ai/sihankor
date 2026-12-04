@@ -38,6 +38,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
+import hashlib  # noqa: E402
+from datetime import datetime, timezone  # noqa: E402
+
 from page_ledger import cli, writer  # noqa: E402
 from page_ledger.dag import ancestors, heads  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
@@ -99,6 +102,42 @@ def gate_emit(root: Path, commit: str, *, batch: str, ts: str = TS,
         via=draft["via"], batch_id=batch, ts=ts, parents=parents, ops=ops,
         policy=POLICY,
     )
+
+
+def cutover_unclosed(root: Path, genesis_page: dict, *,
+                     ts: str | None = None,
+                     name: str = "epoch-cutover.ndjson") -> dict:
+    """诚实门（W3）前置：落一张**未收口**的 cutover 冻结水位线页＋在盘档案。
+
+    与 migrate.freeze 同形（水位三流、档案内容寻址、refs 记 `page:<genesis>`），
+    但**不** close_batch／不贴检查点——本批考题数的是 close_batch 自己的清单与
+    检查点，夹具不许先塞封条；该批因此留在途（pending 列名不红）。
+    ts 取现时，免得撞 [pending].max_age_hours 过期红。
+    """
+    directory = root.parent / "archive"
+    directory.mkdir(parents=True, exist_ok=True)
+    archive_path = directory / name
+    body = b'{"stream":"gate","seq":1}\n'
+    archive_path.write_bytes(body)
+    archive_root = "ar:" + hashlib.sha256(body).hexdigest()
+    rows = len(body.splitlines())
+    ts = ts or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    watermarks = [{"stream": stream, "rows": rows, "legacy_rows": rows,
+                   "max_seq": rows, "last_hash": "GENESIS-LEDGER"}
+                  for stream in ("gate", "lease", "taskbook-runs")]
+    public = {"archive_root": archive_root, "archive_page_count": rows,
+              "frozen_at": ts, "watermarks": watermarks}
+    refs = [f"archive:{archive_root}", f"page:{genesis_page['page_id']}"]
+    batch_id = f"batch:cutover:{ts}:{archive_root[3:15]}"
+    page = writer.emit(
+        root=root, kind="cutover", entity_key=archive_root,
+        semantic_key={"archive_root": archive_root},
+        decision=dict(public), payload=dict(public),
+        parents=heads(list(PageStore(root, policy=POLICY).iter_pages())),
+        refs=refs, by="moc", via="v2-write-test",
+        batch_id=batch_id, ts=ts, policy=POLICY,
+    )
+    return {"cutover": page, "archive": archive_path, "archive_root": archive_root}
 
 
 class V2WriteBase(unittest.TestCase):
@@ -262,7 +301,11 @@ class BatchKeys(unittest.TestCase):
 class CloseBatch(V2WriteBase):
     def setUp(self) -> None:
         super().setUp()
-        genesis(self.root)
+        anchor = genesis(self.root)
+        # 诚实门（W3）：无 cutover 即红（字面判据，不分严格面）。本类只验 close_batch
+        # 自身的清单／检查点，故补一张**未收口** cutover 作前置（不预置封条；
+        # 该批留作在途＝pending 列名不红）。
+        cutover_unclosed(self.root, anchor)
 
     def test_30_manifest_covers_exactly_batch_pages(self) -> None:
         for i in range(3):
@@ -562,7 +605,8 @@ class Benchmark10k(V2WriteBase):
         self.assertEqual(result["pages_in_batch"], n)
         code, detail = run_cli(["verify-pages", "--root", str(self.root)])
         self.assertEqual(code, 0)
-        self.assertEqual(detail["detail"]["pages"], n + 2)
+        # 100→1 后每批收口多一张合并检查点（原 100 时第 1～99 批不贴，故原为 n+2）。
+        self.assertEqual(detail["detail"]["pages"], n + 3)
 
 
 if __name__ == "__main__":

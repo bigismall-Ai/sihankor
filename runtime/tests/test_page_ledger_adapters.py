@@ -41,6 +41,7 @@ import ledgerdb  # noqa: E402
 import taskbook  # noqa: E402
 from page_ledger import writer  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
+from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
 from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
@@ -131,6 +132,20 @@ class AdapterBase(unittest.TestCase):
         migrate_old_ledger(db_path=self.db, root=self.page_root,
                            archive_path=self.tmp / "archive.ndjson")
 
+    def freeze_ledger(self) -> dict:
+        """诚实门（W3）绿账前提：旧库→档案→cutover 页（立即收口＋贴检查点）。
+
+        时序口径＝真实搬账顺序：**先让旧账 legacy 行导入旧库**（第一次读/写触发），
+        再 freeze（legacy 归档案面），**之后**的业务行归活动面（须条条有页）。
+        这避免两个方向的假红：冻结太晚⇒活动面里页在账而旧库缺页；冻结太早⇒
+        legacy 行在冻结后才出现，被当成 live 行无页。
+        档案落旧库同目录 archive/（verify 缺省候选面）。
+        """
+        er.load_ledger(er.LEDGER)                                  # gate legacy 导入
+        lease.load_ledger(DEFAULT_LEDGER_LEASE, self.lease_policy)  # lease legacy 导入
+        taskbook.load_runs(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
+        return freeze_old_ledger(db_path=self.db, root=self.page_root, by="moc")
+
     # ── 旧账草稿 ──────────────────────────────────────────────────────────
     def lease_draft(self, lease_id: str, event: str = "sealed", *,
                     worktree: str = "/tmp/wt-adapt", note: str = "适配器考题") -> dict:
@@ -212,8 +227,9 @@ class FlagOn(AdapterBase):
         self.flag_on()
         self.seed_genesis()
         row = er.append_ledger_row({"自检": "ok", "覆盖": "ok"})
-        # genesis＋本次门禁页＋单行批清单（gate 行后自动收口）。
-        self.assertEqual(self.page_count(), 3)
+        # genesis＋本次门禁页＋单行批清单（gate 行后自动收口）＋合并检查点。
+        # 100→1 后每批收口多一张合并检查点（close_batch 收口即贴封条），故为 4。
+        self.assertEqual(self.page_count(), 4)
         gate_pages = [p for p in self.all_pages() if p["kind"] == "gate_run"]
         self.assertEqual(len(gate_pages), 1)
         page = gate_pages[0]
@@ -303,6 +319,9 @@ class FlagOn(AdapterBase):
         verify --require-checkpoint ＋影子 reconcile（--db 两本对表）全绿。"""
         self.flag_on()
         self.seed_genesis()
+        # 诚实门（W3）：先冻结切正（旧库全部 legacy 行→档案＋cutover 页＋收口＋贴封条）。
+        # 冻结在全部业务页之前 ⇒ 之后落的每行旧库 live 行都有页，对表零差。
+        self.freeze_ledger()
         er.append_ledger_row({"自检": "ok"})
         lid = "ls-on-4"
         lease.append_event(self.lease_draft(lid), DEFAULT_LEDGER_LEASE,
@@ -342,6 +361,19 @@ class FlagOn(AdapterBase):
         code, detail = run_cli(["reconcile", "--root", str(self.page_root),
                                 "--db", str(self.db)])
         self.assertEqual(code, 0, detail)
+
+    def test_24b_verify_without_cutover_red(self) -> None:
+        """诚实门（W3）：真实双写页账但未 freeze（无 cutover）→ verify 红「尚未切正」。"""
+        self.flag_on()
+        self.seed_genesis()
+        er.append_ledger_row({"自检": "ok"})
+        code, detail = run_cli(["verify", "--root", str(self.page_root),
+                                "--require-checkpoint"])
+        self.assertEqual(code, 1, detail)
+        self.assertIsNone(detail["detail"]["cutover"])
+        self.assertTrue(any("尚未切正" in p
+                            for p in detail["detail"]["problems"]),
+                        detail["detail"]["problems"])
 
     def test_25_gate_batch_key_is_business_batch(self) -> None:
         """v2 批键＝业务批（单行批 batch:gate:<ts>-<sha8>）；SIH_BATCH_ID 阴影批

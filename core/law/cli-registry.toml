@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；三十道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；三十三道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -217,7 +217,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完三十道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完三十三道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 
@@ -413,7 +413,7 @@ name = "page-ledger"
 path = "py/page_ledger/cli.py"
 usage = "活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。"
 in_gates = true
-note = "门「台账」（活页账 v2 波三 F，spec-page-ledger-v2 §9：verify --root ledger --require-checkpoint＝生产页根纯只读全账判定——页/DAG/冲突/批清单恰一份〔集合相等＋后代汇合〕/检查点单调/覆盖；在途批（已开未收口）列 pending 不红、过期即红〔阈值住 core/law/ledger-policy.toml [pending]〕；py/ 子包件带相对 import，gates/sih 转发经模块形 python3 -m page_ledger.cli；考题面 runtime/tests/test_page_ledger_gate.py 六负例＋门注册面）"
+note = "门「台账」＝诚实门（活页账 v2 波三 F＋W3 诚实门，spec-page-ledger-v2 §9；用户裁定 2026-12-04「先修检查，再按检查搬账」）：verify --root ledger --require-checkpoint 一条命令不变，诚实判据落 verify 内部、不依赖旧库在盘（换机／fresh clone 也判）——空账永不绿（无 genesis 即红）；无 cutover 冻结水位线页 ⇒ 红「账本尚未切正」，字面判据无例外（不分严格面／普通面、不看 archive_page_count 大小；生产两页账修前假绿）；有 cutover 则档案须在盘且重算 sha＝archive_root（缺件／异字节红），cutover 页照页页须被检查点覆盖（所在批即便在途也不豁免）；史锚豁免只给真被 cutover 接管（supersedes／refs page:<锚>）的旧 genesis（只点名 detail.superseded_anchors），未被接管却悬空的 genesis 照红（真缺底稿），--require-archive 升级连被接管史锚也红；--db 给出且旧库未退役而本账无 cutover ⇒ no_watermark 红（verify 与 reconcile 两面同口径）；页/DAG/冲突/批清单恰一份/检查点单调与覆盖一字不弱化，在途批列 pending 不红、过期即红（阈值住 core/law/ledger-policy.toml [pending]）；detail 增 cutover／superseded_anchors／archive_check。py/ 子包件带相对 import，gates/sih 转发经模块形 python3 -m page_ledger.cli；考题面 runtime/tests/test_page_ledger_gate.py（六负例＋诚实门九型）＋runtime/tests/test_page_ledger_cutover.py（冻结面）"
 
 [[cli]]
 name = "lesion"

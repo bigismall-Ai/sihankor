@@ -26,6 +26,7 @@ import io
 import json
 import shutil
 import sys
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +47,7 @@ from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.index import PageIndex  # noqa: E402
 from page_ledger.manifest import build_manifest  # noqa: E402
 from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
+from page_ledger.writer import close_batch  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 from page_ledger.work import work_key as compute_work_key  # noqa: E402
@@ -75,6 +77,44 @@ def write_page(root: Path, page: dict) -> Path:
     finally:
         index.close()
     return path
+
+
+def emit_cutover(root: Path, genesis_page: dict, *,
+                 parents=None, ts: str = TS,
+                 name: str = "epoch-e2e.ndjson",
+                 close: bool = True) -> dict:
+    """诚实门（W3）前置：落一张 cutover 冻结水位线页＋在盘档案（显式 opt-in 才摊平）。
+
+    与 migrate.freeze 同形：档案内容寻址、水位三流齐、refs 记 `page:<genesis>`。
+    close=True 时立即收口（清单＋检查点，让该页被覆盖）；close=False 只发页。
+    """
+    directory = root.parent / "archive"
+    directory.mkdir(parents=True, exist_ok=True)
+    archive_path = directory / name
+    body = b'{"stream":"gate","seq":1}\n'
+    archive_path.write_bytes(body)
+    archive_root = "ar:" + hashlib.sha256(body).hexdigest()
+    rows = len(body.splitlines())
+    watermarks = [{"stream": stream, "rows": rows, "legacy_rows": rows,
+                   "max_seq": rows, "last_hash": "GENESIS-LEDGER"}
+                  for stream in ("gate", "lease", "taskbook-runs")]
+    public = {"archive_root": archive_root, "archive_page_count": rows,
+              "frozen_at": ts, "watermarks": watermarks}
+    refs = [f"archive:{archive_root}", f"page:{genesis_page['page_id']}"]
+    batch_id = f"batch:cutover:{ts}:{archive_root[3:15]}"
+    page = writer.emit(
+        root=root, kind="cutover", entity_key=archive_root,
+        semantic_key={"archive_root": archive_root},
+        decision=dict(public), payload=dict(public),
+        parents=(parents if parents is not None
+                 else dag.heads(list(PageStore(root, policy=POLICY).iter_pages()))),
+        refs=refs, by="moc", via="page_ledger e2e",
+        batch_id=batch_id, ts=ts, policy=POLICY,
+    )
+    if close:
+        close_batch(root=root, batch_id=batch_id, by="moc",
+                    via="page_ledger e2e", ts=ts, policy=POLICY)
+    return {"cutover": page, "archive": archive_path, "archive_root": archive_root}
 
 
 class E2eBase(unittest.TestCase):
@@ -186,11 +226,16 @@ class FullFlow(E2eBase):
                                     archive_path=self.tmp / "archive.ndjson")
         genesis = result["genesis"]
         self.assertEqual(genesis["kind"], "genesis")
+        # ①b 诚实门（W3）：无 cutover 即红——先落冻结水位线页（不 close，避免预置封条；
+        #    该批留作在途，末张检查点会一并覆盖它）。
+        anchor = emit_cutover(root, genesis, parents=[genesis["page_id"]],
+                              close=False, ts="2026-12-03T00:00:30Z")
 
         # ② 业务页五张（gate／lease／taskbook／work_dispatch／work_result），
-        #    parents=None 自动链到唯一头；v2 脱敏后页面零承诺（原文留原系统）。
+        #    parents=None 自动链到唯一头（cutover 页）；v2 脱敏后页面零承诺
+        #    （原文留原系统）。
         gate_page = self.gate(root, "c-e2e", ts="2026-12-03T00:01:00Z")
-        self.assertEqual(gate_page["parents"], [genesis["page_id"]])
+        self.assertEqual(gate_page["parents"], [anchor["cutover"]["page_id"]])
         lease_page = self.lease(root, "ls-e2e", ts="2026-12-03T00:02:00Z")
         self.assertEqual(lease_page["parents"], [gate_page["page_id"]])
         taskbook_page = self.taskbook(root, "run-e2e", ts="2026-12-03T00:03:00Z")
@@ -226,7 +271,8 @@ class FullFlow(E2eBase):
             self.assertEqual(code, 0, (argv, detail))
             self.assertEqual(detail["detail"]["problems"], [])
 
-        # ⑤ work-status 折叠＝done；export-ext 出 pages.jsonl（八页）。
+        # ⑤ work-status 折叠＝done；export-ext 出 pages.jsonl（九页：genesis＋cutover
+        #    ＋五业务页＋清单＋检查点）。
         wk = compute_work_key("intent-e2e", "把台账修好", "跑门禁")
         code, detail = run_cli(["work-status", "--root", str(root), "--key", wk])
         self.assertEqual(code, 0, detail)
@@ -235,7 +281,7 @@ class FullFlow(E2eBase):
         code, detail = run_cli(["export-ext", "--root", str(root), "--out", str(out_dir)])
         self.assertEqual(code, 0, detail)
         lines = (out_dir / "pages.jsonl").read_text(encoding="utf-8").splitlines()
-        self.assertEqual(len(lines), 8)
+        self.assertEqual(len(lines), 9)
         exported_ids = sorted(json.loads(line)["page_id"] for line in lines)
         on_disk_ids = sorted(p["page_id"] for p in store.iter_pages())
         self.assertEqual(exported_ids, on_disk_ids)
@@ -253,6 +299,10 @@ class TwoLedgerUnion(E2eBase):
     def _side(self, name: str, tag: str, gates_value: tuple[str, ...]) -> tuple[Path, dict, dict]:
         root = self.tmp / f"side-{name}"
         genesis = self.genesis(root, tag=tag)
+        # 诚实门（W3）：先落 cutover 冻结水位线页（不 close；合并检查点会覆盖两侧）。
+        emit_cutover(root, genesis, parents=[genesis["page_id"]], close=False,
+                     name=f"epoch-side-{name}.ndjson",
+                     ts="2026-12-03T00:00:30Z")
         gate_page = self.gate(root, "c-shared", gates=gates_value,
                               batch=f"batch:side-{name}")
         store = PageStore(root, policy=POLICY)
@@ -394,6 +444,9 @@ class VerifyRedWiring(E2eBase):
     def test_40_uncovered_and_index_stale_red(self) -> None:
         root = self.tmp / "ledger"
         genesis = self.genesis(root)
+        # 诚实门（W3）：先落并收口 cutover（基线绿的前提；本考验证的是删检查点后的红面）。
+        emit_cutover(root, genesis, parents=[genesis["page_id"]],
+                     ts="2026-12-03T00:00:30Z")
         gate_page = self.gate(root, "c-red")
         manifest = build_manifest(
             batch_id=BATCH, pages_in_batch=[gate_page],

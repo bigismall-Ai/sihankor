@@ -232,6 +232,9 @@ class ReconcileCli(ReadoverBase):
     def seed_closed(self) -> None:
         self.flag_on()
         self.seed_genesis()
+        # 诚实门（W3）：绿账须先冻结切正（旧库 legacy 行→档案＋cutover 页＋收口）。
+        # 冻结点在业务行之前 ⇒ 之后落的 live 行条条有页，对表零差。
+        self.freeze_ledger()
         lid = "ls-rc-1"
         lease.append_event(self.lease_draft(lid), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
@@ -358,6 +361,8 @@ class CloseWiring(ReadoverBase):
         import subprocess
         self.flag_on()
         self.seed_genesis()
+        # 诚实门（W3）：绿账须先冻结切正（旧库 legacy 行→档案＋cutover 页＋收口）。
+        self.freeze_ledger()
         lid, rid = "ls-rw-1", "r-rw-1"
         # 取消事实要「清楚」（分支在场＋基线后零提交）——在本工作树的 git 里建一枚
         # 指向 HEAD 的临时分支（additive，收尾 -D 清掉），零工地（worktree 空串）。

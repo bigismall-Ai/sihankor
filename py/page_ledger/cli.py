@@ -15,6 +15,17 @@
         全账判定：逐页 validate_page ＋ dag.validate ＋ conflict.unresolved ＋
         每非控制批恰一份清单（verify_manifest，红单去重）＋ 每检查点
         verify_checkpoint ＋ verify_monotonic ＋ 可选 checkpoint.uncovered。（F）
+        【W3 诚实门】判据不依赖旧库在盘（换机／fresh clone 也要能判）：
+        ① 空账永不绿——无 genesis 锚页即红（零页／无锚账不判绿）；
+        ② 无 cutover 冻结水位线页 ⇒ 红「尚未切正」（生产账仍是影子／空壳）。
+           **字面判据、无例外**：不分严格面／普通面、不看 archive_page_count 大小
+           （生来页账也未切正）——只有 freeze 自身（造 cutover 页者）不走此红；
+        ③ 档案锚由 detail.archive_check 现判：cutover 活锚缺席／重算不符即红；
+           **只有真被 cutover 接管的 genesis** 悬空才只点名 detail.superseded_anchors
+           不判红，**未被接管却悬空的 genesis 照红**（真缺底稿）；
+           --require-archive 升级为连被接管史锚也红；
+        ④ --db 给出且旧库未退役而本账无 cutover ⇒ 影子期 no_watermark 即红
+           （verify 与 reconcile 两调用面同口径）。
         【v2 波三 F 在途批口径】已开未收口批（批内无终局事件、无清单）不判
         「缺清单」红，列 pending（detail.pending 如实报数）；批内最新页 ts 距今
         超 [pending].max_age_hours（政策件）即红（开批不收口＝账面漂移）；
@@ -75,7 +86,11 @@ from .export import export_ext
 from .index import PageIndex
 from .init import init_root
 from .manifest import verify_manifest
-from .migrate import migrate as migrate_old_ledger
+from .migrate import (
+    cutover_watermarks,
+    latest_cutover,
+    migrate as migrate_old_ledger,
+)
 from .page import validate_page
 from .policy import load_policy, public_fields
 from .store import PAGE_FILE_RE, PageStore
@@ -396,9 +411,47 @@ def _pending_census(pages: list[dict], policy: dict) -> tuple[list[str], list[st
     return terminal_missing, pending, expired, threshold_problem
 
 
+def _superseded_anchor_ids(pages: list[dict], policy: dict) -> set[str]:
+    """被 cutover 页接管的锚页 ID 集合（旧锚当史的唯一凭据）。
+
+    两条记法都认（皆属 W2 冻结合同）：cutover 页的 `supersedes` 字段（若在）与
+    refs 里的 `page:<锚页ID>`（freeze 现写法：refs 记着在账 genesis 锚）。只认真在账
+    的锚页（genesis／cutover kind）——普通页的 `page:` 引用不算「旧锚接管」。
+    未被任何 cutover 接管的 genesis 不在集合内：它的档案悬空必须照红（审计阻断 3）。
+    """
+    cutover_kind = _pointer(policy, "cutover_kind", "cutover")
+    genesis_kind = _pointer(policy, "genesis_kind", "genesis")
+    anchor_ids = {str(page.get("page_id")) for page in pages
+                  if page.get("kind") in (genesis_kind, cutover_kind)}
+    superseded: set[str] = set()
+    for page in pages:
+        if page.get("kind") != cutover_kind:
+            continue
+        raw = page.get("supersedes")
+        if isinstance(raw, list):
+            superseded.update(item for item in raw if isinstance(item, str))
+        refs = page.get("refs")
+        if isinstance(refs, list):
+            for ref in refs:
+                if isinstance(ref, str) and ref.startswith("page:"):
+                    candidate = ref[len("page:"):]
+                    if candidate in anchor_ids:
+                        superseded.add(candidate)
+    return superseded
+
+
+def _cutover_page_ids(pages: list[dict], policy: dict) -> set[str]:
+    """在账 cutover 页 ID 集合（覆盖判定用：cutover 绝不受在途批豁免）。"""
+    kind = _pointer(policy, "cutover_kind", "cutover")
+    return {str(p.get("page_id")) for p in pages if p.get("kind") == kind}
+
+
 def _verify_problems(root: Path, policy: dict, *, require_checkpoint: bool,
-                     pages: list[dict], scan_problems: list[str]) -> list[str]:
-    """全账红单收集（顺序稳定去重）：页面 → DAG → 冲突 → 清单（含 pending）→ 检查点 → 覆盖。"""
+                     pages: list[dict], scan_problems: list[str],
+                     db_path: Path | None = None,
+                     require_cutover: bool = False) -> list[str]:
+    """全账红单收集（顺序稳定去重）：页面 → DAG → 冲突 → 清单（含 pending）→ 检查点 → 覆盖
+    → 诚实面（空账／尚未切正／档案锚／影子期无水位线；W3 诚实门）。"""
     problems: list[str] = []
     seen: set[str] = set()
 
@@ -443,9 +496,40 @@ def _verify_problems(root: Path, policy: dict, *, require_checkpoint: bool,
     if require_checkpoint:
         # 覆盖判定豁免在途批（pending／过期 pending——它们已按在途口径列名或点名，
         # 不再逐页点覆盖红；已收口批的页照旧页页须被检查点覆盖，一字不弱化）。
+        # **例外：cutover 页绝不受在途批豁免**——冻结水位线页没被检查点覆盖，
+        # 就是「切正动作本身没贴封条」，必须红（审计阻断 1）。
         in_flight = set(pending) | set(expired)
-        add(uncovered([p for p in pages if p.get("batch_id") not in in_flight],
+        cutover_ids = _cutover_page_ids(pages, policy)
+        add(uncovered([p for p in pages
+                       if p.get("batch_id") not in in_flight
+                       or p.get("page_id") in cutover_ids],
                       policy))
+    # ── 诚实面（W3 诚实门：假绿整治；判据不依赖旧库在盘） ────────────────
+    genesis_kind = _pointer(policy, "genesis_kind", "genesis")
+    cutover = latest_cutover(pages, policy)
+    if not any(p.get("kind") == genesis_kind for p in pages):
+        add(["空账永不绿：账上无 genesis 锚页（页账未立或锚被删——不造空壳绿）"])
+    if cutover is None and require_cutover:
+        # 无 cutover ⇒ 红（字面判据，无严格面例外、无 count>0 例外；审计阻断 2）：
+        # 任何账本（含空档案生来账）未切正就是影子账——不是「未来的事」。
+        # 本判据对严格面与普通 verify 一视同仁：普通面也算「检查」，不能留影子绿出口。
+        # 缺省 False 只为 freeze 自身留口（它正要造 cutover 页，若冻结前就把
+        # 「无 cutover」当红，冻结动作永远无法起手＝死锁）；verify／reconcile 两调用面
+        # 一律显式传 True（带不带 --require-checkpoint 都算）：审计阻断 2 去掉了
+        # 「count>0」与「非严格面」两个例外——没有影子绿出口。
+        add(["账本尚未切正：无 cutover 冻结水位线页（生产账仍是影子／空壳）"])
+    if db_path is not None:
+        retired = page_read.is_retired(db_path)
+        if not retired and cutover is None:
+            add([f"影子期无冻结水位线（no_watermark）：旧库 {db_path} 未退役而账无"
+                 " cutover 页——冻结前先跑 freeze 切正"])
+    if cutover is not None:
+        # 水位页形状不合（口径无从取）＝红；形状只作「能取口径」的入场券，
+        # 档案与水位数值的对表归 reconcile --db 与 cutover 考题面。
+        try:
+            cutover_watermarks(cutover, policy)
+        except PageLedgerError as exc:
+            add([f"cutover 水位页不合规（口径无从取）：{exc}"])
     return problems
 
 
@@ -455,23 +539,28 @@ def _run_verify(args) -> int:
         return _usage(f"--root 不是现存目录：{args.root!r}")
     policy = load_policy()
     pages, scan_problems = _scan_pages(PageStore(root), policy)
-    problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
-                                pages=pages, scan_problems=scan_problems)
+    db_path = (Path(args.db).expanduser() if getattr(args, "db", None) else None)
     archive_face = _archive_face(
-        root, policy, db_path=(Path(args.db).expanduser()
-                               if getattr(args, "db", None) else None),
+        root, policy, db_path=db_path,
         explicit=getattr(args, "archive", None) or [],
         require_archive=bool(getattr(args, "require_archive", False)),
         pages=pages)
+    problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
+                                pages=pages, scan_problems=scan_problems,
+                                db_path=db_path, require_cutover=True)
     problems = problems + [p for p in archive_face["problems"]
                            if p not in set(problems)]
     _, pending, _, _ = _pending_census(pages, policy)
+    cutover = latest_cutover(pages, policy)
+    superseded = _superseded_anchor_ids(pages, policy)
     detail = {
         "root": str(root),
         "pages": len(pages),
         "checkpoints": sum(1 for p in pages
                            if p.get("kind") == _pointer(policy, "checkpoint_kind", "checkpoint")),
         "require_checkpoint": bool(args.require_checkpoint),
+        "cutover": cutover["page_id"] if cutover is not None else None,
+        "superseded_anchors": sorted(superseded),
         "pending": pending,
         "archive_check": archive_face,
         "problems": problems,
@@ -822,11 +911,38 @@ def _archive_candidates(root: Path, db_path: Path | None,
 
 def _archive_face(root: Path, policy: dict, *, db_path, explicit,
                   require_archive: bool, pages=None) -> dict:
-    """detail.archive_check（给 W3 诚实门接线）：锚页的档案是否在盘且同字节。"""
+    """detail.archive_check（给 W3 诚实门接线）：锚页的档案是否在盘且同字节。
+
+    W2 `archive_check` 把**所有** genesis 都当「史锚」（悬空只列 `dangling_history`、
+    不判红）。W3 诚实门要收紧这一条（审计阻断 3）：**只有真被 cutover 接管的 genesis
+    才算史锚**；未被任何 cutover 接管却档案悬空的 genesis 是真悬空，必须照红。
+    判据仍在 CLI 侧一处收口（`migrate.archive_check` 本体的史锚口径不动、已交付
+    四态合同不变），不另起第二套面。
+    """
     from .migrate import archive_check  # noqa: PLC0415
     candidates = _archive_candidates(root, db_path, list(explicit or ()))
-    return archive_check(root, candidates, policy=policy,
+    face = archive_check(root, candidates, policy=policy,
                          require_archive=require_archive, pages=pages)
+    if pages is not None and not require_archive:
+        superseded = _superseded_anchor_ids(list(pages), policy)
+        escalated: list[str] = []
+        kept: list[dict] = []
+        for item in face.get("dangling_history") or []:
+            if item.get("kind") == "cutover" or item.get("page_id") in superseded:
+                kept.append(item)
+                continue
+            reason = ("档案哈希不符（异字节／过时快照）"
+                      if item.get("state") == "root_mismatch" else "档案缺席（锚悬空）")
+            escalated.append(
+                f"锚页 {item.get('page_id')}（genesis，未被 cutover 接管）{reason}："
+                f"{item.get('archive_root')}")
+        if escalated:
+            problems = list(face.get("problems") or [])
+            problems.extend(text for text in escalated if text not in set(problems))
+            face["problems"] = problems
+            face["state"] = "red"
+            face["dangling_history"] = kept
+    return face
 
 
 def _run_reconcile(args) -> int:
@@ -844,13 +960,14 @@ def _run_reconcile(args) -> int:
             return _usage(f"--db 不是现存旧库文件（对表不凭空建库）：{args.db!r}")
     policy = load_policy()
     pages, scan_problems = _scan_pages(PageStore(root), policy)
+    db_path = (Path(args.db).expanduser() if getattr(args, "db", None) else None)
     problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
-                                pages=pages, scan_problems=scan_problems)
+                                pages=pages, scan_problems=scan_problems,
+                                db_path=db_path, require_cutover=True)
     index_face = _index_consistency(root, pages)
     problems = problems + [p for p in index_face["problems"] if p not in set(problems)]
     archive_face = _archive_face(
-        root, policy, db_path=(Path(args.db).expanduser()
-                               if getattr(args, "db", None) else None),
+        root, policy, db_path=db_path,
         explicit=getattr(args, "archive", None) or [],
         require_archive=bool(getattr(args, "require_archive", False)),
         pages=pages)
@@ -862,10 +979,14 @@ def _run_reconcile(args) -> int:
         problems = problems + [p for p in streams_face["problems"]
                                if p not in set(problems)]
     _, pending, _, _ = _pending_census(pages, policy)
+    cutover = latest_cutover(pages, policy)
+    superseded = _superseded_anchor_ids(pages, policy)
     detail = {
         "root": str(root),
         "pages": len(pages),
         "require_checkpoint": bool(args.require_checkpoint),
+        "cutover": cutover["page_id"] if cutover is not None else None,
+        "superseded_anchors": sorted(superseded),
         "index": {"state": index_face["state"], "pages": index_face["pages"]},
         "archive_check": archive_face,
         "pending": pending,
