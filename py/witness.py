@@ -44,6 +44,7 @@ import re
 import sys
 import tomllib
 from fractions import Fraction
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -80,9 +81,34 @@ def load_formulas(model_dir: Path) -> dict[str, dict]:
     return {r["fact_id"]: r for r in recs}
 
 
-def load_cases(path: Path) -> list[dict]:
+@lru_cache(maxsize=1)
+def load_constants() -> dict[str, object]:
+    """读 signature.toml 的 0 元常量真实值；带 value 的非 0 元符号即拒载。"""
+    path = ROOT / "core" / "law" / "signature.toml"
+    with open(path, "rb") as f:
+        doc = tomllib.load(f)
+    out: dict[str, object] = {}
+    for row in doc.get("symbol", []):
+        if "value" not in row:
+            continue
+        if row.get("arity") != 0:
+            raise EvalError(f"常量 {row.get('name')} 带 value 但 arity 不是 0")
+        out[row["name"]] = row["value"]
+    return out
+
+
+def validate_case_constants(case: dict, constants: dict[str, object]) -> None:
+    """常量不是自由参数：异值换绑在夹具装载阶段即拒；同值冗余赋值兼容旧夹具。"""
+    for name, value in case.get("assign", {}).items():
+        if name in constants and key(value) != key(constants[name]):
+            raise EvalError(f"常量不可换绑：{name} 固定为 {constants[name]!r}，夹具却赋 {value!r}")
+
+
+def load_cases(path: Path, constants: dict[str, object] | None = None) -> list[dict]:
     if not path.is_file():
         raise EvalError(f"夹具不存在：{path}")
+    if constants is None:
+        constants = load_constants()
     with open(path, "rb") as f:
         doc = tomllib.load(f)
     cases = doc.get("case", [])
@@ -95,6 +121,7 @@ def load_cases(path: Path) -> list[dict]:
                 raise EvalError(f"夹具缺字段 {key}：{c}")
         if not isinstance(c["expected"], bool):
             raise EvalError(f"夹具 {c['id']} 的 expected 不是布尔值")
+        validate_case_constants(c, constants)
         if c["id"] in seen:
             raise EvalError(f"夹具 id 重名：{c['id']}")
         seen.add(c["id"])
@@ -108,8 +135,9 @@ def load_cases_all(directory: Path) -> list[dict]:
         raise EvalError(f"夹具目录为空：{directory}")
     cases: list[dict] = []
     owner: dict[str, str] = {}
+    constants = load_constants()
     for path in files:
-        for c in load_cases(path):
+        for c in load_cases(path, constants):
             if c["id"] in owner:
                 raise EvalError(f"夹具 id 跨文件重名：{c['id']}（{owner[c['id']]} 与 {path.name}）")
             owner[c["id"]] = path.name
@@ -333,7 +361,10 @@ def eval_formula(expr: str, case: dict) -> bool:
     fns = {(row["name"], tuple(key(a) for a in row.get("args", []))): row["value"]
            for row in case.get("fn", [])}
     domains = case.get("domains", {})
-    asg = case.get("assign", {})
+    constants = load_constants()
+    validate_case_constants(case, constants)
+    asg = dict(case.get("assign", {}))
+    asg.update(constants)       # 常量值由签名表钉死，夹具不能覆盖
     return as_bool(ev(ast, asg, fns, domains), "公式整体")
 
 

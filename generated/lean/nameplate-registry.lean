@@ -31,6 +31,8 @@ noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──
 axiom Registry : List SId
+axiom allow : SVerdict
+axiom ask : SVerdict
 axiom audit.run : SId → Prop
 axiom auto : SContent → Prop
 axiom canon : SContent → SContent
@@ -39,6 +41,7 @@ axiom catalog_read : SId → Prop
 axiom catalog_versioned : SId → Prop
 axiom coexist : SId → SId → Prop
 axiom decided_by : SId → SId → SVerdict
+axiom deny : SVerdict
 axiom dup : SId → SId → Prop
 axiom gate : {α : Type} → α → SClaim
 axiom human : SId → SId → Prop
@@ -130,7 +133,7 @@ axiom F_NPL_16 (c : SId) : ((catalog_read c) → (And (catalog_immutable c) (cat
 
 -- [NPL-17] 权限判定序闭集
 --   原文：(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))
-axiom F_NPL_17 (r : SId) (deny ask allow : SVerdict) (s : SId) : (And (Or (Or (Eq (perm_verdict r) deny) (Eq (perm_verdict r) ask)) (Eq (perm_verdict r) allow)) ((perm_conflict r s) → (Eq (decided_by r s) (stricter_of (perm_verdict r) (perm_verdict s)))))
+axiom F_NPL_17 (r s : SId) : (And (Or (Or (Eq (perm_verdict r) deny) (Eq (perm_verdict r) ask)) (Eq (perm_verdict r) allow)) ((perm_conflict r s) → (Eq (decided_by r s) (stricter_of (perm_verdict r) (perm_verdict s)))))
 
 -- [NPL-18] 不擅自降级
 --   原文：path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))

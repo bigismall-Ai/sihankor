@@ -12,7 +12,7 @@ AGT-11	agent-runtime.toml	3	0	py/witness/AGT-11.toml:5
 AGT-12	agent-runtime.toml	4	0	py/enforcement_registry.py:61
 AGT-13	agent-runtime.toml	9	0	py/probe.py:555
 AGT-14	agent-runtime.toml	19	0	py/claim_checks.py:259
-AGT-15	agent-runtime.toml	6	0	py/type_negatives.py:54
+AGT-15	agent-runtime.toml	6	0	py/type_negatives.py:57
 AGT-16	agent-runtime.toml	3	0	py/witness/AGT-16.toml:5
 AGT-17	agent-runtime.toml	47	0	py/chat_entry.py:169
 AGT-18	agent-runtime.toml	17	2	py/enforcement_registry.py:61
@@ -85,7 +85,7 @@ CTX-09	context.toml	23	0	py/context_assembler.py:32
 CTX-10	context.toml	34	0	py/context_assembler.py:41
 CTX-11	context.toml	3	0	py/witness/CTX-11.toml:5
 CTX-12	context.toml	6	0	py/context_assembler.py:58
-CTX-13	context.toml	4	0	py/type_negatives.py:57
+CTX-13	context.toml	4	0	py/type_negatives.py:60
 CTX-14	context.toml	8	0	py/budget_policy.py:87
 CTX-15	context.toml	17	0	py/context_assembler.py:12
 CTX-16	context.toml	67	0	py/context_assembler.py:13
@@ -171,12 +171,12 @@ MEM-01	memory.toml	12	0	py/witness/MEM-01.toml:1
 MEM-02	memory.toml	9	0	py/witness/MEM-02.toml:1
 MEM-03	memory.toml	13	0	py/code_index.py:11
 MEM-04	memory.toml	9	0	py/witness/MEM-04.toml:1
-MEM-05	memory.toml	22	0	py/witness/MEM-05.toml:1
+MEM-05	memory.toml	23	0	py/lean_sketch.py:83
 MEM-06	memory.toml	5	0	py/witness/MEM-06.toml:1
 MEM-07	memory.toml	26	0	py/chat_entry.py:209
 MEM-08	memory.toml	4	0	py/witness/MEM-08.toml:5
 MEM-09	memory.toml	4	0	py/witness/MEM-09.toml:5
-MEM-10	memory.toml	4	0	py/type_negatives.py:57
+MEM-10	memory.toml	4	0	py/type_negatives.py:60
 MEM-11	memory.toml	2	0	py/witness/MEM-11.toml:5
 MEM-12	memory.toml	3	0	py/witness/MEM-12.toml:5
 MEM-13	memory.toml	5	0	py/witness/MEM-13.toml:1

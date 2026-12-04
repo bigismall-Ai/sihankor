@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-ASK"
+fact = "NPL-17"
+expected = true
+constant = "ask"
+bad_value = "deny"
+note = "权限「询问」常量被当自由参数换成禁止，装载即拒。"
+
+[case.assign]
+ask = "deny"

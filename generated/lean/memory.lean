@@ -34,7 +34,10 @@ axiom absent_after : SContent → Prop
 axiom age : SContent → Nat → Nat
 axiom argmin_value : List SClaim → SId
 axiom artifact_written : SContent → Prop
+axiom audit : SId
+axiom calibration : SId
 axiom candidates : SId → List SClaim
+axiom u_control : SId  -- 原 control
 axiom count : List SClaim → Nat
 axiom decay : Rat → Nat → Nat → Rat
 axiom decays : SContent → Prop
@@ -98,7 +101,7 @@ axiom F_MEM_04 (injected : List SClaim) (q : SId) (m : SContent) (N : Nat) (s : 
 
 -- [MEM-05] 用途分层
 --   原文：(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))
-axiom F_MEM_05 (m : SContent) (audit control calibration : SId) : ((Or (Eq (usage m) audit) (Eq (usage m) control)) → (And (And (And (permanent m) (value_const m)) (not_evictable m)) ((Eq (usage m) calibration) → (decays m))))
+axiom F_MEM_05 (m : SContent) : ((Or (Eq (usage m) audit) (Eq (usage m) u_control)) → (And (And (And (permanent m) (value_const m)) (not_evictable m)) ((Eq (usage m) calibration) → (decays m))))
 
 -- [MEM-06] 判同双席
 --   原文：same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)

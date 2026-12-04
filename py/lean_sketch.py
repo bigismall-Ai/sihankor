@@ -80,6 +80,8 @@ from tide_poc import ExprError, Parser, tokenize  # noqa: E402  式子解析器�
 PRELUDE_CLASH = {"id": "id_unit", "inline": "u_inline",
                  # Lean 先占名（Init/WF.lean：abbrev measure —— 量词度量，非本仓「测量值」）
                  "measure": "u_measure",
+                 # `control` 是 Lean 预置的单子控制函数；MEM-05 的用途常量入册后须改名
+                 "control": "u_control",
                  # `λ` 是 Lean 的 lambda 绑定符，不能当标识符（CONV-07 的压缩常数）
                  "λ": "lam"}
 # Lean 4 保留字/关键字：`match`/`section` 等不能当标识符；统一加 `u_` 前缀。

@@ -108,6 +108,7 @@ axiom nudged_window : Nat → Prop
 axiom object_state : {α : Type} → α → SState
 axiom u_open : SId → SContent  -- 原 open
 axiom output : SId → SContent
+axiom pass : SVerdict
 axiom pending_sign : SContent → Prop
 axiom plate_at : SContent → SContent → Prod SContent SContent
 axiom plate_sha : SContent → SContent
@@ -231,7 +232,7 @@ axiom F_AGT_18 (s : SId) : (∀ b : SContent, ((b ∈ (wo.batches s)) → (Eq (w
 
 -- [AGT-19] 验收即心跳
 --   原文：completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(refs(c), deliverable(s)) = pass
-axiom F_AGT_19 (s : SId) (pass : SVerdict) : ((completed s) → (∃ c : SClaim, (And (c ∈ (wo.accept (wo s))) (Eq (ev (refs c) (deliverable s)) pass))))
+axiom F_AGT_19 (s : SId) : ((completed s) → (∃ c : SClaim, (And (c ∈ (wo.accept (wo s))) (Eq (ev (refs c) (deliverable s)) pass))))
 
 -- [AGT-20] 失败留证
 --   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))

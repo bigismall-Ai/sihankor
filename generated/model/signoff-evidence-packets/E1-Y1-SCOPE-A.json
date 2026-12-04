@@ -1,0 +1,515 @@
+{
+  "basis": {
+    "evidence_digest": "ed:f0ca4fe30e38b804",
+    "facts": 262,
+    "identities_stable": 262
+  },
+  "changes": [
+    {
+      "fact_id": "symbols:allow",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:ask",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:audit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:calibration",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:control",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:deny",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:fail",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:pass",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:real",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:unknown",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:f0ca4fe30e38b804",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-19",
+          "CTX-18",
+          "CTX-19",
+          "EVI-01",
+          "EVI-04",
+          "EVI-05",
+          "INT-05",
+          "MEM-05",
+          "NPL-17",
+          "ONT-23"
+        ],
+        "edges": [
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-19 ← EVI-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-29 ← AGT-19",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-30 ← AGT-19",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "AGT-33 ← AGT-19",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "ANC-04 ← EVI-01 ∧ GRA-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "ANC-08 ← EVI-01",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-18 ← CTX-05 ∧ CTX-08",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-19 ← CTX-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-20 ← CTX-05 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "CTX-21 ← AGT-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "EVI-04 ← EVI-01 ∧ ONT-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "EVI-05 ← EVI-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "INT-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-05 ← AGT-03 ∧ AGT-19",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-05 ← AGT-20 ∧ CTX-23",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-07 ← AGT-03 ∧ MEM-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-10 ← MEM-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-13 ← MEM-05 ∧ MEM-09",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-17 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "ONT-23 ← ONT-17",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 21,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 20,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-19",
+            "id": "C-AGT-19-b",
+            "note": "负例：两条验收引用的证据全判不过却宣称做完——自报不算完成。"
+          },
+          {
+            "fact": "AGT-19",
+            "id": "C-AGT-19-d",
+            "note": "负例（取证来源）：命令 c1 自身「判过」（旧读法会成立），但其引用证据 e9 判不过——按 refs(c) 取证即不成立。"
+          },
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-c",
+            "note": "收工了，c2 读到的证据没把它判过，也没声明不知道：有一条需求没命中即违。"
+          },
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-d",
+            "note": "收工了却一件证据都没读到，也没声明不知道：空读过不了覆盖。"
+          },
+          {
+            "fact": "CTX-18",
+            "id": "C-CTX-18-f",
+            "note": "读到了证据，但整体判值是 unknown（判不清）——unknown 不算判过，仍是违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-c",
+            "note": "说不知道，但账上记的缺失清单是另一份（记 c2、实差 c1）：清单对不上即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-d",
+            "note": "说不知道，清单也记了，但清单里塞了已经判过的 c1（不是真缺）：差集算错即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-e",
+            "note": "说了不知道却根本没记账本（L 里没有载体）：缺清单记录即违。"
+          },
+          {
+            "fact": "CTX-19",
+            "id": "C-CTX-19-f",
+            "note": "说了不知道、清单也记成空，可需求里明明有一条没判过（漏记）：差集算错即违。"
+          },
+          {
+            "fact": "EVI-01",
+            "id": "EVI01-02",
+            "note": "判值冒出第四档「说不清」：三值被破。"
+          },
+          {
+            "fact": "EVI-04",
+            "id": "EVI04-02",
+            "note": "组件报通过，门引用的证据却判不过：违约。"
+          },
+          {
+            "fact": "EVI-05",
+            "id": "C-EVI-05-b",
+            "note": "形态是 mock：伪证不得充通过凭据。"
+          },
+          {
+            "fact": "EVI-05",
+            "id": "C-EVI-05-c",
+            "note": "形态是 skip：没跑的测试不算凭据。"
+          },
+          {
+            "fact": "EVI-05",
+            "id": "C-EVI-05-d",
+            "note": "形态是桩：假执行不得充通过凭据。"
+          },
+          {
+            "fact": "EVI-05",
+            "id": "C-EVI-05-e",
+            "note": "真跑但输出对不上真实命令：凭据不成立。"
+          },
+          {
+            "fact": "INT-05",
+            "id": "C-INT-05-b",
+            "note": "后验越过阈值却硬给一个答案，违约。"
+          },
+          {
+            "fact": "MEM-05",
+            "id": "C-MEM-05-b",
+            "note": "负例：审计类却标成可淘汰（not_evictable 假）——违分层律。"
+          },
+          {
+            "fact": "NPL-17",
+            "id": "C-NPL-17-b",
+            "note": "判值冒出第四档：闭集被破。"
+          },
+          {
+            "fact": "NPL-17",
+            "id": "C-NPL-17-c",
+            "note": "禁止在场却判成允许：判定序被破。"
+          },
+          {
+            "fact": "ONT-23",
+            "id": "ONT23-02",
+            "note": "门判不过（fail），组件却报通过：违约。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "符号 allow：新增",
+          "符号 allow：<row> 从 None 改成 {'name': 'allow', 'kind': 'function', 'arity': 0, 'defined_in': 'NPL-17', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'allow', 'note': '权限三值常量「允许」；模型层定义 core/law/axioms/models/nameplate.lean:97。'}",
+          "符号 ask：新增",
+          "符号 ask：<row> 从 None 改成 {'name': 'ask', 'kind': 'function', 'arity': 0, 'defined_in': 'NPL-17', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'ask', 'note': '权限三值常量「询问」；模型层定义 core/law/axioms/models/nameplate.lean:95。'}",
+          "符号 audit：新增",
+          "符号 audit：<row> 从 None 改成 {'name': 'audit', 'kind': 'function', 'arity': 0, 'defined_in': 'MEM-05', 'status': 'proposed', 'role': 'primitive', 'type': 'id', 'term': '', 'value': 'audit', 'note': '记忆用途常量「审计台账」；取值源 core/law/memory-policy.toml [usage].closed_set。'}",
+          "符号 calibration：新增",
+          "符号 calibration：<row> 从 None 改成 {'name': 'calibration', 'kind': 'function', 'arity': 0, 'defined_in': 'MEM-05', 'status': 'proposed', 'role': 'primitive', 'type': 'id', 'term': '', 'value': 'calibration', 'note': '记忆用途常量「当前校准」；取值源 core/law/memory-policy.toml [usage].closed_set。'}",
+          "符号 control：新增",
+          "符号 control：<row> 从 None 改成 {'name': 'control', 'kind': 'function', 'arity': 0, 'defined_in': 'MEM-05', 'status': 'proposed', 'role': 'primitive', 'type': 'id', 'term': '', 'value': 'control', 'note': '记忆用途常量「控制律」；取值源 core/law/memory-policy.toml [usage].closed_set。'}",
+          "符号 deny：新增",
+          "符号 deny：<row> 从 None 改成 {'name': 'deny', 'kind': 'function', 'arity': 0, 'defined_in': 'NPL-17', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'deny', 'note': '权限三值常量「禁止」；模型层定义 core/law/axioms/models/nameplate.lean:93。'}",
+          "符号 fail：新增",
+          "符号 fail：<row> 从 None 改成 {'name': 'fail', 'kind': 'function', 'arity': 0, 'defined_in': 'EVI-01', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'fail', 'note': '证据三值常量「不过」；真实值见 core/mathematical-model/evidence.toml [[constant]] name=fail。'}",
+          "符号 pass：新增",
+          "符号 pass：<row> 从 None 改成 {'name': 'pass', 'kind': 'function', 'arity': 0, 'defined_in': 'EVI-01', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'pass', 'note': '证据三值常量「过」；真实值见 core/mathematical-model/evidence.toml [[constant]] name=pass。'}",
+          "符号 real：新增",
+          "符号 real：<row> 从 None 改成 {'name': 'real', 'kind': 'function', 'arity': 0, 'defined_in': 'EVI-05', 'status': 'proposed', 'role': 'primitive', 'type': 'form', 'term': '', 'value': 'real', 'note': '执行形常量「真跑」；真实值见 core/mathematical-model/evidence.toml [[constant]] name=real。'}",
+          "符号 unknown：新增",
+          "符号 unknown：<row> 从 None 改成 {'name': 'unknown', 'kind': 'function', 'arity': 0, 'defined_in': 'EVI-01', 'status': 'proposed', 'role': 'primitive', 'type': 'verdict', 'term': '', 'value': 'unknown', 'note': '证据三值常量「认不出」；真实值见 core/mathematical-model/evidence.toml [[constant]] name=unknown。'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-19",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-18",
+            "fails": [],
+            "negative": 3,
+            "positive": 3,
+            "run_ok": true
+          },
+          {
+            "fact": "CTX-19",
+            "fails": [],
+            "negative": 4,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-05",
+            "fails": [],
+            "negative": 4,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "INT-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-17",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "ONT-23",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:2d267358246724b8",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

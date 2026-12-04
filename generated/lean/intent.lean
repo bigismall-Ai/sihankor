@@ -86,6 +86,7 @@ axiom intent.trace : SId → SId → STrace
 axiom intent.tree.child : SClaim → SClaim → Prop
 axiom intent.tree.restatement : SClaim → SClaim → Prop
 axiom intent.workorder.link_hash : SId → SContent
+axiom unknown : SVerdict
 axiom workorder.sealed_hash : SId → SContent
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -108,7 +109,7 @@ axiom F_INT_04 (q : SId) : (Iff (intent.ask q) ((intent.eig q) > (intent.cost q)
 
 -- [INT-05] 弥散标记
 --   原文：intent.entropy(o) > intent.eps → intent.flag(unknown)
-axiom F_INT_05 (o : SContent) (unknown : SVerdict) : (((intent.entropy o) > intent.eps) → (intent.flag unknown))
+axiom F_INT_05 (o : SContent) : (((intent.entropy o) > intent.eps) → (intent.flag unknown))
 
 -- [INT-06] 轨迹等价
 --   原文：intent.equiv(i1, i2) ⟺ ∀ pi . intent.trace(pi, i1) = intent.trace(pi, i2)

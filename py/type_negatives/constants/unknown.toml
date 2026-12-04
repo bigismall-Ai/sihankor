@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-UNKNOWN"
+fact = "INT-05"
+expected = true
+constant = "unknown"
+bad_value = "confirmed"
+note = "证据「认不出」常量被当自由参数换成已确认，装载即拒。"
+
+[case.assign]
+unknown = "confirmed"

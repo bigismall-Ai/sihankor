@@ -62,6 +62,7 @@ axiom none : SClaim
 axiom normalize : SId → Prop
 axiom out : SId → SContent
 axiom param : SClaim → Prop
+axiom pass : SVerdict
 axiom passed : SClaim → Prop
 axiom plan.component : SClaim → Prop
 axiom plan.of : SClaim → List SId
@@ -161,7 +162,7 @@ axiom F_ONT_22 (c : SClaim) : ((exec c) → (∀ d : SId, ((d ∈ (plan.of c)) �
 
 -- [ONT-23] 验收不过不通过
 --   原文：passed(c) → verdict(gate(c)) = pass
-axiom F_ONT_23 (c : SClaim) (pass : SVerdict) : ((passed c) → (Eq (verdict (gate c)) pass))
+axiom F_ONT_23 (c : SClaim) : ((passed c) → (Eq (verdict (gate c)) pass))
 
 -- [ONT-24] 纯设备不缩小不确定度
 --   原文：pure(d) → unc(out(d)) ≥ unc(consumed(d))

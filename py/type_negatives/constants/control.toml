@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-CONTROL"
+fact = "MEM-05"
+expected = true
+constant = "control"
+bad_value = "audit"
+note = "记忆用途「控制律」常量被当自由参数换成审计，装载即拒。"
+
+[case.assign]
+control = "audit"

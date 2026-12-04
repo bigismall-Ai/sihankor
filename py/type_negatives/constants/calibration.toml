@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-CALIBRATION"
+fact = "MEM-05"
+expected = true
+constant = "calibration"
+bad_value = "control"
+note = "记忆用途「校准」常量被当自由参数换成控制律，装载即拒。"
+
+[case.assign]
+calibration = "control"

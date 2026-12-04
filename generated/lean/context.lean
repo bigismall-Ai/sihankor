@@ -74,6 +74,7 @@ axiom lossless_tried : SId → Prop
 axiom u_match : List SClaim → SContent → Prop  -- 原 match
 axiom missing : SId → List SClaim
 axiom original : SContent → SContent
+axiom pass : SVerdict
 axiom payload : SId → Nat → SContent
 axiom payload_hash : SId → Nat → SContent
 axiom pointer : SContent → Prop
@@ -181,11 +182,11 @@ axiom F_CTX_17 (a : SId) (t : Nat) : (And (Eq (payload_hash a t) (hash (payload 
 
 -- [CTX-18] 取数覆盖
 --   原文：final(a) → (∀ c . c ∈ evidence_req(a) → ev(read(a), c) = pass) ∨ declared_unknown(a)
-axiom F_CTX_18 (a : SId) (pass : SVerdict) : ((final a) → (Or (∀ c : SClaim, ((c ∈ (evidence_req a)) → (Eq (ev (read a) c) pass))) (declared_unknown a)))
+axiom F_CTX_18 (a : SId) : ((final a) → (Or (∀ c : SClaim, ((c ∈ (evidence_req a)) → (Eq (ev (read a) c) pass))) (declared_unknown a)))
 
 -- [CTX-19] 不足必留清单
 --   原文：declared_unknown(a) → ∃ e . e ∈ L ∧ arg(e) = (a, missing(a)) ∧ ∀ d . (d ∈ missing(a) ⟺ (d ∈ evidence_req(a) ∧ ev(read(a), d) ≠ pass))
-axiom F_CTX_19 (a : SId) (pass : SVerdict) : ((declared_unknown a) → (∃ e : SContent, (And (And (e ∈ L) (Eq (arg e) (Prod.mk a (missing a)))) (∀ d : SClaim, (Iff (d ∈ (missing a)) (And (d ∈ (evidence_req a)) (Ne (ev (read a) d) pass)))))))
+axiom F_CTX_19 (a : SId) : ((declared_unknown a) → (∃ e : SContent, (And (And (e ∈ L) (Eq (arg e) (Prod.mk a (missing a)))) (∀ d : SClaim, (Iff (d ∈ (missing a)) (And (d ∈ (evidence_req a)) (Ne (ev (read a) d) pass)))))))
 
 -- [CTX-20] 定位有据
 --   原文：locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)

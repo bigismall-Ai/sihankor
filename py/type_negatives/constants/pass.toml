@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-PASS"
+fact = "EVI-01"
+expected = true
+constant = "pass"
+bad_value = "fail"
+note = "证据「过」常量被当自由参数换成「不过」，装载即拒。"
+
+[case.assign]
+pass = "fail"
