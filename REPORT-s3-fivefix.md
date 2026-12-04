@@ -11,7 +11,7 @@
 1. **为什么开始**：T2 只读核验在 `THM-01／THM-03／AGT-24／LSE-07／CTX-27` 找到四条硬假公式和一条空真公式；用户 2026-12-04 批准五条全部按 T2 建议修。
 2. **干了什么**：五条各一笔提交；每条都补了永久见证夹具、身份申报和 E1 证据包，并逐条代签。生成面最后另起一笔重渲。
 3. **结果如何**：五条原反例均已转成修后对照；`derive_check` 198 边红 0／判不了 0，`witness` 735 条 764/764，`lean_sketch --all --semantic` 15 本全 typed、降级 0，`generated/lean` 无 `sorry`。
-4. **下一步**：跑总门禁与 `taskbook close --base master`，只核验、不合并。
+4. **下一步**：总门禁与 `taskbook close --base master` 已跑；首轮 close 仅末笔主题格式不合，已改为合法 `docs:` 前缀，最终复跑读数见下。
 
 > 效果归因：五条同批整体记 **confounded**；每条反例的修后对照只证明该条局部修复，不把五条合并后的总效果归给某一条。
 
@@ -265,6 +265,7 @@ cbfac94f fix(law): S3 修复 LSE-07 同键序律
 01f40d05 fix(law): S3 修复 CTX-27 装配前预算前件
 5b29306a chore(s3): 重渲五条修复生成面
 4ea2c763 chore(s3): 更新治理考题钉值与修复报告
+76e35d22 docs(s3): 补 AGENTS 报告索引与验收读数
 ```
 
 未 merge；未使用 `--no-verify`；未引入 `sorry`。
