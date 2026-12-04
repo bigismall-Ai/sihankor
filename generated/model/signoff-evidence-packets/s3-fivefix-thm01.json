@@ -1,0 +1,144 @@
+{
+  "basis": {
+    "evidence_digest": "ed:f3ae3e69484212bd",
+    "facts": 262,
+    "identities_stable": 261
+  },
+  "changes": [
+    {
+      "fact_id": "THM-01",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:ebb.all",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "fact_id": "symbols:flow.all",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:f3ae3e69484212bd",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "THM-01"
+        ],
+        "edges": [
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "THM-01 ← TID-03 ∧ TID-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 1,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "THM-01",
+            "id": "TT-42",
+            "note": "同一潮 x1 涨了三条落了二条，5 ≠ 2×2：一涨一落配不平。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "THM-01"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "THM-01",
+            "new": "si:6530f50408195a44",
+            "old": "si:25ca7556e54df00e",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "THM-01：expression 从 'dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1' 改成 'dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)'",
+          "THM-01：identity 从 'si:25ca7556e54df00e' 改成 'si:6530f50408195a44'",
+          "符号 ebb.all：type 从 'set content' 改成 'id -> set content'",
+          "符号 flow.all：type 从 'set content' 改成 'id -> set content'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "THM-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 3,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:070360ee1319a9ad",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

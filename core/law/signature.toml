@@ -1539,13 +1539,13 @@ note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
 [[symbol]]
 name = "ebb.all"
 kind = "function"
-arity = 0
+arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "set content"
+type = "id -> set content"
 term = "receipt"
-note = "下挂名词位：全部回执（集合，零元）。R3 定 set content（账本 L 是 set content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
+note = "下挂名词位：某一潮 x 的全部回执（集合）；账本 L 是 set content。THM-01 按潮 x 取本趟切片，不再把全历史回执当成单趟。"
 
 [[symbol]]
 name = "ebb.check"
@@ -1751,13 +1751,13 @@ note = "代理已交最终答复（一元：代理＝id，不是任意文本）�
 [[symbol]]
 name = "flow.all"
 kind = "function"
-arity = 0
+arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set content"
+type = "id -> set content"
 term = ""
-note = "下挂名词位：全部涨潮步（集合，零元）。R3 定 set content（账本 L 是 set content，flow.record 产 content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
+note = "下挂名词位：某一潮 x 的全部涨潮步（集合）；账本 L 是 set content，flow.record 产 content。THM-01 按潮 x 取本趟切片，不再把全历史步数当成单趟。"
 
 [[symbol]]
 name = "flow.record"
@@ -3343,7 +3343,7 @@ status = "stable"
 role = "primitive"
 type = "id -> count"
 term = "recompute-count"
-note = "S2 拆名（低风险三条之 recompute）：重算次数（序数读法，THM-01 的 recompute_count(u) ≤ 1）。"
+note = "S2 拆名（低风险三条之 recompute）：重算次数（序数读法）；THM-01 只对潮 x 的 closure(G,x) 内每点要求 ≤ 1。"
 
 [[symbol]]
 name = "recompute_trace"

@@ -46,8 +46,6 @@ closure_check = "closure_check1"
 gloss = "gloss1"
 invocation = "invocation1"
 version = "version1"
-"ebb.all" = ["er1"]
-"flow.all" = ["fr1"]
 
 [domains]
 c = ["c0"]
@@ -331,6 +329,16 @@ args = [0]
 value = "h0"
 
 # ---- THM-01/02/03/04：账本定理 ----
+[[fn]]
+name = "flow.all"
+args = ["x1"]
+value = ["fr1"]
+
+[[fn]]
+name = "ebb.all"
+args = ["x1"]
+value = ["er1"]
+
 [[fn]]
 name = "count"
 args = [["fr1"]]
