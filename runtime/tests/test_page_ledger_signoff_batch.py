@@ -29,6 +29,7 @@ py/page_ledger/{writer,migrate_signoffs}.py → 本件。
 from __future__ import annotations
 
 import contextlib
+import inspect
 import io
 import json
 import os
@@ -59,6 +60,44 @@ from tests.test_page_ledger_migrate_signoffs import _write_ledger  # noqa: E402
 
 POLICY = load_policy()
 MANIFEST_KIND = "batch_manifest"
+
+# W1 合流面：migrate() 在 W1+W5 合流树上有 approval_scope_path 形参（点名名单制，缺省读
+# 真名单 core/law/signoff-approval-scope.toml）；只有 W5 的树上没有该形参。本文件用这个
+# 探针两树通用：有则显式传夹具名单，没有则原样调（合成账不碰真名单）。
+_SCOPE_PARAM = "approval_scope_path" in inspect.signature(MS.migrate).parameters
+SCOPE_SCHEMA = "signoff-approval-scope-v1"
+
+
+def write_scope(path: Path, digests=(), *, through_line: int = 1,
+                approved_at: str = "2026-12-03",
+                approved_basis: str = "user_confirmed_2026-12-03") -> Path:
+    """写一份夹具批准范围名单（形制与 core/law/signoff-approval-scope.toml 同）。
+
+    空名单（digests=()）＝本合成账没有任何行算「用户批准过」——所有机器代录人签
+    都得落 legacy_unverified。键闭集与 W1 的 load_approval_scope 校验面逐键对齐。
+    """
+    rows_toml = "\n".join(f'  "{d}",' for d in digests)
+    body = (
+        "# 夹具批准范围名单（夹具用；勿与法源真名单混）\n"
+        f'schema = "{SCOPE_SCHEMA}"\n'
+        f'approved_at = "{approved_at}"\n'
+        f"approved_through_line = {through_line}\n"
+        f'approved_basis = "{approved_basis}"\n'
+        f"approved_count = {len(digests)}\n"
+        "rows = [\n"
+        f"{rows_toml}\n"
+        "]\n"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+def migrate_kwargs(scope_path: Path | None = None, **kwargs) -> dict:
+    """migrate() 调用的通用形参：合流树上带 approval_scope_path，只有 W5 的树不带。"""
+    if _SCOPE_PARAM:
+        kwargs["approval_scope_path"] = scope_path
+    return kwargs
 
 
 # ── 小件 ──────────────────────────────────────────────────────────────────
@@ -298,7 +337,13 @@ class MigrateBatchTest(unittest.TestCase):
         tmp.rmdir()
 
     def test_migration_batch_has_manifest_and_green(self):
-        """五：迁移批有清单、verify 绿、签收页数＝账本行数、幂等复跑不再收口。"""
+        """五：迁移批有清单、verify 绿、签收页数＝账本行数、幂等复跑不再收口。
+
+        W1+W5 合流后 migrate() 走点名名单制（缺省读真名单，名单行必须都在账本里）——
+        本件是合成账，故显式传一份**空**夹具名单（approved_count=0）：合成账里没有
+        任何行算「用户批准过」。另补一条 signer=ZCode 的机器代录人签，断言空名单下
+        落 legacy_unverified（名单制与收口接线并存不打架）。
+        """
         ph1 = "ph:" + "1" * 16
         ev_auto = _auto_event("0" * 16)
         ev_sign = _human_event(ev_auto["packet_hash"], ph1)
@@ -308,11 +353,17 @@ class MigrateBatchTest(unittest.TestCase):
         ev_proc = {"kind": "neighbor_escalated", "policy": dict(POLICY_META),
                    "packet_hash": ph1, "signer": "ZCode", "reason": "转人裁",
                    "prev": ev_retract["packet_hash"], "neighbors": []}
-        rows = [ev_auto, ev_sign, ev_retract, ev_proc]
+        # 机器代录人签（signer=ZCode）：被撤的 moc 直签退出生效集后，本行是 ph1 唯一
+        # 生效裁决（不造「同包双决」红）；空名单 ⇒ legacy_basis=legacy_unverified。
+        ev_agent = _human_event(ev_proc["packet_hash"], ph1, signer="ZCode",
+                                reason="机器代录人签（未在批准名单）")
+        rows = [ev_auto, ev_sign, ev_retract, ev_proc, ev_agent]
         ledger = self.tmp / "signoffs.ndjson"
         _write_ledger(ledger, rows)
+        scope = write_scope(self.tmp / "signoff-approval-scope.toml")
         root = self.tmp / "pages"
-        result = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True)
+        result = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True,
+                            **migrate_kwargs(scope))
         self.assertEqual(result["settlement"]["state"], "open")
         self.assertIsNotNone(result["settlement"]["manifest"])
         pages = list(PageStore(root, policy=POLICY).iter_pages())
@@ -321,12 +372,24 @@ class MigrateBatchTest(unittest.TestCase):
         self.assertEqual(manifest[0]["batch_id"], MS.LEGACY_BATCH_ID)
         self.assertEqual(manifest[0]["public"]["page_count"], len(rows))
         self.assertEqual(len([p for p in pages if p["kind"] in SP.PAGE_KINDS]), len(rows))
+        # 名单制与收口接线并存：合流树（点名名单制）空名单下机器代录人签必须
+        # legacy_unverified；只有 W5 的树仍是旧的按形状判（user_confirmed），
+        # 那条断言只对名单制成立——按探针分树断言，不硬编码单一树的口径。
+        agent_page = next(p for p in pages
+                          if p["kind"] == "signoff_human"
+                          and p["public"]["source"] == SP.legacy_line_digest(ev_agent))
+        expected_basis = (SP.LEGACY_BASIS_UNVERIFIED if _SCOPE_PARAM
+                          else SP.LEGACY_BASIS_MARKER)
+        self.assertEqual(agent_page["public"]["legacy_basis"], expected_basis)
+        self.assertEqual(agent_page["by"], "moc")
+        self.assertEqual(agent_page["via"], SP.LEGACY_AGENT_VIA)
         code, detail = run_verify(root)
         self.assertEqual(code, 0, detail)
         self.assertEqual(detail["detail"]["problems"], [])
         self.assertEqual(detail["detail"]["pending"], [])
-        # 幂等复跑：零发射、不再收第二份清单（settled 跳过）。
-        again = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True)
+        # 幂等复跑：零发射、不再收第二份清单（settled 跳过）；同样走夹具名单。
+        again = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True,
+                           **migrate_kwargs(scope))
         self.assertEqual(again["imported"], 0)
         self.assertEqual(len([p for p in PageStore(root, policy=POLICY).iter_pages()
                               if p["kind"] == MANIFEST_KIND]), 1)

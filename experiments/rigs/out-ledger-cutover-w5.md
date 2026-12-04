@@ -228,3 +228,78 @@ W5-DONE：双写旗开→单页批即时收清单；连发 N 事件→N 批各�
 合成/漂移/拒迁三组 17/17 绿。**未跑**：Lean 语义档与潮汐全档（本席改动零碰
 `core/`／`generated/`／公式面；但按 AGENTS 口径这属绕过提交门，合并方须补跑
 `python3 py/gates.py` 全量面）。**待裁**：门禁由合并方补跑还是本席补签核包。
+
+## 十、与 W1 合流修订（2026-12-04，第二轮）
+
+### 10.1 现象（主编排 W1+W5 合流演练暴露，实测在案）
+
+W1 席给 `py/page_ledger/migrate_signoffs.py::migrate()` 加了 `approval_scope_path` 参数与
+`load_approval_scope()`／`_check_scope_against_ledger()`：缺省读真名单件
+`core/law/signoff-approval-scope.toml`（`approved_through_line=260`、`approved_count=35`
+条真账行指纹），**名单里每条指纹必须在账本前 260 行内找到，否则 `PageLedgerError`**。
+本席原先的迁移考题造的是 **4 行合成账**且不传该参数 ⇒ 合流后走真名单 ⇒
+`PageLedgerError: 批准名单里的行在账本里找不到（名单与账本不自洽，fail-closed）：ev:001182…`
+
+合流树实测（`/Users/moc/workspaces/SiAgent/sihankor-merge-drill/runtime`，未修改前）：
+
+```
+ERROR: test_migration_batch_has_manifest_and_green
+PageLedgerError: 批准名单里的行在账本里找不到（名单与账本不自洽，fail-closed）：
+ev:001182b55cf8627d、ev:03c53ef631938083、…
+Ran 10 tests in 0.345s / FAILED (errors=1)
+```
+
+### 10.2 修法（只改测试，零改源码）
+
+文件：`runtime/tests/test_page_ledger_signoff_batch.py`（净 +68/−5 行）
+
+| 区间（新版行号） | 改动 |
+|---|---|
+| 32 | 加 `import inspect`（探针用） |
+| 64–101 | 新增：`_SCOPE_PARAM` 探针（`"approval_scope_path" in inspect.signature(MS.migrate).parameters`）｜`write_scope()`（夹具名单件生成器，键面与 W1 的 `load_approval_scope()` 校验面逐键对齐：`schema/approved_at/approved_through_line/approved_basis/approved_count/rows`）｜`migrate_kwargs()`（合流树带该形参、只有 W5 的树不带） |
+| 339–345 | `test_migration_batch_has_manifest_and_green` docstring：写明合流后走名单制＋本件传空夹具名单的理由 |
+| 356–363 | 造料加一行 `ev_agent`＝`human_signed`＋`signer="ZCode"`（机器代录人签；接在 `ev_proc` 之后、`prev` 链正确） |
+| 363 | 生成空名单 `scope = write_scope(self.tmp / "signoff-approval-scope.toml")`（`approved_count=0`、`approved_through_line=1`） |
+| 365–366 | 首迁 `MS.migrate(..., **migrate_kwargs(scope))` |
+| 375–380 | 新增断言：该 ZCode 页 `legacy_basis` 在**合流树**（名单制）＝`legacy_unverified`、在**只有 W5 的树**＝`user_confirmed_2026-12-03`（旧按形状判）；`by=moc`／`via=ZCode` 两树同 |
+| 390–392 | 幂等复跑同样带 `**migrate_kwargs(scope)` |
+
+为什么用「签名探针」而不是无条件传参：`approval_scope_path` 是 W1 的形参，本席分支上
+`migrate()` **没有**这个参数——硬传会 `TypeError: unexpected keyword argument`，本席自己的
+验收（只有 W5 的树）就挂了。探针让同一个测试文件在**两棵树**上都绿：
+有该形参＝走名单制并传空夹具名单；无该形参＝原样调（不碰真名单）。
+
+为什么空名单而不是「37 条都列进去」：合成账的行指纹与真账毫无关系，列进去反而制造
+「名单含账本没有的行」红；空名单（`approved_count=0`、`approved_through_line=1`）自洽：
+0 条无一条可缺、也无一条可越界，且正合「本合成账没有任何行被用户批过」的语义。
+
+### 10.3 两条验收读数（真跑）
+
+**本席树**（`/Users/moc/workspaces/SiAgent/sihankor-w5-signbatch`，只有 W5）：
+
+```
+$ cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest discover -s tests \
+    -p 'test_page_ledger_signoff_batch.py' -v
+Ran 10 tests in 0.335s
+OK
+```
+
+**合流树**（`/Users/moc/workspaces/SiAgent/sihankor-merge-drill/runtime`，W1+W5+W4+W2；
+把本文件**复制**过去跑同一命令，跑完 `git checkout --` 还原、未提交）：
+
+```
+$ cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest discover -s tests \
+    -p 'test_page_ledger_signoff_batch.py' -v
+Ran 10 tests in 0.268s
+OK
+```
+
+### 10.4 边界与残余
+
+- 只动 `runtime/tests/test_page_ledger_signoff_batch.py`＋本报告；**零改**
+  `migrate_signoffs.py` 的归因/名单逻辑（W1 的）、`py/page_ledger/signoff_pages.py`、`master`。
+- 合流树跑完已 `git checkout -- runtime/tests/test_page_ledger_signoff_batch.py` 还原，
+  `git status` 干净（未在合流树留任何未提交改动）。
+- 残余风险：若 W1 日后改名单件键名／校验面（如把 `approved_count` 变可选），本文件的
+  `write_scope()` 要跟着改——两处是同一份夹具契约，属合并时人工对表点。
+- `test_page_ledger_signoff_pages.py` 30 例仍 28 绿 2 红（真账行数漂 269≠260），与本轮修订无关。
