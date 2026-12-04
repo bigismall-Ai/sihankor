@@ -1,0 +1,63 @@
+# 判卷容器网络政策（judge-network）——判据全住本件，代码零字面量。
+#
+# 出处（用户裁定，2026-12-04）：直接上方案 2（判卷容器走现有代理通道）＋
+# 方案 3（国内 pypi 镜像）——不改基准题面、不抽回归；pip 网络属基建。
+#
+# 病根（netdiag 实锤）：siinfer 上代理只配给 Docker daemon
+# （HTTPS_PROXY=http://127.0.0.1:7898；7898＝sshd 反向隧道＝Mac Clash 7897，
+# **只绑 127.0.0.1**）——判卷容器无 proxy env，直连国外 pypi 5–18KB/s、
+# 间歇破 15s 超时（marshmallow-1359／2271 两题实锤）。治法两层：
+#   * 主机侧：socat 桥（socat-proxy-bridge.service）把 127.0.0.1:7898 复听在
+#     docker0 网桥地址上——容器可达，Mac 隧道绑定不动（runbook 见
+#     docs/runbooks/judge-network-runbook.md）；
+#   * 代码侧：判卷/会话容器创建点统一注入本件声明的 env（netpolicy.py 装载；
+#     `docker run -e`／`docker create -e`；`docker exec` 继承容器 env——
+#     跑测命令零改动，不改题面）。
+#
+# 装载即验（fail-closed，netpolicy.load_network_policy）：缺件／缺段／坏形
+# 即拒载——不默认、不猜（同 failure-class.toml 口径）。
+#
+# 边界：只对判卷（judge）与会话（session）两类容器生效；宿主进程与模型 API
+# 链路零接触（注入缝只在容器创建 argv 上）。角色开关见 [policy.roles]——
+# 关掉的角色不注入（不需要联网的容器面一刀不切），network_route 如实照报。
+
+schema = 1
+
+[policy]
+# 总开关（false＝全角色不注入——容器网络回到直连现状；network_route 照实记）。
+enabled = true
+
+[policy.roles]
+# 按容器角色开关（角色闭集：judge＝判卷容器〔judge.py judge_docker_nodes 的
+# docker run〕；session＝会话活容器〔runner.py 工作区抽取与补建的 docker
+# create〕）。关＝该角色不注入任何网络 env。
+judge = true
+session = true
+
+[proxy]
+# 容器可见的代理＝docker0 网桥上的 socat 桥（主机侧件；docker0 网关
+# 172.17.0.1——宿主 `ip addr show docker0` 实测，socat 复听 7898）。
+url = "http://172.17.0.1:7898"
+
+# NO_PROXY（逗号拼进 env）：本机／内网／网关／国内镜像源直连，不经代理。
+# 国内镜像直连是快路；代理只是国外源（pypi.org 等）的兜底。
+# 10.0.2.6／siinfer＝siinfer 内网常客（判据住本件，改网＝改这里）。
+no_proxy = ["localhost", "127.0.0.1", "::1", "172.17.0.1", "10.0.2.6",
+            "siinfer", ".tuna.tsinghua.edu.cn"]
+
+[pip]
+# 国内镜像（TUNA）为主源——容器内直连（在 NO_PROXY 名单内）；官方源
+# pypi.org 为兜底——经代理。超时与重试放宽（原判卷路 15s 超时是病根之一）。
+index_url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+extra_index_url = "https://pypi.org/simple"
+default_timeout = 60
+retries = 10
+
+[build]
+# SOURCE_DATE_EPOCH（公共锚点：reproducible-builds.org 标准；flit_core/
+# setuptools 等构建后端都认它）——判卷容器内 `pip install -e .` 的构建步
+# 需要：部分官方镜像 /testbed 文件 mtime 早于 1980，flit_core 打 wheel 时
+# `ZIP does not support timestamps before 1980` 直接炸（marshmallow-2271
+# 实锤：网络修好后撞出这一步）。315532800＝1980-01-01T00:00:00Z。
+# 只稳构建元数据的时间戳，判卷语义零接触（测试结果不依赖 zip 时间戳）。
+source_date_epoch = 315532800

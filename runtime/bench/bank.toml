@@ -155,14 +155,18 @@ writer_budget_pointer = "budget-policy:scene.bench.writer"
 #     尝试序号——落账时现算 1、2、…；旧行不回填＝null）、diff_bytes（终局补丁
 #     字节数）、coverage_class／failure_class（覆盖两列复写——判卷明细现带；没进
 #     判卷＝null）、judged_nodes（判卷节点数；没进判卷＝null）。
+#   network_route（容器网络路投影，用户裁定 2026-12-04：proxy/mirror/direct 与
+#     index host——判卷明细 network_route 现带；没进判卷＝null。只记路不改判卷
+#     语义，供版本时间线数据集溯源「这批成绩走的是哪条网络路」）。
 # 原则：原始尝试全留、可追（append-only）；旧行缺新列＝null（读侧兼容，不改史）。
-# 既有十六列一字不动、顺序不动，只在末尾追加。
+# 既有列一字不动、顺序不动，只在末尾追加。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
                     "abort_kind", "image_digest", "bank_sha256", "gold_e2e", "ts",
                     "engine_version", "engine_deploy", "provider", "model",
                     "ts_start", "ts_end", "lineage", "attempt", "diff_bytes",
-                    "coverage_class", "failure_class", "judged_nodes"]
+                    "coverage_class", "failure_class", "judged_nodes",
+                    "network_route"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
 # **pass 行的 abort_kind 恒 null**（**批83 唯一例外**：`wrapper_timeout` 行＝外层
 # 掐断后**收 best 快照走判卷**的行——判卷真值在 verdict 列，掐断死因在

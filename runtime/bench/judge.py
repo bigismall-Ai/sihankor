@@ -100,6 +100,11 @@ from pathlib import Path
 #: 递过去——身份与判卷用同一 daemon、考题替身照常拦得住。
 from . import supplychain as supplychainmod
 
+#: 判卷容器网络政策（用户裁定 2026-12-04：容器走现有代理通道＋国内 pypi 镜像；
+#: 判据住 bench/judge-network.toml）。判卷容器创建点经它注入 proxy/pip env——
+#: 只动容器 argv，判卷语义零接触。
+from . import netpolicy
+
 #: 单条判卷命令的墙钟上限（秒）——不让一条挂死命令拖住整批。
 DEFAULT_TIMEOUT = 900
 
@@ -2737,6 +2742,9 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         # **永远在场**；缺省＝没耗尽）。各墙钟出口按它标 True。
         WALL_CLOCK_TIMEOUT_KEY: False,
         "env_prelude": prelude, "conda_layout": default_conda_layout(),
+        # 容器网络路投影（用户裁定 2026-12-04）：只记路，不改判卷语义；
+        # 成绩行 network_route 列的读数源（版本时间线数据集溯源用）。
+        "network_route": netpolicy.network_route("judge"),
     }
 
     with tempfile.TemporaryDirectory(prefix="sih-judge-docker-") as td:
@@ -2760,8 +2768,13 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
         test_file.write_text(test_patch, encoding="utf-8")
 
         # 可重入：同名容器先拆（上一局崩了留下的活容器不挡道，也不堆野容器）。
+        # 容器网络政策（用户裁定 2026-12-04）：判卷容器统一注入 proxy/pip env
+        # （政策件缺件/坏形＝fail-closed 拒判——不静默回直连慢路）；
+        # `docker exec` 继承容器 env，跑测命令零改动。
         _docker(["rm", "--force", container], timeout=120)
-        created = _docker(["run", "-d", "--name", container, image_ref,
+        created = _docker(["run", "-d",
+                           *netpolicy.docker_run_env_args("judge"),
+                           "--name", container, image_ref,
                            "sleep", "infinity"], timeout=300)
         if created["returncode"] != 0:
             # 批㉝②：起容器失败＝**判卷压根没发生**——出**带分类标签的成绩行**，
