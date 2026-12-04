@@ -1,0 +1,20 @@
+# 语句级链接件：CTX-06（摘要保引用）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处（U2 context 批第七格）。
+#
+# 诚实边界：定义层把「摘要」建成 digest 构造子——引用集按掩码从原文 refs 里挑
+# （maskFilter），故 refs ⊆ refs(original) 是构造的后果。模型边界见
+# core/law/axioms/models/context.lean 头注：不是运行时摘要器的 refinement。
+[statement_link]
+fact_id = "CTX-06"
+theorem = "F_CTX_06"
+proof = "core/law/axioms/CTX-06.lean"
+prelude = "core/law/axioms/models/context.lean"
+formula = "summary(x) → ctx.refs(x) ⊆ ctx.refs(original(x))"
+statement = "(x : SContent) : summary x → ∀ sub1 : SContent, sub1 ∈ ctx.refs x → sub1 ∈ ctx.refs (original x)"
+symbol_map = [
+  { symbol = "summary", lean = "summary" },
+  { symbol = "ctx.refs", lean = "ctx.refs" },
+  { symbol = "original", lean = "original" },
+]

@@ -230,3 +230,19 @@ expression = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)"
 gloss = "进上下文的小节必须声明槽位，槽位在闭集内。"
 derived_from = ["CTX-15"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ---------------------------------------------------------------------------
+# 公式级证书（U2 context 批，2026-12-04）——四条：CTX-06／07／23／28
+# 定义层 core/law/axioms/models/context.lean；check 命令同时验定理与语句链接
+# （同一条命令既跑证明又跑 py/formula_link.py 的同一棵 AST 语句闸）。
+# ---------------------------------------------------------------------------
+
+[[formula_certificate]]
+fact_id = "CTX-06"
+theorem = "F_CTX_06"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-06.lean"
+check = "python3 py/formula_link.py --check CTX-06"
+link = "core/law/axioms/links/CTX-06.link.toml"
+hash = "sha256:529d8e95336a09858340580226dd9a7cdadfd4e67dc7dab6b440794d8a6b8c81"
