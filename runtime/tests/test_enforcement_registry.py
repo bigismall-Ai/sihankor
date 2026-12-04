@@ -25,6 +25,7 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 ROOT = RUNTIME.parent
@@ -416,6 +417,76 @@ class ScannerSelfCheck(unittest.TestCase):
         report = er.seed_recall_report(_real_model_dir(), seeds=er.SEED_FACTS)
         self.assertEqual([m["fact_id"] for m in report["misses"]], [],
                          f"真实种子集不许漏：{report['misses'][:3]}")
+
+    def test_prefix_overlapping_ids_both_hit_once_per_line(self):
+        with tempfile.TemporaryDirectory() as tds:
+            td = Path(tds)
+            model_dir = td / "model"
+            model_dir.mkdir()
+            (model_dir / "book.toml").write_text(
+                '[[formula]]\nfact_id = "CTX-23"\n\n'
+                '[[formula]]\nfact_id = "CTX-23-full"\n', encoding="utf-8")
+            site = td / "site.py"
+            site.write_text('first = "CTX-23-full CTX-23-full"\n'
+                            'second = "CTX-231 xCTX-23"\n', encoding="utf-8")
+            with mock.patch.object(er, "ROOT", td), \
+                    mock.patch.object(er, "_scan_sites", return_value=[site]):
+                _, stats = er.scan_formulas(model_dir)
+        self.assertEqual(stats["CTX-23"]["hits"], 1)
+        self.assertEqual(stats["CTX-23-full"]["hits"], 1)
+        self.assertEqual(stats["CTX-23"]["example"], "site.py:1")
+        self.assertEqual(stats["CTX-23-full"]["example"], "site.py:1")
+
+    def test_precomputed_candidate_stats_do_not_rescan(self):
+        stats = {"AGT-05": {"book": "book.toml", "hits": 1,
+                            "borrow": 0, "example": "site.py:1"}}
+        with tempfile.TemporaryDirectory() as tds:
+            path = Path(tds) / "enforcement-candidates.tsv"
+            with mock.patch.object(er, "scan_formulas",
+                                   side_effect=AssertionError("不应重复扫描")) as scan:
+                path.write_text(er.render_candidates(_real_model_dir(), stats=stats),
+                                encoding="utf-8")
+                self.assertEqual(er.candidates_freshness_problems(
+                    path, _real_model_dir(), stats=stats), [])
+                report = er.seed_recall_report(_real_model_dir(),
+                                               seeds=("AGT-05",), stats=stats)
+                self.assertEqual(report["misses"], [])
+            scan.assert_not_called()
+
+    def test_cmd_verify_scans_once_and_reuses_stats(self):
+        stats = {"AGT-05": {"book": "book.toml", "hits": 1,
+                            "borrow": 0, "example": "site.py:1"}}
+        with mock.patch.object(er, "load_registry", return_value={"entry": []}), \
+                mock.patch.object(er, "scan_formulas", return_value=({}, stats)) as scan, \
+                mock.patch.object(er, "borrow_only_ids", return_value=set()) as borrow, \
+                mock.patch.object(er, "verify_problems", return_value=[]) as verify, \
+                mock.patch.object(er, "git_head", return_value="head"), \
+                mock.patch("builtins.print"):
+            self.assertEqual(er.cmd_verify(), 0)
+        scan.assert_called_once_with()
+        borrow.assert_called_once_with(stats)
+        self.assertIs(verify.call_args.kwargs["stats"], stats)
+
+    def test_cmd_scan_scans_once_and_reuses_stats(self):
+        books = {"AGT-05": "book.toml"}
+        stats = {"AGT-05": {"book": "book.toml", "hits": 1,
+                            "borrow": 0, "example": "site.py:1"}}
+        diff = {"red": [], "counts": {"explicit": 0, "implicit": 0, "broken": 0},
+                "implicit": [], "broken": []}
+        with tempfile.TemporaryDirectory() as tds:
+            candidates = Path(tds) / "enforcement-candidates.tsv"
+            with mock.patch.object(er, "scan_formulas",
+                                   return_value=(books, stats)) as scan, \
+                    mock.patch.object(er, "CANDIDATES", candidates), \
+                    mock.patch.object(er, "load_registry", return_value={"entry": []}), \
+                    mock.patch.object(er, "redlist_diff", return_value=diff), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(er.cmd_scan(), 0)
+            scan.assert_called_once_with()
+            self.assertEqual(
+                candidates.read_text(encoding="utf-8"),
+                "fact_id\tbook\thits\tborrow\texample\n"
+                "AGT-05\tbook.toml\t1\t0\tsite.py:1\n")
 
 
 class GateWiring(unittest.TestCase):

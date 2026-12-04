@@ -162,6 +162,25 @@ def evaluate(doc: dict, checks: dict | None = None,
     return problems
 
 
+def _checks_with_product_snapshot() -> dict:
+    """给本次 --check 一副复用的检查表：产品根只扫一次，负例判读仍逐次真跑。"""
+    checks = dict(claim_checks.CHECKS)
+    entry = checks.get("foreign_dependency_free")
+    if entry is None:
+        return checks
+    desc, fn = entry
+    snapshot: list[str] | None = None
+
+    def run_with_snapshot() -> tuple[bool, str]:
+        nonlocal snapshot
+        if snapshot is None:
+            snapshot = claim_checks._scan_product_roots(ROOT)
+        return fn(snapshot)
+
+    checks["foreign_dependency_free"] = (desc, run_with_snapshot)
+    return checks
+
+
 # ==========================================================================
 # 三、负例自证（五型坏料，全内存；漏抓一型＝本门自红）
 # ==========================================================================
@@ -235,8 +254,9 @@ def main(argv: list[str]) -> int:
             print(f"  [FAIL] {p}")
         return emit("reject", {"load": problems}, 1)
 
-    problems += evaluate(doc)
-    problems += selftest(doc)
+    checks = _checks_with_product_snapshot()
+    problems += evaluate(doc, checks=checks)
+    problems += selftest(doc, checks=checks)
     rows = doc.get("claim") or []
     todos = doc.get("todo") or []
     for row in rows:

@@ -514,7 +514,8 @@ def ledger_needed_gates(doc: dict) -> set[str]:
 
 def verify_problems(registry_path: Path, model_dir: Path, ledger_path: Path | None,
                     head: str, borrow_ids: frozenset[str] | set[str] = frozenset(),
-                    candidates_path: Path | None = None) -> list[str]:
+                    candidates_path: Path | None = None,
+                    stats: dict[str, dict] | None = None) -> list[str]:
     """第 24 道门全判读：schema＋不变量＋三查＋台账＋候选面新鲜（判据住 [gate].red_conditions）。"""
     try:
         doc = load_registry(registry_path)
@@ -565,7 +566,7 @@ def verify_problems(registry_path: Path, model_dir: Path, ledger_path: Path | No
 
     # 候选面新鲜（生成物手改即红——自报门同款纪律）
     if candidates_path is not None and Path(candidates_path).is_file():
-        stale = candidates_freshness_problems(Path(candidates_path), model_dir)
+        stale = candidates_freshness_problems(Path(candidates_path), model_dir, stats=stats)
         problems += stale
     elif candidates_path is not None:
         problems.append(f"候选面不在场：{candidates_path}——先跑 enforcement_registry.py scan")
@@ -586,6 +587,21 @@ def _scan_sites() -> list[Path]:
     return out
 
 
+_ID_LEFT_CHARS = frozenset(
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-")
+
+
+def _formula_id_trie(formula_ids) -> dict:
+    """法 ID 字典树；terminal 存于 None 键，前缀重叠 ID 各自保留。"""
+    root: dict = {}
+    for fid in formula_ids:
+        node = root
+        for ch in fid:
+            node = node.setdefault(ch, {})
+        node.setdefault(None, []).append(fid)
+    return root
+
+
 def scan_formulas(model_dir: Path = MODEL_DIR) -> tuple[dict[str, str], dict[str, dict]]:
     """返回 (fact_id→book, fact_id→命中统计)。borrow 判读用登记册 [discriminator] 规则。"""
     doc = load_registry()
@@ -601,23 +617,45 @@ def scan_formulas(model_dir: Path = MODEL_DIR) -> tuple[dict[str, str], dict[str
                 sites.append((p, i, line))
         except (OSError, UnicodeDecodeError):
             continue
-    stats: dict[str, dict] = {}
-    for fid, book in books.items():
-        pat = re.compile(rf"(?<![A-Za-z0-9-]){re.escape(fid)}(?![0-9])")
-        # 借用形只认「本行同时含法 ID 与 Reject(...)／"rule": 字面量」（甄别规则住数据件）
-        borrow_pats = [re.compile(p.replace("<ID>", re.escape(fid)))
-                       for p in patterns]
-        hits = 0
-        borrow = 0
-        example = ""
-        for p, i, line in sites:
-            if pat.search(line):
-                hits += 1
-                if any(bp.search(line) for bp in borrow_pats):
-                    borrow += 1
-                if not example:
-                    example = f"{p.relative_to(ROOT)}:{i}"
-        stats[fid] = {"book": book, "hits": hits, "borrow": borrow, "example": example}
+    trie = _formula_id_trie(books)
+    # 借用形只认「本行同时含法 ID 与 Reject(...)／"rule": 字面量」（甄别规则住数据件）
+    borrow_pats = {
+        fid: [re.compile(p.replace("<ID>", re.escape(fid))) for p in patterns]
+        for fid in books
+    }
+    stats: dict[str, dict] = {
+        fid: {"book": book, "hits": 0, "borrow": 0, "example": ""}
+        for fid, book in books.items()
+    }
+    for p, i, line in sites:
+        # 旧实现每个 ID 每行最多计一次；字典树可能在同一行多次走到同一 terminal。
+        matched: set[str] = set()
+        for start, ch in enumerate(line):
+            if start and line[start - 1] in _ID_LEFT_CHARS:
+                continue
+            node = trie.get(ch)
+            if node is None:
+                continue
+            end = start + 1
+            while True:
+                for fid in node.get(None, ()):
+                    if fid in matched:
+                        continue
+                    if end < len(line) and "0" <= line[end] <= "9":
+                        continue
+                    matched.add(fid)
+                    s = stats[fid]
+                    s["hits"] += 1
+                    if any(bp.search(line) for bp in borrow_pats[fid]):
+                        s["borrow"] += 1
+                    if not s["example"]:
+                        s["example"] = f"{p.relative_to(ROOT)}:{i}"
+                if end >= len(line):
+                    break
+                node = node.get(line[end])
+                if node is None:
+                    break
+                end += 1
     return books, stats
 
 
@@ -692,9 +730,11 @@ def redlist_diff(registry_doc: dict, formulas: dict[str, str],
     return out
 
 
-def render_candidates(model_dir: Path = MODEL_DIR) -> str:
+def render_candidates(model_dir: Path = MODEL_DIR,
+                      stats: dict[str, dict] | None = None) -> str:
     """候选面（生成物）：全公式逐行渲出——它同时是「每条公式一行登记」不变量的证据面。"""
-    _, stats = scan_formulas(model_dir)
+    if stats is None:
+        _, stats = scan_formulas(model_dir)
     lines = ["fact_id\tbook\thits\tborrow\texample"]
     for fid in sorted(stats):
         s = stats[fid]
@@ -702,8 +742,9 @@ def render_candidates(model_dir: Path = MODEL_DIR) -> str:
     return "\n".join(lines) + "\n"
 
 
-def candidates_freshness_problems(path: Path, model_dir: Path = MODEL_DIR) -> list[str]:
-    want = render_candidates(model_dir)
+def candidates_freshness_problems(path: Path, model_dir: Path = MODEL_DIR,
+                                  stats: dict[str, dict] | None = None) -> list[str]:
+    want = render_candidates(model_dir, stats=stats)
     try:
         have = path.read_text(encoding="utf-8")
     except OSError as e:
@@ -714,9 +755,11 @@ def candidates_freshness_problems(path: Path, model_dir: Path = MODEL_DIR) -> li
 
 
 def seed_recall_report(model_dir: Path = MODEL_DIR,
-                       seeds: tuple[str, ...] = SEED_FACTS) -> dict:
+                       seeds: tuple[str, ...] = SEED_FACTS,
+                       stats: dict[str, dict] | None = None) -> dict:
     """召回自证＝观察项（R2-3）：漏任一种子记报告不红（覆盖不变量已由逐条登记兜底）。"""
-    _, stats = scan_formulas(model_dir)
+    if stats is None:
+        _, stats = scan_formulas(model_dir)
     misses = [{"fact_id": fid, "hits": stats.get(fid, {}).get("hits", -1)}
               for fid in seeds if stats.get(fid, {}).get("hits", 0) <= 0]
     return {"seeds": list(seeds), "misses": misses, "red": False}
@@ -956,8 +999,8 @@ def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:
 def cmd_scan() -> int:
     books, stats = scan_formulas()
     CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
-    CANDIDATES.write_text(render_candidates(), encoding="utf-8")
-    report = seed_recall_report()
+    CANDIDATES.write_text(render_candidates(stats=stats), encoding="utf-8")
+    report = seed_recall_report(stats=stats)
     borrow = sorted(borrow_only_ids(stats))
     hit = sum(1 for s in stats.values() if s["hits"] > 0)
     print(f"  候选面已渲 {CANDIDATES}：公式 {len(stats)}｜有命中 {hit}｜"
@@ -1025,10 +1068,10 @@ def cmd_stats() -> int:
 
 def cmd_verify() -> int:
     doc = load_registry()
-    scan_formulas()  # borrow 判读随 scan 口径现算
     _, stats = scan_formulas()
     problems = verify_problems(REGISTRY, MODEL_DIR, LEDGER, git_head(),
-                               borrow_ids=borrow_only_ids(stats), candidates_path=CANDIDATES)
+                               borrow_ids=borrow_only_ids(stats), candidates_path=CANDIDATES,
+                               stats=stats)
     rows = doc.get("entry") or []
     counts = {"enforced": 0, "pure_law": 0, "broken": 0}
     for r in rows:

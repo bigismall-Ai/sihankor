@@ -14,6 +14,7 @@ from __future__ import annotations
 import ast
 import copy
 import json
+import os
 import re
 import subprocess
 import sys
@@ -378,12 +379,22 @@ def _toml_foreign_hits(text: str) -> list[tuple[int, str]]:
 
 
 def _scan_product_roots(root: Path) -> list[str]:
-    """扫产品仓 py/、rust/：返回「文件:行:命中」，空＝干净（二进制件跳过）。"""
+    """扫产品仓 py/、rust/：返回「文件:行:命中」，空＝干净（二进制件跳过）。
+
+    Rust 的 target／Python 的 __pycache__ 是构建产物；遍历时整棵剪枝，
+    既不读产物里的依赖字样，也不把成千上万个产物文件纳入排序面。
+    """
     hits: list[str] = []
     for base in ("py", "rust"):
-        for path in sorted((root / base).rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
-                continue
+        paths: list[Path] = []
+        for dirpath, dirnames, filenames in os.walk(root / base):
+            dirnames[:] = sorted(
+                name for name in dirnames
+                if name != "__pycache__" and not (base == "rust" and name == "target")
+            )
+            here = Path(dirpath)
+            paths.extend(here / name for name in filenames if (here / name).is_file())
+        for path in sorted(paths):
             try:
                 text = path.read_text(encoding="utf-8")
             except (OSError, UnicodeDecodeError):
@@ -402,15 +413,17 @@ def _scan_product_roots(root: Path) -> list[str]:
 @machine_check("foreign_dependency_free",
                "产品边界：py/、rust/ 下代码件不许 import／调用预研件——三个预研模块名、"
                "预研仓命令路径、path 依赖声明，出现即红（负例三型自证）")
-def foreign_dependency_free() -> tuple[bool, str]:
+def foreign_dependency_free(product_hits: list[str] | None = None) -> tuple[bool, str]:
     """RUL product-lab-boundary：产品不 import／不调用／不把预研件当运行时依赖。
 
     判红口径＝依赖形与调用形（import 语句／仓名或命令路径常量／path 依赖声明）；
     叙述性提及与数据件分类标签不是依赖，不连坐。
+    product_hits 由单次门禁调用预扫后注入，供 evaluate／selftest 复用；直接调用本检时
+    仍重新扫描，不跨调用缓存。
     负例自证（临时目录三型坏料＋一型正常件，全内存，不碰盘上法源）：三型都必须被抓、
     正常件必须放行——漏抓一型即本检自红。
     """
-    hits = _scan_product_roots(ROOT)
+    hits = _scan_product_roots(ROOT) if product_hits is None else product_hits
     # 坏料字符串用拼串写出：整字不出现在本文件常量里，检查件不扫红自己。
     bad_call = 'run(["bin/' + 's' + 'ia"])\n'
     bad_use = "use sia_" + "harness::terms;\n"
