@@ -104,17 +104,7 @@ axiom_context = ["AX-APPEND"]
 
 # ── 公式级证书（C-roundtrip 批，2026-12-04）─────────────────────────────────
 # 带链接件的证书才算公式级（定理类型经 py/formula_link.py 验过）；
-# 无链接件的旧证书只算模型级。本册 RT-03 登记 assumed（见 links/ASSUMED.toml）。
-
-[[formula_certificate]]
-fact_id = "RT-05"
-theorem = "F_RT_05"
-prover = "lean4"
-tier = "core"
-proof = "core/law/axioms/RT-05.lean"
-check = "python3 py/formula_link.py --check RT-05"
-link = "core/law/axioms/links/RT-05.link.toml"
-hash = "sha256:f299343e87584415b8f0280e6322c4e882bcdf205195eb17b4b5895901e1a0bb"
+# 无链接件的旧证书只算模型级。本册 RT-03／RT-05 登记 assumed（见 links/ASSUMED.toml）。
 
 [[formula_certificate]]
 fact_id = "RT-07"

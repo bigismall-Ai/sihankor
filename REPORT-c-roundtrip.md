@@ -3,9 +3,10 @@
 - 仓：`sihankor`，工作树 `sihankor-wt-c3-roundtrip`，分支 `law/theorem-c-roundtrip`
   （租约 `ls-10346f049984e309`，基底 master `ea59c7c6`）
 - 日期：2026-12-04
-- 一句话：**照 B1（nameplate）的五阶段管线复制到 `roundtrip-closure`**；新增 2 条公式级
-  （RT-05／RT-07，均定义式、语句闸绿、零公理），RT-03 按 T0 点名的陷阱**登记 assumed 并给
-  机器核过的反例**；公式级从 **12/262 → 14/262**，15 本书仍 typed、降级 0、未定 0。
+- 一句话：**照 B1（nameplate）的五阶段管线复制到 `roundtrip-closure`**；新增 1 条公式级
+  （RT-07，定义式、语句闸绿、零公理）；**RT-05 复核后撤出公式级**（`cur` 写成常函数
+  ＝定义凑公式，登记 assumed 待裁）；RT-03 按 T0 点名的陷阱**登记 assumed 并给机器核过的
+  反例**；公式级从 **12/262 → 13/262**（净增 +1），15 本书仍 typed、降级 0、未定 0。
 
 ## 一、这事为什么开始
 
@@ -29,9 +30,6 @@
 | `syms f` | 只取 `symbol` 标签句的词 | `signature.toml` syms |
 | `src f` | 只取 `source` 标签句 | `signature.toml` src；RT-07 |
 | `form.of v` | 恒等（视图记录内联公式句） | `signature.toml` form.of；模型边界：**不建视图渲染器**（RT-03 卡点） |
-| `prov form` | 公式首个词（钉版指纹占位） | `signature.toml` prov；RT-01／05 |
-| `shelf`／`cur _` | 全书一处固定在架版本；`cur` 对 material 擦除 | `signature.toml` cur；RT-05（见 §三.2） |
-| `stale.test form` | `prov form ≠ shelf` | RT-05「陈旧＝钉版≠现行」 |
 | `minted m` | `∃ f, m ∈ src f` | RT-07「被某条公式认作源料」 |
 
 **模型边界（写进文件头，不藏）**：
@@ -41,7 +39,9 @@
    `List SClaim` 上可区分，而公式绑定类型不改。这是模型的具体化，不是运行时抽取。
 2. `terms` 对任何 claim 集一视同仁（不分标签）；`src`／`syms` 按标签取子集；`form.of`
    取恒等——**本模型不建视图→公式的独立映射，也不建切词解析器**。
-3. `prov` 不建模哈希（取首词占位）；`cur` 取全书固定「在架版本」（本册只有一份材料）。
+3. **RT-05 的符号（prov／cur／stale.test）本层不落地**：初版曾写
+   `cur (_ : SContent) := shelf`（常函数）好让全称式成立，复核判为「定义凑公式」；RT-05
+   已撤出公式级（§3.2），本层不保留这些 def，待作用域裁定后再建。
 4. 模型文件里附一条 `example`（不是定理、不进证书）：视图句只含词 `w3`、溯源与符号都
    为空时，RT-03 的全称式**假**——与 `py/witness/roundtrip-closure.toml` 的 RC-14 同形，
    机器核过的具体反例（见 §三.1）。
@@ -74,23 +74,20 @@ v = [⟨[w3], view⟩]；src(form.of v) = []；syms(form.of v) = []
 ⟹ w3 ∈ terms v，但 w3 ∉ terms(src(form.of v)) ++ syms(form.of v)
 ```
 
-### 3.2 RT-05 新鲜 —— **linked（定义式）**
+### 3.2 RT-05 新鲜 —— **已撤出公式级（assumed，待裁）**
 
-| 项 | 读数 |
-|---|---|
-| `lean core/law/axioms/RT-05.lean`（前置定义层） | 退出码 **0** |
-| `#print axioms F_RT_05` | **does not depend on any axioms**（空） |
-| 链接件 | **linked**：`links/RT-05.link.toml`（3 条符号桥） |
-| `formula_link.py --check RT-05` | **PASS**（定理类型＝同一棵 AST 渲染） |
+初版曾把它记为 linked（`Iff.rfl`）。复核后**撤下**：模型里
+`def cur (_ : SContent) : SContent := shelf` 是常函数，把 `material` 参数擦掉，全称式才
+成立——这是「**定义凑公式**」，不是证明；定义是为结论写的，读数就是虚的。缺的东西是
+`material` 作用域：公式把 `material` 渲染成自由变量（∀ material），而 `stale.test` 的
+元数是一元，`form` 对应哪份 `material` 这层关系没有写进模型。
 
-**诚实口径**：这是**定义式定理**（`Iff.rfl`）——把条文从公理改写成定义，不新增数学
-保证。另有一层作用域收窄必须写明：公式把 `material` 渲染成自由变量（∀ material），而
-`stale.test` 是一元；本模型把 `cur` 取全书固定「在架版本」（对 material 擦除），两边才
-定义等价。**若不擦除（cur 随材料变），该全称式是假的**，反例：`prov(form)=h1`、
-`cur(mat1)=h1`、`cur(mat2)=h2`，且 stale 对 form 自己那份材料（mat1）判假时，
-`stale.test(form)` 为假而 `prov(form) ≠ cur(mat2)` 为真。所以本条证的是
-「陈旧＝钉版≠现行」这条定义关系，**不是**「对任意材料都成立」；是否要把作用域写回
-公式（例如把 material 收进 stale.test 的元数）属改条文，待人裁。
+反例（`cur` 随材料变时，这条全称式为假）：`prov(form)=h1`、`cur(mat1)=h1`、
+`cur(mat2)=h2`；`stale.test` 对 form 自己那份材料（mat1）判假时，左侧为假，而
+`prov(form) ≠ cur(mat2)` 为真。
+
+处置：证书与链接件已删；模型层不保留为凑等式而写的 `prov／cur／stale.test`；
+`links/ASSUMED.toml` 登记 RT-05（class b）；`four_numbers` 不再计入。三种修法见 §3.5。
 
 ### 3.3 RT-07 炼过 —— **linked（定义式）**
 
@@ -103,11 +100,24 @@ v = [⟨[w3], view⟩]；src(form.of v) = []；syms(form.of v) = []
 
 同样是定义式（`minted` 按条文定义为存在关系），不新增数学保证。
 
-### 3.4 本册其余 9 条
+### 3.4 本册其余 10 条（含 RT-05）
 
-RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b 为主，RT-11 为 c），
-卡点逐条写在 `core/law/axioms/links/ASSUMED.toml`：trace／resolvable／视图索引未建模，
-哈希与材料表未建模，RT-11 是制度约束。**没有第三态**。
+RT-01／02／04／05／06／08／09／10／11／12 全部登记 `assumed`（class b 为主，RT-11 为 c），
+卡点逐条写在 `core/law/axioms/links/ASSUMED.toml`：RT-05 是「定义凑公式」撤单（§3.2），
+RT-03 是读法 (b) 的渲染前提缺失，其余是 trace／resolvable／视图索引未建模、哈希与材料表
+未建模、RT-11 制度约束。**没有第三态**。
+
+### 3.5 RT-05 待裁（三种修法，我不选）
+
+1. **公式把 `material` 收进 `stale.test` 元数**（`stale.test(form, material) ⟺ prov(form) ≠ cur(material)`）。
+   利：作用域显式、可以合法地写成定义式并证明；弊：改公式原文，全册调用点与 witness 夹具
+   要同步，且改条文须人签。
+2. **`cur` 按 `material` 建模（材料版本表）**。利：保留原文、语义最真；弊：公式大概率
+   为假（同一 form 对不同 material 的陈旧判定不一致），只能降为 assumed 或业务约束。
+3. **维持现状但只算模型级**。利：不动法源、零风险；弊：永久不算公式级，读数不增，
+   常函数 `cur` 只能当演示，不能当证明。
+
+> 三条都由主编排／用户裁定；本批只撤数、不改条文。
 
 ## 四、语句闸与负例（阶段 3，命门）
 
@@ -116,8 +126,8 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
 `python3 py/formula_link.py --all`（节尾原文）：
 
 ```
-  一态覆盖：30/30（linked 14｜assumed 16｜第三态 0）
-  语句链接：14/14 绿｜负例自证过
+  一态覆盖：30/30（linked 13｜assumed 17｜第三态 0）
+  语句链接：13/13 绿｜负例自证过
 {"tool": "formula-link", "status": "ok", ...}
 ```
 
@@ -131,16 +141,7 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
   but is expected to have type minted m → ∃ f, m ∈ src f
 ```
 
-② 把定义层 `cur (_ : SContent) := shelf` 改成 `cur (m : SContent) := m`（语义改动，
-不是文字改动）：
-
-```
-  [FAIL] RT-05：语句链接红——<stdin>:123:50: error: Type mismatch
-    Iff.rfl has type ?m.2 ↔ ?m.2
-  but is expected to have type stale.test form ↔ prov form ≠ cur material
-```
-
-两处还原后各回 **PASS**；`--selftest` 的常驻两型负例（∧→∨、证成 True）也过。
+还原后回 **PASS**；`--selftest` 的常驻两型负例（∧→∨、证成 True）也过。
 
 ## 五、数字与门（阶段 5）
 
@@ -154,12 +155,12 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
 | 形状 | 262/262 条公式（15/15 本书绿） | lean_sketch 骨架类型检查 |
 | 双向见证 | 262/262 条公式 | py/witness/*.toml 正反夹具 |
 | 推导边 | 198 条（红 0／已判定 198／判不了 0） | derive_check 现算 |
-| 公式级有定理 | 14/262 条公式 | 证书带可验链接件（定理语句与公式逐字对上） |
+| 公式级有定理 | 13/262 条公式 | 证书带可验链接件（定理语句与公式逐字对上） |
 | 模型级定理 | 5/262 条公式 | 只有定理名＋证明，只证某模型实例（不进公式级） |
 ```
 
-> 公式级 **12 → 14**（+RT-05、+RT-07）；RT-03 因 assumed 不计入。模型级 5 条旧证书不变，
-> 两行分列、不相加。
+> 公式级 **12 → 13**（净增 **+1**：RT-07）；RT-05 撤出不计、RT-03 因 assumed 不计。
+> 模型级 5 条旧证书不变，两行分列、不相加。
 
 ### 5.2 `python3 py/lean_sketch.py --all --semantic`（节尾）
 
@@ -173,8 +174,8 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
 
 ### 5.3 门
 
-- `python3 py/certificates.py`：**证书 27 张（公理 8＋公式级 19），27 绿**；红因 0／0／0／0；
-  sorry 命中 0（新增 RT-05／RT-07 两张公式级证书）。
+- `python3 py/certificates.py`：**证书 26 张（公理 8＋公式级 18），26 绿**；红因 0／0／0／0；
+  sorry 命中 0（新增 RT-07 一张公式级证书；RT-05 证书已撤）。
 - `python3 py/gates.py` 全量面：在代码面最后一笔 `b4d4481` 的干净树上连跑两趟，
   第二趟 **33/33 绿**（第一趟因「执法登记」台账锚上一笔 HEAD 而红，跑门本身落行后
   第二趟全绿——B1 已记录的门设计，不是本批新增红）。
@@ -195,17 +196,16 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
   台账指到一致快照，避开并行写者的顶行。
 - `python3 py/lawcov.py check`：绿（本批不新增／修改公式原文与符号；只加证书与定义层），
   实际输出见 §七。
-- 新门「语句链接」：14/14 ＋ 一态覆盖 30/30 ＋ 两型负例，在总门禁里 PASS。
+- 新门「语句链接」：13/13 ＋ 一态覆盖 30/30 ＋ 两型负例，在总门禁里 PASS。
 
 ## 六、诚实分类与残余面
 
-1. **新增的 2 条都是定义式**（RT-05／RT-07，`Iff.rfl`）：本批新增的不是数学保证，而是
-   **「定理类型＝公式类型」的机器保证**。T0 早已点名这两条属「约 23 条定义式」。
+1. **新增的 1 条是定义式**（RT-07，`Iff.rfl`）：本批新增的不是数学保证，而是
+   **「定理类型＝公式类型」的机器保证**。T0 早已点名它属「约 23 条定义式」。
 2. **RT-03 没证**：选读法 (b) 后它是约束不是恒等式，反例机器核过；缺的前提（视图由公式
    溯源与符号生成）点名在 assumed。读法 (a) 能写出 A⊆A∪B 但零信息量，本批拒绝据此计入。
-3. **RT-05 的作用域收窄**：`cur` 对 material 擦除才使全称式成立；不擦除则有反例（见
-   §3.2）。这是公式把 `material` 渲染成自由变量带来的口径问题，本批不偷偷扩大声明范围。
-   是否把 material 收进 `stale.test` 元数（改条文）待人裁。
+3. **RT-05 已撤**：`cur` 写成常函数才使全称式成立，属「定义凑公式」；material 作用域
+   缺失，反例见 §3.2。本批不再把它当公式级，三种修法见 §3.5，待人裁。
 4. **运行时鸿沟照旧**：证的是 Lean 模型，不是 `runtime/` 实现；refinement 不在本批。
 5. **基底生成物漂移**：`ea59c7c6` 的 `generated/model/enforcement-candidates.tsv` 已过期
    （在基底的干净工作树复算同样改这 6 行，AGT/CTX 命中计数随并行批漂移），本批按门面
@@ -222,11 +222,10 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
 ```bash
 cd sihankor-wt-c3-roundtrip
 ~/.elan/bin/lean core/law/axioms/models/roundtrip.lean          # 定义层，退出 0
-python3 py/formula_link.py --check RT-05                        # PASS
 python3 py/formula_link.py --check RT-07                        # PASS
-python3 py/formula_link.py --all                                # 14/14＋覆盖 30/30
-python3 py/certificates.py                                      # 27 张证书
-python3 py/four_numbers.py --md                                 # 公式级 14
+python3 py/formula_link.py --all                                # 13/13＋覆盖 30/30
+python3 py/certificates.py                                      # 26 张证书
+python3 py/four_numbers.py --md                                 # 公式级 13（净增 +1）
 python3 py/lean_sketch.py --all --semantic                      # 15 本 typed
 python3 py/gates.py                                             # 33 道门（两趟）
 python3 py/lawcov.py check                                      # 法源覆盖
@@ -236,9 +235,13 @@ python3 py/lawcov.py check                                      # 法源覆盖
 
 与 B1 §七 同：定义层、每定理一个证明文件、每公式一个链接件、模型书加证书、
 未证登记、接门（无）。`py/` 一行未改（语句闸与覆盖闸通用）。本批新增的是
-`models/roundtrip.lean` 与两条链接件，可作为第三本书的模板。
+`models/roundtrip.lean` 与一条链接件（RT-07），可作为第三本书的模板；另留一条撤单教训：
+**定义若为凑结论而写，先撤数再谈修法。**
 
 ## 九、收口 close（`--base master`，只核验不合并）
+
+> 下面是**撤 RT-05 之前**的读数；本次补令后的 close 在撤单提交完成后重跑，结论结构不变
+> （两条红仍是「本批零 runtime 考题件」），最新读数见主编排会话回报。
 
 ```
 $ python3 py/taskbook.py close --worktree sihankor-wt-c3-roundtrip \

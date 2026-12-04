@@ -17,10 +17,12 @@
       与它对应的公式句（source／symbol 标签）在同一张表里」；form.of 投影出的
       公式部分由 src／syms 的标签筛出。本模型**不建视图渲染器与切词解析器**
       ——这正是 RT-03 只能登记 assumed 的原因（见 links/ASSUMED.toml）。
-    · prov 取公式首个词作钉版指纹的占位；cur 取全书一处固定「在架版本」——
-      本册材料只有一份在架版本，故 cur 对 material 参数擦除。陈旧＝钉版 ≠ 现行
-      这层定义关系可证；「material 是 form 自己那份材料」这层作用域不在本模型
-      （公式把 material 渲染成自由变量，证明范围据此收窄，见 REPORT 第三节）。
+    · **RT-05 的符号（prov／cur／stale.test）本层不落地**：上一版曾把
+      `cur (_ : SContent) := shelf`（常函数）写进本层，好让
+      `stale.test(form) ⟺ prov(form) ≠ cur(material)` 的全称式成立——这是
+      「定义凑公式」：把 material 参数擦掉换来的等式，不能算公式级证明。
+      经复核（2026-12-04）RT-05 已从公式级撤下、登记 assumed 待裁；
+      本层不保留为凑等式而写的 def（见 links/ASSUMED.toml 的 RT-05 条目）。
   零 import（核心档，承 RUL lean-semantic-tier §二①）。
 -/
 
@@ -67,19 +69,11 @@ def form.of (v : List SClaim) : List SClaim := v
     -- 模型边界：视图记录里内联着它的公式句，form.of 取恒等，公式部分由
     -- src／syms 的标签筛出；本模型不建视图→公式的独立映射（RT-03 卡在这里）。
 
--- ── 陈旧判定（RT-05） ───────────────────────────────────────────────────────
-def prov (form : List SClaim) : SContent :=
-  (form.flatMap (fun c => c.words)).headD []
-    -- 出处：signature.toml prov : ∀ α ∈ {id, set claim}. α -> content；RT-01／05。
-    -- 模型边界：不建模哈希，取公式首个词作钉版指纹的占位（可计算、非恒定）。
-def shelf : SContent := ['v', '1']
-    -- 本册材料只有一份在架版本（模型边界；不建模多材料版本表）。
-def cur (_ : SContent) : SContent := shelf
-    -- 出处：signature.toml cur : content -> content；RT-05。
-    -- 模型边界：对 material 参数擦除——公式把 material 渲染成自由变量，
-    -- 本模型不建「form 对应哪份 material」的映射，故 cur 取全书固定在架版本。
-def stale.test (form : List SClaim) : Prop := prov form ≠ shelf
-    -- 出处：signature.toml stale.test : set claim -> Prop；RT-05「陈旧＝钉版 ≠ 现行」。
+-- ── 陈旧判定（RT-05）：不落地 ───────────────────────────────────────────────
+-- prov／cur／stale.test 曾以「cur 对 material 擦除」的常函数定义落地，好让
+-- stale.test(form) ⟺ prov(form) ≠ cur(material) 成立；该定义是为凑结论而写，
+-- 不构成证明（反例见 links/ASSUMED.toml 的 RT-05 条目）。RT-05 已撤出公式级，
+-- 本层不保留这些 def，待公式作用域裁定后再建。
 
 -- ── 炼过（RT-07） ───────────────────────────────────────────────────────────
 def minted (m : SClaim) : Prop := ∃ f : List SClaim, m ∈ src f
