@@ -203,9 +203,9 @@ ctx_tokens(sections(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a)
 ### 2.4 `lawcov`
 
 ```text
-法源覆盖（lawcov）：基线 55ce17ef..5b29306a，动了法源面的提交 5 笔
+法源覆盖（lawcov）：基线 55ce17ef..4ea2c763，动了法源面的提交 5 笔
 [绿] 5 笔法源提交的变更全部有签核包覆盖
-{"tool": "lawcov", "status": "ok", "detail": {"base": "55ce17eff858eed55ede936bb4ad9bc1d4745eb8", "head": "5b29306a3d95959127166ee43e0a5d51dbcee1ad", "commits": 5, "red_commits": [], "uncovered": 0}, "forms_pending": []}
+{"tool": "lawcov", "status": "ok", "detail": {"base": "55ce17eff858eed55ede936bb4ad9bc1d4745eb8", "head": "4ea2c763515dd5e21709ae24034abf4464a0a192", "commits": 5, "red_commits": [], "uncovered": 0}, "forms_pending": []}
 ```
 
 注：`--base master` 首次运行报“基线 master 不是 HEAD 的祖先”，因为开工后 master 被并发推进；本分支实际基底是 `55ce17ef`，上表按真实基底验收。
@@ -264,6 +264,7 @@ a04693d0 fix(law): S3 修复 AGT-24 窗口任务绑定
 cbfac94f fix(law): S3 修复 LSE-07 同键序律
 01f40d05 fix(law): S3 修复 CTX-27 装配前预算前件
 5b29306a chore(s3): 重渲五条修复生成面
+4ea2c763 chore(s3): 更新治理考题钉值与修复报告
 ```
 
 未 merge；未使用 `--no-verify`；未引入 `sorry`。
