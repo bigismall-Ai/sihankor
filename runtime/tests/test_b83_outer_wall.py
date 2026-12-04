@@ -233,7 +233,13 @@ class Script:
 
 
 class _TransportDeathProvider:
-    """第 1 局剧本：睡 ``death_s`` 秒后**传输死**（529 类过载：端口抛错）。"""
+    """第 1 局剧本：睡 ``death_s`` 秒后**传输死**（529 类过载：端口抛错）。
+
+    口径对齐（bench 引擎修复批 P0.2，2026-12-04）：传输死＝**结构化契约形**
+    （`[http] …` 括号头——批㉑乙 E1 起生产传输层的异常一律包成 TransportError；
+    无括号头的非传输异常由引擎落账处复核成确定性死、不重开）。假端口照生产
+    传输层同款抛结构化死因。
+    """
 
     name = "b83-transport-death@1"
 
@@ -242,7 +248,7 @@ class _TransportDeathProvider:
         wait = float(script.death_s) if script else 0.0
         if wait > 0:
             time.sleep(wait)
-        raise providers.ProviderError("HTTP 529: overloaded")
+        raise providers.TransportError("http", "HTTP 529: overloaded")
 
 
 class _ReplayProvider:
@@ -262,7 +268,9 @@ class _ReplayProvider:
             wait = float(script.death_s)
             if wait > 0:
                 time.sleep(wait)
-            raise providers.ProviderError("HTTP 529: overloaded")
+            # 结构化契约形（bench 引擎修复批 P0.2 口径对齐——见
+            # _TransportDeathProvider 的注）。
+            raise providers.TransportError("http", "HTTP 529: overloaded")
         path = "calc.py" if script.calls % 2 else "test_calc.py"
         return {"action": "tool", "tool": "read_file",
                 "args": {"path": path}, "unc": 0.0}

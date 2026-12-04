@@ -294,20 +294,25 @@ class TransportEndToEndTest(BR.BenchRealBase):
 
 
 class _BoomProvider:
-    """假端口：一调用就抛 ProviderError（网络形）——复刻 D 臂的传输死局。
+    """假端口：一调用就抛结构化传输死因（[http] 契约形）——复刻 D 臂的传输死局。
 
-    网关把它转成 Reject("AGT-05", "模型调用失败：…", reason_code=network)，
-    引擎落 task.failed——与 404 那一形态同一条路。
+    口径变更（bench 引擎修复批 P0.2，2026-12-04）：传输死的判据＝provider 的
+    **契约括号头**（`[kind] …`）——批㉑乙 E1 起真传输层的异常一律包成
+    TransportError（带括号头）；无括号头的非传输异常（渲染政策缺项等确定性
+    引擎故障）由引擎落账处复核成 reason_code=real，**不再**按传输死重开
+    （四题批实锤：8 个重开局全同死）。本假端口照生产传输层同款抛**结构化**
+    死因；裸 ProviderError（无括号头）的确定性语义由
+    test_bench_engine_fixes_p0.py 整链钉住。
     """
 
     name = "boom-provider@1"
 
     def complete(self, request):
-        raise providers.ProviderError("模拟传输死局：远端把连接关了")
+        raise providers.TransportError("http", "模拟传输死局：远端把连接关了")
 
 
 class TransportProviderErrorEndToEndTest(BR.BenchRealBase):
-    """整链考题（ProviderError 形态）：provider 抛 ProviderError → 传输死局 → 重开。
+    """整链考题（结构化传输死因形态）：provider 抛 [http] 死因 → 传输死局 → 重开。
 
     零真模型调用（端口是本地假演员）。
     """
@@ -325,10 +330,23 @@ class TransportProviderErrorEndToEndTest(BR.BenchRealBase):
         self.assertIn("传输重试2次后仍死", str(out.get("reason")), out)
 
     def test_provider_error_classifies_as_network(self):
-        """ProviderError 在网关按型别现判成 network（D 臂实证形态之一）。"""
+        """ProviderError 在网关发射点按型别现判成 network（D 臂实证形态之一）；
+        引擎落账处对**无契约括号头**的 AGT-05 复核为确定性引擎失败（real）。"""
         from sihruntime import gateway as gwmod
+        from sihruntime import engine as engine_mod
         self.assertEqual(gwmod._provider_failure_code(
             providers.ProviderError("连不上")), "network")
+        # 复核面：裸 ProviderError 形态的 Reject → real（无传输括号头）。
+        rejected = gwmod.Reject("AGT-05", "模型调用失败：模拟传输死局", "network")
+        verdict = engine_mod._classify_model_reject(rejected)
+        self.assertEqual(verdict["reason_code"], "real")
+        self.assertNotIn("模型调用失败", verdict["reason"])
+        # 契约括号头形态的 Reject → 逐字节照旧（真传输死）。
+        bracketed = gwmod.Reject("AGT-05", "模型调用失败：[http] HTTP Error 404",
+                                 "network")
+        kept = engine_mod._classify_model_reject(bracketed)
+        self.assertEqual(kept["reason_code"], "network")
+        self.assertEqual(kept["reason"], bracketed.detail)
 
 
 if __name__ == "__main__":

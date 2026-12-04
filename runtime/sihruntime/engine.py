@@ -1102,6 +1102,42 @@ def transport_death_fields(session) -> dict:
     return {}
 
 
+#: AGT-05 发射点（gateway）给模型调用失败配的自由文本头——Reject detail 的固定
+#: 前缀（同串在 trace.py／bench.runner 的传输判据里各有登记，此处摘头用）。
+GATEWAY_TRANSPORT_MARK = "模型调用失败："
+
+#: 确定性引擎失败的失败类（core/law/context-kinds.toml [reason_codes].closed 的
+#: `real`——真实失败，非传输）：渲染政策缺项、装配失败关闭这类确定性引擎故障，
+#: 不是模型端口的病。发射点在 gateway（其异常型别兜底把非传输异常给了 network），
+#: 复核点在本件落账处（bench 引擎修复批 P0.2，2026-12-04 四题批实锤）。
+ENGINE_FAILURE_CODE = "real"
+
+
+def _classify_model_reject(exc: "Reject") -> dict:
+    """AGT-05 拒死的**落账复核**（发射点在 gateway，复核点在引擎）。
+
+    判据（机械，契约形，零自由文本反推）：provider 的传输死因一律带契约括号头
+    （`providers.TransportError` 的 str 形 `[kind] …`，`transport_error_kind`
+    只认闭集内的括号头）。网关的 detail 带「模型调用失败：」头，先摘头再看
+    括号——**没有**括号头 ⇒ 不是传输死 ⇒ 确定性引擎失败：
+      * reason_code 改判 `real`（真实失败，非传输）——跑批层据此与传输死分家，
+        不再吃传输重开预算、成绩行不冠「传输重试N:」前缀；
+      * reason 摘掉网关的传输头（trace／跑批层的传输判据不再误中），死因原文
+        保留在前缀之后；
+      * rule 原值保留（AGT-05 旁证不删——法册 rule 字段纪律）。
+    有括号头（真传输死）＝逐字节照旧。
+    """
+    rule = str(getattr(exc, "rule", "") or "")
+    detail = str(getattr(exc, "detail", "") or "")
+    if rule == "AGT-05":
+        body = detail.removeprefix(GATEWAY_TRANSPORT_MARK).strip()
+        if not transport_error_kind(body):
+            return {"reason": f"确定性引擎失败（非传输）：{body or detail}",
+                    "reason_code": ENGINE_FAILURE_CODE}
+    return {"reason": detail,
+            "reason_code": ctxmod.reason_code_for(rule, exc.reason_code)}
+
+
 class Engine:
     def __init__(self, root: Path, agents_path: Path | None = None,
                  plans_path: Path | None = None, demo_src: Path | None = None,
@@ -1844,9 +1880,14 @@ class Engine:
                 # 批㉑乙 E1：模型端口的死因**落盘**——传输层死因类＋原文短摘
                 # 随 task.failed 一同记账（现读会话账最后一条 model.failed；
                 # 取不到＝不补键，老账逐字节不变）。
+                # bench 引擎修复批（P0.2，2026-12-04）：AGT-05 拒死在落账处
+                # **复核**一遍——网关把非传输异常（渲染政策缺项等确定性引擎
+                # 故障）也套在「模型调用失败」里并按异常型别兜底给了 network，
+                # 跑批层据此按传输死重开（四题批实锤：8 个重开局全同死）。
+                failure = _classify_model_reject(exc)
                 s.ledger.append("task.failed", {
-                    "rule": exc.rule, "reason": exc.detail,
-                    "reason_code": ctxmod.reason_code_for(exc.rule, exc.reason_code),
+                    "rule": exc.rule, "reason": failure["reason"],
+                    "reason_code": failure["reason_code"],
                     **transport_death_fields(s),
                 })
         s = self.session(sid)

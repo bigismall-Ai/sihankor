@@ -55,6 +55,19 @@ kind = "progress-mirror"
 to = "system"
 order = 55
 
+# bench 引擎修复批（2026-12-04）：会话遗产——法册 context-kinds@9 第 20 种
+# （批61 件5）：park 重开时上轮会话的遗产（F 轨迹＋best 快照指针＋上轮交卷声明）。
+# trusted（全部机械折叠自我方账本，判卷零 LLM）→ 走 system（同 cold-summary／
+# progress-mirror 口径：它是事实，不是规矩）。出处＝四题批实锤：park 重开的装配
+# 单含此段而政策件未声明 → 渲染器失败关闭整单拒发，8 个重开局零消息零 token，
+# 且把已声明的 verify-result 一起陪葬（确定性引擎死，不是传输病）。
+[[slot]]
+kind = "session-legacy"
+to = "system"
+order = 56
+header = "上轮遗产"
+note = "（上轮会话的遗产：F 轨迹／best 快照指针／上轮交卷声明——照它接着修，别重做已修部分）"
+
 [[slot]]
 kind = "task"             # 任务正文
 to = "user"

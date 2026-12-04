@@ -65,6 +65,7 @@ from sihruntime.budget_policy import (BudgetPolicyError,  # noqa: E402
                                       resolve_budget_pointer)
 from sihruntime.engine import Engine, fold         # noqa: E402
 from sihruntime.engine import NONCONV_RULE         # noqa: E402
+from sihruntime.engine import ENGINE_FAILURE_CODE  # noqa: E402  bench 引擎修复批 P0.3
 from sihruntime import convergence as convmod      # noqa: E402  批61 件4/件5
 from sihruntime.convergence import CONV_RULE       # noqa: E402  批61 件4：会话收敛闸
 from sihruntime.providers import ProviderError      # noqa: E402
@@ -2829,6 +2830,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                     outer_wall_budget_s: int | None = None,  # 批83：外层 timeout 剩余预算
                     park_legacy: dict | None = None,   # 批61 件5：park 重开的上轮遗产
                     plan: str | None = None,   # 批 84：显式单次运行声明（None＝没声明）
+                    _restart: bool = False,    # P0.3：传输重试开的局（重开局）
                     _live: dict | None = None) -> dict:   # 批⑯：活容器登记簿（单一真源）
     """真模型档：真跑——推进到底、会话持久、独立判卷、成绩落账。
 
@@ -2845,6 +2847,12 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     `reason_prefix`（批 ⑦）：本局是**传输重试开的**时候给 reason 加一句前缀
     （如「传输重试1:」）——成绩行与回执同口径；**不加新字段**（成绩账字段闭集
     不扩），传输重试信息只走 reason 文本。缺省空串＝逐字节不变。
+
+    `_restart`（bench 引擎修复批 P0.3）：本局是不是**传输重试开的**（与
+    reason_prefix 同源，但判据用旗不用文本）。重开局死于确定性引擎故障
+    （AGT-05／real——渲染政策缺项类）且零模型输出时：不判卷、不落成绩行、
+    不 park——判卷只会复读上一局的旧补丁（四题批 9 行假成绩行的病根）。
+    首发局（旗缺省 False）行为逐字节不变。
     """
     from . import semantic_gate as semgate        # 惰性 import：闸体顶层接线避环
     gate_row = semgate.gate_one(bank, qid, bridges=gate_bridges)
@@ -3306,10 +3314,25 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     status = "completed"
     park_pv: dict = {}                  # 批83：park 遗产要的收口窗口读数（三路径判定给）
     machine_hit = False                 # 批83：判卷环境坏（路径 C）＝不 park
+    # bench 引擎修复批（P0.3）：**确定性引擎死＋零模型输出的重开局**——本局
+    # 什么都没产出（零条 model.responded），判卷只会把上一局留在工作区的旧补丁
+    # 复读一遍再落一行假成绩（四题批 13 行里 9 行是复读），park 续跑在引擎故障
+    # 消失前也是白烧。处置：不判卷、不落成绩行、不 park（回执 reason 如实带
+    # 死因原文）；**首发局不在此列**（它仍走判卷落账——分母保留该题的诚实记录），
+    # 但死因原文同样进它的 reason（修前这类死没有任何前缀，死因不可见）。
+    _engine_death = engine_death(session_dir)
+    _engine_dead_restart = bool(_restart and calls == 0
+                                and _engine_death.get("dead"))
     if aborted:
         status = "aborted"
         verdict = "aborted"
         reason = aborted
+    elif _engine_dead_restart:
+        status = "aborted"
+        verdict = "aborted"
+        kind = None
+        reason = (f"{_engine_death['reason']}（零模型输出的重开局：不判卷、"
+                  "不落成绩行——判卷只会复读上一局的旧补丁，污染分母）")
     else:
         verdict, reason, judged, judge_kind = _judge_model_patch(question, target,
                                                                 patch_text, patch_error,
@@ -3462,9 +3485,14 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # 批㉑乙 E1/E3：模型端口死因（传输层）——**死因原文进成绩行 reason**（原文
     # 短摘，不改写）；死因归类进 abort_kind（值住册子 [run].abort_kinds；越闭集
     # 不落——闭集是数据件说了算，码里不私设）。
+    # bench 引擎修复批（P0.2）：确定性引擎死（无传输契约括号头）的**死因原文**
+    # 同样进成绩行 reason（修前这类死没有任何前缀——模型死在渲染政策缺项，成绩行
+    # 只剩「空补丁」一句，死因不可见）。
     death = session_death_detail(session_dir)
     if death.get("excerpt"):
         reason = f"传输死因：{death['excerpt']}｜{reason}"
+    elif _engine_death.get("dead"):
+        reason = f"{_engine_death['reason']}｜{reason}"
     if death.get("kind"):
         # 批㉓ R2：零输出两子类（truncated／empty）**直接落 abort_kind**——
         # 「推理烧穿」与「服务端空回」在成绩行上就分得开（闭集值住册子
@@ -3481,20 +3509,24 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                 kind = "transport"
     # P0-6：镜像 digest 从**判卷明细**带出（判卷真跑了才有——没进判卷＝null，
     # 重放面照法源件处置计 invalid，不冒充身份）。
-    row = _score_row(qid=qid, question=question, rounds=rounds,
-                     tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
-                     sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
-                     wall=wall,
-                     image_digest=(str((judged or {}).get("image_digest") or "") or None),
-                     **_supply_identity(bank, qid))
-    # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
-    # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
-    _cov = dict(judged or {})
-    _cov_class = str(_cov.get("coverage_class") or "")
-    _cov_info = ({"coverage_class": _cov_class,
-                  "failure_class": str(_cov.get("failure_class") or "")}
-                 if _cov_class else None)
-    append_score(None, row, fields=scorecard_fields(bank), coverage=_cov_info)
+    # bench 引擎修复批（P0.3）：确定性引擎死＋零模型输出的**重开局不落成绩行**
+    # （不判卷 ⇒ 无覆盖行；成绩账每题只留真实尝试的行——四题批 13 行里 9 行
+    # 复读行即此病）。首发局照旧落行（append-only 如实账的口径不变）。
+    if not _engine_dead_restart:
+        row = _score_row(qid=qid, question=question, rounds=rounds,
+                         tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
+                         sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
+                         wall=wall,
+                         image_digest=(str((judged or {}).get("image_digest") or "") or None),
+                         **_supply_identity(bank, qid))
+        # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
+        # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
+        _cov = dict(judged or {})
+        _cov_class = str(_cov.get("coverage_class") or "")
+        _cov_info = ({"coverage_class": _cov_class,
+                      "failure_class": str(_cov.get("failure_class") or "")}
+                     if _cov_class else None)
+        append_score(None, row, fields=scorecard_fields(bank), coverage=_cov_info)
     return _wrap(status, reason, terminal=terminal, session=sid,
                  session_dir=session_dir, rounds=rounds, model_calls=calls,
                  tokens=tokens_in + tokens_out, tokens_in=tokens_in,
@@ -3917,6 +3949,52 @@ def session_death_detail(session_dir: str | Path) -> dict:
 def transport_death_kind(out: dict) -> str:
     """这局的**传输层死因类**（批㉑乙 E1／E2）——现读会话账（读不出＝空串）。"""
     return str(session_death_detail((out or {}).get("session_dir") or "").get("kind") or "")
+
+
+# ══════════════════════════════════════════════════════════════════════
+# bench 引擎修复批（P0.2／P0.3，2026-12-04）：确定性引擎死与传输死分家
+# ══════════════════════════════════════════════════════════════════════
+# 四题批实锤（调查席 trace/replay 定性）：park 重开局的真死因＝渲染政策缺项
+# （确定性引擎故障），账上却被记成 AGT-05／network（网关异常型别兜底），跑批层
+# 按传输死重开两次全同死、成绩行冠「传输重试1/2:」、死会话复读旧补丁落假成绩行
+# （4 题 13 行，9 行是复读）；真实传输 11 次退避全部自愈，无一题死于断连。
+# 引擎侧已把这类死复核成 reason_code=real（无传输契约括号头）；这里读同一签名。
+
+ENGINE_DEATH_RULE = "AGT-05"
+
+
+def engine_death(session_dir: str | Path) -> dict:
+    """终局死因的**确定性引擎失败**读数（现读会话账，不拿自由文本猜）。
+
+    签名（engine.advance 落账复核后的口径）：终局 task.failed 的 rule=AGT-05
+    且 reason_code=real（真实失败——非传输；reason 已摘掉网关的「模型调用失败」
+    头、无传输契约括号头）。命中 ⇒ {"dead": True, "reason": 死因原文}；
+    其余（真传输死／判负／预算／读不出）＝{"dead": False, "reason": ""}——不猜。
+    """
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {"dead": False, "reason": ""}
+    dead = False
+    reason = ""
+    for line in text.splitlines():
+        if '"task.failed"' not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(event, dict) or str(event.get("type") or "") != "task.failed":
+            continue
+        payload = event.get("payload") or {}
+        if not isinstance(payload, dict):
+            continue
+        if (str(payload.get("rule") or "") == ENGINE_DEATH_RULE
+                and str(payload.get("reason_code") or "") == ENGINE_FAILURE_CODE):
+            dead = True
+            reason = str(payload.get("reason") or "")
+    return {"dead": dead, "reason": reason}
 
 
 def session_request_identity(session_dir: str | Path) -> dict:
@@ -5388,8 +5466,13 @@ def run_real_iterative(bank, qid: str, *, provider: str,
                        wall_budget_s=effective_budget,
                        outer_wall_budget_s=(max(0, int(outer_deadline - time.monotonic()))
                                             if outer_deadline else 0),
-                       plan=plan, **({"park_legacy": park_legacy}
-                                     if park_legacy is not None else {}))
+                       plan=plan,
+                       # bench 引擎修复批（P0.3）：传输重试开的局带重开旗——
+                       # 确定性引擎死＋零模型输出的重开局不判卷不落成绩行
+                       # （死会话复读旧补丁的假成绩行污染分母）。
+                       _restart=(transport_used > 0),
+                       **({"park_legacy": park_legacy}
+                          if park_legacy is not None else {}))
         # 整题层的「进展」推进：这一局的会话账最后落笔时刻（现读，不缓存）。
         sess_dir = str(out.get("session_dir") or "")
         if sess_dir:
