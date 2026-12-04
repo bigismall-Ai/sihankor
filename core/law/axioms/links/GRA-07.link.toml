@@ -1,0 +1,20 @@
+# 语句级链接件：GRA-07（无环——定义式）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/tide.lean）。
+#
+# 诚实边界（U1 批，2026-12-04）：acyclic 按本条条文定义为 ¬cycle；cycle 在同一定义层
+# 由 edge／Reach 独立定义（GRA-06 gloss 读法：一条边出去又能绕回自己），不是常函数或
+# False 占位。本条是定义式定理，不新增数学保证。
+[statement_link]
+fact_id = "GRA-07"
+theorem = "F_GRA_07"
+proof = "core/law/axioms/GRA-07.lean"
+prelude = "core/law/axioms/models/tide.lean"
+formula = "acyclic(G) ⟺ ¬cycle(G)"
+statement = "(acyclic G ↔ ¬ cycle G)"
+symbol_map = [
+  { symbol = "acyclic", lean = "acyclic" },
+  { symbol = "cycle", lean = "cycle" },
+  { symbol = "G", lean = "G" },
+]

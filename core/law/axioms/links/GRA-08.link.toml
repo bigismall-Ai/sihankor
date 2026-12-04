@@ -1,0 +1,26 @@
+# 语句级链接件：GRA-08（三族无环）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/tide.lean）。
+#
+# 诚实边界（U1 批，2026-12-04）：dag 取「有向无环图＝无环」的自然定义；G 按 GRA-01
+# 取三族节点集的并；cycle 由 edge／Reach 独立定义。本条不是定义平铺：整图无环 ⇒ 三族
+# 无环，靠 cycle 对节点集单调（reach_mono／cycle_mono）＋ GRA-01 的子集关系。公式右边
+# 第一合取已含 acyclic(G)，故不需要反向的「三族无环 ⇒ 整图无环」（一般图论下不成立，
+# 跨族边可在并图上成环）。零 axiom 引入无环性、零 sorry。
+[statement_link]
+fact_id = "GRA-08"
+theorem = "F_GRA_08"
+proof = "core/law/axioms/GRA-08.lean"
+prelude = "core/law/axioms/models/tide.lean"
+formula = "dag(G) ⟺ acyclic(G) ∧ ¬cycle(G_orch) ∧ ¬cycle(G_imp) ∧ ¬cycle(G_prov)"
+statement = "(dag G ↔ ((acyclic G ∧ ¬ cycle G_orch) ∧ ¬ cycle G_imp) ∧ ¬ cycle G_prov)"
+symbol_map = [
+  { symbol = "dag", lean = "dag" },
+  { symbol = "acyclic", lean = "acyclic" },
+  { symbol = "cycle", lean = "cycle" },
+  { symbol = "G", lean = "G" },
+  { symbol = "G_orch", lean = "G_orch" },
+  { symbol = "G_imp", lean = "G_imp" },
+  { symbol = "G_prov", lean = "G_prov" },
+]

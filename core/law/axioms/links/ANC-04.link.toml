@@ -1,0 +1,21 @@
+# 语句级链接件：ANC-04（判定三值闭集）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/anchor.lean）。
+#
+# 诚实边界（U1 批，2026-12-04）：SVerdict 取三构造子归纳类型（收下／退回／隔离）；
+# anchor.verdict 是任意 SId → SVerdict 的判定函数（模型取 % 3，非恒常函数）。本条是
+# 三构造子穷举，不是定义平铺；不建 D(L) 内部五查，不证具体判定结果对。
+[statement_link]
+fact_id = "ANC-04"
+theorem = "F_ANC_04"
+proof = "core/law/axioms/ANC-04.lean"
+prelude = "core/law/axioms/models/anchor.lean"
+formula = "anchor.verdict(anc) = anchor.accept ∨ anchor.verdict(anc) = anchor.reject ∨ anchor.verdict(anc) = anchor.quarantine"
+statement = "(anc : SId) : ((anchor.verdict anc = anchor.accept ∨ anchor.verdict anc = anchor.reject) ∨ anchor.verdict anc = anchor.quarantine)"
+symbol_map = [
+  { symbol = "anchor.verdict", lean = "anchor.verdict" },
+  { symbol = "anchor.accept", lean = "anchor.accept" },
+  { symbol = "anchor.reject", lean = "anchor.reject" },
+  { symbol = "anchor.quarantine", lean = "anchor.quarantine" },
+]

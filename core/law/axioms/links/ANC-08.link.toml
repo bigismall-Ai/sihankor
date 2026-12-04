@@ -1,0 +1,22 @@
+# 语句级链接件：ANC-08（证据分型闭集）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/anchor.lean）。
+#
+# 诚实边界（U1 批，2026-12-04）：SEvidence 带四值种类标签；anchor.ekind 按标签
+# 投影成互不相同的编号（0／1／2／3，非恒常函数）。本条是四构造子穷举，不是把 ekind
+# 定义成常函数来凑；不建证据引用表 anchor.eps.refs（ANC-09 仍登记 assumed）。
+[statement_link]
+fact_id = "ANC-08"
+theorem = "F_ANC_08"
+proof = "core/law/axioms/ANC-08.lean"
+prelude = "core/law/axioms/models/anchor.lean"
+formula = "anchor.ekind(e) = anchor.ekind.proof ∨ anchor.ekind(e) = anchor.ekind.check ∨ anchor.ekind(e) = anchor.ekind.trace ∨ anchor.ekind(e) = anchor.ekind.stat"
+statement = "(e : SEvidence) : (((anchor.ekind e = anchor.ekind.proof ∨ anchor.ekind e = anchor.ekind.check) ∨ anchor.ekind e = anchor.ekind.trace) ∨ anchor.ekind e = anchor.ekind.stat)"
+symbol_map = [
+  { symbol = "anchor.ekind", lean = "anchor.ekind" },
+  { symbol = "anchor.ekind.proof", lean = "anchor.ekind.proof" },
+  { symbol = "anchor.ekind.check", lean = "anchor.ekind.check" },
+  { symbol = "anchor.ekind.trace", lean = "anchor.ekind.trace" },
+  { symbol = "anchor.ekind.stat", lean = "anchor.ekind.stat" },
+]
