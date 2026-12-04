@@ -5465,7 +5465,7 @@ status = "stable"
 role = "undefined"
 type = "content -> count"
 term = "slot-of"
-note = "小节在装配序中的槽位号（位置维的序）。"
+note = "小节在装配序中的槽位号（位置维的序）；当前候选按 context-kinds 0 基种类序（同类多节共享，槽内按 id），待用户签。"
 
 [[symbol]]
 name = "declared_slot"
@@ -5477,6 +5477,17 @@ role = "undefined"
 type = "content"
 term = "declared-slot"
 note = "小节是否已声明槽位（位置维的槽，与性质维正交）。"
+
+[[symbol]]
+name = "context_slots_closed"
+kind = "meta"
+arity = 0
+defined_in = ""
+status = "stable"
+role = "meta"
+type = "set count"
+term = "context-slots-closed"
+note = "零元常量：上下文入选小节的允许槽位闭集；真实源＝core/law/context-slots.toml [context_slots].closed（候选 0..20 种类序，待用户签）。"
 
 [[symbol]]
 name = "lossless_tried"

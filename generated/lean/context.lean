@@ -41,6 +41,7 @@ axiom canonical : List SContent → SContent
 axiom changed : SContent → Nat → Prop
 axiom checkpoint : SContent → Nat → Prop
 axiom cold_face : SId → Nat → List SContent
+axiom context_slots_closed : List Nat
 axiom cost : List SContent → Nat
 axiom covers : List SId → SId → Prop
 axiom ctx : SId → Nat → List SContent
@@ -225,5 +226,5 @@ axiom F_CTX_26 (a : SId) (t : Nat) : (∀ d : SContent, (d ∈ (ctx a t) → ((v
 axiom F_CTX_27 (a : SId) (t : Nat) : (((ctx_tokens (ctx a t)) > (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
 
 -- [CTX-28] 注入槽位声明
---   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)
-axiom F_CTX_28 (s : SContent) (t : Nat) (slots : List Nat) : ((selected s t) → (And (declared_slot s) ((slot_of s) ∈ slots)))
+--   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)
+axiom F_CTX_28 (s : SContent) (t : Nat) : ((selected s t) → (And (declared_slot s) ((slot_of s) ∈ context_slots_closed)))

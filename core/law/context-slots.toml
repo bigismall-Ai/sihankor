@@ -1,0 +1,146 @@
+# 上下文槽位闭集（context-slots）——CTX-28 的候选法源，待用户签。
+#
+# 真实依据（不是凭空发明）：
+#   py/context_assembler.py::load_registry 用 enumerate(kinds) 建 0 基 order；
+#   assemble 用 (order, id) 固定排序。因此当前生产唯一的“位置编号”就是种类序 0..20。
+#   本候选把 slot_of 解释为“种类序槽位”：同类多节共享同一槽位，槽内按 id 排序。
+#   这不是 render_policy 的 system/user/history 去向，也不是 taskbook skeleton.slots。
+#
+# 待签值（1 处）：上述 0..20 种类序槽位口径。仓内没有独立的每小节唯一序号法源；
+# 若用户改裁为“每小节唯一序号”，须同时给最大节数／编号来源，再修订本件与执法面。
+# 版本不写字面量：slots_version＝本件全文哈希（cs: 前缀），由装载器机器派生。
+
+[registry]
+schema = "context-slots@1"
+calibration = "uncalibrated-v1"
+note = "候选值待用户签；结构＝闭集逐条声明＋缺失即拒载。本件不冒填 ruling 指针。"
+
+[context_slots]
+closed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+note = "0 基种类序；与 core/law/context-kinds.toml 的 [[kind]] 排列逐条对表。"
+
+[[slot]]
+number = 0
+kind = "charter"
+meaning = "代理章程／身份"
+source = "core/law/context-kinds.toml:178"
+
+[[slot]]
+number = 1
+kind = "task"
+meaning = "用户任务正文"
+source = "core/law/context-kinds.toml:191"
+
+[[slot]]
+number = 2
+kind = "intent"
+meaning = "意图坐标"
+source = "core/law/context-kinds.toml:204"
+
+[[slot]]
+number = 3
+kind = "tool-def"
+meaning = "工具定义"
+source = "core/law/context-kinds.toml:217"
+
+[[slot]]
+number = 4
+kind = "tool-result"
+meaning = "工具结果"
+source = "core/law/context-kinds.toml:230"
+
+[[slot]]
+number = 5
+kind = "skill"
+meaning = "技能"
+source = "core/law/context-kinds.toml:243"
+
+[[slot]]
+number = 6
+kind = "project-rule"
+meaning = "项目规则"
+source = "core/law/context-kinds.toml:256"
+
+[[slot]]
+number = 7
+kind = "repo-map"
+meaning = "仓库地图"
+source = "core/law/context-kinds.toml:269"
+
+[[slot]]
+number = 8
+kind = "locator"
+meaning = "定位卡"
+source = "core/law/context-kinds.toml:282"
+
+[[slot]]
+number = 9
+kind = "snippet"
+meaning = "代码／文档片段"
+source = "core/law/context-kinds.toml:296"
+
+[[slot]]
+number = 10
+kind = "history"
+meaning = "历史摘要"
+source = "core/law/context-kinds.toml:309"
+
+[[slot]]
+number = 11
+kind = "memory"
+meaning = "记忆命中"
+source = "core/law/context-kinds.toml:322"
+
+[[slot]]
+number = 12
+kind = "handoff-shared"
+meaning = "父代理显式共享"
+source = "core/law/context-kinds.toml:335"
+
+[[slot]]
+number = 13
+kind = "progress-doc"
+meaning = "进度文档摘要"
+source = "core/law/context-kinds.toml:348"
+
+[[slot]]
+number = 14
+kind = "session-legacy"
+meaning = "上轮会话遗产"
+source = "core/law/context-kinds.toml:363"
+
+[[slot]]
+number = 15
+kind = "progress-mirror"
+meaning = "进步镜"
+source = "core/law/context-kinds.toml:379"
+
+[[slot]]
+number = 16
+kind = "intent-history"
+meaning = "意图历史投射"
+source = "core/law/context-kinds.toml:393"
+
+[[slot]]
+number = 17
+kind = "intent-tree"
+meaning = "任务树"
+source = "core/law/context-kinds.toml:407"
+
+[[slot]]
+number = 18
+kind = "cold-summary"
+meaning = "冷面摘要"
+source = "core/law/context-kinds.toml:423"
+
+[[slot]]
+number = 19
+kind = "route-pointer"
+meaning = "冷面路标指针"
+source = "core/law/context-kinds.toml:440"
+
+[[slot]]
+number = 20
+kind = "verify-result"
+meaning = "验收结果"
+source = "core/law/context-kinds.toml:456"

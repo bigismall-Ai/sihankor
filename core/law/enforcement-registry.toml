@@ -1976,10 +1976,11 @@ upgrade_when = "test-appears"
 [[entry]]
 fact_id = "CTX-28"
 book = "context.toml"
-status = "pure_law"
-note = "注入位置维（槽位声明显式、槽位取自闭集）——正文住 context.toml CTX-28（intake 通道写入），见证夹具住 py/witness/CTX-28.toml（正例一臂＋负例两臂）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+status = "enforced"
+note = "注入位置维（槽位声明显式、槽位取自闭集）——执法点＝装配入口 _check_selected_slots：入选节必须 declared_slot=true、slot ∈ context_slots_closed 且等于种类序；未知／未声明／错位即整单拒装并点名。候选 0..20 种类序口径待用户签；生产运行时 assemble_for_turn 显式声明后过同一闸。"
+enforcers = ["py/context_assembler.py:_check_selected_slots"]
+tests = [{ type = "gate-selftest", ref = "py/context_assembler.py::CTX-28 合法／未知槽位／未声明／错位四臂（--check 真跑）", runned_by = "装配" }]
+watchers = ["执法登记", "装配"]
 
 [[entry]]
 fact_id = "MEM-08"

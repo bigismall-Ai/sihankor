@@ -342,6 +342,9 @@ CONSTANT_VALUE_NEGATIVES = [
     ("CTX-23", "dropped_why_closed",
      "def dropped_why_closed : List Content := dropWhys",
      'def dropped_why_closed : List Content := [Content.raw "bad" [] 0 false]'),
+    ("CTX-28", "context_slots_closed",
+     "def context_slots_closed : List Nat := contextSlotOrders",
+     "def context_slots_closed : List Nat := [21]"),
 ]
 
 

@@ -30,9 +30,9 @@
     · CTX-23 的 dropped_why_closed＝context-kinds@10 的 [dropped_why].closed 六值（逐字落成本件
       dropWhys）；逐出登记带 why 标签、过闸时该标签必须在闭集内；数据件改闭集
       须同批改此处并重跑证明。
-    · CTX-28 的 slots 是**每轮外部输入**（任务书声明的槽位闭集），本模型不发明
-      数值，用 opaque theSlotBook 承接；selected 的登记闸查 declared_slot 与
-      slot_of ∈ 该闭集。
+    · CTX-28 的 context_slots_closed 取 core/law/context-slots.toml 的候选 0..20
+      种类序槽位（待用户签）；selected 的登记闸查 declared_slot 与 slot_of ∈ 该闭集。
+      同类多节共享种类序槽位、槽内按 id 排序；不是渲染去向，也不是每小节唯一序号。
     · 公式级证的是本 Lean 模型的构造算术，不是运行时 py/context_assembler.py 的
       refinement：装配器的执法路径与模型门（evictOK／admitOK）逐行一致未证，
       照既有先例如实声明。
@@ -271,12 +271,18 @@ theorem why_spec (s : Content)
       why s = e'.whyContent :=
   foldr_why_spec s s (evictionsFrom theEvictions) h
 
--- ── 入选（CTX-28：selected(s,t) → declared_slot(s) ∧ slot_of(s) ∈ slots） ─────
-/-- 本轮槽位闭集：任务书声明的槽位表（外部输入，模型不发明数值）。 -/
-opaque theSlotBook : List Nat := []
+-- ── 入选（CTX-28：selected(s,t) → declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed） ─────
+/-- 候选槽位源表：逐字取 core/law/context-slots.toml 的 0..20 种类序（待用户签）。 -/
+def contextSlotOrders : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
-/-- slots：本轮槽位闭集（公式里的 slots；由外部输入承接）。 -/
-def slots : List Nat := theSlotBook
+/-- context_slots_closed：公式里的 0 元闭集常量（symbol_map 同名桥）。 -/
+def context_slots_closed : List Nat := contextSlotOrders
+
+/-- 源表成员 ⇒ 公式常量成员（CTX-28 的桥；换常量值会当场破坏本定理）。 -/
+theorem mem_context_slots_closed_of_order {n : Nat} (h : n ∈ contextSlotOrders) :
+    n ∈ context_slots_closed := by
+  simpa [context_slots_closed]
 
 /-- 一次入选申请：小节本体与时刻。 -/
 structure Candidate where
@@ -303,7 +309,7 @@ theorem hasNat_sound (n : Nat) : ∀ l : List Nat, hasNat n l = true → n ∈ l
 
 /-- 入选闸：小节必须已声明槽位，且槽位在本轮闭集内（CTX-28 的执法面）。 -/
 def admitOK (c : Candidate) : Bool :=
-  decide (slotDeclOf c.sec = true) && hasNat (slot_of c.sec) slots
+  decide (slotDeclOf c.sec = true) && hasNat (slot_of c.sec) contextSlotOrders
 
 /-- 世界里的入选申请流水（值不在模型内展开）。 -/
 opaque theCandidates : List Candidate := []

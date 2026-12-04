@@ -226,8 +226,8 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-28"
 semantic_label = "注入槽位声明"
-expression = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)"
-gloss = "进上下文的小节必须声明槽位，槽位在闭集内。"
+expression = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)"
+gloss = "进上下文的小节必须声明槽位，槽位在 core/law/context-slots.toml 的闭集内（候选 0..20 种类序，待用户签）。"
 derived_from = ["CTX-15"]
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -275,4 +275,4 @@ tier = "core"
 proof = "core/law/axioms/CTX-28.lean"
 check = "python3 py/formula_link.py --check CTX-28"
 link = "core/law/axioms/links/CTX-28.link.toml"
-hash = "sha256:19f6ab6ec41c43bcf706cc37b31864ce871bb524d4c0c0e4080f6a79f0d15a3b"
+hash = "sha256:9cba3e38f0a7ff2f96fde1aff6b38d7a1a9d27761257850f08ea73765603f3c8"

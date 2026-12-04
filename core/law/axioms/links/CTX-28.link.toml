@@ -3,22 +3,24 @@
 # 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
 # symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处（U2 context 批第七格）。
 #
-# slots 是符号桥：公式里的 slots 是每轮外部输入声明的槽位闭集（任务书 skeleton.slots），
-# 链接件把它指到定义层常量 slots（＝opaque theSlotBook 的投影，模型不发明数值），
-# py/formula_link.py 据此不再把 slots 当自由变量绑定。同 NPL-17 的常量桥先例。
+# context_slots_closed 是符号桥：公式里的 context_slots_closed 指
+# core/law/context-slots.toml [context_slots].closed（候选 0..20 种类序，待用户签），
+# 签名册登记为 0 元常量，链接件把它指到定义层常量 context_slots_closed。
+# py/formula_link.py 据此不再把它当自由变量绑定；常量换值负例见该设备自检。
 #
 # 诚实边界：定义层把入选建成「申请过闸才落账」的登记路径（admitOK 查
-# declared_slot ∧ slot_of ∈ 闭集）；定理是入选闸的后果，不是运行时装配器的 refinement。
+# declared_slot ∧ slot_of ∈ 源表 contextSlotOrders）；定理是入选闸的后果，
+# 不是运行时装配器的 refinement。候选槽位口径仍待用户签。
 [statement_link]
 fact_id = "CTX-28"
 theorem = "F_CTX_28"
 proof = "core/law/axioms/CTX-28.lean"
 prelude = "core/law/axioms/models/context.lean"
-formula = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)"
-statement = "(s : SContent) (t : Nat) : selected s t → declared_slot s ∧ slot_of s ∈ slots"
+formula = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)"
+statement = "(s : SContent) (t : Nat) : selected s t → declared_slot s ∧ slot_of s ∈ context_slots_closed"
 symbol_map = [
   { symbol = "selected", lean = "selected" },
   { symbol = "declared_slot", lean = "declared_slot" },
   { symbol = "slot_of", lean = "slot_of" },
-  { symbol = "slots", lean = "slots" },
+  { symbol = "context_slots_closed", lean = "context_slots_closed" },
 ]

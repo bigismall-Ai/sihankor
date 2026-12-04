@@ -199,6 +199,7 @@ class Injection(_Base):
                     {"id": "memory:m2", "kind": "memory", "tokens": 10,
                      "content": "b", "source": "memory", "match": "hit",
                      "query": "pytest", "version": "v1"}]}
+        mod.declare_slots(plan, reg)
         with tempfile.TemporaryDirectory() as tds:
             res = mod.assemble(plan, reg, Path(tds), allow_foreign=True)
         dropped = [row for row in res["dropped"] if row["kind"] == "memory"]

@@ -32,10 +32,10 @@ from sihruntime.ledger import Ledger  # noqa: E402
 AGENT = {"id": "writer", "charter": "你是写手。", "tools": ["read_file"]}
 TASK = "把 calc.py 的加法修对"
 
-#: 冻结基线（chat-first 缺省装配面）：取自本批动手**之前**的仓面代码实算
-#: （`git archive HEAD core runtime py` → 独立目录跑同一夹具，见 PLAN 验收节
-#: 「基线取证」）。开 ctx-first 开关不许改动这两个值（预期②）。
-BASELINE_PLAN_HASH = "4258ef995addba82e526c900a956aef429f59343765a50f96425a7f6e86d691f"
+#: 冻结基线（chat-first 缺省装配面）：CTX-28 批重新冻结——装配单新增显式 slot／
+#: declared_slot，plan_hash 随合法声明面换版；request 正文不变。开 ctx-first 开关
+#: 不许再改这两个值（预期②）。
+BASELINE_PLAN_HASH = "88ac51fd547c6027835d12f0f914940918ab6107dc446a7d5f4936b1f6fa878c"
 BASELINE_REQUEST_SHA = "94e758f451e73632"
 
 

@@ -8,7 +8,7 @@
 退出码：0＝装配成功／自检全绿；1＝拒装／自检红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结果先落 --out（缺省 stdout 之前打印）。
 
-判据全部住数据件（core/law/context-kinds.toml），代码只求值、零私设规则：
+判据全部住数据件（core/law/context-kinds.toml 与 core/law/context-slots.toml），代码只求值、零私设规则：
   - CTX-15 小节必有已声明种类：未知 kind 即拒装（不猜、不落默认）；
   - CTX-16 单元预算与指针：**单元闸的生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)**
     （批⑳甲·法册 context-kinds@7 裁定，用户签核 2026-11-21：「比例和绝对值都要设置，取最小值运行」——
@@ -20,6 +20,9 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
     **每条 dropped 的 why 须在数据件 [dropped_why].closed 内**（CTX-23 凡逐出必标类，
     越界即拒装）；被挤（份额或总额超限）时该类可用 `squeeze_why` 声明自己的 why
     （冷面摘要＝cold-summary-over-share，次轮重注的触发信号）；
+  - CTX-28 注入槽位声明：每个入选小节必须显式 declared_slot=true，且 slot 须在
+    core/law/context-slots.toml 的 context_slots_closed 内，并等于该 kind 的 0 基种类序；
+    未声明／未知槽位／位置与种类序不符即整单拒装并点名（候选口径待用户签）；
   - CTX-23 第 17 种 cold-summary（冷面回读检查点装的小节）：loading=derived，
     凭 derivation=ev:<id> 现算（不进热面常驻）；
   - 冷热面一批的三段（[reason_codes] 七值闭集／[dropped_why] 逐出 why 闭集／
@@ -88,6 +91,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = ROOT / "core" / "law" / "context-kinds.toml"
+SLOTS = ROOT / "core" / "law" / "context-slots.toml"
 
 TOOL = "context-assembler"
 LOADINGS = frozenset({"resident", "lazy", "search", "filtered", "summary", "derived"})
@@ -110,10 +114,11 @@ OPTIONAL_KIND_KEYS = frozenset({"count_cap", "squeeze_why"})
 # 装配单小节键闭集（失败关闭）：小节只许出现这些键，多余键即拒装——防「闸装在没有字段的地方」
 # （R3-RED S1③：原先未知键被静默忽略，derivation 这种承重字段传了也不生效）。derivation＝
 # CTX-20 的现算凭据（仅 loading="derived" 的小节必填；别的种类带上也照原样进卡）。
+# slot／declared_slot＝CTX-28 的位置声明；缺声明不默认补，最终入选时拒装。
 SECTION_KEYS = frozenset({
     "id", "kind", "tokens", "content", "source", "serves", "mode", "trust",
     "version", "query", "match", "refs", "ref", "preview", "filtered_from",
-    "derivation",
+    "derivation", "slot", "declared_slot",
 })
 # derivation 两种合法形：种子物件（sha16 命名的 JSON）／本会话账本事件（ev:<id>）。
 DERIVATION_ARTIFACT_RE = re.compile(r"artifact:[0-9a-f]{16}\.json")
@@ -239,9 +244,17 @@ def load_registry(path: Path = REGISTRY) -> dict:
             raise AssembleError(f"kind {kid} 的 squeeze_why {why!r} 不在逐出 why 闭集 "
                                 f"{sorted(dropped_why['closed'])}（数据件说了算，代码不私设）")
     order = {kid: i for i, kid in enumerate(kinds)}
+    context_slots = load_context_slots()
+    if path.resolve() == REGISTRY.resolve():
+        declared_order = [row["kind"] for row in
+                          sorted(context_slots["slot"], key=lambda row: row["number"])]
+        if declared_order != list(kinds):
+            raise AssembleError("context-slots 与 context-kinds 种类序不一致"
+                                f"（政策 {declared_order}／注册表 {list(kinds)}；fail-closed）")
     return {"meta": dict(reg), "kinds": kinds, "order": order,
             "dropped_why": dropped_why, "reason_codes": reason_codes,
             "cold_face": cold_face, "progress_mirror": progress_mirror,
+            "context_slots": context_slots,
             "version": "ck:" + hashlib.sha256(raw).hexdigest()[:16]}
 
 
@@ -256,6 +269,59 @@ def _load_dropped_why(doc: dict) -> dict:
             and len(set(closed)) == len(closed)):
         raise AssembleError("[dropped_why].closed 须是非空、去重、全为非空字符串的列表")
     return {"closed": list(closed)}
+
+
+def load_context_slots(path: Path = SLOTS) -> dict:
+    """装载 CTX-28 槽位闭集；缺段／越型／缺行／编号不齐即拒载（fail-closed）。"""
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError as e:
+        raise AssembleError(f"上下文槽位政策件不在场：{path}") from e
+    except OSError as e:
+        raise AssembleError(f"上下文槽位政策件读不了：{e}") from e
+    try:
+        doc = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        raise AssembleError(f"上下文槽位政策件读不了：{e}") from e
+    reg = doc.get("registry")
+    if not isinstance(reg, dict):
+        raise AssembleError("缺 [registry] 段（context-slots）")
+    for field in ("schema", "calibration"):
+        if not (isinstance(reg.get(field), str) and reg[field].strip()):
+            raise AssembleError(f"[registry] 缺 {field}（context-slots 必填）")
+    sec = doc.get("context_slots")
+    if not isinstance(sec, dict):
+        raise AssembleError("缺 [context_slots] 段（CTX-28 闭集住数据件；fail-closed）")
+    closed = sec.get("closed")
+    if not (isinstance(closed, list) and closed
+            and all(isinstance(n, int) and not isinstance(n, bool) and n >= 0 for n in closed)
+            and len(set(closed)) == len(closed)):
+        raise AssembleError("[context_slots].closed 须是非空、去重、全为非负整数的列表")
+    rows = doc.get("slot")
+    if not isinstance(rows, list) or not rows:
+        raise AssembleError("context-slots 无任何 [[slot]] 行（fail-closed）")
+    keys = {"number", "kind", "meaning", "source"}
+    parsed: list[dict] = []
+    for i, row in enumerate(rows, start=1):
+        if not isinstance(row, dict):
+            raise AssembleError(f"[[slot]] 第 {i} 条不是表")
+        if set(row) != keys:
+            raise AssembleError(f"[[slot]] 第 {i} 条字段须恰为 {sorted(keys)}，实为 {sorted(row)}")
+        number = row["number"]
+        if not (isinstance(number, int) and not isinstance(number, bool) and number >= 0):
+            raise AssembleError(f"[[slot]] 第 {i} 条 number 须非负整数")
+        for field in ("kind", "meaning", "source"):
+            if not (isinstance(row[field], str) and row[field].strip()):
+                raise AssembleError(f"[[slot]] 第 {i} 条 {field} 须非空字符串")
+        parsed.append(dict(row))
+    numbers = sorted(row["number"] for row in parsed)
+    if numbers != sorted(closed):
+        raise AssembleError(f"[context_slots].closed 与 [[slot]].number 不一致"
+                            f"（{sorted(closed)}／{numbers}）")
+    if len({row["kind"] for row in parsed}) != len(parsed):
+        raise AssembleError("context-slots 的 kind 重复（一个种类序槽位只许一行）")
+    return {"closed": list(closed), "slot": parsed,
+            "version": "cs:" + hashlib.sha256(raw).hexdigest()[:16]}
 
 
 def _load_reason_codes(doc: dict) -> dict:
@@ -636,6 +702,12 @@ def _section_checks(sec: dict, reg: dict) -> dict:
     kind = sec.get("kind")
     if kind not in reg["kinds"]:
         raise AssembleError(f"小节 {sid} 的种类 {kind!r} 未在注册表声明（CTX-15）")
+    slot = sec.get("slot")
+    if slot is not None and not (isinstance(slot, int) and not isinstance(slot, bool) and slot >= 0):
+        raise AssembleError(f"小节 {sid} 的 slot 须非负整数（给的是 {slot!r}；CTX-28）")
+    declared_slot = sec.get("declared_slot", False)
+    if not isinstance(declared_slot, bool):
+        raise AssembleError(f"小节 {sid} 的 declared_slot 须布尔值（给的是 {declared_slot!r}；CTX-28）")
     tokens = sec.get("tokens")
     if not (isinstance(tokens, int) and not isinstance(tokens, bool) and tokens >= 0):
         raise AssembleError(f"小节 {sid} 缺 tokens（非负整数，调用方给）")
@@ -691,7 +763,7 @@ def _section_checks(sec: dict, reg: dict) -> dict:
             "content": content, "source": source,
             "ref": sec.get("ref", ""), "preview": sec.get("preview", ""),
             "filtered_from": sec.get("filtered_from", ""),
-            "derivation": derivation}
+            "derivation": derivation, "slot": slot, "declared_slot": declared_slot}
 
 
 def _admissible(card: dict, reg: dict, artifacts: Path) -> None:
@@ -821,7 +893,8 @@ def _make_card(card: dict, reg: dict, artifacts: Path, budget: int | None = None
                "ref": ref, "size_tokens": card["tokens"],
                "preview_tokens": int(math.ceil(len(preview) / 4)),
                "preview": preview, "trust": card["trust"], "version": card["version"],
-               "serves": card["serves"], "expand_tool": k["expand_tool"]}
+               "serves": card["serves"], "expand_tool": k["expand_tool"],
+               "slot": card["slot"], "declared_slot": card["declared_slot"]}
         if card["derivation"]:
             # 第二张卡（指针）同样带凭据：只加在 inline 会被这一步无声吞掉（R3-RED S1）
             ptr["derivation"] = card["derivation"]
@@ -830,7 +903,8 @@ def _make_card(card: dict, reg: dict, artifacts: Path, budget: int | None = None
     out = {"id": card["id"], "kind": card["kind"], "mode": "inline",
            "source": card["source"], "content": card["content"],
            "tokens": card["tokens"], "trust": card["trust"], "version": card["version"],
-           "serves": card["serves"]}
+           "serves": card["serves"], "slot": card["slot"],
+           "declared_slot": card["declared_slot"]}
     if card["derivation"]:
         out["derivation"] = card["derivation"]       # 第一张卡（inline）带凭据
     return out
@@ -894,6 +968,43 @@ def _check_dropped_whys(dropped: list[dict], why_closed: set[str]) -> None:
         if why not in why_closed:
             raise AssembleError(f"逐出留痕的 why {why!r} 不在闭集 {sorted(why_closed)}"
                                 f"（CTX-23：凡逐出必标类；闭集住数据件）")
+
+
+def declare_slots(plan: dict, reg: dict) -> dict:
+    """生产方／测试夹具的显式声明助手：按种类序补 slot 与 declared_slot。
+
+    本函数不是闸；assemble() 不会调用它。调用方必须显式选择声明，缺声明仍会被
+    _check_selected_slots 拒装。setdefault 保留显式坏值，供负例证明闸真会杀。
+    """
+    for sec in plan.get("section") or []:
+        if not isinstance(sec, dict):
+            continue
+        kind = sec.get("kind")
+        if kind in reg["order"]:
+            sec.setdefault("slot", reg["order"][kind])
+            sec.setdefault("declared_slot", True)
+    return plan
+
+
+def _check_selected_slots(kept: list[dict], reg: dict) -> None:
+    """CTX-28：入选小节必须声明槽位，且槽位在政策闭集内并等于种类序。"""
+    closed = set(reg["context_slots"]["closed"])
+    problems: list[str] = []
+    for card in kept:
+        sid = card["id"]
+        if not card["declared_slot"]:
+            problems.append(f"{sid} 未声明槽位（declared_slot=false）")
+            continue
+        slot = card["slot"]
+        if slot not in closed:
+            problems.append(f"{sid} 的槽位 {slot!r} 不在 context_slots_closed {sorted(closed)}")
+            continue
+        expected = reg["order"][card["kind"]]
+        if slot != expected:
+            problems.append(f"{sid} 的槽位 {slot} 与种类序 {expected} 不一致"
+                            f"（kind={card['kind']}）")
+    if problems:
+        raise AssembleError("CTX-28 拒装：" + "；".join(problems))
 
 
 def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
@@ -991,6 +1102,8 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
         kept.append(card)
     # CTX-23（凡逐出必标类）：每条 dropped 都得带闭集内的 why——越界即拒装（不装半个账）。
     _check_dropped_whys(dropped, why_closed)
+    # CTX-28（注入槽位声明）：只约束最终入选节；坏节逐点点名后整单拒装，不留半个上下文。
+    _check_selected_slots(kept, reg)
     if not kept:
         raise AssembleError("装配后零小节（预算或份额把所有料都挤掉了——先调预算/份额）")
 
@@ -1001,7 +1114,7 @@ def assemble(plan: dict, reg: dict, artifacts, allow_foreign: bool = False,
         by_kind[c["kind"]] = by_kind.get(c["kind"], 0) + c["tokens"]
     return {"ctx_version": version, "budget": budget, "used_tokens": used_total,
             "sections": kept, "dropped": dropped, "by_kind": by_kind,
-            "kinds_version": reg["version"],
+            "kinds_version": reg["version"], "slots_version": reg["context_slots"]["version"],
             "share_overrides": dict(shares),
             "calibration": reg["meta"]["calibration"]}
 
@@ -1136,8 +1249,8 @@ def _asm(plan: dict, reg: dict, artifacts, allow_foreign: bool = True,
 
     库外默认拒另有一条负例（直接调全局 `assemble(...)` 不带参），别把这个口子当成默认行为。
     """
-    return assemble(plan, reg, artifacts, allow_foreign=allow_foreign,
-                    share_overrides=share_overrides)
+    return assemble(declare_slots(copy.deepcopy(plan), reg), reg, artifacts,
+                    allow_foreign=allow_foreign, share_overrides=share_overrides)
 
 
 def selftest() -> list[tuple[str, bool, str]]:
@@ -1160,6 +1273,31 @@ def selftest() -> list[tuple[str, bool, str]]:
         rec("注册表正例·五 kinds 合规加载（指纹随全文）",
             len(good["kinds"]) == len(_fixture_registry()["kind"])
             and good["version"].startswith("ck:"), good["version"])
+        prod = load_registry()
+        prod_slot_kinds = [row["kind"] for row in
+                           sorted(prod["context_slots"]["slot"], key=lambda row: row["number"])]
+        rec("槽位政策正例·0..20 与生产种类序逐条一致（候选待签）",
+            prod["context_slots"]["closed"] == list(range(21))
+            and prod_slot_kinds == list(prod["kinds"])
+            and prod["context_slots"]["version"].startswith("cs:"),
+            prod["context_slots"]["version"])
+        slots_copy = td / "context-slots-copy.toml"
+        slots_text = SLOTS.read_text(encoding="utf-8")
+        slots_copy.write_text(slots_text, encoding="utf-8")
+        slots_v1 = load_context_slots(slots_copy)["version"]
+        slots_copy.write_text(slots_text + "# 只改注释一个字\n", encoding="utf-8")
+        slots_v2 = load_context_slots(slots_copy)["version"]
+        rec("槽位政策正例·指纹＝全文哈希（只改注释也换指纹）",
+            slots_v1 != slots_v2 and slots_v1.startswith("cs:"),
+            f"{slots_v1} / {slots_v2}")
+        slots_copy.write_text(slots_text.replace("number = 20", "number = 21", 1),
+                              encoding="utf-8")
+        try:
+            load_context_slots(slots_copy)
+            rec("槽位政策可杀·closed 与 slot.number 不一致即拒载", False, "没抓住")
+        except AssembleError as e:
+            rec("槽位政策可杀·closed 与 slot.number 不一致即拒载",
+                "不一致" in str(e), str(e))
 
         # —— 注册表失败关闭（四型坏料）——
         bad = _fixture_registry()
@@ -1240,6 +1378,35 @@ def selftest() -> list[tuple[str, bool, str]]:
         rec("装配正例·规范序（charter 先于 snippet，按种类序）",
             [c["kind"] for c in got1["sections"]] == ["charter", "snippet"],
             str([c["kind"] for c in got1["sections"]]))
+        rec("CTX-28 正例·合法 declared_slot＋种类序槽位通过",
+            [(c["kind"], c["slot"], c["declared_slot"]) for c in got1["sections"]]
+            == [("charter", 0, True), ("snippet", 1, True)]
+            and got1["slots_version"].startswith("cs:"),
+            str([(c["kind"], c["slot"], c["declared_slot"]) for c in got1["sections"]]))
+
+        bad_slot_plan = _fixture_plan()
+        bad_slot_plan["section"][1]["slot"] = 21
+        try:
+            _asm(bad_slot_plan, good, art)
+            rec("CTX-28 负例·未知槽位 21 即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("CTX-28 负例·未知槽位 21 即拒装", "不在 context_slots_closed" in str(e), str(e))
+
+        undeclared_plan = _fixture_plan()
+        undeclared_plan["section"][1]["declared_slot"] = False
+        try:
+            _asm(undeclared_plan, good, art)
+            rec("CTX-28 负例·未声明槽位即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("CTX-28 负例·未声明槽位即拒装", "未声明槽位" in str(e), str(e))
+
+        mismatch_plan = _fixture_plan()
+        mismatch_plan["section"][0]["slot"] = 1
+        try:
+            _asm(mismatch_plan, good, art)
+            rec("CTX-28 负例·槽位与种类序不一致即拒装", False, "没抓住")
+        except AssembleError as e:
+            rec("CTX-28 负例·槽位与种类序不一致即拒装", "种类序" in str(e), str(e))
 
         # —— 条数上限（INT-01 执法面）：同类超过 count_cap 即按 drop 策略丢并留痕 ——
         reg_cap = copy.deepcopy(good)
@@ -1827,7 +1994,8 @@ def selftest() -> list[tuple[str, bool, str]]:
         except AssembleError as e:
             rec("负例·库外目录直调 assemble 即拒（CTX-16）",
                 "库根" in str(e) and "allow-foreign-root" in str(e), str(e))
-        res_foreign = assemble(_fixture_plan(), good, art, allow_foreign=True)
+        res_foreign = assemble(declare_slots(_fixture_plan(), good), good, art,
+                               allow_foreign=True)
         rec("正例·显式 allow_foreign=True 直调 assemble 放行（逃生口要传参）",
             res_foreign["ctx_version"].startswith("ctx:"), res_foreign["ctx_version"])
 
@@ -1982,6 +2150,7 @@ def selftest() -> list[tuple[str, bool, str]]:
                 "verify": "declared", "unit_budget_tokens": 100,
                 "pointer_preview_tokens": 20, "expand_tool": "expand",
                 "count_cap": 12, "note": "夹具"}
+            reg_self["order"][dk] = len(reg_self["order"])
         self_tokens = max(1, -(-(len(self_text) + len(self_source)) // 4))
         for dk in ("route-pointer", "cold-summary"):
             sec_self = {"id": f"{dk}:selffp", "kind": dk, "tokens": self_tokens,
@@ -2083,6 +2252,7 @@ def main(argv: list[str]) -> int:
     detail = {"ctx_version": res["ctx_version"], "sections": len(res["sections"]),
               "dropped": len(res["dropped"]), "used_tokens": res["used_tokens"],
               "budget": res["budget"], "kinds_version": res["kinds_version"],
+              "slots_version": res["slots_version"],
               "out": str(out_path) if out_path else None}
     if foreign:
         detail["foreign_root"] = True

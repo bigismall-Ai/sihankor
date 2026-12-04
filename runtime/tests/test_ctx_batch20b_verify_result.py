@@ -158,8 +158,8 @@ class VerifyResultAssemblyTest(unittest.TestCase):
                              "source": "章程", "content": "你是夹具写手。"}] + sections}
 
     def _assemble(self, budget: int, sections: list[dict]) -> dict:
-        return ca.assemble(self._plan(budget, sections), self.reg, self.art_dir,
-                           allow_foreign=True)
+        plan = ca.declare_slots(self._plan(budget, sections), self.reg)
+        return ca.assemble(plan, self.reg, self.art_dir, allow_foreign=True)
 
     def _cards(self, res: dict) -> list[dict]:
         return [c for c in res["sections"] if c["kind"] == "verify-result"]

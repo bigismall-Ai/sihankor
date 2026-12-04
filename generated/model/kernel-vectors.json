@@ -4199,36 +4199,36 @@
   },
   {
    "book": "context",
-   "canon": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ W))",
+   "canon": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ dropped_why_closed))",
    "canon_free": "dropped(qfv0, qfv1) → (labeled(qfv0) ∧ (why(qfv0) ∈ qfv2))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ W))|e96da0109dbe5a36|si:9b9c4f5f1a0be3bd",
+   "content_parts": "dropped(s, t) → (labeled(s) ∧ (why(s) ∈ dropped_why_closed))|e96da0109dbe5a36|si:9b9c4f5f1a0be3bd",
    "ctx": [
     "AX-APPEND"
    ],
    "derived": [
     "CTX-03"
    ],
-   "expression": "dropped(s, t) → labeled(s) ∧ why(s) ∈ W",
+   "expression": "dropped(s, t) → labeled(s) ∧ why(s) ∈ dropped_why_closed",
    "fact_id": "CTX-23",
-   "identity": "si:882c9eab8a0d2cdc",
+   "identity": "si:1a9ec4e0a3081bf9",
    "tier": "alpha_normalized"
   },
   {
    "book": "context",
-   "canon": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ W))",
+   "canon": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ dropped_why_closed))",
    "canon_free": "dropped(qfv0, qfv1) → (falsified(qfv0) ∧ (why(qfv0) ∈ qfv2))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ W))|e96da0109dbe5a36|si:882c9eab8a0d2cdc",
+   "content_parts": "dropped(s, t) → (falsified(s) ∧ (why(s) ∈ dropped_why_closed))|e96da0109dbe5a36|si:1a9ec4e0a3081bf9",
    "ctx": [
     "AX-APPEND"
    ],
    "derived": [
     "CTX-23"
    ],
-   "expression": "dropped(s, t) → falsified(s) ∧ why(s) ∈ W",
+   "expression": "dropped(s, t) → falsified(s) ∧ why(s) ∈ dropped_why_closed",
    "fact_id": "CTX-23-full",
-   "identity": "si:e2f07931a7f3cebd",
+   "identity": "si:160423b977d17373",
    "tier": "alpha_normalized"
   },
   {
@@ -4236,7 +4236,7 @@
    "canon": "((size(cold_face(a, t)) > 0) ∧ divisible(turn_no(a, t), N)) → checkpoint(a, t)",
    "canon_free": "((size(cold_face(qfv0, qfv1)) > 0) ∧ divisible(turn_no(qfv0, qfv1), qfv2)) → checkpoint(qfv0, qfv1)",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((size(cold_face(a, t)) > 0) ∧ divisible(turn_no(a, t), N)) → checkpoint(a, t)|5252bdfd5ae48665|si:882c9eab8a0d2cdc",
+   "content_parts": "((size(cold_face(a, t)) > 0) ∧ divisible(turn_no(a, t), N)) → checkpoint(a, t)|5252bdfd5ae48665|si:1a9ec4e0a3081bf9",
    "ctx": [
     "AX-APPEND",
     "AX-HASH"
@@ -4246,7 +4246,7 @@
    ],
    "expression": "size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)",
    "fact_id": "CTX-24",
-   "identity": "si:4128b2c567535bd4",
+   "identity": "si:8cd9d0e3506d93c9",
    "tier": "alpha_normalized"
   },
   {
@@ -4303,19 +4303,19 @@
   },
   {
    "book": "context",
-   "canon": "selected(s, t) → (declared_slot(s) ∧ (slot_of(s) ∈ slots))",
+   "canon": "selected(s, t) → (declared_slot(s) ∧ (slot_of(s) ∈ context_slots_closed))",
    "canon_free": "selected(qfv0, qfv1) → (declared_slot(qfv0) ∧ (slot_of(qfv0) ∈ qfv2))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "selected(s, t) → (declared_slot(s) ∧ (slot_of(s) ∈ slots))|7718a555916453cb|si:5a9802904316b745",
+   "content_parts": "selected(s, t) → (declared_slot(s) ∧ (slot_of(s) ∈ context_slots_closed))|7718a555916453cb|si:5a9802904316b745",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
    "derived": [
     "CTX-15"
    ],
-   "expression": "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)",
+   "expression": "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)",
    "fact_id": "CTX-28",
-   "identity": "si:d92cdf0bd8d0a5a3",
+   "identity": "si:e552ba2a57e401b9",
    "tier": "alpha_normalized"
   },
   {
@@ -5744,7 +5744,7 @@
    "canon": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))",
    "canon_free": "(count(qfv0) ≤ qfv1) ∧ (qfv2 = argmin_value(qfv0))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))|7718a555916453cb|si:882c9eab8a0d2cdc|si:d3da4aa16d3c3625",
+   "content_parts": "(count(calibration_set) ≤ K) ∧ (eviction_order = argmin_value(calibration_set))|7718a555916453cb|si:1a9ec4e0a3081bf9|si:d3da4aa16d3c3625",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5754,7 +5754,7 @@
    ],
    "expression": "count(calibration_set) ≤ K ∧ eviction_order = argmin_value(calibration_set)",
    "fact_id": "MEM-02",
-   "identity": "si:aae3e69d8f12c60b",
+   "identity": "si:69fddb90e0386352",
    "tier": "alpha_normalized"
   },
   {
@@ -5798,7 +5798,7 @@
    "canon": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))",
    "canon_free": "((usage(qfv0) = qfv1) ∨ (usage(qfv0) = qfv2)) → (((permanent(qfv0) ∧ value_const(qfv0)) ∧ not_evictable(qfv0)) ∧ ((usage(qfv0) = qfv3) → decays(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))|503d530826635412|si:882c9eab8a0d2cdc|si:d3da4aa16d3c3625",
+   "content_parts": "((usage(m) = audit) ∨ (usage(m) = control)) → (((permanent(m) ∧ value_const(m)) ∧ not_evictable(m)) ∧ ((usage(m) = calibration) → decays(m)))|503d530826635412|si:1a9ec4e0a3081bf9|si:d3da4aa16d3c3625",
    "ctx": [
     "AX-REP"
    ],
@@ -5808,7 +5808,7 @@
    ],
    "expression": "(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))",
    "fact_id": "MEM-05",
-   "identity": "si:e9c462bd0d76f47c",
+   "identity": "si:687b266e58ce0aee",
    "tier": "alpha_normalized"
   },
   {
@@ -5834,7 +5834,7 @@
    "canon": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))",
    "canon_free": "((delete(qfv0) → named(qfv0)) ∧ ((present_before(qfv0) ∧ absent_after(qfv0)) → named(qfv0))) ∧ (not_evictable(qfv0) → (¬delete(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))|e93a8026202a403f|si:4070093be69f2467|si:e9c462bd0d76f47c",
+   "content_parts": "((delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x))) ∧ (not_evictable(x) → (¬delete(x)))|e93a8026202a403f|si:4070093be69f2467|si:687b266e58ce0aee",
    "ctx": [
     "AX-ALPHA"
    ],
@@ -5844,7 +5844,7 @@
    ],
    "expression": "(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))",
    "fact_id": "MEM-07",
-   "identity": "si:fc70e9daa656827c",
+   "identity": "si:acf7f42a08641565",
    "tier": "alpha_normalized"
   },
   {
@@ -5886,7 +5886,7 @@
    "canon": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))",
    "canon_free": "lesson(qfv0) → ((form_of(qfv0) ∈ qfv1) ∧ declared(qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))|7718a555916453cb|si:e9c462bd0d76f47c",
+   "content_parts": "lesson(s) → ((form_of(s) ∈ forms) ∧ declared(forms))|7718a555916453cb|si:687b266e58ce0aee",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5895,7 +5895,7 @@
    ],
    "expression": "lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))",
    "fact_id": "MEM-10",
-   "identity": "si:b0c783471ea5beea",
+   "identity": "si:9cb34b2f3c045c4a",
    "tier": "alpha_normalized"
   },
   {
@@ -5920,7 +5920,7 @@
    "canon": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))",
    "canon_free": "artifact_written(qfv0) → (declared_scope(qfv0) ∧ (scope_of(qfv0) ∈ qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))|7718a555916453cb|si:6bba41089604639c|si:b0c783471ea5beea",
+   "content_parts": "artifact_written(s) → (declared_scope(s) ∧ (scope_of(s) ∈ scopes))|7718a555916453cb|si:6bba41089604639c|si:9cb34b2f3c045c4a",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5930,7 +5930,7 @@
    ],
    "expression": "artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)",
    "fact_id": "MEM-12",
-   "identity": "si:867e277037411963",
+   "identity": "si:927c7871c126b3c8",
    "tier": "alpha_normalized"
   },
   {
@@ -5938,7 +5938,7 @@
    "canon": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))",
    "canon_free": "write(qfv0) → (trusted(writer(qfv0)) ∨ (status(qfv0) = qfv1))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))|c0c462404b712f5a|si:6bba41089604639c|si:e9c462bd0d76f47c",
+   "content_parts": "write(m) → (trusted(writer(m)) ∨ (status(m) = memory.quarantined))|c0c462404b712f5a|si:687b266e58ce0aee|si:6bba41089604639c",
    "ctx": [
     "AX-CANON-SUBSET",
     "AX-APPEND"
@@ -5949,7 +5949,7 @@
    ],
    "expression": "write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)",
    "fact_id": "MEM-13",
-   "identity": "si:33d19adb154d4daa",
+   "identity": "si:bf2c513ac01c07be",
    "tier": "alpha_normalized"
   },
   {
@@ -5957,7 +5957,7 @@
    "canon": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))",
    "canon_free": "promote(qfv0) → (((status_before(qfv0) = qfv1) ∧ (count(provenance(qfv0)) > 0)) ∧ trusted(promoter(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))|d3fd326b745ca946|si:33d19adb154d4daa|si:b302d74b631b6214",
+   "content_parts": "promote(m) → (((status_before(m) = memory.quarantined) ∧ (count(provenance(m)) > 0)) ∧ trusted(promoter(m)))|d3fd326b745ca946|si:b302d74b631b6214|si:bf2c513ac01c07be",
    "ctx": [
     "AX-CANON-SUBSET",
     "AX-HASH"
@@ -5968,7 +5968,7 @@
    ],
    "expression": "promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))",
    "fact_id": "MEM-14",
-   "identity": "si:147758a9d4346370",
+   "identity": "si:93020c00435eec94",
    "tier": "alpha_normalized"
   },
   {
@@ -5976,7 +5976,7 @@
    "canon": "inject(m) → (status(m) = memory.active)",
    "canon_free": "inject(qfv0) → (status(qfv0) = qfv1)",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "inject(m) → (status(m) = memory.active)|7718a555916453cb|si:33d19adb154d4daa|si:c9344ad416ae7917",
+   "content_parts": "inject(m) → (status(m) = memory.active)|7718a555916453cb|si:bf2c513ac01c07be|si:c9344ad416ae7917",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
@@ -5986,7 +5986,7 @@
    ],
    "expression": "inject(m) → status(m) = memory.active",
    "fact_id": "MEM-15",
-   "identity": "si:455a0f3757e18090",
+   "identity": "si:a18c11f2eef8350f",
    "tier": "alpha_normalized"
   },
   {

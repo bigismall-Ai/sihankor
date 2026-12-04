@@ -193,6 +193,7 @@ class FailClosed(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             plan = {"task": {"budget": 32000, "agent": "writer", "round": 0},
                     "section": [sec]}
+            mod.declare_slots(plan, reg)
             with self.assertRaises(mod.AssembleError) as cm:
                 mod.assemble(plan, reg, Path(tmp), allow_foreign=True)
         self.assertIn("指针指空", str(cm.exception))
@@ -256,7 +257,8 @@ class LedgerAccounting(unittest.TestCase):
             built = _build(tmp, "统计这个文件")
             card = _task_card(built)
             self.assertEqual(set(card), {"id", "kind", "mode", "tokens",
-                                         "version", "trust", "derivation"})
+                                         "version", "trust", "derivation",
+                                         "slot", "declared_slot"})
 
 
 if __name__ == "__main__":

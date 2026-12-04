@@ -1,4 +1,4 @@
-<!-- source: identities@ca2ef3412244a3fa template@vt:38adb09820f40e06 -->
+<!-- source: identities@51498ba19ec6d64f template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,7 +25,7 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@ca2ef3412244a3fa template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@51498ba19ec6d64f template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
 <div class=card><div class='n '>262</div><div class=k>公式</div></div>
@@ -214,7 +214,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-CTX-25'><td><code>CTX-25</code></td><td>稳定前缀无易变件</td><td><code>∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))</code><details><summary>人话</summary>稳定前缀段里不许有会变的小节。</details></td><td><code>si:61ed5646b</code></td><td>✓ M-219</td><td>✓ C-CTX-25-a、C-CTX-25-b</td><td>←<a class=backref href="#m-M-219">M-219</a></td></tr>
 <tr id='f-CTX-26'><td><code>CTX-26</code></td><td>动态面近生成点</td><td><code>∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))</code><details><summary>人话</summary>易变小节的位置不早于任何静态小节。</details></td><td><code>si:950ef00d7</code></td><td>✓ M-220</td><td>✓ C-CTX-26-a、C-CTX-26-b</td><td>←<a class=backref href="#m-M-220">M-220</a></td></tr>
 <tr id='f-CTX-27'><td><code>CTX-27</code></td><td>无损先于有损</td><td><code>ctx_tokens(ctx(a,t)) &gt; budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))</code><details><summary>人话</summary>超预算先搬移；无损够了就不许摘要。</details></td><td><code>si:7ebd631d4</code></td><td>✓ M-221</td><td>✓ C-CTX-27-a、C-CTX-27-b、C-CTX-27-c</td><td>←<a class=backref href="#m-M-221">M-221</a></td></tr>
-<tr id='f-CTX-28'><td><code>CTX-28</code></td><td>注入槽位声明</td><td><code>selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)</code><details><summary>人话</summary>进上下文的小节必须声明槽位，槽位在闭集内。</details></td><td><code>si:d92cdf0bd</code></td><td>✓ M-222</td><td>✓ C-CTX-28-a、C-CTX-28-b、C-CTX-28-c</td><td>←<a class=backref href="#m-M-222">M-222</a></td></tr>
+<tr id='f-CTX-28'><td><code>CTX-28</code></td><td>注入槽位声明</td><td><code>selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)</code><details><summary>人话</summary>进上下文的小节必须声明槽位，槽位在 core/law/context-slots.toml 的闭集内（候选 0..20 种类序，待用户签）。</details></td><td><code>si:e552ba2a5</code></td><td>✓ M-222</td><td>✓ C-CTX-28-a、C-CTX-28-b、C-CTX-28-c</td><td>←<a class=backref href="#m-M-222">M-222</a></td></tr>
 </table>
 <h2>代理运行时（章程、预算、轮次、交接、提交）　<code>agent-runtime</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
