@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""L1 最小泛型（`set *`）收口考题——真跑装载器与合一器。
+"""类型层收口考题——真跑装载器与合一器（F1 类型真值守卫修复后口径）。
 
 运行（仓根）：python3 -m unittest discover -s experiments/rigs/l1-minigen -p test_l1_minigen.py
-覆盖：两条签名装载／任意元素集合放行／非集合拒红／返回位与其它形式装载即拒。
+覆盖：`∀ α` 两条签名装载／任意元素集合计数／declared 保留域放行／非集合与越域值拒红／
+`*` 已废（参数位、返回位、裸用、嵌套一律装载即拒）。
+
+注：`set *` 语法在 F1 批已废；本文件保留目录位置（L1 历史 rig），考题口径随之更新。
 """
 from __future__ import annotations
 
@@ -23,7 +26,8 @@ class MinimalGenericTest(unittest.TestCase):
         cls.sorts = L.load_sorts()
         cls.sig = L.load_signature()
         for name, ty in (("neg_id", "id"), ("neg_content", "content"),
-                         ("neg_set_id", "set id"), ("neg_set_claim", "set claim")):
+                         ("neg_claim", "claim"), ("neg_set_id", "set id"),
+                         ("neg_set_claim", "set claim"), ("neg_set_content", "set content")):
             cls.sig[name] = {"kind": "meta", "arity": 0, "multi": False,
                              "row": {"name": name, "kind": "meta", "arity": 0,
                                      "type": ty, "status": "stable", "term": "test"}}
@@ -35,27 +39,36 @@ class MinimalGenericTest(unittest.TestCase):
         inf.infer_formula(ast)
         return inf
 
-    def test_count_and_declared_are_set_star(self) -> None:
-        wild = L.Ty("set", (L.WILD,))
-        self.assertEqual(self.symtypes["count"], L.SigType((wild,), L.Ty("count")))
-        self.assertEqual(self.symtypes["declared"], L.SigType((wild,), L.PROP))
+    def test_generic_signatures_are_forall(self) -> None:
+        count = self.symtypes["count"]
+        self.assertEqual(len(count.binder), 1)
+        self.assertEqual(count.args[0].name, "set")
+        self.assertEqual(count.args[0].args[0].id, count.binder[0][0])
+        self.assertEqual(count.ret, L.Ty("count"))
+        declared = self.symtypes["declared"]
+        self.assertEqual(declared.ret, L.PROP)
+        dom = {a.name if not a.args else
+               a.name + "(" + ",".join(x.name for x in a.args) + ")"
+               for a in declared.binder[0][2]}
+        self.assertEqual(dom, {"count", "content", "set(content)", "id"},
+                         "declared 域已收紧：claim／set claim 零使用，不许回加")
 
     def test_any_set_element_is_accepted(self) -> None:
-        for expr in ("count(neg_set_id) ≥ 0", "declared(neg_set_claim)",
-                     "count(neg_set_claim) ≥ 0"):
+        for expr in ("count(neg_set_id) ≥ 0", "count(neg_set_claim) ≥ 0",
+                     "declared(neg_set_content)", "declared(neg_content)"):
             with self.subTest(expr=expr):
                 self.infer(expr)
 
-    def test_non_set_is_rejected(self) -> None:
+    def test_non_set_and_out_of_domain_are_rejected(self) -> None:
         for expr in ("count(42) ≥ 0", "count(neg_id) ≥ 0",
-                     "declared(neg_content)", "declared(42)"):
+                     "declared(neg_claim)", "declared(neg_set_claim)"):
             with self.subTest(expr=expr):
-                with self.assertRaises((L.Unresolved, L.SortError)):
+                with self.assertRaises((L.Unresolved, L.BoundViolation, L.SortError)):
                     self.infer(expr)
 
-    def test_return_position_and_other_forms_rejected_at_load(self) -> None:
-        for text in ("set * -> set *", "* -> count", "prod * content -> count",
-                     "set (set *) -> count"):
+    def test_star_is_rejected_at_load_everywhere(self) -> None:
+        for text in ("set * -> set *", "set * -> count", "* -> count",
+                     "prod * content -> count", "set (set *) -> count"):
             with self.subTest(text=text):
                 row = {"name": "bad", "kind": "function", "arity": 1, "type": text}
                 with self.assertRaises(L.SortError):

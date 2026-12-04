@@ -252,7 +252,9 @@ class EvolutionMathTest(unittest.TestCase):
         # 基线 93 张黄牌（盘况）→ 换锚后应显著下降；此处只断言下降，不抄具体数。
         # 2026-12-03 / v2 work-dedupe 新挂 provisional，旧基线 92+1=93；本阈值随新单位上调一格
         # （新单位有登记理由，非乱涨——「黄牌只能降、无登记理由不得涨」语义不弱化）。
-        self.assertLess(len(prov), 94, f"黄牌数未按基线走，现 {len(prov)}")
+        # 2026-12-04 F1 类型真值守卫修复批：type-negatives（类型层负例门的新执法件）
+        # 挂 provisional 并有登记理由，基线 94→95，同款上调一格。
+        self.assertLess(len(prov), 95, f"黄牌数未按基线走，现 {len(prov)}")
         self.assertEqual(BASELINE_FOUR_ORGANS_YELLOW, 23, "基线四机关黄牌数记录")
 
     # ── ⑥ 新条挂门（门表含 EVC；无新断链） ───────────────────────────────

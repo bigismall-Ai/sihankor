@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；廿九道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；三十道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -99,6 +99,13 @@ path = "py/lean_sketch.py"
 usage = "Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。"
 in_gates = true
 note = "门「Lean」（--all --semantic）"
+
+[[cli]]
+name = "type-negatives"
+path = "py/type_negatives.py"
+usage = "类型层负例（type-negatives）——「该拒的都拒」真跑探针；任一该红不红即红。"
+in_gates = true
+note = "门「类型层负例」（无固定参数；F1 类型真值守卫修复批接门）"
 
 [[cli]]
 name = "intake"
@@ -196,7 +203,7 @@ note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋
 [[cli]]
 name = "gates"
 path = "py/gates.py"
-usage = "总门禁（gates）——一条命令跑完廿九道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完三十道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""总门禁（gates）——一条命令跑完廿九道门；任一红即红。
+"""总门禁（gates）——一条命令跑完三十道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，29 道门）
+    python3 py/gates.py                # 全量面（缺省，30 道门）
     python3 py/gates.py --face session # 会话面（跳 4 跑 25，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
@@ -16,7 +16,7 @@ stdout 末行输出单行 JSON。
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-廿九道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+三十道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -75,6 +75,10 @@ stdout 末行输出单行 JSON。
               那些法条的执法点；钉面清单住 core/law/gate-wiring.toml）
  29. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
               在位∧留红码纪律〕＋负例四型自证）
+ 30. 类型层负例 type-negatives       （F1 类型真值守卫修复批新增：真跑 py/type_negatives.py
+              ——装载负例〔`*` 语法已废：返回位／参数位／裸用／嵌套一律装载即拒〕＋
+              合一负例〔非集合当集合传、claim／set claim 越出 declared 有限域〕；
+              任一「该红不红」即红）
 
 环境：证书门需要 PATH 里有 lean；真机对表与内核对表门需要 PATH 里有 cargo。若
 ~/.elan/bin 或 ~/.cargo/bin 存在而不在 PATH，本脚本自动放到最前（只影响本进程）。
@@ -133,6 +137,7 @@ GATES = [
     ("模型覆盖", "model-coverage", []),
     ("真机运行时", "runtime-tests", []),
     ("接门", "gate-wiring", []),
+    ("类型层负例", "type-negatives", []),
 ]
 
 

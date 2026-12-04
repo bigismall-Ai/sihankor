@@ -1290,9 +1290,9 @@ arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "∀ α ∈ {count, content, set content, set claim, id, claim}. α"
+type = "∀ α ∈ {count, content, set content, id}. α"
 term = "declared-value"
-note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。L2 完整泛型（G1 B5）：六读有限域（计数／字段值／种类集／共享集／标识／断言），谓词只写参数位。"
+note = "某值／字段／闭集已在其数据件里显式声明（集合、计数、种类、形态、版本号、铭牌字段）。P5-E 拆名二批：原名保留「数据件声明值」读法（AGT-04/15、CTX-13/14/15/22、MEM-10）；名册在册读法另立 registered（AGT-01/02、ONT-25）。L2 完整泛型（G1 B5）；F1 类型真值守卫修复：域收紧为 {count, content, set content, id}——`claim` 与 `set claim` 全仓零调用点且会让无依据式子变绿，已删（全仓 declared 调用点逐条核对）。"
 
 [[symbol]]
 name = "declared_effect"

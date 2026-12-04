@@ -286,14 +286,14 @@ class PendingFace(GateFixture):
 # ── 门注册面（GATES／注册表／接门册三处对表） ─────────────────────────────
 class GateRegistration(unittest.TestCase):
     def test_40_gates_row_and_order(self):
-        """GATES「台账」行逐字、序在执法登记前、总门数 29（spec §9）。"""
+        """GATES「台账」行逐字、序在执法登记前、总门数 30。"""
         import gates as gates_mod
         row = next((g for g in gates_mod.GATES if g[0] == "台账"), None)
         self.assertIsNotNone(row, "GATES 缺「台账」行")
         self.assertEqual(row[1], "page-ledger")
         self.assertEqual(row[2], GATE_CMD)
         names = [g[0] for g in gates_mod.GATES]
-        self.assertEqual(len(names), 29, "正式台账门批定稿 29 道（spec v2 §9）")
+        self.assertEqual(len(names), 30, "F1 类型层负例门接入后 30 道（原台账批定稿 29 道）")
         self.assertLess(names.index("台账"), names.index("执法登记"),
                         "门序照 plan W7：台账在执法登记之前（不动既有门执法依赖）")
         self.assertEqual(names.count("台账"), 1)
