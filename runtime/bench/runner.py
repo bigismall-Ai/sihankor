@@ -1751,8 +1751,10 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
     """容器内跑测（remote-docker 形）：返回口径**照旧**。
 
     口径＝设备面那套：`passed`／`returncode`／`summary`（末 5 行）／
-    `failure_excerpt`（同款截断）／`stack_files`／`frames`／`output_sha`——
-    **上层无感知**（除了「结果终于是真的了」）。
+    `failure_excerpt`（同款截断＋同款空手回退：解析不出断言段 ⇒ 原始输出
+    尾部——钥匙环修复批 2026-12-04 起容器路径与设备面 `_failure_excerpt_or_tail`
+    同一套，另带 `collect_error` 结构化标记）／`stack_files`／`frames`／
+    `output_sha`——**上层无感知**（除了「结果终于是真的了」）。
 
     **容器引用单一真源**（批⑯）：`container` 可以是**名字**，也可以是活容器
     **登记簿**（`{"container_name": …}`）——登记簿形态下，每次跑测都**现读**
@@ -1766,8 +1768,9 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
       * 同步失败（工作区改动读不出）＝照样跑（跑的是上一次同步的态），读数如实记。
     """
     from sihruntime.canon import sha16
-    from sihruntime.devices import (_failure_excerpt, _normalize_test_output,
-                                    extract_frames, extract_stack_files)
+    from sihruntime.devices import (_COLLECT_ERROR_RE, _normalize_test_output,
+                                    _failure_excerpt_or_tail, extract_frames,
+                                    extract_stack_files)
 
     name = live_container_name(container)
     wall = int(timeout) if timeout else CONTAINER_TEST_TIMEOUT
@@ -1785,11 +1788,13 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
     tail = [ln for ln in normalized.strip().splitlines() if ln.strip()][-5:]
     timed_out = bool(res.get("timed_out"))
     if timed_out:
-        # 逾时＝该次如实败（安全带）：不冒充跑过。
+        # 逾时＝该次如实败（安全带）：不冒充跑过。摘录同款回退（见下）——
+        # 超时截断的输出解析不出断言段时也要给原始尾部，不给空串。
         return {"passed": False, "returncode": -1,
                 "acceptance_green": False,
                 "summary": [f"容器内超时（>{wall}s）：{command}"],
-                "failure_excerpt": _failure_excerpt(output),
+                "failure_excerpt": _failure_excerpt_or_tail(output),
+                "collect_error": bool(_COLLECT_ERROR_RE.search(output)),
                 "stack_files": [], "frames": [],
                 "output_sha": sha16(normalized)}
     returncode = int(res.get("returncode") or 0)
@@ -1813,7 +1818,16 @@ def run_tests_in_container(container: str, work_root: Path, base_commit: str, *,
         "output_sha": sha16(normalized),
     }
     if not passed:
-        result["failure_excerpt"] = _failure_excerpt(output)
+        # 容器侧与设备侧**同款回退**（钥匙环修复批 2026-12-04）：设备面 P1.4
+        # 已把「断言段抽取器空手 ⇒ 回退原始输出尾部」落在本位
+        # （`_failure_excerpt_or_tail`），容器路径漏吃——sqlfluff 四题批
+        # 18 次 run_tests `failure_excerpt=""`（模型只见 pip／pytest 弃用警告
+        # 盲修）。回退面照搬：收集错误／FAILED 行／usage 错都在输出尾部。
+        # collect_error 结构化标记同款（rc∈{4,5} 或输出形制命中）；rc 单源
+        # ＝本次 docker exec 的退出码（`returncode` 一个变量，不二算）。
+        result["failure_excerpt"] = _failure_excerpt_or_tail(output)
+        result["collect_error"] = bool(returncode in (4, 5)
+                                       or _COLLECT_ERROR_RE.search(output))
     return result
 
 
@@ -2176,10 +2190,20 @@ def _bench_env(bank, question, material: dict, target: Path,
         from sihruntime import approval_auth as _approvalauth
         _keys = Path(scratch).parent / "bench-approval-keys.toml"
         if not _keys.exists():
-            _approvalauth.new_key("exam-ops", kid="exam-ops", path=_keys)
+            _approvalauth.new_key("exam-ops", kid="exam-ops",
+                                  keyring_path=_keys)
         env_values[_approvalauth.keyring_env()] = str(_keys)
-    except Exception:  # noqa: BLE001 — 装不上钥匙＝代签走不通（fail-closed）
-        pass
+    except Exception as exc:  # noqa: BLE001 — 装不上钥匙＝代签走不通（fail-closed）
+        # 装环失败**可见**（钥匙环修复 2026-12-04）：修前实锤——`path=` 参数名
+        # 错（现签名是 `keyring_path=`）引发 TypeError，被本 except 静默吞成
+        # 「正常」→ 钥匙环从未装上 → `_grant_commit_approval` 的无人代签
+        # （sign_pending 找不到 exam-ops 的钥匙）整批走不通 → git_commit 人签
+        # 闸如实挂 pending（matplotlib-29411 两局实锤）。fail-closed **不放宽**
+        # （环境变量照旧不设＝谁签都不算），但失败必须留痕：stderr 醒目行，
+        # 不许再吞成「正常」。
+        print(f"【钥匙环装配失败】exam-ops 代签钥匙没装上（{exc!r}）——"
+              "fail-closed：无人代签走不通，提交闸将如实挂起",
+              file=sys.stderr, flush=True)
     if material["accept_cmds"]:
         envelope = _workorder_envelope(bank, question)
         events = scratch / "intent-events.ndjson"
