@@ -1,0 +1,25 @@
+# 语句级链接件：CTX-23（凡逐出必标类）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处（U2 context 批第七格）。
+#
+# W 是符号桥：公式里的 W 指数据件声明的逐出 why 闭集（core/law/context-kinds.toml
+# [dropped_why].closed），链接件把它指到定义层常量 W（＝dropWhys，context-kinds@10
+# 六值），py/formula_link.py 据此不再把 W 当自由变量绑定。同 NPL-17 的 deny／ask／allow
+# 先例（自由变量其实是闭集常量）。
+#
+# 诚实边界：定义层把逐出建成「申请过闸才落账」的登记路径（evictOK 查 why 标签 ∈ 闭集）；
+# 定理是登记闸的后果，不是「任意 W 都成立」，也不是运行时装配器的 refinement。
+[statement_link]
+fact_id = "CTX-23"
+theorem = "F_CTX_23"
+proof = "core/law/axioms/CTX-23.lean"
+prelude = "core/law/axioms/models/context.lean"
+formula = "dropped(s, t) → labeled(s) ∧ why(s) ∈ W"
+statement = "(s : SContent) (t : Nat) : dropped s t → labeled s ∧ why s ∈ W"
+symbol_map = [
+  { symbol = "dropped", lean = "dropped" },
+  { symbol = "labeled", lean = "labeled" },
+  { symbol = "why", lean = "why" },
+  { symbol = "W", lean = "W" },
+]

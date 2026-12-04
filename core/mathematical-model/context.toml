@@ -230,3 +230,49 @@ expression = "selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)"
 gloss = "进上下文的小节必须声明槽位，槽位在闭集内。"
 derived_from = ["CTX-15"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ---------------------------------------------------------------------------
+# 公式级证书（U2 context 批，2026-12-04）——四条：CTX-06／07／23／28
+# 定义层 core/law/axioms/models/context.lean；check 命令同时验定理与语句链接
+# （同一条命令既跑证明又跑 py/formula_link.py 的同一棵 AST 语句闸）。
+# ---------------------------------------------------------------------------
+
+[[formula_certificate]]
+fact_id = "CTX-06"
+theorem = "F_CTX_06"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-06.lean"
+check = "python3 py/formula_link.py --check CTX-06"
+link = "core/law/axioms/links/CTX-06.link.toml"
+hash = "sha256:529d8e95336a09858340580226dd9a7cdadfd4e67dc7dab6b440794d8a6b8c81"
+
+[[formula_certificate]]
+fact_id = "CTX-07"
+theorem = "F_CTX_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-07.lean"
+check = "python3 py/formula_link.py --check CTX-07"
+link = "core/law/axioms/links/CTX-07.link.toml"
+hash = "sha256:ce9d0cbbd008d3477d1cfb17d0f3c7b25a2c566f9d9e22730028b6cc4b649adc"
+
+[[formula_certificate]]
+fact_id = "CTX-23"
+theorem = "F_CTX_23"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-23.lean"
+check = "python3 py/formula_link.py --check CTX-23"
+link = "core/law/axioms/links/CTX-23.link.toml"
+hash = "sha256:3120f645a989edeed0fc813c83669752dd8cfbcd15c675a32cfa01c24f6504d6"
+
+[[formula_certificate]]
+fact_id = "CTX-28"
+theorem = "F_CTX_28"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/CTX-28.lean"
+check = "python3 py/formula_link.py --check CTX-28"
+link = "core/law/axioms/links/CTX-28.link.toml"
+hash = "sha256:19f6ab6ec41c43bcf706cc37b31864ce871bb524d4c0c0e4080f6a79f0d15a3b"
