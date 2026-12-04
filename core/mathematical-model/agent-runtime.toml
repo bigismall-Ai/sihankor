@@ -414,7 +414,7 @@ tier = "core"
 proof = "core/law/axioms/AGT-25.lean"
 check = "python3 py/formula_link.py --check AGT-25"
 link = "core/law/axioms/links/AGT-25.link.toml"
-hash = "sha256:78295c8948784c1b6b3bd0b0b40003447f908adaadab74074e98f991e732b975"
+hash = "sha256:1662fba3cfff9d1d0dac02f9558e3ee6bbd0470d3ea6eb2d59ce0283ee547156"
 
 [[formula_certificate]]
 fact_id = "AGT-29"

@@ -12,7 +12,7 @@
   证明边界：这是**定义式定理**——把「成员态闭集」从公理改写成三构造子穷举，
   不新增数学保证；证的是 Lean 模型里「SState 的每个值都是这三态之一」，
   不是运行时状态表的抽取。三构造子穷举是真证明（照 NPL-17 先例）。
-  #print axioms 仅 propext（核心档既有；无新数学假设、无 sorry、无 axiom 引入）。
+  #print axioms 为空（零公理；无 sorry、无 axiom 引入）。
 -/
 set_option autoImplicit false
 
