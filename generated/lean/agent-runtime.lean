@@ -40,6 +40,7 @@ axiom agt.idle : SState
 axiom agt.removed : SState
 axiom agt.running : SState
 axiom artifact_kind : SId → SId
+axiom artifact_types : List SId
 axiom budget : SContent → Nat
 axiom call_in_turn : Nat → SId → Prop
 axiom call_state : SId → SState
@@ -133,6 +134,7 @@ axiom score : SId → Nat
 axiom sealed : SContent → Prop
 axiom sess : SContent → SId
 axiom sign_policy : SId → SId
+axiom sign_policy_set : List SId
 axiom signed : SId → SContent → Prop
 axiom signed_tree : SContent → SContent
 axiom silent : Nat → Prop
@@ -272,11 +274,11 @@ axiom F_AGT_28 (w : SId) : (∀ v : SId, ((v ∈ (verifiers w)) → (¬ (v ∈ (
 
 -- [AGT-29] 产物类型闭集
 --   原文：∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types
-axiom F_AGT_29 (artifact_types : List SId) : (∀ s : SId, ((is_deliverable s) → ((artifact_kind s) ∈ artifact_types)))
+axiom F_AGT_29 : (∀ s : SId, ((is_deliverable s) → ((artifact_kind s) ∈ artifact_types)))
 
 -- [AGT-30] 类型—审阅门绑定
 --   原文：∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))
-axiom F_AGT_30 (artifact_types : List SId) : (∀ t : SId, ((t ∈ artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
+axiom F_AGT_30 : (∀ t : SId, ((t ∈ artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
 
 -- [AGT-31] 命令级人签覆盖
 --   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
@@ -284,7 +286,7 @@ axiom F_AGT_31 : (∀ d : SId, (∀ a : SId, ((And (invoked a d) (must_review_cm
 
 -- [AGT-32] 人签策略取值闭集
 --   原文：∀ s . sign_policy(s) ∈ sign_policy_set
-axiom F_AGT_32 (sign_policy_set : List SId) : (∀ s : SId, ((sign_policy s) ∈ sign_policy_set))
+axiom F_AGT_32 : (∀ s : SId, ((sign_policy s) ∈ sign_policy_set))
 
 -- [AGT-33] 要求—检查一一绑定
 --   原文：∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))

@@ -136,6 +136,31 @@ def main(argv: list[str]) -> int:
         except W.EvalError as e:
             print(f"  [RED ] {row['constant']}：{e}")
 
+    print("== 自由变量作用域负例（facts 限定，同名跨书不得串型） ==")
+    registry = L.load_free_var_types(sorts)
+    scope_checks = [
+        ("A", "ONT-26", True), ("A", "EVC-07", False),
+        ("B", "ONT-26", True), ("B", "EVC-07", False),
+        ("K", "INT-02", True), ("K", "MEM-02", False),
+        ("S", "INT-09", True), ("S", "INT-10", True),
+        ("S", "INT-12", True), ("S", "MEM-02", False),
+        ("call_state_set", "AGT-38", True),
+        ("GC", "BLOB-04", True),
+        ("impl_min", "AGT-27", True), ("impl_max", "AGT-27", True),
+    ]
+    for name, fid, want in scope_checks:
+        got = name in registry.for_fact(fid)
+        ok = got == want
+        if not ok:
+            failures.append(f"自由变量作用域不符：{name}@{fid} 期望 {want}，实得 {got}")
+        print(f"  [{'OK' if ok else 'FAIL'}] {name}@{fid}：{'在册' if got else '不在册'}")
+    for name in ("A", "B", "K", "S", "call_state_set", "GC", "impl_min", "impl_max"):
+        if name in registry:
+            failures.append(f"按公式限定的自由变量泄漏到全局册：{name}")
+            print(f"  [FAIL] {name} 泄漏到全局册")
+        else:
+            print(f"  [OK  ] {name} 未泄漏到全局册")
+
     if failures:
         print("\nFAIL（该红不红／该绿不绿）：")
         for f in failures:
@@ -144,7 +169,7 @@ def main(argv: list[str]) -> int:
         return 1
     print(f"\nOK：装载负例 {len(LOAD_NEGATIVES)} 条全拒、合一负例 "
           f"{len(INFER_NEGATIVES)} 条全红、合一正例 {len(INFER_POSITIVES)} 条全过、"
-          f"常量换绑负例 {len(negatives)} 条全拒")
+          f"常量换绑负例 {len(negatives)} 条全拒、自由变量作用域检查 {len(scope_checks)} 条全过")
     return 0
 
 

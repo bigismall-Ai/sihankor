@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-SIGN-POLICY-SET"
+fact = "AGT-32"
+expected = true
+constant = "sign_policy_set"
+bad_value = ["always_proceed"]
+note = "人签策略闭集被当自由参数换成总放行，装载即拒。"
+
+[case.assign]
+sign_policy_set = ["always_proceed"]

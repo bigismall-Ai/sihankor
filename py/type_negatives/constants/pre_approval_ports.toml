@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-PRE-APPROVAL-PORTS"
+fact = "EVC-03"
+expected = true
+constant = "pre_approval_ports"
+bad_value = ["a1"]
+note = "事前审批四口被当自由参数换成任意动作 a1，装载即拒。"
+
+[case.assign]
+pre_approval_ports = ["a1"]

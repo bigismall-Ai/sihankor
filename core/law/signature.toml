@@ -6932,10 +6932,73 @@ term = ""
 value = "allow"
 note = "权限三值常量「允许」；模型层定义 core/law/axioms/models/nameplate.lean:97。"
 
+# ── 固定闭集常量（Y1 作用域清理 C：真实清单源已找到，0 元符号钉死）────────
+[[symbol]]
+name = "artifact_types"
+kind = "function"
+arity = 0
+defined_in = "AGT-29"
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+value = ["spec", "score_row"]
+note = "产物类型闭集；取值源 core/law/orchestration-policy.toml [artifact_types].closed_set；模型层定义 core/law/axioms/models/agent-runtime.lean:111。"
+
+[[symbol]]
+name = "sign_policy_set"
+kind = "function"
+arity = 0
+defined_in = "AGT-32"
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+value = ["request_review", "await_sign"]
+note = "人签策略闭集；取值源 core/law/orchestration-policy.toml [sign_policy].closed_set；模型层定义 core/law/axioms/models/agent-runtime.lean:124。"
+
+[[symbol]]
+name = "forms"
+kind = "function"
+arity = 0
+defined_in = "MEM-10"
+status = "proposed"
+role = "primitive"
+type = "set content"
+term = ""
+value = ["rule", "skill"]
+note = "知识形态闭集；取值源 core/law/memory-policy.toml [sedimentation].knowledge_forms。"
+
+[[symbol]]
+name = "scopes"
+kind = "function"
+arity = 0
+defined_in = "MEM-12"
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+value = ["workspace", "global"]
+note = "落位作用域闭集；取值源 core/law/memory-policy.toml [sedimentation].placement_scopes。"
+
+[[symbol]]
+name = "pre_approval_ports"
+kind = "function"
+arity = 0
+defined_in = "EVC-03"
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+value = ["legislative-issuance", "final-adjudication", "budget-allocation", "appeal"]
+note = "事前审批四口；取值源 core/law/evolution-charter.toml [domains].pre_approval_ports（同段 port_closed_set 为逐字相同的别名，非竞争定义）。"
+
 # ── 自由变量类型预登记（[[freevar]]，L2 泛型 B1）────────────────────────────
 # 纯项位裸名按「自由变量／对象实参」不入符号表（见文件头取词口径）；但有些自由变量
 # 原先的种类是某个窄签名副作用的产物，签名一泛型就悬空。这里把它们钉成显式数据：
 # 输出仍是公式的显式参数（不是常量公理），只是种类确定，生成物逐字节不变。
+# facts 可点名适用公式；不写＝全局。Y1 的 B／K／S 等同名跨书异类参数必须按公式
+# 限定，避免把 MEM-02 的 K（count）或 EVC-07 的 B（set content）误钉成别种。
 # 引擎面：py/lean_sketch.py 的 load_free_var_types；只作用于 --semantic 推理。
 [[freevar]]
 name = "active_leases"
@@ -6946,3 +7009,51 @@ note = "L2 泛型 B1：在手租约集合（LSE-06 的 count 操作数）。原�
 name = "reg"
 type = "set claim"
 note = "N2 收口：登记册（NPL-06 的 gate 操作数）。G1 设计书 §九 B1 明定 reg 登记为 set claim；原由 `gate : claim -> claim` 的窄签名副作用钉住，gate 泛型后必须显式登记。"
+
+[[freevar]]
+name = "call_state_set"
+type = "set state"
+facts = ["AGT-38"]
+note = "AGT-38 的调用状态集合是公式显式参数；元素种类原由 membership 临时推出 state。Lean 证明模型的三态具体化不提升为全仓法源常量。"
+
+[[freevar]]
+name = "A"
+type = "set (set claim)"
+facts = ["ONT-26"]
+note = "ONT-26 的源层集合参数；类型 set(set(claim)) 原由 membership 临时推出。"
+
+[[freevar]]
+name = "B"
+type = "set (set claim)"
+facts = ["ONT-26"]
+note = "ONT-26 的目标层集合参数；仅限本公式。EVC-07 的 B 是 set(content)，不得全局同名为一类。"
+
+[[freevar]]
+name = "GC"
+type = "set (prod id (prod count (prod error count)))"
+facts = ["BLOB-04"]
+note = "BLOB-04 的回收记录集参数；复杂元素类型原由 membership／等式临时拼出。"
+
+[[freevar]]
+name = "K"
+type = "set id"
+facts = ["INT-02"]
+note = "INT-02 的关键维集合参数；原由 intent.cov 窄签名钉成 set(id)。MEM-02 的 K 是 count，按公式限定避免串型。"
+
+[[freevar]]
+name = "S"
+type = "set state"
+facts = ["INT-09", "INT-10", "INT-12"]
+note = "意图链状态空间参数；INT-09／10／12 同读，元素类型原由量词＋intent.T 窄签名钉成 state。"
+
+[[freevar]]
+name = "impl_min"
+type = "count"
+facts = ["AGT-27"]
+note = "AGT-27 实现者数下界是政策参数；类型原由比较算式临时钉成 count。"
+
+[[freevar]]
+name = "impl_max"
+type = "count"
+facts = ["AGT-27"]
+note = "AGT-27 实现者数上界是政策参数；类型原由比较算式临时钉成 count。"

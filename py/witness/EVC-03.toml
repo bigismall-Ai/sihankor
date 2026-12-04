@@ -10,7 +10,7 @@ note = "可逆动作：有病灶、容量内 → 入自旋域，准自动动手�
 [case.assign]
 a = "a1"
 capacity = ["a1"]
-pre_approval_ports = []
+pre_approval_ports = ["legislative-issuance", "final-adjudication", "budget-allocation", "appeal"]
 [case.domains]
 m = ["m1"]
 t = ["t1"]
@@ -35,7 +35,7 @@ note = "负例：不可逆动作不在四口却自称已动手 → 执行律当�
 [case.assign]
 a = "a1"
 capacity = ["a1"]
-pre_approval_ports = []
+pre_approval_ports = ["legislative-issuance", "final-adjudication", "budget-allocation", "appeal"]
 [case.domains]
 m = ["m1"]
 t = ["t1"]
@@ -58,15 +58,15 @@ fact = "EVC-03"
 expected = true
 note = "不可逆动作回四口人批：准（治理分级的数学——不可逆不入自旋域）。"
 [case.assign]
-a = "a1"
-capacity = ["a1"]
-pre_approval_ports = ["a1"]
+a = "legislative-issuance"
+capacity = ["legislative-issuance"]
+pre_approval_ports = ["legislative-issuance", "final-adjudication", "budget-allocation", "appeal"]
 [case.domains]
 m = ["m1"]
 t = ["t1"]
 [[case.fn]]
 name = "act"
-args = ["a1"]
+args = ["legislative-issuance"]
 value = true
 [[case.fn]]
 name = "lesion"
@@ -74,7 +74,7 @@ args = ["m1", "t1"]
 value = true
 [[case.fn]]
 name = "reversible"
-args = ["a1"]
+args = ["legislative-issuance"]
 value = false
 
 [[case]]
@@ -85,7 +85,7 @@ note = "负例：无病灶却自称已动手（idle 是合法态，不是错）�
 [case.assign]
 a = "a1"
 capacity = ["a1"]
-pre_approval_ports = []
+pre_approval_ports = ["legislative-issuance", "final-adjudication", "budget-allocation", "appeal"]
 [case.domains]
 m = ["m1"]
 t = ["t1"]

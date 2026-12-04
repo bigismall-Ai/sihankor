@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-ARTIFACT-TYPES"
+fact = "AGT-29"
+expected = true
+constant = "artifact_types"
+bad_value = ["video"]
+note = "产物类型闭集被当自由参数换成 video，装载即拒。"
+
+[case.assign]
+artifact_types = ["video"]

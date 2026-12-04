@@ -47,6 +47,7 @@ axiom delete : SContent → Prop
 axiom delivered : SId → List SClaim
 axiom dual_seat : SContent → SContent → Prop
 axiom form_of : SContent → SContent
+axiom forms : List SContent
 axiom higher_value : SContent → SContent → SId
 axiom inject : SContent → Prop
 axiom len_each : List SClaim → Nat
@@ -69,6 +70,7 @@ axiom rank : SId → SContent → List SClaim
 axiom req_count : SId → Nat
 axiom same : SContent → SContent → Prop
 axiom scope_of : SContent → SId
+axiom scopes : List SId
 axiom share : List SClaim → Rat
 axiom shrink_logged : SId → Prop
 axiom status : SContent → SState
@@ -121,7 +123,7 @@ axiom F_MEM_09 (s : SContent) : ((lesson s) → (And (proposal s) ((artifact_wri
 
 -- [MEM-10] 知识形态闭集
 --   原文：lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))
-axiom F_MEM_10 (s : SContent) (forms : List SContent) : ((lesson s) → (And ((form_of s) ∈ forms) (declared forms)))
+axiom F_MEM_10 (s : SContent) : ((lesson s) → (And ((form_of s) ∈ forms) (declared forms)))
 
 -- [MEM-11] 无则不产
 --   原文：no_lesson(s) → ¬proposal(s)
@@ -129,7 +131,7 @@ axiom F_MEM_11 (s : SContent) : ((no_lesson s) → (Not (proposal s)))
 
 -- [MEM-12] 落位声明
 --   原文：artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)
-axiom F_MEM_12 (s : SContent) (scopes : List SId) : ((artifact_written s) → (And (declared_scope s) ((scope_of s) ∈ scopes)))
+axiom F_MEM_12 (s : SContent) : ((artifact_written s) → (And (declared_scope s) ((scope_of s) ∈ scopes)))
 
 -- [MEM-13] 写入隔离
 --   原文：write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)

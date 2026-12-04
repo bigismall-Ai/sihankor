@@ -45,9 +45,9 @@ claim = "cl1"
 N = 10
 L = ["e1"]
 active_leases = []
-artifact_types = ["spec"]
+artifact_types = ["spec", "score_row"]
 call_state_set = ["cs1"]
-sign_policy_set = ["sp1"]
+sign_policy_set = ["request_review", "await_sign"]
 impl_min = 2
 impl_max = 4
 "agt.idle" = "idle"
@@ -578,7 +578,7 @@ value = false
 [[fn]]
 name = "sign_policy"
 args = ["s0"]
-value = "sp1"
+value = "request_review"
 
 [[fn]]
 name = "requirement"

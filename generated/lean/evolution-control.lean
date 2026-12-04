@@ -48,6 +48,7 @@ axiom lesion : SId → Nat → Prop
 axiom u_measure : Nat → Rat  -- 原 measure
 axiom new_fact : SId → Nat → Prop
 axiom now : Nat → Nat
+axiom pre_approval_ports : List SId
 axiom replay : SContent → Prop
 axiom reversible : SId → Prop
 axiom scope : SContent → SId
@@ -72,7 +73,7 @@ axiom F_EVC_02 (t : Nat) (m : SId) (δ : Rat) : (((abs ((u_measure t) - (baselin
 
 -- [EVC-03] 执行律
 --   原文：act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)
-axiom F_EVC_03 (a : SId) (capacity pre_approval_ports : List SId) : (Iff (act a) (And (And (∃ m : SId, (∃ t : Nat, (lesion m t))) (a ∈ capacity)) (Or (reversible a) (a ∈ pre_approval_ports))))
+axiom F_EVC_03 (a : SId) (capacity : List SId) : (Iff (act a) (And (And (∃ m : SId, (∃ t : Nat, (lesion m t))) (a ∈ capacity)) (Or (reversible a) (a ∈ pre_approval_ports))))
 
 -- [EVC-04] 回测律
 --   原文：verdict_of(v) = compare(post, frozen_expectation)

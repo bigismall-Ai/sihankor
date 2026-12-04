@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-FORMS"
+fact = "MEM-10"
+expected = true
+constant = "forms"
+bad_value = ["note"]
+note = "知识形态闭集被当自由参数换成 note，装载即拒。"
+
+[case.assign]
+forms = ["note"]

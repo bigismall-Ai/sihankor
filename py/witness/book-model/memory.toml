@@ -52,7 +52,7 @@ eviction_order = "c1"
 kept = "hvm"
 injected = ["m1"]
 forms = ["rule", "skill"]
-scopes = ["sc1"]
+scopes = ["workspace", "global"]
 audit = "audit"
 control = "control"
 calibration = "calibration"
@@ -284,7 +284,7 @@ value = true
 [[fn]]
 name = "scope_of"
 args = [800]
-value = "sc1"
+value = "workspace"
 
 # ---- MEM-13 写入隔离 ----
 [[fn]]

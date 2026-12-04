@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-SCOPES"
+fact = "MEM-12"
+expected = true
+constant = "scopes"
+bad_value = ["cluster"]
+note = "落位作用域闭集被当自由参数换成 cluster，装载即拒。"
+
+[case.assign]
+scopes = ["cluster"]

@@ -159,35 +159,66 @@ def load_signature() -> dict[str, dict]:
     return table
 
 
-def load_free_var_types(sorts: SortTable) -> dict[str, object]:
+class FreeVarTypes(dict):
+    """全局自由变量类型＋按 fact_id 限定的类型；dict 面保持旧调用方兼容。"""
+
+    def __init__(self, global_types: dict[str, object], scoped: dict[str, dict[str, object]]):
+        super().__init__(global_types)
+        self.scoped = scoped
+
+    def for_fact(self, fact_id: str) -> dict[str, object]:
+        out = dict(self)
+        out.update(self.scoped.get(fact_id, {}))
+        return out
+
+
+def load_free_var_types(sorts: SortTable) -> FreeVarTypes:
     """装载 `[[freevar]]` 预登记（自由变量的类型声明）。
 
     自由变量本不入符号表（纯项位裸名口径）；但当它的种类原先由某个窄签名副作用
     偷偷钉住时，签名一泛型它就悬空。这里把这种「钉住」落成显式数据：输出仍是
-    自由变量（公式的显式参数），只是种类确定。缺段＝空表。"""
+    自由变量（公式的显式参数），只是种类确定。缺段＝空表。
+    `facts` 把同名异类参数限定到具体公式；不写＝全局。"""
     doc = tomllib.loads(SIG.read_text(encoding="utf-8"))
     rows = doc.get("freevar", [])
     if not isinstance(rows, list):
         raise SortError("signature.toml 的 [[freevar]] 必须是数组")
-    out: dict[str, object] = {}
+    known_facts = {rec["fact_id"] for book in load_books() for rec in book["formulas"]}
+    global_types: dict[str, object] = {}
+    scoped: dict[str, dict[str, object]] = {}
+    seen_names: set[str] = set()
     for i, row in enumerate(rows, 1):
         missing = {"name", "type"} - set(row)
         if missing:
             raise SortError(f"[[freevar]] 第 {i} 条缺字段：{sorted(missing)}")
-        extra = set(row) - {"name", "type", "note"}
+        extra = set(row) - {"name", "type", "note", "facts"}
         if extra:
             raise SortError(f"[[freevar]] 第 {i} 条多了字段：{sorted(extra)}")
         name, text = row["name"], row["type"]
         if not isinstance(name, str) or not name.strip():
             raise SortError(f"[[freevar]] 第 {i} 条 name 为空")
-        if name in out:
+        if name in seen_names:
             raise SortError(f"[[freevar]] 重名：{name}")
+        seen_names.add(name)
+        facts = row.get("facts")
+        if facts is not None:
+            if (not isinstance(facts, list) or not facts
+                    or any(not isinstance(f, str) or not f.strip() for f in facts)
+                    or len(set(facts)) != len(facts)):
+                raise SortError(f"[[freevar]] {name} 的 facts 必须是非空不重复的 fact_id 数组")
+            unknown = sorted(set(facts) - known_facts)
+            if unknown:
+                raise SortError(f"[[freevar]] {name} 的 facts 指向不在册公式：{unknown}")
         p = TypeParser(text, sorts)
         items = p.parse_all()
         if p.binder() or len(items) != 1 or _contains_tvar(items[0]):
             raise SortError(f"自由变量 `{name}` 的 type 必须是单个闭种类项，实为 {text!r}")
-        out[name] = items[0]
-    return out
+        if facts is None:
+            global_types[name] = items[0]
+        else:
+            for fid in facts:
+                scoped.setdefault(fid, {})[name] = items[0]
+    return FreeVarTypes(global_types, scoped)
 
 
 def lean_ident(name: str) -> str:
@@ -910,7 +941,7 @@ class Inferencer:
         self.symtypes = symtypes
         self.sorts = sorts
         self.fact = fact_id
-        self.freevars = freevars or {}
+        self.freevars = freevars if freevars is not None else {}
         self.subst: dict[int, object] = {}
         self.counter = 0
         self.env: dict[str, TyVar] = {}
@@ -1652,7 +1683,8 @@ def render_book_semantic(book: dict, sig: dict[str, dict],
             ast = Parser(tokenize(rec["expression"])).parse()
         except ExprError as e:
             raise SketchError(f"{fid}: 式子解析不了：{e}")
-        inf = Inferencer(sig, symtypes, sorts, fid, freevars)
+        fact_freevars = freevars.for_fact(fid) if isinstance(freevars, FreeVarTypes) else freevars
+        inf = Inferencer(sig, symtypes, sorts, fid, fact_freevars)
         try:
             inf.infer_formula(ast)
         except BoundViolation as e:
