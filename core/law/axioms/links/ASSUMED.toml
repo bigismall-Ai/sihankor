@@ -13,7 +13,7 @@
 # 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
 
 [scope]
-books = ["ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction", "anchor-algebra"]
+books = ["agent-runtime", "anchor-algebra", "ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
 
 [[assumed]]
 fact_id = "NPL-03"
@@ -390,3 +390,237 @@ fact_id = "ANC-10"
 class = "c"
 reason = "不可信通道收口：untrusted(c) → candidate(c) ∧ eps.draft(c) ∧ ¬exec.touch(c) 是制度选择（不可信出口碰不到执行面），非数学后果。"
 revisit = "不可信通道的运行时判定器冻结并抽取后，按不变式重估。"
+# ── agent-runtime（U3 批，2026-12-04）────────────────────────────────────────
+# 本册入线：U3 批证 AGT-25／29／32／38／43 五条（links/AGT-*.link.toml、证书住
+# core/mathematical-model/agent-runtime.toml）。其余 38 条未证，按一态纪律逐条登记
+# 在本件；未证 ≠ 已证：不计入 four_numbers 的「公式级有定理」数。
+# 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
+# 本批只做 T0 归 (a) 的五条；下面多数是运行时状态机或制度闸，不是数学恒等式。
+
+[[assumed]]
+fact_id = "AGT-01"
+class = "c"
+reason = "代理必有章程是制度闸（没有章程不许开工）；registered(charter(a)) 是运行时登记状态，不是 charter／registered 定义之间的数学桥。"
+revisit = "章程登记册与开工闸建成可证件（refinement）后重估。"
+
+[[assumed]]
+fact_id = "AGT-02"
+class = "c"
+reason = "工具必在铭牌是目录准入制度；registered 是运行时工具目录状态，不是 invoked 的数学后果。"
+revisit = "工具目录与调用闸同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-04"
+class = "c"
+reason = "上下文钉版是版本登记制度；registered(ctx_version(a,t)) 是运行时登记状态。"
+revisit = "上下文版本登记表与读取面建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-05"
+class = "c"
+reason = "委派不扩权是权限设计选择；tools(b) ⊆ tools(a) 不是 delegate 的数学后果（delegate 本身不约束工具表）。"
+revisit = "委派执行器把工具表裁剪写成构造性不变式后重估。"
+
+[[assumed]]
+fact_id = "AGT-06"
+class = "b"
+reason = "预算不可越是运行时计量不变式；spent／budget 是计量项，本册定义层未建计量与扣减模型。"
+revisit = "计量模型（spent／budget／扣减路径）落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-07"
+class = "b"
+reason = "轮数上限同计量模型（turns／max_turns），本册定义层未建轮次计数与停机路径。"
+revisit = "轮次计数模型落地后重估（可与 AGT-06 同批）。"
+
+[[assumed]]
+fact_id = "AGT-08"
+class = "b"
+reason = "取消必传播是父子任务状态机不变式；需建 child／cancelled 的状态机与传播路径，本册未建。"
+revisit = "任务树与取消传播路径建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-10"
+class = "c"
+reason = "副作用须人签是制度选择（提交／改世界须人签红线）；signed 是运行时签核状态，不是 effect∧invoked 的数学后果。"
+revisit = "签核状态机与副作用闸同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-11"
+class = "c"
+reason = "提交绑树是「签字时所见即所提交」的制度约束；tree／signed_tree 是运行时快照，不是 committed 的数学后果。"
+revisit = "提交快照与签核包绑定建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-12"
+class = "c"
+reason = "不推远程是工具表闭集（运行时根本不放 push_tool 这件工具）；¬∃p.push_tool(p) 是工具目录状态，不是数学恒等式。"
+revisit = "工具目录闭集在定义层落地并证「目录不含 push_tool」后重估。"
+
+[[assumed]]
+fact_id = "AGT-03"
+class = "b"
+reason = "每步必入账需建账本 L 与 rec_pair 写入路径模型（ledger 册有类似写入路径模型，但本册未跨册复用，本批只做五条）。"
+revisit = "agent-runtime 的 L／rec_pair 写入路径模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-13"
+class = "b"
+reason = "上下文只记引用需建 ctx 记录与 resolvable 引用表模型；本册未建引用解析器。"
+revisit = "ctx 记录与引用表建模后重估。"
+
+[[assumed]]
+fact_id = "AGT-14"
+class = "b"
+reason = "花费按上下文复算是计量定义；需建 ctx_tokens／responded_tokens／spent 模型（与 AGT-06 同族）。"
+revisit = "计量模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-15"
+class = "b"
+reason = "执行面自述牵涉铭牌、纪元、哈希与账本封口四件运行时状态；本册定义层未建这些模型，硬证只能把结论写进前提。"
+revisit = "四件运行时状态在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-16"
+class = "b"
+reason = "纪元分表依赖哈希单射（公式显式挂 AX-HASH）与纪元表模型；属显式密码学假设面，本批零假设口径不引入。"
+revisit = "若裁定允许 AX-HASH 进公式级证书，可补链接件重估。"
+
+[[assumed]]
+fact_id = "AGT-17"
+class = "b"
+reason = "工单闭集需建 wo／intent 状态机与封口模型；本册未建。"
+revisit = "工单状态机与封口不变式落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-18"
+class = "b"
+reason = "封口即冻结是哈希不变式；需建 wo.sealed_hash 与账本模型。"
+revisit = "封口哈希模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-19"
+class = "b"
+reason = "验收即心跳需 ev／refs 判值与完成状态模型；本册未建。"
+revisit = "验收判值与完成状态模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-20"
+class = "b"
+reason = "失败留证需账本引用模型（ledger_refs／rec_triple）；本册未建。"
+revisit = "账本引用与失败记录模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-21"
+class = "c"
+reason = "闲置零消耗是调度制度（闲置成员不发调用）；invoked 是运行时行为，不是 object_state 的数学后果。"
+revisit = "调度器把「闲置不发调用」写成构造性不变式后重估。"
+
+[[assumed]]
+fact_id = "AGT-22"
+class = "c"
+reason = "提及即唤醒是调度制度；mentioned／object_state 是运行时状态。"
+revisit = "唤醒路径与状态机建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-23"
+class = "b"
+reason = "团队静默判据是定义式候选，但需先把 advanced 的语义与时序模型定出来；本批未建。"
+revisit = "advanced 的时序模型落地后可按定义式重估。"
+
+[[assumed]]
+fact_id = "AGT-24"
+class = "c"
+reason = "静默且未完成才催是催办制度；nudged_window／completed 是运行时状态。"
+revisit = "催办器与完成状态同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-26"
+class = "c"
+reason = "终态不可复活是状态机制度（removed 单调）；moved 是运行时转移谓词，不是 removed 的数学后果。"
+revisit = "成员状态机的转移表建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-27"
+class = "c"
+reason = "验证者配比是编排制度；impls／verifiers 是运行时成员表，配比阈值住政策件。"
+revisit = "成员表与配比判据同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-28"
+class = "c"
+reason = "验证者不兼任是实现制度；成员表状态，不是 verifiers／impls 定义之间的数学桥。"
+revisit = "成员表与角色分配建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-30"
+class = "c"
+reason = "类型—审阅门绑定是审阅制度；gate_bound／human_signed／in_exec_face 是运行时门状态。"
+revisit = "审阅门状态机与执行面闸建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-31"
+class = "c"
+reason = "命令级人签覆盖是优先级制度（命令级压过会话策略）；must_review_cmd／pending_sign 是运行时命令表状态。"
+revisit = "命令表与挂起签核状态建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-33"
+class = "c"
+reason = "要求—检查绑定是制度；check／decidable 是运行时检查目录状态。"
+revisit = "要求册与检查目录同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-34"
+class = "c"
+reason = "检查必为机械判据是我方「判卷零 LLM」红线入册；llm_judge 是运行时判卷器属性，不是 requirement 的数学后果。"
+revisit = "判卷器目录与「零 LLM」闸建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-35"
+class = "b"
+reason = "轮次原子与修复留痕需建 turn／repair 账本模型；本册未建。"
+revisit = "轮次账本与修复留痕模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-36"
+class = "b"
+reason = "停滞判据是定义式候选，需先定 time／count 的换算与 stalled 语义；本批未建。"
+revisit = "时序与阈值模型落地后可按定义式重估。"
+
+[[assumed]]
+fact_id = "AGT-37"
+class = "c"
+reason = "不收敛强制收口是催办／收卷制度；same_result_count／nudge_after／finalized 是运行时计数与状态。"
+revisit = "催办与收卷状态机建成可证件后重估。"
+
+[[assumed]]
+fact_id = "AGT-39"
+class = "b"
+reason = "一轮多调用上限同计量模型（calls_in_turn／max_calls），本批未建。"
+revisit = "轮内调用计数模型落地后重估。"
+
+[[assumed]]
+fact_id = "AGT-40"
+class = "b"
+reason = "判卷分数定义域是定义式候选，需建 score／ledger_ok／judged／total／min_ratio 模型；本批未建。"
+revisit = "判卷计量与覆盖率账本模型落地后可按定义式重估。"
+
+[[assumed]]
+fact_id = "AGT-42"
+class = "b"
+reason = "决策冲突是 Iff 定义；本批只建了 AGT-43 所需的 pre／eff 投影，尚未把 decision.conflict 与 same_precondition 的定义面补齐并单独立证。"
+revisit = "decision.conflict 按定义层落地后可按定义式重估（非不可证）。"
+
+[[assumed]]
+fact_id = "AGT-44"
+class = "b"
+reason = "决策收纳是 Iff 定义；本批已按原文把 decision.subsumes 落地供 AGT-43 使用，但 AGT-44 自身的 Iff 未单独立证。"
+revisit = "下一批可直接按定义式补证（decision.subsumes 已在定义层，rfl 可收）。"
+
+[[assumed]]
+fact_id = "AGT-45"
+class = "c"
+reason = "并发硬上限是调度制度；active／limit 是运行时槽位状态，阈值住政策件。"
+revisit = "槽位调度器与上限判据同一处收敛并可抽取后重估。"

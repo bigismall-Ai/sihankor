@@ -1,0 +1,17 @@
+# 语句级链接件：AGT-29（产物类型闭集）
+#
+# artifact_types 在公式里是「闭集」名，不是自由参数：symbol_map 把它指到定义层常量
+# （与 NPL-17 把 deny／ask／allow 指到定义层常量同一机制），py/formula_link.py 据此
+# 不再把它当绑定变量。
+[statement_link]
+fact_id = "AGT-29"
+theorem = "F_AGT_29"
+proof = "core/law/axioms/AGT-29.lean"
+prelude = "core/law/axioms/models/agent-runtime.lean"
+formula = "∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types"
+statement = "∀ s : SId, is_deliverable s → artifact_kind s ∈ artifact_types"
+symbol_map = [
+  { symbol = "is_deliverable", lean = "is_deliverable" },
+  { symbol = "artifact_kind", lean = "artifact_kind" },
+  { symbol = "artifact_types", lean = "artifact_types" },
+]

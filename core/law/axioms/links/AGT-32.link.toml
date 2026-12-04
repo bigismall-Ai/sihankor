@@ -1,0 +1,15 @@
+# 语句级链接件：AGT-32（人签策略取值闭集）
+#
+# sign_policy_set 在公式里是「闭集」名，不是自由参数：symbol_map 把它指到定义层常量
+# （与 NPL-17 把 deny／ask／allow 指到定义层常量同一机制）。
+[statement_link]
+fact_id = "AGT-32"
+theorem = "F_AGT_32"
+proof = "core/law/axioms/AGT-32.lean"
+prelude = "core/law/axioms/models/agent-runtime.lean"
+formula = "∀ s . sign_policy(s) ∈ sign_policy_set"
+statement = "∀ s : SId, sign_policy s ∈ sign_policy_set"
+symbol_map = [
+  { symbol = "sign_policy", lean = "sign_policy" },
+  { symbol = "sign_policy_set", lean = "sign_policy_set" },
+]

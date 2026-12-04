@@ -1,0 +1,15 @@
+# 语句级链接件：AGT-43（决策双向包含冗余）
+#
+# decision.redundant 与 decision.subsumes 都是定义层谓词；本条不是把公式右端抄成
+# 定义（redundant 独立取外延相等读法，见定义层头注）。
+[statement_link]
+fact_id = "AGT-43"
+theorem = "F_AGT_43"
+proof = "core/law/axioms/AGT-43.lean"
+prelude = "core/law/axioms/models/agent-runtime.lean"
+formula = "decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)"
+statement = "(d1 d2 : SId) : decision.redundant d1 d2 ↔ decision.subsumes d1 d2 ∧ decision.subsumes d2 d1"
+symbol_map = [
+  { symbol = "decision.redundant", lean = "decision.redundant" },
+  { symbol = "decision.subsumes", lean = "decision.subsumes" },
+]
