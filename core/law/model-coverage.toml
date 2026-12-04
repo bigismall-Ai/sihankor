@@ -2733,3 +2733,10 @@ coverage = "modeled"
 anchor = "ruling"
 ruling = "signoff-scope-v2"
 since = "2026-12-04"
+
+[[unit]]
+name = "formula-link"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-04"
+reason = "先码后法候补数学模型：B1 单书端到端批新增的语句级链接闸（从与 lean_sketch 语义档同一棵 AST 重渲公式类型，定理类型必须定义等价；另查入线书一态覆盖 linked 或 assumed）。判据来自 C1 链接件 schema 与 py/lean_sketch.py 的类型层规格，尚无独立在册法条锚；候 B1 报告过裁定后换锚（可挂 NPL 公式身份面）"
