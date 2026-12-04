@@ -168,6 +168,11 @@ name = "cancel"
 args = ["x1"]
 value = false
 
+[[fn]]
+name = "key"
+args = ["x1"]
+value = "k1"
+
 # ---- LSE-08：幂等消费 ----
 [[fn]]
 name = "consume"

@@ -1,4 +1,4 @@
-<!-- source: ledger@3a37768b07ba230a -->
+<!-- source: ledger@3ba47d7646dc7f98 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -23,7 +23,7 @@
 - AGT-21｜闲置零消耗｜alpha_normalized｜`object_state(a) = agt.idle → ∀ d . ¬invoked(a, d)`｜人话：闲置成员不许发起任何调用，动了就是无谓消耗。｜公理：AX-CANON-SUBSET｜回指：←M-209
 - AGT-22｜提及即唤醒｜alpha_normalized｜`mentioned(a) → object_state(a) ≠ agt.idle`｜人话：被叫到的成员必须醒着，叫了没醒即红。｜公理：AX-CANON-SUBSET｜回指：←M-210
 - AGT-23｜团队静默判据｜alpha_normalized｜`silent(t) ⟺ ∀ m . ¬advanced(m, t)`｜人话：团队静默就是全员都没推进。｜公理：AX-CANON-SUBSET｜回指：←M-211
-- AGT-24｜静默且未完成才催｜alpha_normalized｜`silent(t) → (nudged_window(t) ⟺ ¬completed(task))`｜人话：全员静默且活没干完才催，干完了再催是误投。｜公理：AX-CANON-SUBSET｜回指：←M-212
+- AGT-24｜静默且未完成才催｜alpha_normalized｜`silent(t) → (nudged_window(t) ⟺ ¬completed(task_of(t)))`｜人话：全员静默且活没干完才催，干完了再催是误投。｜公理：AX-CANON-SUBSET｜回指：←M-212
 - AGT-25｜成员态闭集｜alpha_normalized｜`member(m) → (object_state(m) = agt.running ∨ object_state(m) = agt.idle ∨ object_state(m) = agt.removed)`｜人话：编排面成员必在执行中、闲置、已移除三态之一。｜公理：AX-CANON-SUBSET｜回指：←M-213
 - AGT-26｜终态不可复活｜alpha_normalized｜`¬moved(m, agt.removed, agt.running) ∧ ¬moved(m, agt.removed, agt.idle)`｜人话：已移除的成员不许回到执行中或闲置。｜公理：AX-CANON-SUBSET｜回指：←M-214
 - AGT-27｜验证者配比｜alpha_normalized｜`count(impls(w)) ≥ impl_min ∧ count(impls(w)) ≤ impl_max ∧ (∃ v . v ∈ verifiers(w))`｜人话：实现者落在配比区间内，区间内必配验证者。｜公理：AX-CANON-SUBSET｜回指：←M-215
@@ -102,7 +102,7 @@
 - CTX-24｜冷面回读检查点｜alpha_normalized｜`size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-182
 - CTX-25｜稳定前缀无易变件｜alpha_normalized｜`∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))`｜人话：稳定前缀段里不许有会变的小节。｜公理：AX-CANON-SUBSET｜回指：←M-219
 - CTX-26｜动态面近生成点｜alpha_normalized｜`∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))`｜人话：易变小节的位置不早于任何静态小节。｜公理：AX-CANON-SUBSET｜回指：←M-220
-- CTX-27｜无损先于有损｜alpha_normalized｜`ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
+- CTX-27｜无损先于有损｜alpha_normalized｜`ctx_tokens(sections(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
 - CTX-28｜注入槽位声明｜alpha_normalized｜`selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)`｜人话：进上下文的小节必须声明槽位，槽位在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-222
 - EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
 - EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196
@@ -161,7 +161,7 @@
 - LSE-04｜到期三态｜alpha_normalized｜`(object_state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
 - LSE-05｜归还完整｜alpha_normalized｜`object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
 - LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
-- LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
+- LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . ∀ y . queued(k, x) ∧ queued(k, y) ∧ seq(x) < seq(y) → pos(k, x) < pos(k, y)) ∧ (∀ x . cancel(x) ∧ key(x) = k → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
 - LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
 - LSE-09｜派工三段齐｜alpha_normalized｜`brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)`｜人话：派工单必带owns、forbidden、done三段，缺一即不成立。｜公理：AX-CANON-SUBSET｜回指：←M-217
 - LSE-10｜写域两两不交｜alpha_normalized｜`∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))`｜人话：两个执行者的owns互不相交，也不许写进对方的禁区。｜公理：AX-CANON-SUBSET｜回指：←M-218
@@ -246,9 +246,9 @@
 - RT-10｜走私词｜alpha_normalized｜`smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))`｜人话：人话里冒出矿和公式都没有的词。｜公理：AX-LEX｜回指：←M-027
 - RT-11｜未签不得炼｜alpha_normalized｜`disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)`｜人话：没人点头的待定话，不许当已炼成。｜公理：AX-PAIRING｜回指：←M-090
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
-- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
+- THM-01｜一涨一落｜alpha_normalized｜`dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
-- THM-03｜失败的潮无痕｜alpha_normalized｜`¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
+- THM-03｜失败的潮无痕｜alpha_normalized｜`(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
 - THM-04｜纯性传播｜alpha_normalized｜`pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)`｜人话：组件纯不纯，看每台设备纯不纯。｜公理：AX-CANON-SUBSET｜回指：←M-072
 - TID-01｜波及面｜alpha_normalized｜`Affect(x) = closure(G, x)`｜人话：改动波及谁，沿正向闭包现算。｜公理：AX-HASH｜回指：←M-061
 - TID-02｜哈希门控｜alpha_normalized｜`wave(u, v) ⟺ hash(v) ≠ hash(u)`｜人话：输出没变，波就地停下。｜公理：AX-HASH｜回指：←M-062

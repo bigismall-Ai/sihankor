@@ -107,8 +107,8 @@ axiom F_LSE_05 (l : SContent) : (Iff (Eq (object_state l) lease.returned) (And (
 axiom F_LSE_06 (active_leases : List SClaim) (N : Nat) : ((count active_leases) ≤ N)
 
 -- [LSE-07] 排队序律
---   原文：queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))
-axiom F_LSE_07 (k : SContent) : (Iff (queue k) (And (∀ x : SContent, ((queued k x) → (Eq (pos k x) (seq x)))) (∀ x : SContent, ((cancel x) → ((seq x) > (seq (target x)))))))
+--   原文：queue(k) ⟺ (∀ x . ∀ y . queued(k, x) ∧ queued(k, y) ∧ seq(x) < seq(y) → pos(k, x) < pos(k, y)) ∧ (∀ x . cancel(x) ∧ key(x) = k → seq(x) > seq(target(x)))
+axiom F_LSE_07 (k : SContent) : (Iff (queue k) (And (∀ x : SContent, (∀ y : SContent, ((And (And (queued k x) (queued k y)) ((seq x) < (seq y))) → ((pos k x) < (pos k y))))) (∀ x : SContent, ((And (cancel x) (Eq (key x) k)) → ((seq x) > (seq (target x)))))))
 
 -- [LSE-08] 恰好一次消费
 --   原文：consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))

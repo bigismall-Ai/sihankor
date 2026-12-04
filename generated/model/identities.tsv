@@ -21,7 +21,7 @@ AGT-20	alpha_normalized	si:d3da4aa16d3c3625
 AGT-21	alpha_normalized	si:88e840acdc18d4a0
 AGT-22	alpha_normalized	si:759b46f42eab16c5
 AGT-23	alpha_normalized	si:da2bc72ecb337bb3
-AGT-24	alpha_normalized	si:ed283539a9424a8c
+AGT-24	alpha_normalized	si:708fb4475b554c6a
 AGT-25	alpha_normalized	si:e8d48ca09bee0afb
 AGT-26	alpha_normalized	si:67970c8eea33e6b2
 AGT-27	alpha_normalized	si:4815afa83348a59a
@@ -34,7 +34,7 @@ AGT-33	alpha_normalized	si:2dc8760ff84e08b1
 AGT-34	alpha_normalized	si:b487f8b0697a5551
 AGT-35	alpha_normalized	si:bedf3bfccfbbd2cf
 AGT-36	alpha_normalized	si:e6c5c62e1c3183d4
-AGT-37	alpha_normalized	si:0ae8be0ac48fafb4
+AGT-37	alpha_normalized	si:6e40d0ea66e45585
 AGT-38	alpha_normalized	si:1323129f00b3d868
 AGT-39	alpha_normalized	si:faf7cf85e9a28fd7
 AGT-40	alpha_normalized	si:793c5f96279e47d9
@@ -100,7 +100,7 @@ CTX-23-full	alpha_normalized	si:e2f07931a7f3cebd
 CTX-24	alpha_normalized	si:4128b2c567535bd4
 CTX-25	alpha_normalized	si:61ed5646b4d33ab5
 CTX-26	alpha_normalized	si:950ef00d780af3d9
-CTX-27	alpha_normalized	si:7ebd631d4c7a9348
+CTX-27	alpha_normalized	si:752dca962b572511
 CTX-28	alpha_normalized	si:d92cdf0bd8d0a5a3
 EVC-01	alpha_normalized	si:ce09019bce1681ad
 EVC-02	alpha_normalized	si:5c24521ce2cbac59
@@ -159,7 +159,7 @@ LSE-03	alpha_normalized	si:a29a8626627e2f39
 LSE-04	alpha_normalized	si:0a8955ddb5af6f6f
 LSE-05	alpha_normalized	si:07f792548383ba17
 LSE-06	alpha_normalized	si:d7ae20a0fac065d9
-LSE-07	alpha_normalized	si:19840dae047f1543
+LSE-07	alpha_normalized	si:243bd0bb8026a317
 LSE-08	alpha_normalized	si:47fd413e1fdf7a17
 LSE-09	alpha_normalized	si:b01b6fa5afd28379
 LSE-10	alpha_normalized	si:29ee7a51bd10ae86
@@ -236,7 +236,7 @@ RT-01	alpha_normalized	si:ab0626515e79b224
 RT-02	alpha_normalized	si:5b54230c235f9112
 RT-03	alpha_normalized	si:1443ec2c10b6ab09
 RT-04	alpha_normalized	si:8ed34f4077b357da
-RT-05	alpha_normalized	si:f565f6fa5ad36a57
+RT-05	alpha_normalized	si:4f39d59e2e227b3b
 RT-06	alpha_normalized	si:b2511d3f9bfdb319
 RT-07	alpha_normalized	si:2517eb5263f00b6e
 RT-08	alpha_normalized	si:dc371787e8f7f8d2
@@ -244,9 +244,9 @@ RT-09	alpha_normalized	si:d24971532f061317
 RT-10	alpha_normalized	si:d1d77fbdeae144ab
 RT-11	alpha_normalized	si:037e6a12ba2a1980
 RT-12	alpha_normalized	si:a7d435910d2497dc
-THM-01	alpha_normalized	si:25ca7556e54df00e
+THM-01	alpha_normalized	si:6530f50408195a44
 THM-02	alpha_normalized	si:4a95bba28099df89
-THM-03	alpha_normalized	si:67855f8cf2717be7
+THM-03	alpha_normalized	si:db3bb5075e938c35
 THM-04	alpha_normalized	si:3e02c6b96925b342
 TID-01	alpha_normalized	si:e69dc3be312090b8
 TID-02	alpha_normalized	si:c359656ba7ab9e5e

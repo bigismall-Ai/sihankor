@@ -1,0 +1,7 @@
+# 指纹变更申报：S3 五条假公式修复 · LSE-07 同键 FIFO 与取消辖域。
+# 依据：用户 2026-12-04 批准 T2 建议；反例见 experiments/rigs/theorem-line/T2-false-check.md §2.4。
+[[rebase]]
+fact_id = "LSE-07"
+old = "si:19840dae047f1543"
+new = "si:243bd0bb8026a317"
+reason = "FIFO 改述为同键 seq 先后则 pos 先后，不再把队列位次 pos 与逐键行号 seq 相等；取消条件用 key(x)=k 绑回本键，避免别键取消翻全局。"

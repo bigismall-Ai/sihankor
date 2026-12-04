@@ -38,11 +38,13 @@ FORMULA_TOTAL = 262
 #: 旧公式逐字节基线：两册「尾部新增标记之前」的前缀 sha256。
 #: 钉死＝本批只许在尾部追加，不许改写任何既有公式的 ID／表达式／挂靠。
 #: 例外（锚随法改，逐次留痕）：N1 agent-runtime 收口批授权重写 AGT-19 取证来源
-#: （ev(c) → ev(refs(c))，见 core/law/rebases/n1-agt19-evidence-source.toml），
-#: 故 agent-runtime 前缀钉值随该条授权改写更新；intent.toml 钉值未动。
+#: （ev(c) → ev(refs(c))，见 core/law/rebases/n1-agt19-evidence-source.toml）；
+#: S3 五条假公式修复批授权把 AGT-24 的 task 改为 task_of(t)
+#: （见 core/law/rebases/s3-fivefix-agt24.toml），故 agent-runtime 前缀钉值再次更新；
+#: intent.toml 钉值未动。
 PREFIX_SHA256 = {
     "core/mathematical-model/agent-runtime.toml": (
-        "\n# ── AGT-40 ", "8daf3ae59e45da688e5c882576ec11dce2cfce84f84074e7da0bee494be77dd6"),
+        "\n# ── AGT-40 ", "dd57000a800587613c5e9950c6f432469e1376b1a87a05837bc624f7de2caa6b"),
     "core/mathematical-model/intent.toml": (
         "\n# ── INT-27 ", "7ef775d307141a41dc306f54fea67fa170873414fa13cd2dd9acd0c0b9ea7e08"),
 }

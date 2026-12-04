@@ -181,7 +181,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "THM-01"
 semantic_label = "一涨一落"
-expression = "dag(G) → count(flow.all) + count(ebb.all) = 2 * count(edge.all(G)) ∧ recompute_count(u) ≤ 1"
+expression = "dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)"
 gloss = "各走一趟就到头，不会停不下来。"
 derived_from = ["TID-03", "TID-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
@@ -197,7 +197,7 @@ axiom_context = ["AX-HASH"]
 [[formula]]
 fact_id = "THM-03"
 semantic_label = "失败的潮无痕"
-expression = "¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)"
+expression = "(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))"
 gloss = "失败的潮不留账，陈旧是算出来的。"
 derived_from = ["TID-06"]
 axiom_context = ["AX-APPEND", "AX-GLOSS"]

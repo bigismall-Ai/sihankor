@@ -1,0 +1,13 @@
+# 指纹变更申报：S3 五条假公式修复 · THM-03 同潮前后账与派生输入绑定。
+# 依据：用户 2026-12-04 批准 T2 建议；反例见 experiments/rigs/theorem-line/T2-false-check.md §2.2。
+[[rebase]]
+fact_id = "THM-03"
+old = "si:67855f8cf2717be7"
+new = "si:db3bb5075e938c35"
+reason = "同一 fact 内拆成合取：失败潮 x 只比较 L_after(x)/L_before(x)，陈旧值绑 stale.value(x)=derived_value(gloss_of(x),version_of(x))，去掉全局常量与顶层 gloss/version 全称。"
+
+[[rebase]]
+fact_id = "RT-05"
+old = "si:f565f6fa5ad36a57"
+new = "si:4f39d59e2e227b3b"
+reason = "条文未改；上游 THM-03 身份变，derived_from 含 THM-03，身份随上游派生。"

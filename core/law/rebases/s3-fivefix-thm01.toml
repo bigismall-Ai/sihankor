@@ -1,0 +1,7 @@
+# 指纹变更申报：S3 五条假公式修复 · THM-01 单潮闭包计数。
+# 依据：用户 2026-12-04 批准 T2 建议；反例见 experiments/rigs/theorem-line/T2-false-check.md §2.1。
+[[rebase]]
+fact_id = "THM-01"
+old = "si:25ca7556e54df00e"
+new = "si:6530f50408195a44"
+reason = "flow.all/ebb.all 改为按潮 x 取本趟切片，边集改数 closure(G,x)，重算次数只约束该闭包内的点；修掉全历史计数与全图边集混用。"

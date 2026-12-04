@@ -9,12 +9,12 @@ note = "超预算、已搬移、无损达标且未摘要：合规。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "ctx"
+name = "sections"
 args = ["a1", "t1"]
-value = "c1"
+value = ["c1"]
 [[case.fn]]
 name = "ctx_tokens"
-args = ["c1"]
+args = [["c1"]]
 value = 12
 [[case.fn]]
 name = "budget"
@@ -42,12 +42,12 @@ note = "负例：超预算、无损已达标却做了摘要——违律。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "ctx"
+name = "sections"
 args = ["a1", "t1"]
-value = "c1"
+value = ["c1"]
 [[case.fn]]
 name = "ctx_tokens"
-args = ["c1"]
+args = [["c1"]]
 value = 12
 [[case.fn]]
 name = "budget"
@@ -75,12 +75,12 @@ note = "无损不够才摘要：合规。"
 a = "a1"
 t = "t1"
 [[case.fn]]
-name = "ctx"
+name = "sections"
 args = ["a1", "t1"]
-value = "c1"
+value = ["c1"]
 [[case.fn]]
 name = "ctx_tokens"
-args = ["c1"]
+args = [["c1"]]
 value = 12
 [[case.fn]]
 name = "budget"
@@ -98,3 +98,44 @@ value = false
 name = "summarized"
 args = ["a1"]
 value = true
+
+[[case]]
+id = "C-CTX-27-d"
+fact = "CTX-27"
+expected = false
+note = "T2 空真反例的修后对照：装配前 sections 12>budget 10，但装配后 ctx 已压到 8；旧式前件假会空真，修后未试无损即红。"
+[case.assign]
+a = "a1"
+t = "t1"
+[[case.fn]]
+name = "sections"
+args = ["a1", "t1"]
+value = ["c1"]
+[[case.fn]]
+name = "ctx_tokens"
+args = [["c1"]]
+value = 12
+[[case.fn]]
+name = "ctx"
+args = ["a1", "t1"]
+value = ["c2"]
+[[case.fn]]
+name = "ctx_tokens"
+args = [["c2"]]
+value = 8
+[[case.fn]]
+name = "budget"
+args = ["a1"]
+value = 10
+[[case.fn]]
+name = "lossless_tried"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "lossless_ok"
+args = ["a1"]
+value = false
+[[case.fn]]
+name = "summarized"
+args = ["a1"]
+value = false

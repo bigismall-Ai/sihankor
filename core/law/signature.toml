@@ -158,6 +158,28 @@ term = ""
 note = "论域记号：账本后态。"
 
 [[symbol]]
+name = "L_after"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set content"
+term = ""
+note = "潮 x 的账本后态；THM-03 用来比较同一潮前后账，不再拿全局 L1 常量。"
+
+[[symbol]]
+name = "L_before"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set content"
+term = ""
+note = "潮 x 的账本前态；THM-03 用来比较同一潮前后账，不再拿全局 L0 常量。"
+
+[[symbol]]
 name = "M"
 kind = "meta"
 arity = 0
@@ -1539,13 +1561,13 @@ note = "布尔位出现，按谓词记；左侧出现位：NPL-02。"
 [[symbol]]
 name = "ebb.all"
 kind = "function"
-arity = 0
+arity = 1
 defined_in = ""
 status = "stable"
 role = "primitive"
-type = "set content"
+type = "id -> set content"
 term = "receipt"
-note = "下挂名词位：全部回执（集合，零元）。R3 定 set content（账本 L 是 set content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
+note = "下挂名词位：某一潮 x 的全部回执（集合）；账本 L 是 set content。THM-01 按潮 x 取本趟切片，不再把全历史回执当成单趟。"
 
 [[symbol]]
 name = "ebb.check"
@@ -1751,13 +1773,13 @@ note = "代理已交最终答复（一元：代理＝id，不是任意文本）�
 [[symbol]]
 name = "flow.all"
 kind = "function"
-arity = 0
+arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = "set content"
+type = "id -> set content"
 term = ""
-note = "下挂名词位：全部涨潮步（集合，零元）。R3 定 set content（账本 L 是 set content，flow.record 产 content）；count 只吃 set claim 的冲突归 count 的泛型缺口（expr-gap），不由本符号改名消解。"
+note = "下挂名词位：某一潮 x 的全部涨潮步（集合）；账本 L 是 set content，flow.record 产 content。THM-01 按潮 x 取本趟切片，不再把全历史步数当成单趟。"
 
 [[symbol]]
 name = "flow.record"
@@ -1802,6 +1824,17 @@ role = "primitive"
 type = "id -> content"
 term = "full-recompute"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "gloss_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "潮 x 的 gloss；THM-03 的陈旧值派生输入，随 x 绑定，不再顶层全称量化。"
 
 [[symbol]]
 name = "gate"
@@ -3343,7 +3376,7 @@ status = "stable"
 role = "primitive"
 type = "id -> count"
 term = "recompute-count"
-note = "S2 拆名（低风险三条之 recompute）：重算次数（序数读法，THM-01 的 recompute_count(u) ≤ 1）。"
+note = "S2 拆名（低风险三条之 recompute）：重算次数（序数读法）；THM-01 只对潮 x 的 closure(G,x) 内每点要求 ≤ 1。"
 
 [[symbol]]
 name = "recompute_trace"
@@ -3799,13 +3832,13 @@ note = "下挂动词：陈旧判断（一元）。"
 [[symbol]]
 name = "stale.value"
 kind = "function"
-arity = 0
+arity = 1
 defined_in = "THM-03"
 status = "stable"
 role = "defined"
-type = "content"
+type = "id -> content"
 term = "derived-value"
-note = "下挂名词位：陈旧值（派生量，零元）。"
+note = "下挂名词位：潮 x 的陈旧值（派生量），由该潮的 gloss 与 version 算出。"
 
 [[symbol]]
 name = "start"
@@ -3916,6 +3949,17 @@ role = "primitive"
 type = "set claim -> set content"
 term = "sym-set"
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "task_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "count -> id"
+term = ""
+note = "AGT-24：静默窗口 t 对应的任务会话 id；completed 一元形参按 AGT-19 收会话 id，故 task_of(t) 返回该窗口的会话标识。"
 
 [[symbol]]
 name = "terms"
@@ -4166,6 +4210,17 @@ role = "primitive"
 type = "evidence -> id"
 term = ""
 note = "复核某对象的代理。"
+
+[[symbol]]
+name = "version_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "潮 x 的 version；THM-03 的陈旧值派生输入，随 x 绑定，不再顶层全称量化。"
 
 [[symbol]]
 name = "view"
@@ -4745,7 +4800,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> content -> count"
 term = ""
-note = "项位被套用：项在键 k 队列中的位次；原始符号（定义候裁）。"
+note = "项在键 k 队列中的位次：按该键 seq 升序从 1 起排名；不是逐键账行号，服务过的事件仍会占号。"
 
 [[symbol]]
 name = "seq"
@@ -4756,7 +4811,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> count"
 term = ""
-note = "项位被套用：事件的序位（逐键单调）；原始符号（定义候裁）。"
+note = "事件在其所属键上的到达序（逐键唯一且单调）；跨键序号不可比，队列位次按同键 seq 升序计算。"
 
 [[symbol]]
 name = "cancel"
@@ -5020,7 +5075,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> content"
 term = ""
-note = "项位被套用：消费键；原始符号（定义候裁）；与 witness 求值器内部 key() 函数无关。"
+note = "项位被套用：消费／排队键；取消事件用它绑定队键 k；原始符号（定义候裁），与 witness 求值器内部 key() 函数无关。"
 
 [[symbol]]
 name = "settled"

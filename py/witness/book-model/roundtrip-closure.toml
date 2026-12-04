@@ -31,7 +31,6 @@ Registry = []
 audit_ok = true
 gloss = "g1"
 invocation = "inv1"
-"stale.value" = "sv1"
 version = "v1"
 
 [domains]
@@ -231,11 +230,21 @@ name = "ebb.check"
 args = ["e1"]
 value = "ec1"
 
-# THM-03（账本定理）：¬closed.test(x) → hash(serialize(L1))=hash(serialize(L0)) ∧ stale.value = derived_value(gloss,version)
+# THM-03（账本定理）：同一潮 x 的前后账无痕＋该潮陈旧值由自己的 gloss/version 派生
 [[fn]]
 name = "closed.test"
 args = ["x1"]
 value = false
+
+[[fn]]
+name = "L_after"
+args = ["x1"]
+value = ["l1"]
+
+[[fn]]
+name = "L_before"
+args = ["x1"]
+value = ["l0"]
 
 [[fn]]
 name = "serialize"
@@ -256,6 +265,21 @@ value = "hL"
 name = "hash"
 args = ["L0v"]
 value = "hL"
+
+[[fn]]
+name = "stale.value"
+args = ["x1"]
+value = "sv1"
+
+[[fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "g1"
+
+[[fn]]
+name = "version_of"
+args = ["x1"]
+value = "v1"
 
 [[fn]]
 name = "derived_value"
