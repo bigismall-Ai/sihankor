@@ -52,7 +52,7 @@ auth = "none"
 # 病根（批㉒取证 §二.2 实锤）：工牌写 `model="demo"`、端口服务 `qwen3.8-27b`
 # → 服务端 404「The model `demo` does not exist」——2026-11-24 单日 207 次 404、
 # 6 局白转。优先级：`SIH_MODEL`（整局换模型）＞ 本键 ＞ 工牌 model。
-model = "qwen3.8-27b"
+model = "qwen4-35b-a3b"
 # 盖章批随修（2026-11-15）：请求时限住工位卡——Q 席是重思考工位，单回合可远超
 # 120s 全局缺省（cageq3 实证：第 19 轮 timed out 整局报废 AGT-05）。900s 与验收
 # 窗同量级；其余工位不声明此键＝照旧 120s。
@@ -66,7 +66,7 @@ timeout_s = 900
 # **过程**（这一步卡没卡、要不要重来）与**花费**（跑批 token 账 runtime/bench/bank.toml
 # [run].max_tokens 管整局总账，默认 0＝不限制，由用户主动配）。
 # 本键**不声明**＝请求体不带 max_tokens（providers.py 只在声明时才塞）。
-note = "Q 席本地 vLLM（SiInfer 服务器 inferor 名下；现服务 Qwen3.8-27B-FP8，served-model-name qwen3.8-27b，**262144 窗**——2026-11-21 换的模型，旧注记「qwen3.8-27b-v21／512k 窗」作废，别再拿它当长度靶子）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start（单元名见考场机工位卡）。"
+note = "Q 席本地 llama.cpp（SiInfer 服务器 inferor 名下单元 qwen4-35b-a3b-gguf；llama.cpp master 构建＋GGUF Qwen4-35B-A3B **Q4_K_M＋q8_0 KV**，--jinja 工具调用，cont-batching **4 路并发**，共享窗 **1048576＝每路 262144**——2026-12-04 从 vLLM qwen3.8-27b 切换；旧单元 qwen27b-v21-mm 停用保留、旧权重 29G 不删＝回滚位，回滚＝stop 本单元后 enable --now 旧单元）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen4-35b-a3b-gguf。"
 
 # 第四行（批 62）：opendesign-go 通道——**探针退役硬编码映射表**要一张新行撑着，
 # 顺带把「wire/stream 由 provider 行声明」这条新口径落到真通道上：
