@@ -183,7 +183,7 @@ MEM-13	memory.toml	5	0	py/witness/MEM-13.toml:1
 MEM-14	memory.toml	4	0	py/witness/MEM-14.toml:1
 MEM-15	memory.toml	3	0	py/witness/MEM-15.toml:1
 NPL-01	nameplate-registry.toml	23	0	py/scaffold.py:14
-NPL-02	nameplate-registry.toml	15	0	py/code_index.py:5
+NPL-02	nameplate-registry.toml	18	0	py/code_index.py:5
 NPL-03	nameplate-registry.toml	6	0	py/code_index.py:9
 NPL-04	nameplate-registry.toml	6	0	py/code_index.py:7
 NPL-05	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:185
