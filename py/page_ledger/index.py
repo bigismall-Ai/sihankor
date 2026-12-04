@@ -55,6 +55,13 @@ BUSY_TIMEOUT_MS = 5000
 SETUP_RETRY_ATTEMPTS = 10
 SETUP_RETRY_BACKOFF_S = 0.05
 
+# WAL 下提交档位（W4 性能批 2026-12-04）：NORMAL＝每次提交不 fsync（只写 WAL），
+# 库进入检查点时才落盘。**只对索引（派生面）适用**——页文件自身的原子写与 fsync
+# 一字不动（见 store.write）。索引可由页目录 rebuild 重建：进程崩溃最多丢最近
+# 几条索引行，账本对表（index.count() vs 页文件数）一破即全扫回正，故不弱化账本
+# 持久性。断电级丢索引同样自愈。
+INDEX_SYNC_MODE = "NORMAL"
+
 # 页行上必须非空的索引字段（decision_hash 可为 None）。
 _INDEX_STR_FIELDS: tuple[str, ...] = (
     "semantic_id", "kind", "entity_key", "by", "via", "ts", "origin", "batch_id",
@@ -196,6 +203,9 @@ class PageIndex:
         for _ in range(SETUP_RETRY_ATTEMPTS):
             try:
                 conn.execute("PRAGMA journal_mode = WAL")
+                # 索引库用 NORMAL：WAL 下不逐提交 fsync（只落 WAL）；页文件的
+                # 持久性不在此档——见 INDEX_SYNC_MODE 注释。
+                conn.execute(f"PRAGMA synchronous = {INDEX_SYNC_MODE}")
                 return
             except sqlite3.Error as exc:
                 last_exc = exc
@@ -372,6 +382,22 @@ class PageIndex:
         """索引页数（快路径新鲜度对表用：与页目录页文件数比，等才可信）。"""
         row = self._db().execute("SELECT COUNT(*) FROM pages").fetchone()
         return int(row[0])
+
+    def is_head(self, page_id: str) -> bool:
+        """该页是否在册且无子页（快路径头提示的二次验真，W4 性能批）。
+
+        头提示只信「目录签名＋页数」两层，再加这一层索引级必查：提示页若已被
+        他笔接上子页（父引用在 edges），就不再是头——提示作废、调用方真查 heads()。
+        走 edges_parent_idx（O(log n)），远比全扫便宜。
+        """
+        if not isinstance(page_id, str) or not page_id:
+            raise PageLedgerError(f"page_id 必须是非空字符串，实得 {page_id!r}")
+        row = self._db().execute(
+            "SELECT 1 FROM pages WHERE page_id = ?"
+            " AND NOT EXISTS (SELECT 1 FROM edges WHERE parent = pages.page_id)",
+            (page_id,),
+        ).fetchone()
+        return row is not None
 
     # ── 本机工作台 ops（v2） ──────────────────────────────────────────────
     def set_ops(self, page_id: str, ops: dict) -> None:

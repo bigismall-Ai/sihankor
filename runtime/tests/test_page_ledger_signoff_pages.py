@@ -2,7 +2,7 @@
 """签收页考题面（test_page_ledger_signoff_pages）——波三 E 席验收口径（verifier／双写／读分流）。
 
 覆盖（spec-page-ledger-v2.md §8；任务单 E 五项）：
-  一、公式钉死：行指纹/指纹公式与旧面逐行对表（全部 246 行 legacy_line_digest ==
+  一、公式钉死：行指纹/指纹公式与旧面逐行对表（行数由账本现算，legacy_line_digest ==
       signoff.event_digest；sha16 公式同源）；
   二、映射表：十种旧事件→六 kind 页草稿一比一（含 drift_attributed→signoff_process；
       retract 带 attests/refs/target；
@@ -11,7 +11,8 @@
   四、一包一决：生效集内同包双决跨 kind 红；被撤页退出后同包重签绿；
   五、页 verifier：页模型红（篡改 page_id 重算不符）；改 live 行 signer/reason 必红
       （来源行解析——旧面盲区，页面对齐补位）；legacy_basis 配对规则；包仓/授权状
-      解析（指空红、在场绿）；行面（prev 链断／auto 体重算不符／行级双签红）；
+      解析（指空红、在场绿）；批准范围解析（MARKER 页须在名单内——单向安全校验）；
+      行面（prev 链断／auto 体重算不符／行级双签红）；
   六、影子同形矩阵：旧 check 与页 verifier 对同一批夹具同判（旧红则页红；
       P4「改人签行 reason」页面更严——旧面盲区正是本迁移要补的洞）；
   七、双写/读分流：旗缺省 off 旧路径零变化；旗 on 落行即发页（撤单页 attests 指向
@@ -22,9 +23,9 @@
       tests.test_page_ledger_signoff_pages
 坏料全住 tempfile；旗用环境字典注入或 setUp/tearDown 换境；不写 ~/.sih、不碰生产库。
 
-授权链：用户裁定 2026-12-03「只脱敏，不锁」＋35 行批准回填
-→ experiments/rigs/spec-page-ledger-v2.md §8 → py/page_ledger/signoff_pages.py ＋
-py/signoff.py 五之二节 → 本件。
+授权链：用户裁定 2026-12-03「只脱敏，不锁」＋35 行批准回填 → 2026-12-04 回炉（批准
+范围改点名名单制 core/law/signoff-approval-scope.toml）→ experiments/rigs/spec-page-ledger-v2.md §8
+→ py/page_ledger/signoff_pages.py ＋ py/signoff.py 五之二节 → 本件。
 """
 from __future__ import annotations
 
@@ -138,16 +139,13 @@ def _seed_genesis(root: Path) -> dict:
 class FormulaParityTest(unittest.TestCase):
     """一：行指纹公式与旧面逐行对表（行数随真账走；公式漂移即红）。
 
-    行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
-    I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考只核
-    「读到的行数＝真账现算行数」，行指纹公式逐行对表才是主张；钉死任一历史值必假红。
+    行数随真账走（不钉死历史值）：账本每长一行这里就跟着走，只钉「读取行数＝真账
+    现算行数」与「公式同源」；260/268/279 都只是历史快照，不作判据。
     """
 
     def test_legacy_line_digest_matches_old_face_on_real_ledger(self):
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
-        # 行数随真账走（不钉死历史值）：真账在 master 上持续追加签收行（260→268→279…），
-        # 钉死旧值必然假红。这里只核「读取行数＝真账行数」，逐行公式对表才是本考主张。
         real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
                      if line.strip()]
         self.assertEqual(len(events), len(real_rows))
@@ -504,6 +502,31 @@ class VerifierRedsTest(unittest.TestCase):
             list(PageStore(root_d, policy=POLICY).iter_pages()), policy=POLICY)
         self.assertTrue(any("不记到人名下" in r for r in reds_d), reds_d)
 
+    def test_approval_scope_bijection(self):
+        """批准范围双向校验：MARKER 页须在名单内／名单内每条须对上 MARKER 页。"""
+        row = _human_event("0" * 16, "ph:" + "7" * 16, signer="ZCode")
+        digest = SP.legacy_line_digest(row)
+        root = self.tmp / "pages-scope"
+        _seed_genesis(root)
+        _emit_page(root, row, via=SP.LEGACY_AGENT_VIA, origin="legacy",
+                   legacy_basis=SP.LEGACY_BASIS_MARKER)
+        pages = list(PageStore(root, policy=POLICY).iter_pages())
+        # 名单含该行 → 绿。
+        ok_scope = {"rows": frozenset({digest})}
+        reds_ok, _ = SP.verify_signoff_pages(pages, policy=POLICY,
+                                             approval_scope=ok_scope)
+        self.assertEqual([r for r in reds_ok if "批准名单" in r], [])
+        # 名单不含该行 → 红（没批过的被算成批过的）。
+        empty_scope = {"rows": frozenset()}
+        reds_bad, _ = SP.verify_signoff_pages(pages, policy=POLICY,
+                                              approval_scope=empty_scope)
+        self.assertTrue(any("不在批准名单内" in r for r in reds_bad), reds_bad)
+        # 多名单一条不红（本 verifier 只做单向安全校验；完整性由迁移面集合相等断言）。
+        extra_scope = {"rows": frozenset({digest, "ev:" + "1" * 16})}
+        reds_extra, _ = SP.verify_signoff_pages(pages, policy=POLICY,
+                                                approval_scope=extra_scope)
+        self.assertEqual([r for r in reds_extra if "批准名单" in r], [])
+
     def test_packet_and_mandate_resolution(self):
         """包仓/授权状解析：包在场绿；指空红；mandate 不在账红。"""
         store_dir = self.tmp / "packets"
@@ -605,8 +628,16 @@ class ShadowParityTest(unittest.TestCase):
                                    evidence_packet_dir=tmp / "evp")
         old_green = not problems
         root = tmp / "pages"
+        # 夹具账里没有要批准的行：名单给空表（判据件缺件即拒，故必须显式给）。
+        scope = tmp / "approval-scope.toml"
+        scope.write_text(
+            'schema = "%s"\napproved_at = "2026-12-03"\napproved_through_line = %d\n'
+            'approved_basis = "%s"\napproved_count = 0\nrows = []\n'
+            % (MS.SCOPE_SCHEMA, max(len(rows), 1), SP.LEGACY_BASIS_MARKER),
+            encoding="utf-8")
         try:
-            MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True)
+            MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True,
+                       approval_scope_path=scope)
             page_green = True
         except PageLedgerError:
             page_green = False
@@ -681,7 +712,13 @@ class ShadowParityTest(unittest.TestCase):
         ledger = tmp / "signoffs.ndjson"
         _write_ledger(ledger, [ev])
         root = tmp / "pages"
-        MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=False)
+        scope = tmp / "approval-scope.toml"
+        scope.write_text(
+            'schema = "%s"\napproved_at = "2026-12-03"\napproved_through_line = 1\n'
+            'approved_basis = "%s"\napproved_count = 0\nrows = []\n'
+            % (MS.SCOPE_SCHEMA, SP.LEGACY_BASIS_MARKER), encoding="utf-8")
+        MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=False,
+                   approval_scope_path=scope)
         tampered = dict(ev, reason="被篡改的理由")
         _write_ledger(tmp / "t.ndjson", [tampered])
         reds, _ = SP.verify_signoff_pages(
@@ -853,21 +890,21 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
 
 class Gra14UntouchedTest(unittest.TestCase):
-    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍按旧路读（真账现值）。
+    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（行数现算）。
 
-    行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
-    I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考只核
-    「读到的行数＝真账现算行数」，行指纹公式逐行对表才是主张；钉死任一历史值必假红。
+    行数随真账走（不钉死历史值）——账本再长不假红，只钉「旧 check 读数＝真账现算
+    行数」；260/268/279 都只是历史快照，不作判据。
     """
 
     def test_old_check_ignores_flags(self):
         os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
         os.environ["SIH_SIGNOFF_PAGE_READ"] = "1"
         os.environ["SIH_LEDGER_HOME"] = "/nonexistent-v2e-guard"
+        events, bad = S.load_events(REAL_LEDGER)
+        self.assertEqual(bad, [])
         try:
             problems, stats = S.check()
             self.assertEqual(problems, [])
-            # 行数随真账走：同上——旧 check 的读数是「真账现有行数」，不钉死历史值。
             real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
                          if line.strip()]
             self.assertEqual(stats["events"], len(real_rows))

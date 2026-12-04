@@ -463,7 +463,10 @@ class VerifyRedWiring(E2eBase):
         # 删掉检查点页文件：verify（不带旗）仍绿（清单面完好），
         # require-checkpoint 红（非控制页失去覆盖），reconcile 红（索引多页）。
         pages = list(PageStore(root, policy=POLICY).iter_pages())
-        cp = next(p for p in pages if p["kind"] == "checkpoint")
+        # 删最后一张业务检查点，保留 cutover 自己的封条；否则会先制造「检查点祖先被删」
+        # 的红，遮蔽本用例要钉的「业务页失去覆盖／索引多页」两条红面。
+        cp = max((p for p in pages if p["kind"] == "checkpoint"),
+                 key=lambda p: p["ts"])
         store = PageStore(root, policy=POLICY)
         cp_file = store.path_for(cp["page_id"])
         cp_file.unlink()

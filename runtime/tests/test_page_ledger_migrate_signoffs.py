@@ -4,18 +4,21 @@
 覆盖（spec-page-ledger-v2.md §8；任务单 E 五项）：
   一、合成账迁移：十种事件→六 kind 页一比一（含 I2b 新增 drift_attributed 过程事件）；origin=legacy、统一 ts、批键、链式接父；
       空根先 genesis 锚档案；档案字节＝旧账冻结字节；旧账原件一字不改；
-  二、归因：moc 直签 by=moc via=signoff；live 未撤 ZCode/别名 by=moc via=ZCode＋
-      user_confirmed（恰批准的 35 行）；驳回与被撤人签 legacy_unverified；actor=d
+  二、归因：moc 直签 by=moc via=signoff；机器代录 ZCode/别名 by=moc via=ZCode——live
+      未撤且**行指纹在批准名单内**才 user_confirmed，名单外一律 legacy_unverified
+      （点名名单制，判据住 core/law/signoff-approval-scope.toml）；驳回与被撤人签
+      legacy_unverified；actor=d
       delegated by=d on_behalf_of=moc；机器事件（process/auto/evidence）by=signoff
       （不记人名下）；撤单行 ZCode→legacy_unverified；
   三、撤单映射：retract 页 attests/refs/decision.target 指向被撤页；撤单生效集计数；
   四、fail-closed：未知 signer／未知 actor／坏 JSON／越闭集 kind／档案异字节／部分已导
       ——一律拒迁；
-  五、真实行迁移（行数随真账走，2026-12-03 现 260）：260→260 页＋genesis；
-      human 161（含驳 5）／process 41（含 drift 归因 3，by=signoff）／
-      retract 43／delegated 15；user_confirmed 恰 35（live 非 moc 直签）；legacy_unverified
-      恰 86（5 驳回＋38 被撤人签＋43 撤单）；幂等复跑零发射；
-      迁完 verifier 绿＋影子对账零差（含包仓/授权状解析，只读真实包仓）。
+  五、真实行迁移（计数一律由账本现算＋不变量断言，不写死行数快照）：行数→页数＋genesis；
+     人类不变量：user_confirmed 恰＝批准名单条数（35，且只在 signoff_human 上）、
+     名单外机器代录人签全部 unverified、被撤/驳回人签 unverified、撤单行 unverified、
+     moc 直签空 basis；幂等复跑零发射；迁完 verifier 绿＋影子对账零差（含包仓/授权状
+     解析，只读真实包仓）。合并兼容钉子：临时追加一行新 ZCode 人签 → 该行 unverified、
+     confirmed 仍 35（未来新行不许自动获得用户批准）；名单件缺件/坏形 → fail-closed。
   六、drift_attributed 过程事件（I2b 批新增 kind）：映射 signoff_process（process=drift）、
       by=signoff via=signoff-check、不进裁决计数；同 packet_hash 两行（重复事件体）
       各成一页（来源行指纹不同→页不同），一包一决不红；逐字节重复行同页只发一次。
@@ -25,8 +28,10 @@
       tests.test_page_ledger_migrate_signoffs
 坏料全住 tempfile；不写 ~/.sih、不碰生产库、不 commit；真实包仓/授权状账本只读。
 
-授权链：用户裁定 2026-12-03「35 行历史签收按批准过记」
-→ experiments/rigs/spec-page-ledger-v2.md §8 → py/page_ledger/migrate_signoffs.py → 本件。
+授权链：用户裁定 2026-12-03「35 行历史签收按批准过记」→ 2026-12-04 回炉（批准范围
+由行形状改点名名单制：core/law/signoff-approval-scope.toml，生成器
+experiments/rigs/gen-signoff-approval-scope.py）→ experiments/rigs/spec-page-ledger-v2.md §8
+→ py/page_ledger/migrate_signoffs.py → 本件。
 """
 from __future__ import annotations
 
@@ -53,6 +58,13 @@ REAL_LEDGER = REPO / "core" / "law" / "signoffs.ndjson"
 REAL_PACKET_DIRS = (REPO / "generated" / "model" / "signoff-packets",
                     REPO / "generated" / "model" / "signoff-evidence-packets")
 REAL_MANDATES = REPO / "core" / "law" / "sign-mandates.ndjson"
+REAL_SCOPE = REPO / "core" / "law" / "signoff-approval-scope.toml"
+SCOPE_APPROVED_AT = "2026-12-03"
+SCOPE_BASIS = SP.LEGACY_BASIS_MARKER
+MANDATE_ID = "m:b52f906d5e9018e0"
+MANDATE_FROM = "2026-12-02"
+MANDATE_TO = "2027-03-02"
+LEGACY_TS_DATE = MS.LEGACY_TS[:10]          # 迁移裁定日（授权状窗口判定的评价日）
 
 _DIGEST_KEYS = ("identities_digest", "closure_digest", "dedup_digest", "lint_digest",
                 "rt_digest", "neighbors_digest")
@@ -115,6 +127,27 @@ def _write_ledger(path: Path, rows: list[dict]) -> bytes:
     return raw
 
 
+def _write_scope(path: Path, digests: list[str], *, through_line: int = 1,
+                 count: int | None = None, extra: str = "") -> Path:
+    """写一份批准范围名单（夹具用；形制与 core/law/signoff-approval-scope.toml 同）。"""
+    rows_toml = "\n".join(f'  "{d}",' for d in digests)
+    body = (
+        f'# 夹具批准范围名单（{len(digests)} 行）\n'
+        f'schema = "{MS.SCOPE_SCHEMA}"\n'
+        f'approved_at = "{SCOPE_APPROVED_AT}"\n'
+        f"approved_through_line = {through_line}\n"
+        f'approved_basis = "{SCOPE_BASIS}"\n'
+        f"approved_count = {len(digests) if count is None else count}\n"
+        f"{extra}"
+        "rows = [\n"
+        f"{rows_toml}\n"
+        "]\n"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
 class MigrateSyntheticTest(unittest.TestCase):
     """一、二、三：合成账全链迁移（归因／撤单映射／genesis／档案锚／幂等）。"""
 
@@ -145,9 +178,15 @@ class MigrateSyntheticTest(unittest.TestCase):
         self.rows = [ev_auto, ev_sign, ev_alias, ev_zcode, ev_reject, ev_proc,
                      ev_delegated, ev_retract]
         self.raw = _write_ledger(self.ledger, self.rows)
+        # 批准范围名单：合成账里 live 未撤的机器代录人签（ev_alias、ev_zcode）点名。
+        self.scope = _write_scope(
+            self.tmp / "signoff-approval-scope.toml",
+            [SP.legacy_line_digest(ev_alias), SP.legacy_line_digest(ev_zcode)],
+            through_line=len(self.rows))
         self.root = self.tmp / "pages"
         self.result = MS.migrate(ledger_path=self.ledger, root=self.root,
-                                 policy=POLICY, verify=True)
+                                 policy=POLICY, verify=True,
+                                 approval_scope_path=self.scope)
 
     def _cleanup(self):
         for child in sorted(self.tmp.rglob("*"), reverse=True):
@@ -181,6 +220,8 @@ class MigrateSyntheticTest(unittest.TestCase):
                         self.assertEqual(page.get("origin"), "legacy")
                         self.assertEqual(page.get("batch_id"), BATCH)
                         self.assertEqual(page.get("ts"), TS)
+                    elif kind == "batch_manifest":   # W5 收口：整本迁移批的清单页
+                        self.assertEqual(page.get("batch_id"), BATCH)
                     else:  # genesis：控制页，控制批
                         self.assertEqual(page.get("batch_id"), "batch:control")
 
@@ -250,7 +291,7 @@ class MigrateSyntheticTest(unittest.TestCase):
 
     def test_idempotent_rerun_zero_emit(self):
         res = MS.migrate(ledger_path=self.ledger, root=self.root, policy=POLICY,
-                         verify=True)
+                         verify=True, approval_scope_path=self.scope)
         self.assertEqual(res["imported"], 0)
         self.assertIsNone(res["genesis"])
         store = PageStore(self.root, policy=POLICY)
@@ -264,7 +305,8 @@ class MigrateSyntheticTest(unittest.TestCase):
         victim = pages[-1]["page_id"]
         store.path_for(victim).unlink()
         with self.assertRaises(PageLedgerError) as ctx:
-            MS.migrate(ledger_path=self.ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=self.ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self.scope)
         self.assertIn("部分导入", str(ctx.exception))
 
 
@@ -284,11 +326,22 @@ class MigrateFailClosedTest(unittest.TestCase):
                 child.rmdir()
         self.tmp.rmdir()
 
+    def _scope(self, rows: list[dict] | None = None) -> Path:
+        """坏料夹具里没有要批准的行；名单给空表（through＝账本行数，自洽即可）。"""
+        if rows is None:
+            try:
+                rows = _load_rows(self.tmp / "l.ndjson")
+            except (OSError, ValueError):
+                rows = []
+        return _write_scope(self.tmp / "scope.toml", [],
+                            through_line=max(len(rows), 1))
+
     def test_unknown_signer_refused(self):
         ledger = self.tmp / "l.ndjson"
         _write_ledger(ledger, [_human_event("0" * 16, "ph:" + "1" * 16, signer="ghost")])
         with self.assertRaises(PageLedgerError) as ctx:
-            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self._scope())
         self.assertIn("归因规则", str(ctx.exception))
 
     def test_unknown_delegated_actor_refused(self):
@@ -297,36 +350,41 @@ class MigrateFailClosedTest(unittest.TestCase):
         ev["actor"] = "ghost"
         _write_ledger(ledger, [ev])
         with self.assertRaises(PageLedgerError):
-            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self._scope())
 
     def test_unknown_kind_refused(self):
         ledger = self.tmp / "l.ndjson"
         _write_ledger(ledger, [{"kind": "signoff_event", "packet_hash": "ph:" + "1" * 16}])
         with self.assertRaises(PageLedgerError):
-            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self._scope())
 
     def test_bad_json_refused(self):
         ledger = self.tmp / "l.ndjson"
         ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text("{not json}\n", encoding="utf-8")
         with self.assertRaises(PageLedgerError):
-            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self._scope())
 
     def test_missing_ledger_refused(self):
         with self.assertRaises(PageLedgerError):
             MS.migrate(ledger_path=self.tmp / "nope.ndjson", root=self.root,
-                       policy=POLICY)
+                       policy=POLICY, approval_scope_path=self._scope())
 
     def test_archive_different_bytes_refused(self):
         ledger = self.tmp / "l.ndjson"
         _write_ledger(ledger, [_human_event("0" * 16, "ph:" + "1" * 16)])
         root = self.tmp / "pages-a"
-        MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=False)
+        MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=False,
+                   approval_scope_path=self._scope())
         # 换一本不同字节的旧账对同根再迁 → 档案异字节拒。
         ledger2 = self.tmp / "l2.ndjson"
         _write_ledger(ledger2, [_human_event("0" * 16, "ph:" + "2" * 16)])
         with self.assertRaises(PageLedgerError) as ctx:
-            MS.migrate(ledger_path=ledger2, root=root, policy=POLICY)
+            MS.migrate(ledger_path=ledger2, root=root, policy=POLICY,
+                       approval_scope_path=self._scope())
         self.assertIn("字节不同", str(ctx.exception))
 
     def test_unknown_drift_signer_refused(self):
@@ -336,7 +394,8 @@ class MigrateFailClosedTest(unittest.TestCase):
         ev["signer"] = "ghost"
         _write_ledger(ledger, [ev])
         with self.assertRaises(PageLedgerError) as ctx:
-            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY)
+            MS.migrate(ledger_path=ledger, root=self.root, policy=POLICY,
+                       approval_scope_path=self._scope())
         self.assertIn("归因规则", str(ctx.exception))
 
 
@@ -370,11 +429,18 @@ class DriftProcessPagesTest(unittest.TestCase):
                 child.rmdir()
         cls.tmp.rmdir()
 
+    def _scope(self, name: str, rows: list[dict]) -> Path:
+        """名单随账本现算（空名单——这些夹具里没有要批准的行）。"""
+        return _write_scope(self.tmp / f"{name}-scope.toml", [],
+                            through_line=max(len(rows), 1))
+
     def _migrate(self, name: str, rows: list[dict], *, verify: bool = True) -> tuple[Path, dict]:
         ledger = self.tmp / f"{name}.ndjson"
         _write_ledger(ledger, rows)
+        scope = self._scope(name, rows)
         root = self.tmp / f"{name}-pages"
-        res = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=verify)
+        res = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=verify,
+                         approval_scope_path=scope)
         return root, res
 
     def _pages(self, root: Path) -> list[dict]:
@@ -424,7 +490,8 @@ class DriftProcessPagesTest(unittest.TestCase):
         self.assertEqual(stats["decisions_effective"], 0)
         # 幂等复跑：唯一行指纹全在页账 → 零发射。
         res2 = MS.migrate(ledger_path=self.tmp / "drift-dup.ndjson", root=root,
-                          policy=POLICY, verify=True)
+                          policy=POLICY, verify=True,
+                          approval_scope_path=self._scope("drift-dup", rows))
         self.assertEqual(res2["imported"], 0)
 
     def test_byte_identical_duplicate_row_emits_once(self):
@@ -447,25 +514,32 @@ class DriftProcessPagesTest(unittest.TestCase):
         self.assertEqual(reds, [])
         # 复跑：唯一行指纹全在页账 → 零发射（不因重复行误判部分导入）。
         res2 = MS.migrate(ledger_path=self.tmp / "drift-byte-dup.ndjson", root=root,
-                          policy=POLICY, verify=True)
+                          policy=POLICY, verify=True,
+                          approval_scope_path=self._scope("drift-byte-dup", [first, second, dict(second)]))
         self.assertEqual(res2["imported"], 0)
 
 
 class MigrateRealLedgerTest(unittest.TestCase):
-    """五：真实 260 行迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。
+    """五：真实账迁移（只读真实旧账/包仓/授权状账本；页账落临时目录）。
 
-    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
-    delegated_signed 256→260——drift 为过程事件映射 signoff_process，代签 14→15）。
+    计数一律**由账本现算＋不变量断言**（不写死行数快照）——账本每长一行这里跟着走，
+    只钉不变量：批准范围恰名单 35 行／撤单 43 行 unverified／moc 直签空 basis／
+    名单外机器代录人签全部 unverified／每条 delegated 页能解析到已授予且窗口内的授权状。
     """
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="v2e-real-"))
         cls.root = cls.tmp / "pages"
+        cls.raw = REAL_LEDGER.read_bytes()
+        cls.rows = _load_rows(REAL_LEDGER)
+        cls.digests = [SP.legacy_line_digest(row) for row in cls.rows]
+        cls.retracted_rows, _src, _fail = SP._row_retractions(cls.rows)
         cls.result = MS.migrate(
             ledger_path=REAL_LEDGER, root=cls.root, policy=POLICY, verify=True,
             packet_dirs=REAL_PACKET_DIRS, mandate_ledger=REAL_MANDATES)
+        cls.store = PageStore(cls.root, policy=POLICY)
+        cls.pages = [p for p in cls.store.iter_pages() if p["kind"] in SP.PAGE_KINDS]
 
     @classmethod
     def tearDownClass(cls):
@@ -476,98 +550,195 @@ class MigrateRealLedgerTest(unittest.TestCase):
                 child.rmdir()
         cls.tmp.rmdir()
 
-    def test_counts_match_directive(self):
+    def _rows_of_kind(self, kind: str) -> list[tuple[int, dict]]:
+        return [(i, row) for i, row in enumerate(self.rows) if row.get("kind") == kind]
+
+    def _agent_live_pages(self) -> list[dict]:
+        """机器代录形状且**未被撤**的 sign 人签页（live=未撤；驳回页另数）。"""
+        retracted, _src, _fail = SP.effective_retractions(self.pages, POLICY)
+        return [p for p in self.pages if p["kind"] == "signoff_human"
+                and p["via"] == SP.LEGACY_AGENT_VIA
+                and p["public"].get("decision") == "sign"
+                and p["page_id"] not in retracted]
+
+    def test_counts_derived_from_ledger(self):
+        """行数/页数/取件数由账本现算；恒等式：行数＝页数＋重复行。"""
         res = self.result
-        # 行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
-        # I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考主张
-        # 是「一对一迁移」：迁出行数＝真账行数、零重复、verify 零红；逐 kind 计数＝
-        # 真账逐 kind 计数（同样现算），不把任一历史快照钉死。
-        real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
-                     if line.strip()]
-        self.assertEqual(res["rows"], len(real_rows))
-        self.assertEqual(res["imported"], len(real_rows))
-        self.assertEqual(res["duplicate_rows"], 0)
-        import json as _json
-        raw_kinds = [_json.loads(line)["kind"] for line in real_rows]
-        from collections import Counter as _Counter
-        from page_ledger.migrate_signoffs import OLD_KIND_MAP as _OLD
-        expected: dict[str, int] = {}
-        for kind, n in _Counter(raw_kinds).items():
-            mapped = _OLD[kind]["kind"]
-            expected[mapped] = expected.get(mapped, 0) + n
-        self.assertEqual(res["attribution"], expected)
-        self.assertEqual(res["retracts_effective"],
-                         _Counter(raw_kinds)["signoff_retracted"])
+        unique = set(self.digests)
+        self.assertEqual(res["rows"], len(self.rows))
+        self.assertEqual(res["duplicate_rows"], len(self.rows) - len(unique))
+        self.assertEqual(res["imported"] + res["duplicate_rows"], len(self.rows))
+        self.assertEqual(len(self.pages), len(unique))          # 每唯一行一页
+        self.assertEqual(sum(res["attribution"].values()), len(unique))
+        # attribution 与账本 kind 现算对表（重复行只发一次页）。
+        expected_kinds = {"signoff_human": 0, "signoff_process": 0,
+                          "signoff_retract": 0, "signoff_delegated": 0}
+        seen: set[str] = set()
+        for row, digest in zip(self.rows, self.digests):
+            if digest in seen:
+                continue
+            seen.add(digest)
+            mapped = SP.OLD_KIND_MAP[row["kind"]]["kind"]
+            expected_kinds[mapped] = expected_kinds.get(mapped, 0) + 1
+        for kind, n in expected_kinds.items():
+            if n:
+                self.assertEqual(res["attribution"].get(kind), n, kind)
+        # 撤单生效数＝账本行级撤单生效集大小。
+        self.assertEqual(res["retracts_effective"], len(self.retracted_rows))
         self.assertEqual(res["verify_reds"], [])
+        self.assertEqual(self.raw, REAL_LEDGER.read_bytes())    # 旧账原件一字不改
 
     def test_backfill_marker_counts(self):
-        """回炉计数（用户 2026-03-12 只批 35 行 live 非 moc 直签 human_signed）：
+        """按名单回填计数的不变量（不写死行数）：
 
-        - user_confirmed 恰 35 页（live 未撤 ZCode 直签 22＋别名 13，全为 sign 决策）；
-        - legacy_unverified 恰 86 页（live 驳回 5＋被撤人签 38＋撤单 43，逐项断言）；
-        - moc 直签 83 页空 basis；机器事件（process 41＝38 过程＋3 drift 归因）
-          by=signoff 无 basis；无其他 user_confirmed。
+        - user_confirmed 恰＝批准名单条数（35），且只出现在 signoff_human 的 sign 页上；
+        - 名单外机器代录人签（含账本后来新增的行）全部 legacy_unverified；
+        - 被撤/驳回人签全部 legacy_unverified；撤单页全部 legacy_unverified；
+        - moc 直签空 basis。
         """
-        store = PageStore(self.root, policy=POLICY)
+        scope = MS.load_approval_scope(REAL_SCOPE)
         counts: dict[tuple[str, str, str], int] = {}
-        for page in store.iter_pages():
-            if page["kind"] not in SP.PAGE_KINDS:
-                continue
+        for page in self.pages:
             key = (page["kind"], page["public"].get("legacy_basis", ""), page["by"])
             counts[key] = counts.get(key, 0) + 1
         confirmed = counts.get(("signoff_human", SP.LEGACY_BASIS_MARKER, "moc"), 0)
-        unverified_human = counts.get(("signoff_human", SP.LEGACY_BASIS_UNVERIFIED, "moc"), 0)
-        unverified_retract = counts.get(("signoff_retract", SP.LEGACY_BASIS_UNVERIFIED, "moc"), 0)
-        plain_human = counts.get(("signoff_human", "", "moc"), 0)
-        # 旧值 35／86／83／41／15 是历史快照，随真账增长必漂。这里改成**库函数现算**
-        # 的不变量（同一判定口径，不钉死任一快照）：
-        #   ① user_confirmed＋legacy_unverified＋空 basis ＝ human 页总数；
-        #   ② user_confirmed 恰＝「被迁移器判为批准范围」的页数（由页自身 basis 定义）；
-        #   ③ 撤单页与受判定撤单同数；机器 process 页＝机器事件行数；
-        #   ④ delegated 页＝delegated_signed 行数。
-        from page_ledger.signoff_pages import effective_retractions as _eff_ret
-        import json as _json
-        from collections import Counter as _Counter
-        raw = [_json.loads(line)
-               for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
-               if line.strip()]
-        raw_kinds = _Counter(row["kind"] for row in raw)
-        page_all = [p for p in store.iter_pages() if p["kind"] in SP.PAGE_KINDS]
-        retracted, _src, _fail = _eff_ret(page_all, POLICY)
-        n_human = sum(1 for p in page_all if p["kind"] == "signoff_human")
-        # ① 三条 basis 互斥且穷尽 human 页。
-        self.assertEqual(confirmed + unverified_human + plain_human, n_human)
-        # ② 撤单页计入：受判撤单撤掉的页 = 撤单生效集大小。
-        self.assertEqual(len(retracted), raw_kinds["signoff_retracted"])
-        self.assertEqual(unverified_retract, raw_kinds["signoff_retracted"])
-        # ③ 机器 process 页＝映射到 signoff_process 的全部旧行（escalated 30＋
-        #    disposition 8＋drift 3＝41；口径由 OLD_KIND_MAP 现取，不枚举旧 kind）。
-        n_process_rows = sum(1 for row in raw
-                             if SP.OLD_KIND_MAP[row["kind"]]["kind"] == "signoff_process")
-        self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0),
-                         n_process_rows)
-        # ④ delegated 页＝delegated_signed 行数。
-        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0),
-                         raw_kinds["delegated_signed"])
-        # 无其他 user_confirmed：MARKER 只出现在 signoff_human 上。
-        for (kind, basis, _by), n in counts.items():
+        self.assertEqual(confirmed, scope["count"])              # 恰名单条数
+        # MARKER 只出现在 signoff_human 上（无其他 kind 偷用 user_confirmed）。
+        for (kind, basis, _by) in counts:
             if basis == SP.LEGACY_BASIS_MARKER:
-                with self.subTest(kind=kind):
-                    self.assertEqual(kind, "signoff_human")
-        # 逐项拆细：human UNVERIFIED 里驳回恰 5、被撤人签恰 38。
-        retracted, _src, _fail = SP.effective_retractions(
-            [p for p in store.iter_pages() if p["kind"] in SP.PAGE_KINDS], POLICY)
-        n_reject = n_retracted_sign = 0
-        for page in store.iter_pages():
-            if page["kind"] != "signoff_human" \
-                    or page["public"].get("legacy_basis") != SP.LEGACY_BASIS_UNVERIFIED:
+                self.assertEqual(kind, "signoff_human")
+        # 名单点名的页与批准名单一一对应（不多不少）。
+        named = {p["public"]["source"] for p in self.pages
+                 if p["public"].get("legacy_basis") == SP.LEGACY_BASIS_MARKER}
+        self.assertEqual(named, set(scope["rows"]))
+        # 名单外机器代录人签（sign 决策、未在名单）一律 unverified。
+        for page in self._agent_live_pages():
+            if page["public"]["source"] not in scope["rows"]:
+                self.assertEqual(page["public"].get("legacy_basis"),
+                                 SP.LEGACY_BASIS_UNVERIFIED, page["public"]["source"])
+        # 被撤/驳回人签：机器代录形状一律 unverified；本人直签被撤则空 basis（照旧）。
+        retracted, _src, _fail = SP.effective_retractions(self.pages, POLICY)
+        reject_n = 0
+        retracted_human_n = 0
+        for page in self.pages:
+            if page["kind"] != "signoff_human":
                 continue
-            if page["public"]["decision"] == "reject":
-                n_reject += 1
+            decision = page["public"]["decision"]
+            if decision == "reject":
+                reject_n += 1
+                self.assertEqual(page["public"].get("legacy_basis"),
+                                 SP.LEGACY_BASIS_UNVERIFIED)
             elif page["page_id"] in retracted:
-                n_retracted_sign += 1
-        self.assertEqual(n_reject, raw_kinds["signoff_rejected"])
-        self.assertGreater(n_retracted_sign, 0)
+                retracted_human_n += 1
+                if page["via"] == SP.LEGACY_AGENT_VIA:
+                    self.assertEqual(page["public"].get("legacy_basis"),
+                                     SP.LEGACY_BASIS_UNVERIFIED, page["public"]["source"])
+                else:
+                    self.assertEqual(page["public"].get("legacy_basis"), "")
+        reject_rows = len(self._rows_of_kind("signoff_rejected"))
+        self.assertEqual(reject_n, reject_rows)                 # 驳回页数＝账本驳回行数
+        # 人签 unverified 合计＝驳回 ＋ 被撤代录人签 ＋ 名单外活人签（恒等，不写死 44）。
+        agent_retracted_n = sum(
+            1 for page in self.pages
+            if page["kind"] == "signoff_human" and page["page_id"] in retracted
+            and page["via"] == SP.LEGACY_AGENT_VIA)
+        off_scope_live = sum(
+            1 for page in self._agent_live_pages()
+            if page["public"]["source"] not in scope["rows"])
+        human_unverified = counts.get(
+            ("signoff_human", SP.LEGACY_BASIS_UNVERIFIED, "moc"), 0)
+        self.assertEqual(human_unverified,
+                         reject_rows + agent_retracted_n + off_scope_live)
+        self.assertEqual(off_scope_live, len(self._agent_live_pages()) - scope["count"])
+        # 被撤人签页数＝账本里被撤的人签/驳回行数（现算，不写死 43）。
+        expected_retracted_human = sum(
+            1 for i, row in enumerate(self.rows)
+            if i in self.retracted_rows
+            and row.get("kind") in ("human_signed", "signoff_rejected"))
+        self.assertEqual(retracted_human_n, expected_retracted_human)
+        # 撤单页全部 unverified（行数现算）。
+        retract_pages = [p for p in self.pages if p["kind"] == "signoff_retract"]
+        self.assertEqual(len(retract_pages), len(self._rows_of_kind("signoff_retracted")))
+        for page in retract_pages:
+            self.assertEqual(page["public"].get("legacy_basis"), SP.LEGACY_BASIS_UNVERIFIED)
+        # moc 直签空 basis（本人直签不论被撤否都是空 basis——账本里 signer=="moc" 的
+        # human_signed 行数现算）。
+        moc_rows = [row for _i, row in self._rows_of_kind("human_signed")
+                    if row.get("signer") == "moc"]
+        plain = counts.get(("signoff_human", "", "moc"), 0)
+        self.assertEqual(plain, len(moc_rows))
+        # 机器事件 by=signoff 无 basis；每 process 行一页。
+        process = [p for p in self.pages if p["kind"] == "signoff_process"]
+        self.assertEqual(len(process), sum(
+            1 for row in self.rows if SP.OLD_KIND_MAP[row["kind"]]["kind"] == "signoff_process"))
+        for page in process:
+            self.assertEqual(page["by"], SP.MACHINE_BY)
+            self.assertNotIn("legacy_basis", page["public"])
+
+    def test_ledger_prefix_copy_invariants_hold(self):
+        """合并兼容性钉子：把真实账本临时追加一行新 ZCode 人签后迁——
+
+        - 新行必须是 legacy_unverified（**未来新行不许自动获得用户批准**）；
+        - user_confirmed 仍恰＝名单条数（35，不多一行）；
+        - 其余不变量（页数＝唯一行数、delegated 页数＝delegated 行数）跟着账本现算。
+        这条同时兜住"合并到 269 行（主仓多一行 delegated）后不假红"：账本是同分支文件，
+        断言全走现算，不依赖 260/268 这类快照数。
+        """
+        rows = _load_rows(REAL_LEDGER)
+        last_prev = rows[-1].get("packet_hash")
+        new_row = {"kind": "human_signed",
+                   "policy": {"id": "signoff-policy", "version": "sp:fixture"},
+                   "packet_hash": "ph:" + "f" * 16, "signer": "ZCode",
+                   "reason": "夹具：账本未来新增的一条 ZCode 直签（未获用户批准）",
+                   "prev": last_prev}
+        ledger = self.tmp / "ledger-future.ndjson"
+        _write_ledger(ledger, rows + [new_row])
+        root = self.tmp / "pages-future"
+        res = MS.migrate(ledger_path=ledger, root=root, policy=POLICY, verify=True,
+                         approval_scope_path=REAL_SCOPE)
+        pages = [p for p in PageStore(root, policy=POLICY).iter_pages()
+                 if p["kind"] in SP.PAGE_KINDS]
+        self.assertEqual(res["verify_reds"], [])
+        self.assertEqual(len(pages), len(rows) + 1)
+        # 新行页：unverified，不是 user_confirmed。
+        new_source = SP.legacy_line_digest(new_row)
+        new_page = next(p for p in pages if p["public"]["source"] == new_source)
+        self.assertEqual(new_page["public"].get("legacy_basis"), SP.LEGACY_BASIS_UNVERIFIED)
+        self.assertEqual(new_page["via"], SP.LEGACY_AGENT_VIA)
+        # user_confirmed 仍恰名单条数（新行没有自动获批）。
+        confirmed = [p for p in pages
+                     if p["public"].get("legacy_basis") == SP.LEGACY_BASIS_MARKER]
+        self.assertEqual(len(confirmed), MS.load_approval_scope(REAL_SCOPE)["count"])
+        # 页数恒等式：页数＝唯一行数。
+        unique = {SP.legacy_line_digest(row) for row in rows + [new_row]}
+        self.assertEqual(len(pages), len(unique))
+
+    def test_missing_scope_file_refused(self):
+        """名单件缺件 → 迁移 fail-closed 抛错（绝不静默退回按形状判）。"""
+        with self.assertRaises(PageLedgerError) as ctx:
+            MS.migrate(ledger_path=REAL_LEDGER, root=self.tmp / "pages-noscope",
+                       policy=POLICY, verify=True,
+                       approval_scope_path=self.tmp / "no-such-scope.toml")
+        self.assertIn("批准范围名单缺件", str(ctx.exception))
+
+    def test_broken_scope_file_refused(self):
+        """名单件坏形（approved_count 与 rows 不符／坏指纹）→ 拒迁。"""
+        bad_count = _write_scope(self.tmp / "scope-bad-count.toml",
+                                 ["ev:" + "1" * 16], count=2)
+        with self.assertRaises(PageLedgerError) as ctx:
+            MS.migrate(ledger_path=REAL_LEDGER, root=self.tmp / "pages-badcount",
+                       policy=POLICY, verify=True, approval_scope_path=bad_count)
+        self.assertIn("approved_count", str(ctx.exception))
+        bad_shape = self.tmp / "scope-bad-shape.toml"
+        bad_shape.write_text(
+            'schema = "%s"\napproved_at = "2026-12-03"\napproved_through_line = 260\n'
+            'approved_basis = "%s"\napproved_count = 1\n'
+            'rows = ["ev:notahex"]\n' % (MS.SCOPE_SCHEMA, SCOPE_BASIS),
+            encoding="utf-8")
+        with self.assertRaises(PageLedgerError) as ctx2:
+            MS.migrate(ledger_path=REAL_LEDGER, root=self.tmp / "pages-badshape",
+                       policy=POLICY, verify=True, approval_scope_path=bad_shape)
+        self.assertIn("不合形", str(ctx2.exception))
 
     def test_real_shadow_zero_diff(self):
         """影子对账零差：旧 check 与页 verifier 同绿（GRA-14 翻面证据）。"""
@@ -585,32 +756,58 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(report["old_problems"], [])
         self.assertEqual(report["page_problems"], [])
         self.assertTrue(report["zero_diff"])
-        # 生效裁决数两面一致：用库自身 effective_decisions 从**同一批页**现算，
-        # 不靠手拼旧 kind 和（撤单/一包一决会影响生效集，手算必错）。
-        page_all = [p for p in PageStore(self.root, policy=POLICY).iter_pages()
-                    if p["kind"] in SP.PAGE_KINDS]
-        decisions, _f = SP.effective_decisions(page_all, POLICY)
-        effective_expected = sum(len(v) for v in decisions.values())
-        self.assertEqual(report["page_stats"]["decisions_effective"], effective_expected)
-        import json as _json
-        from collections import Counter as _Counter
-        raw_kinds = _Counter(_json.loads(line)["kind"]
-                             for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
-                             if line.strip())
-        self.assertEqual(report["page_stats"]["retracts"], raw_kinds["signoff_retracted"])
+        # 生效裁决数＝账本里未被撤的裁决行数（现算）：人签＋驳回＋代签。
+        expected = sum(
+            1 for i, row in enumerate(self.rows)
+            if i not in self.retracted_rows
+            and row["kind"] in ("human_signed", "signoff_rejected", "auto_signed",
+                                "evidence_signed", "delegated_signed"))
+        self.assertEqual(report["page_stats"]["decisions_effective"], expected)
+        self.assertEqual(report["page_stats"]["retracts"], len(self.retracted_rows))
 
     def test_delegated_pages_resolve_real_mandate(self):
-        store = PageStore(self.root, policy=POLICY)
-        delegated = [p for p in store.iter_pages() if p["kind"] == "signoff_delegated"]
-        import json as _json
-        n_delegated = sum(1 for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
-                          if line.strip()
-                          and _json.loads(line)["kind"] == "delegated_signed")
-        self.assertEqual(len(delegated), n_delegated)
+        """每条 delegated 页都能解析到账本里**已授予且窗口内**的授权状（计数现算）。"""
+        mandates = _granted_mandates(REAL_MANDATES)
+        delegated = [p for p in self.pages if p["kind"] == "signoff_delegated"]
+        rows = self._rows_of_kind("delegated_signed")
+        self.assertEqual(len(delegated), len(rows))            # 每行一页
         for page in delegated:
+            mid = page["public"]["mandate_id"]
+            self.assertIn(mid, mandates, f"授权状 {mid} 不在账本")
+            mandate = mandates[mid]
             self.assertEqual(page["by"], "d")
-            self.assertEqual(page.get("on_behalf_of"), "moc")
-            self.assertEqual(page["public"]["mandate_id"], "m:b52f906d5e9018e0")
+            self.assertEqual(page.get("on_behalf_of"), mandate.get("principal"))
+            # 窗口：迁移裁定日须落在授权状 [from, to] 内。
+            self.assertLessEqual(mandate["from"], LEGACY_TS_DATE, mid)
+            self.assertLessEqual(LEGACY_TS_DATE, mandate["to"], mid)
+            # 用量不越上界：引用该授权状的代签行数 ≤ max_uses。
+            uses = sum(1 for row in self.rows
+                       if row.get("kind") == "delegated_signed"
+                       and (row.get("mandate") or {}).get("id") == mid)
+            self.assertLessEqual(uses, mandate["max_uses"], mid)
+
+
+def _granted_mandates(path: Path) -> dict[str, dict]:
+    """授权状账本 → mandate_id→授予事件（只认 event=granted；字段齐全才入）。"""
+    out: dict[str, dict] = {}
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("event") != "granted" or not isinstance(row.get("mandate_id"), str):
+            continue
+        if not all(isinstance(row.get(k), str) for k in ("from", "to")):
+            continue
+        if not isinstance(row.get("max_uses"), int):
+            continue
+        out.setdefault(row["mandate_id"], row)
+    return out
+
+
+def _load_rows(path: Path) -> list[dict]:
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()
+            if line.strip()]
+
 
 
 if __name__ == "__main__":
