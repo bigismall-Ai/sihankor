@@ -13,7 +13,7 @@
 # 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
 
 [scope]
-books = ["agent-runtime", "anchor-algebra", "context", "ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
+books = ["agent-runtime", "anchor-algebra", "context", "evolution-control", "lease", "ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
 
 [[assumed]]
 fact_id = "NPL-03"
@@ -778,3 +778,129 @@ fact_id = "CTX-27"
 class = "b"
 reason = "无损先于有损：超预算先搬移、无损够了不许摘要。需要 lossless_tried／lossless_ok／summarized 与预算模型；本册未建压缩路径。"
 revisit = "压缩路径（搬移／摘要两档及其顺序）在定义层落地后重估。"
+
+# ── lease＋evolution-control（V1 批，2026-12-04）────────────────────────────
+# X2 反例预检：/Users/moc/workspaces/SiAgent/experiments/rigs/theorem-line/X2-precheck.md。
+# 8 条 false 逐条照录最小反例；EVC-04 因 formula_link 的同 AST 自由变量复算与 X2 的
+# 意图式 definitional 判定冲突，按“复算优先”也登记 assumed。LSE-14／EVC-06 另证。
+# scope 按整书覆盖，故两书其余非本批 (b) 条目也逐条登记，避免第三态。
+
+[[assumed]]
+fact_id = "LSE-01"
+class = "c"
+reason = "同支互斥是租约登记制度；本批只建 LSE-14 取消模型，未建分支／租约登记表，不能把互斥写进定义充数。"
+revisit = "分支租约登记表与准入状态机建成可证件后重估。"
+
+[[assumed]]
+fact_id = "LSE-03"
+class = "c"
+reason = "漂移即滞涨是租约状态机制度；ahead／阈值／状态迁移未在本批定义层建模。"
+revisit = "漂移计量与租约转移表建成可证件后重估。"
+
+[[assumed]]
+fact_id = "LSE-04"
+class = "c"
+reason = "到期三态是扫场处置制度；stale／renewed／expired／disposition 的运行时状态未建模。"
+revisit = "到期判定与处置状态机建成可证件后重估。"
+
+[[assumed]]
+fact_id = "LSE-05"
+class = "c"
+reason = "归还完整是 collect 执法制度；close_ok／merged／torn_down／ledgered 四道运行时闸未建模。"
+revisit = "collect 写入路径与四闸不变式抽取后重估。"
+
+[[assumed]]
+fact_id = "LSE-06"
+class = "b"
+reason = "押金上限需 active_leases 计数与准入状态机；本批未建在手租约集合。"
+revisit = "在手租约计数与准入／释放模型落地后重估。"
+
+[[assumed]]
+fact_id = "LSE-09"
+class = "c"
+reason = "派工三段齐是派单准入制度；brief／owns／forbidden／done 的字段闸未建模。"
+revisit = "派工单记录与三段准入闸建成可证件后重估。"
+
+[[assumed]]
+fact_id = "LSE-10"
+class = "c"
+reason = "写域两两不交是编排制度；owns／forbidden 集合与执行者登记表未建模。"
+revisit = "执行者写域／禁区登记模型落地后重估。"
+
+[[assumed]]
+fact_id = "LSE-11"
+class = "c"
+reason = "每代理专属 scratch 是落位制度；scratch 分配与唯一性未建模。"
+revisit = "scratch 分配器及唯一性不变式抽取后重估。"
+
+[[assumed]]
+fact_id = "LSE-13"
+class = "c"
+reason = "派工失败熔断是重试制度；expired_set 计数与阈值闸未建模。"
+revisit = "失败集合计数与熔断状态机落地后重估。"
+
+[[assumed]]
+fact_id = "EVC-01"
+class = "a"
+reason = "误差律是定义式候选，但 measure／baseline／δ 的计量模型未建；本批不建空壳定义。"
+revisit = "测量、基线、阈值三者定型并给出独立语义后重估。"
+
+[[assumed]]
+fact_id = "EVC-02"
+class = "c"
+reason = "死区即 idle 是调度制度；zero_action 与测量／阈值的关系未建模。"
+revisit = "idle 判定与调度状态机建成可证件后重估。"
+
+[[assumed]]
+fact_id = "LSE-02"
+class = "b"
+reason = "X2 §3.1 最小反例：sealed 行可带 base_commit=\"not-a-commit\"，is_commit 为假；seal() 只查非空，不查 git commit 对象。原式不成立。"
+revisit = "先修公式／实现：seal 写账前真跑 git cat-file -e <base>^{commit} 或等价校验，再按 X2-precheck.md §3.1 重估。"
+
+[[assumed]]
+fact_id = "LSE-07"
+class = "b"
+reason = "X2 §3.2 最小反例：admitted(seq=1) 后 enqueued(seq=2)，待服务位次 pos=1 而账行号 seq=2，第一合取假；第二合取还未绑定 k。"
+revisit = "按 X2-precheck.md §3.2 改成 seq 顺序与 pos 顺序一致，并让 cancel 带上键；修公式后重估。"
+
+[[assumed]]
+fact_id = "LSE-08"
+class = "b"
+reason = "X2 §2.2／§3.3：同键异哈希冲突时实现判红而公式右件真；两消费者可同时 execute 两次（实测 calls=2），且 execute 与完成记录之间有崩溃窗口。公式没有原子去重／崩溃恢复，恰好一次不成立。"
+revisit = "先拆 handle 与 consume_success，并补原子唯一键、副作用与完成记录同事务（或执行器幂等）、崩溃恢复三件；见 X2-precheck.md §二后重估。"
+
+[[assumed]]
+fact_id = "LSE-12"
+class = "b"
+reason = "X2 §3.4 最小反例：w1 的过程产出可落共享根 root，而 scratch(w1)=s1，out_by=true 但 out_at≠scratch(w1)；仓内无过程写入口执法。"
+revisit = "把落位检查接到真实过程写入口；不得把 out_at 定义成 scratch(author) 充数。见 X2-precheck.md §3.4。"
+
+[[assumed]]
+fact_id = "EVC-03"
+class = "b"
+reason = "X2 §3.6 最小反例：不可逆动作属四口、有病灶且在容量内，但未获人批；实现 admitted=false，公式右件仍真。公式把“有资格”写成“实际动作”。"
+revisit = "按 X2-precheck.md §3.6 拆 eligible 与 act，并补 human_approved；修公式后重估。"
+
+[[assumed]]
+fact_id = "EVC-04"
+class = "b"
+reason = "复算冲突：X2 §3.7 按意图读法判 definitional，但 formula_link 同 AST 渲染为 (v : SId) (post frozen_expectation : SContent)，两参数与 v 独立。固定 v 换预期即使 compare 变值，故原式不是定义式而是假；本批只证字段绑定版 verdict_of(v)=compare(post(v),frozen_expectation(v))，不计公式级。"
+revisit = "把 post／frozen_expectation 绑定为 v 的字段或投影（或改成 frozen_expectation(v)），再按 X2-precheck.md §3.7 重估。"
+
+[[assumed]]
+fact_id = "EVC-05"
+class = "b"
+reason = "X2 §3.8 最小反例：源指纹 fp2、冻结指纹 fp1、未人签。baseline=fp2 则第二支假，baseline=fp1 则第一支假；实现正应报基线过期。"
+revisit = "按 X2-precheck.md §3.8 拆 current_fingerprint／frozen_baseline／expired／refreeze，并先修 baseline 与 fingerprint 的类型冲突。"
+
+[[assumed]]
+fact_id = "EVC-07"
+class = "b"
+reason = "X2 §3.10：watchdog 可无新事实而 watch_fire；new_fact=true 也可能不投递；size=0,wake=1 时公式真而 gloss 假。公式未表达到达保证，且 quiet_hours／日额满会 recorded-only。"
+revisit = "按 X2-precheck.md §3.10 拆 new_fact→deliver∨record_only、空窗不唤醒、防抖与 watchdog；修公式后重估。"
+
+[[assumed]]
+fact_id = "EVC-08"
+class = "b"
+reason = "X2 §3.11：已结算闹钟仍 due=true；未到期请求也可 deliver=true；追发上限外闹钟仍时间性 due。投递支还没有跨请求唯一性，继承 LSE-08 的恰好一次缺口。"
+revisit = "按 X2-precheck.md §3.11 给 due 加 ¬settled、deliver 绑定闹钟与时刻并加到期守卫；跨请求恰好一次仍先补 X2 §二.5 三件。"
