@@ -1,0 +1,38 @@
+# signoff-scope-v2 方向条款源件（自举输入，不是记录本体）
+# 原文逐字引自 core/law/rulings/signoff-scope-v2.md §四之二第一、二条的用户原话。
+
+[[clause]]
+clause_id = "BS1"
+statement = "方向类不是人的一句话，要过执法闸。"
+acceptance = "gate:方向受理"
+negative = "run:py/direction.py::probe n2-acceptance-missing"
+trace = "方向类不是人的一句话，要过执法闸"
+rollback = "撤销后回到「方向类由人一句话即生效」的旧口径，方向受理程序不再拦。"
+serves = "G-MATH-MODEL-PARADIGM"
+
+[[clause]]
+clause_id = "BS2"
+statement = "人类的一句话不能成为公理，而是方向，要通过固定化的程序拆解成执法闸能过的签约。"
+acceptance = "gate:方向受理"
+negative = "run:py/direction.py::probe n4-undeclared-ref"
+trace = "人类的一句话不能成为公理，而是方向，要通过固定化的程序拆解成执法闸能过的签约"
+rollback = "撤销后回到人一句话可直接充当公理或签核依据的旧口径。"
+serves = "G-MATH-MODEL-PARADIGM"
+
+[[clause]]
+clause_id = "BS3"
+statement = "拆解须检查：是否和之前裁决冲突，是否和目标偏移。"
+acceptance = "gate:方向受理"
+negative = "run:py/direction.py::probe n4-undeclared-ref"
+trace = "是否和之前裁决冲突，是否和目标偏移"
+rollback = "撤销后回到拆解不必做冲突与目标偏移检查的旧口径。"
+serves = "G-MATH-MODEL-PARADIGM"
+
+[[clause]]
+clause_id = "BS4"
+statement = "补充约束（回退、时效与复审、不得代签、单一来源、失败留痕、计量绑定）由程序补齐。"
+acceptance = "gate:方向受理"
+negative = "run:py/direction.py::probe n2-acceptance-missing"
+trace = "（还有其他的一些约束，你需要补充）"
+rollback = "撤销后回到六条补充约束不成立的旧口径；补充约束本身须另行成条款。"
+serves = "G-MATH-MODEL-PARADIGM"
