@@ -169,6 +169,22 @@ def _event_intro_commits(base: str) -> dict[str, list[str]]:
                    f"{base}..HEAD", "--", "core/law/signoffs.ndjson").split()
     intro: dict[str, list[str]] = {}
     seen: set[str] = set()
+    # 基线时点已在台账里的行＝「基线前旧包」，绝不算本次覆盖；只认基线之后
+    # 新追加的行。少了这一步，range 内第一笔台账提交会把全部历史行误记成新包
+    # （合成实验实锤：撤掉覆盖包后反而变绿）。
+    try:
+        base_text = _git("show", f"{base}:core/law/signoffs.ndjson")
+    except LawcovError:
+        base_text = ""
+    for line in base_text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            ph = json.loads(line).get("packet_hash", "")
+        except json.JSONDecodeError:
+            continue
+        if ph:
+            seen.add(ph)
     for commit in commits:
         try:
             text = _git("show", f"{commit}:core/law/signoffs.ndjson")
