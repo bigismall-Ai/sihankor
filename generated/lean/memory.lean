@@ -112,8 +112,8 @@ axiom F_MEM_06 (m m2 : SContent) (t_hi t_lo : Rat) : ((same m m2) → (And (dual
 axiom F_MEM_07 (x : SContent) : (And (And ((delete x) → (named x)) ((And (present_before x) (absent_after x)) → (named x))) ((not_evictable x) → (Not (delete x))))
 
 -- [MEM-08] 召回过取
---   原文：count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))
-axiom F_MEM_08 (q : SId) (cap m : Nat) : (And (And ((count (candidates q)) ≤ cap) (Or ((count (candidates q)) ≥ ((req_count q) * m)) (cap < ((req_count q) * m)))) (Or ((count (delivered q)) ≥ (req_count q)) (shrink_logged q)))
+--   原文：count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))
+axiom F_MEM_08 (q : SId) (cap multiplier : Nat) : (And (And ((count (candidates q)) ≤ cap) (Or ((count (candidates q)) ≥ ((req_count q) * multiplier)) (cap < ((req_count q) * multiplier)))) (Or ((count (delivered q)) ≥ (req_count q)) (shrink_logged q)))
 
 -- [MEM-09] 沉淀必提案
 --   原文：lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))

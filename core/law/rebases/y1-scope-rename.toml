@@ -1,0 +1,15 @@
+# 指纹变更申报：Y1 作用域清理 B（同名异类机械改名）。
+# 依据：X1 自由变量普查 REPORT（experiments/rigs/scope-audit/X1-freevars.md）＋本批工单。
+# 只改变量名，不改公式逻辑；本件不挂空裁定指针、不自造法律叙事。
+
+[[rebase]]
+fact_id = "AGT-40"
+old = "si:793c5f96279e47d9"
+new = "si:4096b97d8a251010"
+reason = "b 拆成 b_id（批次编号）／b_content（判卷内容）；score／ledger_ok／judged／min_ratio 读 b_id，total 读 b_content。"
+
+[[rebase]]
+fact_id = "MEM-08"
+old = "si:a39371dcea340f38"
+new = "si:50a3b6baf2943f35"
+reason = "过取倍数 m 改名 multiplier；其余公式的 m 仍表示记忆个体，公式逻辑不变。"

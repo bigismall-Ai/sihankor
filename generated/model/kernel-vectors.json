@@ -3517,10 +3517,10 @@
   },
   {
    "book": "agent-runtime",
-   "canon": "defined(score(b)) ⟺ (ledger_ok(b) ∧ ((judged(b) / total(b)) ≥ min_ratio(b)))",
-   "canon_free": "defined(score(qfv0)) ⟺ (ledger_ok(qfv0) ∧ ((judged(qfv0) / total(qfv0)) ≥ min_ratio(qfv0)))",
+   "canon": "defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ ((judged(b_id) / total(b_content)) ≥ min_ratio(b_id)))",
+   "canon_free": "defined(score(qfv0)) ⟺ (ledger_ok(qfv0) ∧ ((judged(qfv0) / total(qfv1)) ≥ min_ratio(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "defined(score(b)) ⟺ (ledger_ok(b) ∧ ((judged(b) / total(b)) ≥ min_ratio(b)))|c0c462404b712f5a|si:b487f8b0697a5551",
+   "content_parts": "defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ ((judged(b_id) / total(b_content)) ≥ min_ratio(b_id)))|c0c462404b712f5a|si:b487f8b0697a5551",
    "ctx": [
     "AX-CANON-SUBSET",
     "AX-APPEND"
@@ -3528,9 +3528,9 @@
    "derived": [
     "AGT-34"
    ],
-   "expression": "defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))",
+   "expression": "defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ judged(b_id) / total(b_content) ≥ min_ratio(b_id))",
    "fact_id": "AGT-40",
-   "identity": "si:793c5f96279e47d9",
+   "identity": "si:4096b97d8a251010",
    "tier": "alpha_normalized"
   },
   {
@@ -5849,19 +5849,19 @@
   },
   {
    "book": "memory",
-   "canon": "((count(candidates(q)) ≤ cap) ∧ ((count(candidates(q)) ≥ (req_count(q) * m)) ∨ (cap < (req_count(q) * m)))) ∧ ((count(delivered(q)) ≥ req_count(q)) ∨ shrink_logged(q))",
+   "canon": "((count(candidates(q)) ≤ cap) ∧ ((count(candidates(q)) ≥ (req_count(q) * multiplier)) ∨ (cap < (req_count(q) * multiplier)))) ∧ ((count(delivered(q)) ≥ req_count(q)) ∨ shrink_logged(q))",
    "canon_free": "((count(candidates(qfv0)) ≤ qfv1) ∧ ((count(candidates(qfv0)) ≥ (req_count(qfv0) * qfv2)) ∨ (qfv1 < (req_count(qfv0) * qfv2)))) ∧ ((count(delivered(qfv0)) ≥ req_count(qfv0)) ∨ shrink_logged(qfv0))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((count(candidates(q)) ≤ cap) ∧ ((count(candidates(q)) ≥ (req_count(q) * m)) ∨ (cap < (req_count(q) * m)))) ∧ ((count(delivered(q)) ≥ req_count(q)) ∨ shrink_logged(q))|7718a555916453cb|si:c9344ad416ae7917",
+   "content_parts": "((count(candidates(q)) ≤ cap) ∧ ((count(candidates(q)) ≥ (req_count(q) * multiplier)) ∨ (cap < (req_count(q) * multiplier)))) ∧ ((count(delivered(q)) ≥ req_count(q)) ∨ shrink_logged(q))|7718a555916453cb|si:c9344ad416ae7917",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
    "derived": [
     "MEM-04"
    ],
-   "expression": "count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))",
+   "expression": "count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))",
    "fact_id": "MEM-08",
-   "identity": "si:a39371dcea340f38",
+   "identity": "si:50a3b6baf2943f35",
    "tier": "alpha_normalized"
   },
   {

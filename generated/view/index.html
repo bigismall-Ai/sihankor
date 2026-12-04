@@ -1,4 +1,4 @@
-<!-- source: identities@0c555b41ae87abb7 template@vt:38adb09820f40e06 -->
+<!-- source: identities@2de2433d27c70285 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,7 +25,7 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@0c555b41ae87abb7 template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@2de2433d27c70285 template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
 <div class=card><div class='n '>262</div><div class=k>公式</div></div>
@@ -256,7 +256,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-37'><td><code>AGT-37</code></td><td>不收敛强制收口</td><td><code>∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))</code><details><summary>人话</summary>催办超了上限就强制收卷，没超不许封口。</details></td><td><code>si:0ae8be0ac</code></td><td>✓ M-244</td><td>✓ C-AGT-37-a、C-AGT-37-b、C-AGT-37-c、C-AGT-37-d</td><td>←<a class=backref href="#m-M-244">M-244</a></td></tr>
 <tr id='f-AGT-38'><td><code>AGT-38</code></td><td>调用状态闭集与合法转移</td><td><code>∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))</code><details><summary>人话</summary>调用状态必在闭集内，状态转移只走合法边。</details></td><td><code>si:1323129f0</code></td><td>✓ M-245</td><td>✓ C-AGT-38-a、C-AGT-38-b、C-AGT-38-c、C-AGT-38-d</td><td>←<a class=backref href="#m-M-245">M-245</a></td></tr>
 <tr id='f-AGT-39'><td><code>AGT-39</code></td><td>一轮多调用上限</td><td><code>∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)</code><details><summary>人话</summary>一轮里的调用数不许超上限，超了就是越界。</details></td><td><code>si:faf7cf85e</code></td><td>✓ M-246</td><td>✓ C-AGT-39-a、C-AGT-39-b、C-AGT-39-c</td><td>←<a class=backref href="#m-M-246">M-246</a></td></tr>
-<tr id='f-AGT-40'><td><code>AGT-40</code></td><td>判卷分数定义域</td><td><code>defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))</code><details><summary>人话</summary>分数有定义，当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册，覆盖不达标即无有效分（score=null）。</details></td><td><code>si:793c5f962</code></td><td>✓ M-253</td><td>✓ C-AGT-40-a、C-AGT-40-b、C-AGT-40-c、C-AGT-40-d</td><td>←<a class=backref href="#m-M-253">M-253</a></td></tr>
+<tr id='f-AGT-40'><td><code>AGT-40</code></td><td>判卷分数定义域</td><td><code>defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ judged(b_id) / total(b_content) ≥ min_ratio(b_id))</code><details><summary>人话</summary>分数有定义，当且仅当覆盖账本可用且真判数占总数不低于阈值——阈值现读失败分类册，覆盖不达标即无有效分（score=null）。</details></td><td><code>si:4096b97d8</code></td><td>✓ M-253</td><td>✓ C-AGT-40-a、C-AGT-40-b、C-AGT-40-c、C-AGT-40-d</td><td>←<a class=backref href="#m-M-253">M-253</a></td></tr>
 <tr id='f-AGT-42'><td><code>AGT-42</code></td><td>决策冲突</td><td><code>decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)</code><details><summary>人话</summary>同作用域、同前决而效果相异者，即决策冲突。</details></td><td><code>si:8e9441ce2</code></td><td>✓ M-256</td><td>✓ C-AGT-42-a、C-AGT-42-b、C-AGT-42-c、C-AGT-42-d</td><td>←<a class=backref href="#m-M-256">M-256</a></td></tr>
 <tr id='f-AGT-43'><td><code>AGT-43</code></td><td>决策双向包含冗余</td><td><code>decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)</code><details><summary>人话</summary>两决策互相收纳者，即决策冗余；单向收纳不算。</details></td><td><code>si:eb327ffc1</code></td><td>✓ M-257</td><td>✓ C-AGT-43-a、C-AGT-43-b、C-AGT-43-c、C-AGT-43-d</td><td>←<a class=backref href="#m-M-257">M-257</a></td></tr>
 <tr id='f-AGT-44'><td><code>AGT-44</code></td><td>决策收纳</td><td><code>decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)</code><details><summary>人话</summary>同一作用域里，前决更窄、效果更小的决策被另一条收纳。</details></td><td><code>si:2a9bee67e</code></td><td>✓ M-259</td><td>✓ C-AGT-44-a、C-AGT-44-b、C-AGT-44-c</td><td>←<a class=backref href="#m-M-259">M-259</a></td></tr>
