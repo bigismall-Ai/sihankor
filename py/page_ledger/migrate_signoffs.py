@@ -308,46 +308,53 @@ def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
 
     为什么不走 writer.emit：emit 不收 attests（撤单页 attests/refs 须指向被撤页——
     spec §8「撤单页 attests/refs 指向 target」），而 writer 归 A1 席本批不动。本助手
-    复用 writer 的包内件（_emit_lock／_auto_parents／_check_explicit_parents——同锁、
-    同定头快路径、同缺父拒写），只补 attests／origin 两跳；敏感面恒空（签收页无抽屉
-    依赖）。迁移传 origin="legacy"，实时双写缺省 "live"。
+    复用 writer 的包内件（_emit_lock／_open_write_index／_auto_parents／
+    _check_explicit_parents——同锁、同写前索引自愈、同定头快路径、同缺父拒写），
+    只补 attests／origin 两跳；敏感面恒空（签收页无抽屉依赖）。迁移传
+    origin="legacy"，实时双写缺省 "live"。
     """
-    from .writer import _auto_parents, _check_explicit_parents, _emit_lock
+    from .writer import (
+        _auto_parents, _check_explicit_parents, _count_page_files,
+        _emit_lock, _open_write_index,
+    )
     from .page import build_page
-    from .index import PageIndex
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
-        if parents is None:
-            parents = _auto_parents(store, policy, draft["kind"])
-        else:
-            _check_explicit_parents(store, parents)
-        page = build_page(
-            kind=draft["kind"],
-            entity_key=draft["entity_key"],
-            semantic_key=draft["semantic_key"],
-            decision=draft["decision"],
-            public=draft["payload"],
-            commitment=None,
-            content_ref=None,
-            refs=draft["refs"],
-            parents=parents,
-            attests=draft.get("attests"),
-            by=draft["by"],
-            via=draft["via"],
-            on_behalf_of=draft.get("on_behalf_of"),
-            origin=origin,
-            batch_id=draft["batch_id"],
-            ts=draft["ts"],
-            policy=policy,
-        )
-        path = store.write(page)
-        db_path = store.root / "index.sqlite"
-        index = PageIndex(db_path)
+        # W5 直写径与 writer.emit 同锁、同写前自愈：索引缺席/有缺口先重建，
+        # 失败时尚未落页；新建索引登记 W4 缓存，不能留悬空连接。
+        file_count = _count_page_files(store)
+        index, pooled = _open_write_index(store, file_count=file_count)
         try:
+            if parents is None:
+                parents = _auto_parents(store, policy, draft["kind"],
+                                        index=index, file_count=file_count)
+            else:
+                _check_explicit_parents(store, parents)
+            page = build_page(
+                kind=draft["kind"],
+                entity_key=draft["entity_key"],
+                semantic_key=draft["semantic_key"],
+                decision=draft["decision"],
+                public=draft["payload"],
+                commitment=None,
+                content_ref=None,
+                refs=draft["refs"],
+                parents=parents,
+                attests=draft.get("attests"),
+                by=draft["by"],
+                via=draft["via"],
+                on_behalf_of=draft.get("on_behalf_of"),
+                origin=origin,
+                batch_id=draft["batch_id"],
+                ts=draft["ts"],
+                policy=policy,
+            )
+            path = store.write(page)
             index.upsert(page, str(path))
+            return page
         finally:
-            index.close()
-        return page
+            if not pooled:
+                index.close()
 
 
 def _existing_sources(root, policy: dict) -> set[str]:
@@ -432,7 +439,7 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
       4. 页根空 → 先发 genesis 锚档案（refs=[archive:…]）；随后按行序逐行发射签收页
          （撤单行的 target 取更早行的页 ID——行序乱即拒）；
       5. verify=True（缺省）：迁完跑 verify_signoff_pages（撤单生效集／一包一决／
-         来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等；
+         来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等。
       6. 整本迁移＝一个批（batch:legacy:signoffs），全部页发完后一次性收口
          （close_legacy_batch：open 才 close_batch，settled／grown 跳过）——批不落清单
          ＝开批不收口，48 小时后 verify 判 pending 过期红（W5 批）。

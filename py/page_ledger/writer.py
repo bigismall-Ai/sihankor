@@ -34,6 +34,14 @@ v2 新面（spec-page-ledger-v2.md §3，用户裁定 2026-12-03「只脱敏，�
     全部写径（emit/emit_many/close_batch）全程持 <root>/.emit-lock flock
     （本机盘；同进程同线程可重入，跨进程/跨线程互斥由内核 flock 保证）。
 
+W6 写前索引自愈（用户裁定 2026-12-04「索引缺席不许把新页塞空库」）：
+    index.sqlite 是页根的派生面且不入 git——fresh clone／换设备／手工清缓存后
+    「页都在、索引不在」。所有写径在动笔之前过同一守卫 _ensure_index_complete：
+    索引新建或 index.count() 与页目录页文件数不等 ⇒ 先 index.rebuild(store) 再写；
+    完整 ⇒ 零动作。坏页即抛 PageLedgerError（fail-closed 拒写，旧索引不被半写）。
+    守卫不进 PageIndex.__init__（读径不为全扫付账）；_fast_head 的可信判据
+    （count 与文件数相等＋头页在场）不放宽——修的是「让它之后能重新可信」。
+
 边界：页根由调用方给；本件不写 ~/.sih、不碰生产库；加密经 D 席 Drawer（openssl CLI）。
 v2 口径提示：页照旧（本波不动 sensitive_fields/drawer——A2 波改 public-only 后
 敏感面自然为空，此处 v1 行为原样保留）。
@@ -288,6 +296,64 @@ def _count_page_files(store: PageStore) -> int:
     return count
 
 
+def _invalidate_page_caches(store: PageStore) -> None:
+    """页目录或索引重建后作废 W4 计数/头提示缓存（下一发按真签名重算）。"""
+    key = str(store.pages_dir)
+    with _CACHE_LOCK:
+        _COUNT_CACHE.pop(key, None)
+        _COUNT_HITS.pop(key, None)
+    _head_hints().pop(key, None)
+
+
+def _ensure_index_complete(store: PageStore, index: PageIndex,
+                           *, file_count: int | None = None) -> None:
+    """写前索引自愈（W6）：索引新建或有缺口 ⇒ 全量重建；完整 ⇒ 零动作。
+
+    缺口判据＝index.count() 与页目录页文件数不等。索引整库缺席、少行、多行都会
+    破等式；若直接把新页 upsert 进残索引，老页集会与页文件分家。file_count 可由
+    调用方预传，与定父共用一次目录计数。重建先全量读验再单事务清库重插，坏页即抛，
+    故旧索引与页目录均不被半写。重建后强制作废 W4 缓存并真数一遍，防止陈旧目录
+    计数把「盘外改页」漏判；完整索引零重建，10k 快路径不退化成每发全扫。
+    """
+    if file_count is None:
+        file_count = _count_page_files(store)
+    if index.count() == file_count:
+        return
+    index.rebuild(store)
+    _invalidate_page_caches(store)
+    actual_count = _count_page_files(store)
+    indexed_count = index.count()
+    if indexed_count != actual_count:
+        raise PageLedgerError(
+            f"索引重建后与页目录仍不符（索引 {indexed_count} 行 vs 页 {actual_count} 件）"
+            "——fail-closed 拒写：先跑 page-ledger verify-pages 排坏页/异物")
+
+
+def _open_write_index(store: PageStore, *, file_count: int | None = None
+                      ) -> tuple[PageIndex, bool]:
+    """开写索引并过自愈守卫；返回（索引, 缓存持有）。
+
+    在场索引走 W4 的 _acquire_index 复用；缺席则新建、守卫通过后登记缓存。
+    重建失败时新建连接立即关闭且不登记，已在缓存的连接保持原样（rebuild 前半段
+    零写）。调用方只可关闭 pooled=False 的连接，绝不能 finally 关掉缓存持有件。
+    """
+    index = _acquire_index(store)
+    pooled = index is not None
+    if index is None:
+        index = PageIndex(store.root / "index.sqlite")
+    ok = False
+    try:
+        _ensure_index_complete(store, index, file_count=file_count)
+        ok = True
+    finally:
+        if not ok and not pooled:
+            index.close()
+    if not pooled:
+        _register_index(store, index)
+        pooled = True
+    return index, pooled
+
+
 def _note_page_added(store: PageStore, page_id: str, *, existed: bool,
                      sole_head: bool) -> None:
     """本进程落页后同步计数缓存与头提示：签名刷新、计数加一、头即本页。
@@ -335,14 +401,16 @@ def _head_hint(store: PageStore, file_count: int,
     return hint[2]
 
 
-def _fast_head(store: PageStore, index: PageIndex | None = None):
+def _fast_head(store: PageStore, index: PageIndex | None = None, *,
+               file_count: int | None = None):
     """快路径探当前头；可信才答，不可信返回 None（调用方回退全扫）。
 
     index 给了就用调用方的连接（emit 复用同一连接探＋写，省一次开库）；
-    没给则自己开一次并关闭。可信口径（防手滑足够，不防恶意——恶意改页归
-    verify 判）：索引库在场可开、索引页数与页目录页文件数相等（手滑删索引/
-    盘外补页都会破等式）、头页文件在场（store.has）。答三形："empty"（空账）／
-    ("one", head_id)／("multi", heads)。
+    没给则从 W4 缓存取连接（缓存持有，不归本函数关）。可信口径（防手滑足够，
+    不防恶意——恶意改页归 verify 判）：索引库在场可开、索引页数与页目录页文件数
+    相等（手滑删索引/盘外补页都会破等式）、头页文件在场（store.has）。答三形：
+    "empty"（空账）／("one", head_id)／("multi", heads)。file_count 可预传，
+    判据一字不放宽。
     """
     owned = index is None
     pooled = False
@@ -352,7 +420,8 @@ def _fast_head(store: PageStore, index: PageIndex | None = None):
             return None
         pooled = True              # 复用连接不归本函数关（缓存持有，跨发复用）
     try:
-        file_count = _count_page_files(store)
+        if file_count is None:
+            file_count = _count_page_files(store)
         if index.count() != file_count:
             return None
         hint = _head_hint(store, file_count, index)
@@ -375,10 +444,11 @@ def _fast_head(store: PageStore, index: PageIndex | None = None):
 
 
 def _auto_parents(store: PageStore, policy: dict, kind: str,
-                  index: PageIndex | None = None) -> tuple[str, ...]:
+                  index: PageIndex | None = None, *,
+                  file_count: int | None = None) -> tuple[str, ...]:
     """parents=None 的定头：快路径优先，索引缺席/未验回退全扫（v1 行为）。"""
     genesis_kind = str(_page_cfg(policy).get("genesis_kind", "genesis"))
-    fast = _fast_head(store, index)
+    fast = _fast_head(store, index, file_count=file_count)
     if fast == "empty":
         if kind != genesis_kind:
             raise PageLedgerError(
@@ -449,7 +519,9 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
         db_path = store.root / "index.sqlite"
-        # 索引在场：复用缓存连接先探头后落库（跨发零开库；换文件即自动重开）。
+        # 写前对表用的页目录计数（与 _fast_head 同一次 listdir，热路径不多扫）。
+        file_count = _count_page_files(store)
+        # 索引在场：复用 W4 缓存连接先探头后落库；缺席则先回扫定头，再建库自愈。
         index: PageIndex | None = _acquire_index(store) if db_path.is_file() else None
         pooled = index is not None      # 缓存持有的连接不归本发关
         try:
@@ -460,9 +532,16 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
             # 2) 定父：None ⇒ 快路径/回扫定头；显式给 ⇒ 逐个验在场。
             auto_parent = parents is None
             if auto_parent:
-                parents = _auto_parents(store, policy, kind, index=index)
+                parents = _auto_parents(store, policy, kind, index=index,
+                                        file_count=file_count)
             else:
                 _check_explicit_parents(store, parents)
+
+            # 2.5) 写前索引自愈（W6）：缺席/有缺口先全量重建；失败时尚未落页。
+            if index is None:
+                index, pooled = _open_write_index(store, file_count=file_count)
+            else:
+                _ensure_index_complete(store, index, file_count=file_count)
 
             # 3) 建页（政策件全量校验）→ 落盘 → 进索引（ops 同事务）。
             page = build_page(
@@ -486,10 +565,6 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
             path = store.write(page)
             _note_page_added(store, page[PAGE_ID_FIELD], existed=existed,
                              sole_head=auto_parent)
-            if index is None:
-                index = PageIndex(db_path)  # 首写建索引（v1 行为保持）
-                _register_index(store, index)
-                pooled = True           # 已登记进缓存：跨发复用，不再关闭
             index.upsert(page, str(path), ops)
             return page
         finally:
@@ -568,47 +643,52 @@ def emit_many(*, root, drafts, policy=None) -> list[dict]:
 
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
-        pages: list[dict] = []
-        pairs: list[tuple[dict, str, dict | None]] = []
-        prev_id: str | None = None
-        for i, draft in enumerate(items):
-            where = f"emit_many[{i}]"
-            _draft_check(draft, where, allow_parents=True)
-            explicit = draft.get("parents")
-            if explicit is not None:
-                _check_explicit_parents(store, explicit)
-            elif prev_id is not None:
-                explicit = (prev_id,)
-            else:
-                explicit = _auto_parents(store, policy, draft["kind"])
-            public, commitment, content_ref = _split_with_drawer(
-                policy, draft["kind"], draft["payload"], draft.get("drawer"))
-            page = build_page(
-                kind=draft["kind"],
-                entity_key=draft["entity_key"],
-                semantic_key=draft["semantic_key"],
-                decision=draft["decision"],
-                public=public,
-                commitment=commitment,
-                content_ref=content_ref,
-                parents=explicit,
-                by=draft["by"],
-                via=draft["via"],
-                on_behalf_of=draft.get("on_behalf_of"),
-                ts=draft.get("ts"),
-                batch_id=draft["batch_id"],
-                policy=policy,
-            )
-            path = store.write(page)
-            prev_id = page[PAGE_ID_FIELD]
-            pages.append(page)
-            pairs.append((page, str(path), draft.get("ops")))
-        index = PageIndex(store.root / "index.sqlite")
+        # 写前自愈（W6）：缺席/有缺口先全量重建；失败时零页落盘。同一缓存连接
+        # 既供定父快路径、又收官批 upsert（保留 W4 连接复用，不再每批开关库）。
+        file_count = _count_page_files(store)
+        index, pooled = _open_write_index(store, file_count=file_count)
         try:
+            pages: list[dict] = []
+            pairs: list[tuple[dict, str, dict | None]] = []
+            prev_id: str | None = None
+            for i, draft in enumerate(items):
+                where = f"emit_many[{i}]"
+                _draft_check(draft, where, allow_parents=True)
+                explicit = draft.get("parents")
+                if explicit is not None:
+                    _check_explicit_parents(store, explicit)
+                elif prev_id is not None:
+                    explicit = (prev_id,)
+                else:
+                    explicit = _auto_parents(store, policy, draft["kind"],
+                                             index=index, file_count=file_count)
+                public, commitment, content_ref = _split_with_drawer(
+                    policy, draft["kind"], draft["payload"], draft.get("drawer"))
+                page = build_page(
+                    kind=draft["kind"],
+                    entity_key=draft["entity_key"],
+                    semantic_key=draft["semantic_key"],
+                    decision=draft["decision"],
+                    public=public,
+                    commitment=commitment,
+                    content_ref=content_ref,
+                    parents=explicit,
+                    by=draft["by"],
+                    via=draft["via"],
+                    on_behalf_of=draft.get("on_behalf_of"),
+                    ts=draft.get("ts"),
+                    batch_id=draft["batch_id"],
+                    policy=policy,
+                )
+                path = store.write(page)
+                prev_id = page[PAGE_ID_FIELD]
+                pages.append(page)
+                pairs.append((page, str(path), draft.get("ops")))
             index.upsert_many(pairs)  # 单事务：页行＋边＋refs＋ops 一把落
+            return pages
         finally:
-            index.close()
-        return pages
+            if not pooled:
+                index.close()
 
 
 # ── 批键（v2 §3.2：taskbook run／lease 生命周期／gate 单次门跑） ────────────
@@ -713,122 +793,122 @@ def close_batch(*, root, batch_id, replay=None, policy=None, by, via, ts=None,
 
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
-        pages_all = list(store.iter_pages())
-        manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
+        # 写前自愈（W6）：缺席/有缺口先全量重建；失败时本批尚未落任何新页。
+        # 全程一条 W4 缓存连接：补页、清单、检查点都由它 upsert 收齐，中途不再
+        # 复判缺口（否则「页已落盘、索引未 upsert」会被当成缺口而白扫全账）。
+        file_count = _count_page_files(store)
+        index, pooled = _open_write_index(store, file_count=file_count)
+        try:
+            pages_all = list(store.iter_pages())
+            manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
 
-        batch_pages = [p for p in pages_all
-                       if p.get("batch_id") == batch_id
-                       and p.get("kind") != manifest_kind]
-        batch_sids = {p.get("semantic_id") for p in batch_pages}
+            batch_pages = [p for p in pages_all
+                           if p.get("batch_id") == batch_id
+                           and p.get("kind") != manifest_kind]
+            batch_sids = {p.get("semantic_id") for p in batch_pages}
 
-        # ── replay 对差：sid 判「已在账」，缺页补 emit ──────────────────────
-        drafts = _replay_drafts(replay)
-        emitted: list[dict] = []
-        if drafts:
-            existing_sids: dict[str, dict] = {}
-            for page in pages_all:
-                sid = page.get("semantic_id")
-                if isinstance(sid, str):
-                    existing_sids.setdefault(sid, page)
-            seen_draft_sids: set[str] = set()
-            pending: list[dict] = []
-            for i, draft in enumerate(drafts):
-                _draft_check(draft, f"replay[{i}]", allow_parents=False)
-                if draft.get("ts") is None:
-                    raise PageLedgerError(
-                        f"replay[{i}] 草稿缺 ts（收口重放须确定性时间戳，同字节幂等）")
-                split_public(policy, draft["kind"], draft["payload"])  # 键面闭集先过
-                sid = _draft_sid(draft)
-                if sid in seen_draft_sids:
-                    raise PageLedgerError(f"replay[{i}] 草稿 sid 重复：{sid}")
-                seen_draft_sids.add(sid)
-                if sid in batch_sids:
-                    continue  # 已在账（同点同位；决定不同归冲突面，不在收口改写）
-                elsewhere = existing_sids.get(sid)
-                if elsewhere is not None:
-                    raise PageLedgerError(
-                        f"replay[{i}] 草稿 sid 已以他批在账"
-                        f"（batch={elsewhere.get('batch_id')!r}）——批口径分歧，拒收口")
-                pending.append(draft)
-            prev_id: str | None = None
-            for draft in pending:
-                if prev_id is not None:
-                    parents = (prev_id,)
-                else:
-                    # 补页接当前唯一头（多头即拒——先合并检查点再收口）。
-                    parents = _auto_parents(store, policy, draft["kind"])
-                public, commitment, content_ref = _split_with_drawer(
-                    policy, draft["kind"], draft["payload"],
-                    draft.get("drawer", drawer))
-                page = build_page(
-                    kind=draft["kind"],
-                    entity_key=draft["entity_key"],
-                    semantic_key=draft["semantic_key"],
-                    decision=draft["decision"],
-                    public=public,
-                    commitment=commitment,
-                    content_ref=content_ref,
-                    parents=parents,
-                    by=draft["by"],
-                    via=draft["via"],
-                    on_behalf_of=draft.get("on_behalf_of"),
-                    ts=draft["ts"],
-                    batch_id=batch_id,
-                    policy=policy,
-                )
-                path = store.write(page)
-                prev_id = page[PAGE_ID_FIELD]
-                emitted.append(page)
-            if emitted:
-                index = PageIndex(store.root / "index.sqlite")
-                try:
+            # ── replay 对差：sid 判「已在账」，缺页补 emit ──────────────────
+            drafts = _replay_drafts(replay)
+            emitted: list[dict] = []
+            if drafts:
+                existing_sids: dict[str, dict] = {}
+                for page in pages_all:
+                    sid = page.get("semantic_id")
+                    if isinstance(sid, str):
+                        existing_sids.setdefault(sid, page)
+                seen_draft_sids: set[str] = set()
+                pending: list[dict] = []
+                for i, draft in enumerate(drafts):
+                    _draft_check(draft, f"replay[{i}]", allow_parents=False)
+                    if draft.get("ts") is None:
+                        raise PageLedgerError(
+                            f"replay[{i}] 草稿缺 ts（收口重放须确定性时间戳，同字节幂等）")
+                    split_public(policy, draft["kind"], draft["payload"])  # 键面闭集先过
+                    sid = _draft_sid(draft)
+                    if sid in seen_draft_sids:
+                        raise PageLedgerError(f"replay[{i}] 草稿 sid 重复：{sid}")
+                    seen_draft_sids.add(sid)
+                    if sid in batch_sids:
+                        continue  # 已在账（同点同位；决定不同归冲突面，不在收口改写）
+                    elsewhere = existing_sids.get(sid)
+                    if elsewhere is not None:
+                        raise PageLedgerError(
+                            f"replay[{i}] 草稿 sid 已以他批在账"
+                            f"（batch={elsewhere.get('batch_id')!r}）——批口径分歧，拒收口")
+                    pending.append(draft)
+                prev_id: str | None = None
+                for draft in pending:
+                    if prev_id is not None:
+                        parents = (prev_id,)
+                    else:
+                        # 补页接当前唯一头（多头即拒——先合并检查点再收口）。
+                        parents = _auto_parents(store, policy, draft["kind"])
+                    public, commitment, content_ref = _split_with_drawer(
+                        policy, draft["kind"], draft["payload"],
+                        draft.get("drawer", drawer))
+                    page = build_page(
+                        kind=draft["kind"],
+                        entity_key=draft["entity_key"],
+                        semantic_key=draft["semantic_key"],
+                        decision=draft["decision"],
+                        public=public,
+                        commitment=commitment,
+                        content_ref=content_ref,
+                        parents=parents,
+                        by=draft["by"],
+                        via=draft["via"],
+                        on_behalf_of=draft.get("on_behalf_of"),
+                        ts=draft["ts"],
+                        batch_id=batch_id,
+                        policy=policy,
+                    )
+                    path = store.write(page)
+                    prev_id = page[PAGE_ID_FIELD]
+                    emitted.append(page)
+                if emitted:
                     index.upsert_many([(p, str(store.path_for(p[PAGE_ID_FIELD])),
                                         d.get("ops"))
                                        for p, d in zip(emitted, pending)])
-                finally:
-                    index.close()
 
-        # ── 空集守卫：批内无页 ⇒ 不建清单 ──────────────────────────────────
-        if not batch_pages and not emitted:
-            return {
-                "batch_id": batch_id,
-                "manifest": None,
-                "pages_in_batch": 0,
-                "emitted": [],
-                "checkpoint": None,
-                "verify_problems": [],
-            }
+            # ── 空集守卫：批内无页 ⇒ 不建清单 ────────────────────────────────
+            if not batch_pages and not emitted:
+                return {
+                    "batch_id": batch_id,
+                    "manifest": None,
+                    "pages_in_batch": 0,
+                    "emitted": [],
+                    "checkpoint": None,
+                    "verify_problems": [],
+                }
 
-        # ── 清单：批内全部页覆盖、全部页 ID 汇父；ts 缺省取批内最大 ts ──────
-        batch_all = [p for p in pages_all + emitted
-                     if p.get("batch_id") == batch_id]
-        parent_ids = sorted(p[PAGE_ID_FIELD] for p in batch_all
-                            if p.get("kind") != manifest_kind)
-        manifest_ts = ts if ts is not None else max(
-            str(p.get("ts")) for p in batch_all if p.get("kind") != manifest_kind)
-        candidate = build_manifest(
-            batch_id=batch_id,
-            pages_in_batch=batch_all,
-            parents=parent_ids,
-            by=by,
-            via=via,
-            ts=manifest_ts,
-            policy=policy,
-        )
+            # ── 清单：批内全部页覆盖、全部页 ID 汇父；ts 缺省取批内最大 ts ────
+            batch_all = [p for p in pages_all + emitted
+                         if p.get("batch_id") == batch_id]
+            parent_ids = sorted(p[PAGE_ID_FIELD] for p in batch_all
+                                if p.get("kind") != manifest_kind)
+            manifest_ts = ts if ts is not None else max(
+                str(p.get("ts")) for p in batch_all if p.get("kind") != manifest_kind)
+            candidate = build_manifest(
+                batch_id=batch_id,
+                pages_in_batch=batch_all,
+                parents=parent_ids,
+                by=by,
+                via=via,
+                ts=manifest_ts,
+                policy=policy,
+            )
 
-        # ── 聚焦预验：清单验红整批拒（不落半张账） ─────────────────────────
-        scope = [p for p in pages_all if p.get("batch_id") == batch_id]
-        problems = verify_manifest(candidate, scope + emitted + [candidate], policy)
-        if problems:
-            raise PageLedgerError(
-                "批收口拒（清单预验红，整批不落）：" + "；".join(problems))
+            # ── 聚焦预验：清单验红整批拒（不落半张账） ──────────────────────
+            scope = [p for p in pages_all if p.get("batch_id") == batch_id]
+            problems = verify_manifest(candidate, scope + emitted + [candidate], policy)
+            if problems:
+                raise PageLedgerError(
+                    "批收口拒（清单预验红，整批不落）：" + "；".join(problems))
 
-        path = store.write(candidate)
-        index = PageIndex(store.root / "index.sqlite")
-        try:
+            path = store.write(candidate)
             index.upsert(candidate, str(path))
 
-            # ── 每 N 批自动检查点（缺省不起；政策键 A2 后补） ──────────────
+            # ── 每 N 批自动检查点（缺省不起；政策键 A2 后补） ────────────────
             checkpoint_id = None
             every = checkpoint_every_batches
             if every is None:
@@ -860,17 +940,18 @@ def close_batch(*, root, batch_id, replay=None, policy=None, by, via, ts=None,
                     cp_path = store.write(checkpoint)
                     index.upsert(checkpoint, str(cp_path))
                     checkpoint_id = checkpoint[PAGE_ID_FIELD]
-        finally:
-            index.close()
 
-        return {
-            "batch_id": batch_id,
-            "manifest": candidate[PAGE_ID_FIELD],
-            "pages_in_batch": len(parent_ids),
-            "emitted": [p[PAGE_ID_FIELD] for p in emitted],
-            "checkpoint": checkpoint_id,
-            "ts": manifest_ts,
-        }
+            return {
+                "batch_id": batch_id,
+                "manifest": candidate[PAGE_ID_FIELD],
+                "pages_in_batch": len(parent_ids),
+                "emitted": [p[PAGE_ID_FIELD] for p in emitted],
+                "checkpoint": checkpoint_id,
+                "ts": manifest_ts,
+            }
+        finally:
+            if not pooled:
+                index.close()
 
 
 # ── 批结算态（与 lease／taskbook 适配器同口径；W5 批） ─────────────────────────
