@@ -118,13 +118,13 @@ $ env PYTHONPATH=py python3 py/witness.py
 
 ```
 $ env PYTHONPATH=py python3 py/lawcov.py check
-法源覆盖（lawcov）：基线 9b8b65c4..3fdfe26b，动了法源面的提交 32 笔
+法源覆盖（lawcov）：基线 9b8b65c4..995743b9，动了法源面的提交 32 笔   # 读数时点＝报告提交
   判据：每个变更项（fact_id＋kind）须有一条已签事件（human／evidence／delegated，未撤）
         的 changes 覆盖，且该事件是改动之后才进树的；merge 提交照算
   [绿] 25 笔法源提交的变更全部有签核包覆盖
 {"tool": "lawcov", "status": "ok",
  "detail": {"base": "9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b",
-            "head": "3fdfe26b6b969333911dd64b0e8da8e06404faf1",
+            "head": "995743b997c1790553c77b21c696a468f74bd24d",
             "commits": 32, "red_commits": [], "uncovered": 0}, "forms_pending": []}
 ```
 
@@ -219,7 +219,8 @@ $ env PYTHONPATH=py python3 py/lawcov.py check
 |---|---|
 | `b1842dd` | `chore(f3)`：补签 L2／N1 证据包与 page-ledger 政策包（含生成脚本；钩子自动续鲜 `docs/HANDBOOK.md`） |
 | `3fdfe26` | `fix(lawcov)`：人签事件变更清单从 hash 绑定包仓取（D1／政策类可覆盖） |
-| 本报告 | `docs(f3)`：补签收口报告 |
+| `995743b` | `docs(f3)`：补签收口报告 |
+| 本笔 | `chore(f3)`：报告入册后 AGENTS 重渲（补笔，修「自报」新鲜度门） |
 
 - 未 merge；无 `--no-verify`；无 `2>/dev/null`。
 - 收口走 `taskbook close --base master`（由主编排执行）。
