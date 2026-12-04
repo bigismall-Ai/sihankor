@@ -73,14 +73,8 @@ class = "b"
 reason = "批清单完整是运行时批账本不变式：实批恰一份清单、mset(m)=batch(bt)、批内页页被清单祖先覆盖——都是写入路径（manifest／batch 记账）的执法后果，不是 manifest／mset／batch 定义之间的数学后果。要证须建批写入状态机并证不变式，本册定义层未建。"
 revisit = "批写入路径实现若冻结并向 Lean 模型抽取（含清单唯一性与覆盖闭包不变式），再重估。"
 # ── 回溯闭合（roundtrip-closure）未证登记（C-roundtrip 批，2026-12-04）──────
-# 本册入线；RT-07 已 linked（定义式）；RT-05 **撤出公式级、待裁**（见下）；
+# 本册入线；RT-07 已 linked（定义式）；RT-05 于 S1 补条件批补 mat_of 后 linked；
 # RT-03 是 T0 侦察 §2.4 点名的陷阱条：两种读法都写在条目里，本批选 (b)。
-
-[[assumed]]
-fact_id = "RT-05"
-class = "b"
-reason = "新鲜：stale.test(form) ⟺ prov(form) ≠ cur(material)。**本批已从公式级撤下（2026-12-04 复核）**：上一版把 cur (_ : SContent) := shelf 写成常函数（对 material 参数擦除），才让全称式成立——这是『定义凑公式』，不是证明；定义是为结论写的，读数就是虚的。material 作用域缺失：公式把 material 渲染成自由变量（∀ material），而 stale.test 的元数是一元，必须把 form 对应哪份 material 这层关系写进模型。反例（cur 随材料变时全称式为假）：prov(form)=h1、cur(mat1)=h1、cur(mat2)=h2，stale.test 对 form 自己那份材料（mat1）判假时，左侧假而 prov(form) ≠ cur(mat2) 真。证不动，故不入公式级、不计入 four_numbers。"
-revisit = "三种修法待人裁（详见 REPORT-c-roundtrip.md『RT-05 待裁』）：①公式把 material 收进 stale.test 元数；②cur 按 material 建模后公式可能为假；③维持现状但只能算模型级。任一路定案后再重估。"
 
 [[assumed]]
 fact_id = "RT-03"

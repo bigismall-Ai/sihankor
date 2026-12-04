@@ -326,6 +326,7 @@ logged_span	predicate	3	1
 lossless_ok	predicate	1	1	
 lossless_tried	predicate	1	1	
 manifest	predicate	2	2	
+mat_of	function	1	1	
 match	predicate	2	1	
 max_calls	function	1	1	
 max_turns	function	1	1	
