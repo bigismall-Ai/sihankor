@@ -369,7 +369,10 @@ def known_sources(root: Path) -> dict[str, set[str]]:
                 axioms.add(str(row["axiom_id"]))
     rul_dir = Path(root) / "core" / "law" / "rulings"
     rulings = {p.stem for p in rul_dir.glob("*.md")}
-    return {"fact": facts, "axiom": axioms, "ruling": rulings}
+    policies = {p.relative_to(root).as_posix()
+                for p in sorted((Path(root) / "core" / "law").glob("*.toml"))}
+    return {"fact": facts, "axiom": axioms, "ruling": rulings,
+            "policy": policies}
 
 
 def detect_refs(text: str, policy: dict, known: dict[str, set[str]]) -> set[str]:
@@ -384,6 +387,9 @@ def detect_refs(text: str, policy: dict, known: dict[str, set[str]]) -> set[str]
     for slug in re.findall(policy["conflict"]["ruling_re"], text):
         if slug in known["ruling"]:
             refs.add(slug)
+    for path in re.findall(r"(core/law/[A-Za-z0-9_.-]+\.toml)", text):
+        if path in known.get("policy", set()):
+            refs.add(path)
     return refs
 
 
@@ -547,7 +553,8 @@ def g3_problems(clauses: list[dict], policy: dict,
                 return ref[len(prefix):]
         return ref
 
-    all_known = known["fact"] | known["axiom"] | known["ruling"]
+    all_known = (known["fact"] | known["axiom"] | known["ruling"]
+                 | known.get("policy", set()))
     for clause in clauses:
         cid = clause.get("clause_id", "?")
         refs = detect_refs(_clause_text(clause), policy, known)
