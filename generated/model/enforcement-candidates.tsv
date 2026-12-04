@@ -3,7 +3,7 @@ AGT-01	agent-runtime.toml	13	2	py/model_coverage.py:473
 AGT-02	agent-runtime.toml	20	7	py/witness/AGT-02.toml:5
 AGT-03	agent-runtime.toml	26	2	py/witness/AGT-03.toml:5
 AGT-04	agent-runtime.toml	3	0	py/witness/AGT-04.toml:5
-AGT-05	agent-runtime.toml	22	3	py/claim_checks.py:34
+AGT-05	agent-runtime.toml	26	3	py/claim_checks.py:34
 AGT-06	agent-runtime.toml	28	5	py/witness/AGT-06.toml:5
 AGT-07	agent-runtime.toml	23	4	py/witness/AGT-07.toml:5
 AGT-08	agent-runtime.toml	8	1	py/context_assembler.py:1044
@@ -89,7 +89,7 @@ CTX-13	context.toml	4	0	py/type_negatives.py:57
 CTX-14	context.toml	8	0	py/budget_policy.py:87
 CTX-15	context.toml	17	0	py/context_assembler.py:12
 CTX-16	context.toml	67	0	py/context_assembler.py:13
-CTX-17	context.toml	53	0	py/model_snapshot.py:92
+CTX-17	context.toml	54	0	py/model_snapshot.py:92
 CTX-18	context.toml	32	3	py/enforcement_registry.py:62
 CTX-19	context.toml	22	3	py/witness/CTX-19.toml:8
 CTX-20	context.toml	37	0	py/claim_checks.py:182

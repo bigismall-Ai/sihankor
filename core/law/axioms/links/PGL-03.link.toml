@@ -1,0 +1,25 @@
+# 语句级链接件：PGL-03（因果闭合——写入路径模型）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/ledger.lean）。
+#
+# 诚实边界（S2 PGL-03 真证批，2026-12-04）：
+#   本链接把 Pg／parents／ancestor／genesis／count 五项全部落到定义层的写入路径
+#   模型（Ledger／run／parentsOf／Anc 等）。定理证明的是「按该写入路径构造出来的
+#   账本」无环且父闭；不是「任意页集合都无环」。Pg 是 0 元符号，定义层用
+#   opaque ledgerModel 承接「那个账本」——writepath_closed 对任意 Ledger 成立，
+#   PGL-03 是它在 ledgerModel 上的实例。零 axiom 引入无环性、零 sorry。
+[statement_link]
+fact_id = "PGL-03"
+theorem = "F_PGL_03"
+proof = "core/law/axioms/PGL-03.lean"
+prelude = "core/law/axioms/models/ledger.lean"
+formula = "∀ p . p ∈ Pg → ((count(parents(p)) = 0 ⟺ genesis(p)) ∧ parents(p) ⊆ Pg ∧ ¬ancestor(p, p))"
+statement = "(p : SId) : p ∈ Pg → ((count (parents p) = 0 ↔ genesis p) ∧ (∀ q : SId, q ∈ parents p → q ∈ Pg)) ∧ ¬ ancestor p p"
+symbol_map = [
+  { symbol = "Pg", lean = "Pg" },
+  { symbol = "parents", lean = "parents" },
+  { symbol = "genesis", lean = "genesis" },
+  { symbol = "count", lean = "count" },
+  { symbol = "ancestor", lean = "ancestor" },
+]
