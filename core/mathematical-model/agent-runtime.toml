@@ -436,3 +436,13 @@ check = "python3 py/formula_link.py --check AGT-32"
 link = "core/law/axioms/links/AGT-32.link.toml"
 hash = "sha256:33f1febb09456df8b4dac92fd0bb9ddf401661825721242e03cdb71c2ed5ad45"
 
+[[formula_certificate]]
+fact_id = "AGT-38"
+theorem = "F_AGT_38"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-38.lean"
+check = "python3 py/formula_link.py --check AGT-38"
+link = "core/law/axioms/links/AGT-38.link.toml"
+hash = "sha256:6618085fe226d35a95dcc4c819068e18dea508a5f5a662b77c81de0450e032a4"
+
