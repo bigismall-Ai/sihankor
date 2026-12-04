@@ -2,7 +2,7 @@ name	kind	arity	count	defined_in
 Affect	function	1	1	TID-01
 D	meta	0	4	
 F	meta	1	5	
-G	meta	0	16	GRA-01
+G	meta	0	17	GRA-01
 G_imp	meta	0	2	
 G_orch	meta	0	3	
 G_prov	meta	0	4	GRA-02
@@ -10,8 +10,10 @@ I	meta	0	4
 In	meta	1	7	
 J	function	2	1	
 L	meta	0	19	
-L0	meta	0	2	
-L1	meta	0	2	
+L0	meta	0	1	
+L1	meta	0	1	
+L_after	function	1	1	
+L_before	function	1	1	
 M	meta	0	1	
 Out	meta	1	6	
 R	function	1	2	CONV-06
@@ -110,7 +112,7 @@ clean	predicate	1	1
 close_after	function	1	1	
 close_ok	predicate	1	1	
 closed.test	predicate	1	4	TID-05
-closure	function	2	5	
+closure	function	2	7	
 coalesce	predicate	1	1	EVC-07
 coexist	predicate	2	2	NPL-08
 cold_face	function	2	1	
@@ -133,7 +135,7 @@ cost	function	1	1
 count	function	1	16	
 covered	predicate	1	2	RT-08
 covers	predicate	2	1	
-ctx	function	2	15	CTX-01
+ctx	function	2	14	CTX-01
 ctx.refs	function	1	2	
 ctx_recorded	predicate	2	1	
 ctx_ref	function	1	1	
@@ -185,6 +187,7 @@ dst	function	1	1
 dual_seat	predicate	2	1	
 due	predicate	2	2	EVC-08
 dup	predicate	2	4	NPL-02
+ebb.all	function	1	1	
 ebb.check	function	1	2	
 ebb.record	function	4	2	
 edge	predicate	2	2	
@@ -210,6 +213,7 @@ fingerprint	function	1	2
 finite	predicate	1	1	
 first_progress_rounds	function	1	1	
 fixpoint	function	1	1	
+flow.all	function	1	1	
 flow.record	function	3	3	
 fold	function	2	2	
 forbidden	function	1	1	
@@ -223,6 +227,7 @@ gateway	function	1	1
 gen	function	1	1	
 genesis	predicate	1	1	
 get	function	1	1	
+gloss_of	function	1	1	
 handoff	predicate	3	2	
 handwritten	predicate	1	1	
 has_done	predicate	1	1	
@@ -304,7 +309,7 @@ is_deliverable	predicate	1	1
 is_expired	predicate	1	2	
 iterate	function	3	1	
 judged	function	1	1	
-key	function	1	2	
+key	function	1	3	
 kind_of	function	1	5	
 labeled	predicate	1	1	
 last_progress	function	2	1	
@@ -395,7 +400,7 @@ plate_of	function	1	1	NPL-01
 plate_sha	function	1	1	
 plate_table	function	1	1	
 pointer	predicate	1	1	
-pos	function	2	1	
+pos	function	2	2	
 pow	function	1	1	
 precondition	function	1	2	
 present_before	predicate	1	1	
@@ -413,7 +418,7 @@ push_tool	predicate	1	1
 put	function	1	3	
 query	predicate	2	1	
 queue	predicate	1	1	LSE-07
-queued	predicate	2	1	
+queued	predicate	2	2	
 quiet	predicate	2	1	
 quiet_after	predicate	3	1	
 ran_checks	function	1	2	
@@ -463,9 +468,9 @@ scratch	function	1	3
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
 section	predicate	2	1	
-sections	function	2	1	
+sections	function	2	2	
 selected	predicate	2	4	
-seq	function	1	3	
+seq	function	1	4	
 serialize	function	1	2	
 serves	predicate	2	1	
 sess	function	1	1	
@@ -491,6 +496,7 @@ src	function	1	7
 stable_prefix	function	2	1	
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05
+stale.value	function	1	1	THM-03
 stall_threshold	function	1	1	
 stalled	predicate	3	1	
 stalling	predicate	2	1	CONV-03
@@ -511,6 +517,7 @@ summed	predicate	2	1
 suspect	predicate	2	2	NPL-07
 syms	function	1	2	
 target	function	1	1	
+task_of	function	1	1	
 terms	function	1	4	
 text	function	1	1	
 threshold_ok	predicate	4	1	
@@ -543,6 +550,7 @@ verdict	function	1	1
 verdict_of	function	1	1	EVC-04
 verifier	function	1	1	
 verifiers	function	1	2	
+version_of	function	1	1	
 view	function	1	1	
 volatile	predicate	1	3	
 wake	function	1	1	
