@@ -28,6 +28,20 @@ patch_error**（覆盖行带 `failure_class=patch_error`）；**结构化** patc
     patch_error 照旧**不进**（fail-closed 语义一字不动）。
   ⑦ 机器故障／环境类／收集类的分子资格照旧（不许被本批翻转）。
 
+「patch_error 归因形制」修复席（2026-12-04 工单，预热 1079 实锤）：判卷输出是
+**pytest 形** traceback（`path:line: in func`，E 帧含补丁新增行）时，现行
+path_forms 只认 CPython 形 `File "…" → 判据 1 永扑空 → in-run 误记 collect。
+用户裁定「补丁弄崩收集＝模型锅」，判据形制补全（判据仍住数据件，码只求值）：
+  ⑧ pytest 形 traceback（含 1079 实形）→ patch_error；
+  ⑨ pytest 形 E 帧带路径形（`path:line: AttributeError` 等）→ 命中补丁路径；
+    异常名 **alone 不触发**（无路径命中补丁清单 → 照旧收集类）；
+  ⑩ 混合形（pytest 头部＋CPython 帧）→ 照旧命中；
+  ⑪ 缺模块形 `ImportError: No module named 'x'` 尾段 ∈ 补丁词干（补全）；
+    `ModuleNotFoundError` 形照旧（核）；
+  ⑫ fail-closed：补丁未触路径崩 → environment_error；真环境错（conda 缺 env）
+    照旧 environment_error（环境类在前的结构优先不许被归属翻掉）；
+  ⑬ 数据件纪律：判据零仓名／零题号字面量（marshmallow／1079 不许进册子）。
+
 跑法：cd <runtime> && env PYTHONPATH=.. python3 -m unittest discover -s tests \
     -p "test_bench_patch_error_class.py" -v
 """
@@ -103,6 +117,106 @@ RA_FAIL = ("pkg/tests/test_a.py::test_one PASSED\n"
            "FAILED pkg/tests/test_a.py::test_two - AssertionError: assert 0 == 1\n"
            "1 failed, 1 passed in 0.01s\n")
 
+# ── 「patch_error 归因形制」修复席（2026-12-04 工单）考题素材 ──────────────
+# 形制三形：CPython 形 `File "p", line N, in f`／pytest 形帧 `p:N: in f`／
+# pytest 形 E 帧 `p:N: 异常类型: …`。判据住数据件（[collect.attribution]）。
+
+#: 补丁：改 `marshmallow/schema.py`（⑧⑨⑩的归因素材——崩点文件在补丁改动清单里）。
+PATCH_SCHEMA = (
+    "diff --git a/marshmallow/schema.py b/marshmallow/schema.py\n"
+    "--- a/marshmallow/schema.py\n"
+    "+++ b/marshmallow/schema.py\n"
+    "@@ -138,3 +138,4 @@\n"
+    "     def __init__(self):\n"
+    "         self.fields = {}\n"
+    "+        if name and self.opts.register:\n"
+    "+        self.declared_fields = {}\n"
+)
+
+#: ⑧a pytest 形收集崩（**1079 实形**——预热批存档 traceback 的逐行复刻：
+#: 帧行 `p:N: in f`，E 帧是补丁新增行 `if name and self.opts.register:`，
+#: 尾行 `E   AttributeError: …` 不带路径——崩点路径在紧邻的帧行上）。
+PYTEST_COLLECT_IN_PATCHED = (
+    "ImportError while loading conftest '/testbed/tests/conftest.py'.\n"
+    "tests/conftest.py:5: in <module>\n"
+    "    from tests.base import User, UserSchema, Blog\n"
+    "tests/base.py:10: in <module>\n"
+    "    from marshmallow import Schema, fields, post_load, validate, missing\n"
+    "marshmallow/__init__.py:4: in <module>\n"
+    "    from marshmallow.schema import Schema, SchemaOpts\n"
+    "marshmallow/schema.py:1146: in <module>\n"
+    "    class Schema(with_metaclass(SchemaMeta, BaseSchema)):\n"
+    "marshmallow/compat.py:47: in __new__\n"
+    "    return meta(name, bases, d)\n"
+    "marshmallow/schema.py:140: in __init__\n"
+    "    if name and self.opts.register:\n"
+    "E   AttributeError: 'SchemaOpts' object has no attribute 'register'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑧b pytest 形 E 帧带路径形（工单考题原样：`tests/base.py:10: in …` ＋
+#: `marshmallow/schema.py:140: AttributeError`——路径与异常类型同现一行）。
+PYTEST_EFRAME_WITH_PATH = (
+    "tests/base.py:10: in <module>\n"
+    "marshmallow/schema.py:140: AttributeError: "
+    "'SchemaOpts' object has no attribute 'register'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑩ 混合形：pytest 头部＋CPython 形帧——CPython 判据照旧要命中（回归）。
+MIXED_FORM_IN_PATCHED = (
+    "ImportError while loading conftest '/testbed/tests/conftest.py'.\n"
+    "Traceback (most recent call last):\n"
+    '  File "/testbed/marshmallow/schema.py", line 140, in __init__\n'
+    "    if name and self.opts.register:\n"
+    "AttributeError: 'SchemaOpts' object has no attribute 'register'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑫a 收集崩：pytest 形，崩点与缺模块都**不在**补丁改动清单里
+#: （补丁改 pkg/other.py、崩在无关模块——fail-closed：照旧收集类）。
+PYTEST_COLLECT_UNRELATED = (
+    "ImportError while loading conftest '/testbed/tests/conftest.py'.\n"
+    "tests/conftest.py:8: in <module>\n"
+    "    import unrelated_dep\n"
+    "unrelated/__init__.py:3: in <module>\n"
+    "    from unrelated.extra import plugin\n"
+    "E   ModuleNotFoundError: No module named 'unrelated_extra'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑫b 真环境错：conda 环境名不存在——**即便**输出里另有 pytest 形帧行指向
+#: 补丁动过的文件，环境类在前的结构优先也不许被归属翻掉（歧义不猜）。
+PYTEST_ENV_WINS = (
+    "EnvironmentNameNotFound: Could not find conda environment: testbed\n"
+    "tests/base.py:10: in <module>\n"
+    "marshmallow/schema.py:140: AttributeError: boom\n"
+)
+#: ⑨ 异常名 **alone 不触发**：AttributeError 形在（E 帧无路径、帧行全在补丁外）
+#: → 照旧收集类（不许只凭异常名归因——仍须路径命中补丁清单）。
+EXC_NAME_ALONE = (
+    "tests/conftest.py:5: in <module>\n"
+    "E   AttributeError: 'Foo' object has no attribute 'bar'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑪ 缺模块形补全：`ImportError: No module named 'foo'` 的尾段 `foo` 落在
+#: 补丁动过的文件词干上（pkg/foo.py → 词干 foo）→ patch_error。
+PYTEST_IMPORTERROR_NO_MODULE = (
+    "ImportError while importing test module '/testbed/pkg/tests/test_a.py'.\n"
+    "E   ImportError: No module named 'foo'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+#: ⑪b 缺模块形核（既有）：`ModuleNotFoundError: No module named 'foo'` 尾段
+#: 落在补丁词干上 → 照旧 patch_error（回归）。
+PYTEST_MODNOTFOUND_IN_PATCH_STEM = (
+    "ImportError while importing test module '/testbed/pkg/tests/test_a.py'.\n"
+    "E   ModuleNotFoundError: No module named 'foo'\n"
+    "ERROR collecting pkg/tests/test_a.py\n"
+    "1 error in 0.02s\n"
+)
+
 
 def run_official(output: str, attrib=None,
                  nodes: list[str] | None = None) -> tuple[dict, list]:
@@ -176,6 +290,112 @@ class PatchErrorClassificationTest(unittest.TestCase):
         out, _calls = run_official(RA_FAIL, attrib_of(PATCH_FOO))
         self.assertEqual(out["failure_class"], "judged", out["reason"])
         self.assertEqual(coverage_class_of(out), "judged")
+
+
+class PatchErrorPytestFormTest(unittest.TestCase):
+    """⑧–⑬：归因路径形制补全——pytest 形 traceback 不许再漏成收集类。
+
+    病根（预热 1079 实锤，2026-12-04 工单）：判卷输出是 pytest 形
+    traceback（`path:line: in func`，E 帧含补丁新增行）→ 现行 path_forms 只认
+    CPython 形 `File "…"` → 判据 1（崩点路径∈补丁清单）永扑空 → in-run 误记
+    collect／environment_error。用户裁定「补丁弄崩收集＝模型锅」→ 判据形制
+    补全；判据仍住数据件（形制正则），代码只求值，零题号／仓名特判。
+    """
+
+    def test_pytest_traceback_in_patched_file_is_patch_error(self):
+        """⑧a pytest 形收集崩（1079 实形）→ **patch_error**（真判失败）。"""
+        out, _calls = run_official(PYTEST_COLLECT_IN_PATCHED,
+                                   attrib_of(PATCH_SCHEMA))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+        self.assertTrue(out["reason"].startswith("[patch_error] "), out["reason"])
+        self.assertIn("验收节点没过", out["reason"], out["reason"])
+        self.assertEqual(coverage_class_of(out), "patch_error")
+
+    def test_pytest_e_frame_with_path_is_patch_error(self):
+        """⑧b pytest 形 E 帧带路径（`p:N: AttributeError`）→ **patch_error**。"""
+        out, _calls = run_official(PYTEST_EFRAME_WITH_PATH,
+                                   attrib_of(PATCH_SCHEMA))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+        self.assertEqual(coverage_class_of(out), "patch_error")
+
+    def test_mixed_pytest_header_cpython_frames_is_patch_error(self):
+        """⑩ 混合形（pytest 头部＋CPython 帧）→ **patch_error**（照旧命中）。"""
+        out, _calls = run_official(MIXED_FORM_IN_PATCHED, attrib_of(PATCH_SCHEMA))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+
+    def test_cpython_form_regression(self):
+        """⑩b CPython 形照旧命中（形制补全不许翻掉既有判据——回归）。"""
+        out, _calls = run_official(COLLECT_IN_PATCHED_FILE, attrib_of(PATCH_FOO))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+
+    def test_pytest_crash_unrelated_stays_environment_error(self):
+        """⑫a 补丁改 A、pytest 崩在无关 B → **environment_error**（照旧）。"""
+        out, _calls = run_official(PYTEST_COLLECT_UNRELATED,
+                                   attrib_of(PATCH_OTHER))
+        self.assertEqual(out["failure_class"], "collect", out["reason"])
+        self.assertNotIn("patch_error", out["reason"], out["reason"])
+        self.assertEqual(coverage_class_of(out), "environment_error")
+
+    def test_real_env_error_beats_patch_paths(self):
+        """⑫b 真环境错（conda 缺 env）→ **environment_error**；环境类在前的
+        结构优先不许被归属翻掉（即便输出里另有 pytest 形补丁路径形）。"""
+        out, _calls = run_official(PYTEST_ENV_WINS, attrib_of(PATCH_SCHEMA))
+        self.assertEqual(out["failure_class"], "env", out["reason"])
+        self.assertEqual(coverage_class_of(out), "environment_error")
+
+    def test_exception_name_alone_does_not_trigger(self):
+        """⑨ 异常名 alone 不触发：AttributeError 形在、崩点路径不在补丁清单
+        → 照旧**收集类**（仍须路径命中补丁清单）。"""
+        out, _calls = run_official(EXC_NAME_ALONE, attrib_of(PATCH_SCHEMA))
+        self.assertEqual(out["failure_class"], "collect", out["reason"])
+        self.assertEqual(coverage_class_of(out), "environment_error")
+
+    def test_importerror_no_module_named_tail_stem(self):
+        """⑪ 缺模块形补全：`ImportError: No module named 'foo'` 尾段落在补丁
+        词干（pkg/foo.py → foo）→ **patch_error**。"""
+        out, _calls = run_official(PYTEST_IMPORTERROR_NO_MODULE,
+                                   attrib_of(PATCH_FOO))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+
+    def test_modulenotfound_tail_stem_regression(self):
+        """⑪b 缺模块形核（既有）：`ModuleNotFoundError: No module named 'foo'`
+        尾段落词干 → 照旧 **patch_error**（回归）。"""
+        out, _calls = run_official(PYTEST_MODNOTFOUND_IN_PATCH_STEM,
+                                   attrib_of(PATCH_FOO))
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
+
+
+class PatchErrorDataFileDisciplineTest(unittest.TestCase):
+    """⑬：判据住数据件且**零仓名／零题号**——形制只认输出的通用形状。"""
+
+    def test_data_file_has_no_repo_or_task_literals(self):
+        """册子里不许出现仓名（marshmallow）或题号（1079）——零题目知识。"""
+        doc_text = (ROOT / "bench" / "failure-class.toml").read_text(
+            encoding="utf-8").lower()
+        self.assertNotIn("marshmallow", doc_text)
+        self.assertNotIn("1079", doc_text)
+
+    def test_path_forms_cover_three_shapes(self):
+        """路径形制三形在册：CPython 形＋pytest 形帧＋pytest 形 E 帧
+        （带异常类型形——AttributeError／TypeError／NameError）。"""
+        attrib = tomllib.loads(
+            (ROOT / "bench" / "failure-class.toml").read_text(
+                encoding="utf-8"))["collect"]["attribution"]
+        forms = [str(f) for f in attrib["path_forms"]]
+        # CPython 形在册。
+        self.assertTrue(any('File "' in f for f in forms), forms)
+        # pytest 形帧行与 E 帧带路径形在册（两形都是 `p:N:` 形）。
+        self.assertTrue(any(":\\d+:" in f for f in forms), forms)
+        self.assertTrue(any(f for f in forms
+                            if "AttributeError" in f and "TypeError" in f
+                            and "NameError" in f), forms)
+        # 缺模块形两名单都在册（ModuleNotFoundError／ImportError 的
+        # No module named 形）。
+        missing = [str(f) for f in attrib["missing_forms"]]
+        self.assertTrue(any("ModuleNotFoundError" in f and "No module named" in f
+                            for f in missing), missing)
+        self.assertTrue(any("ImportError" in f and "No module named" in f
+                            for f in missing), missing)
 
 
 class PatchErrorPolicyInDataFileTest(unittest.TestCase):

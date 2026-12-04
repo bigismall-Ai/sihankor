@@ -1419,7 +1419,10 @@ def collect_patch_attribution(output: str, attrib: dict | None,
     """收集崩**是不是工人补丁造成的** → (是?, 人话理由)。
 
     机械判据（形制住数据件 `[collect.attribution]`，码里零字面量）：
-      * 崩溃现场的文件路径（`File "…"`）落在**补丁动过的文件**上；
+      * 崩溃现场的文件路径落在**补丁动过的文件**上——路径形制三形现读册子：
+        CPython 形（`File "…"`）、pytest 形帧（`path:line: in func`）、pytest 形
+        E 帧（`path:line: 异常类型: …`——异常名只是崩点行的形制标记，**不是**
+        归因判据：归属仍须路径命中补丁清单）；
       * 缺模块的末段（`No module named 'a.b'` → `b`）落在**补丁动过的文件词干**上；
       * 缺符号（`cannot import name 'X'`）在**补丁删掉的符号表**里。
 

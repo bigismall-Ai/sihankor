@@ -430,18 +430,42 @@ class = "collect"
 # 覆盖分子照进，见 [coverage].failure_counts_as_judged）。机械判据（三条，零 LLM）
 # **一字不动**——崩在补丁动过的文件／缺模块尾段落在补丁词干／缺符号在补丁删掉
 # 的符号表；补丁未触及的环境／镜像／依赖起不来照旧走环境类。
+#
+# 2026-12-04（预热批实锤，工单「patch_error 归因形制」）：**判据的路径形制
+# 补全**（三判据机制与改判落点一字不动）——判卷输出是 **pytest 形** traceback
+# （`path:line: in func`，E 帧含补丁新增行）时，旧 path_forms 只认 CPython 形
+# `File "…"` → 判据 1 永扑空 → 补丁弄崩收集被误记成收集类（判卷没发生）。用户
+# 裁定「补丁弄崩收集＝模型锅」→ 崩点路径的**形制**补三形：CPython 形／
+# pytest 形帧／pytest 形 E 帧（`path:line: 异常类型: …`——补丁新增行常见的
+# AttributeError／TypeError／NameError）。**异常名不是归因判据**：它只标记
+# 「这一行是崩点行」，归属仍须路径命中补丁清单（异常名 alone 不触发）。
 class = "patch_error"
 note = "收集崩由工人补丁引起（崩在补丁动过的文件／补丁删改的符号上）——模型的问题"
 # 缺模块／缺符号的形制（捕获组：module＝模块名，symbol＝符号名）。
+# 尾段词干判据：`No module named 'a.b'` → 末段 `b` ∈ 补丁动过的文件词干。
+# 2026-12-04：补 `ImportError: No module named …` 形（缺模块形两名单——
+# ModuleNotFoundError／ImportError——尾段词干判据同一条）。
 missing_forms = [
   'ModuleNotFoundError:\s*No module named\s+[\x27\x22](?P<module>[^\x27\x22]+)[\x27\x22]',
   'ModuleNotFoundError:\s*No module named\s+(?P<module>[A-Za-z_][A-Za-z0-9_.]*)',
+  'ImportError:\s*No module named\s+[\x27\x22](?P<module>[^\x27\x22]+)[\x27\x22]',
+  'ImportError:\s*No module named\s+(?P<module>[A-Za-z_][A-Za-z0-9_.]*)',
   'ImportError:\s*cannot import name\s+[\x27\x22](?P<symbol>[^\x27\x22]+)[\x27\x22]\s+from\s+[\x27\x22](?P<module>[^\x27\x22]+)[\x27\x22]',
   'ImportError:\s*cannot import name\s+[\x27\x22](?P<symbol>[^\x27\x22]+)[\x27\x22]',
 ]
-# 崩溃现场的文件路径（捕获组：path＝路径）。
+# 崩溃现场的文件路径（捕获组 1＝路径；**行首锚**按行算——装载面已带 MULTILINE）。
+# 三形现算（判据住本件，码只求值）：
+#   * CPython 形：`File "path", line N, in func`；
+#   * pytest 形帧：`path:line: in func`（E 帧／失败帧——帧行自带崩点路径；
+#     行首锚 `[ \t]*` 不用 `\s`——`^`+`\s*` 会跨行吞掉锚）；
+#   * pytest 形 E 帧：`E   path:line: 异常类型: …`／`path:line: 异常类型: …`
+#     （异常类型枚举＝补丁新增行常见的 AttributeError／TypeError／NameError；
+#     异常名只是崩点行的形制标记，**归属仍须路径命中补丁清单**）。
+# 匹配面照旧：捕获的路径按「∈ 补丁动过的文件」（整路径尾段或 `/文件` 尾段）判。
 path_forms = [
   'File "([^"]+)"',
+  '^[ \t]*([^\s:]+\.[A-Za-z0-9_]+):\d+:[ \t]+in[ \t]+',
+  '^[ \t]*(?:E[ \t]+)?([^\s:]+\.[A-Za-z0-9_]+):\d+:[ \t]+(?:AttributeError|TypeError|NameError)\b',
 ]
 
 # ══════════════════════════════════════════════════════════════════════
