@@ -13,7 +13,7 @@ note = "逐出了、标了类、why 在闭集内：合式（CTX-03 留痕＋CTX-
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -35,7 +35,7 @@ note = "逐出了却没标类（无名逐出）：违——凡逐出必标类。
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -57,7 +57,7 @@ note = "逐出了、标了类，但 why 不在闭集内（越闭集的标类）�
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share", "over-count"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -79,7 +79,7 @@ note = "没逐出（命题空真）：这条约束不误伤没被逐出的小节
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -103,7 +103,7 @@ note = "逐出的是已证伪的调用，why 在闭集内：合完整语义。"
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["duplicate-identical", "cold-evidence"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -125,7 +125,7 @@ note = "挤不下就逐出、但没证伪：违完整语义（挤不是逐出的
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]
@@ -147,7 +147,7 @@ note = "没逐出：空真，不违。"
 [case.assign]
 s = "s1"
 t = "t1"
-W = ["over-share"]
+dropped_why_closed = ["over-share", "over-count", "over-total", "duplicate-identical", "cold-evidence", "cold-summary-over-share"]
 [[case.fn]]
 name = "dropped"
 args = ["s1", "t1"]

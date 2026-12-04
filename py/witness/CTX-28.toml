@@ -8,7 +8,7 @@ note = "槽位已声明且在闭集内：合规。"
 [case.assign]
 s = "s1"
 t = "t1"
-slots = ["1", "2", "3"]
+context_slots_closed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 [[case.fn]]
 name = "selected"
 args = ["s1", "t1"]
@@ -20,7 +20,7 @@ value = true
 [[case.fn]]
 name = "slot_of"
 args = ["s1"]
-value = 1
+value = 0
 
 [[case]]
 id = "C-CTX-28-b"
@@ -30,7 +30,7 @@ note = "负例：槽位未声明——违律。"
 [case.assign]
 s = "s1"
 t = "t1"
-slots = ["1", "2", "3"]
+context_slots_closed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 [[case.fn]]
 name = "selected"
 args = ["s1", "t1"]
@@ -42,7 +42,7 @@ value = false
 [[case.fn]]
 name = "slot_of"
 args = ["s1"]
-value = 1
+value = 0
 
 [[case]]
 id = "C-CTX-28-c"
@@ -52,7 +52,7 @@ note = "负例：槽位越闭集——违律。"
 [case.assign]
 s = "s1"
 t = "t1"
-slots = ["1", "2", "3"]
+context_slots_closed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 [[case.fn]]
 name = "selected"
 args = ["s1", "t1"]
@@ -64,4 +64,4 @@ value = true
 [[case.fn]]
 name = "slot_of"
 args = ["s1"]
-value = 9
+value = 21

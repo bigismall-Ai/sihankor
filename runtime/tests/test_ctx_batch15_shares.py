@@ -58,9 +58,10 @@ class ShareOverrideTest(unittest.TestCase):
                 "version": "v1"}
 
     def _plan(self, cards: list[dict]) -> dict:
-        return {"task": {"budget": BUDGET, "agent": "fixture"},
+        plan = {"task": {"budget": BUDGET, "agent": "fixture"},
                 "section": [{"id": "charter", "kind": "charter", "tokens": 15,
                              "source": "章程", "content": "你是夹具写手。"}] + cards}
+        return ca.declare_slots(plan, self.reg)
 
     def _big_plan(self) -> dict:
         # 6×2000 + 1440 = 13440（覆盖后 cap ＝ .42×32000＝13440）＋2 ＝ 13442：

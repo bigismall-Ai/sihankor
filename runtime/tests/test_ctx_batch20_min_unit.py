@@ -73,7 +73,8 @@ class MinUnitTest(unittest.TestCase):
                              "source": "章程", "content": "你是夹具写手。"}] + cards}
 
     def _assemble(self, budget: int, cards: list[dict], **kw) -> dict:
-        return ca.assemble(self._plan(budget, cards), self.reg, self.art_dir,
+        plan = ca.declare_slots(self._plan(budget, cards), self.reg)
+        return ca.assemble(plan, self.reg, self.art_dir,
                            allow_foreign=True, **kw)
 
     def _tool_cards(self, res: dict) -> list[dict]:

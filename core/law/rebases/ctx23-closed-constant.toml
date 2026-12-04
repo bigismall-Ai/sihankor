@@ -1,0 +1,71 @@
+# 指纹变更申报：CTX-23／CTX-23-full 把自由参数 W 绑定为 0 元常量 dropped_why_closed。
+#
+# 真实源：core/law/context-kinds.toml [dropped_why].closed；签名册登记 0 元常量，
+# 链接件 symbol_map 同步，Lean 定义层同名落地。公式文本不再允许任意 W 洗白越界 why。
+# 下游身份随上游机械传播，故本件逐条申报全部 11 个身份变化。
+
+[[rebase]]
+fact_id = "CTX-23"
+old = "si:882c9eab8a0d2cdc"
+new = "si:1a9ec4e0a3081bf9"
+reason = "W → dropped_why_closed：自由集合参数改为有真实数据件来源的 0 元闭集常量"
+
+[[rebase]]
+fact_id = "CTX-23-full"
+old = "si:e2f07931a7f3cebd"
+new = "si:160423b977d17373"
+reason = "W → dropped_why_closed：与 CTX-23 同源绑定，完整证伪语义的 why 闭集不再是自由参数"
+
+[[rebase]]
+fact_id = "CTX-24"
+old = "si:4128b2c567535bd4"
+new = "si:8cd9d0e3506d93c9"
+reason = "上游 CTX-23 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-02"
+old = "si:aae3e69d8f12c60b"
+new = "si:69fddb90e0386352"
+reason = "上游 CTX-23 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-05"
+old = "si:e9c462bd0d76f47c"
+new = "si:687b266e58ce0aee"
+reason = "上游 CTX-23 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-07"
+old = "si:fc70e9daa656827c"
+new = "si:acf7f42a08641565"
+reason = "上游 MEM-05 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-10"
+old = "si:b0c783471ea5beea"
+new = "si:9cb34b2f3c045c4a"
+reason = "上游 MEM-05 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-12"
+old = "si:867e277037411963"
+new = "si:927c7871c126b3c8"
+reason = "上游 MEM-10 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-13"
+old = "si:33d19adb154d4daa"
+new = "si:bf2c513ac01c07be"
+reason = "上游 MEM-05 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-14"
+old = "si:147758a9d4346370"
+new = "si:93020c00435eec94"
+reason = "上游 MEM-13 身份变更传播；本条表达式未改"
+
+[[rebase]]
+fact_id = "MEM-15"
+old = "si:455a0f3757e18090"
+new = "si:a18c11f2eef8350f"
+reason = "上游 MEM-05 身份变更传播；本条表达式未改"

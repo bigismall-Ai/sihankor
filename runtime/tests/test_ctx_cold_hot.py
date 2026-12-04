@@ -179,6 +179,7 @@ class DroppedMustCarryLabel(unittest.TestCase):
                      "content": "正文二", "source": "file.py", "match": "hit"},
                 ]}
         with tempfile.TemporaryDirectory() as tds:
+            mod.declare_slots(plan, reg)
             return mod.assemble(plan, reg, Path(tds), allow_foreign=True)
 
     def test_every_dropped_has_why_inside_closed_set(self):
@@ -493,7 +494,8 @@ class ColdSummaryThroughAssembler(unittest.TestCase):
         mod = ctxmod._assembler()
         reg = ctxmod.registry()
         with tempfile.TemporaryDirectory() as tds:
-            res = mod.assemble(self._plan(10), reg, Path(tds), allow_foreign=True)
+            plan = mod.declare_slots(self._plan(10), reg)
+            res = mod.assemble(plan, reg, Path(tds), allow_foreign=True)
         card = next((c for c in res["sections"] if c["kind"] == "cold-summary"), None)
         self.assertIsNotNone(card, f"冷面摘要没装上：{res['sections']}")
         self.assertEqual(card["derivation"], "ev:abcd1234abcd1234")
@@ -507,8 +509,8 @@ class ColdSummaryThroughAssembler(unittest.TestCase):
         # token**：每份装得下，**合计 30 > 20** ⇒ 第二份**被挤**，留痕
         # why=cold-summary-over-share（本册 `squeeze_why` 声明的值，代码零私设）。
         with tempfile.TemporaryDirectory() as tds:
-            res = mod.assemble(self._plan(15, count=2), reg, Path(tds),
-                                allow_foreign=True)
+            plan = mod.declare_slots(self._plan(15, count=2), reg)
+            res = mod.assemble(plan, reg, Path(tds), allow_foreign=True)
         drop = next((d for d in res["dropped"]
                      if d["kind"] == "cold-summary"), None)
         self.assertIsNotNone(drop, f"超份额的冷面摘要没留痕：{res['dropped']}")
@@ -520,7 +522,7 @@ class ColdSummaryThroughAssembler(unittest.TestCase):
         """derived 不许没凭据就装（CTX-20 执法面，cold-summary 走同一条）。"""
         mod = ctxmod._assembler()
         reg = ctxmod.registry()
-        plan = self._plan(10)
+        plan = mod.declare_slots(self._plan(10), reg)
         plan["section"][1].pop("derivation")
         with tempfile.TemporaryDirectory() as tds:
             with self.assertRaises(mod.AssembleError) as cm:

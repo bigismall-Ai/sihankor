@@ -1588,6 +1588,22 @@ status = "stable"
 anchor = "工业实践：装配顺序的槽位（slot）。"
 
 [[term]]
+id = "dropped-why-closed"
+cn = "逐出原因闭集"
+aliases = []
+definition = "上下文逐出留痕允许使用的 reason 标签闭集。"
+status = "stable"
+anchor = "数学：闭集（closed set）；工业实践：失败原因分类白名单。"
+
+[[term]]
+id = "context-slots-closed"
+cn = "上下文槽位闭集"
+aliases = []
+definition = "上下文入选小节允许使用的种类序槽位号闭集。"
+status = "stable"
+anchor = "数学：闭集（closed set）；工业实践：装配顺序的槽位（slot）。"
+
+[[term]]
 id = "stable-prefix"
 cn = "稳定前缀"
 aliases = []

@@ -207,9 +207,18 @@ def prelude_paths(fact_id: str, link: dict) -> list[Path]:
     return paths
 
 
-def build_check_source(fact_id: str, link: dict, proof_text: str) -> str:
-    """组装「定义层＋证明＋链接断言」的 Lean 源（全部原样前置，不改证明一字）。"""
+def build_check_source(fact_id: str, link: dict, proof_text: str,
+                       prelude_text: str | None = None) -> str:
+    """组装「定义层＋证明＋链接断言」的 Lean 源（全部原样前置，不改证明一字）。
+
+    prelude_text 只供负例自证在内存里替换定义层常量值；生产调用不传，仍读盘上原件。
+    多 prelude 与内存替换不可同时用（避免不知道替换哪一件）。
+    """
     preludes = prelude_paths(fact_id, link)
+    if prelude_text is not None and len(preludes) != 1:
+        raise LinkError(f"{fact_id}：prelude_text 负例注入只支持单 prelude")
+    prelude_sources = ([prelude_text] if prelude_text is not None
+                       else [path.read_text(encoding="utf-8") for path in preludes])
     theorem = str(link.get("theorem") or "").strip()
     if not theorem:
         raise LinkError(f"{fact_id}：链接件缺 theorem")
@@ -218,7 +227,7 @@ def build_check_source(fact_id: str, link: dict, proof_text: str) -> str:
     args = " ".join(rendered["args"])
     apply = f"{theorem} {args}".strip()
     return "\n".join([
-        *[path.read_text(encoding="utf-8") for path in preludes],
+        *prelude_sources,
         "",
         f"-- ── 证明（{link.get('proof')}，原样前置）────────────────────────────",
         proof_text,
@@ -243,8 +252,12 @@ def run_lean_source(src: str) -> tuple[int, str]:
     return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
 
 
-def check_fact(fact_id: str, proof_text: str | None = None) -> tuple[bool, str, str]:
-    """验一条：返回（过?, 说明, lean 原输出）。proof_text 仅供负例自证替换证明正文。"""
+def check_fact(fact_id: str, proof_text: str | None = None,
+               prelude_text: str | None = None) -> tuple[bool, str, str]:
+    """验一条：返回（过?, 说明, lean 原输出）。
+
+    proof_text／prelude_text 仅供负例自证在内存里替换证明正文／定义层常量值。
+    """
     link = load_link(fact_id)
     proof_rel = str(link.get("proof") or "").strip()
     if not proof_rel:
@@ -254,7 +267,7 @@ def check_fact(fact_id: str, proof_text: str | None = None) -> tuple[bool, str, 
         if not proof.is_file():
             raise LinkError(f"{fact_id}：证明文件不存在：{proof_rel}")
         proof_text = proof.read_text(encoding="utf-8")
-    src = build_check_source(fact_id, link, proof_text)
+    src = build_check_source(fact_id, link, proof_text, prelude_text=prelude_text)
     code, output = run_lean_source(src)
     if code == 0:
         return True, f"{fact_id}：定理类型＝同一棵 AST 渲染（{link.get('theorem')}）", output
@@ -343,6 +356,42 @@ def all_formulas_by_book() -> dict[str, list[str]]:
 # --------------------------------------------------------------------------
 SELFTEST_FACT = "NPL-02"
 
+# 0 元闭集常量的换值负例：把定义层常量改成别值，语句链接必须红。
+# 这打的是「常量被偷换成自由参数／别的集合」的口子，不是改证明文字。
+CONSTANT_VALUE_NEGATIVES = [
+    ("CTX-23", "dropped_why_closed",
+     "def dropped_why_closed : List Content := dropWhys",
+     'def dropped_why_closed : List Content := [Content.raw "bad" [] 0 false]'),
+    ("CTX-28", "context_slots_closed",
+     "def context_slots_closed : List Nat := contextSlotOrders",
+     "def context_slots_closed : List Nat := [21]"),
+]
+
+
+def constant_value_selftest() -> list[str]:
+    problems: list[str] = []
+    for fact_id, symbol, old, new in CONSTANT_VALUE_NEGATIVES:
+        link = load_link(fact_id)
+        prelude_rel = str(link.get("prelude") or "").strip()
+        if not prelude_rel:
+            problems.append(f"{fact_id}：常量负例缺 prelude")
+            continue
+        prelude = ROOT / prelude_rel
+        if not prelude.is_file():
+            problems.append(f"{fact_id}：常量负例的 prelude 不在场：{prelude_rel}")
+            continue
+        original = prelude.read_text(encoding="utf-8")
+        if old not in original:
+            problems.append(f"{fact_id}：常量负例找不到 {symbol} 的定义")
+            continue
+        mutated = original.replace(old, new, 1)
+        ok, why, _out = check_fact(fact_id, prelude_text=mutated)
+        if ok:
+            problems.append(f"{fact_id}：常量 {symbol} 换值后闸仍绿")
+        elif fact_id not in why:
+            problems.append(f"{fact_id}：常量 {symbol} 换值红了但没点名：{why}")
+    return problems
+
 
 def selftest() -> list[str]:
     problems: list[str] = []
@@ -389,6 +438,7 @@ def selftest() -> list[str]:
             problems.append("负例②未抓到：证成 True 后闸仍绿")
         elif SELFTEST_FACT not in why:
             problems.append(f"负例②红了但没点名：{why}")
+    problems.extend(constant_value_selftest())
     return problems
 
 
@@ -426,7 +476,7 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(f"  [FAIL] {p}")
         print(f"  负例自证：{'红' if problems else '过'}"
-              f"（正例 1＋坏料 3）")
+              f"（正例 1＋坏料 {2 + len(CONSTANT_VALUE_NEGATIVES)}）")
         return emit("reject" if problems else "ok", {"problems": problems},
                     1 if problems else 0)
     if argv[0] == "--render" and len(argv) == 2:

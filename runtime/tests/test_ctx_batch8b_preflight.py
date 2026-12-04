@@ -200,6 +200,7 @@ class LocatorSection(unittest.TestCase):
                          "tokens": 20, "source": "evidence.required",
                          "content": "src/x.py:value:2 [1-2] 堆栈命中"},
                     ]}
+            mod.declare_slots(plan, reg)
             with self.assertRaises(mod.AssembleError) as ctx:
                 mod.assemble(plan, reg, art, allow_foreign=True)
             self.assertIn("derivation", str(ctx.exception))

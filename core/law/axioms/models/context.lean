@@ -27,12 +27,12 @@
     · CTX-07 只建**一轮一次交接**（父 a → 子 b，时刻 t）；其他代理／其他时刻的
       上下文取空（不在本条公式取值面）。交接要求父子不同代理（ne），这是「交接」
       一词的自然模型边界，不是公式外的前提（见 Handoff.ne 注）。
-    · CTX-23 的 W＝context-kinds@10 的 [dropped_why].closed 六值（逐字落成本件
+    · CTX-23 的 dropped_why_closed＝context-kinds@10 的 [dropped_why].closed 六值（逐字落成本件
       dropWhys）；逐出登记带 why 标签、过闸时该标签必须在闭集内；数据件改闭集
       须同批改此处并重跑证明。
-    · CTX-28 的 slots 是**每轮外部输入**（任务书声明的槽位闭集），本模型不发明
-      数值，用 opaque theSlotBook 承接；selected 的登记闸查 declared_slot 与
-      slot_of ∈ 该闭集。
+    · CTX-28 的 context_slots_closed 取 core/law/context-slots.toml 的候选 0..20
+      种类序槽位（待用户签）；selected 的登记闸查 declared_slot 与 slot_of ∈ 该闭集。
+      同类多节共享种类序槽位、槽内按 id 排序；不是渲染去向，也不是每小节唯一序号。
     · 公式级证的是本 Lean 模型的构造算术，不是运行时 py/context_assembler.py 的
       refinement：装配器的执法路径与模型门（evictOK／admitOK）逐行一致未证，
       照既有先例如实声明。
@@ -184,23 +184,23 @@ def shared (a b : SId) : List Content :=
 def handoff (a b : SId) (t : Nat) : Prop :=
   a = theHandoff.pa ∧ b = theHandoff.pb ∧ t = theHandoff.tt
 
--- ── 逐出（CTX-23：dropped(s,t) → labeled(s) ∧ why(s) ∈ W） ───────────────────
+-- ── 逐出（CTX-23：dropped(s,t) → labeled(s) ∧ why(s) ∈ dropped_why_closed） ───────────────────
 /-- 逐出为什么的闭集标签：逐字取 core/law/context-kinds.toml [dropped_why].closed
     （context-kinds@10 面，六值）。数据件改闭集，本件同批改并重跑证明。 -/
 def dropWhyTags : List String :=
   [ "over-share", "over-count", "over-total", "duplicate-identical",
     "cold-evidence", "cold-summary-over-share" ]
 
-/-- 逐出 why 闭集（公式里的 W）：闭集标签逐条打成的标准内容（为什么的正文取标签）。 -/
+/-- 逐出 why 闭集（公式里的 dropped_why_closed）：闭集标签逐条打成的标准内容（为什么的正文取标签）。 -/
 def dropWhys : List Content := dropWhyTags.map fun t => .raw t [] 0 false
 
-/-- 公式 W 的落地名：逐出 why 闭集（symbol_map W → W 的符号桥）。 -/
-def W : List Content := dropWhys
+/-- 公式 dropped_why_closed 的落地名：逐出 why 闭集（symbol_map dropped_why_closed → dropped_why_closed）。 -/
+def dropped_why_closed : List Content := dropWhys
 
-/-- 闭集标签在册 ⇒ 其标准内容在 W 内（CTX-23 的桥；定义层两处同源）。 -/
+/-- 闭集标签在册 ⇒ 其标准内容在 dropped_why_closed 内（CTX-23 的桥；定义层两处同源）。 -/
 theorem mem_dropWhys_of_tag {t : String} (h : t ∈ dropWhyTags) :
-    (Content.raw t [] 0 false) ∈ dropWhys := by
-  unfold dropWhys
+    (Content.raw t [] 0 false) ∈ dropped_why_closed := by
+  unfold dropped_why_closed dropWhys
   exact mem_map_of_mem' (fun t => Content.raw t [] 0 false) h
 
 /-- 一次逐出申请：小节名标签、时刻、标类 why 的标签（内容由标签在闭集内构造）。 -/
@@ -271,12 +271,18 @@ theorem why_spec (s : Content)
       why s = e'.whyContent :=
   foldr_why_spec s s (evictionsFrom theEvictions) h
 
--- ── 入选（CTX-28：selected(s,t) → declared_slot(s) ∧ slot_of(s) ∈ slots） ─────
-/-- 本轮槽位闭集：任务书声明的槽位表（外部输入，模型不发明数值）。 -/
-opaque theSlotBook : List Nat := []
+-- ── 入选（CTX-28：selected(s,t) → declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed） ─────
+/-- 候选槽位源表：逐字取 core/law/context-slots.toml 的 0..20 种类序（待用户签）。 -/
+def contextSlotOrders : List Nat :=
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
-/-- slots：本轮槽位闭集（公式里的 slots；由外部输入承接）。 -/
-def slots : List Nat := theSlotBook
+/-- context_slots_closed：公式里的 0 元闭集常量（symbol_map 同名桥）。 -/
+def context_slots_closed : List Nat := contextSlotOrders
+
+/-- 源表成员 ⇒ 公式常量成员（CTX-28 的桥；换常量值会当场破坏本定理）。 -/
+theorem mem_context_slots_closed_of_order {n : Nat} (h : n ∈ contextSlotOrders) :
+    n ∈ context_slots_closed := by
+  simpa [context_slots_closed]
 
 /-- 一次入选申请：小节本体与时刻。 -/
 structure Candidate where
@@ -303,7 +309,7 @@ theorem hasNat_sound (n : Nat) : ∀ l : List Nat, hasNat n l = true → n ∈ l
 
 /-- 入选闸：小节必须已声明槽位，且槽位在本轮闭集内（CTX-28 的执法面）。 -/
 def admitOK (c : Candidate) : Bool :=
-  decide (slotDeclOf c.sec = true) && hasNat (slot_of c.sec) slots
+  decide (slotDeclOf c.sec = true) && hasNat (slot_of c.sec) contextSlotOrders
 
 /-- 世界里的入选申请流水（值不在模型内展开）。 -/
 opaque theCandidates : List Candidate := []

@@ -79,6 +79,7 @@ def _assemble(extra=None, mutate_reg=None, share_overrides=None,
                                      encoding="utf-8")
         reg = ca.load_registry(ca._write_registry(doc, td))
         plan = ca._fixture_plan(budget=budget, extra=extra)
+        ca.declare_slots(plan, reg)
         return ca.assemble(plan, reg, art, allow_foreign=True,
                            share_overrides=share_overrides)
 

@@ -1,0 +1,11 @@
+# 指纹变更申报：CTX-28 把自由参数 slots 绑定为 0 元常量 context_slots_closed。
+#
+# 真实源：core/law/context-slots.toml [context_slots].closed；候选值为现有装配器
+# 0 基种类序 0..20（待用户签）。签名册登记 0 元常量，链接件 symbol_map 同步，
+# Lean 定义层同名落地；装配入口新增 declared_slot＋闭集＋种类序三方执法。
+
+[[rebase]]
+fact_id = "CTX-28"
+old = "si:d92cdf0bd8d0a5a3"
+new = "si:e552ba2a57e401b9"
+reason = "slots → context_slots_closed：自由集合参数改为有政策件来源的 0 元闭集常量"

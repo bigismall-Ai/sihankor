@@ -1,4 +1,4 @@
-<!-- source: ledger@390095b945cb7744 -->
+<!-- source: ledger@5a0d01487e8e91fc -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -97,13 +97,13 @@
 - CTX-20｜定位有据｜alpha_normalized｜`locator(a) → ∀ e . e ∈ entries(a) → ∃ q . q ∈ evidence_req(a) ∧ hits(e, q)`｜人话：定位卡里每一条都必须命中本轮的证据需求，不许凭空指路。｜公理：AX-CANON-SUBSET｜回指：←M-166
 - CTX-21｜读数留段｜alpha_normalized｜`read_span(a, f, span) → logged_span(a, f, span)`｜人话：读了哪一段就要记哪一段。｜公理：AX-APPEND、AX-HASH｜回指：←M-167
 - CTX-22｜装配即送达｜alpha_normalized｜`(inline(a, s) ∧ declared(kind_of(s)) → appears(render(a), text(s))) ∧ (inline(a, s) ∧ ¬declared(kind_of(s)) → rejected(a, s))`｜人话：装了就要送到——装配单上的正文，模型必须看得见；看不见就是没装。｜公理：AX-CANON-SUBSET｜回指：←M-175
-- CTX-23｜凡逐出必标类｜alpha_normalized｜`dropped(s, t) → labeled(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-180
-- CTX-23-full｜证伪才许逐出（pure_law）｜alpha_normalized｜`dropped(s, t) → falsified(s) ∧ why(s) ∈ W`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-181
+- CTX-23｜凡逐出必标类｜alpha_normalized｜`dropped(s, t) → labeled(s) ∧ why(s) ∈ dropped_why_closed`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-180
+- CTX-23-full｜证伪才许逐出（pure_law）｜alpha_normalized｜`dropped(s, t) → falsified(s) ∧ why(s) ∈ dropped_why_closed`｜人话：〔缺〕｜公理：AX-APPEND｜回指：←M-181
 - CTX-24｜冷面回读检查点｜alpha_normalized｜`size(cold_face(a, t)) > 0 ∧ divisible(turn_no(a, t), N) → checkpoint(a, t)`｜人话：〔缺〕｜公理：AX-APPEND、AX-HASH｜回指：←M-182
 - CTX-25｜稳定前缀无易变件｜alpha_normalized｜`∀ s ∈ ctx(a,t) . (volatile(s) → s ∉ stable_prefix(a,t))`｜人话：稳定前缀段里不许有会变的小节。｜公理：AX-CANON-SUBSET｜回指：←M-219
 - CTX-26｜动态面近生成点｜alpha_normalized｜`∀ d ∈ ctx(a,t) . (volatile(d) → ∀ q ∈ ctx(a,t) . (¬volatile(q) → slot_of(q) ≤ slot_of(d)))`｜人话：易变小节的位置不早于任何静态小节。｜公理：AX-CANON-SUBSET｜回指：←M-220
 - CTX-27｜无损先于有损｜alpha_normalized｜`ctx_tokens(sections(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))`｜人话：超预算先搬移；无损够了就不许摘要。｜公理：AX-CANON-SUBSET｜回指：←M-221
-- CTX-28｜注入槽位声明｜alpha_normalized｜`selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)`｜人话：进上下文的小节必须声明槽位，槽位在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-222
+- CTX-28｜注入槽位声明｜alpha_normalized｜`selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ context_slots_closed)`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-222
 - EVC-01｜误差律｜alpha_normalized｜`lesion(m, t) ⟺ abs(measure(t) - baseline(m)) > δ`｜人话：病灶＝测量对基线的超阈偏差（SPC 超限点）。｜公理：AX-HASH｜回指：←M-195
 - EVC-02｜死区律｜alpha_normalized｜`abs(measure(t) - baseline(m)) ≤ δ → zero_action`｜人话：误差在死区内＝合法 idle，系统不找活干。｜公理：AX-HASH｜回指：←M-196
 - EVC-03｜执行律｜alpha_normalized｜`act(a) ⟺ (∃ m . ∃ t . lesion(m, t)) ∧ a ∈ capacity ∧ (reversible(a) ∨ a ∈ pre_approval_ports)`｜人话：动作仅当误差在、容量内；可逆者自旋、不可逆回四口。｜公理：AX-PAIRING｜回指：←M-197

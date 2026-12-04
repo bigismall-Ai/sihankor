@@ -1,12 +1,14 @@
 """上下文装配适配器（运行时侧）：把代理状态翻译成装配单，调法源侧装配器。
 
 判据不进口：种类的装载面、单元预算、份额、丢弃策略全部住
-`core/law/context-kinds.toml`，由 `py/context_assembler.py` 求值；本件只做三件事——
+`core/law/context-kinds.toml`，槽位闭集住 `core/law/context-slots.toml`，由
+`py/context_assembler.py` 求值；本件只做三件事——
 把 charter／task／工具定义／工具结果／历史摘要翻成小节、把工具结果按长短翻成内联或指针、
 把装配结果整理成请求与账本事件面。
 
 用的法条：CTX-01 装配、CTX-02/14 预算、CTX-03 丢弃留痕、CTX-04 规范形、
 CTX-05 入选有据、CTX-09 工具结果不可信、CTX-15 种类已声明、CTX-16 单元超限转指针、
+CTX-28 槽位声明与闭集、
 CTX-17 所见即所哈希（`ctx@2`：账上的 `payload_hash` 就是模型当时看到的原文的
 全宽 sha256，原文存物件库由 `payload_ref` 指路，复核重算必须对得上）。
 
@@ -1490,7 +1492,8 @@ def _sections_of(cards: list[dict], plan: dict) -> list[dict]:
         entry = {"id": c["id"], "kind": c["kind"], "mode": c["mode"],
                  "tokens": c["tokens"], "version": c.get("version", ""),
                  "trust": c.get("trust", ""),
-                 "derivation": c.get("derivation", "")}
+                 "derivation": c.get("derivation", ""),
+                 "slot": c.get("slot"), "declared_slot": c.get("declared_slot", False)}
         if c["id"] == TASK_KIND and c["mode"] == "pointer":
             entry["pointer"] = {"ref": c.get("ref", ""),
                                 "size_tokens": c.get("size_tokens", 0),
@@ -1512,6 +1515,7 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
     blob = {
         "ctx_version": res["ctx_version"],
         "kinds_version": res["kinds_version"],
+        "slots_version": res.get("slots_version", ""),
         "estimator": ESTIMATOR,
         "tokens": res["used_tokens"],
         "budget": budget,
@@ -1625,6 +1629,8 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
         if sec is not None:
             sections.append(sec)
     plan = {"task": task_plan, "section": sections}
+    # CTX-28：生产装配单显式声明种类序槽位；装配器仍独立执法，不在这里自证。
+    mod.declare_slots(plan, reg)
     plan_ref, plan_hash = ("", "")
     if store is not None:
         plan_ref, plan_hash = _seal_plan(store, plan)

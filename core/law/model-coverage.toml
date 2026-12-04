@@ -1198,6 +1198,13 @@ fact_id = "MEM-02"
 site = "runtime/sihruntime/domainpacks.py"
 
 [[unit]]
+name = "py/context_assembler.py:_check_selected_slots"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "CTX-28"
+
+[[unit]]
 name = "runtime/sihruntime/keybroker.py"
 kind = "engine"
 coverage = "provisional"
