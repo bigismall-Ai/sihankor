@@ -529,24 +529,27 @@ name = "object_state"
 args = ["s2"]
 value = "st2"
 
-# —— THM-03：¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version) ——
+# —— THM-03：同一潮 x 的前后账无痕＋该潮陈旧值由自己的 gloss/version 派生 ——
 
 [[case]]
 id = "TT-25"
 fact = "THM-03"
 expected = true
-note = "潮没合拢，账本序列化后哈希没动，陈旧是算出来的。"
+note = "潮 x1 没合拢，x1 前后账序列化后哈希没动，x1 的陈旧值由自己的 gloss/version 算出。"
 [case.assign]
 x = "x1"
-L1 = ["r2"]
-L0 = ["r1"]
-"stale.value" = "st1"
-gloss = "g1"
-version = "v1"
 [[case.fn]]
 name = "closed.test"
 args = ["x1"]
 value = false
+[[case.fn]]
+name = "L_after"
+args = ["x1"]
+value = ["r2"]
+[[case.fn]]
+name = "L_before"
+args = ["x1"]
+value = ["r1"]
 [[case.fn]]
 name = "serialize"
 args = [["r2"]]
@@ -564,6 +567,18 @@ name = "hash"
 args = ["s0"]
 value = "h0"
 [[case.fn]]
+name = "stale.value"
+args = ["x1"]
+value = "st1"
+[[case.fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "g1"
+[[case.fn]]
+name = "version_of"
+args = ["x1"]
+value = "v1"
+[[case.fn]]
 name = "derived_value"
 args = ["g1", "v1"]
 value = "st1"
@@ -572,18 +587,21 @@ value = "st1"
 id = "TT-26"
 fact = "THM-03"
 expected = false
-note = "失败的潮却改了账本：无痕这一条破了。"
+note = "T2 前后账反例：失败潮 x1 的 L_after(x1) 与 L_before(x1) 哈希不同，无痕这一条破了。"
 [case.assign]
 x = "x1"
-L1 = ["r2"]
-L0 = ["r1"]
-"stale.value" = "st1"
-gloss = "g1"
-version = "v1"
 [[case.fn]]
 name = "closed.test"
 args = ["x1"]
 value = false
+[[case.fn]]
+name = "L_after"
+args = ["x1"]
+value = ["r2"]
+[[case.fn]]
+name = "L_before"
+args = ["x1"]
+value = ["r1"]
 [[case.fn]]
 name = "serialize"
 args = [["r2"]]
@@ -601,8 +619,108 @@ name = "hash"
 args = ["s0"]
 value = "h0"
 [[case.fn]]
+name = "stale.value"
+args = ["x1"]
+value = "st1"
+[[case.fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "g1"
+[[case.fn]]
+name = "version_of"
+args = ["x1"]
+value = "v1"
+[[case.fn]]
 name = "derived_value"
 args = ["g1", "v1"]
+value = "st1"
+
+[[case]]
+id = "TT-43"
+fact = "THM-03"
+expected = false
+note = "T2 gloss/version 反例：x1 前后账哈希相同，但 stale.value(x1) 不等于 derived_value(gloss_of(x1),version_of(x1))。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "L_after"
+args = ["x1"]
+value = ["r1"]
+[[case.fn]]
+name = "L_before"
+args = ["x1"]
+value = ["r1"]
+[[case.fn]]
+name = "serialize"
+args = [["r1"]]
+value = "s0"
+[[case.fn]]
+name = "hash"
+args = ["s0"]
+value = "h0"
+[[case.fn]]
+name = "stale.value"
+args = ["x1"]
+value = "st1"
+[[case.fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "g1"
+[[case.fn]]
+name = "version_of"
+args = ["x1"]
+value = "v1"
+[[case.fn]]
+name = "derived_value"
+args = ["g1", "v1"]
+value = "st2"
+
+[[case]]
+id = "TT-44"
+fact = "THM-03"
+expected = true
+note = "闭合成功的潮不受“失败无痕”前件约束，但该潮的陈旧值仍须由自己的 gloss/version 算出。"
+[case.assign]
+x = "x1"
+[[case.fn]]
+name = "closed.test"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "L_after"
+args = ["x1"]
+value = ["r1"]
+[[case.fn]]
+name = "L_before"
+args = ["x1"]
+value = ["r1"]
+[[case.fn]]
+name = "serialize"
+args = [["r1"]]
+value = "s0"
+[[case.fn]]
+name = "hash"
+args = ["s0"]
+value = "h0"
+[[case.fn]]
+name = "stale.value"
+args = ["x1"]
+value = "st1"
+[[case.fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "g2"
+[[case.fn]]
+name = "version_of"
+args = ["x1"]
+value = "v2"
+[[case.fn]]
+name = "derived_value"
+args = ["g2", "v2"]
 value = "st1"
 
 # —— THM-04：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d) ——

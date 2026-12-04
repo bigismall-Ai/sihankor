@@ -41,7 +41,6 @@ Raw = "Raw1"
 "audit.process" = "ap1"
 audit_ok = true
 "closed.value" = "cv1"
-"stale.value" = true
 closure_check = "closure_check1"
 gloss = "gloss1"
 invocation = "invocation1"
@@ -388,6 +387,31 @@ value = "sempty"
 name = "hash"
 args = ["sempty"]
 value = "hempty"
+
+[[fn]]
+name = "L_before"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "L_after"
+args = ["x1"]
+value = []
+
+[[fn]]
+name = "stale.value"
+args = ["x1"]
+value = true
+
+[[fn]]
+name = "gloss_of"
+args = ["x1"]
+value = "gloss1"
+
+[[fn]]
+name = "version_of"
+args = ["x1"]
+value = "version1"
 
 [[fn]]
 name = "derived_value"

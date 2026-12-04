@@ -37,6 +37,8 @@ axiom G_prov : List SId
 axiom L : List SContent
 axiom L0 : List SContent
 axiom L1 : List SContent
+axiom L_after : SId → List SContent
+axiom L_before : SId → List SContent
 axiom Reach : List SId
 axiom Registry : List SId
 axiom Tide : SId → SContent
@@ -69,6 +71,7 @@ axiom flow.all : SId → List SContent
 axiom flow.record : SId → SId → SContent → SContent
 axiom u_fold : List SContent → SContent → List SId  -- 原 fold
 axiom full : SId → SContent
+axiom gloss_of : SId → SContent
 axiom handwritten : SId → Prop
 axiom hash : SContent → SContent
 axiom hash_ok : SId → Prop
@@ -92,10 +95,11 @@ axiom serialize : List SContent → SContent
 axiom signoff.packet : SId → SContent
 axiom signoff.signed : SContent → Prop
 axiom slice : List SContent → SId → SContent
-axiom stale.value : SContent
+axiom stale.value : SId → SContent
 axiom stored : SId → Prop
 axiom tide.run : SId → SContent
 axiom tide_reject : SId → Prop
+axiom version_of : SId → SContent
 axiom wave : SContent → SContent → Prop
 axiom witnessed : SId → Prop
 
@@ -198,8 +202,8 @@ axiom F_THM_01 (x : SId) : ((dag G) → (And (Eq ((count (flow.all x)) + (count 
 axiom F_THM_02 (x : SId) : (Eq (object_state (tide.run x)) (object_state (full x)))
 
 -- [THM-03] 失败的潮无痕
---   原文：¬closed.test(x) → hash(serialize(L1)) = hash(serialize(L0)) ∧ stale.value = derived_value(gloss, version)
-axiom F_THM_03 (x : SId) (gloss version : SContent) : ((Not (closed.test x)) → (And (Eq (hash (serialize L1)) (hash (serialize L0))) (Eq stale.value (derived_value gloss version))))
+--   原文：(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))
+axiom F_THM_03 (x : SId) : (And ((Not (closed.test x)) → (Eq (hash (serialize (L_after x))) (hash (serialize (L_before x))))) (Eq (stale.value x) (derived_value (gloss_of x) (version_of x))))
 
 -- [THM-04] 纯性传播
 --   原文：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d)
