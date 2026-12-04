@@ -181,7 +181,7 @@ name = "resolvable"
 args = ["tr2"]
 value = false
 
-# —— RT-05：stale.test(form) ⟺ prov(form) ≠ cur(material) ——
+# —— RT-05：stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form)) ——
 
 [[case]]
 id = "RC-08"
@@ -190,7 +190,6 @@ expected = true
 note = "材料改了版，公式认的指纹不是现行的：陈旧。"
 [case.assign]
 form = "f1"
-material = "mat1"
 [[case.fn]]
 name = "stale.test"
 args = ["f1"]
@@ -199,6 +198,10 @@ value = true
 name = "prov"
 args = ["f1"]
 value = "h1"
+[[case.fn]]
+name = "mat_of"
+args = ["f1"]
+value = "mat1"
 [[case.fn]]
 name = "cur"
 args = ["mat1"]
@@ -211,7 +214,6 @@ expected = false
 note = "指纹与现行材料一致，却判陈旧：陈旧不是算出来的。"
 [case.assign]
 form = "f1"
-material = "mat1"
 [[case.fn]]
 name = "stale.test"
 args = ["f1"]
@@ -220,6 +222,10 @@ value = true
 name = "prov"
 args = ["f1"]
 value = "h1"
+[[case.fn]]
+name = "mat_of"
+args = ["f1"]
+value = "mat1"
 [[case.fn]]
 name = "cur"
 args = ["mat1"]

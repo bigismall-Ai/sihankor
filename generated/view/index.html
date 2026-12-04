@@ -1,4 +1,4 @@
-<!-- source: identities@db4d1cd51a39ec68 template@vt:38adb09820f40e06 -->
+<!-- source: identities@0c555b41ae87abb7 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,7 +25,7 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@db4d1cd51a39ec68 template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@0c555b41ae87abb7 template@vt:38adb09820f40e06 · 公式 262 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
 <div class=card><div class='n '>262</div><div class=k>公式</div></div>
@@ -115,7 +115,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-NPL-01'><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate_of(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:80100f1d4</code></td><td>✓ M-078</td><td>✓ NP-11、NP-12</td><td>←<a class=backref href="#m-M-078">M-078</a></td></tr>
 <tr id='f-NPL-02'><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:91a791c77</code></td><td>✓ M-079</td><td>✓ NP-01、NP-02</td><td>←<a class=backref href="#m-M-079">M-079</a></td></tr>
 <tr id='f-NPL-03'><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td>✓ M-080</td><td>✓ NP-03、NP-04</td><td>←<a class=backref href="#m-M-080">M-080</a></td></tr>
-<tr id='f-NPL-04'><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:94e306312</code></td><td>✓ M-081</td><td>✓ NP-05、NP-06</td><td>←<a class=backref href="#m-M-081">M-081</a></td></tr>
+<tr id='f-NPL-04'><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:72fcdcdbb</code></td><td>✓ M-081</td><td>✓ NP-05、NP-06</td><td>←<a class=backref href="#m-M-081">M-081</a></td></tr>
 <tr id='f-NPL-05'><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))</code><details><summary>人话</summary>身份认规格文，不认人起的名。</details></td><td><code>si:b2d2a5a96</code></td><td>✓ M-082</td><td>✓ NP-07、NP-08</td><td>←<a class=backref href="#m-M-082">M-082</a></td></tr>
 <tr id='f-NPL-06'><td><code>NPL-06</code></td><td>双钩</td><td><code>dedup = gate(reg) ∧ audit.run(tide.process)</code><details><summary>人话</summary>查重两道门：进门拦、大潮扫。</details></td><td><code>si:50c9091b4</code></td><td>✓ M-083</td><td>✓ NP-09、NP-10</td><td>←<a class=backref href="#m-M-083">M-083</a></td></tr>
 <tr id='f-NPL-07'><td><code>NPL-07</code></td><td>疑似</td><td><code>suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)</code><details><summary>人话</summary>同口却判不了重，先当疑似。</details></td><td><code>si:40a2fcf3f</code></td><td>✓ M-029</td><td>✓ B4-01、B5-08</td><td>←<a class=backref href="#m-M-029">M-029</a></td></tr>
@@ -137,7 +137,7 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-RT-02'><td><code>RT-02</code></td><td>覆盖</td><td><code>∀ m . minted(m) → ∃ v . m ∈ trace(v)</code><details><summary>人话</summary>炼过的话必有回声，丢了就是静默丢失。</details></td><td><code>si:5b54230c2</code></td><td>✓ M-085</td><td>✓ RC-04、RC-05</td><td>←<a class=backref href="#m-M-085">M-085</a></td></tr>
 <tr id='f-RT-03'><td><code>RT-03</code></td><td>无走私</td><td><code>∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))</code><details><summary>人话</summary>人话里的词要么矿里有，要么公式里有。</details></td><td><code>si:1443ec2c1</code></td><td>✓ M-086</td><td>✓ RC-13、RC-14</td><td>←<a class=backref href="#m-M-086">M-086</a></td></tr>
 <tr id='f-RT-04'><td><code>RT-04</code></td><td>回指可解</td><td><code>∀ v . resolvable(trace(v))</code><details><summary>人话</summary>每句人话的回指链要能走通，断链即隐边。</details></td><td><code>si:8ed34f407</code></td><td>✓ M-087</td><td>✓ RC-06、RC-07</td><td>←<a class=backref href="#m-M-087">M-087</a></td></tr>
-<tr id='f-RT-05'><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(material)</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:15c6625bf</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td><td>←<a class=backref href="#m-M-088">M-088</a></td></tr>
+<tr id='f-RT-05'><td><code>RT-05</code></td><td>新鲜</td><td><code>stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))</code><details><summary>人话</summary>材料改了版，公式这边是算出来的陈旧。</details></td><td><code>si:f565f6fa5</code></td><td>✓ M-088</td><td>✓ RC-08、RC-09</td><td>←<a class=backref href="#m-M-088">M-088</a></td></tr>
 <tr id='f-RT-06'><td><code>RT-06</code></td><td>翻译合拢</td><td><code>aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)</code><details><summary>人话</summary>覆盖齐、无走私、不陈旧，翻译这场潮才合拢。</details></td><td><code>si:b2511d3f9</code></td><td>✓ M-089</td><td>✓ RC-10、RC-11、RC-12</td><td>←<a class=backref href="#m-M-089">M-089</a></td></tr>
 <tr id='f-RT-07'><td><code>RT-07</code></td><td>炼过</td><td><code>minted(m) ⟺ ∃ f . m ∈ src(f)</code><details><summary>人话</summary>被某条公式认作源料，就是炼过。</details></td><td><code>si:2517eb526</code></td><td>✓ M-024</td><td>✓ B3-07、B5-16</td><td>←<a class=backref href="#m-M-024">M-024</a></td></tr>
 <tr id='f-RT-08'><td><code>RT-08</code></td><td>覆盖</td><td><code>covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)</code><details><summary>人话</summary>炼过的材料在它这儿都有回声。</details></td><td><code>si:dc371787e</code></td><td>✓ M-025</td><td>✓ B3-08、B5-17</td><td>←<a class=backref href="#m-M-025">M-025</a></td></tr>

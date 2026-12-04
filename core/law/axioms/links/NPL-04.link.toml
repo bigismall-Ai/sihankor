@@ -1,0 +1,18 @@
+# 语句级链接件：NPL-04（合法共存，S1 两条公式补条件批）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处，供 py/formula_link.py
+# 前置后做语句链接（B1 批的第七格）。
+[statement_link]
+fact_id = "NPL-04"
+theorem = "F_NPL_04"
+proof = "core/law/axioms/NPL-04.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)"
+statement = "(i j : SId) : sig i = sig j ∧ canon (spec i) ≠ canon (spec j) → coexist i j"
+symbol_map = [
+  { symbol = "sig", lean = "sig" },
+  { symbol = "spec", lean = "spec" },
+  { symbol = "canon", lean = "canon" },
+  { symbol = "coexist", lean = "coexist" },
+]

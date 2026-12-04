@@ -89,6 +89,20 @@ check = "python3 py/formula_link.py --check PGL-04"
 link = "core/law/axioms/links/PGL-04.link.toml"
 hash = "sha256:a4af4cd871a5e2f235a83102792ecdb8a90087c680d2da2be67787d60fc2d67b"
 
+# PGL-03 的公式级证书（S2 PGL-03 真证批 2026-12-04）：写入路径模型——账本从创世页
+# 起，每次追加只许把父指到已存在且创建序号更小的页；于是「无环」是构造（闸）的
+# 后果，不是外加的 acyclic 前提。定义层住 core/law/axioms/models/ledger.lean；
+# 诚实边界：证的是「按该写入路径构造出来的账本」无环，不是任意页集合无环。
+[[formula_certificate]]
+fact_id = "PGL-03"
+theorem = "F_PGL_03"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-03.lean"
+check = "python3 py/formula_link.py --check PGL-03"
+link = "core/law/axioms/links/PGL-03.link.toml"
+hash = "sha256:3823d9b192b772aad61bd58e63e04f29f60f34e26e91954e8549f580eb35031c"
+
 # PGL-09／14 的公式级证书（C-ledger 批 2026-12-04）：定义式定理——把模型书条文从
 # 公理改写成本书定义层里的定义（承 T0 侦察 §2.3 的诚实口径，不新增数学保证，
 # 新增的是「定理类型＝公式类型」的机器保证）。未证者登记 links/ASSUMED.toml。

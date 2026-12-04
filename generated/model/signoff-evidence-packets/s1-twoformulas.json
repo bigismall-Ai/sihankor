@@ -1,0 +1,175 @@
+{
+  "basis": {
+    "evidence_digest": "ed:f28f30e9ecffc424",
+    "facts": 262,
+    "identities_stable": 260
+  },
+  "changes": [
+    {
+      "fact_id": "NPL-04",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "RT-05",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "symbols:mat_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:f28f30e9ecffc424",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "NPL-04",
+          "RT-05"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "RT-05 ← THM-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 2,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 2,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-04",
+            "id": "NP-06",
+            "note": "同口不同规格却被判不能共存：合法共存没落。"
+          },
+          {
+            "fact": "RT-05",
+            "id": "RC-09",
+            "note": "指纹与现行材料一致，却判陈旧：陈旧不是算出来的。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "NPL-04",
+          "RT-05"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "NPL-04",
+            "new": "si:72fcdcdbb3c17940",
+            "old": "si:94e3063128467ba8",
+            "ruling": "s1-twoformulas"
+          },
+          {
+            "declared": true,
+            "fact": "RT-05",
+            "new": "si:f565f6fa5ad36a57",
+            "old": "si:15c6625bf745ffc6",
+            "ruling": "s1-twoformulas"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "NPL-04：expression 从 'sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)' 改成 'sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)'",
+          "NPL-04：identity 从 'si:94e3063128467ba8' 改成 'si:72fcdcdbb3c17940'",
+          "RT-05：expression 从 'stale.test(form) ⟺ prov(form) ≠ cur(material)' 改成 'stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))'",
+          "RT-05：identity 从 'si:15c6625bf745ffc6' 改成 'si:f565f6fa5ad36a57'",
+          "符号 mat_of：新增",
+          "符号 mat_of：<row> 从 None 改成 {'name': 'mat_of', 'kind': 'function', 'arity': 1, 'defined_in': '', 'status': 'proposed', 'role': 'primitive', 'type': 'set claim -> content', 'term': '', 'note': 'S1 两条公式补条件批新增：这份公式对应哪份材料（RT-05）。原式把 material 渲染成自由变量、cur 写成常函数才凑出等式；改由公式自带的材料面落地——mat_of(form) 是 set claim -> content 的原始投影，不是常函数。'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RT-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:6feba9a5c0b96a0b",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

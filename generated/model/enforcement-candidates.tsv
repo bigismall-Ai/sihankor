@@ -3,7 +3,7 @@ AGT-01	agent-runtime.toml	13	2	py/model_coverage.py:473
 AGT-02	agent-runtime.toml	20	7	py/witness/AGT-02.toml:5
 AGT-03	agent-runtime.toml	26	2	py/witness/AGT-03.toml:5
 AGT-04	agent-runtime.toml	3	0	py/witness/AGT-04.toml:5
-AGT-05	agent-runtime.toml	22	3	py/claim_checks.py:34
+AGT-05	agent-runtime.toml	26	3	py/claim_checks.py:34
 AGT-06	agent-runtime.toml	28	5	py/witness/AGT-06.toml:5
 AGT-07	agent-runtime.toml	23	4	py/witness/AGT-07.toml:5
 AGT-08	agent-runtime.toml	8	1	py/context_assembler.py:1044
@@ -89,7 +89,7 @@ CTX-13	context.toml	4	0	py/type_negatives.py:57
 CTX-14	context.toml	8	0	py/budget_policy.py:87
 CTX-15	context.toml	17	0	py/context_assembler.py:12
 CTX-16	context.toml	67	0	py/context_assembler.py:13
-CTX-17	context.toml	53	0	py/model_snapshot.py:92
+CTX-17	context.toml	54	0	py/model_snapshot.py:92
 CTX-18	context.toml	32	3	py/enforcement_registry.py:62
 CTX-19	context.toml	22	3	py/witness/CTX-19.toml:8
 CTX-20	context.toml	37	0	py/claim_checks.py:182
@@ -186,8 +186,8 @@ NPL-01	nameplate-registry.toml	23	0	py/scaffold.py:14
 NPL-02	nameplate-registry.toml	18	0	py/code_index.py:5
 NPL-03	nameplate-registry.toml	6	0	py/code_index.py:9
 NPL-04	nameplate-registry.toml	6	0	py/code_index.py:7
-NPL-05	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:185
-NPL-06	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:235
+NPL-05	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:201
+NPL-06	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:251
 NPL-07	nameplate-registry.toml	4	0	py/witness/comp.toml:947
 NPL-08	nameplate-registry.toml	3	0	py/witness/comp.toml:976
 NPL-09	nameplate-registry.toml	3	0	py/witness/comp.toml:993
@@ -237,7 +237,7 @@ RT-02	roundtrip-closure.toml	22	0	py/gates.py:30
 RT-03	roundtrip-closure.toml	12	0	py/rt_check.py:17
 RT-04	roundtrip-closure.toml	23	0	py/rt_check.py:20
 RT-05	roundtrip-closure.toml	14	0	py/rt_check.py:15
-RT-06	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:228
+RT-06	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:234
 RT-07	roundtrip-closure.toml	5	0	py/rt_check.py:15
 RT-08	roundtrip-closure.toml	3	0	py/witness/comp.toml:830
 RT-09	roundtrip-closure.toml	2	0	py/witness/comp.toml:856
