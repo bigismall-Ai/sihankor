@@ -57,7 +57,7 @@ from .signoff_pages import (
     legacy_line_digest, verify_signoff_pages,
 )
 from .store import PageStore
-from .writer import emit
+from .writer import batch_settlement_state, close_batch, emit
 
 DEFAULT_LEGACY_LEDGER = Path(__file__).resolve().parents[2] / "core" / "law" / "signoffs.ndjson"
 
@@ -397,6 +397,29 @@ def _check_scope_against_ledger(digests: list[str], approval_scope: dict) -> Non
             + "、".join(sorted(missing)[:5]))
 
 
+def close_legacy_batch(*, root, policy, batch_id: str = LEGACY_BATCH_ID,
+                       by: str = "moc", via: str = MIGRATE_VIA, replay=None) -> dict:
+    """整本迁移批一次性收口（W5 批）：open 才 close_batch，其余态跳过。
+
+    迁移把整本旧账迁成 **一个**批（batch:legacy:signoffs）——一批＝整本，故收口点在
+    「全部页发完」之后一次。批结算态与 adapter 同口径（writer.batch_settlement_state）：
+      - empty＝账里没有本批页（不该发生在迁完面，守一眼不建空清单）；
+      - settled／grown＝已收口（含幂等重跑）——不二次收口（再收＝第二份清单，红上加红）；
+      - open＝已发页未收口——调 writer.close_batch 建清单（replay 缺省空：页已由
+        emit_signoff_page 逐张落账，收口只做清单＋对表，不重发；草稿形里的 attests
+        也不在该助手 replay 的键闭集内，传空最安全）。
+    收口失败（清单预验红）即抛——迁移 fail-closed 口径不变（已落页是内容寻址合法页，
+    排错后重跑幂等，下一跑仍 open 会再收口）。
+    """
+    state = batch_settlement_state(root=root, batch_id=batch_id, policy=policy)
+    if state in ("empty", "settled", "grown"):
+        return {"batch_id": batch_id, "state": state, "manifest": None}
+    result = close_batch(root=root, batch_id=batch_id, replay=replay,
+                         by=by, via=via, policy=policy)
+    return {"batch_id": batch_id, "state": state, "manifest": result.get("manifest"),
+            "pages_in_batch": result.get("pages_in_batch")}
+
+
 def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
             batch_id=LEGACY_BATCH_ID, verify=True, packet_dirs=(),
             mandate_ledger=None, by="moc", approval_scope_path=None) -> dict:
@@ -409,7 +432,10 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
       4. 页根空 → 先发 genesis 锚档案（refs=[archive:…]）；随后按行序逐行发射签收页
          （撤单行的 target 取更早行的页 ID——行序乱即拒）；
       5. verify=True（缺省）：迁完跑 verify_signoff_pages（撤单生效集／一包一决／
-         来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等。
+         来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等；
+      6. 整本迁移＝一个批（batch:legacy:signoffs），全部页发完后一次性收口
+         （close_legacy_batch：open 才 close_batch，settled／grown 跳过）——批不落清单
+         ＝开批不收口，48 小时后 verify 判 pending 过期红（W5 批）。
 
     批准范围：approval_scope_path 缺省读 core/law/signoff-approval-scope.toml（点名名单制）；
     缺件／坏形即 PageLedgerError（fail-closed，绝不退回按行形状判 user_confirmed）。
@@ -444,12 +470,15 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
                 raise PageLedgerError(
                     "签收页账自验红（全量已导面不绿，fail-closed）："
                     + "；".join(reds[:5]))
+        # 幂等重跑面：已发页但上次崩在收口前 ⇒ 本跑补收口（open 才收）；已收口则跳过。
+        settlement = close_legacy_batch(root=root, policy=policy, batch_id=batch_id,
+                                        by=by, via=MIGRATE_VIA)
         return {"ledger": str(Path(ledger_path)), "rows": len(rows), "imported": 0,
                 "duplicate_rows": len(rows) - len(unique_digests),
                 "archive": str(root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME),
                 "archive_root": archive_root, "genesis": None, "pages": [],
                 "attribution": {}, "retracts_effective": stats.get("retracts", 0),
-                "verify_reds": reds}
+                "verify_reds": reds, "settlement": settlement}
 
     genesis_page = None
     if _page_root_empty(root, policy):
@@ -505,6 +534,10 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
         emitted.append(page)
         attribution[draft["kind"]] = attribution.get(draft["kind"], 0) + 1
 
+    # W5 批：整本迁移＝一个批（batch:legacy:signoffs），全部页发完后一次性收口——
+    # 批不落地清单＝开批不收口，48 小时后 verify 判 pending 过期红。open 才收；
+    # settled／grown（幂等重跑面）跳过，不二次收口（见 close_legacy_batch）。
+    # 收口在自验之后：自验红即抛，账上不留清单（fail-closed 不落半本）。
     reds = []
     stats = {}
     if verify:
@@ -518,6 +551,8 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
             raise PageLedgerError(
                 "签收迁移自验红（账不落半本；已落页为内容寻址合法页，排错后重跑幂等）："
                 + "；".join(reds[:5]))
+    settlement = close_legacy_batch(root=root, policy=policy, batch_id=batch_id,
+                                    by=by, via=MIGRATE_VIA)
 
     retracted, _src, _fail = effective_retractions(emitted, policy)
     return {
@@ -533,4 +568,5 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
         "retracts_effective": len(retracted),
         "verify_reds": reds,
         "stats": stats,
+        "settlement": settlement,
     }

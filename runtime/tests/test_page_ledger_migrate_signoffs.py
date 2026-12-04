@@ -220,6 +220,8 @@ class MigrateSyntheticTest(unittest.TestCase):
                         self.assertEqual(page.get("origin"), "legacy")
                         self.assertEqual(page.get("batch_id"), BATCH)
                         self.assertEqual(page.get("ts"), TS)
+                    elif kind == "batch_manifest":   # W5 收口：整本迁移批的清单页
+                        self.assertEqual(page.get("batch_id"), BATCH)
                     else:  # genesis：控制页，控制批
                         self.assertEqual(page.get("batch_id"), "batch:control")
 
