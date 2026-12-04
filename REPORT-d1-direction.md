@@ -82,9 +82,9 @@
 - `py/lawcov.py check`：基线 `9b8b65c4..HEAD`，法源提交 33 笔，`red_commits=[]`、`uncovered=0`——**绿**。本批新增的 `direction-law.toml`／`goals.toml`／`directions/` 不在 lawcov 法源面清单内（不是 `*-policy.toml`、不是公式/符号/裁定），未触法源覆盖债；改动的 `cli-registry.toml`／`model-coverage.toml` 也不在法源面。
 - `py/gates.py`：32 道门。**「方向受理」门每次全量／会话面跑均 PASS**。本批收工时的两层读数：
   - **会话面**（`py/gates.py --face session`，跳过只在合并时点有意义的核签／提交门／自报／执法登记）：**27/28 绿，唯一红＝证书**（mathlib 未装配）。
-  - **全量面**（`py/gates.py`）：在 `918405ac` 干净树上跑到 **31/32 绿，唯一红＝证书**；本批最后两笔（style／report）只动注释与报告，不触门判据。此后并行会话持续写共享门禁账，`执法登记` 的「最新行 commit」随对方写入切换，故不把某一瞬的 30/32 冒充成本批读数（见下条）。
+  - **全量面**（`py/gates.py`）：施工中因另一工作树并行写共享门禁账，`执法登记` 曾随对方写入在绿/红间切换；对方停后，收工在干净 HEAD `0bf935a9` 上连跑两趟，最终读数 **31/32 绿，唯一红＝证书**（`方向受理` PASS、`执法登记` PASS、`法源覆盖` PASS）。
   - **证书门红因**：`CONV-01`／`CONV-07` 是 **mathlib 未装配**（`lean/analysis/.lake/packages/mathlib` 不在盘），报 `env_missing`（未验，非证明失败）；本批未碰 `lean/` 与证明文件，属既有环境红。
-  - 偶发 30/32（执法登记红）：该门读**全仓共享的 SQLite 门禁账**；本次施工期间另一工作树 `sihankor-wt-c1-certlink` 正在并行跑 `gates.py`，把它的 HEAD 行（观测到的 `7ac77b9b`／`84bd90bd`）写进同一本账。本树单跑 `py/enforcement_registry.py verify` 时而绿、时而红（取决于对方最后一次写入的 commit），说明红因是并行会话共享账的时序，不是本批改动。如实记在此，不冒充全绿。
+  - 施工中的 30/32（执法登记红）是并行会话共享账的时序：另一工作树 `sihankor-wt-c1-certlink` 把它的 HEAD 行（观测到 `7ac77b9b`／`84bd90bd`）写进同一本 SQLite 门禁账。对方停后重跑，`执法登记` 已在本树 HEAD 上转绿；这不是本批改动，也不是最终读数。
 
 ## 八、硬边界与残余面（如实记）
 
