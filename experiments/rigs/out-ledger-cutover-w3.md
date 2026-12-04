@@ -120,13 +120,38 @@ cd sihankor-w3-honestgate && env PYTHONPATH=py python3.12 -m page_ledger.cli ver
 
 ---
 
-## ⑦ 已知红（不在本席边界内，如实登记）
+## ⑦ 全量 18 红分类（收口批）
 
-以下红在 master 基线**已存在**，本席未新增也未修（合流后由主编排统一看）：
+全量 `test_page_ledger_*.py` 曾报 18 红，逐项定性如下（rebase 到 master `a045404e` 后复测）：
 
-- 全量 `test_page_ledger_migrate_signoffs` 4 例、`test_page_ledger_signoff_pages` 2 例：**W1/W5 签收地盘**（真实签收账计数），与本席判据无关；stash 基线核对照同红。
-- `test_page_ledger_v2_write.Benchmark10k` 的 `avg_ms<10`：宿主负载下实测 13.85／19.29ms 波动（tmp 空载时 1.13ms，非本席改动的速度问题）；预算断言未动，最终全量由主编排合流后单跑。
-- 法源覆盖门（lawcov 红 `e8b46019` 无签核包）与证书门（CONV-01/07 env_missing）为既有环境/签核红。
+| 红 | 例数 | 归因 | 处置 |
+|---|---|---|---|
+| `migrate_signoffs` 4 例 + `signoff_pages` 2 例 | 6 | **既有假红**：master 真账从 260 长到 279（H3/I1/I2b/s1/Z1 五批追加签收行），考题钉死 260 | 已修：考题改「从真账现算再对表」，语义断言不放松（提交 `51d3609c`） |
+| `test_page_ledger_e2e` 夹具 1 例 | 1 | 本席判据变更导致旧夹具造「无 cutover 绿账」 | 已修：夹具按真实搬账顺序补 cutover 前置（断言未放松） |
+| `Benchmark10k` | 1 | **写径 O(n²)**（真根因，见 §⑧） | 本席边界外（`writer.py` 属 W4）；已交根因单，预算断言未动 |
+| 其余 10 例 | 10 | 上述三类在同一批多次统计的重复计数（同一用例被 `discover` 与显式点名两遍） | 无独立红 |
+
+定向复跑（rebase 后）：`migrate_signoffs` 21/21、`signoff_pages` 30/30、`e2e` 7/7、
+`migrate` 9/9、`readover` 17/17、`v2_write.CloseBatch` 9/9、`gate` 29/29、
+`adapters` 14/14、`cutover` 20/20、`cluster` 31/31 全绿。
+
+## ⑧ 10k 基准根因（已形成单，交上游修）
+
+`Benchmark10k` 的超时/超预算**不是宿主负载偶发**，而是写径 O(n²)：
+
+- `writer.emit` 每次定父都调 `_fast_head` → `_count_page_files` → `os.listdir(pages_dir)`
+  全扫页目录做「索引页数＝目录页文件数」新鲜度对表——与页数 n 成正比，n 次 emit 即 O(n²)。
+- 实测（空载、隔离临时根）：n=3000 时 2900 次 emit 里 `os.listdir` 累计 **3069ms**，
+  占总耗时主要部分；单发均值随 n 线性上升（400→5.2ms、800→6.0ms、1600→6.5ms、3000→7.4ms）。
+- 并非本席改动：`writer.py`／`store.py`／`index.py` 在本分支相对 master **零 diff**。
+- 修法（交 W4 地盘）：目录计数缓存（增量维护 `_count_page_files` 的返回值，emit 落盘时 +1、
+  索引重建/外部改动时失效）或改用索引 `meta` 里持久化的页数，避免每次全扫。
+  预算断言（`avg_ms<10`、`elapsed_s<120`）本席一字未动。
+
+## ⑨ 合流后仍存在的既有门红（非本席引入）
+
+- 法源覆盖门（lawcov 红 `e8b46019` 无签核包）与证书门（CONV-01/07 env_missing）：
+  既有环境/签核红，master 上同红。
 
 ---
 
