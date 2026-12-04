@@ -1,0 +1,13 @@
+[statement_link]
+fact_id = "NPL-12"
+theorem = "F_NPL_12"
+proof = "core/law/axioms/NPL-12.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none"
+statement = "(s : SContent) : auto s ↔ parseable s ∧ gate s ≠ (none : SClaim)"
+symbol_map = [
+  { symbol = "auto", lean = "auto" },
+  { symbol = "parseable", lean = "parseable" },
+  { symbol = "gate", lean = "gate" },
+  { symbol = "none", lean = "none" },
+]
