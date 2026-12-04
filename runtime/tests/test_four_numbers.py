@@ -4,8 +4,8 @@
   ① 双向见证负例：只有正例的假公式目录（内存料）不进计数；
   ② 负例自证入口：`four_numbers --selftest` 退出 0 且两条自证都 PASS；
   ③ 现算对表：`--md` 与末行 JSON 同源，形状／双向见证与独立扫源一致；
-  ④ 四数口径：第四数只认「直接指向 fact_id 的证书／定理」——
-     引了已证公理但无自身定理的假公式不算；公理底座齐全只作附注。
+  ④ 四数口径：第四数拆两档——公式级只认「证书带链接件且语句与公式对上」；
+     只有定理名＋证明的证书算模型级；引了已证公理但无自身定理的假公式两档都不算。
 """
 from __future__ import annotations
 
@@ -54,12 +54,25 @@ class WitnessNegative(unittest.TestCase):
 class FormulaTheoremNegative(unittest.TestCase):
     def test_proved_axioms_do_not_make_a_formula_a_theorem(self):
         formulas = [{"fact_id": "FAKE-ASSUMED-ONLY", "axiom_context": ["AX-OK"]}]
-        result = fn.classify_formulas(formulas, {"AX-OK"}, set(), set())
+        result = fn.classify_formulas(formulas, {"AX-OK"}, {}, set())
         self.assertEqual(result["base_covered"], ["FAKE-ASSUMED-ONLY"])
-        self.assertEqual(result["direct"], set())
-        self.assertNotIn("FAKE-ASSUMED-ONLY",
-                         fn.direct_theorem_facts(["FAKE-ASSUMED-ONLY"],
-                                                 {"FAKE-PROVED"}, set()))
+        self.assertEqual(result["formula_level"], set())
+        self.assertEqual(result["model_level"], set())
+
+    def test_no_link_is_model_level_not_formula_level(self):
+        formulas = [{"fact_id": "FAKE-MODEL", "axiom_context": []}]
+        scopes = {"FAKE-MODEL": {"scope": "model"}}
+        result = fn.classify_formulas(formulas, set(), scopes, set())
+        self.assertEqual(result["model_level"], {"FAKE-MODEL"})
+        self.assertEqual(result["formula_level"], set())
+
+    def test_broken_link_counts_in_neither_tier(self):
+        formulas = [{"fact_id": "FAKE-BROKEN", "axiom_context": []}]
+        scopes = {"FAKE-BROKEN": {"scope": "broken"}}
+        result = fn.classify_formulas(formulas, set(), scopes, set())
+        self.assertEqual(result["broken"], {"FAKE-BROKEN"})
+        self.assertEqual(result["formula_level"], set())
+        self.assertEqual(result["model_level"], set())
 
 
 class SelftestCli(unittest.TestCase):
@@ -69,7 +82,7 @@ class SelftestCli(unittest.TestCase):
         payload = _json_tail(lines)
         self.assertEqual(payload["status"], "ok")
         checks = payload["detail"]["selftest"]
-        self.assertEqual(len(checks), 4)
+        self.assertEqual(len(checks), 5)
         self.assertTrue(all(check["ok"] for check in checks))
 
 
@@ -96,7 +109,7 @@ class LiveReport(unittest.TestCase):
         self.assertEqual(detail["derive"]["red"], 0)
         self.assertEqual(sum(detail["proof"]["tiers"].values()), detail["proof"]["axioms"])
         self.assertGreaterEqual(detail["proof"]["axiom_base"]["covered"],
-                                detail["proof"]["formula_theorems"]["count"])
+                                detail["proof"]["formula_theorems"]["model"])
 
         table = "\n".join(lines[:-1])
         self.assertIn("## 四数报账", table)
@@ -104,10 +117,13 @@ class LiveReport(unittest.TestCase):
         self.assertIn(f"{detail['witness']['both']}/{detail['witness']['facts']}", table)
         self.assertIn(str(detail["derive"]["edges"]), table)
         self.assertIn("| 公式级有定理 |", table)
-        self.assertIn(f"{detail['proof']['formula_theorems']['count']}/"
+        self.assertIn("| 模型级定理 |", table)
+        self.assertIn(f"{detail['proof']['formula_theorems']['formula']}/"
                       f"{detail['proof']['formulas']}", table)
-        self.assertIn(f"公理底座齐全 {detail['proof']['axiom_base']['covered']}/"
+        self.assertIn(f"{detail['proof']['formula_theorems']['model']}/"
                       f"{detail['proof']['formulas']}", table)
+        self.assertIn("公理底座齐全 {}/".format(detail["proof"]["axiom_base"]["covered"]),
+                      table)
         self.assertIn("不等于公式成立", table)
 
 

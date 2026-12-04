@@ -16,10 +16,10 @@ stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
   3. 推导边：import py/derive_check.py 现跑（不重写求值器），取它的 edges／red／
      yellow_decided／yellow_undetermined。
   4. 机器证明：import py/certificates.py 的证据档位现算（proof／property／
-     counterexample／none）。**公式级有定理**只认「证书／定理直接指向该 fact_id」——
-     公理证书不算（引了已证公理只说明假设有证明，不说明公式成立）；扫
-     core/law/axioms/analysis/ 里以该 fact 命名的定理／文件名，以及 certificate 里
-     点名该 fact 的条目。
+     counterexample／none）。**公式级有定理**只认「证书带链接件且链接件验过」——
+     链接件把公式原文、定理语句与符号映射逐字对上；公理证书不算（引了已证公理
+     只说明假设有证明，不说明公式成立）。**模型级定理**＝只有定理名＋证明、
+     没有链接件的证书：只证某模型实例，不进公式级数。链接件坏掉记红、两端都不计。
 
 两条附注同样现算：
   · 语义降级数：lean_sketch --semantic --all 的 degraded 合计；
@@ -164,29 +164,87 @@ def witness_selftest() -> list[dict]:
 
 
 def theorem_selftest() -> list[dict]:
-    """公式级有定理负例：引了已证公理但无自身定理的假公式，不混进这个数。"""
-    formulas = [
-        {"fact_id": "FAKE-ASSUMED-ONLY", "axiom_context": ["AX-OK"]},
-        {"fact_id": "FAKE-PROVED", "axiom_context": ["AX-OK"]},
-    ]
-    fake_cert_doc = {"formula": [{"fact_id": "FAKE-PROVED",
-                                  "provenance": {"certificate": {
-                                      "prover": "lean4", "fact_id": "FAKE-PROVED"}}}],
-                     "formula_certificate": [{"fact_id": "FAKE-PROVED"}]}
-    cert_targets: set[str] = set()
-    _walk_certificate_targets(fake_cert_doc, cert_targets)
-    result = classify_formulas(formulas, {"AX-OK"}, cert_targets, {"FAKE_PROVED_lemma"})
+    """公式级／模型级负例（C1 语句级链接批）：写真文件、走证书门同一套判法。
+
+    三型（都不许混进公式级数）：
+      ① 只有定理名＋证明、没有 link → 模型级；
+      ② link 指向的公式与模型书对不上 → 红，两端都不计；
+      ③ link 齐全且语句与公式对上 → 才算公式级（正例，防闸常闭）。
+    """
+    blob_proof = ROOT / "core" / "law" / "axioms" / "BLOB-01.lean"
+    no_link = {"fact_id": "BLOB-01", "theorem": "Blobstore.blob01_roundtrip",
+               "prover": "lean4", "proof": "core/law/axioms/BLOB-01.lean",
+               "check": "true", "hash": "sha256:" + cert.sha256(blob_proof)}
+    no_link_status, _ = cert.statement_link_status(no_link)
+
+    scopes: dict[str, dict] = {"BLOB-01": {"scope": cert.LINK_SCOPES[no_link_status]}}
+    good_status = cert.LINK_STATUS_BROKEN
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_root = Path(tmpdir)
+        links = tmp_root / cert.LINK_DIR
+        links.mkdir(parents=True)
+        rel_rate = Path("core/law/axioms/analysis/ConvergenceRate.lean")
+        (tmp_root / rel_rate).parent.mkdir(parents=True)
+        (tmp_root / rel_rate).write_text((ROOT / rel_rate).read_text(encoding="utf-8"),
+                                         encoding="utf-8")
+        # ② 链接件重录的公式与模型书不一致（CONV-01 的真公式不写，改写成恒真式）。
+        (links / "CONV-01-wrong.link.toml").write_text(
+            '[statement_link]\n'
+            'fact_id = "CONV-01"\ntheorem = "Analysis.conv01"\n'
+            'proof = "core/law/axioms/analysis/ConvergenceRate.lean"\n'
+            'formula = "∀ x . x = x"\nstatement = "True"\n'
+            'symbol_map = [ { symbol = "finite", lean = "Set.Finite" } ]\n',
+            encoding="utf-8")
+        wrong_cert = {"fact_id": "CONV-01", "theorem": "Analysis.conv01",
+                      "prover": "lean4",
+                      "proof": str(rel_rate),
+                      "check": "true", "hash": "sha256:" + "0" * 64,
+                      "link": f"{cert.LINK_DIR}/CONV-01-wrong.link.toml"}
+        wrong_status, _ = cert.statement_link_status(wrong_cert, root=tmp_root)
+        scopes["CONV-01"] = {"scope": cert.LINK_SCOPES[wrong_status]}
+
+        # ③ 正例：公式、定理语句、符号桥全对上 → 才算公式级。
+        (links / "CONV-01-good.link.toml").write_text(
+            '[statement_link]\n'
+            'fact_id = "CONV-01"\ntheorem = "Analysis.conv01"\n'
+            f'proof = "{rel_rate}"\n'
+            'formula = "((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → '
+            'wf_subset(pow(Tests)))"\n'
+            'statement = "{α State : Type*} {Tests : Set α} (hfin : Tests.Finite) '
+            '(F : State → Set α) (_hsub : ∀ s, F s ⊆ Tests) : '
+            'wf_subset (Set.powerset Tests)"\n'
+            'symbol_map = [ { symbol = "finite", lean = "Set.Finite" }, '
+            '{ symbol = "pow", lean = "Set.powerset" }, '
+            '{ symbol = "wf_subset", lean = "wf_subset" } ]\n',
+            encoding="utf-8")
+        good_cert = {**wrong_cert, "link": f"{cert.LINK_DIR}/CONV-01-good.link.toml",
+                     "hash": "sha256:" + cert.sha256(ROOT / rel_rate)}
+        good_status, _ = cert.statement_link_status(good_cert, root=tmp_root)
+
+    formulas = [{"fact_id": "BLOB-01", "axiom_context": []},
+                {"fact_id": "CONV-01", "axiom_context": []}]
+    result = classify_formulas(formulas, set(), scopes, set())
+    good_result = classify_formulas(formulas, set(),
+                                    {"CONV-01": {"scope": cert.LINK_SCOPES[good_status]}},
+                                    set())
     checks = [
-        {"name": "引了已证公理但无自身定理的假公式不进公式级有定理",
-         "ok": "FAKE-ASSUMED-ONLY" in result["base_covered"]
-               and "FAKE-ASSUMED-ONLY" not in result["direct"],
-         "detail": f"base_covered={result['base_covered']}｜direct={sorted(result['direct'])}"},
-        {"name": "证书直接指向 fact_id 的假公式进公式级有定理",
-         "ok": cert_targets == {"FAKE-PROVED"} and result["direct"] == {"FAKE-PROVED"},
-         "detail": f"cert_targets={sorted(cert_targets)}｜direct={sorted(result['direct'])}"},
-        {"name": "公式级证书（[[formula_certificate]]）的 fact_id 也进公式级有定理",
-         "ok": cert_targets == {"FAKE-PROVED"},
-         "detail": f"cert_targets={sorted(cert_targets)}"},
+        {"name": "只有定理名、没有 link 的证书算模型级、不进公式级",
+         "ok": no_link_status == cert.LINK_STATUS_NONE
+               and "BLOB-01" in result["model_level"]
+               and "BLOB-01" not in result["formula_level"],
+         "detail": f"link_status={no_link_status}｜model={sorted(result['model_level'])}"
+                   f"｜formula={sorted(result['formula_level'])}"},
+        {"name": "link 语句与公式对不上 → 红，两端都不计",
+         "ok": wrong_status == cert.LINK_STATUS_BROKEN
+               and "CONV-01" in result["broken"]
+               and "CONV-01" not in result["formula_level"]
+               and "CONV-01" not in result["model_level"],
+         "detail": f"link_status={wrong_status}｜broken={sorted(result['broken'])}"},
+        {"name": "只有链接件验过的证书才算公式级（正例不被误伤）",
+         "ok": good_status == cert.LINK_STATUS_OK
+               and good_result["formula_level"] == {"CONV-01"}
+               and "CONV-01" not in good_result["model_level"],
+         "detail": f"link_status={good_status}｜formula={sorted(good_result['formula_level'])}"},
     ]
     return checks
 
@@ -209,46 +267,8 @@ def derive_stats() -> dict:
 
 
 # ==========================================================================
-# 四、机器证明：公理证书档位分布＋公式级有定理（直接指向 fact_id）
+# 四、机器证明：公理证书档位分布＋公式级／模型级两档（C1 语句级链接批）
 # ==========================================================================
-CERT_TARGET_KEYS = ("fact_id", "fact", "target_fact", "formula_id")
-CERT_COLLECT_KEYS = ("covers", "formulas")
-
-
-def _walk_certificate_targets(node, out: set[str]) -> None:
-    """递归找 certificate 表里点名 fact 的字段（不在 certificate 里的普通 fact_id 不算）。"""
-    if isinstance(node, dict):
-        certificate = node.get("certificate")
-        if isinstance(certificate, dict):
-            for key in CERT_TARGET_KEYS:
-                value = certificate.get(key)
-                if isinstance(value, str):
-                    out.add(value)
-            for key in CERT_COLLECT_KEYS:
-                value = certificate.get(key)
-                if isinstance(value, list):
-                    out.update(item for item in value if isinstance(item, str))
-        # 公式级证书（[[formula_certificate]]，P4-B 分档）：fact_id 直接点名该公式。
-        for row in node.get("formula_certificate") or []:
-            if isinstance(row, dict) and isinstance(row.get("fact_id"), str):
-                out.add(row["fact_id"])
-        for value in node.values():
-            _walk_certificate_targets(value, out)
-    elif isinstance(node, list):
-        for value in node:
-            _walk_certificate_targets(value, out)
-
-
-def load_certificate_targets() -> set[str]:
-    """读公理册与模型书里所有 certificate 表，收集它们直接点名的 fact_id。"""
-    targets: set[str] = set()
-    paths = sorted((ROOT / "core" / "law" / "axioms").glob("*.toml"))
-    paths += sorted(MODEL_DIR.glob("*.toml"))
-    for path in paths:
-        _walk_certificate_targets(tomllib.loads(path.read_text(encoding="utf-8")), targets)
-    return targets
-
-
 def load_theorem_names() -> set[str]:
     """分析档里以公式命名的定理名／文件名（Lean 名不吃连字符，两种写法都收）。"""
     names: set[str] = set()
@@ -270,22 +290,34 @@ def _named_for_fact(name: str, fact_id: str) -> bool:
     return False
 
 
-def direct_theorem_facts(fact_ids: list[str], cert_targets: set[str],
-                         theorem_names: set[str]) -> set[str]:
-    """公式级有定理：certificate 精确点名该 fact，或有定理／文件名以该 fact 命名。"""
-    found: set[str] = set()
-    for fact_id in fact_ids:
-        variants = _fact_variants(fact_id)
-        if variants & cert_targets:
-            found.add(fact_id)
-        elif any(_named_for_fact(name, fact_id) for name in theorem_names):
-            found.add(fact_id)
-    return found
+def load_formula_scopes() -> dict[str, dict]:
+    """按证书现算每条公式的档位（C1 语句级链接批）：
+
+      · formula＝证书带链接件且链接件验过（定理语句与公式对上）；
+      · model  ＝证书有定理名＋证明，但没有链接件——只证某模型实例；
+      · broken ＝证书写了 link 却验不过（证书门判红，两端都不计）。
+
+    判法与证书门共用 certificates.statement_link_status，不另立一套口径。
+    """
+    scopes: dict[str, dict] = {}
+    for _path, cert_row in cert.load_formula_certificates():
+        status, detail = cert.statement_link_status(cert_row)
+        fact_id = str(cert_row.get("fact_id", ""))
+        scopes[fact_id] = {"scope": cert.LINK_SCOPES[status],
+                           "link_status": status,
+                           "theorem": str(cert_row.get("theorem", "")),
+                           "link_detail": detail}
+    return scopes
 
 
 def classify_formulas(formulas: list[dict], proof_axioms: set[str],
-                      cert_targets: set[str], theorem_names: set[str]) -> dict:
-    """两个数分开算，标签不许混：公理底座齐全 ≠ 公式级有定理。"""
+                      cert_scopes: dict[str, dict],
+                      theorem_names: set[str]) -> dict:
+    """两个数分开算，标签不许混：公理底座齐全 ≠ 公式级有定理。
+
+    formula_level 只收链接件验过的证书；没有 link 的证书如实落 model_level；
+    只有定理名像（无证书）的单列 named_only，不混进任何一个数。
+    """
     base_covered: list[str] = []
     base_without: list[str] = []
     fact_ids: list[str] = []
@@ -297,8 +329,23 @@ def classify_formulas(formulas: list[dict], proof_axioms: set[str],
             base_covered.append(fact_id)
         else:
             base_without.append(fact_id)
-    direct = direct_theorem_facts(fact_ids, cert_targets, theorem_names)
-    return {"base_covered": base_covered, "base_without": base_without, "direct": direct}
+    formula_level: set[str] = set()
+    model_level: set[str] = set()
+    broken: set[str] = set()
+    for fact_id in fact_ids:
+        scope = (cert_scopes.get(fact_id) or {}).get("scope")
+        if scope == "formula":
+            formula_level.add(fact_id)
+        elif scope == "model":
+            model_level.add(fact_id)
+        elif scope == "broken":
+            broken.add(fact_id)
+    named_only = {fact_id for fact_id in fact_ids
+                  if fact_id not in cert_scopes
+                  and any(_named_for_fact(name, fact_id) for name in theorem_names)}
+    return {"base_covered": base_covered, "base_without": base_without,
+            "formula_level": formula_level, "model_level": model_level,
+            "broken": broken, "named_only": named_only}
 
 
 def proof_stats() -> dict:
@@ -311,7 +358,7 @@ def proof_stats() -> dict:
     for path in sorted(MODEL_DIR.glob("*.toml")):
         formulas.extend(tomllib.loads(path.read_text(encoding="utf-8")).get("formula", []))
     result = classify_formulas(formulas, proof_axioms,
-                               load_certificate_targets(), load_theorem_names())
+                               load_formula_scopes(), load_theorem_names())
 
     analysis_files = sorted(ANALYSIS_DIR.glob("*.lean"))
     analysis_theorems = sum(
@@ -326,8 +373,14 @@ def proof_stats() -> dict:
         "analysis_theorems": analysis_theorems,
         "axiom_base": {"covered": len(result["base_covered"]),
                        "without": result["base_without"]},
-        "formula_theorems": {"count": len(result["direct"]),
-                             "facts": sorted(result["direct"])},
+        "formula_theorems": {
+            "formula": len(result["formula_level"]),
+            "model": len(result["model_level"]),
+            "formula_facts": sorted(result["formula_level"]),
+            "model_facts": sorted(result["model_level"]),
+            "broken": sorted(result["broken"]),
+            "named_only": sorted(result["named_only"]),
+        },
     }
 
 
@@ -391,9 +444,14 @@ def print_human(d: dict) -> None:
     print(f"  推导边：{der['edges']} 条｜红 {der['red']}｜已判定 {der['decided']}"
           f"｜判不了 {der['undetermined']}")
     tiers = prf["tiers"]
+    ft = prf["formula_theorems"]
     print(f"  机器证明：公理 {prf['axioms']} 条＝proof {tiers['proof']}／property "
           f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}"
-          f"｜公式级有定理 {prf['formula_theorems']['count']}/{prf['formulas']}")
+          f"｜公式级有定理 {ft['formula']}/{prf['formulas']}"
+          f"｜模型级定理 {ft['model']}/{prf['formulas']}")
+    print("  附注·公式级＝证书带链接件且定理语句与公式对上；模型级＝只证了某模型实例"
+          "（定理名＋证明可验，但证明的不是抽象公式本身）——两者不可混报"
+          + (f"；链接件坏掉 {len(ft['broken'])} 条（证书门已红）" if ft["broken"] else ""))
     print(f"  语义降级：{sem['degraded']} 处（--semantic）")
     print(f"  欠账三态：{_state_cn(debt['state'])}（绿 {debt['green']}｜黄 {debt['yellow']}"
           f"｜红 {debt['red']}）")
@@ -409,6 +467,7 @@ def md_table(d: dict) -> str:
     """四行 Markdown 表（可直接贴进报告）；数字与 JSON 同一份 detail。"""
     shape, wit, der, prf = d["shape"], d["witness"], d["derive"], d["proof"]
     tiers, sem, debt = prf["tiers"], d["semantic"], d["debt"]
+    ft = prf["formula_theorems"]
     lines = [
         "## 四数报账",
         "",
@@ -419,9 +478,15 @@ def md_table(d: dict) -> str:
         f"| 双向见证 | {wit['both']}/{wit['facts']} 条公式 | py/witness/*.toml 正反夹具 |",
         f"| 推导边 | {der['edges']} 条（红 {der['red']}／已判定 {der['decided']}"
         f"／判不了 {der['undetermined']}） | derive_check 现算 |",
-        f"| 公式级有定理 | {prf['formula_theorems']['count']}/{prf['formulas']} 条公式"
-        f" | 证书／定理直接指向 fact_id（公理证书不算） |",
+        f"| 公式级有定理 | {ft['formula']}/{prf['formulas']} 条公式"
+        f" | 证书带可验链接件（定理语句与公式逐字对上） |",
+        f"| 模型级定理 | {ft['model']}/{prf['formulas']} 条公式"
+        f" | 只有定理名＋证明，只证某模型实例（不进公式级） |",
         "",
+        "附注·公式级 vs 模型级：公式级要求链接件把公式原文、定理语句与符号映射逐字对上；"
+        "模型级只证明某条具体模型（如往返实例）成立，不等于抽象公式本身成立——"
+        "两者不可相加、不可互相顶替。"
+        + (f"链接件坏掉 {len(ft['broken'])} 条（证书门已红）。" if ft["broken"] else ""),
         f"附注·公理 {prf['axioms']} 条：proof {tiers['proof']}／property "
         f"{tiers['property']}／counterexample {tiers['counterexample']}／none {tiers['none']}；"
         f"公理底座齐全 {prf['axiom_base']['covered']}/{prf['formulas']}"

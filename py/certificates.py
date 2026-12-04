@@ -48,6 +48,18 @@ falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红*
   缺包记 env_missing 并写明「mathlib 包未装配」（没验就是没验，不转绿、不当证明失败）；
   包在才真编译。分析档公式证书另按证书面归档：包在而证明文件 hash 与证书不符记
   check_failed（同是红，但与环境缺件分开）；核心档仍记 not_run，规矩不动。
+  **新工作树报 env_missing 先别当「mathlib 没装」**：每个工作树要各自装配一次共享
+  缓存（主检出的 .lake/packages 是软链，新树默认没有），跑
+  `bash experiments/rigs/mathlib_cache/setup_shared_cache.sh --worktree "$PWD"` 约 19 秒
+  即可恢复 13/13 绿；步骤与判据见 `docs/worktree-lean-cache.md`。门判据本身不改。
+
+公式级证书的语句级链接（C1 批，2026-12-04）：`[[formula_certificate]]` 可带
+  可选字段 `link`（指向 `core/law/axioms/links/<fact_id>.link.toml` 的链接件）。
+  证书门只核「定理名在证明文件里有声明」，分不出「公式本身被证」与「公式在某
+  模型里的实例被证」；链接件把公式原文、定理语句原文与符号映射放在一起，门逐字
+  对表。**缺 link＝模型级**（有证据、不进公式级数）；**有 link 而验不过＝红**
+  （fail-closed，不因写了 link 就放行）。只有链接件验过的证书才算公式级。
+  格式与负例见 `core/law/axioms/CERTIFICATE-SCHEMA.md`。
 
 挂证（--add）：算 hash、写 provenance（保留 ruling/source/scope）、当场跑一次
 check；check 红则原样回滚文件。已有证书须 --force 才覆盖。
@@ -192,6 +204,114 @@ def theorem_declared(proof: Path, theorem: str) -> bool:
     pattern = re.compile(r"^\s*(?:theorem|lemma)\s+("
                          + "|".join(re.escape(n) for n in names) + r")\b", re.M)
     return bool(pattern.search(proof.read_text(encoding="utf-8")))
+
+
+# --------------------------------------------------------------------------
+# 语句级链接件（C1 批，2026-12-04）：只核「定理名在证明文件里有声明」，分不出
+# 「公式本身被证」与「公式在某模型里的实例被证」。链接件是两者之间的桥：
+# 它逐字重录公式、逐字重录定理语句、并把公式符号映射到定理里的 Lean 名。
+# 缺 link＝模型级（有证据，不进公式级数）；有 link 而验不过＝红（fail-closed）。
+# 链接件住 core/law/axioms/links/（法源面），格式见 core/law/axioms/
+# CERTIFICATE-SCHEMA.md「语句级链接件」节。
+# --------------------------------------------------------------------------
+LINK_STATUS_NONE = "none"
+LINK_STATUS_OK = "linked"
+LINK_STATUS_BROKEN = "broken"
+LINK_TABLE = "statement_link"
+LINK_DIR = "core/law/axioms/links"
+LINK_KEYS = ("fact_id", "theorem", "proof", "formula", "statement", "symbol_map")
+LINK_SCOPES = {LINK_STATUS_OK: "formula", LINK_STATUS_NONE: "model",
+               LINK_STATUS_BROKEN: "broken"}
+
+
+def normalize_statement(text: str) -> str:
+    """空白归一：换行／连续空格压成单空格，比较语句时不看排版。"""
+    return " ".join(str(text).split())
+
+
+def theorem_type_text(proof: Path, theorem: str) -> str | None:
+    """取证明文件里该定理的语句原文（名字后到第一个 `:=` 之前，空白归一）。
+
+    只认行首的 `theorem`／`lemma` 声明，避免把正文注释里的名字当成声明；
+    取不到就返回 None（调用方据此判红，不猜）。
+    """
+    short = str(theorem).rsplit(".", 1)[-1]
+    pattern = re.compile(r"^\s*(?:theorem|lemma)\s+" + re.escape(short) + r"\b", re.M)
+    text = proof.read_text(encoding="utf-8")
+    for match in pattern.finditer(text):
+        tail = text[match.end():]
+        cut = tail.find(":=")
+        if cut < 0:
+            continue
+        statement = normalize_statement(tail[:cut]).lstrip(":").strip()
+        if statement:
+            return statement
+    return None
+
+
+def statement_link_status(cert: dict, root: Path = ROOT) -> tuple[str, str]:
+    """核一张证书的链接件（只核结构一致性，不跑 Lean）；返回（状态, 说明）。
+
+    状态闭集：none＝无链接件（模型级）／linked＝链接件齐全且语句与公式对上／
+    broken＝有链接件但验不过（红）。三道机械对表：
+      ① 链接件的 fact_id／theorem／proof 与证书逐字相同；
+      ② 链接件重录的公式与模型书 expression 逐字相同（空白归一）；
+      ③ 链接件声明的定理语句与证明文件里该定理的语句逐字相同（空白归一），
+         且每条符号桥的公式符号真在公式里、Lean 名真在定理语句里。
+    语义层的「这个映射对不对」仍由链接件的签署与评审承担——机器只保证
+    「说的是同一条公式、同一个定理、同一句语句」。
+    """
+    link_rel = str(cert.get("link") or "").strip()
+    if not link_rel:
+        return LINK_STATUS_NONE, "无链接件：只证某模型实例，算模型级、不进公式级"
+    link_path = root / link_rel
+    if not link_path.is_file():
+        return LINK_STATUS_BROKEN, f"链接件不存在：{link_rel}"
+    try:
+        table = tomllib.loads(link_path.read_text(encoding="utf-8")).get(LINK_TABLE)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return LINK_STATUS_BROKEN, f"链接件读不了：{link_rel}（{exc}）"
+    if not isinstance(table, dict):
+        return LINK_STATUS_BROKEN, f"链接件缺 [{LINK_TABLE}] 段：{link_rel}"
+    missing = [key for key in LINK_KEYS if not table.get(key)]
+    if missing:
+        return LINK_STATUS_BROKEN, f"链接件缺字段：{'、'.join(missing)}"
+    fact_id = str(cert.get("fact_id", ""))
+    if str(table["fact_id"]) != fact_id:
+        return LINK_STATUS_BROKEN, f"链接件 fact_id 不符：{table['fact_id']} ≠ {fact_id}"
+    if str(table["theorem"]) != str(cert.get("theorem", "")):
+        return LINK_STATUS_BROKEN, f"链接件 theorem 不符：{table['theorem']}"
+    if str(table["proof"]) != str(cert.get("proof", "")):
+        return LINK_STATUS_BROKEN, f"链接件 proof 不符：{table['proof']}"
+    formula = load_formulas().get(fact_id)
+    if not formula:
+        return LINK_STATUS_BROKEN, f"链接件绑的公式不在册：{fact_id}"
+    expression = normalize_statement(formula.get("expression", ""))
+    if normalize_statement(table["formula"]) != expression:
+        return LINK_STATUS_BROKEN, "链接件的公式与模型书 formula.expression 不一致"
+    proof = root / str(cert.get("proof", ""))
+    if not proof.is_file():
+        return LINK_STATUS_BROKEN, f"链接件的证明文件不存在：{cert.get('proof')}"
+    actual = theorem_type_text(proof, str(cert.get("theorem", "")))
+    if actual is None:
+        return LINK_STATUS_BROKEN, f"链接件的证明文件里找不到定理语句：{cert.get('theorem')}"
+    if normalize_statement(table["statement"]) != actual:
+        return LINK_STATUS_BROKEN, "链接件声明的定理语句与证明文件里的定理语句不一致"
+    symbols = table.get("symbol_map") or []
+    if not isinstance(symbols, list) or not symbols:
+        return LINK_STATUS_BROKEN, "链接件缺符号桥（symbol_map 为空）"
+    for entry in symbols:
+        symbol = str((entry or {}).get("symbol", "")).strip()
+        lean = str((entry or {}).get("lean", "")).strip()
+        if not symbol or not lean:
+            return LINK_STATUS_BROKEN, "符号桥有空项"
+        if not re.search(r"(?<![A-Za-z0-9_])" + re.escape(symbol) + r"(?![A-Za-z0-9_])",
+                         expression):
+            return LINK_STATUS_BROKEN, f"符号桥的公式符号不在公式里：{symbol}"
+        short = lean.rsplit(".", 1)[-1]
+        if short not in actual:
+            return LINK_STATUS_BROKEN, f"符号桥的 Lean 名不在定理语句里：{lean}"
+    return LINK_STATUS_OK, f"链接件齐全：{link_rel}（{len(symbols)} 条符号桥）"
 
 
 IMPORT_LINE = re.compile(r"^\s*import\s+([A-Za-z0-9_.]+)")
@@ -543,6 +663,13 @@ def check_formula_one(cert: dict, root: Path = ROOT) -> tuple[bool, dict, list[d
     checks["theorem_exists"] = bool(checks["proof_exists"] and cert.get("theorem")
                                     and theorem_declared(proof, str(cert["theorem"])))
 
+    # 语句级链接（C1 批）：缺 link 不算错（模型级），有 link 验不过即红。
+    link_status, link_detail = statement_link_status(cert, root)
+    row["link_status"] = link_status
+    row["link_detail"] = link_detail
+    row["scope"] = LINK_SCOPES[link_status]
+    checks["link_valid"] = link_status != LINK_STATUS_BROKEN
+
     # 核心档硬约束①：零依赖，机械扫 import（与公理证书同一口径）。
     if row["tier"] == "core" and checks["proof_exists"]:
         violations = core_import_violations(proof)
@@ -571,6 +698,8 @@ def check_formula_one(cert: dict, root: Path = ROOT) -> tuple[bool, dict, list[d
     if violations:
         detail = "；".join(p for p in (
             detail, "核心档证明不得 import Mathlib／分析档：" + "、".join(violations)) if p)
+    if link_status == LINK_STATUS_BROKEN:
+        detail = "；".join(p for p in (detail, "链接件验不过：" + link_detail) if p)
 
     used: list[dict] = []
     deps = None
@@ -1252,6 +1381,82 @@ def formula_certificate_selftest() -> list[str]:
         if (ok or row.get("check_status") != CHECK_FAILED
                 or row.get("hash_matches") is not False):
             problems.append(f"公式级证书夹具⑧失守：包在而 hash 不符应记 check_failed，实测 {row}")
+
+    # 夹具⑨⑩⑪⑫（C1 语句级链接）：缺件必红／语句对不上必红／全对上才绿／
+    # 符号桥指空必红。真链接件落临时根，生产 links/ 目录不碰。
+    rate = AXIOMS / "analysis" / "ConvergenceRate.lean"
+    if not rate.is_file():
+        return problems + ["公式级证书自测缺件：core/law/axioms/analysis/ConvergenceRate.lean 不在"]
+    rel_rate = Path("core/law/axioms/analysis/ConvergenceRate.lean")
+    link_cert = {"fact_id": "CONV-01",
+                 "theorem": "Analysis.conv01",
+                 "prover": "lean4",
+                 "proof": str(rel_rate),
+                 "check": "true",
+                 "hash": "sha256:" + sha256(rate)}
+    link_formula = "((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → wf_subset(pow(Tests)))"
+    link_statement = ("{α State : Type*} {Tests : Set α} (hfin : Tests.Finite) "
+                      "(F : State → Set α) (_hsub : ∀ s, F s ⊆ Tests) : "
+                      "wf_subset (Set.powerset Tests)")
+    link_symbols = [{"symbol": "finite", "lean": "Set.Finite"},
+                    {"symbol": "pow", "lean": "Set.powerset"},
+                    {"symbol": "wf_subset", "lean": "wf_subset"}]
+
+    def write_link(path: Path, **over) -> None:
+        row = {"fact_id": "CONV-01", "theorem": "Analysis.conv01",
+               "proof": str(rel_rate), "formula": link_formula,
+               "statement": link_statement, "symbol_map": link_symbols, **over}
+        lines = ["[statement_link]"]
+        for key, value in row.items():
+            if key == "symbol_map":
+                items = ", ".join("{ symbol = %s, lean = %s }"
+                                  % (json.dumps(e["symbol"], ensure_ascii=False),
+                                     json.dumps(e["lean"], ensure_ascii=False))
+                                  for e in value)
+                lines.append(f"symbol_map = [ {items} ]")
+            else:
+                lines.append(f"{key} = {json.dumps(value, ensure_ascii=False)}")
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_root = Path(tmpdir)
+        (tmp_root / rel_rate).parent.mkdir(parents=True)
+        (tmp_root / rel_rate).write_text(rate.read_text(encoding="utf-8"), encoding="utf-8")
+        links = tmp_root / LINK_DIR
+        links.mkdir(parents=True)
+
+        absent = {**link_cert, "link": f"{LINK_DIR}/NO-SUCH.link.toml"}
+        status, _detail = statement_link_status(absent, root=tmp_root)
+        ok, row, _used = check_formula_one(absent, root=tmp_root)
+        if status != LINK_STATUS_BROKEN or ok or row.get("link_status") != LINK_STATUS_BROKEN:
+            problems.append(f"公式级证书夹具⑨失守：link 指空应红，实测 status={status} {row}")
+
+        wrong = links / "CONV-01-wrong.link.toml"
+        write_link(wrong, formula="∀ x . x = x")
+        wrong_cert = {**link_cert, "link": f"{LINK_DIR}/CONV-01-wrong.link.toml"}
+        ok, row, _used = check_formula_one(wrong_cert, root=tmp_root)
+        if ok or row.get("link_status") != LINK_STATUS_BROKEN \
+                or "公式与模型书" not in str(row.get("detail", "")):
+            problems.append(f"公式级证书夹具⑩失守：链接公式对不上应红，实测 {row}")
+
+        good = links / "CONV-01-good.link.toml"
+        write_link(good)
+        good_cert = {**link_cert, "link": f"{LINK_DIR}/CONV-01-good.link.toml"}
+        ok, row, _used = check_formula_one(good_cert, root=tmp_root)
+        if not ok or row.get("link_status") != LINK_STATUS_OK or row.get("scope") != "formula":
+            problems.append(f"公式级证书夹具⑪失守：链接件全对上应判公式级，实测 {row}")
+
+        bridged = links / "CONV-01-badbridge.link.toml"
+        write_link(bridged, symbol_map=[{"symbol": "finite", "lean": "Nope.nothing"}])
+        bridge_cert = {**link_cert, "link": f"{LINK_DIR}/CONV-01-badbridge.link.toml"}
+        ok, row, _used = check_formula_one(bridge_cert, root=tmp_root)
+        if ok or row.get("link_status") != LINK_STATUS_BROKEN:
+            problems.append(f"公式级证书夹具⑫失守：符号桥指空应红，实测 {row}")
+
+        # 夹具⑬：同一张证书只是没写 link → 仍绿，但 scope 必须是模型级。
+        ok, row, _used = check_formula_one(link_cert, root=tmp_root)
+        if not ok or row.get("link_status") != LINK_STATUS_NONE or row.get("scope") != "model":
+            problems.append(f"公式级证书夹具⑬失守：无 link 应算模型级且不红，实测 {row}")
     return problems
 
 
@@ -1363,8 +1568,10 @@ def main(argv: list[str]) -> int:
         for path, axiom, cert in certs:
             print(f"  {axiom['axiom_id']}  {cert['prover']}  {cert['proof']}")
         for _path, cert in f_certs:
+            link_status, _link_detail = statement_link_status(cert)
             print(f"  {cert.get('fact_id')}  {cert.get('prover')}  {cert.get('proof')}"
-                  f"  （公式级／{certificate_tier(cert)}；定理 {cert.get('theorem')}）")
+                  f"  （公式级／{certificate_tier(cert)}·{LINK_SCOPES[link_status]}；"
+                  f"定理 {cert.get('theorem')}）")
         return emit("ok", {"certificates": len(certs), "formula_certificates": len(f_certs),
                            "ran": False}, 0)
 
@@ -1419,8 +1626,8 @@ def main(argv: list[str]) -> int:
     for _path, fcert in f_certs:
         ok, row, used = check_formula_one(fcert)
         mark = "PASS" if ok else "FAIL"
-        print(f"  [{mark}] {row['fact_id']}（公式级／{row['tier']}·定理 {row['theorem']}）"
-              f"  {row}")
+        print(f"  [{mark}] {row['fact_id']}（公式级／{row['tier']}·{row['scope']}"
+              f"·定理 {row['theorem']}）  {row}")
         if not ok:
             failed.append(row["fact_id"])
             cert_failures.append((row["fact_id"], row))

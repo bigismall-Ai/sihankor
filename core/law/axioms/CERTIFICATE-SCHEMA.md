@@ -75,6 +75,54 @@ hash = "sha256:<证明文件内容哈希>"
 形（禁管道、单命令直跑）。核心档证书若被写成公式级（proof 不在 `analysis/` 前缀）即红——
 核心档仍走公理证书那条路，不混档。
 
+## 语句级链接件（C1 批，2026-12-04）：模型级与公式级的分界
+
+上面五查只核「定理名在证明文件里有声明」，**不核定理语句是否就是那条公式**。
+因此一张证书可以只证「公式在某个手写模型里的一条实例」（如 BLOB-01 的往返实例），
+却在读数上被当成「公式本身被证明」。链接件把这条缝补上：它是证书与公式之间的桥，
+逐字重录公式、逐字重录定理语句、并把公式符号映射到定理里的 Lean 名。
+
+`[[formula_certificate]]` 增一个**可选**字段 `link`，指向 `core/law/axioms/links/`
+下的一件链接件（法源面，改它随裁定／签核走）：
+
+```toml
+# core/law/axioms/links/CONV-01.link.toml
+[statement_link]
+fact_id = "CONV-01"
+theorem = "Analysis.conv01"
+proof = "core/law/axioms/analysis/ConvergenceRate.lean"
+formula = "((finite(Tests) ∧ (∀ s . F(s) ⊆ Tests)) → wf_subset(pow(Tests)))"
+statement = "{α State : Type*} {Tests : Set α} (hfin : Tests.Finite) (F : State → Set α) (_hsub : ∀ s, F s ⊆ Tests) : wf_subset (Set.powerset Tests)"
+symbol_map = [ { symbol = "finite", lean = "Set.Finite" },
+               { symbol = "pow", lean = "Set.powerset" },
+               { symbol = "wf_subset", lean = "wf_subset" } ]
+```
+
+字段闭集：`fact_id`／`theorem`／`proof`／`formula`／`statement`／`symbol_map`，
+六格缺一即红。各格语义：
+
+- `fact_id`／`theorem`／`proof`：必须与证书逐字相同（指同一条公式、同一个定理、同一份证明）。
+- `formula`：公式原文，必须与模型书 `expression` 逐字相同（空白归一）。
+- `statement`：定理语句原文（Lean 名字之后到第一个 `:=` 之前），必须与证明文件里
+  该定理的语句逐字相同（空白归一）。
+- `symbol_map`：非空的符号桥；每条的 `symbol` 必须真在公式里出现，`lean` 的短名
+  必须真在定理语句里出现。
+
+三态口径（`certificates.py` 与 `four_numbers.py` 共用同一判法）：
+
+| link | 状态 | 含义 | 进「公式级有定理」？ |
+|---|---|---|---|
+| 缺 | `none` | 模型级：定理名＋证明可验，但只证某模型实例 | 否（进「模型级定理」） |
+| 在且六格对上 | `linked` | 公式级：公式、定理语句、符号桥逐字对上 | 是 |
+| 在但验不过 | `broken` | 红：链接件缺件／指空／语句或公式对不上 | 否（证书门已红） |
+
+**fail-closed**：写了 `link` 就必须验过；验不过整张证书红，不因「写了 link」放行。
+机器只保证「说的是同一条公式、同一个定理、同一句语句」；符号映射的语义正确性
+由链接件的评审与签核承担（与证书本身同一道签核面）。
+
+负例常驻证书门自测：link 指空必红、链接公式与模型书不一致必红、符号桥指空必红、
+全对上才判公式级、无 link 只判模型级且不红。四数报账的负例另测「模型级不进公式级」。
+
 ## 升格流程（四步，缺一即红）
 
 1. 裁定换锚：公理 provenance 的 ruling 指针换成升格裁定（立法锚→证明锚）。
@@ -95,10 +143,12 @@ hash = "sha256:<证明文件内容哈希>"
 
 - 公理证书：八条在册（六条 `proof` 档＋两条 `property` 证据档），每跑证书门原样
   执行 check＋核 hash。
-- 公式级证书：首张 = `CONV-07 ↦ Analysis.dist_iterate_fixedPoint_le`
-  （`session-convergence.toml` 的 `[[formula_certificate]]`；分析档，本机 Lean 4.35.0 校验通过）。
-- 负例夹具：证书门自测常驻两组——公式级证书指向真定理必绿；指向不存在定理／hash 不符必红
-  （另有非分析档即红一组）。
+- 公式级证书：五张在册（BLOB-01／PGL-04／TID-06／CONV-01／CONV-07），**均无链接件**，
+  按 C1 口径如实落「模型级」；公式级计数 0/262（此前报的 5 是模型级被当公式级）。
+  逐条判定与被证内容见 `REPORT-c1-certlink.md`。
+- 负例夹具：证书门自测常驻七组——公式级证书指向真定理必绿；指向不存在定理／hash 不符必红
+  （另有非分析档即红一组）；链接件指空／公式对不上／符号桥指空必红；链接件齐全才判公式级；
+  无 link 判模型级且不红。
 - 半升格公理（AX-ALPHA、AX-CANON-SUBSET、AX-REP）可挂性质测试证书：
   check 指向 `PYTHONPATH=py python3 py/prop_tests.py` 形命令；
   证据档位在对应升格裁定里声明「性质测试＝证据不是证明」。
