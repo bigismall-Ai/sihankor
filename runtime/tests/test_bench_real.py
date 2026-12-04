@@ -47,6 +47,11 @@ from bench import runner as runnermod      # noqa: E402
 FIXTURE_PROVIDER = "scripted-writer"
 
 #: 干跑档现行输出（逐字节基线；封口哈希按 16 位十六进制掩码后比对）。
+#: 金样刷新（2026-12-04，bench 引擎整合批）：P0-4（law/p0-task-validity，0b1f024a，
+#: 2026-12-01）把封口强制面落进 `_workorder_envelope`——新封口必须带覆盖表
+#（accept_clauses）、逐条 covers、policy_fp 钉现行法版（fail-closed 执法面，非漂移）；
+# 金样定版（1f22454d，2026-11-14）早于该裁定三周，未随批刷新——本批判「有意输出」
+# 后按现封口更新字节，掩码与逐字节断言强度不变。
 DRY_GOLDEN_LINES = [
     "run self/slugify（干跑档·零模型）：model_absent",
     "  任务类别：task.recreate｜判据：command",
@@ -60,8 +65,11 @@ DRY_GOLDEN_JSON = (
     '"model_calls": 0, "tokens": 0, "task_class": "task.recreate", "gate": "command", '
     '"selector": "", "session": "", "workorder": {"source_hyp": "bench:self/slugify", '
     '"kappa_at_seal": 1.0, "accept_cmds": [{"cmd": "{python} -m pytest '
-    'tests/test_slugify.py -q", "provenance": "compiled"}], "output_schema": "command", '
-    '"sealed_hash": "<sealed>"}, "accept_cmds": ["{python} -m pytest '
+    'tests/test_slugify.py -q", "provenance": "compiled", "covers": ["Q1"]}], '
+    '"output_schema": "command", "accept_clauses": [{"id": "Q1", '
+    '"text": "题 self/slugify 验收命令 1 判过"}], '
+    '"policy_fp": "wp:20cab480abd50869", "sealed_hash": "<sealed>"}, '
+    '"accept_cmds": ["{python} -m pytest '
     'tests/test_slugify.py -q"], "workorder_valid": true}, "forms_pending": []}'
 )
 
