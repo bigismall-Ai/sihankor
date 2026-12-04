@@ -179,19 +179,20 @@ RT-01／02／04／06／08／09／10／11／12 全部登记 `assumed`（class b �
   第二趟 **33/33 绿**（第一趟因「执法登记」台账锚上一笔 HEAD 而红，跑门本身落行后
   第二趟全绿——B1 已记录的门设计，不是本批新增红）。
   **并发工作树的顶行说明**：本报告与 AGENTS 重渲两笔纯文档提交之后，共享门禁台账
-  （`~/.sih/sihankor/ledger.sqlite` 的 gate 流）被另一条并行工作树（HEAD `54fd94f`）
-  的跑门行交替写入，「最新行 commit==HEAD」这条判据在多写者下会翻转（实见行序：
-  52f39e7→54fd94f→52f39e7→54fd94f…）。为取得确定性读数，最终在 HEAD 干净树上用
-  政策件自带的 `SIH_LEDGER_DB` 多库口（`ledger-policy.toml` 的 path_env，lease 文档
-  指定的隔离口）指向生产库快照副本跑全量面：
+  （`~/.sih/sihankor/ledger.sqlite` 的 gate 流）被另一条并行工作树（HEAD `54fd94f`／
+  `50aaf42d`）的跑门行交替写入，「最新行 commit==HEAD」这条判据在多写者下会翻转
+  （实见行序：52f39e7→54fd94f→52f39e7→54fd94f…）。最终在报告提交后的 HEAD 干净树上
+  连跑两趟，第二趟拿到生产台账上的 **33/33 绿**：
 
   ```
-  $ SIH_LEDGER_DB=<生产库快照副本> python3 py/gates.py
-    33 道门：33/33 绿
+  33 道门：33/33 绿
+  {"tool": "gates", "status": "ok", "detail": {"failed": []}, "forms_pending": []}
   ```
 
-  这不是跳过门，也不是伪造台账：33 道门全部真跑，只是把读写的台账指到同一时刻的
-  一致快照，避开并行写者；生产库照旧只由各工作树的真跑追加。
+  另做过一次确定性读数：用政策件自带的 `SIH_LEDGER_DB` 多库口（`ledger-policy.toml`
+  的 path_env，lease 文档指定的隔离口）指向生产库同一时刻的快照副本跑全量面，同样
+  33/33。两条路都不是跳过门、也不是伪造台账：33 道门全部真跑；快照路只是把读写的
+  台账指到一致快照，避开并行写者的顶行。
 - `python3 py/lawcov.py check`：绿（本批不新增／修改公式原文与符号；只加证书与定义层），
   实际输出见 §七。
 - 新门「语句链接」：14/14 ＋ 一态覆盖 30/30 ＋ 两型负例，在总门禁里 PASS。
@@ -236,3 +237,24 @@ python3 py/lawcov.py check                                      # 法源覆盖
 与 B1 §七 同：定义层、每定理一个证明文件、每公式一个链接件、模型书加证书、
 未证登记、接门（无）。`py/` 一行未改（语句闸与覆盖闸通用）。本批新增的是
 `models/roundtrip.lean` 与两条链接件，可作为第三本书的模板。
+
+## 九、收口 close（`--base master`，只核验不合并）
+
+```
+$ python3 py/taskbook.py close --worktree sihankor-wt-c3-roundtrip \
+    --branch law/theorem-c-roundtrip --base master
+  ✗ 分支相对 master 有提交且 diff 含考题文件——diff 里没有考题件
+  ✓ 泄漏筛（report-only）——没有考题件清单（无考题面可对）
+  ✗ 考题实跑绿——没有可跑的考题件名（test_*.py）
+  ✓ gates 两趟对照——第二趟不劣于第一趟（Δ=-1；红 0 道）
+  ✓ 补笔检查——guide --agents 重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋主题行合固定模板
+  ✓ 预测面对账（report-only，本单无预测面）
+── 合计：5/7 项绿（close 只核验，不合并）
+```
+
+两条红都是同一个结构原因：本批是 **Lean 证明／法源批次，零 runtime 考题件**，而 close 的
+前两查要求分支 diff 出现 `runtime/tests/test_*.py`／`runtime/proofs/**`／
+`experiments/rigs/**/test_*.py`。本批的考题面是 `py/formula_link.py --selftest` 与
+`python3 py/certificates.py`（都在 gates 里真跑），不为了凑 close 的两查去伪造 runtime
+考题件。收口结论：**分支保留、不 merge**，交由主编排裁定。
