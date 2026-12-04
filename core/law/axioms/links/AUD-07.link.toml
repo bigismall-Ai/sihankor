@@ -1,0 +1,19 @@
+# 语句级链接件：AUD-07（跑两遍一个样——定义式）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/tide.lean）。
+#
+# 诚实边界（U1 批，2026-12-04）：idempotent 按本条条文定义为 after(x,x)=x；after 是
+# 签名里的二元运算，本模型取加法（非恒常函数），具体算法不属于本条内容。本条是定义式
+# 定理，不新增数学保证。
+[statement_link]
+fact_id = "AUD-07"
+theorem = "F_AUD_07"
+proof = "core/law/axioms/AUD-07.lean"
+prelude = "core/law/axioms/models/tide.lean"
+formula = "idempotent(x) ⟺ after(x, x) = x"
+statement = "(x : SId) : (idempotent x ↔ after x x = x)"
+symbol_map = [
+  { symbol = "idempotent", lean = "idempotent" },
+  { symbol = "after", lean = "after" },
+]

@@ -90,3 +90,28 @@ expression = "anchor.untrusted(c) → (anchor.candidate(c) ∧ anchor.eps.draft(
 gloss = "不可信通道出口必为候选对象加证据草案，碰不到执行面。"
 derived_from = ["AGT-02", "CTX-09"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── U1 图／审计／锚批（2026-12-04）：ANC-04／ANC-08 进公式级 ─────────────────
+# 两条都带链接件（formula_link --check 同一命令既证定理又证语句链接）；定义层
+# core/law/axioms/models/anchor.lean。都是枚举闭集的穷举证明（三值／四值 cases），
+# 不是定义平铺。#print axioms 全空。
+
+[[formula_certificate]]
+fact_id = "ANC-04"
+theorem = "F_ANC_04"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/ANC-04.lean"
+check = "python3 py/formula_link.py --check ANC-04"
+link = "core/law/axioms/links/ANC-04.link.toml"
+hash = "sha256:90f48120a287322c65dc6a771bdce4f9dfaa23ae9393c5c4eac7b41c0a2cec9e"
+
+[[formula_certificate]]
+fact_id = "ANC-08"
+theorem = "F_ANC_08"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/ANC-08.lean"
+check = "python3 py/formula_link.py --check ANC-08"
+link = "core/law/axioms/links/ANC-08.link.toml"
+hash = "sha256:ac4e3400999ced9fc4f350f5b719211f6b601c1c8911020a841b0edab17020d7"
