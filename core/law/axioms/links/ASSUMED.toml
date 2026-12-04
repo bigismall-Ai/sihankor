@@ -52,20 +52,15 @@ reason = "业务约束：path_blocked(p) → (path_stopped(p) ∧ ¬path_switche
 revisit = "路径执行器实现若冻结并向模型抽取，再重估。"
 
 # ── ledger（C-ledger 批 2026-12-04）──────────────────────────────────────────
-# 本批 linked：PGL-04／09／14。以下四条未证；一条（PGL-03）是「公式缺前提」，
-# 另三条是业务／运行时不变式或显式密码学假设。
+# 本批 linked：PGL-03／04／09／14。以下三条未证，是业务／运行时不变式或显式
+# 密码学假设。PGL-03 已由 S2 真证批移出（写入路径模型：无环是构造的后果，
+# 不是 acyclic 前提；见 models/ledger.lean 与 PGL-03.lean）。
 
 [[assumed]]
 fact_id = "PGL-01"
 class = "c"
 reason = "内容寻址是「页号＝页体内容哈希」的建模选择＋AX-HASH 密码学假设（公式 axiom_context 已显式挂 AX-HASH：content_hash(a)=content_hash(b) ⟺ a=b）。若把 pid 定义成 content_hash(body) 并引 AX-HASH，第二合取可由单射推出；但那是「带理想化假设的定理」，本批零假设口径不计入公式级。不加 AX-HASH 的自然读法下有反例：两页同 pid、异 body。"
 revisit = "若裁定把 AX-HASH 允许进公式级证书（#print axioms 显式列出 contentHash_inj），可补链接件重估。"
-
-[[assumed]]
-fact_id = "PGL-03"
-class = "b"
-reason = "公式缺前提（T0 侦察 §2.4 点名的陷阱）：原式第三个合取 ¬ancestor(p,p) 若 ancestor 取 parents 边的传递闭包，无环是必要前提；公式没写 acyclic(Pg)，不补前提证不出来。另两个合取（count(parents(p))=0 ⟺ genesis(p)、parents(p) ⊆ Pg）分别是 genesis 的定义与账本闭合不变式，也不是定义后果。本批不偷偷把无环性写进定义或假设（加前提＝改公式，属方向类，待人签）。具体反例见 core/law/axioms/PGL-03.counterexample.lean：自环页 p∈parents(p) 使 ancestor(p,p) 成立，¬ancestor(p,p) 假。"
-revisit = "若方向裁定给公式补 acyclic(Pg) 前提（或把无环性立为台账不变式并显式引入），可按条件版重估；补前提需人签。"
 
 [[assumed]]
 fact_id = "PGL-06"
