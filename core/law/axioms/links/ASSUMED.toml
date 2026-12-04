@@ -13,7 +13,7 @@
 # 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
 
 [scope]
-books = ["ledger", "nameplate-registry", "roundtrip-closure"]
+books = ["ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
 
 [[assumed]]
 fact_id = "NPL-03"
@@ -130,3 +130,219 @@ fact_id = "RT-12"
 class = "b"
 reason = "转移留痕：disp.move(m, p, d) → logged(disp.record(m, p, d))。disp.record 是账本写入、logged 是追加账的读取面，本册未建账本模型；且『挪了就记』更像运行时执法（append-only 纪律），不是数学后果。"
 revisit = "追加账模型（账本＋logged 读面）落地后重估；若仍依赖运行时写入路径，按 (c) 处理。"
+
+# ── 潮汐册（tide-transaction）未证登记（U1 图／审计／锚批，2026-12-04）──────────
+# 本册入线；GRA-07／GRA-08／AUD-07 已 linked（定义层 models/tide.lean），其余 35 条
+# 逐条登记。分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需
+# mathlib）。凡标 a 的是定义式候选，本批未建足右侧谓词的模型，故不冒充定理。
+
+[[assumed]]
+fact_id = "GRA-01"
+class = "a"
+reason = "定义式：本批定义层已按本条把 G 定义为三族节点集的并（models/tide.lean def G），但未单独出定理／链接件；本条在模型内是定义平铺（rfl），留待后续批补证，不计入本批五条目标。"
+revisit = "后续批若把 GRA-01 单独立证，补链接件即可（定义层已就位）。"
+
+[[assumed]]
+fact_id = "GRA-02"
+class = "b"
+reason = "血缘账本：G_prov = fold(L, invocation) 要把追加账 L 与调用记录 fold 建出来；本册定义层只把 G_prov 记作 opaque 节点集，未建账本 fold。"
+revisit = "追加账与 invocation 记录在定义层建成可证件后重估。"
+
+[[assumed]]
+fact_id = "GRA-03"
+class = "c"
+reason = "不存倒表：¬∃ r . stored(r) ∧ reverse(r, G) 是运行时存储纪律（反查现算、不落倒表）；stored／reverse 未建模，属制度选择。"
+revisit = "若反查实现冻结并向 Lean 模型抽取（stored／reverse 有独立定义），再重估。"
+
+[[assumed]]
+fact_id = "GRA-04"
+class = "b"
+reason = "编排出环即拒：plan_cyclic(plan) 与 tide_reject／acyclic(G) 之间要建计划图与「计划→G」的映射；本册只建了 acyclic，未建 plan_cyclic 与映射。"
+revisit = "计划图与 plan→G 映射在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "GRA-06"
+class = "b"
+reason = "成环判据：字面用 closure(G, x)（最小不动点），本册定义层把 cycle 取作 gloss 标准读法（一条边出去＋回得来），未证两种读法等价；closure 未建模。"
+revisit = "closure 的最小不动点语义在定义层落地、并证与本模型 cycle 等价后重估。"
+
+[[assumed]]
+fact_id = "GRA-10"
+class = "b"
+reason = "派生认上游：derived_from(d, x) ⟺ d ∈ closure(G_prov, x) 依赖血缘闭包 closure／G_prov；本册未建 closure。"
+revisit = "血缘闭包在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "GRA-12"
+class = "b"
+reason = "判退：tide_reject(x) ⟺ Tide(x) = rollback(x) 依赖 Tide 操作语义；TID-06 有独立语义模型，但本册未把该语义接到本条。"
+revisit = "把 TID-06 的显式操作语义抽成共用定义层后重估。"
+
+[[assumed]]
+fact_id = "TID-01"
+class = "b"
+reason = "改动波及：Affect(x) = closure(G, x) 依赖闭包的最小不动点；本册未建 closure。"
+revisit = "closure 在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "TID-02"
+class = "b"
+reason = "波纹判据：wave(u, v) ⟺ hash(v) ≠ hash(u) 依赖 hash 模型（AX-HASH 的显式落地）；本册定义层不含 hash。"
+revisit = "hash 的模型（或 AX-HASH 的显式引理）接入定义层后重估。"
+
+[[assumed]]
+fact_id = "TID-03"
+class = "c"
+reason = "涨潮记账：flow.record(p, u, out(p)) ∈ L 是运行时只追加账的执法事实，不是定义之间的数学桥。"
+revisit = "追加账 L 与 flow.record 在定义层建成可证件后重估（届时按运行时不变式处理）。"
+
+[[assumed]]
+fact_id = "TID-04"
+class = "c"
+reason = "落潮回执：ebb.record(u, p, consumed(u), accept(u)) ∈ L 同上，属运行时账本事实。"
+revisit = "追加账 L 与 ebb.record 建模后重估。"
+
+[[assumed]]
+fact_id = "TID-05"
+class = "a"
+reason = "合拢判据定义式：closed.test(x) ⟺ paired(x) ∧ hash_ok(x) ∧ pass_all(x)；三项谓词本册未建模，定义层无法落地，故不单独立证。"
+revisit = "paired／hash_ok／pass_all 三谓词在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "TID-06"
+class = "b"
+reason = "已有模型级证书（显式操作语义 Tide = if closed.test then commit else rollback），定理语句不是公式类型，故不进公式级；本批不重证、不改口径。"
+revisit = "若把该语义模型的定理语句改写成公式类型并补链接件，可重估为公式级。"
+
+[[assumed]]
+fact_id = "TID-07"
+class = "b"
+reason = "重放账本判合拢：closed.value = fold(L, closure_check) 依赖账本 fold 与 closure_check。"
+revisit = "账本 fold 与 closure_check 在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "TID-08"
+class = "c"
+reason = "手写身份证不作上游：handwritten(x) → ¬∃ d . derived_from(d, x) 是制度选择（人工命名的身份不许当派生上游），无定义桥。"
+revisit = "若 handwritten／derived_from 的运行时判定器冻结并抽取，再按不变式重估。"
+
+[[assumed]]
+fact_id = "TID-09"
+class = "a"
+reason = "回执判收定义式：accept(e) ⟺ hash(consumed(e)) = hash(out(e))；hash 未建模，定义层无法落地。"
+revisit = "hash 模型接入后重估。"
+
+[[assumed]]
+fact_id = "TID-10"
+class = "a"
+reason = "波及面回执定义式：paired 的右侧是对 L 中 flow／ebb 记录的全称；L、flow、ebb 未建模。"
+revisit = "账本与两类记录在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "TID-11"
+class = "a"
+reason = "边上回执全收定义式：hash_ok 右侧依赖 edge.all 与 accept；edge.all 未建模。"
+revisit = "edge.all 与 accept 建模后重估。"
+
+[[assumed]]
+fact_id = "TID-12"
+class = "a"
+reason = "重算对表定义式：pass_all 右侧依赖 recompute_trace 与 hash；两者未建模。"
+revisit = "recompute_trace／hash 建模后重估。"
+
+[[assumed]]
+fact_id = "TID-14"
+class = "a"
+reason = "跑一次定义式：tide.run(x) = Tide(x)；Tide 语义在 TID-06 的独立模型里，未接到本条。"
+revisit = "把 TID-06 的 Tide 语义抽成共用定义层后重估。"
+
+[[assumed]]
+fact_id = "THM-01"
+class = "b"
+reason = "各走一趟到头：涉及 dag、flow／ebb 计数与 recompute_count 上界；计数、边集与重算次数的模型未建。"
+revisit = "计数与边集模型在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "THM-02"
+class = "b"
+reason = "增量算完等于全算：object_state／full 的状态语义未建模，无法陈述两状态相等。"
+revisit = "对象状态与全算／增量算的语义建模后重估。"
+
+[[assumed]]
+fact_id = "THM-03"
+class = "b"
+reason = "失败潮不留账＋陈旧：hash(serialize(L1)) = hash(serialize(L0)) 与 stale.value = derived_value(...) 依赖账本序列化与版本模型。"
+revisit = "序列化／账本／版本三件建模后重估。"
+
+[[assumed]]
+fact_id = "THM-04"
+class = "a"
+reason = "组件纯不纯看设备：pure(C) ⟺ ∀ d . d ∈ devices(C) → pure(d) 是定义式；devices 未建模，未单独立证。"
+revisit = "devices 在定义层落地后重估（届时应是定义平铺）。"
+
+[[assumed]]
+fact_id = "AUD-01"
+class = "b"
+reason = "大潮只看不改且幂等：AUD-07 已 linked（idempotent），但 readonly(audit.process) 的账本切片模型未建，整条合取不能落地。"
+revisit = "readonly 的账本切片模型落地后，与 AUD-07 合起来重估。"
+
+[[assumed]]
+fact_id = "AUD-02"
+class = "a"
+reason = "影子定义式：orphan(i) ⟺ i ∈ Registry ∧ i ∉ Reach；Registry／Reach 未建模。"
+revisit = "Registry／Reach 在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "AUD-03"
+class = "a"
+reason = "死边定义式：dead(e) ⟺ e ∈ G_orch ∧ ¬witnessed(e)；witnessed 未建模。"
+revisit = "witnessed 建模后重估（AUD-10 同卡点）。"
+
+[[assumed]]
+fact_id = "AUD-04"
+class = "a"
+reason = "隐边定义式：hidden(e) ⟺ ebb.check(e) ∈ L ∧ ¬(e ∈ G)；L 与 G 记账面未建模。"
+revisit = "账本与图节点集建模后重估。"
+
+[[assumed]]
+fact_id = "AUD-05"
+class = "a"
+reason = "账与回执两头对齐定义式：audit_ok 右侧依赖 witnessed／L／G；三件未建模。"
+revisit = "witnessed／L／G 建模后重估。"
+
+[[assumed]]
+fact_id = "AUD-06"
+class = "a"
+reason = "只看不改定义式：readonly(x) ⟺ hash(slice(L0, x)) = hash(slice(L1, x))；hash／slice 未建模。"
+revisit = "hash 与账本切片建模后重估。"
+
+[[assumed]]
+fact_id = "AUD-08"
+class = "a"
+reason = "审一次定义式：audit.run(x) ⟺ readonly(x) ∧ idempotent(x)；idempotent 已 linked（AUD-07），readonly 未建模，整条不落地。"
+revisit = "readonly 建模后与 AUD-07 合起来重估。"
+
+[[assumed]]
+fact_id = "AUD-10"
+class = "a"
+reason = "跑过定义式：witnessed(x) ⟺ ∃ u . flow.record(x, u, out(x)) ∈ L；L 未建模。"
+revisit = "账本 L 与 flow.record 建模后重估。"
+
+[[assumed]]
+fact_id = "AUD-11"
+class = "a"
+reason = "检查目录闭集定义式：ran_checks(sc) ⊆ catalog(sc) ∧ catalog(sc) ⊆ ran_checks(sc)；两侧运行时集合未建模。"
+revisit = "两份检查集合在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "GRA-13"
+class = "a"
+reason = "陈旧定义式：derived(g, v) ⟺ g ≠ v；版本模型未建（本条不在本批五条目标内）。"
+revisit = "版本模型在定义层落地后重估。"
+
+[[assumed]]
+fact_id = "GRA-14"
+class = "c"
+reason = "提交须带签核包：∀ c . repo.commit(c) → signoff.signed(signoff.packet(c)) 是制度闸（没有已签包不许提交），非数学后果。"
+revisit = "签核包与提交的运行时判定器冻结并抽取后，按不变式重估。"
+

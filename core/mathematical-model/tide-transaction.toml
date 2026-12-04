@@ -313,3 +313,38 @@ tier = "core"
 proof = "core/law/axioms/TID-06.lean"
 check = "lean core/law/axioms/TID-06.lean"
 hash = "sha256:5a39c0c7af132b62ed11aa195ac64e72b66a9bcad0fcc20c7d5e1c6b1b74f98c"
+
+# ── U1 图／审计／锚批（2026-12-04）：GRA-07／GRA-08／AUD-07 进公式级 ──────────
+# 三条都带链接件（formula_link --check 同一命令既证定理又证语句链接）；定义层
+# core/law/axioms/models/tide.lean。GRA-07／AUD-07 是定义式；GRA-08 靠 cycle 对
+# 节点集单调＋GRA-01 的子集关系真证（不是定义平铺）。#print axioms 全空。
+
+[[formula_certificate]]
+fact_id = "GRA-07"
+theorem = "F_GRA_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/GRA-07.lean"
+check = "python3 py/formula_link.py --check GRA-07"
+link = "core/law/axioms/links/GRA-07.link.toml"
+hash = "sha256:1d7cdf8b6582791ffaaba6486269534f81ff9e06eb757eadb3a2c4e68ce86902"
+
+[[formula_certificate]]
+fact_id = "GRA-08"
+theorem = "F_GRA_08"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/GRA-08.lean"
+check = "python3 py/formula_link.py --check GRA-08"
+link = "core/law/axioms/links/GRA-08.link.toml"
+hash = "sha256:5b851dd0d393de7698fca94cf9d5bdaea1d9d204a7908ff61a739fc9a3f60658"
+
+[[formula_certificate]]
+fact_id = "AUD-07"
+theorem = "F_AUD_07"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AUD-07.lean"
+check = "python3 py/formula_link.py --check AUD-07"
+link = "core/law/axioms/links/AUD-07.link.toml"
+hash = "sha256:f5d451a2b033296a89cd2a3708f89318b9e4a4354b82336c6f671471db6fc87e"
