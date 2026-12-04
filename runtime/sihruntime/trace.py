@@ -362,10 +362,13 @@ class SessionTrace:
                       "detail": f"事件 #{dose['event_index']} 在账上"
                                 + (f"（标记 {dose['mark']}）" if dose.get("mark") else "")})
 
-        # ② 工件在
+        # ② 工件在（照环④双形比对：物件是 JSON——多行原文在件里是转义形，
+        #    只拿原文比对＝多行摘录药大量假阴性，bench 复核批 2026-12-04 实锤）
         if channel == "tool_result":
             raw = self.artifact(dose.get("out_hash"))
-            ok2 = isinstance(raw, dict) and text in _text_of(raw)
+            raw_text = _text_of(raw) if isinstance(raw, dict) else ""
+            ok2 = bool(raw_text) and bool(text) \
+                and (text in raw_text or _json_escaped(text) in raw_text)
             detail2 = (f"工件 {str(dose.get('out_hash'))[:8]} 取回得到，原文在件里"
                        if ok2 else
                        f"工件 {str(dose.get('out_hash'))[:8]} 取不回或原文不在件里")
@@ -378,11 +381,14 @@ class SessionTrace:
         rings.append({"ring": 2, "no": "②", "name": "工件", "ok": ok2,
                       "break_label": "②工件缺失", "detail": detail2})
 
-        # ③ 投影后含原文（调现仓 _project_result／提醒绑定的原文逐字在）
+        # ③ 投影后含原文（调现仓 _project_result／提醒绑定的原文逐字在；
+        #    照环④双形比对——投影面是 JSON 序列化文本，多行原文以转义形在场）
         if channel == "tool_result":
             projected, dropped = providers._project_result(dose.get("tool", ""),
                                                             raw_result)
-            ok3 = bool(text) and text in _text_of(projected)
+            proj_text = _text_of(projected)
+            ok3 = bool(text) and (text in proj_text
+                                  or _json_escaped(text) in proj_text)
             if not ok3:
                 detail3 = (f"dropped=[{','.join(dropped)}]" if dropped
                            else ("原文无从定位（工件取不回）" if not text
