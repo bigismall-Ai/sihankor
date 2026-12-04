@@ -1,4 +1,4 @@
-<!-- source: ledger@fbac92745a600fd8 -->
+<!-- source: ledger@2f986f23d9f0b1e1 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -161,7 +161,7 @@
 - LSE-04｜到期三态｜alpha_normalized｜`(object_state(l) = lease.stale ∧ ¬renewed(l)) → (is_expired(l) ∧ (disposition(l) = lease.auto_clean ∨ disposition(l) = lease.human_decide ∨ disposition(l) = lease.clean))`｜人话：滞涨又没续约就算到期，到期只有三种处置。｜公理：AX-APPEND｜回指：←M-186
 - LSE-05｜归还完整｜alpha_normalized｜`object_state(l) = lease.returned ⟺ (close_ok(l) ∧ merged(l) ∧ torn_down(l) ∧ ledgered(l))`｜人话：验收、合并、清场、账行齐了，才算归还。｜公理：AX-HASH、AX-APPEND｜回指：←M-187
 - LSE-06｜押金上限｜alpha_normalized｜`count(active_leases) ≤ N`｜人话：同时在手的租约，不能超过押金上限。｜公理：AX-CANON-SUBSET｜回指：←M-188
-- LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
+- LSE-07｜排队序律｜alpha_normalized｜`queue(k) ⟺ (∀ x . ∀ y . queued(k, x) ∧ queued(k, y) ∧ seq(x) < seq(y) → pos(k, x) < pos(k, y)) ∧ (∀ x . cancel(x) ∧ key(x) = k → seq(x) > seq(target(x)))`｜人话：同键排队先来先服务，取消不越它要取消的准入。｜公理：AX-CANON-SUBSET｜回指：←M-201
 - LSE-08｜恰好一次消费｜alpha_normalized｜`consume(op) ⟺ (idem(op) = (scope(op), key(op), hash(op))) ∧ ((settled(op) ∧ (replay(op) ∨ conflict(op))) ∨ (¬settled(op) ∧ is_expired(op) ∧ dispatch(op)))`｜人话：幂等键定重放，同键换哈希即冲突，到期即授知。｜公理：AX-HASH、AX-APPEND｜回指：←M-202
 - LSE-09｜派工三段齐｜alpha_normalized｜`brief(b) → has_owns(b) ∧ has_forbidden(b) ∧ has_done(b)`｜人话：派工单必带owns、forbidden、done三段，缺一即不成立。｜公理：AX-CANON-SUBSET｜回指：←M-217
 - LSE-10｜写域两两不交｜alpha_normalized｜`∀ x . ∀ y . x ≠ y → ((∀ z . z ∈ owns(x) → z ∉ owns(y)) ∧ (∀ z . z ∈ owns(x) → z ∉ forbidden(y)))`｜人话：两个执行者的owns互不相交，也不许写进对方的禁区。｜公理：AX-CANON-SUBSET｜回指：←M-218

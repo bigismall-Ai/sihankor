@@ -74,7 +74,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "LSE-07"
 semantic_label = "排队序律"
-expression = "queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))"
+expression = "queue(k) ⟺ (∀ x . ∀ y . queued(k, x) ∧ queued(k, y) ∧ seq(x) < seq(y) → pos(k, x) < pos(k, y)) ∧ (∀ x . cancel(x) ∧ key(x) = k → seq(x) > seq(target(x)))"
 gloss = "同键排队先来先服务，取消不越它要取消的准入。"
 derived_from = ["LSE-01", "LSE-06"]
 axiom_context = ["AX-CANON-SUBSET"]

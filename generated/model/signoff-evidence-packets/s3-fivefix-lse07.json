@@ -1,0 +1,135 @@
+{
+  "basis": {
+    "evidence_digest": "ed:76d4e013f1439dc8",
+    "facts": 262,
+    "identities_stable": 261
+  },
+  "changes": [
+    {
+      "fact_id": "LSE-07",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:76d4e013f1439dc8",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "LSE-07"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "LSE-07 ← LSE-01 ∧ LSE-06",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 2,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "LSE-07",
+            "id": "C-LSE-07-b",
+            "note": "负例：后到的排队位占了前一位——先来后服务破了。"
+          },
+          {
+            "fact": "LSE-07",
+            "id": "C-LSE-07-c",
+            "note": "负例：同键取消事件的序位不晚于它所针对的准入——追认越了准入。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "LSE-07"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "LSE-07",
+            "new": "si:243bd0bb8026a317",
+            "old": "si:19840dae047f1543",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "LSE-07：expression 从 'queue(k) ⟺ (∀ x . queued(k, x) → pos(k, x) = seq(x)) ∧ (∀ x . cancel(x) → seq(x) > seq(target(x)))' 改成 'queue(k) ⟺ (∀ x . ∀ y . queued(k, x) ∧ queued(k, y) ∧ seq(x) < seq(y) → pos(k, x) < pos(k, y)) ∧ (∀ x . cancel(x) ∧ key(x) = k → seq(x) > seq(target(x)))'",
+          "LSE-07：identity 从 'si:19840dae047f1543' 改成 'si:243bd0bb8026a317'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "LSE-07",
+            "fails": [],
+            "negative": 2,
+            "positive": 3,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:cefbefb1a022664e",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

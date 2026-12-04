@@ -4800,7 +4800,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> content -> count"
 term = ""
-note = "项位被套用：项在键 k 队列中的位次；原始符号（定义候裁）。"
+note = "项在键 k 队列中的位次：按该键 seq 升序从 1 起排名；不是逐键账行号，服务过的事件仍会占号。"
 
 [[symbol]]
 name = "seq"
@@ -4811,7 +4811,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> count"
 term = ""
-note = "项位被套用：事件的序位（逐键单调）；原始符号（定义候裁）。"
+note = "事件在其所属键上的到达序（逐键唯一且单调）；跨键序号不可比，队列位次按同键 seq 升序计算。"
 
 [[symbol]]
 name = "cancel"
@@ -5075,7 +5075,7 @@ status = "proposed"
 role = "primitive"
 type = "content -> content"
 term = ""
-note = "项位被套用：消费键；原始符号（定义候裁）；与 witness 求值器内部 key() 函数无关。"
+note = "项位被套用：消费／排队键；取消事件用它绑定队键 k；原始符号（定义候裁），与 witness 求值器内部 key() 函数无关。"
 
 [[symbol]]
 name = "settled"

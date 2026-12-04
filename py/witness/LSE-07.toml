@@ -1,17 +1,18 @@
 # 见证夹具：LSE-07（排队序律）
 # 判据：core/mathematical-model/lease.toml LSE-07——同键排队先来先服务，取消不越它要取消的准入；
-# 序关系以序号承载（仓内文法无序算符：⪯ 不在 Python／Rust 双面词法闭集内）。
+# pos 是同键按 seq 升序的位次，seq 是逐键唯一到达序；取消事件用 key(x) 绑定队键。
 # 执法面＝py/queue_consume.py（排队面：准入位与队列位分开占位）。
 
 [[case]]
 id = "C-LSE-07-a"
 fact = "LSE-07"
 expected = true
-note = "同键两个排队位，位置与到达序一致：先来先服务，合式。"
+note = "同键两个排队位，seq 先后者位次也先：先来先服务，合式。"
 [case.assign]
 k = "k1"
 [case.domains]
 x = ["q1", "q2"]
+y = ["q1", "q2"]
 [[case.fn]]
 name = "queue"
 args = ["k1"]
@@ -56,16 +57,25 @@ value = "q1"
 name = "target"
 args = ["q2"]
 value = "q2"
+[[case.fn]]
+name = "key"
+args = ["q1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["q2"]
+value = "k1"
 
 [[case]]
 id = "C-LSE-07-b"
 fact = "LSE-07"
 expected = false
-note = "负例：后到的排队位占了前一位——先来先服务破了。"
+note = "负例：后到的排队位占了前一位——先来后服务破了。"
 [case.assign]
 k = "k1"
 [case.domains]
 x = ["q1", "q2"]
+y = ["q1", "q2"]
 [[case.fn]]
 name = "queue"
 args = ["k1"]
@@ -110,16 +120,25 @@ value = "q1"
 name = "target"
 args = ["q2"]
 value = "q2"
+[[case.fn]]
+name = "key"
+args = ["q1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["q2"]
+value = "k1"
 
 [[case]]
 id = "C-LSE-07-c"
 fact = "LSE-07"
 expected = false
-note = "负例：取消事件的序位不晚于它所针对的准入——追认越了准入。"
+note = "负例：同键取消事件的序位不晚于它所针对的准入——追认越了准入。"
 [case.assign]
 k = "k1"
 [case.domains]
 x = ["q1", "q2"]
+y = ["q1", "q2"]
 [[case.fn]]
 name = "queue"
 args = ["k1"]
@@ -164,3 +183,117 @@ value = "q1"
 name = "target"
 args = ["q2"]
 value = "q1"
+[[case.fn]]
+name = "key"
+args = ["q1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["q2"]
+value = "k1"
+
+[[case]]
+id = "C-LSE-07-d"
+fact = "LSE-07"
+expected = true
+note = "T2 位次反例的修后对照：q2 的逐键 seq=3，但队列位次 pos=1；原 pos=seq 必假，修后按 seq 排名成立。"
+[case.assign]
+k = "k1"
+[case.domains]
+x = ["q2"]
+y = ["q2"]
+[[case.fn]]
+name = "queue"
+args = ["k1"]
+value = true
+[[case.fn]]
+name = "queued"
+args = ["k1", "q2"]
+value = true
+[[case.fn]]
+name = "pos"
+args = ["k1", "q2"]
+value = 1
+[[case.fn]]
+name = "seq"
+args = ["q2"]
+value = 3
+[[case.fn]]
+name = "cancel"
+args = ["q2"]
+value = false
+[[case.fn]]
+name = "target"
+args = ["q2"]
+value = "q2"
+[[case.fn]]
+name = "key"
+args = ["q2"]
+value = "k1"
+
+[[case]]
+id = "C-LSE-07-e"
+fact = "LSE-07"
+expected = true
+note = "T2 跨键反例的修后对照：k2 上有取消越序，但 key(c1)=k2，不能把 k1 的排队面一起判翻。"
+[case.assign]
+k = "k1"
+[case.domains]
+x = ["q1", "c1"]
+y = ["q1", "c1"]
+[[case.fn]]
+name = "queue"
+args = ["k1"]
+value = true
+[[case.fn]]
+name = "queued"
+args = ["k1", "q1"]
+value = true
+[[case.fn]]
+name = "queued"
+args = ["k1", "c1"]
+value = false
+[[case.fn]]
+name = "pos"
+args = ["k1", "q1"]
+value = 1
+[[case.fn]]
+name = "pos"
+args = ["k1", "c1"]
+value = 0
+[[case.fn]]
+name = "seq"
+args = ["q1"]
+value = 1
+[[case.fn]]
+name = "seq"
+args = ["c1"]
+value = 1
+[[case.fn]]
+name = "seq"
+args = ["a2"]
+value = 2
+[[case.fn]]
+name = "cancel"
+args = ["q1"]
+value = false
+[[case.fn]]
+name = "cancel"
+args = ["c1"]
+value = true
+[[case.fn]]
+name = "target"
+args = ["q1"]
+value = "q1"
+[[case.fn]]
+name = "target"
+args = ["c1"]
+value = "a2"
+[[case.fn]]
+name = "key"
+args = ["q1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["c1"]
+value = "k2"
