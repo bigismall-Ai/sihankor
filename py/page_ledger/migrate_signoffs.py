@@ -10,11 +10,16 @@
      批键 batch:legacy:signoffs、链式接父；页根空先发 genesis 锚档案（照 v1 migrate 口径）；
   4. 跑页 verifier（verify_signoff_pages）自验，红即整体拒迁（账不落半本）。
 
-归因规则（用户 2026-03-12 只批「35 行 live 非 moc 直签 human_signed」；回炉收窄）：
+归因规则（用户 2026-12-03 只批当时账本 35 行 live 非 moc 直签 human_signed；回炉收窄
+为**点名名单制**——批准范围住数据件 core/law/signoff-approval-scope.toml，本件只查表）：
   - human_signed 行：signer=="moc" → by=moc、via="signoff"、legacy_basis=""（本人直签）；
-    signer=="ZCode" 或 "moc（用户批准，…）" 别名 → by=moc、via="ZCode"：live 未撤 →
-    legacy_basis="user_confirmed_2026-12-03"（恰 35 行批准范围），被撤 →
-    legacy_basis="legacy_unverified"（不在批准范围）；其余 signer 拒迁（fail-closed）。
+    signer=="ZCode" 或 "moc（用户批准，…）" 别名 → by=moc、via="ZCode"：live 未撤且
+    **行指纹在批准名单内** → legacy_basis="user_confirmed_2026-12-03"；
+    名单外（含账本后来新增的行）或已被撤 → legacy_basis="legacy_unverified"
+    （不在批准范围）；其余 signer 拒迁（fail-closed）。
+    名单件缺件／坏形 → PageLedgerError（绝不静默退回按形状判——形状判会把没批过的
+    行算成批过的，2026-12-04 实锤：账本第 268 行 human_signed signer=ZCode 被自动记
+    user_confirmed）。扩范围须改名单件并走用户裁定。
   - signoff_rejected 行：ZCode/别名 → by=moc、via="ZCode"、legacy_basis=
     "legacy_unverified"（驳回不在批准范围）。
   - 撤单行：ZCode/别名 → by=moc、via="ZCode"、legacy_basis="legacy_unverified"；
@@ -38,7 +43,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import tempfile
+import tomllib
 from pathlib import Path
 
 from .errors import PageLedgerError
@@ -126,6 +133,76 @@ def _write_archive(root: Path, raw: bytes) -> tuple[Path, str]:
     return path, "ar:" + hashlib.sha256(raw).hexdigest()
 
 
+# ── 批准范围（点名名单制，判据住数据件） ──────────────────────────────────
+DEFAULT_APPROVAL_SCOPE = (Path(__file__).resolve().parents[2]
+                          / "core" / "law" / "signoff-approval-scope.toml")
+SCOPE_SCHEMA = "signoff-approval-scope-v1"
+_EV_RE = re.compile(r"ev:[0-9a-f]{16}")
+SCOPE_KEYS = frozenset({"schema", "approved_at", "approved_through_line",
+                        "approved_basis", "approved_count", "rows"})
+
+
+def load_approval_scope(path=None) -> dict:
+    """装载批准范围名单（core/law/signoff-approval-scope.toml）；缺件／坏形即拒（fail-closed）。
+
+    返回 {"rows": frozenset[str], "count": int, ...}。校验面（任一不合即 PageLedgerError）：
+      - 文件缺件／不可读／不是合法 TOML；
+      - 键闭集不符（多键少键都拒）、schema 不是 signoff-approval-scope-v1；
+      - rows 非 list、任一项不是 ev:<16hex>、项重复；
+      - approved_count 与 rows 实际条数不符、approved_through_line 非正整数；
+      - approved_basis 为空。
+    （不设 `ruling = "…"` 键：法源里该键的值必须指到真裁定 slug，本件只记
+    approved_basis 标记与裁定日，判定依据的来龙去脉住注释。）
+    缺件时**绝不**退化成按形状判——形状判会把没批过的行算成批过的（2026-12-04 实锤）。
+    """
+    scope_path = Path(path) if path is not None else DEFAULT_APPROVAL_SCOPE
+    try:
+        raw = scope_path.read_bytes()
+    except OSError as exc:
+        raise PageLedgerError(
+            f"签收批准范围名单缺件（fail-closed 拒迁，不按形状推断）：{scope_path}（{exc}）"
+        ) from exc
+    try:
+        doc = tomllib.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        raise PageLedgerError(
+            f"签收批准范围名单不是合法 TOML（fail-closed）：{scope_path}（{exc}）") from exc
+    if not isinstance(doc, dict):
+        raise PageLedgerError(f"签收批准范围名单顶层不是表：{scope_path}")
+    extra = set(doc) - SCOPE_KEYS
+    missing = SCOPE_KEYS - set(doc)
+    if extra or missing:
+        raise PageLedgerError(
+            f"签收批准范围名单键闭集不符（多 {sorted(extra)}／少 {sorted(missing)}）："
+            f"{scope_path}")
+    if doc["schema"] != SCOPE_SCHEMA:
+        raise PageLedgerError(
+            f"签收批准范围名单 schema 越闭集（应 {SCOPE_SCHEMA!r}）：{doc['schema']!r}")
+    rows = doc["rows"]
+    if not isinstance(rows, list):
+        raise PageLedgerError(f"签收批准范围名单 rows 须为数组：{scope_path}")
+    for item in rows:
+        if not isinstance(item, str) or _EV_RE.fullmatch(item) is None:
+            raise PageLedgerError(
+                f"签收批准范围名单 rows 项不合形（须 ev:<16hex>）：{item!r}")
+    if len(set(rows)) != len(rows):
+        raise PageLedgerError(f"签收批准范围名单 rows 有重复指纹：{scope_path}")
+    count = doc["approved_count"]
+    if not isinstance(count, int) or isinstance(count, bool) or count != len(rows):
+        raise PageLedgerError(
+            f"签收批准范围名单 approved_count={count!r} 与 rows 条数 {len(rows)} 不符")
+    through = doc["approved_through_line"]
+    if not isinstance(through, int) or isinstance(through, bool) or through < 1:
+        raise PageLedgerError(
+            f"签收批准范围名单 approved_through_line 须为正整数：{through!r}")
+    if not isinstance(doc["approved_basis"], str) or not doc["approved_basis"].strip():
+        raise PageLedgerError(f"签收批准范围名单 approved_basis 须为非空字符串：{scope_path}")
+    return {"path": str(scope_path), "schema": doc["schema"],
+            "approved_at": doc["approved_at"], "approved_through_line": through,
+            "approved_basis": doc["approved_basis"], "count": len(rows),
+            "rows": frozenset(rows)}
+
+
 # ── 归因 ──────────────────────────────────────────────────────────────────
 _ALIAS_PREFIX = "moc（用户批准"
 
@@ -137,14 +214,16 @@ def _is_agent_recorded(signer) -> bool:
 
 
 def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
-               live: bool = False) -> dict:
+               live: bool = False, approval_scope: dict | None = None,
+               source: str | None = None) -> dict:
     """旧行 → 页归因（by/via/on_behalf_of/legacy_basis）；越规则即拒（fail-closed）。
 
-    批准范围（用户 2026-03-12 只批「35 行 live 非 moc 直签 human_signed」，回炉收窄）：
-      - signoff_human：live 未撤的 ZCode/别名直签 → user_confirmed（恰 35 页）；
-        live 驳回（5 行）与被撤人签（38 行）→ legacy_unverified（不在批准范围）；
-        本人直签 → 空。实时（live=True）的 ZCode/别名 human 形状 → fail-closed 拒写
-        （只有 legacy 迁移可带 basis）。
+    批准范围＝**点名名单制**（判据住 core/law/signoff-approval-scope.toml）：
+      - signoff_human：live 未撤、**行指纹在名单内**的 ZCode/别名直签 → user_confirmed；
+        名单外（含账本后来新增的行）→ legacy_unverified；驳回、被撤 → legacy_unverified
+        （不在批准范围）；本人直签 → 空。实时（live=True）的 ZCode/别名 human 形状 →
+        fail-closed 拒写（只有 legacy 迁移可带 basis）。
+        名单未给（approval_scope=None）而迁移行又是机器代录人签 → 拒（绝不按形状判）。
       - signoff_retract：ZCode/别名撤单 → legacy_unverified；本人撤单 → 空；
         实时 ZCode 撤单 → 拒（human_by_required，页模型也容不下 by=ZCode）。
       - 机器事件（process/auto/evidence）→ by="signoff"（不记到人名下），无 basis；
@@ -169,7 +248,16 @@ def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
             if row["kind"] == "signoff_rejected" or retracted:
                 out["legacy_basis"] = LEGACY_BASIS_UNVERIFIED      # 驳回／被撤不在批准范围
             else:
-                out["legacy_basis"] = LEGACY_BASIS_MARKER          # live 未撤直签＝批准范围
+                # 批准范围只认名单点名：行指纹在名单内 → user_confirmed；
+                # 名单外一律 legacy_unverified（不按形状自动获得用户批准）。
+                if approval_scope is None:
+                    raise PageLedgerError(
+                        f"第 {line_no} 行机器代录人签须对批准名单判（approval_scope 未给）"
+                        f"——fail-closed 拒迁，不按形状推断")
+                digest = source if source is not None else legacy_line_digest(row)
+                out["legacy_basis"] = (LEGACY_BASIS_MARKER
+                                       if digest in approval_scope["rows"]
+                                       else LEGACY_BASIS_UNVERIFIED)
         else:
             raise PageLedgerError(
                 f"第 {line_no} 行 human 事件 signer 不在归因规则内（moc／ZCode／"
@@ -285,9 +373,33 @@ def _page_root_empty(root, policy: dict) -> bool:
 
 
 # ── 迁移主面 ──────────────────────────────────────────────────────────────
+def _check_scope_against_ledger(digests: list[str], approval_scope: dict) -> None:
+    """名单 ↔ 账本自洽（fail-closed）：名单每条指纹必须在账本前 approved_through_line 行内。
+
+    防两件事：①名单里混进快照之后的行（等于把新行算成批过的）；②名单里的行账本根本没有
+    （名单被手改／账本被换）。任一不合即 PageLedgerError，账不落半本。
+    """
+    through = approval_scope["approved_through_line"]
+    earliest: dict[str, int] = {}
+    for line_no, digest in enumerate(digests, start=1):
+        earliest.setdefault(digest, line_no)
+    beyond = [d for d in approval_scope["rows"]
+              if d in earliest and earliest[d] > through]
+    if beyond:
+        raise PageLedgerError(
+            f"批准名单含快照之后的行（approved_through_line={through}）："
+            + "、".join(f"{d}@第{earliest[d]}行" for d in sorted(beyond)[:5])
+            + "——扩范围须改名单件并走用户裁定")
+    missing = [d for d in approval_scope["rows"] if d not in earliest]
+    if missing:
+        raise PageLedgerError(
+            "批准名单里的行在账本里找不到（名单与账本不自洽，fail-closed）："
+            + "、".join(sorted(missing)[:5]))
+
+
 def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
             batch_id=LEGACY_BATCH_ID, verify=True, packet_dirs=(),
-            mandate_ledger=None, by="moc") -> dict:
+            mandate_ledger=None, by="moc", approval_scope_path=None) -> dict:
     """旧签收台账 → 档案锚 → genesis（空根时）→ 签收页；返回迁移读数。
 
     步序（旧账原件一字不改）：
@@ -298,13 +410,18 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
          （撤单行的 target 取更早行的页 ID——行序乱即拒）；
       5. verify=True（缺省）：迁完跑 verify_signoff_pages（撤单生效集／一包一决／
          来源行解析），红即 PageLedgerError——已落页是内容寻址合法页，排错后重跑幂等。
+
+    批准范围：approval_scope_path 缺省读 core/law/signoff-approval-scope.toml（点名名单制）；
+    缺件／坏形即 PageLedgerError（fail-closed，绝不退回按行形状判 user_confirmed）。
     """
     policy = policy if policy is not None else load_policy()
     root = Path(root)
     raw, rows = read_legacy(ledger_path)
+    approval_scope = load_approval_scope(approval_scope_path)
     archive_path, archive_root = _write_archive(root, raw)
     archive_ref = f"archive:{archive_root}"
     digests = [legacy_line_digest(row) for row in rows]
+    _check_scope_against_ledger(digests, approval_scope)
 
     existing = _existing_sources(root, policy)
     unique_digests = set(digests)   # 对表按唯一行指纹（同 packet_hash 的 drift 多行合法）
@@ -321,7 +438,8 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
                 PageStore(root, policy=policy).iter_pages(), policy=policy,
                 ledger_path=ledger_path,
                 archive_path=root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME,
-                packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
+                packet_dirs=packet_dirs, mandate_ledger=mandate_ledger,
+                approval_scope=approval_scope)
             if reds:
                 raise PageLedgerError(
                     "签收页账自验红（全量已导面不绿，fail-closed）："
@@ -365,7 +483,8 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
             # 逐字节重复行：同页只发一次（该行指纹已被已发页盖住——不叠账不重发）。
             duplicate_rows += 1
             continue
-        attr = _attribute(row, line_no, retracted=(line_no - 1) in retracted_rows)
+        attr = _attribute(row, line_no, retracted=(line_no - 1) in retracted_rows,
+                          approval_scope=approval_scope, source=digest)
         target_page_id = None
         if row["kind"] == "signoff_retracted":
             target = row.get("target")
@@ -393,7 +512,8 @@ def migrate(*, ledger_path, root, policy=None, ts=LEGACY_TS,
         reds, stats = verify_signoff_pages(
             pages_all, policy=policy, ledger_path=ledger_path,
             archive_path=root / ARCHIVE_DIRNAME / ARCHIVE_FILENAME,
-            packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
+            packet_dirs=packet_dirs, mandate_ledger=mandate_ledger,
+            approval_scope=approval_scope)
         if reds:
             raise PageLedgerError(
                 "签收迁移自验红（账不落半本；已落页为内容寻址合法页，排错后重跑幂等）："

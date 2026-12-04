@@ -518,7 +518,8 @@ def _mandate_ids(path: Path) -> dict[str, str]:
 
 def verify_signoff_pages(pages, *, policy: dict | None = None,
                          ledger_path=None, archive_path=None,
-                         packet_dirs=(), mandate_ledger=None) -> tuple[list[str], dict]:
+                         packet_dirs=(), mandate_ledger=None,
+                         approval_scope=None) -> tuple[list[str], dict]:
     """签收页全量 verifier：返回（红单，统计）。空红单＝签收页零红。
 
     检查面（按序）：
@@ -534,7 +535,11 @@ def verify_signoff_pages(pages, *, policy: dict | None = None,
           source 对不上必红；
       六、包仓/授权状解析（给了 packet_dirs／mandate_ledger 才查）：human/process/
           delegated 页 packet_hash 必须指到包仓内包（auto/evidence 页 packet_hash 是
-          事件体/证据体哈希，豁免）；delegated 页 mandate_id 必须指到授权状账本 granted 行。
+          事件体/证据体哈希，豁免）；delegated 页 mandate_id 必须指到授权状账本 granted 行；
+      七、批准范围解析（给了 approval_scope 才查——点名名单制）：带 user_confirmed 标记的
+          legacy 人签页，其来源行指纹必须在批准名单内（防「没批过的被算成批过的」）。
+          完整的双向对应（名单内每条都恰好对上一张页——防「批过的漏记」）由迁移面
+          按集合相等断言；本 verifier 也可被部分账调用，故只做单向安全校验。
     """
     from .policy import load_policy as _load
     pol = policy if policy is not None else _load()
@@ -685,5 +690,19 @@ def verify_signoff_pages(pages, *, policy: dict | None = None,
             ph = public["packet_hash"]
             if ph != "ph:" + "0" * 16 and not any(ph in pm for pm in packet_maps):
                 reds.append(f"页 {tag} {kind} 引用的 packet_hash {ph!r} 不在包仓（指空）")
+
+    # 七：批准范围解析（给了 approval_scope 才查）：带 user_confirmed 标记的页，其来源
+    #     行指纹必须在名单内（单向安全校验——防没批过的被算成批过的；完整双向对应由
+    #     迁移面按集合相等断言，因本 verifier 也可被部分账调用）。
+    if approval_scope is not None:
+        scope_rows = approval_scope["rows"]
+        for page in signoff_pages_all:
+            public = _public(page)
+            if public.get("legacy_basis") != LEGACY_BASIS_MARKER:
+                continue
+            source = public.get("source")
+            if source not in scope_rows:
+                reds.append(f"页来源行 {source} 带 user_confirmed 标记但不在批准名单内"
+                            f"（没批过的被算成批过的）")
 
     return reds, stats
