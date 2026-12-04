@@ -125,6 +125,45 @@ class BookFace(unittest.TestCase):
         self.assertIn("depends on axioms", output, "#print axioms 段在输出里")
         self.assertIn("propext", output, "依赖面如实（零新公理，只 propext）")
 
+    # ── S2 PGL-03 真证批：写入路径模型的考题面 ──────────────────────────
+    def test_pgl03_certificate_core_tier(self):
+        """PGL-03 入公式级：证书在册、hash 对表、证明件零 axiom 零 sorry。"""
+        certs = [c for c in self.book.get("formula_certificate", [])
+                 if c.get("fact_id") == "PGL-03"]
+        self.assertEqual(len(certs), 1, "PGL-03 恰一张公式级证书")
+        cert = certs[0]
+        self.assertEqual(cert.get("tier"), "core", "PGL-03 证书＝核心档")
+        self.assertEqual(cert.get("prover"), "lean4")
+        proof = REPO / cert["proof"]
+        self.assertTrue(proof.is_file(), "证明件在盘")
+        digest = hashlib.sha256(proof.read_bytes()).hexdigest()
+        self.assertEqual(cert.get("hash"), "sha256:" + digest, "证书 hash 与证明件一致")
+        text = proof.read_text(encoding="utf-8")
+        self.assertIn(cert["theorem"], text, "定理在证明件里有声明")
+        self.assertIn("writepath_closed", text, "公式级定理实例自写入路径主定理")
+        code = text.split("-/", 1)[1] if "-/" in text else text
+        for word in ("sorry", "admit", "axiom "):
+            self.assertNotIn(word, code, f"核心档证明代码禁 {word}")
+
+    def test_pgl03_lean_compiles_and_axioms_honest(self):
+        """PGL-03 真编译：语句链接过、#print axioms 只 propext（无新数学假设）。"""
+        import certificates as certs_mod
+        cert = [c for c in load_book().get("formula_certificate", [])
+                if c.get("fact_id") == "PGL-03"][0]
+        status, detail, output = certs_mod.run_check(cert["check"])
+        self.assertEqual(status, "ok", f"Lean 编译红：{detail}")
+        self.assertIn("F_PGL_03", output, "#print axioms 段点名定理")
+        self.assertIn("propext", output, "依赖面如实（只 propext）")
+        for bad in ("sorryAx", "Classical.choice", "Quot.sound"):
+            self.assertNotIn(bad, output, f"依赖面不许出现 {bad}")
+
+    def test_pgl03_counterexample_boundary_holds(self):
+        """边界对照：不受写入路径约束的任意父关系仍可自环（反例件继续为真）。"""
+        text = (LAW / "axioms" / "PGL-03.counterexample.lean").read_text(encoding="utf-8")
+        self.assertIn("self_loop_is_self_ancestor", text, "自环反例仍在盘")
+        self.assertIn("pgl03_irreflexivity_not_free", text, "任意图反例仍在盘")
+
+
 
 class RegistryFace(unittest.TestCase):
     """二、登记面：恰七行、状态如实、执法点在盘。"""
