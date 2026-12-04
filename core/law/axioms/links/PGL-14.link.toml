@@ -1,0 +1,18 @@
+# 语句级链接件：PGL-14（检查点单调）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/ledger.lean）。
+[statement_link]
+fact_id = "PGL-14"
+theorem = "F_PGL_14"
+proof = "core/law/axioms/PGL-14.lean"
+prelude = "core/law/axioms/models/ledger.lean"
+formula = "(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))"
+statement = "checkpoint_red Pg ↔ (∃ c1 : SId, ∃ c2 : SId, (ckhead c1 ∧ ckhead c2) ∧ c1 ≠ c2) ∨ (∃ p : SId, (p ∈ Pg ∧ ¬ control_page p) ∧ ¬ (∃ c : SId, (ckpt c ∧ ckhead c) ∧ ancestor p c))"
+symbol_map = [
+  { symbol = "checkpoint_red", lean = "checkpoint_red" },
+  { symbol = "ckhead", lean = "ckhead" },
+  { symbol = "ckpt", lean = "ckpt" },
+  { symbol = "control_page", lean = "control_page" },
+  { symbol = "ancestor", lean = "ancestor" },
+]

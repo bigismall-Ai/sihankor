@@ -101,3 +101,13 @@ proof = "core/law/axioms/PGL-09.lean"
 check = "python3 py/formula_link.py --check PGL-09"
 link = "core/law/axioms/links/PGL-09.link.toml"
 hash = "sha256:620321f265b19126b2d7f5bbac4bce1bcf3fdd2a8a76c2b01820edf5b0400444"
+
+[[formula_certificate]]
+fact_id = "PGL-14"
+theorem = "F_PGL_14"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-14.lean"
+check = "python3 py/formula_link.py --check PGL-14"
+link = "core/law/axioms/links/PGL-14.link.toml"
+hash = "sha256:f0d5503ff221ef5fb7e92ffc9fb586b9da2a942b03826356e85763f64117aaa2"
