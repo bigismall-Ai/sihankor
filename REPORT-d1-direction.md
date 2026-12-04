@@ -94,9 +94,20 @@
 4. **方向签未对真实记录执行**：三件自举全部停在 `decomposed`；正例签名只在临时目录。没有伪造任何用户签名。
 5. **本批未改任何既有裁定正文**：`core/law/rulings/*.md` 零改动；三件方向只录入新目录。
 
+## 八之二、收口闸（taskbook close，未合并）
+
+`python3 py/taskbook.py close --worktree ... --branch law/direction-intake --base master`：**6/7 项绿，唯一红＝gates 两趟对照**。
+
+- ✓ 提交且 diff 含考题件（15 笔；考题 `test_direction.py`／`test_memory_law.py`）
+- ✓ 考题实跑绿（两件）
+- ✗ gates 两趟对照：第二趟仅 [证书] 红；基线行是旧台账（`d57bb96b`，聊天口／执法登记），「证书」不在差分带适用范围——即上条 mathlib 环境红，不是本批引入
+- ✓ 补笔检查（`guide --agents` 重渲 diff 空＋handbook --check 绿）
+- ✓ commit 前缀与批号
+- ✓ 预测面对账（本单无预测面）
+
 ## 九、提交清单（细粒度，未 merge、未 `--no-verify`）
 
-本分支 13 笔：
+本分支 15 笔：
 
 1. `law(d1-direction): 立方向受理法与目标册——人一句话不是公理`
 2. `feat(d1-direction): 方向受理程序——只追加记录＋五闸＋冻结＋moc 人签＋新裁定门`
@@ -111,5 +122,7 @@
 11. `style(d1-direction): 清理 os 导入与空拼接（行为不变）`
 12. `docs(d1-direction): 报告补并行共享账时序读数`
 13. `docs(d1-direction): 报告补会话面/全量面两层读数`
+14. `docs(d1-direction): 报告提交清单对齐 13 笔`
+15. `docs: d1-direction AGENTS 重渲（施工报告入图）`
 
 分支：`law/direction-intake`；基底：master `cfa7c9c`；未 merge、未 push。
