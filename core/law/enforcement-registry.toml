@@ -2354,7 +2354,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-04"
 book = "ledger.toml"
 status = "pure_law"
-note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（PageLedger.pgl04_union_idem，零 import，公式级证书住 ledger.toml [[formula_certificate]]）；执法点＝py/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝runtime/tests/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），转 enforced 待人重定性。"
+note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（F_PGL_04，零 import，公式级证书住 ledger.toml [[formula_certificate]]，语句链接件住 links/PGL-04.link.toml）；执法点＝py/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝runtime/tests/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），转 enforced 待人重定性。"
 enforcers = ["py/page_ledger/dag.py:union"]
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
