@@ -346,7 +346,7 @@ class SeatCardModelTest(unittest.TestCase):
     def test_seat_card_model_wins_over_agent_card_model(self):
         """⑪ 席卡 `model` 生效：请求里的模型名＝端口服务着的那个名字。"""
         card = runnermod.seat_card("local-qwen")
-        self.assertEqual(str(card.get("model") or ""), "qwen3.8-27b", card)
+        self.assertEqual(str(card.get("model") or ""), "qwen4-35b-a3b", card)
         with tempfile.TemporaryDirectory() as tmp:
             eng = Engine(Path(tmp) / "run")
             agent = {"id": "writer", "provider": "local-qwen", "model": "demo"}
@@ -354,7 +354,7 @@ class SeatCardModelTest(unittest.TestCase):
                 import os
                 os.environ.pop("SIH_MODEL", None)
                 prov = eng._provider(agent)
-            self.assertEqual(getattr(prov, "model", ""), "qwen3.8-27b", prov.model)
+            self.assertEqual(getattr(prov, "model", ""), "qwen4-35b-a3b", prov.model)
 
 
 # ══════════════════════════════════════════════════════════════════════
