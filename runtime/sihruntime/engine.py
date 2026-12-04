@@ -72,6 +72,11 @@ DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 # 用尽仍不覆盖、也不声明不足，就判 task.failed{rule:"CTX-18"}。
 EVIDENCE_RETRIES = 3
 
+#: 取数覆盖族的拒收规则号（返工必修 2 同根次生，2026-12-04）：轮数耗尽归属
+#: 闸（`_has_final_rejection`）只认这一族——apply 打回（AGT-03）与 task_done
+#: 拒收（MOD-06）同占 (actor, step) 键位但不是取数覆盖，不得误归属。
+EVIDENCE_GATE_RULES = frozenset({"CTX-18", "CTX-19"})
+
 # bench 引擎修复批（P1.5，2026-12-04）：**apply 拒收打回**上限（非致命拒收不
 # 终局）。apply_patch 拒收（提案的旧文件哈希过期／片段失配）有明确的下一轮补救
 # ——打回产提案步骤一次，模型按现状重新提案；再拒照旧 AGT-03 终局（有界，不
@@ -5492,8 +5497,16 @@ class Engine:
         }
 
     def _has_final_rejection(self, s: Session, actor: str, step: str) -> bool:
+        """本步有没有**取数覆盖族**的未决拒收（CTX-18／CTX-19）。
+
+        返工必修 2 同根次生（2026-12-04）：认 **rule**，不认 (actor, step) 键位
+        ——apply 打回行（AGT-03）与 task_done 拒收（MOD-06）同占这个键位，
+        但它们不是「取数覆盖」：轮数耗尽时把打回行误归属「取数覆盖重试用尽」
+        ＝死因张冠李戴（复核席指认）。
+        """
         st = fold(s)
         return any(p.get("actor") == actor and p.get("step") == step
+                   and str(p.get("rule") or "") in EVIDENCE_GATE_RULES
                    for p in st.get("final_rejected", []))
 
     def _expand_source(self, s: Session, ref) -> str | None:
@@ -6208,9 +6221,12 @@ class Engine:
         except (TypeError, ValueError):
             limit = DEFAULT_APPLY_RETRY_MAX
         step_id = str(step.get("id") or "")
+        # 返工必修 2（2026-12-04）：计数**按事件自带的 `apply_step` 字段**对表
+        # ——修前按 `step`（产提案步 id）过滤，而 apply 步与产提案步 id 不同时
+        # 计数永 0 ⇒ 上限永不耗尽（复核席宽预算夹具实测 439 条打回无终局）。
         prior = sum(1 for p in st.get("final_rejected", [])
                     if p.get("rule") == APPLY_BOUNCE_RULE
-                    and p.get("step") == step_id)
+                    and p.get("apply_step") == step_id)
         if prior + 1 > max(0, limit):
             raise Reject(APPLY_BOUNCE_RULE,
                          f"apply 拒收打回用尽（{prior} 次）：{detail}", "real")

@@ -345,7 +345,15 @@ class ApplyRejectBounce(unittest.TestCase):
         self.assertIn("旧文件哈希对不上", str(rejected[0].get("detail")))
 
     def test_bounce_is_bounded(self):
-        """打回有界：反复拒到上限 ⇒ 照旧终局（不无限回炉）。"""
+        """打回有界（复核席返工必修 2，宽预算形）：终局由 **AGT-03 打回上限**
+        收口——不是 AGT-06 预算、不是轮数、不是停滞闸兜底；final.rejected 条数
+        ≤ 上限+1。
+
+        修前病根：计数过滤按 `step`（apply 步 id）而落账写的是产提案步 id ⇒
+        计数永 0 ⇒ 上限永不耗尽；本考题旧版「过绿」全靠 applier 的 AGT-06
+        预算兜底（假钉）。本版把双方预算开到兜底闸够不着（writer/applier
+        calls=200、tokens=1000 万），终局只能来自打回上限本身。
+        """
         class _Stubborn:
             """每轮都「提案后自己改文件」——提案永远过期（永远拒）。
 
@@ -389,16 +397,56 @@ class ApplyRejectBounce(unittest.TestCase):
 
         PROVIDERS.setdefault(_Stubborn.name, _Stubborn)
         agents = self.tmp / "agents2.toml"
-        agents.write_text(AGENTS.format(provider=_Stubborn.name),
-                          encoding="utf-8")
+        # 宽预算：AGT-06（预算尽）在这局里够不着——终局不许靠它兜底。
+        agents.write_text(
+            AGENTS.format(provider=_Stubborn.name)
+            .replace("calls = 20, tokens = 200000",
+                     "calls = 200, tokens = 10000000")
+            .replace("calls = 8, tokens = 1000",
+                     "calls = 200, tokens = 10000000"),
+            encoding="utf-8")
         eng = Engine(self.tmp / "run2", agents_path=agents,
                      plans_path=self.plan, demo_src=self.repo)
-        sid = eng.create("P1.5 夹具单：顽固过期提案", plan_id="prop",
+        sid = eng.create("P1.5 夹具单：顽固过期提案（宽预算）", plan_id="prop",
                          source=self.repo, ctx=False)
         st = eng.advance(sid, max_steps=60)
         types = [e["type"] for e in eng.session(sid).ledger.events]
         self.assertEqual(st.get("done"), "failed", types)
-        self.assertIn("task.failed", types)
+        # 终局签名＝AGT-03 打回上限（不是预算 AGT-06／轮数 AGT-07）。
+        failed = [e["payload"] for e in eng.session(sid).ledger.events
+                  if e["type"] == "task.failed"]
+        self.assertEqual(len(failed), 1, types)
+        self.assertEqual(failed[-1].get("rule"), "AGT-03", failed)
+        self.assertIn("拒收打回用尽", str(failed[-1].get("reason")), failed)
+        self.assertEqual(failed[-1].get("reason_code"), "real", failed)
+        self.assertNotIn("AGT-06", types, types)
+        # final.rejected 条数 ≤ 上限+1（缺省上限 1 ⇒ 恰 1 条打回行）。
+        bounced = [e for e in eng.session(sid).ledger.events
+                   if e["type"] == "final.rejected"
+                   and e["payload"].get("rule") == "AGT-03"]
+        self.assertLessEqual(len(bounced), 2, bounced)
+        self.assertEqual(len(bounced), 1, bounced)
+
+    def test_has_final_rejection_ignores_bounce_rows(self):
+        """轮数耗尽归属（复核席返工必修 2 同根次生）：`_has_final_rejection`
+        只认**取数覆盖族**（CTX-18／CTX-19）——apply 打回行（AGT-03）同占
+        (actor, step) 键位，不得被误认成「取数覆盖重试用尽」。"""
+        eng = self._eng()
+        sid = eng.create("P1.5 夹具单：打回行不冒充 CTX-18", plan_id="prop",
+                         source=self.repo, ctx=False)
+        eng.advance(sid, max_steps=40)               # 走到打回→自纠→收口全程
+        sess = eng.session(sid)
+        bounced = [e["payload"] for e in sess.ledger.events
+                   if e["type"] == "final.rejected"
+                   and e["payload"].get("rule") == "AGT-03"]
+        self.assertTrue(bounced, "夹具应有打回行")
+        # 有 AGT-03 打回行、无取数覆盖拒收 ⇒ 不得判「有取数覆盖拒收」。
+        self.assertFalse(eng._has_final_rejection(sess, "writer", "investigate"))
+        # 机制对表：CTX-18 行在场 ⇒ True（本闸原语义不放宽）。
+        sess.ledger.append("final.rejected", {
+            "rule": "CTX-18", "actor": "writer", "step": "investigate",
+            "missing": [], "notice": "x"})
+        self.assertTrue(eng._has_final_rejection(sess, "writer", "investigate"))
 
 
 class ParkLegacyCarriesProposal(unittest.TestCase):
@@ -458,6 +506,38 @@ class ParkLegacyCarriesProposal(unittest.TestCase):
             "proposal_ref": "artifact:0bdd708a2f3c14d9.json"})
         self.assertIn("0bdd708a2f3c14d9", text)
         self.assertIn("提案", text)
+
+    def test_proposal_ref_reachable_across_stores(self):
+        """复核席探针④：上轮提案工件**跨库可取回**——重开拷贝面把 best 快照
+        与提案两件都拷进新会话库（内容寻址不变，ref 原样可取）。"""
+        store_mod = __import__("sihruntime.artifacts", fromlist=["Artifacts"])
+        Artifacts = store_mod.Artifacts
+        PROVIDERS.setdefault(_StaleProposalWriter.name, _StaleProposalWriter)
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            # 上局库在引擎的 sessions 目录下（_carry_park_artifacts 按同一根找源）。
+            old_store = Artifacts(tmp / "run" / ".sessions" / "sOLD" / "artifacts")
+            best = old_store.put({"n_fail": 1, "rows": []})
+            patch = old_store.put({"path": "a.py", "diff": "--- a\n+++ b\n"})
+            legacy = {"from_sid": "sOLD",
+                      "best_ref": f"artifact:{best}.json",
+                      "proposal_ref": f"artifact:{patch}.json"}
+            agents = tmp / "agents.toml"
+            agents.write_text(AGENTS.format(provider=_StaleProposalWriter.name),
+                              encoding="utf-8")
+            plan = tmp / "plan.toml"
+            plan.write_text(PLAN, encoding="utf-8")
+            eng = Engine(tmp / "run", agents_path=agents, plans_path=plan,
+                         demo_src=tmp)
+            carried = eng._carry_park_artifacts(tmp / "run" / ".sessions" / "sNEW",
+                                                legacy)
+            self.assertIn(best, carried, carried)
+            self.assertIn(patch, carried, carried)
+            new_store = Artifacts(tmp / "run" / ".sessions" / "sNEW" / "artifacts")
+            self.assertEqual(new_store.get(f"artifact:{best}.json"),
+                             {"n_fail": 1, "rows": []})
+            self.assertEqual(new_store.get(f"artifact:{patch}.json"),
+                             {"path": "a.py", "diff": "--- a\n+++ b\n"})
 
 
 # ---------------------------------------------------------------------------

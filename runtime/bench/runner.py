@@ -3320,8 +3320,11 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # 消失前也是白烧。处置：不判卷、不落成绩行、不 park（回执 reason 如实带
     # 死因原文）；**首发局不在此列**（它仍走判卷落账——分母保留该题的诚实记录），
     # 但死因原文同样进它的 reason（修前这类死没有任何前缀，死因不可见）。
+    # 返工必修 1（2026-12-04）：零模型输出判据＝**responded 计数==0**——修前误用
+    # `calls`（model.requested 计数），而网关先落 requested 再调 complete，渲染死
+    # 必有 requested≥1 ⇒ 判据永假、抑制分支不可达（复核席实测）。
     _engine_death = engine_death(session_dir)
-    _engine_dead_restart = bool(_restart and calls == 0
+    _engine_dead_restart = bool(_restart and responded_count(session_dir) == 0
                                 and _engine_death.get("dead"))
     if aborted:
         status = "aborted"
@@ -3491,7 +3494,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     death = session_death_detail(session_dir)
     if death.get("excerpt"):
         reason = f"传输死因：{death['excerpt']}｜{reason}"
-    elif _engine_death.get("dead"):
+    elif _engine_death.get("dead") and not _engine_dead_restart:
+        # 返工必修 1 附带：抑制分支的回执 reason 已组过死因原文——这里再加前缀
+        # ＝同一段死因在回执里出现两次（不再叠加）。
         reason = f"{_engine_death['reason']}｜{reason}"
     if death.get("kind"):
         # 批㉓ R2：零输出两子类（truncated／empty）**直接落 abort_kind**——
@@ -4036,6 +4041,32 @@ def engine_death(session_dir: str | Path) -> dict:
             dead = True
             reason = str(payload.get("reason") or "")
     return {"dead": dead, "reason": reason}
+
+
+def responded_count(session_dir: str | Path) -> int:
+    """会话账上 **model.responded** 条数（返工必修 1，2026-12-04）。
+
+    「零模型输出」的判据面——**只能数 responded，不能数 requested**：网关在调
+    provider.complete **之前**就落 model.requested（gateway.model_call），渲染死
+    发生在 complete 之内 ⇒ 任何 AGT-05 死都有 requested≥1（复核席实测：修前判据
+    数 requested，抑制分支不可达——重开局照旧判卷落行）。账读不出＝0。
+    """
+    ledger = Path(str(session_dir or "")) / "ledger.ndjson"
+    try:
+        text = ledger.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    responded = 0
+    for line in text.splitlines():
+        if '"model.responded"' not in line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if str(event.get("type") or "") == "model.responded":
+            responded += 1
+    return responded
 
 
 def session_request_identity(session_dir: str | Path) -> dict:

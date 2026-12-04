@@ -379,6 +379,20 @@ def _cmd_scorecard(args, out) -> int:
         f"｜身份 {'有效' if supply['valid'] else 'INVALID（不出有效分）'}")
     for problem in supply["problems"]:
         out(f"  ⚑ {problem}")
+    # bench 引擎修复批（P2.7 返工随件，2026-12-04）：gold_e2e 读数只读展示——
+    # 分桶（unknown 单列）＋逐行对表（行内记录 vs 自验账最近一条；双 unknown＝
+    # 自验账没跑过，如实并列，不算不一致）。
+    gold = result.get("gold_e2e") or {}
+    if gold:
+        out("  gold_e2e 桶：" + "｜".join(f"{k}={v}"
+                                          for k, v in sorted(gold.items())))
+    binding = runnermod.gold_e2e_binding(None, bank)
+    off = [b for b in binding if not b["bound"]]
+    out(f"  gold 对表：{len(binding)} 行｜一致 {len(binding) - len(off)}"
+        f"｜不一致 {len(off)}")
+    for row in off[:5]:
+        out(f"  ⚑ gold 未对齐：{row['question']}"
+            f"（行内 {row['recorded']}／自验账 {row['ledger']}）")
     _emit(out, "ok" if supply["valid"] else "reject",
           {**result, "supply": supply})
     return 0 if supply["valid"] else 1

@@ -247,5 +247,59 @@ class _RenderFailEndToEnd(BR.BenchRealBase):
         self.assertIn("确定性引擎失败", str(out.get("reason")), out)
 
 
+class _ScriptedDeathProvider:
+    """按调用序演剧本：第 1 枪结构化传输死（[http]），第 2 枪起确定性渲染死。
+
+    事故形（复核席探针①）：渲染死发生在 provider.complete **之内**——网关先落
+    model.requested 再调 complete（gateway.model_call）⇒ 任何 AGT-05 死都有
+    requested≥1；「零模型输出」只能数 **model.responded**（本剧 responded=0）。
+    """
+
+    name = "scripted-death-provider@1"
+    calls = 0
+
+    def complete(self, request):
+        type(self).calls += 1
+        if type(self).calls == 1:
+            from sihruntime.providers import TransportError
+            raise TransportError("http", "HTTP 529: overloaded")
+        raise RenderError("kind='session-legacy' 未在 render_policy.toml 声明去向"
+                          "（失败关闭：装配单上的小节不许静默丢）")
+
+
+class EngineDeathRestartSuppression(BR.BenchRealBase):
+    """返工必修 1：P0.3 抑制面判据（零条 model.responded，非 requested）。
+
+    事故形整链：首发局传输死（[http]，吃一次传输重开）→ 重开局（_restart=True）
+    撞确定性渲染死。修前判据数的是 model.requested（重开局 requested=1 永真
+    ⇒ 抑制分支不可达）→ 重开局照旧判卷、照旧落行、死因前缀还会二次叠加。
+    """
+
+    def test_restart_engine_death_suppresses_row_and_park(self):
+        PROVIDERS.setdefault(_ScriptedDeathProvider.name, _ScriptedDeathProvider)
+        _ScriptedDeathProvider.calls = 0
+        with mock.patch.dict(PROVIDERS, {}):
+            out = runnermod.run_real_iterative(self.bank, self.qid,
+                                               provider=_ScriptedDeathProvider.name,
+                                               judge_retry_max=0)
+        # 首发局照旧落行（防误伤）——那行是传输死行。
+        rows = self._rows()
+        self.assertEqual(len(rows), 1, rows)                 # 修前＝2 行（重开局也落）
+        self.assertEqual(rows[0].get("abort_kind"), "transport", rows[0])
+        # 重开局回执：不判卷、不落成绩行，死因原文恰一次（不二次叠加前缀）。
+        reason = str(out.get("reason"))
+        self.assertIn("确定性引擎失败", reason, out)
+        self.assertIn("不落成绩行", reason, out)
+        self.assertEqual(reason.count("kind='session-legacy'"), 1, reason)
+        # 重开局不 park（待续队列里只有首发局那一行）。
+        queue = self.bench_root / "sessions" / "park-queue.ndjson"
+        sids: set = set()
+        if queue.is_file():
+            sids = {json.loads(l).get("sid")
+                    for l in queue.read_text(encoding="utf-8").splitlines()
+                    if l.strip()}
+        self.assertNotIn(out.get("session"), sids, sids)
+
+
 if __name__ == "__main__":
     unittest.main()
