@@ -2,7 +2,7 @@
 
 - 工作树：`/Users/moc/workspaces/SiAgent/sihankor-wt-v1-lease-evo`
 - 分支：`law/thm-lease-evolution`｜基底：`master`（`55ce17ef`）
-- 日期：2026-12-04
+- 日期：2026-12-04～05
 - 一句话：**本批新增 2 条公式级定理（LSE-14、EVC-06），公式级总数 33→35；11 条 (b) 里 9 条保留 assumed，恰好一次没有被伪证。**
 
 ## 一、这事为什么开始
@@ -142,15 +142,26 @@ OK
 
 ### 7.7 gates 与 close
 
-首次 `gates`（工作树有未提交报告／探针）实测 **31/33**：仅 `自报`（AGENTS 陈旧）与 `执法登记`（台账最新行不是 HEAD）红，其余 31 道全绿。已重渲 AGENTS，并把探针、报告、证书哈希修正一起提交后在干净 HEAD 上复跑；最终读数见下：
+首次 `gates`（工作树有未提交报告／探针）实测 **31/33**：仅 `自报`（AGENTS 陈旧）与 `执法登记`（台账最新行不是 HEAD）红，其余 31 道全绿。已重渲 AGENTS，并把探针、报告、证书哈希修正一起提交。
 
-【待回填】
+`close --base master` 在干净 HEAD `b34c9842` 实测 **0/7 项红**：分支／考题、考题实跑、gates 两趟对照、补笔、commit 前缀、预测面对账全过；close 只核验、不合并。canonical 共享台账下两趟 gates 均只有 `执法登记` 红（最新行被并发会话写成别的 commit），Δ=0，落在政策差分带内。
+
+按编排令改用隔离 `SIH_LEDGER_DB` 复跑两趟：第一趟 32/33（仅台账预热），第二趟 **33/33 全绿**：
+
+```text
+[PASS] 自检 … [PASS] 语句链接
+33 道门：33/33 绿
+{"tool": "gates", "status": "ok", "detail": {"failed": []}, "forms_pending": []}
+```
+
+隔离账本仅为避开多工作树抢写，跑完已删除；canonical `close` 证据保留在报告中。
 
 ## 八、提交与边界
 
 - `921124f7` prep：定义层、反例预检、ASSUMED 并表、formula_link 多前驱支持；
 - `118300d2` proof：LSE-14；
-- `7183181e` proof：EVC-06（头注与证书哈希订正后 amend）。
+- `7183181e` proof：EVC-06（头注与证书哈希订正后 amend）；
+- `b34c9842` docs：验收报告、定义层探针、AGENTS 重渲（`close` 实测 HEAD）。
 - 未 merge、未 push、未使用 `--no-verify`。
 - 证的是 Lean 模型，不是 `py/lease.py`／`py/evolution.py` 的运行时 refinement。
 - 恰好一次仍未成立；本批没有用定义掩盖它。
