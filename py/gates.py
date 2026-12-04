@@ -138,6 +138,11 @@ GATES = [
     ("真机运行时", "runtime-tests", []),
     ("接门", "gate-wiring", []),
     ("类型层负例", "type-negatives", []),
+    # 第 30 道门（F2 法源变更签核闸）：凡改过法源面的提交，其公式身份／符号
+    # 变更必须被已签事件（human／evidence／delegated，未撤）的 changes 覆盖；
+    # merge 提交照算——修的是「git merge 不触发 pre-commit」这条结构性绕过。
+    # 基线缺省＝总审计 A3 固定点 9b8b65c4；L2／N1 补签前本门在 master 上预期红。
+    ("法源覆盖", "lawcov", ["check"]),
 ]
 
 
