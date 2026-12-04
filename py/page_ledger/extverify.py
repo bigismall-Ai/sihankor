@@ -70,8 +70,8 @@ SNAPSHOT_FILENAME = "policy-snapshot.json"
 # 快照照收同面：结构判读用不到它，但闭集与仓内政策件一致，「不认即拒验」口径不变）。
 SNAPSHOT_PAGE_KEYS: tuple[str, ...] = (
     "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
-    "checkpoint_kind", "conflict_kind", "normalization_version", "checkpoint_every_batches",
-    "by_names", "human_names", "agent_names", "kinds",
+    "checkpoint_kind", "conflict_kind", "cutover_kind", "normalization_version",
+    "checkpoint_every_batches", "by_names", "human_names", "agent_names", "kinds",
 )
 # 快照每 kind 键闭集＝政策件 KIND_KEYS 去 sensitive_fields；事件型另加终局闭集与冲突对
 #（冲突判定要与仓内同口径，终局/冲突对是公开判据不是敏感配置）。
@@ -200,7 +200,7 @@ def _snapshot_problems(snap: dict) -> list[str]:
         if not isinstance(value, str) or value not in allowed:
             problems.append(f"{where}.{key} 越闭集 {list(allowed)}：{value!r}")
     for key in ("batch_control", "genesis_kind", "manifest_kind",
-                "checkpoint_kind", "conflict_kind"):
+                "checkpoint_kind", "conflict_kind", "cutover_kind"):
         value = snap.get(key)
         if not isinstance(value, str) or not value.strip():
             problems.append(f"{where}.{key} 须为非空字符串：{value!r}")
@@ -226,7 +226,7 @@ def _snapshot_problems(snap: dict) -> list[str]:
                 f"{where}.kinds 越闭集（应恰 {list(KINDS)}）："
                 f"多 {sorted(declared - set(KINDS))}，缺 {sorted(set(KINDS) - declared)}")
         for pointer in ("genesis_kind", "manifest_kind",
-                        "checkpoint_kind", "conflict_kind"):
+                        "checkpoint_kind", "conflict_kind", "cutover_kind"):
             value = snap.get(pointer)
             if isinstance(value, str) and value not in kinds:
                 problems.append(f"{where}.{pointer} 指向未声明 kind：{value!r}")

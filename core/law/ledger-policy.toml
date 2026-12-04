@@ -90,9 +90,18 @@ genesis_kind = "genesis"
 manifest_kind = "batch_manifest"
 checkpoint_kind = "checkpoint"
 conflict_kind = "conflict_resolved"
+# 冻结水位线 kind（W2 席，用户裁定 2026-12-04）：旧库冻结那一刻的档案锚＋三流水位。
+#   口径＝冻结前的行只进档案＋锚页，冻结后的行条条有页；本指针指向 [page.kinds.cutover]。
+cutover_kind = "cutover"
 normalization_version = "wk-v1"
 # 每 N 份批清单自动建一次合并检查点（writer.close_batch 现读本键；1＝每批都建，缺省不起）。
-checkpoint_every_batches = 100
+# 【判据修订 2026-12-04，W2 冻结批】原值 100 与门冲突：台账门跑
+#   `verify --require-checkpoint`，judge 面要求「已收口批的页必被某检查点覆盖」
+#   （checkpoint.uncovered）；100 意味着收口后第 1～99 个批还没被覆盖——每批都假红。
+#   改 1：close_batch 每次收口即落一张合并检查点，覆盖与收口同步，门口径一字不弱化。
+#   影响面＝所有走 close_batch 的批（gate 单行批／lease 生命周期批／taskbook run 批）；
+#   代价＝每批多一次全账扫头（读数见 experiments/rigs/out-ledger-cutover-w2.md）。
+checkpoint_every_batches = 1
 by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator","d","signoff"]
 human_names = ["moc"]
 agent_names = ["ZCode","mcode","opencode","Qwen","d"]
@@ -199,6 +208,27 @@ ref_prefixes = ["page"]
 semantic_fields = ["archive_root"]
 decision_fields = ["archive_root", "archive_page_count"]
 public_fields = ["archive_root", "archive_page_count", "ledger_version", "created_at"]
+sensitive_fields = []
+merge_mode = "control"
+human_by_required = true
+ref_prefixes = ["archive", "page"]
+
+[page.kinds.cutover]
+# 冻结水位线页（W2 席，用户裁定 2026-12-04「冻结＋水位线」）：一句话口径＝冻结之前
+#   的全部旧行只进档案＋本锚页，冻结之后的行必须条条有页；本页就是那条分界线。
+#   - archive_root／archive_page_count：档案内容寻址锚（sha256(档案字节) 的 ar: 形）。
+#     档案默认落旧库同目录 archive/（仓外，不入 git）；页上不写路径（路径会泄绝对
+#     路径、撞导出禁词），可解析性由 verify/reconcile 的 detail.archive_check 判。
+#   - frozen_at：冻结时刻（UTC 页时戳口径）。
+#   - watermarks：三流各一条 {stream, rows, legacy_rows, max_seq, last_hash}——
+#     seq ≤ max_seq 的行归档案面（只核条数与 last_hash），seq > max_seq 的行归活动面
+#     （条条须有页）。last_hash 是旧库哈希链上该流末行的链哈希（空流取创世链头）。
+#   - 冻结页是控制页：batch 用自己的批（batch:cutover:<ts>）并立即收口，
+#     human_by_required=true（人签冻结）；parents 接当时全部头，supersedes 记在账的
+#     genesis 锚（旧悬空锚当史，内容寻址页一字不改）。
+semantic_fields = ["archive_root"]
+decision_fields = ["archive_root", "archive_page_count", "frozen_at", "watermarks"]
+public_fields = ["archive_root", "archive_page_count", "frozen_at", "watermarks"]
 sensitive_fields = []
 merge_mode = "control"
 human_by_required = true

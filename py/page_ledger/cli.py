@@ -107,26 +107,46 @@ def _build_parser() -> argparse.ArgumentParser:
     verify = sub.add_parser("verify-pages", help="逐页验 canon／page_id／闭集／父引用")
     verify.add_argument("--root", required=True, help="活页账根（含 pages/）")
 
-    verify_all = sub.add_parser("verify", help="全账判定（页／DAG／冲突／清单／检查点）")
+    verify_all = sub.add_parser("verify", help="全账判定（页／DAG／冲突／清单／检查点／档案锚）")
     verify_all.add_argument("--root", required=True, help="活页账根（含 pages/）")
     verify_all.add_argument("--require-checkpoint", action="store_true",
                             help="每个非控制页必须是某检查点头的祖先，否则红")
-    reconcile = sub.add_parser("reconcile", help="verify 全套＋索引一致性对表（--db 加影子两本对表）")
+    verify_all.add_argument("--archive", action="append", default=None,
+                            help="档案候选路径（可重复）；缺省扫旧库同目录与页根旁 archive/")
+    verify_all.add_argument("--db", default=None,
+                            help="档案候选源：旧 SQLite 库路径（只用于定位库旁 archive/，不读库）")
+    verify_all.add_argument("--require-archive", action="store_true",
+                            help="史锚（genesis）档案缺席也算红（缺省只点名 dangling_history）")
+    reconcile = sub.add_parser("reconcile", help="verify 全套＋索引一致性对表（--db 加冻结水位对表）")
     reconcile.add_argument("--root", required=True, help="活页账根（含 pages/）")
     reconcile.add_argument("--require-checkpoint", action="store_true",
                            help="每个非控制页必须是某检查点头的祖先，否则红")
     reconcile.add_argument("--db", default=None,
-                           help="影子对表：旧 SQLite 库路径（给出即做行数/键面/终态三流对比）")
+                           help="冻结水位对表：旧 SQLite 库路径（给出即按 cutover 水位分面比）")
     reconcile.add_argument("--streams", default="gate,lease,taskbook",
                            help="对表流闭集（逗号分隔；taskbook＝taskbook-runs 缩写）")
+    reconcile.add_argument("--archive", action="append", default=None,
+                           help="档案候选路径（可重复）")
+    reconcile.add_argument("--require-archive", action="store_true",
+                           help="史锚档案缺席也算红")
     retire = sub.add_parser("retire-old",
-                            help="影子零差后退役旧库（对表红即拒退；零差写 <db>.retired 标记）")
+                            help="冻结后活动面零差即退役旧库（写 <db>.retired 旁挂标记）")
     retire.add_argument("--root", required=True, help="活页账根（含 pages/）")
     retire.add_argument("--db", required=True, help="旧 SQLite 库路径（只读档案）")
     retire.add_argument("--streams", default="gate,lease,taskbook",
                         help="对表流闭集（逗号分隔；taskbook＝taskbook-runs 缩写）")
     retire.add_argument("--by", default="moc", help="执行退役的人（留标记）")
     retire.add_argument("--via", default="page-ledger.cli", help="执行退役的工具（留标记）")
+    freeze = sub.add_parser("freeze",
+                            help="冻结＋水位线：旧库三流 → 档案 → cutover 锚页 → 清单／检查点")
+    freeze.add_argument("--db", required=True, help="旧 SQLite 库路径（只读）")
+    freeze.add_argument("--root", required=True, help="活页账根（须已有 genesis 锚）")
+    freeze.add_argument("--archive", default=None,
+                        help="规范 JSONL 档案路径（缺省落旧库同目录 archive/epoch-<ts>.ndjson）")
+    freeze.add_argument("--by", default="moc", help="落页人（须在政策件 by_names／human_names）")
+    freeze.add_argument("--via", default="page_ledger freeze", help="落页工具名")
+    freeze.add_argument("--refreeze", action="store_true",
+                        help="水位已变时显式重冻（旧 cutover 留史；默认拒冻）")
     checkpoint = sub.add_parser("checkpoint", help="按当前 DAG 头建合并检查点")
     checkpoint.add_argument("--root", required=True, help="活页账根（含 pages/）")
     checkpoint.add_argument("--by", required=True, help="落页人（须在政策件 by_names）")
@@ -437,6 +457,14 @@ def _run_verify(args) -> int:
     pages, scan_problems = _scan_pages(PageStore(root), policy)
     problems = _verify_problems(root, policy, require_checkpoint=args.require_checkpoint,
                                 pages=pages, scan_problems=scan_problems)
+    archive_face = _archive_face(
+        root, policy, db_path=(Path(args.db).expanduser()
+                               if getattr(args, "db", None) else None),
+        explicit=getattr(args, "archive", None) or [],
+        require_archive=bool(getattr(args, "require_archive", False)),
+        pages=pages)
+    problems = problems + [p for p in archive_face["problems"]
+                           if p not in set(problems)]
     _, pending, _, _ = _pending_census(pages, policy)
     detail = {
         "root": str(root),
@@ -445,6 +473,7 @@ def _run_verify(args) -> int:
                            if p.get("kind") == _pointer(policy, "checkpoint_kind", "checkpoint")),
         "require_checkpoint": bool(args.require_checkpoint),
         "pending": pending,
+        "archive_check": archive_face,
         "problems": problems,
     }
     if problems:
@@ -517,8 +546,13 @@ def _stream_face_keys(policy: dict, stream: str) -> list[str]:
     return keys + list(required) + list(optional)
 
 
-def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str]):
-    """旧库某流的行面（face 投影＋origin＋entity_key）；流未声明＝None。库红＝抛。"""
+def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str], *,
+                    with_chain: bool = False):
+    """旧库某流的行面（face 投影＋origin＋entity_key）；流未声明＝None。库红＝抛。
+
+    with_chain=True 时另带 seq／hash（冻结水位线对表用：按 seq 切档案面／活动面，
+    last_hash 对旧库链末行；不带时保持旧行形，既有调用零变化）。
+    """
     import ledgerdb  # noqa: PLC0415  晚加载：页账核心不硬依赖旧底座（对表面专用）
     pol = ledgerdb.load_policy()
     if stream not in (pol.get("streams") or {}):
@@ -534,11 +568,15 @@ def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str]):
         payload = record.get("payload")
         if not isinstance(payload, dict):
             continue
-        rows.append({
+        row = {
             "face": {key: payload[key] for key in face_keys if key in payload},
             "origin": str(record.get("origin") or ""),
             "entity": str(record.get("entity_key") or ""),
-        })
+        }
+        if with_chain:
+            row["seq"] = int(record.get("seq", 0))
+            row["hash"] = str(record.get("hash") or "")
+        rows.append(row)
     return rows
 
 
@@ -555,18 +593,88 @@ def _dedup_faces(rows: list[dict]) -> list[dict]:
     return out
 
 
+def _archive_face_verdict_db(rows: list[dict], watermark: dict) -> list[str]:
+    """档案面口径（seq ≤ watermark.max_seq）：只核条数与 last_hash，不要求有页。"""
+    problems: list[str] = []
+    if len(rows) != watermark["rows"]:
+        problems.append(
+            f"档案面条数不符：水位冻结 {watermark['rows']} 行 vs 旧库现算 {len(rows)} 行")
+    last_hash = str(rows[-1]["hash"]) if rows else ""
+    if watermark["last_hash"] != last_hash:
+        problems.append(
+            "档案面最后哈希不符（旧库在同一水位上被改过或截断）："
+            f"水位 {watermark['last_hash']} vs 旧库 {last_hash or '(空流)'}")
+    legacy_now = sum(1 for row in rows if row["origin"] == "legacy")
+    if legacy_now != watermark["legacy_rows"]:
+        problems.append(
+            f"档案面 legacy 条数不符：水位 {watermark['legacy_rows']} vs 旧库 {legacy_now}")
+    return problems
+
+
+def _same_entity(a: dict, b: dict, entity_field: str) -> bool:
+    return str(a.get(entity_field) or "") == str(b.get(entity_field) or "")
+
+
+def _live_face_problems(rows: list[dict], page_rows: list[dict],
+                        entity_field: str, stream: str) -> list[str]:
+    """活动面口径（seq > watermark.max_seq）：每实体必须有页、行面与终态须与页账相等。"""
+    problems: list[str] = []
+    live_entities = {str(row["entity"]) for row in rows}
+    page_entities = {str(row.get(entity_field) or "") for row in page_rows}
+    live_missing = sorted(live_entities - page_entities)
+    page_only = sorted(page_entities - live_entities)
+    if live_missing:
+        problems.append(
+            f"冻结后 live 行在旧库而页账缺（{len(live_missing)} 实体）：{live_missing[:8]}")
+    if page_only:
+        problems.append(
+            f"页在账而冻结后旧库缺（{len(page_only)} 实体）：{page_only[:8]}")
+    live_faces = [row["face"] for row in rows]
+    page_faces = [dict(row) for row in page_rows
+                  if str(row.get(entity_field) or "") in live_entities]
+    if writer.STREAM_KINDS[stream] == "gate_run":
+        # gate 旧读法按 canonical 去重——两边同口径再比。
+        live_faces = [row["face"] for row in _dedup_faces(
+            [{"face": face} for face in live_faces])]
+        page_faces = [row["face"] for row in _dedup_faces(
+            [{"face": face} for face in page_faces])]
+    problems.extend(page_read.compare_rows(live_faces, page_faces))
+    problems.extend(page_read.final_state_diffs(
+        live_faces, page_faces,
+        entity_of=lambda row: str(row.get(entity_field) or "")))
+    return problems
+
+
 def _streams_compare(root: Path, db_path: Path, streams: list[str],
                      policy: dict) -> dict:
-    """影子对表（spec v2 §4）：三流各比 行数/键面/逐行/终态；返回读数＋红单。
+    """对表（用户裁定 2026-12-04「冻结＋水位线」口径）：档案面／活动面分开判。
 
-    分歧处理口径：旧库 origin=legacy 且页账无其页的实体＝迁移史（genesis 锚兜住，
-    不回填页）——只计数不判红；live 行无页／页无库行／共有实体行面或终态不符＝红。
-    实体键字段名现读旧库政策件 [streams.<name>].entity_key——代码零私设。
+    口径（取代 v2 的 origin=legacy 豁免——那是临时口径，本批放弃）：
+      - 读最近一张 cutover 页拿三流水位；seq ≤ watermark.max_seq 的行＝档案面
+        （只核条数与 last_hash，不要求有页）；seq > watermark.max_seq 的行＝活动面
+        （每实体必须有页、行面与终态须与页账相等）。
+      - 没有 cutover 页而旧库在场：退回逐实体比（兼容影子期），detail 标
+        "no_watermark": true，上层（W3 门）据此判红；旧库已退役（<db>.retired 在场）
+        则不再索取 cutover 页。
+      - 实体键字段名现读旧库政策件 [streams.<name>].entity_key——代码零私设。
     """
     import ledgerdb  # noqa: PLC0415  晚加载：页账核心不硬依赖旧底座（对表面专用）
     old_policy = ledgerdb.load_policy()
+    from .migrate import latest_cutover, cutover_watermarks  # noqa: PLC0415
+
+    archived = page_read.is_retired(db_path)
+    all_pages = list(PageStore(root, policy=policy).iter_pages())
+    cutover = latest_cutover(all_pages, policy)
+    marks: dict[str, dict] | None = None
+    watermark_problems: list[str] = []
+    if cutover is not None:
+        try:
+            marks = cutover_watermarks(cutover, policy)
+        except PageLedgerError as exc:
+            watermark_problems = [f"cutover 水位页不合规（口径无从取）：{exc}"]
+
     detail: dict[str, dict] = {}
-    problems: list[str] = []
+    problems: list[str] = list(watermark_problems)
     for stream in streams:
         face_keys = _stream_face_keys(policy, stream)
         try:
@@ -579,7 +687,7 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
             problems.append(f"{stream}：流未在旧库政策件声明（entity_key 缺）")
             continue
         try:
-            db_rows = _db_stream_rows(db_path, stream, face_keys)
+            db_rows = _db_stream_rows(db_path, stream, face_keys, with_chain=True)
         except Exception as exc:  # noqa: BLE001  库路坏／政策件不合＝该流红
             detail[stream] = {"problems": [f"旧库读红：{exc}"]}
             problems.append(f"{stream}：旧库读红：{exc}")
@@ -595,6 +703,39 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
             problems.append(f"{stream}：页账读红：{exc}")
             continue
 
+        if marks is not None and stream in marks:
+            watermark = marks[stream]
+            archived_rows = [row for row in db_rows
+                             if row["seq"] <= watermark["max_seq"]]
+            live_rows = [row for row in db_rows
+                         if row["seq"] > watermark["max_seq"]]
+            stream_problems = _archive_face_verdict_db(archived_rows, watermark)
+            stream_problems += _live_face_problems(live_rows, page_rows,
+                                                   entity_field, stream)
+            detail[stream] = {
+                "db_rows": len(db_rows),
+                "page_rows": len(page_rows),
+                "watermark": {"max_seq": watermark["max_seq"],
+                              "rows": watermark["rows"],
+                              "legacy_rows": watermark["legacy_rows"],
+                              "last_hash": watermark["last_hash"]},
+                "archive": {"rows": len(archived_rows),
+                            "problems": [p for p in stream_problems
+                                         if p.startswith(("档案面", "旧库在同一水位"))]},
+                "post_freeze": {"rows": len(live_rows),
+                                "missing_entities": len(
+                                    {row["entity"] for row in live_rows} - {
+                                        str(r.get(entity_field) or "") for r in page_rows})},
+                "legacy_only_entities": len({
+                    row["entity"] for row in archived_rows
+                    if row["origin"] == "legacy"} - {
+                        str(r.get(entity_field) or "") for r in page_rows}),
+                "problems": stream_problems,
+            }
+            problems.extend(f"{stream}：{p}" for p in stream_problems)
+            continue
+
+        # 无水位线（影子期兼容）：逐实体比＋明标 no_watermark，交上层判红。
         def _page_entity(row: dict) -> str:
             return str(row.get(entity_field) or "")
 
@@ -604,18 +745,13 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
                                if row["entity"] not in page_entities})
         page_only = sorted(entity for entity in page_entities
                            if not any(row["entity"] == entity for row in db_rows))
-        legacy_rows = [row for row in db_rows if row["origin"] == "legacy"]
-        legacy_only = sorted({row["entity"] for row in legacy_rows
-                              if row["entity"] not in page_entities})
         shared_faces = [row["face"] for row in db_rows if row["entity"] in page_entities]
         page_faces = [dict(row) for row in page_rows if _page_entity(row) in page_entities]
         if writer.STREAM_KINDS[stream] == "gate_run":
-            # gate 旧读法按 canonical 去重——两边同口径再比。
-            shared_faces = _dedup_faces(
-                [{"face": row} for row in shared_faces])
-            shared_faces = [row["face"] for row in shared_faces]
+            shared_faces = [row["face"] for row in _dedup_faces(
+                [{"face": face} for face in shared_faces])]
             page_faces = [row["face"] for row in _dedup_faces(
-                [{"face": row} for row in page_faces])]
+                [{"face": face} for face in page_faces])]
         stream_problems = page_read.compare_rows(shared_faces, page_faces)
         stream_problems += page_read.final_state_diffs(
             shared_faces, page_faces, entity_of=_page_entity)
@@ -629,10 +765,68 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
         detail[stream] = {
             "db_rows": len(db_rows),
             "page_rows": len(page_rows),
-            "legacy_only_entities": len(legacy_only),
+            "no_watermark": True,
+            "legacy_only_entities": len({
+                row["entity"] for row in db_rows if row["origin"] == "legacy"
+            } - page_entities),
             "problems": stream_problems,
         }
-    return {"streams": detail, "problems": problems}
+
+    return {
+        "streams": detail,
+        "problems": problems,
+        "watermark": {
+            "present": marks is not None,
+            "page": cutover["page_id"] if cutover is not None else None,
+            "retired": archived,
+        },
+    }
+
+
+def _archive_candidates(root: Path, db_path: Path | None,
+                        explicit: list[str]) -> list[str]:
+    """档案候选面：（1）显式 --archive；（2）旧库同目录 archive/；（3）旧库缺省位
+    （政策件 [db].default_path 或 SIH_LEDGER_DB 解析出的路径）同目录 archive/；
+    （4）页根旁 archive/。
+
+    页上不写档案路径（路径会泄绝对路径、撞导出禁词），所以可解析性靠「候选文件
+    算 sha256 与页上 archive_root 对表」——候选面即这四处，宁宽不含糊。第（3）条
+    让 `verify --root ledger` 不带参也能找到生产档案（~/.sih/sihankor/archive/）。
+    """
+    seen: list[str] = []
+    for raw in explicit:
+        path = str(Path(raw).expanduser())
+        if path not in seen:
+            seen.append(path)
+    dirs: list[Path] = []
+    if db_path is not None:
+        dirs.append(Path(db_path).expanduser().parent / "archive")
+    else:
+        try:
+            import ledgerdb  # noqa: PLC0415
+            dirs.append(ledgerdb.resolve_db_path(ledgerdb.load_policy())
+                        .expanduser().parent / "archive")
+        except Exception:  # noqa: BLE001  旧底座政策件坏＝该候选面缺席（不装假候选）
+            pass
+    dirs.append(Path(root).expanduser().parent / "archive")
+    for directory in dirs:
+        if not directory.is_dir():
+            continue
+        for entry in sorted(directory.iterdir(), key=lambda item: item.name):
+            if entry.is_file() and entry.suffix == ".ndjson":
+                path = str(entry)
+                if path not in seen:
+                    seen.append(path)
+    return seen
+
+
+def _archive_face(root: Path, policy: dict, *, db_path, explicit,
+                  require_archive: bool, pages=None) -> dict:
+    """detail.archive_check（给 W3 诚实门接线）：锚页的档案是否在盘且同字节。"""
+    from .migrate import archive_check  # noqa: PLC0415
+    candidates = _archive_candidates(root, db_path, list(explicit or ()))
+    return archive_check(root, candidates, policy=policy,
+                         require_archive=require_archive, pages=pages)
 
 
 def _run_reconcile(args) -> int:
@@ -654,6 +848,14 @@ def _run_reconcile(args) -> int:
                                 pages=pages, scan_problems=scan_problems)
     index_face = _index_consistency(root, pages)
     problems = problems + [p for p in index_face["problems"] if p not in set(problems)]
+    archive_face = _archive_face(
+        root, policy, db_path=(Path(args.db).expanduser()
+                               if getattr(args, "db", None) else None),
+        explicit=getattr(args, "archive", None) or [],
+        require_archive=bool(getattr(args, "require_archive", False)),
+        pages=pages)
+    problems = problems + [p for p in archive_face["problems"]
+                           if p not in set(problems)]
     streams_face: dict = {}
     if streams is not None:
         streams_face = _streams_compare(root, Path(args.db).expanduser(), streams, policy)
@@ -665,11 +867,13 @@ def _run_reconcile(args) -> int:
         "pages": len(pages),
         "require_checkpoint": bool(args.require_checkpoint),
         "index": {"state": index_face["state"], "pages": index_face["pages"]},
+        "archive_check": archive_face,
         "pending": pending,
         "problems": problems,
     }
     if streams is not None:
         detail["streams"] = streams_face["streams"]
+        detail["watermark"] = streams_face["watermark"]
         detail["db"] = str(Path(args.db).expanduser())
     if problems:
         _emit("red", detail)
@@ -705,8 +909,14 @@ def _run_retire_old(args) -> int:
         _emit("red", {"db": str(db_path), "marker": str(marker),
                       "problems": compare["problems"],
                       "streams": compare["streams"],
-                      "note": "两本未零差——不许退役（先补页/对平再退）"})
+                      "watermark": compare.get("watermark"),
+                      "note": "活动面未零差——不许退役（先补页/对平再退）"})
         return 1
+    # 冻结面与活动面两行读数（retire 报告口径，用户 2026-04 冻结＋水位线裁定）。
+    frozen_rows = {stream: face.get("watermark", {}).get("rows", 0)
+                   for stream, face in compare["streams"].items()}
+    active_rows = {stream: face.get("post_freeze", {}).get("rows")
+                   for stream, face in compare["streams"].items()}
     detail = {
         "retired": True,
         "retired_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -715,6 +925,9 @@ def _run_retire_old(args) -> int:
         "streams": streams,
         "by": by,
         "via": str(args.via),
+        "frozen_face": frozen_rows,
+        "active_face": active_rows,
+        "watermark": compare.get("watermark"),
         "compare": compare["streams"],
     }
     try:
@@ -726,7 +939,50 @@ def _run_retire_old(args) -> int:
         return 1
     _emit("ok", {"db": str(db_path), "marker": str(marker),
                  "already_retired": False, "streams": streams, "by": by,
+                 "frozen_face": frozen_rows, "active_face": active_rows,
                  "note": "旧库自此只作只读档案；读面见标记不再回退读源（回退旗保留）"})
+    return 0
+
+
+# ── freeze（W2：冻结＋水位线——档案锚页＋三流水位＋立即收口检查点） ──────────
+def _run_freeze(args) -> int:
+    from .migrate import freeze as freeze_old_ledger  # noqa: PLC0415
+    db_path = Path(args.db).expanduser()
+    if not db_path.is_file():
+        return _usage(f"--db 不是现存旧库文件（冻结不凭空建库）：{args.db!r}")
+    root = Path(args.root).expanduser()
+    if not root.is_dir():
+        return _usage(f"--root 不是现存页根：{args.root!r}")
+    by = str(args.by).strip()
+    if not by:
+        return _usage("--by 不得为空")
+    try:
+        result = freeze_old_ledger(
+            db_path=db_path, root=root,
+            archive_path=(Path(args.archive).expanduser()
+                          if args.archive else None),
+            by=by, via=str(args.via), refreeze=bool(args.refreeze))
+    except PageLedgerError as exc:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "archive": str(args.archive) if args.archive else None,
+                      "problems": [str(exc)]})
+        return 1
+    detail = {
+        "db": result["db"],
+        "root": result["root"],
+        "reused": bool(result.get("reused")),
+        "archive": result.get("archive"),
+        "archive_root": result.get("archive_root"),
+        "archive_page_count": result.get("archive_page_count"),
+        "frozen_at": result.get("frozen_at"),
+        "watermarks": result.get("watermarks"),
+        "post_freeze": result.get("post_freeze"),
+        "cutover": result.get("cutover"),
+        "manifest": result.get("manifest"),
+        "checkpoint": result.get("checkpoint"),
+        "supersedes": result.get("supersedes"),
+    }
+    _emit("ok", detail)
     return 0
 
 
@@ -847,6 +1103,8 @@ def main(argv=None) -> int:
             return _run_reconcile(args)
         if args.command == "retire-old":
             return _run_retire_old(args)
+        if args.command == "freeze":
+            return _run_freeze(args)
         if args.command == "checkpoint":
             return _run_checkpoint(args)
         if args.command == "work-status":

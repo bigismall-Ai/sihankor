@@ -36,13 +36,18 @@ except ImportError:  # pragma: no cover - 合并 A1 后本分支不再触发
 ROOT = Path(__file__).resolve().parents[2]
 POLICY_PATH = ROOT / "core" / "law" / "ledger-policy.toml"
 
-# kind 闭集（spec §4.2 表；v1 九件＋v2 波三 E 席签收六件，多一件少一件都拒载）。
+# kind 闭集（spec §4.2 表；v1 九件＋v2 波三 E 席签收六件＋W2 冻结水位线一件，
+# 多一件少一件都拒载）。cutover＝冻结水位线页（旧库冻结那一刻的档案锚，W2 2026-12-04）。
 KINDS: tuple[str, ...] = (
     "gate_run", "lease_event", "taskbook_run", "work_dispatch", "work_result",
-    "batch_manifest", "checkpoint", "conflict_resolved", "genesis",
+    "batch_manifest", "checkpoint", "conflict_resolved", "genesis", "cutover",
     "signoff_human", "signoff_auto", "signoff_evidence", "signoff_delegated",
     "signoff_process", "signoff_retract",
 )
+# 冻结水位线覆盖的三条流（档案面与活动面的分界口径；migrate.MIGRATED_STREAMS 同源）。
+CUTOVER_STREAMS: tuple[str, ...] = ("gate", "lease", "taskbook-runs")
+# 水位条目键闭集（每流一条；缺一/多一即红——水位形状由本件机械判，代码不猜）。
+WATERMARK_KEYS: tuple[str, ...] = ("stream", "rows", "legacy_rows", "max_seq", "last_hash")
 # 合并策略闭集：观察／裁决页／工作号／人工裁决／控制页。
 MERGE_MODES: tuple[str, ...] = ("observation", "decision", "work", "adjudication", "control")
 # refs 前缀闭集（spec §4.2：「commit/gates_sha/run/lease/page/archive/work/spec」）。
@@ -52,11 +57,11 @@ REF_PREFIXES: tuple[str, ...] = (
 # 事件型 kind：另带 terminal_events（终局事件闭集）与 conflict_pairs（冲突对）。
 EVENT_KINDS: tuple[str, ...] = ("lease_event", "taskbook_run")
 
-# [page] 段键闭集：13 个标量 + 3 个子表。
+# [page] 段键闭集：14 个标量 + 3 个子表（W2 冻结批新增 cutover_kind 指针）。
 PAGE_KEYS: tuple[str, ...] = (
     "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
-    "checkpoint_kind", "conflict_kind", "normalization_version", "checkpoint_every_batches",
-    "by_names", "human_names", "agent_names",
+    "checkpoint_kind", "conflict_kind", "cutover_kind", "normalization_version",
+    "checkpoint_every_batches", "by_names", "human_names", "agent_names",
     "drawer", "export", "kinds",
 )
 # 每 kind 必带键闭集（事件型 kind 另加 terminal_events/conflict_pairs）。
@@ -233,7 +238,8 @@ def _page_problems(page: dict) -> list[str]:
         for name in sorted(declared & set(KINDS)):
             problems.extend(_kind_problems(name, kinds[name]))
         if not undeclared and not missing_kinds:
-            for pointer in ("genesis_kind", "manifest_kind", "checkpoint_kind", "conflict_kind"):
+            for pointer in ("genesis_kind", "manifest_kind", "checkpoint_kind",
+                            "conflict_kind", "cutover_kind"):
                 value = page.get(pointer)
                 if isinstance(value, str) and value not in declared:
                     problems.append(f"[page].{pointer} 指向未声明 kind：{value!r}")

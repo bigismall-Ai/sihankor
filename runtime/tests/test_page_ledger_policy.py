@@ -3,7 +3,8 @@
 
 八型：
   一、政策装载：仓内 default 件过载、旧 [db]/[chain]/[streams] 原样保留、旧 ledgerdb 装载器零回红；
-  二、kind 闭集：恰十五件（v1 九件＋v2 波三签收六件）；未知 kind 求值即拒；
+  二、kind 闭集：恰十六件（v1 九件＋v2 波三签收六件＋W2 冻结水位线 cutover 一件）；
+      未知 kind 求值即拒；
   三、字段面：public 与 sensitive 不交叠；semantic/decision ⊆ public；observation 的
       semantic 不含结果（与 decision 不交）；事件 kind 的 terminal_events/conflict_pairs 自洽；
   四、装载即验 fail-closed：缺 [page]／版本越闭集／kind 越闭集或缺件／字段交叠或越界／
@@ -92,13 +93,26 @@ class PolicyLoadTest(unittest.TestCase):
             self.assertEqual(self.doc[section], old[section], f"旧段 {section} 被 [page] 追加波及")
         self.assertEqual(old["page"], self.page)
 
-    def test_kind_closed_set_is_fifteen(self):
-        # v1 九件＋v2 波三 E 席签收六件（spec-page-ledger-v2.md §8）。
-        self.assertEqual(len(KINDS), 15)
+    def test_kind_closed_set_is_sixteen(self):
+        # v1 九件＋v2 波三 E 席签收六件（spec-page-ledger-v2.md §8）＋W2 冻结水位线一件。
+        self.assertEqual(len(KINDS), 16)
         self.assertEqual(self.page["kinds"].keys(), set(KINDS))
         for kind in ("signoff_human", "signoff_auto", "signoff_evidence",
-                     "signoff_delegated", "signoff_process", "signoff_retract"):
+                     "signoff_delegated", "signoff_process", "signoff_retract",
+                     "cutover"):
             self.assertIn(kind, self.page["kinds"])
+
+    def test_cutover_kind_declared(self):
+        # W2 冻结水位线页：控制页、人签、三流水位入 decision／public、refs 走 archive/page。
+        rule = kind_rule(self.doc, "cutover")
+        self.assertEqual(self.page["cutover_kind"], "cutover")
+        self.assertEqual(rule["merge_mode"], "control")
+        self.assertIs(rule["human_by_required"], True)
+        self.assertEqual(set(rule["semantic_fields"]), {"archive_root"})
+        for field in ("archive_root", "archive_page_count", "frozen_at", "watermarks"):
+            self.assertIn(field, rule["public_fields"])
+            self.assertIn(field, rule["decision_fields"])
+        self.assertLessEqual(set(rule["ref_prefixes"]), {"archive", "page"})
 
     def test_unknown_kind_rejected(self):
         for bogus in ("signoff_event", "", None, 123):
@@ -165,6 +179,7 @@ class PolicyLoadTest(unittest.TestCase):
             "work_dispatch": ("work", False), "work_result": ("work", False),
             "batch_manifest": ("decision", False), "checkpoint": ("decision", False),
             "conflict_resolved": ("adjudication", True), "genesis": ("control", True),
+            "cutover": ("control", True),
         }
         for kind, (mode, human) in expected.items():
             rule = kind_rule(self.doc, kind)
@@ -199,6 +214,8 @@ class PolicyLoadTest(unittest.TestCase):
         self.assertIsInstance(value, int)
         self.assertNotIsInstance(value, bool)
         self.assertGreaterEqual(value, 1)
+        # 用户 2026-12-04 批准判据修订：100 → 1（已收口必被覆盖，与门「台账」口径同步）。
+        self.assertEqual(value, 1, "checkpoint_every_batches 须为 1（每批收口即贴封条）")
 
 
 class PolicyFailClosedTest(unittest.TestCase):
