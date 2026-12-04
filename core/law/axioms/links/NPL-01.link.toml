@@ -1,0 +1,13 @@
+[statement_link]
+fact_id = "NPL-01"
+theorem = "F_NPL_01"
+proof = "core/law/axioms/NPL-01.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "plate_of(i) = (sig(i), spec(i), prov(i))"
+statement = "(i : SId) : plate_of i = (sig i, spec i, prov i)"
+symbol_map = [
+  { symbol = "plate_of", lean = "plate_of" },
+  { symbol = "sig", lean = "sig" },
+  { symbol = "spec", lean = "spec" },
+  { symbol = "prov", lean = "prov" },
+]
