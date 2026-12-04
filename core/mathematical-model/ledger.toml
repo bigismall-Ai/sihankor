@@ -88,3 +88,16 @@ proof = "core/law/axioms/PGL-04.lean"
 check = "python3 py/formula_link.py --check PGL-04"
 link = "core/law/axioms/links/PGL-04.link.toml"
 hash = "sha256:a4af4cd871a5e2f235a83102792ecdb8a90087c680d2da2be67787d60fc2d67b"
+
+# PGL-09／14 的公式级证书（C-ledger 批 2026-12-04）：定义式定理——把模型书条文从
+# 公理改写成本书定义层里的定义（承 T0 侦察 §2.3 的诚实口径，不新增数学保证，
+# 新增的是「定理类型＝公式类型」的机器保证）。未证者登记 links/ASSUMED.toml。
+[[formula_certificate]]
+fact_id = "PGL-09"
+theorem = "F_PGL_09"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/PGL-09.lean"
+check = "python3 py/formula_link.py --check PGL-09"
+link = "core/law/axioms/links/PGL-09.link.toml"
+hash = "sha256:620321f265b19126b2d7f5bbac4bce1bcf3fdd2a8a76c2b01820edf5b0400444"

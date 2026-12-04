@@ -1,0 +1,18 @@
+# 语句级链接件：PGL-09（决定唯一）
+#
+# formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；symbol_map＝
+# 公式符号 → 定义层 Lean 名。prelude＝定义层出处（core/law/axioms/models/ledger.lean）。
+[statement_link]
+fact_id = "PGL-09"
+theorem = "F_PGL_09"
+proof = "core/law/axioms/PGL-09.lean"
+prelude = "core/law/axioms/models/ledger.lean"
+formula = "∀ a . ∀ b . (unresolved(a, b) ⟺ (sid(a) = sid(b) ∧ dh(a) ≠ dh(b) ∧ ¬ancestor(a, b) ∧ ¬ancestor(b, a) ∧ ¬adjudged(a, b)))"
+statement = "(a b : SId) : unresolved a b ↔ ((((sid a = sid b ∧ dh a ≠ dh b) ∧ ¬ ancestor a b) ∧ ¬ ancestor b a) ∧ ¬ adjudged a b)"
+symbol_map = [
+  { symbol = "unresolved", lean = "unresolved" },
+  { symbol = "sid", lean = "sid" },
+  { symbol = "dh", lean = "dh" },
+  { symbol = "ancestor", lean = "ancestor" },
+  { symbol = "adjudged", lean = "adjudged" },
+]
