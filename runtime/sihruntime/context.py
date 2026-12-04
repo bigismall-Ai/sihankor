@@ -836,6 +836,14 @@ def fold_park_legacy(legacy: dict) -> str:
     if best_ref:
         lines.append(f"best 快照：工件 {best_ref[:16]}…（|F|={legacy.get('best_n')}，"
                      "用 expand／工件引用取回；那是上轮跑得最好的树，不许弄丢）")
+    proposal_ref = str(legacy.get("proposal_ref") or "")
+    if proposal_ref:
+        # bench 引擎修复批（P1.5，2026-12-04）：上轮提案指针随遗产走——sphinx
+        # 局实锤：正确提案留在上局工件库里，重开局没带 ⇒ 模型从零重探。
+        digest = proposal_ref.replace("artifact:", "").replace(".json", "")
+        lines.append(f"上轮补丁提案：工件 {digest[:16]}…"
+                     "（用 expand／工件引用取回；那是上轮已写好的补丁，先看它再动手，"
+                     "别从零重做）")
     conclusions = str(legacy.get("conclusions") or "").strip()
     if conclusions:
         lines.append("上轮交卷声明（探查结论原文）：")
@@ -1454,6 +1462,16 @@ def _blob_of(res: dict, plan: dict, budget: int, foreign: bool) -> dict:
         blob["memory_ids"] = memory_ids
     return blob
 
+#: 关键交付工具（bench 引擎修复批 P2.6，2026-12-04）：说明书卡被份额逐出也不许
+#: 从模型手里消失的笔。判据面（笔名清单）住本常量——数据件（render_policy）管
+#: 「正文怎么渲染」，说明书卡的**工具菜单授予**是装配面语义，归本件；清单与
+#: engine.ARTIFACT_TOOLS／bench.WRITE_TOOLS 同族（章程、AGT-03 拒收回灌、产物
+#: 截止提醒都点名这些笔——点名了未授予的笔＝那 691 轮盲转的病根，批 86 通道笔
+#: 补齐同款纪律）。sphinx 四题批实锤：tool-def:write_file（80 tok）被
+#: over-share 逐出 ⇒ 工具菜单里没有 write_file，而章程／拒文都在叫它用。
+DELIVERY_TOOLS = ("write_file", "edit_file", "apply_patch", "present", "task_done")
+
+
 def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: str,
                       turn: int, step: str, artifacts_dir: Path,
                       budget: int, store=None, notices: list[str] | None = None,
@@ -1640,8 +1658,13 @@ def assemble_for_turn(*, agent: dict, task: str, history: list[dict], session: s
                  and task_card["mode"] == "inline" else ""),
         "turn": turn, "step": step, "session": session,
         "history": request_history,
+        # 工具菜单＝装配了说明书卡的名字（卡在才发）。bench 引擎修复批（P2.6）：
+        # 关键交付工具**不参与常规裁剪**——说明书卡被份额逐出时菜单仍钉住（挤出
+        # 留痕照旧如实入账，卡的正文本来就不进消息面：tool-def 走 payload.tools
+        # 通道，schema 由 providers.TOOL_SCHEMAS 供——缺的是菜单上的名字）。
+        # 健康装配（全卡在场）＝过滤结果逐字节不变。
         "tools": [name for name in agent.get("tools", [])
-                  if f"tool-def:{name}" in by_id],
+                  if f"tool-def:{name}" in by_id or name in DELIVERY_TOOLS],
         "estimate_tokens": res["used_tokens"],
         # 批 68（装配即送达）：把该进消息面的小节正文原样抬成渲染块——
         # 渲染器只按 render_policy.toml 拼，不再逐个 if/else 认识 kind。

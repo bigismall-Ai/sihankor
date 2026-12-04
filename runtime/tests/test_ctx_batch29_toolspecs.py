@@ -63,7 +63,7 @@ GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db0
 #: （TOOL_SCHEMAS）⇒ 渲染器**判据面指纹**换版（同批78 先例：render_policy 加一行
 #: 也是同一处置）——**正文哈希仍逐字节不变**（固定请求不带那两支笔；本测试第一行
 #: 的 body_hash 断言照旧成立，即「请求体没变」由机器钉着）。
-GOLDEN_RENDERER_VERSION = "e22ea1da0a0b5edd"  # 批81：TOOL_SCHEMAS 加探针两支笔（模型面菜单）→版本戳必变；正文哈希不变（固定请求不带 blocks）
+GOLDEN_RENDERER_VERSION = "5e565aec2f2858dc"  # bench 引擎修复批（2026-12-04）：render_policy 加 session-legacy 行（park 遗产 → system／order 56）→判据面指纹换版（照批78／批81 同款处置）；正文哈希不变（固定请求不带 blocks）
 
 FIXED_REQUEST = {
     "agent": "writer",

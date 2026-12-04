@@ -3763,9 +3763,50 @@ def replay_score(root: Path | None = None, bank=None) -> dict:
         name = closeout_class(row)
         closeout[name] = closeout.get(name, 0) + 1
     out["closeout"] = closeout
+    # bench 引擎修复批（P2.7，2026-12-04）：**gold_e2e 读数随重放显示**——成绩行
+    # 的 gold_e2e 列（P0-6 起在字段闭集内）按值分桶（可空列缺键＝null 桶）；
+    # unknown 单列如实点数（不冒充绿、不算 invalid——判据住
+    # core/law/judge-supply-chain.toml，只把 digest 与 bank 哈希列为出分前置）。
+    # 四题批实锤：本批行 gold_e2e=unknown 而读数面看不见——落没落账说不清。
+    gold_bucket: dict[str, int] = {NULL_BUCKET: 0}
+    for row in rows:
+        value = row.get("gold_e2e")
+        key = NULL_BUCKET if value is None else str(value)
+        gold_bucket[key] = gold_bucket.get(key, 0) + 1
+    out["gold_e2e"] = gold_bucket
     # 闭集里每一态单列一桶（桶名现读；前两态沿用旧键名，其余用终态原名）。
     for value, count in counts.items():
         out[roles.get(value, value)] = count
+    return out
+
+
+def gold_e2e_binding(root: Path | None = None, bank=None) -> list[dict]:
+    """成绩行 × 自验账的**逐行对表**（P2.7；纯投影——零写盘、零判卷）。
+
+    「独立账按 score_ref 对表」的读数面：每条成绩行给 {score_ref, question,
+    recorded, ledger, bound}——recorded＝行内 gold_e2e 列（落账当时读的），
+    ledger＝自验账（gold-e2e.ndjson，`sih bench selfcheck` 只追加落账）**现在**
+    的最近一条 verdict，bound＝两者一致。自验账在落账之后才跑（本批的实况：
+    先跑批后 selfcheck）时 recorded=unknown 而 ledger 有值——对表把「当时不知、
+    现在有据」如实分开，不回写成绩行（append-only 账的口径不变）。
+    """
+    bank = bank if bank is not None else _default_bank()
+    path = scorecard_path(root)
+    out: list[dict] = []
+    for row in bankmod.load_rows(bank, path):
+        qid = str(row.get("question") or "")
+        recorded = row.get("gold_e2e")
+        recorded = NULL_BUCKET if recorded is None else str(recorded)
+        try:
+            current = supplychainmod.gold_status(qid, root)
+        except supplychainmod.SupplyChainError:
+            current = ""                        # 账读不出＝如实空（不猜）
+        out.append({"score_ref": score_ref_of(row),
+                    "question": qid,
+                    "session_id": str(row.get("session_id") or ""),
+                    "recorded": recorded,
+                    "ledger": current,
+                    "bound": bool(current) and recorded == current})
     return out
 
 
@@ -4833,6 +4874,18 @@ def build_park_legacy(session, pv: dict, conv_close: dict,
         if text:
             conclusions = text
             break
+    # bench 引擎修复批（P1.5，2026-12-04）：**上轮提案引用**随遗产走——sphinx
+    # 局实锤：正确提案留在上局工件（proposal.created 的 artifact ref），重开局
+    # 没带 ⇒ 模型从零重探。无提案的局不加键（旧账载荷字节零漂移）。
+    proposal_ref = ""
+    for ev in reversed(session.ledger.events):
+        if str(ev.get("type") or "") != "proposal.created":
+            continue
+        payload = ev.get("payload") or {}
+        ref = str(payload.get("artifact") or "").strip()
+        if ref:
+            proposal_ref = ref
+            break
     legacy = {
         "from_sid": session.dir.name,
         "f_traj": session_f_traj(session)["rows"],
@@ -4841,6 +4894,15 @@ def build_park_legacy(session, pv: dict, conv_close: dict,
         "best_n": best_n,
         "conclusions": conclusions,
     }
+    if proposal_ref:
+        # 规范形（CTX-20 凭据形，与 best_ref 同款）：artifact:<sha16>.json——
+        # 账上 proposal.created 的 artifact 是裸摘要，入遗产时归一（fold 文本
+        # 与重开拷贝面都按同款形取）。
+        if not proposal_ref.startswith("artifact:"):
+            proposal_ref = f"artifact:{proposal_ref}"
+        if not proposal_ref.endswith(".json"):
+            proposal_ref = f"{proposal_ref}.json"
+        legacy["proposal_ref"] = proposal_ref
     if judged is not None and str(judged.get("verdict")) != "pass":
         legacy["judge_verdict"] = str(judged.get("verdict"))
     return legacy

@@ -1222,6 +1222,75 @@ def _failure_excerpt(output: str) -> str:
     return "\n".join(picked).strip()
 
 
+def _raw_output_tail(output: str) -> str:
+    """原始输出 → **尾部**（行数／字符双帽照 _failure_excerpt 同款）。
+
+    bench 引擎修复批（P1.4，2026-12-04）：断言段抽取器空手而回时的**回退面**
+    ——收集错误（`ERROR collecting …`）／FAILED 行／usage 错都住在输出尾部，
+    空摘录等于让模型盲修（sqlfluff 四题批实锤：11 次 failure_excerpt=""，
+    模型只见 summary 尾 5 行的 pip／pytest 弃用警告）。
+    """
+    lines = [ln for ln in (output or "").splitlines() if ln.strip()]
+    picked: list[str] = []
+    used = 0
+    for line in lines[-FAILURE_EXCERPT_MAX_LINES:]:
+        add = len(line) + (1 if picked else 0)
+        if used + add > FAILURE_EXCERPT_MAX_CHARS:
+            break
+        picked.append(line)
+        used += add
+    return "\n".join(picked).strip()
+
+
+def _failure_excerpt_or_tail(output: str) -> str:
+    """失败摘录：断言段优先，空手 ⇒ 回退原始输出尾部（P1.4；永不空手当失败）。"""
+    excerpt = _failure_excerpt(output)
+    if excerpt:
+        return excerpt
+    return _raw_output_tail(output)
+
+
+#: 收集崩的输出形制（P1.4 结构化标记的判据面；零题目知识——只认 pytest／
+#: unittest 的通用形）：收集期报错、零测试收集、usage 错。
+_COLLECT_ERROR_RE = re.compile(
+    r"^(ERROR collecting| Collecting|no tests ran|collected 0 items"
+    r"|errors? in|INTERNALERROR>?)",
+    re.M)
+
+
+def _selector_nodes(selector: str | None) -> list[str]:
+    """selector → pytest 节点 id 清单（P1.4：括号深度感知的拆分）。
+
+    旧口径（照旧保留）＝整串按空白拆——参数化 id 含换行／空格时被拆碎（sqlfluff
+    实锤：`test_x[\\n-start_pos2]` 拆成两段 garbage → pytest unrecognized
+    arguments → 收集崩 → 空摘录）。新口径：**方括号内的空白不拆**（参数化 id
+    的 `[…]` 段原样保留——嵌入换行／空格都是 id 正文的一部分，argv 可原样携带），
+    只在括号深度为零处的空白切节点。无括号的纯空白串＝旧路径逐字节不变。
+    """
+    raw = str(selector or "")
+    if not raw.strip():
+        return []
+    if raw.count("[") == 0:
+        return raw.split()                     # 无括号＝旧口径逐字节不变
+    nodes: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    for ch in raw:
+        if ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth = max(0, depth - 1)
+        if ch.isspace() and depth == 0:
+            if buf:
+                nodes.append("".join(buf))
+                buf = []
+            continue
+        buf.append(ch)
+    if buf:
+        nodes.append("".join(buf))
+    return nodes
+
+
 def _pytest_configured(root: Path) -> bool:
     for name, marker in (("pytest.ini", "[pytest]"), ("setup.cfg", "[tool:pytest]"),
                          ("tox.ini", "[pytest]")):
@@ -1379,7 +1448,9 @@ def run_tests(root: Path, *, no_cache: bool = False,
     if selector and use_pytest:
         # 多节点拆分（考场移植批随修 2026-11-17）：join 后单参传 pytest＝
         # 整串当一个节点 → not found → preflight 证据空（flask-4045 实证）。
-        cmd.extend(str(selector).split())
+        # bench 引擎修复批（P1.4）：括号深度感知拆分——参数化 id 内嵌换行／
+        # 空格不再被拆碎（整串空白拆会把一个 id 撕成 unrecognized arguments）。
+        cmd.extend(_selector_nodes(selector))
     env = dict(os.environ)
     # src 布局的仓（pytest/sphinx 等）测试要 import 仓内包，src 必须排在最前；
     # 专题 venv 的 editable 安装指向批 18 的旧工作树，不能让它抢在前头。
@@ -1446,7 +1517,14 @@ def run_tests(root: Path, *, no_cache: bool = False,
         # 原文（「usage 进 stderr」等行为契约）在更早的输出段，工人看不见断言原文
         # 就盲修。excerpt=True（预检面）照旧；_failure_excerpt 自带行数/字符双帽
         # （160 行/12000 字，不因变胖失控）。
-        result["failure_excerpt"] = _failure_excerpt(raw)
+        # bench 引擎修复批（P1.4，2026-12-04）：断言段抽取器空手（收集崩／usage
+        # 错／FAILED 无 E 段形态）⇒ 回退**原始输出尾部**——空摘录＝模型只见
+        # pip 弃用警告盲修（sqlfluff 四题批 11 次实锤）。另落 collect_error
+        # 结构化标记（rc∈{4,5} 或输出形制命中——收集崩在源头可辨，账面不必再
+        # 靠 rc 反推；rc 本身照旧是 pytest 真值，单一事实源不动）。
+        result["failure_excerpt"] = _failure_excerpt_or_tail(raw)
+        result["collect_error"] = bool(returncode in (4, 5)
+                                       or _COLLECT_ERROR_RE.search(raw))
     return result
 
 

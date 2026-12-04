@@ -72,6 +72,17 @@ DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 # 用尽仍不覆盖、也不声明不足，就判 task.failed{rule:"CTX-18"}。
 EVIDENCE_RETRIES = 3
 
+# bench 引擎修复批（P1.5，2026-12-04）：**apply 拒收打回**上限（非致命拒收不
+# 终局）。apply_patch 拒收（提案的旧文件哈希过期／片段失配）有明确的下一轮补救
+# ——打回产提案步骤一次，模型按现状重新提案；再拒照旧 AGT-03 终局（有界，不
+# 无限回炉）。上限住**数据件优先**：计划件 `[plan.*]` 的 `apply_retry_max`
+# （缺键＝本缺省；0＝关——拒收即终局，旧口径逐字节不变）。
+DEFAULT_APPLY_RETRY_MAX = 1
+#: apply 拒收打回的规则号旁证（沿用工具拒收的 AGT-03——rule 原值不删的法册纪律）。
+APPLY_BOUNCE_RULE = "AGT-03"
+#: 打回通知的可见头（模型可见层的辨识标记；trace 查字／考题按它认打回轮）。
+APPLY_REJECT_NOTICE_MARK = "【打回·补丁没能落盘】"
+
 # 批 14（止血）：重复读判重。同一 actor 同一 path＋span、且整份文件 sha 未变，
 # 就不再把全文塞回上下文，改回一条短提示。实测（#408）：16 次读里 14 次是重复，
 # tool-result 份额从第 8 轮起装不下，模型看不见刚读过的料只能再读——闭环。
@@ -1734,11 +1745,15 @@ class Engine:
         blobstore），新会话按 ref 取不到——跨库不可达。这里按**内容寻址**拷：
         同一份内容重算 sha16 仍得同一摘要 ⇒ best_ref 原样可取回（拷不改寻址）。
 
+        bench 引擎修复批（P1.5，2026-12-04）：上轮**提案工件**（`proposal_ref`）
+        同拷——sphinx 局实锤：正确提案留在上局工件库里，重开局没带 ⇒ 从零重探。
+
         上局库读不出（上局被清／跨根／ref 不合形）＝**不拷**——取回面如实报
         不可达，不塞占位、不猜。
         """
         from_sid = str(legacy.get("from_sid") or "")
         ref = str(legacy.get("best_ref") or "")
+        proposal_ref = str(legacy.get("proposal_ref") or "")
         if (not from_sid or not ref or from_sid in (".", "..")
                 or "/" in from_sid or "\\" in from_sid):
             return []
@@ -1756,20 +1771,36 @@ class Engine:
         # 两个工件库句柄（源库／目标库）都要 close——成功路径与失败路径都收口，
         # 不留 SQLite 连接泄漏（blobstore 是长驻句柄）。
         src = Artifacts(src_root)
+        carried: list[str] = []
         try:
-            obj = src.get(ref)                     # 读本身即校验内容寻址
-        except Exception:                           # noqa: BLE001——读不到＝不拷
-            return []
+            dst = Artifacts(sdir / "artifacts")
+            try:
+                # best 快照（既有语义逐字节不变）＋上轮提案（P1.5）——逐件拷，
+                # 单件读不到／写不进＝该件不拷（不猜、不占位），不影响其它件。
+                for want_ref in (ref, proposal_ref):
+                    want_name = want_ref.strip()
+                    if not want_name:
+                        continue
+                    if want_name.startswith("artifact:"):
+                        want_name = want_name[len("artifact:"):]
+                    if want_name.endswith(".json"):
+                        want_name = want_name[:-5]
+                    want_name = want_name.lower()
+                    try:
+                        obj = src.get(want_ref)        # 读本身即校验内容寻址
+                    except Exception:                  # noqa: BLE001——读不到＝不拷
+                        continue
+                    try:
+                        digest = dst.put(obj)
+                    except Exception:                  # noqa: BLE001——写不进＝不拷
+                        continue
+                    if digest == want_name:            # 寻址变了＝不算继承（不冒充）
+                        carried.append(str(digest))    # 返回形照旧＝裸摘要（P-200b 口径）
+            finally:
+                dst.close()                            # 成功／失败都收口（不漏句柄）
         finally:
-            src.close()                             # 成功／失败都收口（不漏句柄）
-        dst = Artifacts(sdir / "artifacts")
-        try:
-            digest = dst.put(obj)
-        except Exception:                           # noqa: BLE001——写不进＝不拷
-            return []
-        finally:
-            dst.close()                             # 成功／失败都收口（不漏句柄）
-        return [digest] if digest == want else []   # 寻址变了＝不算继承（不冒充）
+            src.close()                                # 成功／失败都收口（不漏句柄）
+        return carried
 
     # ---- 工单批（AGT-17）：开仓前认准包线 ----
     def _admit_workorder(self, task: str, workorder,
@@ -5346,6 +5377,11 @@ class Engine:
         """
         rule = str(last.get("rule") or "CTX-18")
         st = fold(s)
+        if rule == APPLY_BOUNCE_RULE:
+            # bench 引擎修复批（P1.5）：apply 拒收打回的通知＝落账时存的原文
+            # （拒因＋机械引导；重算面无差集可算——文本即数据，照 MOD-06 先例）。
+            text = last.get("notice")
+            return text if isinstance(text, str) and text.strip() else None
         if rule == "MOD-06":
             call = last.get("call")
             # 旧账没有调用入参：只能沿用当时那条原文（旧账重放不受影响）。
@@ -6151,6 +6187,59 @@ class Engine:
             "driver_sec": readings.get("driver_sec"),
         })
 
+    def _bounce_apply_rejection(self, s: Session, st: dict, step: dict,
+                                result: dict) -> None:
+        """**apply 拒收打回**（bench 引擎修复批 P1.5，2026-12-04）。
+
+        判据住本件常量＋计划件：`uses_proposal` 步的工具拒收（apply_patch 的
+        「旧文件哈希对不上」等非致命拒——工具没落盘、工作区无半改）**不终局**：
+          ① 拒因落 `final.rejected{rule: AGT-03}`（复用既有事件型，EXEC2 闭集
+             不扩；照 CTX-18 打回同款——通知文本随事件落账，模型可见层由
+             `_missing_notices` 在产提案步骤的下一轮投递，已投不重投）；
+          ② 有界回炉：直接重入**产提案的那一步**（proposal.created 载荷的
+             `step` 指回它——数据驱动，不硬编码步骤名），模型按现状重新提案；
+          ③ 上限耗尽 ⇒ raise Reject（advance 落 task.failed——照旧终局），
+             reason 写明「拒收打回用尽」。
+        """
+        detail = str(result.get("error") or "工具失败")
+        plan_row = dict(self.plans.get(str(st.get("plan") or "")) or {})
+        try:
+            limit = int(plan_row.get("apply_retry_max", DEFAULT_APPLY_RETRY_MAX))
+        except (TypeError, ValueError):
+            limit = DEFAULT_APPLY_RETRY_MAX
+        step_id = str(step.get("id") or "")
+        prior = sum(1 for p in st.get("final_rejected", [])
+                    if p.get("rule") == APPLY_BOUNCE_RULE
+                    and p.get("step") == step_id)
+        if prior + 1 > max(0, limit):
+            raise Reject(APPLY_BOUNCE_RULE,
+                         f"apply 拒收打回用尽（{prior} 次）：{detail}", "real")
+        # 产提案的步骤与角色（proposal.created 的 step 指回它——数据驱动）。
+        prop = st["proposals"][-1] if st["proposals"] else None
+        producing_step_id = str((prop or {}).get("step") or "") if \
+            isinstance(prop, dict) else ""
+        producing_step = next((dict(r) for r in
+                               self.plans[str(st.get("plan") or "")]["steps"]
+                               if str(r.get("id") or "") == producing_step_id),
+                              None)
+        writer_actor = str((producing_step or {}).get("agent") or "writer")
+        notice = (
+            f"{APPLY_REJECT_NOTICE_MARK}上一版补丁没能落盘——apply_patch 拒收："
+            f"{detail}。请按目标文件的**当前现状**重新 propose_patch"
+            "（先重读目标文件段再引用；大段修改可改用 write_file 整文件落笔），"
+            "再交卷。")
+        s.ledger.append("final.rejected", {
+            "rule": APPLY_BOUNCE_RULE, "actor": writer_actor,
+            "step": producing_step_id or step_id,
+            "detail": detail[:300], "notice": notice,
+            "apply_step": step_id,
+        })
+        if producing_step is None:
+            # 产提案步骤读不出（旧账提案缺 step 键等）＝没法回炉——照旧终局。
+            raise Reject(APPLY_BOUNCE_RULE,
+                         f"apply 拒收且产提案步骤读不出：{detail}", "real")
+        self._run_agent(s, fold(s), producing_step)
+
     def _run_tool_step(self, s: Session, st: dict, step: dict) -> None:
         gw = self._gateway(s, st, step)
         agent_id = step["agent"]
@@ -6189,6 +6278,15 @@ class Engine:
                                  str(result.get("error") or "") if result.get("rejected")
                                  else "")
         if result.get("rejected"):
+            if step.get("uses_proposal"):
+                # bench 引擎修复批（P1.5，2026-12-04）：**非致命拒收不终局**——
+                # apply_patch 拒收（提案的旧文件哈希已过期等）有明确的下一轮补救：
+                # 拒因作通知进模型可见层，打回产提案的步骤有界回炉（照
+                # accept-retry 机关同款；上限住计划件 apply_retry_max，缺省 1）。
+                # sphinx 四题批实锤：拒文只在账上（tool.rejected），模型带着
+                # 「已交卷」假象收场——正确提案留在工件里没人取。
+                self._bounce_apply_rejection(s, st, step, result)
+                return
             s.ledger.append("task.failed", {
                 "rule": "PREFLIGHT" if tool == "preflight" else "AGT-03",
                 "reason": result.get("error", "工具失败"),
