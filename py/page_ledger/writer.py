@@ -21,6 +21,11 @@ v2 新面（spec-page-ledger-v2.md §3，用户裁定 2026-12-03「只脱敏，�
     read_ops(root, page_id)     读操作字段（无索引/无记录＝{}，查询语义）。
     batch_key_run/lease/gate    批键：batch:run:<run_id>／batch:lease:<lease_id>／
                                 batch:gate:<ts>-<gates_sha8>。
+    batch_key_signoff(ev_digest)  签收页批键：batch:signoff:<ev 指纹去 ev: 前缀>
+                                （一次签收事件一批＝单页批，事件即收口键）。
+    batch_settlement_state(*, root, batch_id, policy)
+                                批结算态 empty／open／settled／grown（与 lease／
+                                taskbook 适配器同口径；本读数只决定「要不要收口」）。
     emit_many(*, root, drafts)  一次扫头、批内链式接父、索引单事务。
     close_batch(*, root, batch_id, replay, by, via, ts, ...)  批收口：按 batch 过滤
                                 页；缺页按草稿重 emit（sid 对差，同字节幂等）；
@@ -79,6 +84,10 @@ _RUN_KEY_RE = re.compile(r"batch:run:\S+$")
 _LEASE_KEY_RE = re.compile(r"batch:lease:\S+$")
 _GATE_KEY_RE = re.compile(r"batch:gate:\S+-\S+$")
 _SHA8_RE = re.compile(r"(?:gs:|sha256:)?([0-9a-zA-Z_-]{8,})")
+# 签收页批键闭集（W5 批）：一次签收事件一批（单页批）；批名＝事件行指纹去 ev: 前缀
+# （旧面 event_digest＝"ev:"+sha16；批键不许无界（batch:shadow:<会话/pid> 永不收口）。
+_SIGNOFF_EV_RE = re.compile(r"(?:ev:)?([0-9a-f]{16})")
+_SIGNOFF_KEY_RE = re.compile(r"batch:signoff:[0-9a-f]{16}$")
 
 # 草稿键闭集（emit_many／close_batch replay 的页草稿）：必填 8＋可选 6。
 _DRAFT_REQUIRED: tuple[str, ...] = (
@@ -442,6 +451,28 @@ def emit_many(*, root, drafts, policy=None) -> list[dict]:
 
 
 # ── 批键（v2 §3.2：taskbook run／lease 生命周期／gate 单次门跑） ────────────
+def batch_key_signoff(ev_digest: str) -> str:
+    """签收页批键：batch:signoff:<ev 指纹16hex>（一次签收事件一批＝单页批）。
+
+    ev_digest＝旧签收台账行指纹（"ev:"+sha16(canon(行))；容忍不带前缀）。批名取
+    **有界**指纹而非会话/pid——事件即收口键，批不随会话无界累积（缺省
+    batch:shadow:<会话/pid> 永不收口＝W5 批要收的口子）。形制校验与 batch_key_run/
+    lease/gate 同款：非空、无非 hex 字符、无首尾空白、越形即抛。
+    """
+    if not isinstance(ev_digest, str) or not ev_digest.strip() \
+            or ev_digest != ev_digest.strip():
+        raise PageLedgerError(f"ev_digest 必须是非空且首尾无空白的字符串，实得 {ev_digest!r}")
+    matched = _SIGNOFF_EV_RE.fullmatch(ev_digest)
+    if matched is None:
+        raise PageLedgerError(
+            f"ev_digest 须为旧账行指纹（ev:<16hex>；可不带 ev: 前缀），实得 {ev_digest!r}")
+    key = f"batch:signoff:{matched.group(1)}"
+    if _SIGNOFF_KEY_RE.fullmatch(key) is None:
+        raise PageLedgerError(
+            f"批键形不合（batch:signoff:<ev 指纹16hex>）：{key!r}")
+    return key
+
+
 def batch_key_run(run_id: str) -> str:
     """taskbook 批键：batch:run:<run_id>（一个 run 一批）。"""
     if not isinstance(run_id, str) or not run_id.strip() or run_id != run_id.strip():
@@ -679,6 +710,32 @@ def close_batch(*, root, batch_id, replay=None, policy=None, by, via, ts=None,
             "checkpoint": checkpoint_id,
             "ts": manifest_ts,
         }
+
+
+# ── 批结算态（与 lease／taskbook 适配器同口径；W5 批） ─────────────────────────
+def batch_settlement_state(*, root, batch_id, policy) -> str:
+    """批结算态：empty（批内无页）／open（未收口）／settled（已收口未增长）／grown（收口后增长）。
+
+    grown＝收口后再写同批（v2 设计红：清单根不符，verify 点名）——调用方据此
+    **不二次收口**（再收＝第二份清单，红上加红）；本读数只决定「要不要收口」，
+    不定红绿。与 py/lease.py 与 py/taskbook.py 的 _batch_settlement_state 逐行同口径
+    （三处一形；本件是适配器共用的加法助手，既有 emit／close_batch 行为一字未动）。
+    """
+    if not isinstance(batch_id, str) or not batch_id:
+        raise PageLedgerError(f"batch_id 必须是非空字符串，实得 {batch_id!r}")
+    store = PageStore(root, policy=policy)
+    manifest_kind = str(_page_cfg(policy).get("manifest_kind", "batch_manifest"))
+    pages = [p for p in store.iter_pages() if p.get("batch_id") == batch_id]
+    if not pages:
+        return "empty"
+    ids = sorted(p["page_id"] for p in pages if p.get("kind") != manifest_kind)
+    manifests = [p for p in pages if p.get("kind") == manifest_kind]
+    if not manifests:
+        return "open"
+    roots = {p.get("public", {}).get("page_ids_root") for p in manifests}
+    if len(manifests) == 1 and roots == {tagged_hash("pr", ids)}:
+        return "settled"
+    return "grown"
 
 
 # ── 适配器开关三小件（缺省 off 零行为变化；spec §11） ──────────────────────

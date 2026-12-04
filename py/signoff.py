@@ -2812,8 +2812,10 @@ def sign_packet(packet_hash: str, by: str, reason: str,
 # ==========================================================================
 # 五之二、活页账双写与读分流（page-ledger-v2 波三 E 席；缺省全 off——旗 off 旧路径一字不变）
 #   SIH_SIGNOFF_PAGE_LEDGER ∈ {1,on,true} → 双写：每落一行签收台账，同事件发一张签收页
-#     （页根＝SIH_LEDGER_HOME、批键＝SIH_BATCH_ID 或 batch:shadow:<会话/pid>——与
-#     gate/lease/taskbook 适配器同根同账、同一张 DAG）。归因（回炉口径，2026-12-03）：
+#     （页根＝SIH_LEDGER_HOME；批键＝batch:signoff:<本事件行指纹>——一次签收事件一批＝
+#     单页批，发页后即时收口（close_batch 建清单）；W5 批起不再用 batch:shadow:<会话/pid>
+#     〔那个批号无界且永不收口，48 小时后被判 pending 过期红〕；与 gate/lease/taskbook
+#     适配器同根同账、同一张 DAG）。归因（回炉口径，2026-12-03）：
 #     机器事件（process/auto/evidence）by="signoff"（不记人名下）；delegated actor=d →
 #     by=d on_behalf_of=moc；实时 human/rejected/retract 的 ZCode/别名机器代录形状
 #     fail-closed 拒写（不落人签页——只有 legacy 迁移可带回填依据）；其余形状
@@ -2879,9 +2881,22 @@ def _page_dual_write(ev: dict, ledger_path: Path) -> dict:
 
     归因/映射与迁移同表（page_ledger.signoff_pages.event_to_page_draft＋迁移归因规则）；
     撤单行先在页账里按 target 行指纹找被撤页（找不到即拒——撤单必须撤已迁的页）。
+
+    W5 批（批收口）：批键＝**本事件**行指纹（batch:signoff:<ev 指纹>，一次签收事件
+    一批＝单页批）——不复用 batch:shadow:<会话/pid>（那个批号无界且永不收口，48 小时
+    后会被判 pending 过期红）。发页后按批结算态收口（settled/grown 跳过，不二次收口）。
+    同事件重放（同字节行再次落账）按页账 source 对表幂等：页已在账即不再发第二张
+    同语义页（否则同批同 sid 两页＝自制红），只确保该批收口。
+
+    锁：**整段（定头→发页→收口）持一次 `_emit_lock`**——emit_signoff_page 与
+    close_batch 各自会再取同锁，靠 `_emit_lock` 的同进程同线程重入（深度计数）嵌套
+    其中不二次 flock；跨进程由外层 flock 一次性互斥。为什么外层要加：两段各自加锁
+    时，两个进程可能都先 emit（同接旧头）再各自收口 ⇒ 账成多头（后续写页直接拒），
+    实测复现过（8 进程并发里 2 个报「当前多头」）。本段全程持锁后不再出现交错。
     """
     from page_ledger import signoff_pages as _sp  # noqa: PLC0415  旗 on 才装载
     from page_ledger import writer as _writer  # noqa: PLC0415
+    from page_ledger.dag import heads as _dag_heads  # noqa: PLC0415
     from page_ledger.errors import PageLedgerError  # noqa: PLC0415
     from page_ledger.migrate_signoffs import _attribute, emit_signoff_page  # noqa: PLC0415
     from page_ledger.store import PageStore  # noqa: PLC0415
@@ -2891,31 +2906,84 @@ def _page_dual_write(ev: dict, ledger_path: Path) -> dict:
         raise PageLedgerError(f"签收页双写：事件种类越闭集（不映射）：{old_kind!r}")
     root = _writer.shadow_root()
     policy = _writer.load_policy()
-    store = PageStore(root, policy=policy)
     attr = _attribute(ev, line_no=0, live=True)   # 实时归因：机器代签 human/retract 拒写
-    target_page_id = None
-    if old_kind == "signoff_retracted":
-        target = ev.get("target")
-        tdigest = target.get("digest") if isinstance(target, dict) else None
-        if isinstance(tdigest, str):
-            for page in store.iter_pages():
-                public = page.get("public")
-                if isinstance(public, dict) and public.get("source") == tdigest:
-                    target_page_id = page.get("page_id")
-                    break
-        if target_page_id is None:
-            raise PageLedgerError(
-                f"签收页双写：撤单 target 行指纹 {tdigest!r} 在页账无对应页"
-                f"（撤单必须撤已落页的行——fail-closed）")
-    draft = _sp.event_to_page_draft(
-        row=ev, source=_sp.legacy_line_digest(ev),
-        by=attr["by"], via=attr["via"],
-        ts=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        batch_id=_writer.shadow_batch_id(),
-        on_behalf_of=attr["on_behalf_of"],
-        legacy_basis=attr["legacy_basis"],
-        target_page_id=target_page_id)
-    return emit_signoff_page(root=root, draft=draft, policy=policy)
+    source = _sp.legacy_line_digest(ev)           # 页 public.source＝旧账行指纹
+    batch_id = _writer.batch_key_signoff(source)  # 批键＝事件指纹（有界、即收口键）
+
+    with _writer._emit_lock(root):               # 整段一次锁（内层 emit/close 靠重入）
+        store = PageStore(root, policy=policy)
+        target_page_id = None
+        if old_kind == "signoff_retracted":
+            target = ev.get("target")
+            tdigest = target.get("digest") if isinstance(target, dict) else None
+            if isinstance(tdigest, str):
+                for page in store.iter_pages():
+                    public = page.get("public")
+                    if isinstance(public, dict) and public.get("source") == tdigest:
+                        target_page_id = page.get("page_id")
+                        break
+            if target_page_id is None:
+                raise PageLedgerError(
+                    f"签收页双写：撤单 target 行指纹 {tdigest!r} 在页账无对应页"
+                    f"（撤单必须撤已落页的行——fail-closed）")
+
+        # 同事件重放幂等：页账已有同 source（同字节行）的签收页 ⇒ 不重发第二张页；
+        # 该批若已收口则零动作（settled），未收口（上次发页后收口前崩）则补收口。
+        existing_page = None
+        for page in store.iter_pages():
+            if page.get("kind") not in _sp.PAGE_KINDS:
+                continue
+            public = page.get("public")
+            if isinstance(public, dict) and public.get("source") == source:
+                existing_page = page
+                break
+        if existing_page is not None:
+            _page_close_signoff_batch(root=root, policy=policy, batch_id=batch_id,
+                                      by=attr["by"], replay=None)
+            return existing_page
+
+        draft = _sp.event_to_page_draft(
+            row=ev, source=source,
+            by=attr["by"], via=attr["via"],
+            ts=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            batch_id=batch_id,
+            on_behalf_of=attr["on_behalf_of"],
+            legacy_basis=attr["legacy_basis"],
+            target_page_id=target_page_id)
+        # 撤单页显式接父：当前 DAG 头 ∪ 被撤页——批清单是批后代的中间格（每批一张清单），
+        # 签收页 verifier 只收签收页（清单不在页集里），若撤单页只接清单头，签收子集内
+        # 被撤页就不再是祖先（判「撤单只能撤更早页」会假红）。直接以被撤页为父既保住
+        # 全账 DAG（头仍是清单，单一头不破），又让签收子集内祖先关系成立。
+        parents = None
+        if target_page_id is not None:
+            parents = tuple(sorted(set(_dag_heads(list(store.iter_pages())))
+                                   | {target_page_id}))
+        page = emit_signoff_page(root=root, draft=draft, policy=policy, parents=parents)
+        # replay：非撤单页的草稿可原样重放（同字节幂等）；撤单草稿带 attests，而
+        # close_batch 的 replay 键闭集不收 attests（重放会造出缺 attests 的坏撤单页），
+        # 故撤单页 replay=None——页已由 emit 落账，收口只建清单。
+        replay = None if old_kind == "signoff_retracted" else [draft]
+        _page_close_signoff_batch(root=root, policy=policy, batch_id=batch_id,
+                                  by=attr["by"], replay=replay)
+        return page
+
+
+def _page_close_signoff_batch(*, root, policy, batch_id: str, by: str, replay) -> dict:
+    """签收页单页批收口（批结算态学适配器：empty/settled/grown 跳过，open 才收）。
+
+    调用点须在 `_emit_lock` 内（`_page_dual_write` 全程持锁）——close_batch 自带
+    `_emit_lock`，同进程同线程靠重入嵌套、不二次 flock、不致自锁（flock 语义：同线程
+    深度计数、跨线程/跨进程由内核互斥；考题面 test_page_ledger_signoff_batch 有实测）。
+    """
+    from page_ledger import writer as _writer  # noqa: PLC0415
+    state = _writer.batch_settlement_state(root=root, batch_id=batch_id, policy=policy)
+    if state in ("empty", "settled", "grown"):
+        return {"batch_id": batch_id, "state": state, "manifest": None}
+    result = _writer.close_batch(root=root, batch_id=batch_id, replay=replay,
+                                 by=by, via="signoff.py", policy=policy)
+    return {"batch_id": batch_id, "state": state,
+            "manifest": result.get("manifest"),
+            "pages_in_batch": result.get("pages_in_batch")}
 
 
 def page_shadow_reconcile(root=None, ledger_path: Path = DEFAULT_LEDGER,
