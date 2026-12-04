@@ -41,7 +41,7 @@
 
 ## 3. 已知漏签样本实测（干净 HEAD）
 
-命令：`env PYTHONPATH=py python3 py/lawcov.py check`（定稿 HEAD `1dea36d`，基线 `9b8b65c4`）
+命令：`env PYTHONPATH=py python3 py/lawcov.py check`（定稿前 HEAD `1dea36d`；本报告提交只改文档、不碰法源面，读数不变）
 
 ```
 法源覆盖（lawcov）：基线 9b8b65c4..1dea36d8，动了法源面的提交 29 笔
