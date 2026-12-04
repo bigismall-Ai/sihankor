@@ -1,0 +1,52 @@
+# 未证公式登记（assumed）——公式级线没有第三态（B1 批，2026-12-04）。
+#
+# 住 links/ 而不住 axioms/ 根：axioms/*.toml 的装载器把每件都当公理册读（tide_poc
+# 的 load_axioms 直接取 doc["axiom"]），本件不是公理册，故与链接件同目录。
+#
+# 口径：[scope].books 点名的书已进入公式级线，书内每条公式必须是
+#   · 有带链接件的公式级证书（linked，定理类型经 py/formula_link.py 验过），或
+#   · 在本件登记为 assumed（写明为什么证不动、什么条件下重估）。
+# py/formula_link.py --all 机械核这两条：两者都不是即红并点名 fact_id；
+# assumed 条目若同时挂了链接件证书也红（一态不许两写）。
+#
+# assumed ≠ 已证：不计入 py/four_numbers.py 的「公式级有定理」数。
+# 分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需 mathlib）。
+
+[scope]
+books = ["nameplate-registry"]
+
+[[assumed]]
+fact_id = "NPL-03"
+class = "c"
+reason = "业务约束（T0 侦察 §2.3 (c)）：suspect(i,j) → human(i,j) ∧ ¬merge(i,j) 是「拿不准就退人、不自动合并」的制度选择；suspect／human／merge 三谓词之间没有定义桥，硬证只能把结论写进前提。"
+revisit = "引擎若引入可证的「疑似」判定器并给出不变式，再重估。"
+
+[[assumed]]
+fact_id = "NPL-15"
+class = "c"
+reason = "业务约束：in_catalog(e) → parseable(e) 是目录准入的解析闸——in_catalog 是运行时目录状态，不是 parseable 的数学后果。"
+revisit = "目录准入实现若与 parseable 定义在同一处收敛并可从模型抽取，再重估。"
+
+[[assumed]]
+fact_id = "NPL-16"
+class = "c"
+reason = "业务约束：catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c)) 的只读与版本是制度选择，三条都是独立运行时谓词。"
+revisit = "目录读路径实现若冻结并向 Lean 模型抽取（refinement），再重估。"
+
+[[assumed]]
+fact_id = "NPL-04"
+class = "b"
+reason = "本模型下不成立（点名卡点）：原式 sig(i)=sig(j) ∧ spec(i)≠spec(j) → coexist(i,j) 缺「canon 单射」前提。canon 取去首尾空白，[' a'] 与 ['a'] 规格原文不同、规范形相同 → dup 成立、coexist 不成立，反例存在。要证须先加 canon 单射假设（加公理属方向类，人签）。"
+revisit = "若规格身份裁定为「原文逐字」并把 canon 移出 dup（改条文），或补 canon 单射假设（人签），再重估。"
+
+[[assumed]]
+fact_id = "NPL-06"
+class = "b"
+reason = "需建模后证：dedup = gate(reg) ∧ audit.run(tide.process) 牵涉登记册、审计跑批、潮汐进程三件运行时状态，本册定义层未建这些模型。"
+revisit = "登记册／审计／潮汐三件在 nameplate 定义层建出模型后，再重估。"
+
+[[assumed]]
+fact_id = "NPL-18"
+class = "c"
+reason = "业务约束：path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p)) 是「走不通就停下上报、不许自动改换路径」的制度选择，三条都是独立运行时谓词。"
+revisit = "路径执行器实现若冻结并向模型抽取，再重估。"
