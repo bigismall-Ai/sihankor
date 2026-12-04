@@ -386,6 +386,10 @@ def _now_ts() -> str:
 #: 引擎部署面环境变量（跑在引擎侧时由部署方注入；缺省不设）。
 ENGINE_DEPLOY_ENV = "SIH_ENGINE_DEPLOY"
 
+#: 模型名整局覆盖环境变量（**请求面**在用它整局换模型——引擎侧同名同义；
+#: 成绩行 model 列照它记实际生效值，2026-12 修）。
+MODEL_OVERRIDE_ENV = "SIH_MODEL"
+
 #: 时戳形（本地时区，秒级，±HHMM 偏移）——投影面按它解析与排序。
 _TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4}$")
 _TS_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
@@ -419,6 +423,22 @@ def seat_model(provider: str) -> str | None:
     """席卡里该 provider 的模型名（现读；席不在册／没写模型＝None，不猜）。"""
     model = str((seat_card(provider) or {}).get("model") or "").strip()
     return model or None
+
+
+def effective_model(provider: str) -> str | None:
+    """本局**实际生效**的模型名（成绩行 model 列源；2026-12 修）。
+
+    优先级与**请求面同链**（sihruntime/engine.py：`SIH_MODEL` env ＞ 席卡
+    model）——env 整局换模型时请求真的发给 env 名，标签若还记席卡缺省名就是
+    **冒充**（warmup20 实锤：cloud 路跑 SIH_MODEL=deepseek-v4.1-flash-eco，
+    成绩行却记 deepseek-v4.1-flash——版本化时间线数据集要准确，必须记实际
+    生效值）。env 取不到／空串 → 回退席卡；两处都取不到 → None（如实缺，
+    不猜）。**只动标签落账，不动调度／请求行为。**
+    """
+    env_model = str(os.environ.get(MODEL_OVERRIDE_ENV) or "").strip()
+    if env_model:
+        return env_model
+    return seat_model(provider)
 
 
 def parse_ts(value) -> "datetime | None":
@@ -2996,9 +3016,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     repo = target / "repo"
     started = time.monotonic()
     # 版本化时间线数据集（2026-12 裁定批）：本局两端的墙钟时戳与身份三件
-    # （provider／model——model 现读席卡，席不在册＝null 不冒充）。
+    # （provider＝本局实参＝引擎实际用的供应商；model＝**实际生效值**——
+    # `SIH_MODEL` env 优先、席卡回退、都没有＝null，2026-12 修不冒充）。
     ts_start = _now_ts()
-    seat_model_name = seat_model(provider)
+    effective_model_name = effective_model(provider)
     # 批㊻ 第②件：每题墙钟预算（**跑批层配置**；缺省无值＝不设——引擎缺省不带
     # 任何墙钟数值）。到点＝**交卷**（不是 abort）：收当前补丁、走判卷、出
     # judged 终态。与显式取消（external_cancel）语义分开：显式取消＝叫停这一局。
@@ -3158,7 +3179,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="transport",
                              wall=round(time.monotonic() - started, 3),
-                             provider=provider, model=seat_model_name,
+                             provider=provider, model=effective_model_name,
                              ts_start=ts_start,
                              lineage=(str(park_legacy.get("from_sid") or "") or None)
                              if park_legacy else None,
@@ -3193,7 +3214,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="crash",
                              wall=round(time.monotonic() - started, 3),
-                             provider=provider, model=seat_model_name,
+                             provider=provider, model=effective_model_name,
                              ts_start=ts_start,
                              lineage=(str(park_legacy.get("from_sid") or "") or None)
                              if park_legacy else None,
@@ -3380,7 +3401,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                          tokens_in=tokens_in, tokens_out=tokens_out,
                          verdict=terminal, sid=sid, diff="", reason=_pfx(reason),
                          abort_kind=None, wall=wall,
-                         provider=provider, model=seat_model_name,
+                         provider=provider, model=effective_model_name,
                          ts_start=ts_start,
                          lineage=(str(park_legacy.get("from_sid") or "") or None)
                          if park_legacy else None,
@@ -3665,7 +3686,7 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                          sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
                          wall=wall,
                          image_digest=(str(_cov.get("image_digest") or "") or None),
-                         provider=provider, model=seat_model_name,
+                         provider=provider, model=effective_model_name,
                          ts_start=ts_start,
                          lineage=(str(park_legacy.get("from_sid") or "") or None)
                          if park_legacy else None,

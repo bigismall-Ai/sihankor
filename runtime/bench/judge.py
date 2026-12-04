@@ -2107,11 +2107,26 @@ def _prefix_candidate_groups(node: str, results: list[dict]) -> dict[str, list[d
     """截断 id → **前缀命中的真实节点**（按函数组归并；键＝组标识，值＝组内实例）。
 
     只认 pytest 形结果（带 `nodeid`）——unittest／sympy 形没有 nodeid，不进前缀域。
+
+    2026-12 修（sphinx-13318 实锤）：**逐字全等优先**——输出里有与卷面 id
+    **逐字相同**的结果行时，归属唯一，候选**只收全等行**。病根：卷面同时登记
+    一对**前缀重叠**的节点（`…::test_a` 与 `…::test_a_false`）时，前者的前缀
+    候选会把 `_false`／`_str` 等兄弟节点也收进来 → 凑成多个函数组 → 误标
+    「歧义」→ not_found（fail-closed 永远红——金标明明全过）。全等命中是
+    **无歧义的机械判据**（id 全等＝同一节点），不需要任何题号／仓名特判；
+    前缀回退只在**逐字不中**时才参与（真截断 id 的口径一字不动）。
     """
     raw = str(node or "").strip()
     out: dict[str, list[dict]] = {}
     if not raw:
         return out
+    # 全等优先：id 全等的结果行＝唯一归属（兄弟前缀节点是不同的测试，不构成本
+    # 节点的歧义）——组内只放全等行，组判定照旧（fail-closed：全等行有非过即败）。
+    exact = [res for res in results
+             if res.get("kind") == "pytest"
+             and str(res.get("nodeid") or "") == raw]
+    if exact:
+        return {_node_function_group(raw): exact}
     for res in results:
         if res.get("kind") != "pytest":
             continue
@@ -2381,8 +2396,14 @@ def _official_node_row_prefix(node: str, results: list[dict],
     lines = [str(m.get("line") or "") for m in members]
     failing = [m for m in members if str(m.get("status") or "") != "passed"]
     status = "passed" if not failing else "failed"
-    note = ("前缀匹配命中唯一函数组 %s（%d 个实例，%d 个非过）"
-            % (group_key, len(members), len(failing)))
+    # 2026-12 修：来源两分如实落账——全等命中（归属唯一，无前缀猜判）与
+    # 真前缀命中（截断 id 回退）在 match_note 里分得开（审计不混）。
+    if all(str(m.get("nodeid") or "") == raw for m in members):
+        note = ("逐字全等命中唯一函数组 %s（%d 个实例，%d 个非过）"
+                % (group_key, len(members), len(failing)))
+    else:
+        note = ("前缀匹配命中唯一函数组 %s（%d 个实例，%d 个非过）"
+                % (group_key, len(members), len(failing)))
     excerpt = ""
     if failing:
         # 失败块按**真实实例**的 nodeid 取（证据更准；exact 路不经过这里）。
