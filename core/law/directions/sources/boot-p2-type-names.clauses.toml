@@ -1,0 +1,30 @@
+# p2-type-names 方向条款源件（自举输入，不是记录本体）
+# 注意：本裁定没有用户原话，只有末行「来源：」的施工批记录（且标注「待用户裁定」）。
+# 本件把该来源行逐字录入，如实暴露「无用户原话可留存」这一缺口，不假装有。
+
+[[clause]]
+clause_id = "BP1"
+statement = "立类型层（sorts 种类词表与 Lean 语义档）。"
+acceptance = "gate:Lean"
+negative = "run:py/direction.py::probe n2-acceptance-missing"
+trace = "类型层施工批"
+rollback = "撤销后回到未立 sorts 种类词表、Lean 语义档关闭的现状（关档生成物逐字节不变）。"
+serves = "G-MATH-MODEL-PARADIGM"
+
+[[clause]]
+clause_id = "BP2"
+statement = "本件待用户裁定。"
+acceptance = "gate:裁定"
+negative = "run:py/direction.py::probe n2-acceptance-missing"
+trace = "待用户裁定"
+rollback = "撤销后回到本件尚未提交待裁的现状。"
+serves = "G-MATH-MODEL-PARADIGM"
+
+[[clause]]
+clause_id = "BP3"
+statement = "本件日期为 2026-12-02。"
+acceptance = "gate:裁定"
+negative = "run:py/direction.py::probe n2-acceptance-missing"
+trace = "2026-12-02"
+rollback = "撤销后回到日期无登记的现状。"
+serves = "G-MATH-MODEL-PARADIGM"

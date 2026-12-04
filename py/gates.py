@@ -2,7 +2,7 @@
 """总门禁（gates）——一条命令跑完三十道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，30 道门）
+    python3 py/gates.py                # 全量面（缺省，32 道门）
     python3 py/gates.py --face session # 会话面（跳 4 跑 25，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
@@ -143,6 +143,10 @@ GATES = [
     # merge 提交照算——修的是「git merge 不触发 pre-commit」这条结构性绕过。
     # 基线缺省＝总审计 A3 固定点 9b8b65c4；L2／N1 补签前本门在 master 上预期红。
     ("法源覆盖", "lawcov", ["check"]),
+    # 第 32 道门（D1 方向受理程序，RUL signoff-scope-v2 §四之二）：
+    # 人一句话不是公理——新裁定（签发日 ≥ 2026-12-04 且不在基线豁免清单）必须
+    # 指到一条 signed 方向记录且 frozen_hash 对得上；历史裁定不追溯。
+    ("方向受理", "direction", ["gate"]),
 ]
 
 

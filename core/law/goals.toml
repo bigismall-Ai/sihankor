@@ -1,0 +1,16 @@
+# 目标登记（goals）——方向条款的 serves 只能指向本件在册目标。
+# 本件只放当前目标（一条），提炼自仓内既有文档；status="proposed"＝待人确认，
+# 确认前只作方向受理程序的对照锚，不冒充已裁定目标。
+# 改目标＝方向类，须走方向受理程序（intake → decompose → check → freeze → sign）。
+
+[registry]
+schema = "goals@1"
+source = "AGENTS.md「这是什么仓」＋ROADMAP.md 总纲"
+note = "目标锚住文档原句，不另行发明；确认后改 status＝confirmed 须经方向签。"
+
+[[goal]]
+goal_id = "G-MATH-MODEL-PARADIGM"
+statement = "把本仓做成数学模型驱动的法源与执法面：公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉。"
+status = "proposed"
+source = "AGENTS.md「公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉」；ROADMAP.md 总纲同文"
+note = "2026-12-04 施工代理提炼，等用户确认；本批方向条款的 serves 全部指向本条。"
