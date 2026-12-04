@@ -459,10 +459,12 @@ class SummaryTableAndBookTest(unittest.TestCase):
                                  f"总结行形制「{form}」不该出现在码里（只住数据件）")
 
     def test_first_four_classes_are_untouched(self):
-        """⑱ 前四类的名字／顺序／标签／counts_as_failed／形制表条数**未变**。"""
+        """⑱ 前四类的名字／顺序／标签／counts_as_failed／形制表条数**未变**。
+        （2026-12 裁定批在末尾追加 `patch_error`——既有五类照旧钉死。）"""
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(spec["names"],
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
         self.assertEqual(spec["names"][:4], ["env", "collect", "judged", "not_found"])
         self.assertEqual(spec["labels"]["env"], "环境类")
         self.assertEqual(spec["labels"]["collect"], "收集类")

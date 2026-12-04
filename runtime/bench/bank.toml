@@ -145,9 +145,24 @@ writer_budget_pointer = "budget-policy:scene.bench.writer"
 # bank.toml＋全部题目册——重放面现算对表，不符＝bank 变化＝invalid）、
 # gold_e2e（金标端到端自验最近状态，复用 sih bench selfcheck 的落账；查无＝
 # unknown 不冒充）。既有十三列一字不动、顺序不动，只追加。
+#
+# 2026-12 裁定批扩位（版本化时间线成绩数据集，原始层）：再追加十二列——
+#   engine_version（产生该结果的代码版本：runner 从 `git rev-parse HEAD` 现读；
+#     读不出＝null 不冒充）、engine_deploy（引擎侧另记的部署提交：env
+#     SIH_ENGINE_DEPLOY 现读；缺省＝null）、provider／model（答卷身份；model
+#     现读席卡，席不在册＝null）、ts_start／ts_end（落账两端墙钟时戳；时长照旧
+#     wall_seconds）、lineage（park 血缘 from_sid——续局继承链）、attempt（同题
+#     尝试序号——落账时现算 1、2、…；旧行不回填＝null）、diff_bytes（终局补丁
+#     字节数）、coverage_class／failure_class（覆盖两列复写——判卷明细现带；没进
+#     判卷＝null）、judged_nodes（判卷节点数；没进判卷＝null）。
+# 原则：原始尝试全留、可追（append-only）；旧行缺新列＝null（读侧兼容，不改史）。
+# 既有十六列一字不动、顺序不动，只在末尾追加。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff", "reason",
-                    "abort_kind", "image_digest", "bank_sha256", "gold_e2e", "ts"]
+                    "abort_kind", "image_digest", "bank_sha256", "gold_e2e", "ts",
+                    "engine_version", "engine_deploy", "provider", "model",
+                    "ts_start", "ts_end", "lineage", "attempt", "diff_bytes",
+                    "coverage_class", "failure_class", "judged_nodes"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
 # **pass 行的 abort_kind 恒 null**（**批83 唯一例外**：`wrapper_timeout` 行＝外层
 # 掐断后**收 best 快照走判卷**的行——判卷真值在 verdict 列，掐断死因在

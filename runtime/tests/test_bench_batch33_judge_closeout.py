@@ -467,25 +467,30 @@ class PreflightScoreRowTest(unittest.TestCase):
 # ③ A 类：坏补丁被「收集类」放过 → 改判真判
 # ══════════════════════════════════════════════════════════════════════
 class CollectAttributionTest(unittest.TestCase):
-    """③：收集崩若与**补丁自身改动**有关 → 改判真判（计失败）；否则照旧。"""
+    """③：收集崩若与**补丁自身改动**有关 → 改判（计失败）；否则照旧。
+
+    2026-12 裁定批：改判落点从 `judged`（批㉝③旧落点）换 **`patch_error`**——
+    工人补丁弄崩收集＝**模型的问题**，自成一桶（新类闭集末尾追加）；机械判据
+    三形制与「计失败」（counts_as_failed=true）的口径**一字不动**。
+    """
 
     def test_bad_patch_collect_crash_is_judged(self):
-        """③-1 **红臂**：坏补丁删了被测符号 → 收集崩改判**真判**（计失败）。"""
+        """③-1 **红臂**：坏补丁删了被测符号 → 收集崩改判 **patch_error**（计失败）。"""
         attrib = _attribution(BAD_PATCH)
         out, _calls = run_official(
             _readings(returncode=1, output=COLLECT_PATCH_CRASH),
             patch_attrib=attrib)
-        self.assertEqual(out["failure_class"], "judged", out["reason"])
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
         self.assertEqual([r["failure_class"] for r in out["nodes"]],
-                         ["judged", "judged"])
+                         ["patch_error", "patch_error"])
 
     def test_collect_crash_in_patched_file_is_judged(self):
-        """③-2 **红臂**（另一条机械判据）：崩在**补丁动过的文件**上 → 真判。"""
+        """③-2 **红臂**（另一条机械判据）：崩在**补丁动过的文件**上 → patch_error。"""
         attrib = _attribution(GOLD_PATCH)
         out, _calls = run_official(
             _readings(returncode=1, output=COLLECT_IN_PATCHED_FILE),
             patch_attrib=attrib)
-        self.assertEqual(out["failure_class"], "judged", out["reason"])
+        self.assertEqual(out["failure_class"], "patch_error", out["reason"])
 
     def test_unrelated_collect_crash_stays_collect(self):
         """③-3 **蓝臂**：收集崩与补丁无关 → 照旧**收集类**（全局语义不许翻转）。"""
@@ -686,10 +691,13 @@ class ClosedSetDisciplineTest(unittest.TestCase):
     """纪律：五类闭集的名字／顺序、`[[pattern]]` 条数、counts_as_failed 不许动。"""
 
     def test_names_and_order(self):
-        """闭集的名字与顺序（机器在末）——一个字不许动。"""
+        """闭集的名字与顺序——既有类一个字不许动，新类只许末尾追加。
+        （批㉛在末尾追加 machine；2026-12 裁定批在末尾追加 patch_error——
+        工人补丁弄崩收集＝模型的问题，自成一桶。）"""
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(spec["names"],
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
 
     def test_pattern_count_unchanged(self):
         """`[[pattern]]` 条数＝25（批㉗㉛基线；本单只加节，不加条目）。"""
@@ -698,14 +706,17 @@ class ClosedSetDisciplineTest(unittest.TestCase):
         self.assertEqual(len(doc.get("pattern") or []), 25)
 
     def test_labels_and_counts_unchanged(self):
-        """标签与 counts_as_failed 照旧（③只做表内细分）。"""
+        """标签与 counts_as_failed——既有类照旧（③只做表内细分）；
+        2026-12 裁定批追加的 patch_error＝补丁致错、计失败（模型锅）。"""
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(spec["labels"], {"env": "环境类", "collect": "收集类",
                                           "judged": "真判", "not_found": "找不到",
-                                          "machine": "机器故障"})
+                                          "machine": "机器故障",
+                                          "patch_error": "补丁致错"})
         self.assertEqual(spec["counts_as_failed"],
                          {"env": False, "collect": False, "judged": True,
-                          "not_found": True, "machine": False})
+                          "not_found": True, "machine": False,
+                          "patch_error": True})
 
     def test_ran_and_catch_all_unchanged(self):
         """`ran`／`catch_all` 照旧。"""

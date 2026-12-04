@@ -413,10 +413,12 @@ class ClassBookTest(unittest.TestCase):
     """⑲⑳：分类册（追加不是改写）＋ 计数口径。"""
 
     def test_class_book_appends_machine_without_touching_the_first_four(self):
-        """⑲ 前四类的名字／顺序／标签**未变**；`machine` 追加在**末尾**。"""
+        """⑲ 前四类的名字／顺序／标签**未变**；`machine` 追加在**末尾**。
+        （2026-12 裁定批同法在末尾再追加 `patch_error`——既有五类照旧钉死。）"""
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(spec["names"],
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
         self.assertEqual(spec["names"][:4], ["env", "collect", "judged", "not_found"])
         self.assertEqual(spec["labels"]["env"], "环境类")
         self.assertEqual(spec["labels"]["collect"], "收集类")

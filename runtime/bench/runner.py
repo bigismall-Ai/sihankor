@@ -176,6 +176,18 @@ def coverage_spec() -> dict:
     return cov
 
 
+def _coverage_failure_numerator(cov: dict) -> dict:
+    """失败分类判定出的覆盖类别的**分子资格表**（2026-12 裁定批；现读册子）。
+
+    政策件 `[coverage].failure_counts_as_judged`：键＝失败分类名，值＝算不算
+    分子。现行口径（住册子）：`patch_error`（工人补丁弄崩测试收集＝模型的问题）
+    ＝true——ratio 分子＝`judged` ＋ 这批；结构化 patch_error（覆盖行不带
+    failure_class）不在表内 → 照旧不算。册子没带这一节＝空表（既有口径照旧）。
+    """
+    return {str(k): bool(v)
+            for k, v in (cov.get("failure_counts_as_judged") or {}).items()}
+
+
 def _coverage_class(structural_key: str, cov: dict) -> str:
     """结构化前置事实 → 覆盖类别（现读映射表；读不出＝缺省类别）。"""
     table = dict(cov.get("structural") or {})
@@ -360,6 +372,65 @@ def _now_ts() -> str:
     return datetime.now().astimezone().strftime("%Y-%m-%dT%H:%M:%S%z")
 
 
+# ══════════════════════════════════════════════════════════════════════
+# 版本化时间线成绩数据集（2026-12 用户裁定批）——原始层的版本与时间三件
+# ══════════════════════════════════════════════════════════════════════
+#
+# 裁定：成绩按**引擎版本＋时间线**记成数据集，能看起伏。原始层每行带
+#   * engine_version＝产生该结果的**代码版本**（本函数现读 `git rev-parse
+#     HEAD`；读不出＝null，**不冒充**）；
+#   * engine_deploy＝跑在引擎侧另记的部署提交（env `SIH_ENGINE_DEPLOY`；取
+#     不到＝null，不冒充）；
+#   * ts_start／ts_end（落账两端的墙钟时戳；时长照旧 wall_seconds）。
+
+#: 引擎部署面环境变量（跑在引擎侧时由部署方注入；缺省不设）。
+ENGINE_DEPLOY_ENV = "SIH_ENGINE_DEPLOY"
+
+#: 时戳形（本地时区，秒级，±HHMM 偏移）——投影面按它解析与排序。
+_TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4}$")
+_TS_FORMAT = "%Y-%m-%dT%H:%M:%S%z"
+
+
+def engine_version(repo: Path | None = None) -> str | None:
+    """产生本结果的**代码版本**（`git -C ROOT rev-parse HEAD` 现读）。
+
+    读不出（不是仓／git 缺失／命令失败）＝None——**不冒充**（旧行缺这列＝
+    null，同一口径：如实缺，不猜）。
+    """
+    root = Path(repo) if repo is not None else REPO
+    try:
+        proc = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    sha = str(proc.stdout or "").strip()
+    return sha or None
+
+
+def engine_deploy() -> str | None:
+    """引擎侧另记的**部署提交**（env 现读；缺省／空串＝None，不冒充）。"""
+    value = str(os.environ.get(ENGINE_DEPLOY_ENV) or "").strip()
+    return value or None
+
+
+def seat_model(provider: str) -> str | None:
+    """席卡里该 provider 的模型名（现读；席不在册／没写模型＝None，不猜）。"""
+    model = str((seat_card(provider) or {}).get("model") or "").strip()
+    return model or None
+
+
+def parse_ts(value) -> "datetime | None":
+    """时戳值 → datetime（形不合／解析抛错＝None——投影面按 None 落缺值桶）。"""
+    if not isinstance(value, str) or not _TS_RE.match(value):
+        return None
+    try:
+        return datetime.strptime(value, _TS_FORMAT)
+    except ValueError:
+        return None
+
+
 def _wait_terminal(st: dict, states: dict) -> str:
     """这单停在哪（终态名现读册子 [terminals].states；码里零终态字面量）。
 
@@ -387,12 +458,26 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
                verdict: str, sid: str, diff: str, reason: str,
                abort_kind: str | None, wall: float,
                image_digest: str | None = None, bank_sha256: str | None = None,
-               gold_e2e: str | None = None) -> dict:
+               gold_e2e: str | None = None,
+               provider: str | None = None, model: str | None = None,
+               ts_start: str | None = None, lineage: str | None = None,
+               diff_bytes: int | None = None,
+               coverage_class: str | None = None,
+               failure_class: str | None = None,
+               judged_nodes: int | None = None) -> dict:
     """成绩账一行（字段闭集现读册子；行里没有的键记 null，不猜）。
 
     P0-6 三新列：image_digest（判卷环境身份——判卷明细带出；没进判卷＝null）、
     bank_sha256（题库册身份）、gold_e2e（金标端到端自验状态）。
+    2026-12 裁定批十二新列（版本化时间线数据集，原始层只追加、旧行缺列＝null）：
+    engine_version／engine_deploy（版本两件——现读，读不出＝null 不冒充）、
+    provider／model（答卷身份）、ts_start／ts_end（两端时戳，时长照旧
+    wall_seconds）、lineage（park 血缘 from_sid）、attempt（同题尝试序号——
+    落账时现算，见 append_score）、diff_bytes（补丁字节）、coverage_class／
+    failure_class（覆盖两列的复写——读侧不靠覆盖账反推也能看）、judged_nodes
+    （判卷节点数；没进判卷＝null）。
     """
+    ts = _now_ts()
     return {
         "question": qid,
         "round": rounds,
@@ -409,7 +494,19 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
         "image_digest": image_digest,
         "bank_sha256": bank_sha256,
         "gold_e2e": gold_e2e,
-        "ts": _now_ts(),
+        "ts": ts,
+        "engine_version": engine_version(),
+        "engine_deploy": engine_deploy(),
+        "provider": provider,
+        "model": model,
+        "ts_start": ts_start,
+        "ts_end": ts,
+        "lineage": lineage,
+        "attempt": None,
+        "diff_bytes": diff_bytes,
+        "coverage_class": coverage_class,
+        "failure_class": failure_class,
+        "judged_nodes": judged_nodes,
     }
 
 
@@ -2898,6 +2995,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     target = range_dir(qid)
     repo = target / "repo"
     started = time.monotonic()
+    # 版本化时间线数据集（2026-12 裁定批）：本局两端的墙钟时戳与身份三件
+    # （provider／model——model 现读席卡，席不在册＝null 不冒充）。
+    ts_start = _now_ts()
+    seat_model_name = seat_model(provider)
     # 批㊻ 第②件：每题墙钟预算（**跑批层配置**；缺省无值＝不设——引擎缺省不带
     # 任何墙钟数值）。到点＝**交卷**（不是 abort）：收当前补丁、走判卷、出
     # judged 终态。与显式取消（external_cancel）语义分开：显式取消＝叫停这一局。
@@ -3057,6 +3158,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="transport",
                              wall=round(time.monotonic() - started, 3),
+                             provider=provider, model=seat_model_name,
+                             ts_start=ts_start,
+                             lineage=(str(park_legacy.get("from_sid") or "") or None)
+                             if park_legacy else None,
                              **_supply_identity(bank, qid))
             append_score(None, row, fields=scorecard_fields(bank))
             return _wrap("model_absent", reason, verdict="rejected",
@@ -3088,6 +3193,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                              tokens_out=0, verdict="rejected", sid="", diff="",
                              reason=_pfx(reason), abort_kind="crash",
                              wall=round(time.monotonic() - started, 3),
+                             provider=provider, model=seat_model_name,
+                             ts_start=ts_start,
+                             lineage=(str(park_legacy.get("from_sid") or "") or None)
+                             if park_legacy else None,
                              **_supply_identity(bank, qid))
             append_score(None, row, fields=scorecard_fields(bank))
             return _wrap("rejected", reason, verdict="rejected", abort_kind="crash",
@@ -3271,6 +3380,10 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
                          tokens_in=tokens_in, tokens_out=tokens_out,
                          verdict=terminal, sid=sid, diff="", reason=_pfx(reason),
                          abort_kind=None, wall=wall,
+                         provider=provider, model=seat_model_name,
+                         ts_start=ts_start,
+                         lineage=(str(park_legacy.get("from_sid") or "") or None)
+                         if park_legacy else None,
                          **_supply_identity(bank, qid))
         append_score(None, row, fields=scorecard_fields(bank))
         return _wrap("skipped", reason, terminal=terminal, session=sid,
@@ -3542,16 +3655,28 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None = N
     # （不判卷 ⇒ 无覆盖行；成绩账每题只留真实尝试的行——四题批 13 行里 9 行
     # 复读行即此病）。首发局照旧落行（append-only 如实账的口径不变）。
     if not _engine_dead_restart:
+        # 版本化时间线数据集（2026-12 裁定批）：原始层新列随行落账——身份三件
+        # （provider／model／ts_start）、补丁字节、park 血缘、覆盖两列复写
+        # （judged 明细现带）、判卷节点数（没进判卷＝null）。
+        _cov = dict(judged or {})
+        _cov_class = str(_cov.get("coverage_class") or "")
         row = _score_row(qid=qid, question=question, rounds=rounds,
                          tokens_in=tokens_in, tokens_out=tokens_out, verdict=verdict,
                          sid=sid, diff=diff_path, reason=_pfx(reason), abort_kind=kind,
                          wall=wall,
-                         image_digest=(str((judged or {}).get("image_digest") or "") or None),
+                         image_digest=(str(_cov.get("image_digest") or "") or None),
+                         provider=provider, model=seat_model_name,
+                         ts_start=ts_start,
+                         lineage=(str(park_legacy.get("from_sid") or "") or None)
+                         if park_legacy else None,
+                         diff_bytes=diff_bytes if diff_bytes else None,
+                         coverage_class=_cov_class or None,
+                         failure_class=str(_cov.get("failure_class") or "") or None,
+                         judged_nodes=(int(_cov.get("total"))
+                                       if isinstance(_cov.get("total"), int) else None),
                          **_supply_identity(bank, qid))
         # 批㉞：**覆盖类别现读判卷明细**（结构化，不靠 reason 文本猜）——判卷真
         # 跑了才写覆盖行；压根没进判卷（中止／前置闸）＝没覆盖记录。
-        _cov = dict(judged or {})
-        _cov_class = str(_cov.get("coverage_class") or "")
         _cov_info = ({"coverage_class": _cov_class,
                       "failure_class": str(_cov.get("failure_class") or "")}
                      if _cov_class else None)
@@ -3613,10 +3738,34 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
 #: 跑批面一律现读册子 [run].scorecard_fields——两份须一致，有测试钉着）。
 #: P0-6 扩位：追加 image_digest／bank_sha256／gold_e2e 三列（判卷供应链身份，
 #: 判据住 core/law/judge-supply-chain.toml）——既有十三列一字不动，只追加。
+#: 2026-12 裁定批扩位：追加十二列（版本化时间线数据集，原始层）——既有十六列
+#: 一字不动、顺序不动，只在末尾追加。
 SCORECARD_FIELDS = ("question", "round", "tokens", "tokens_in", "tokens_out",
                     "verdict", "source", "wall_seconds", "session_id", "diff",
                     "reason", "abort_kind", "image_digest", "bank_sha256",
-                    "gold_e2e", "ts")
+                    "gold_e2e", "ts",
+                    "engine_version", "engine_deploy", "provider", "model",
+                    "ts_start", "ts_end", "lineage", "attempt", "diff_bytes",
+                    "coverage_class", "failure_class", "judged_nodes")
+
+
+def _count_prior_attempts(root: Path | None, qid: str) -> int:
+    """成绩账里该题**已有的尝试行数**（attempt 序号的底数；账不在＝0）。"""
+    path = scorecard_path(root)
+    if not path.is_file():
+        return 0
+    seen = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            prior = json.loads(line)
+        except json.JSONDecodeError:
+            continue                    # 坏行不冒充尝试（坏行自有装载面红它）
+        if isinstance(prior, dict) and \
+                str(prior.get("question") or "") == str(qid or ""):
+            seen += 1
+    return seen
 
 
 def append_score(root: Path | None, row: dict,
@@ -3624,6 +3773,8 @@ def append_score(root: Path | None, row: dict,
                  coverage: dict | None = None) -> Path:
     """追加一行成绩（只追加，不改写旧行）。字段闭集现读册子（缺则用兜底）。
 
+    2026-12 裁定批：行带 `attempt` 列且值为空 → **落账时现算**（该题已有行数
+    ＋1——append-only 账的序号，同题 1、2、…；旧行不回填，行里写明的值照旧）。
     批㉞：同时写一条**覆盖行**（coverage 给了才写——没给＝这条不是判卷产出的，
     覆盖类别留空→重放时按「无覆盖记录」＝unknown 计，**不得猜成 judged**）。
     """
@@ -3631,6 +3782,8 @@ def append_score(root: Path | None, row: dict,
     path.parent.mkdir(parents=True, exist_ok=True)
     names = tuple(fields) if fields else SCORECARD_FIELDS
     payload = {k: row.get(k) for k in names}
+    if "attempt" in payload and payload.get("attempt") is None:
+        payload["attempt"] = _count_prior_attempts(root, payload.get("question")) + 1
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
     if coverage is not None:
@@ -3701,6 +3854,11 @@ def judge_coverage(root: Path | None = None, rows: list[dict] | None = None,
     cov = coverage_spec()          # 坏册／缺段 ⇒ 抛（失败关闭，不静默关闸）
     names = [str(n) for n in (cov.get("names") or [])]
     counts = dict(cov.get("counts_as_judged") or {})
+    # 2026-12 裁定批：ratio 分子＝真判 ＋ 失败分类判定出的 patch_error（工人补丁
+    # 弄崩收集＝模型的问题——资格表住册子 [coverage].failure_counts_as_judged；
+    # 覆盖行带 failure_class=patch_error 才算；结构化 patch_error〔failure_class
+    # 为空〕照旧不算——既有口径一字不动）。
+    fcounts = _coverage_failure_numerator(cov)
     threshold = float(cov.get("min_ratio"))
     if rows is None:
         bank = bank if bank is not None else _default_bank()
@@ -3716,14 +3874,17 @@ def judge_coverage(root: Path | None = None, rows: list[dict] | None = None,
         if name not in by_class:
             name = "unknown" if "unknown" in by_class else name
         by_class[name] = by_class.get(name, 0) + 1
-        if counts.get(name):
+        row_failure_class = str((hit or {}).get("failure_class") or "")
+        if counts.get(name) or fcounts.get(row_failure_class, False):
             judged += 1
     total = len(rows)
     ratio = (judged / total) if total else 0.0
     valid = not problems and ratio >= threshold
     return {"total": total, "judged": judged, "ratio": ratio,
             "by_class": by_class, "threshold": threshold, "valid": valid,
-            "gated": True, "problems": problems}
+            "gated": True, "problems": problems,
+            "numerator": "judged + patch_error（失败分类判定出的；政策件"
+                         " [coverage].failure_counts_as_judged）"}
 
 
 def replay_score(root: Path | None = None, bank=None) -> dict:
@@ -3836,6 +3997,216 @@ def gold_e2e_binding(root: Path | None = None, bank=None) -> list[dict]:
                     "recorded": recorded,
                     "ledger": current,
                     "bound": bool(current) and recorded == current})
+    return out
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 版本化时间线成绩数据集（2026-12 用户裁定批）——两层投影（**只读**）
+# ══════════════════════════════════════════════════════════════════════
+#
+# 裁定：成绩按**引擎版本＋时间线**记成数据集，能看起伏。原则三条：
+#   * **原始尝试全留、可追**——成绩账 append-only 不动，本节全部是只读投影；
+#   * **正式层每题一条**——取**最后终局**（按 ts 末位，非 best——**不取最好
+#     防刷分**）作为官方题目结果；
+#   * **按引擎版本×时间分组看起伏**——`engine_version × 日期` 聚合：题数、
+#     官方过／红、覆盖率、tokens、耗时，并列原始尝试数与血缘。
+#
+# 口径细节：
+#   * 旧行缺新列（engine_version／attempt／lineage…）＝null（缺值桶如实可见，
+#     不猜、不回填、不炸）；ts 缺／形不合 → 「no_date」桶（与日报面同例）。
+#   * 排序稳定：官方结果按（ts 末位，attempt 末位，落账行号末位）取末；分组按
+#     （日期，引擎版本）升序；同 ts 并列时以落账序为准。
+#   * 分母分家：「官方过／红」只数 pass／fail 两态（角色表现读册子面
+#     bankmod.VERDICT_BUCKET_ROLES），其余终态（中止／拒／停等）单列 other——
+#     不冒充红。
+
+#: 时戳缺值桶名（行没有 ts 或形不合——与日报面 no_date 同名同例）。
+NO_DATE_BUCKET = "no_date"
+
+
+def _ts_epoch(value) -> float:
+    """时戳值 → 排序用的秒数（缺／形不合＝负无穷——缺值排最前，稳定可复算）。"""
+    parsed = parse_ts(value)
+    if parsed is None:
+        return float("-inf")
+    try:
+        return parsed.timestamp()
+    except (OverflowError, OSError, ValueError):
+        return float("-inf")
+
+
+def _attempt_sort_key(index: int, row: dict) -> tuple:
+    """一行的**时间线排序键**：(解析 ts, attempt, 落账行号)——缺值排最前。"""
+    attempt = row.get("attempt")
+    return (_ts_epoch(row.get("ts_end") or row.get("ts")),
+            int(attempt) if isinstance(attempt, int) else -1,
+            index)
+
+
+def question_results(root: Path | None = None, bank=None) -> list[dict]:
+    """正式层投影：每题取**最后终局**（按 ts 末位，非 best）——只读，不写盘。
+
+    每条官方结果带：question／verdict／engine_version／engine_deploy／provider／
+    model／date（ts_end 的日期；缺＝None）／ts_start／ts_end／session_id／
+    lineage／attempt／attempts（该题原始尝试数）／tokens／wall_seconds／
+    diff_bytes／coverage_class／failure_class（覆盖两列——行内复写优先，行内
+    缺时按 score_ref 从覆盖账对表；都没有＝None）／judged_nodes／abort_kind。
+    返回按 ts 升序（时间线读法；缺 ts 的排最前）。
+    """
+    bank = bank if bank is not None else _default_bank()
+    rows = bankmod.load_rows(bank, scorecard_path(root))
+    coverage_rows = load_coverage(root)[0]
+    grouped: dict[str, list[tuple[int, dict]]] = {}
+    for index, row in enumerate(rows):
+        qid = str(row.get("question") or "")
+        grouped.setdefault(qid, []).append((index, row))
+    out: list[dict] = []
+    for qid in sorted(grouped):
+        members = sorted(grouped[qid], key=lambda pair: _attempt_sort_key(*pair))
+        attempts = len(members)
+        index, row = members[-1]              # 最后终局（ts 末位；非 best）
+        ts_end = row.get("ts_end") or row.get("ts")
+        parsed = parse_ts(ts_end)
+        cov_class = row.get("coverage_class")
+        fail_class = row.get("failure_class")
+        if cov_class is None and fail_class is None:
+            # 行内两列都没写（旧行）→ 按 score_ref 从覆盖账对表（只读补看）。
+            hit = coverage_rows.get(score_ref_of(row)) or {}
+            cov_class = hit.get("coverage_class")
+            fail_class = hit.get("failure_class")
+        out.append({
+            "question": qid,
+            "verdict": row.get("verdict"),
+            "engine_version": row.get("engine_version"),
+            "engine_deploy": row.get("engine_deploy"),
+            "provider": row.get("provider"),
+            "model": row.get("model"),
+            "date": (parsed.strftime("%Y-%m-%d") if parsed is not None else None),
+            "ts_start": row.get("ts_start"),
+            "ts_end": ts_end,
+            "session_id": row.get("session_id"),
+            "lineage": row.get("lineage"),
+            "attempt": row.get("attempt"),
+            "attempts": attempts,
+            "tokens": row.get("tokens"),
+            "wall_seconds": row.get("wall_seconds"),
+            "diff_bytes": row.get("diff_bytes"),
+            "coverage_class": cov_class,
+            "failure_class": fail_class,
+            "judged_nodes": row.get("judged_nodes"),
+            "abort_kind": row.get("abort_kind"),
+        })
+    out.sort(key=lambda entry: (_ts_epoch(entry.get("ts_end")),
+                                str(entry.get("question") or "")))
+    return out
+
+
+def score_timeline(root: Path | None = None, bank=None) -> dict:
+    """时间线聚合：`engine_version × 日期` 分组（正式层官方结果算分）——只读。
+
+    每组：engine_version（旧行缺列＝null 桶）、date（缺 ts＝no_date 桶）、
+    questions（题数）、passed／failed（官方过／红；角色表现读 bank 面）、other
+    （其余终态单列，不冒充红）、coverage_judged／coverage_total（官方结果的覆盖
+    分子／分母——分子口径与覆盖闸同政策：judged＋失败分类判定出的 patch_error）、
+    tokens、wall_seconds（官方结果合计）、attempts（该组对应的**原始尝试数**）、
+    lineage（该组原始行的非空血缘清单，去重排序）。
+    """
+    bank = bank if bank is not None else _default_bank()
+    results = question_results(root, bank)
+    roles = bankmod.VERDICT_BUCKET_ROLES
+    cov_spec = coverage_spec()
+    cov_counts = dict(cov_spec.get("counts_as_judged") or {})
+    fcounts = _coverage_failure_numerator(cov_spec)
+    # 原始行按（版本×日期）归组数尝试数与血缘——先给每行算组键。
+    raw_rows = bankmod.load_rows(bank, scorecard_path(root))
+    raw_by_key: dict[tuple, list[dict]] = {}
+    for row in raw_rows:
+        parsed = parse_ts(row.get("ts_end") or row.get("ts"))
+        key = (row.get("engine_version"),
+               parsed.strftime("%Y-%m-%d") if parsed is not None else NO_DATE_BUCKET)
+        raw_by_key.setdefault(key, []).append(row)
+    groups: dict[tuple, dict] = {}
+    for entry in results:
+        key = (entry.get("engine_version"),
+               entry.get("date") or NO_DATE_BUCKET)
+        group = groups.setdefault(key, {
+            "engine_version": entry.get("engine_version"),
+            "date": entry.get("date") or NO_DATE_BUCKET,
+            "questions": 0, "passed": 0, "failed": 0, "other": 0,
+            "coverage_judged": 0, "coverage_total": 0,
+            "tokens": 0, "wall_seconds": 0.0,
+            "attempts": 0, "lineage": set(),
+        })
+        group["questions"] += 1
+        role = roles.get(str(entry.get("verdict") or ""))
+        if role == "passed":
+            group["passed"] += 1
+        elif role == "failed":
+            group["failed"] += 1
+        else:
+            group["other"] += 1
+        tokens = entry.get("tokens")
+        if isinstance(tokens, (int, float)):
+            group["tokens"] += int(tokens)
+        wall = entry.get("wall_seconds")
+        if isinstance(wall, (int, float)):
+            group["wall_seconds"] += float(wall)
+        # 覆盖分子／分母：官方行的覆盖两列（question_results 已做过行内复写
+        # 优先、旧行按 score_ref 对覆盖账的补看——这里直接用）。
+        cov_class = entry.get("coverage_class")
+        fail_class = entry.get("failure_class")
+        group["coverage_total"] += 1
+        if cov_counts.get(str(cov_class)) or \
+                fcounts.get(str(fail_class or ""), False):
+            group["coverage_judged"] += 1
+    for key, members in raw_by_key.items():
+        group = groups.get(key)
+        if group is None:
+            continue
+        group["attempts"] = len(members)
+        group["lineage"] = sorted({str(row.get("lineage")) for row in members
+                                   if row.get("lineage") is not None})
+    ordered = [groups[key] for key in sorted(groups, key=lambda k: (
+        k[1] if k[1] != NO_DATE_BUCKET else "",
+        str(k[0]) if k[0] is not None else ""))]
+    return {"groups": ordered,
+            "question_results": results,
+            "questions": len(results),
+            "attempts": len(raw_rows)}
+
+
+def render_timeline(timeline: dict) -> list[str]:
+    """时间线的人读面（正式层逐题＋版本×日期分组；全现读值，不手抄闭集）。"""
+    out = [f"成绩时间线（正式层＝每题最后终局；原始尝试全留可追"
+           f"——题 {timeline.get('questions')}｜原始尝试 {timeline.get('attempts')}）"]
+    for group in timeline.get("groups") or []:
+        version = group.get("engine_version")
+        version = "null" if version is None else str(version)
+        lineage = "、".join(group.get("lineage") or []) or "—"
+        out.append(
+            f"  [{version} × {group.get('date')}] "
+            f"题 {group.get('questions')}（过 {group.get('passed')}"
+            f"／红 {group.get('failed')}／其他 {group.get('other')}）"
+            f"｜覆盖 {group.get('coverage_judged')}/{group.get('coverage_total')}"
+            f"｜tokens {group.get('tokens')}"
+            f"｜耗时 {float(group.get('wall_seconds') or 0):.1f}s"
+            f"｜原始尝试 {group.get('attempts')}"
+            f"｜血缘 {lineage}")
+    for entry in timeline.get("question_results") or []:
+        version = entry.get("engine_version")
+        version = "null" if version is None else str(version)
+        lineage = entry.get("lineage")
+        lineage = "—" if lineage is None else str(lineage)
+        attempt = entry.get("attempt")
+        attempt = "null" if attempt is None else str(attempt)
+        out.append(
+            f"  {entry.get('question')}: verdict={entry.get('verdict')}"
+            f"｜版本 {version[:12]}｜日期 {entry.get('date') or NO_DATE_BUCKET}"
+            f"｜官方尝试 {entry.get('attempts')}（第 {attempt} 局）"
+            f"｜会话 {entry.get('session_id') or '—'}"
+            f"｜血缘 {lineage}"
+            f"｜覆盖 {entry.get('coverage_class') or '—'}"
+            f"／{entry.get('failure_class') or '—'}")
     return out
 
 

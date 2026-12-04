@@ -785,14 +785,18 @@ class ZeroRegressionExams(unittest.TestCase):
     """零回归：闭集零动、判卷零 LLM、册外零 CLI、探针面不污染既有面。"""
 
     def test_70_failure_class_names_unchanged(self):
-        """五类闭集零动（失败分类册的名字与顺序一字不改）。"""
+        """失败分类册闭集钉住（名字与顺序）——既有五类照旧；新类只许末尾追加。
+        （2026-12 裁定批末尾追加 `patch_error`——工人补丁弄崩收集＝模型的问题。）"""
         spec = tomllib.loads((REPO / "runtime" / "bench" / "failure-class.toml")
                               .read_text(encoding="utf-8"))
         names = list(spec["classes"]["names"])
-        # 闭集**逐字**钉住（名字与顺序）——探针面不许动它。
-        self.assertEqual(names, ["env", "collect", "judged", "not_found", "machine"],
+        self.assertEqual(names, ["env", "collect", "judged", "not_found", "machine",
+                                 "patch_error"],
                          "失败分类闭集被动了（名字或顺序变了）")
-        self.assertEqual(len(names), 5, "失败分类闭集应恰为五类")
+        self.assertEqual(len(names), 6, "失败分类闭集应恰为六类")
+        self.assertEqual(names[:5],
+                         ["env", "collect", "judged", "not_found", "machine"],
+                         "既有五类的名字与顺序变了")
 
     def test_71_context_kinds_untouched(self):
         """**context-kinds 册零改动**——改它会改 kinds_version ⇒ 现网装配字节漂移。"""

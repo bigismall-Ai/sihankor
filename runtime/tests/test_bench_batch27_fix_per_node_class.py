@@ -341,19 +341,24 @@ class OfficialPathUnchangedTest(unittest.TestCase):
         【批㉜合入修正】闭集现为**五项**——批㉛按用户裁定（2026-11-25「这都是机器
         故障，加一个探针检测就好了啊」）在**末尾追加** `machine`；前四类的名字／顺序／
         标签／计法一字未动（原断言锁的是合并前的四类闭集）。
+        【2026-12 裁定批】闭集现为**六项**——用户裁定（工人补丁弄崩测试收集＝模型的
+        问题）在**末尾再追加** `patch_error`（补丁致错、计失败）；既有五类的名字／
+        顺序／标签／计法一字未动（本断言随之演进，钉法不变：新类只许末尾追加）。
         """
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(spec["names"],
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
         self.assertEqual(spec["ran"], "judged")
         self.assertEqual(spec["catch_all"], "not_found")
         self.assertEqual(spec["counts_as_failed"],
                          {"env": False, "collect": False,
-                          "judged": True, "not_found": True, "machine": False})
+                          "judged": True, "not_found": True, "machine": False,
+                          "patch_error": True})
         self.assertEqual(spec["labels"],
                          {"env": "环境类", "collect": "收集类",
                           "judged": "真判", "not_found": "找不到",
-                          "machine": "机器故障"})
+                          "machine": "机器故障", "patch_error": "补丁致错"})
         # 本单新增的两条（逐节点路专属形状）挂在**最末**。
         self.assertEqual(spec["patterns"][-2]["class"], "env")
         self.assertEqual(spec["patterns"][-1]["class"], "env")

@@ -422,9 +422,13 @@ class LawFace(unittest.TestCase):
                                  "wrapper_timeout"])
 
     def test_05_failure_class_five_untouched(self):
-        """**五类闭集其余零动**（判卷失败分类册一字不改）。"""
+        """**既有五类零动**（判卷失败分类册——2026-12 裁定批末尾追加
+        `patch_error`，既有五类的名字与顺序照旧钉死）。"""
         spec = runnermod.judgemod.load_failure_class_spec()
         self.assertEqual(list(spec.get("names") or []),
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
+        self.assertEqual(list(spec.get("names") or [])[:5],
                          ["env", "collect", "judged", "not_found", "machine"])
 
     def test_06_production_bench_book_opts_in_backoff(self):

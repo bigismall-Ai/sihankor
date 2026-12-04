@@ -555,7 +555,8 @@ class TestCloseoutStats(PolicyCase):
         """**红线**：判卷五类闭集（failure-class.toml）一字不动。"""
         spec = runnermod.judgemod.load_failure_class_spec()
         self.assertEqual(list(spec.get("names") or []),
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])  # 2026-12 裁定批末尾追加（既有五类照旧钉死）
 
     def test_abort_kind_closed_set_unchanged(self):
         """**红线**：bank.toml 的 abort_kind 闭集**只加一位**（批83 授权）。

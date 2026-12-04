@@ -395,12 +395,15 @@ class ScorecardReplay(unittest.TestCase):
             self.assertEqual(cov["total"], 2, cov)
             self.assertEqual(cov["judged"], 0, cov)
             # 有覆盖账且全真判时 ⇒ 正常出分（0.5＝1 过／2 行）。
+            # 2026-12 裁定批：append_score 落账时给 attempt 现算（各题首行＝1）；
+            # 覆盖行的 score_ref 照写入内容同算（同一列集＋同一序号）。
             names = runnermod.scorecard_fields(bankmod.load_bank())
             for row in ({"question": "probe/one", "round": 1, "tokens": 0,
                          "verdict": "pass", "source": "self:probe"},
                         {"question": "probe/two", "round": 1, "tokens": 0,
                          "verdict": "fail", "source": "self:probe"}):
                 payload = {k: row.get(k) for k in names}
+                payload["attempt"] = 1
                 runnermod.append_coverage(root, runnermod.score_ref_of(payload),
                                          question=str(payload.get("question") or ""),
                                          session_id=str(payload.get("session_id") or ""),

@@ -1047,12 +1047,30 @@ def _parse_coverage_spec(coverage, names: list[str], target: Path) -> dict:
     if default_class not in cov_names:
         raise JudgeError(f"失败分类册 [coverage].default_class={default_class!r} "
                          f"越覆盖类别闭集 {cov_names}：{target}")
+    # 2026-12 裁定批：**失败分类判定出的**覆盖类别的分子资格表（可选——册子没带
+    # ＝空表：分子资格全按 counts_as_judged 走，既有口径照旧）。键＝失败分类名
+    # （须 ∈ 失败分类闭集），值＝布尔；带了但写坏了 ⇒ 拒载（fail-closed）。
+    raw_fcounts = coverage.get("failure_counts_as_judged")
+    fcounts: dict[str, bool] = {}
+    if raw_fcounts is not None:
+        if not isinstance(raw_fcounts, dict):
+            raise JudgeError(f"失败分类册 [coverage].failure_counts_as_judged "
+                             f"不是表：{target}")
+        for key, value in raw_fcounts.items():
+            if str(key) not in names:
+                raise JudgeError(f"失败分类册 [coverage].failure_counts_as_judged "
+                                 f"的键 {key!r} 越失败分类闭集 {names}：{target}")
+            if not isinstance(value, bool):
+                raise JudgeError(f"失败分类册 [coverage].failure_counts_as_judged "
+                                 f"的键 {key!r} 的值不是布尔：{target}")
+            fcounts[str(key)] = bool(value)
     return {"min_ratio": float(ratio), "names": cov_names,
             "labels": {str(k): str(v) for k, v in labels.items()},
             "counts_as_judged": {str(k): bool(v) for k, v in counts.items()},
             "from_failure_class": {str(k): str(v) for k, v in fmap.items()},
             "structural": {str(k): str(v) for k, v in struct.items()},
-            "default_class": default_class}
+            "default_class": default_class,
+            "failure_counts_as_judged": fcounts}
 
 
 def _parse_quiet_spec(quiet, target: Path) -> dict:

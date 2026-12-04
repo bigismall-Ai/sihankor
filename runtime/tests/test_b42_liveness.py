@@ -505,7 +505,8 @@ class TestJudgeWallClockBubble(PolicyCase):
         """**红线**：判卷五类闭集的名字与顺序**一字不动**。"""
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(list(spec["names"]),
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])  # 2026-12 裁定批末尾追加（既有五类照旧钉死）
 
     def test_machine_class_counts_as_failed_false_untouched(self):
         """机器故障类 counts_as_failed 仍是 false（册子口径没被本单改动）。"""

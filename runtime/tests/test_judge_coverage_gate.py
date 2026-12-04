@@ -39,6 +39,7 @@ import os
 import shutil
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -322,7 +323,11 @@ class ProductionPath(CoverageGateBase):
         self.assertEqual(judged.get("coverage_class"), "patch_error", judged)
 
     def test_append_score_writes_coverage_row(self):
-        """写成绩行 → 同时写覆盖行（score_ref 对得上）。"""
+        """写成绩行 → 同时写覆盖行（score_ref 对得上）。
+
+        2026-12 裁定批：append_score 落账时给 attempt 现算（该题已有行数＋1
+        ——本例空账 → 1）；期望 ref 照写入内容同算（同一列集＋同一序号）。
+        """
         names = runnermod.scorecard_fields(bankmod.load_bank())
         row = {k: None for k in names}
         row.update({"question": "probe/mini", "round": 1, "tokens": 0,
@@ -337,6 +342,7 @@ class ProductionPath(CoverageGateBase):
         self.assertEqual(problems, [], problems)
         self.assertEqual(len(cov_rows), 1, cov_rows)
         payload = {k: row.get(k) for k in names}
+        payload["attempt"] = 1            # 空账首行——落账面现算的序号
         self.assertIn(runnermod.score_ref_of(payload), cov_rows, cov_rows)
         # 重放读数一致：这一行真判 → ratio=1.0 → 出分。
         replay = runnermod.replay_score(self.root)
@@ -435,22 +441,41 @@ class ScopeGuard(unittest.TestCase):
     """⑧ 边界：不覆盖生产 bank.toml／679 登记册；旧字段不变。"""
 
     def test_scorecard_fields_unchanged(self):
-        """成绩账字段闭集不扩（覆盖类别走**另一本账**，不进成绩行）。"""
+        """成绩账字段闭集的边界（批㉞立：覆盖账走**另一本账**）。
+
+        2026-12 裁定批随批扩位：原始层成绩行**自带**覆盖两列
+        （coverage_class／failure_class——落账即定的**复写**，读侧不靠覆盖账
+        反推也能看；覆盖账本体与 score_ref 配对照旧）；机制键（judge_coverage／
+        score_ref）照旧**不进**成绩行。
+        """
         fields = bankmod.load_bank().run.get("scorecard_fields")
-        for name in ("coverage_class", "judge_coverage", "score_ref"):
+        for name in ("judge_coverage", "score_ref"):
             self.assertNotIn(name, fields, f"成绩字段闭集不该有 {name!r}")
+        for name in ("coverage_class", "failure_class"):
+            self.assertIn(name, fields, f"原始层成绩行该有 {name!r}")
         self.assertEqual(set(runnermod.SCORECARD_FIELDS), set(fields))
 
     def test_bank_toml_untouched_by_this_batch(self):
-        """生产题库册没被本批改（覆盖闸不动生产 679 登记册）。"""
-        text = (RUNTIME / "bench" / "bank.toml").read_text(encoding="utf-8")
-        self.assertNotIn("coverage", text, "生产 bank.toml 不该出现 coverage 段")
+        """生产题库册**不私设覆盖段**（覆盖判据住 failure-class.toml）。
+
+        2026-12 裁定批起成绩行带覆盖两列（coverage_class／failure_class——
+        字段闭集在册），所以子串守卫（"coverage" 不许出现）不再成立；守卫
+        升级成**段守卫**：bank.toml 不许有 [coverage] 段（判据不许搬进册子）。
+        """
+        doc = tomllib.loads(
+            (RUNTIME / "bench" / "bank.toml").read_text(encoding="utf-8"))
+        self.assertNotIn("coverage", doc, "生产 bank.toml 不该出现 coverage 段")
 
     def test_failure_class_five_way_closed_set_unchanged(self):
-        """**红线**：判卷五类闭集（failure-class.toml [classes]）一字不动。"""
+        """**红线**：判卷失败分类闭集——既有五类一字不动，新类只许末尾追加。
+
+        2026-12 裁定批：末尾追加 `patch_error`（工人补丁弄崩测试收集＝模型的
+        问题，自成一桶）——前五类的名字与顺序照旧钉死在本考题里。
+        """
         spec = judgemod.load_failure_class_spec()
         self.assertEqual(list(spec.get("names") or []),
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
 
     def test_coverage_section_is_additive(self):
         """[coverage] 是**新增段**——不改既有五类闭集与 counts_as_failed。"""

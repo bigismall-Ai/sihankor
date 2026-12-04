@@ -11,7 +11,7 @@
 # 于是「环境类与收集类**不得计为「验收节点没过」**」——那两类是**判卷没发生**，
 # 不是题没做对。
 #
-# 五类（闭集；`names` 是取值域，`labels` 是人话，`counts_as_failed` 决定
+# 六类（闭集；`names` 是取值域，`labels` 是人话，`counts_as_failed` 决定
 # 「算不算验收节点没过」，`ran` 是「节点跑到了」那一类，`catch_all` 是残差类）：
 #
 #   env        环境类——环境名不存在／conda 路径不在／装包失败／网络超时
@@ -20,6 +20,9 @@
 #   not_found  找不到——以上都不是（输出里没有这个节点的结果行）
 #   machine    机器故障——docker 没执行成／容器死了／节点被杀（**批㉛追加在
 #              末尾**；前四类的名字、顺序、标签一律不动）
+#   patch_error 补丁致错——工人补丁弄崩测试收集＝**模型的问题**（2026-12
+#              裁定批追加在**末尾**；前五类的名字、顺序、标签一律不动；
+#              counts_as_failed=true＝真判失败，见 [collect.attribution]）
 #
 # 判据**按输出形制**（零题目知识、零仓名）：执法面**结构优先**——先看节点跑到了
 # 没有（跑到了＝真判），再看输出里是什么形状（没跑到时才按形制判环境类／
@@ -57,16 +60,22 @@ note = "分类名闭集＋形制判据住本件；执法面 runtime/bench/judge.
 [classes]
 # 分类名闭集（判卷结果 failure_class 字段的取值域；越集＝拒载，不猜）。
 # 批㉛：末尾追加 "machine"（机器故障）——**前四类的名字与顺序一律不动**。
-names = ["env", "collect", "judged", "not_found", "machine"]
+# 2026-12 裁定批：末尾再追加 "patch_error"（补丁致错）——**前五类的名字与顺序
+# 一律不动**。出处：工人补丁弄崩测试收集＝**模型的问题**（用户裁定，2026-12 批
+# 工单转述）——「模型的锅」在账面上自成一桶，不再与「节点跑了没过」（真判）
+# 混记，也不许被「收集类」（判卷没发生）放过。
+names = ["env", "collect", "judged", "not_found", "machine", "patch_error"]
 
 # 分类名 → 人话标签（成绩行 reason 里带它；标签也要现读，码里零字面量）。
-labels = { env = "环境类", collect = "收集类", judged = "真判", not_found = "找不到", machine = "机器故障" }
+labels = { env = "环境类", collect = "收集类", judged = "真判", not_found = "找不到", machine = "机器故障", patch_error = "补丁致错" }
 
 # 分类 → **算不算「验收节点没过」**。
 #   false ＝不算（环境类与收集类＝判卷没发生，不是题没做对；
 #           **机器故障（批㉛）同理**——容器死了／docker 没起来＝判卷没发生）；
-#   true   ＝算（真判的失败与「找不到」照旧计入验收节点清单）。
-counts_as_failed = { env = false, collect = false, judged = true, not_found = true, machine = false }
+#   true   ＝算（真判的失败与「找不到」照旧计入验收节点清单；
+#           **patch_error（2026-12 裁定批）同真判**——工人补丁弄崩收集＝模型
+#           的问题＝真判失败，进验收失败分母）。
+counts_as_failed = { env = false, collect = false, judged = true, not_found = true, machine = false, patch_error = true }
 
 # 「节点跑到了」＝真判：passed／failed／error 三种状态都算跑到了。
 ran = "judged"
@@ -416,8 +425,13 @@ class = "collect"
 
 [collect.attribution]
 # 归因成立时的改判落点（现读；必须 ∈ [classes].names）＋人话说明。
-class = "judged"
-note = "收集崩由工人补丁引起（崩在补丁动过的文件／补丁删改的符号上）"
+# 2026-12 裁定批：落点从 "judged"（批㉝③旧落点）改 **"patch_error"**——工人补丁
+# 弄崩测试收集＝**模型的问题**（真判失败：counts_as_failed=true，见 [classes]；
+# 覆盖分子照进，见 [coverage].failure_counts_as_judged）。机械判据（三条，零 LLM）
+# **一字不动**——崩在补丁动过的文件／缺模块尾段落在补丁词干／缺符号在补丁删掉
+# 的符号表；补丁未触及的环境／镜像／依赖起不来照旧走环境类。
+class = "patch_error"
+note = "收集崩由工人补丁引起（崩在补丁动过的文件／补丁删改的符号上）——模型的问题"
 # 缺模块／缺符号的形制（捕获组：module＝模块名，symbol＝符号名）。
 missing_forms = [
   'ModuleNotFoundError:\s*No module named\s+[\x27\x22](?P<module>[^\x27\x22]+)[\x27\x22]',
@@ -448,7 +462,10 @@ path_forms = [
 # 覆盖类别闭集（names 是取值域；counts_as_judged 决定**分子**＝真判）：
 #   judged            真判——真有节点/命令执行证据
 #   empty_patch       空补丁——模型没交东西
-#   patch_error       补丁层出错——抽不出/打不上
+#   patch_error       补丁层出错——两个来源分账（见 failure_counts_as_judged）：
+#                       * 结构化前置事实（抽不出/打不上）——照旧**不算分子**；
+#                       * 失败分类判定出的（工人补丁弄崩收集＝模型的问题，
+#                         2026-12 裁定批）——**算分子**（真判失败）。
 #   environment_error 环境/收集类错误——环境起不来、收集崩（判卷没发生）
 #   machine_error     机器故障——docker 没起来、容器死了
 #   not_run           未执行——副本污染、锁拒、会话中止（压根没进判卷）
@@ -456,6 +473,12 @@ path_forms = [
 #
 # min_ratio＝1.0：官方成绩必须**全覆盖**（每行都得真判）；Partial 实验也不出
 # 正式分。阈值住本件（代码零字面量——改判据＝改本件，不走改码）。
+#
+# **ratio 分子口径（2026-12 裁定批写明）**：分子＝`judged` ＋ **失败分类判定出的
+# patch_error**（覆盖行带 `failure_class=patch_error`，即收集崩归因于工人补丁的
+# 那批）——判据见 `[collect.attribution]`；**结构化** patch_error（覆盖行
+# failure_class 为空——抽不出/打不上补丁）照旧**不算**。政策表＝
+# `failure_counts_as_judged`（键＝失败分类名，值＝算不算分子）。
 #
 # 失败关闭：覆盖账缺失／坏 JSON／重复 score_ref／越闭集 ⇒ 覆盖率无效，
 # 不准出分（不许静默回退旧口径）。
@@ -470,7 +493,13 @@ labels = { judged = "真判", empty_patch = "空补丁", patch_error = "补丁�
 # 覆盖类别 → **算不算分子**（真判才算「这题真的跑了测试」）。
 counts_as_judged = { judged = true, empty_patch = false, patch_error = false, environment_error = false, machine_error = false, not_run = false, unknown = false }
 # 判卷失败分类 → 覆盖类别（现读；键须 ∈ [classes].names，值须 ∈ names）。
-from_failure_class = { judged = "judged", env = "environment_error", collect = "environment_error", machine = "machine_error", not_found = "not_run" }
+from_failure_class = { judged = "judged", env = "environment_error", collect = "environment_error", machine = "machine_error", not_found = "not_run", patch_error = "patch_error" }
+# **失败分类判定出的**覆盖类别 → 算不算分子（2026-12 裁定批；现读；键须 ∈
+# [classes].names，值＝布尔）。覆盖行带 failure_class=patch_error（收集崩归因
+# 工人补丁）→ 算分子（真判失败）；结构化 patch_error 的覆盖行 failure_class 为
+# 空 → 不在本表 → 照旧不算（抽不出/打不上＝判卷没发生）。其余失败分类不在表
+# → 资格全按 counts_as_judged 走（既有口径一字不动）。
+failure_counts_as_judged = { patch_error = true }
 # 结构化前置事实 → 覆盖类别（现读；键＝事实名，值＝覆盖类别）。
 structural = { empty_patch = "empty_patch", patch_extract_error = "patch_error", patch_apply_error = "patch_error", copy_pollution = "not_run", patch_locked = "not_run", not_run = "not_run" }
 # 缺省覆盖类别（没写明事实时用哪个；须 ∈ names）。
