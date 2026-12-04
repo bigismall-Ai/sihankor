@@ -96,16 +96,20 @@
 
 ## 九、提交清单（细粒度，未 merge、未 `--no-verify`）
 
-1. `law(d1-direction): 立方向受理法与目标册`
+本分支 13 笔：
+
+1. `law(d1-direction): 立方向受理法与目标册——人一句话不是公理`
 2. `feat(d1-direction): 方向受理程序——只追加记录＋五闸＋冻结＋moc 人签＋新裁定门`
 3. `feat(d1-direction): 第 32 道「方向受理」门＋CLI 注册＋模型覆盖 ruling 锚`
-4. `test(d1-direction): 方向受理九道考题`
-5. `law(d1-direction): 三件先程序裁定方向自举录入与拆解`
+4. `test(d1-direction): 方向受理九道考题（五闸可杀＋只许人签＋新裁定门）`
+5. `law(d1-direction): 三件先程序裁定方向自举录入与拆解（如实暴露加料红条）`
 6. `docs(d1-direction): AGENTS 随新工具／新门重渲`
 7. `docs(d1-direction): AGENTS 补笔（新件入 git 后重渲）`
 8. `test(d1-direction): 黄牌/升级清单计数随新登记单位对齐＋门禁台账落行`
-9. `feat(d1-direction): G3 冲突对表扩政策件路径点名`
-10. `style(d1-direction): 清理 os 导入与空拼接（行为不变）`
-11. `docs(d1-direction): 施工报告（自举红条如实列、负例与门读数）`
+9. `feat(d1-direction): G3 冲突对表扩政策件路径点名（未声明即红）`
+10. `docs(d1-direction): 施工报告（自举红条如实列、负例与门读数）`
+11. `style(d1-direction): 清理 os 导入与空拼接（行为不变）`
+12. `docs(d1-direction): 报告补并行共享账时序读数`
+13. `docs(d1-direction): 报告补会话面/全量面两层读数`
 
-分支：`law/direction-intake`；基底：master `cfa7c9c`。
+分支：`law/direction-intake`；基底：master `cfa7c9c`；未 merge、未 push。
