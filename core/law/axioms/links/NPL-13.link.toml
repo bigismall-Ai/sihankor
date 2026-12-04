@@ -1,0 +1,12 @@
+[statement_link]
+fact_id = "NPL-13"
+theorem = "F_NPL_13"
+proof = "core/law/axioms/NPL-13.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "needs_human(i) ⟺ ¬auto(spec(i))"
+statement = "(i : SId) : needs_human i ↔ ¬ auto (spec i)"
+symbol_map = [
+  { symbol = "needs_human", lean = "needs_human" },
+  { symbol = "auto", lean = "auto" },
+  { symbol = "spec", lean = "spec" },
+]
