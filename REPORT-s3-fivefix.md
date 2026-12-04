@@ -11,7 +11,7 @@
 1. **为什么开始**：T2 只读核验在 `THM-01／THM-03／AGT-24／LSE-07／CTX-27` 找到四条硬假公式和一条空真公式；用户 2026-12-04 批准五条全部按 T2 建议修。
 2. **干了什么**：五条各一笔提交；每条都补了永久见证夹具、身份申报和 E1 证据包，并逐条代签。生成面最后另起一笔重渲。
 3. **结果如何**：五条原反例均已转成修后对照；`derive_check` 198 边红 0／判不了 0，`witness` 735 条 764/764，`lean_sketch --all --semantic` 15 本全 typed、降级 0，`generated/lean` 无 `sorry`。
-4. **下一步**：总门禁与 `taskbook close --base master` 已跑；首轮 close 仅末笔主题格式不合，已改为合法 `docs:` 前缀，最终复跑读数见下。
+4. **结果如何**：`taskbook close --base master` **0/7 项红**；其第二趟总门禁 **33/33 绿**。未合并，交主编排验收。
 
 > 效果归因：五条同批整体记 **confounded**；每条反例的修后对照只证明该条局部修复，不把五条合并后的总效果归给某一条。
 
@@ -236,11 +236,33 @@ OK
 
 ### 2.8 `gates`
 
-待补真实输出。
+并发会话会争写共享门禁账，导致“最新行不是本 HEAD”的形态红。本批用政策件支持的 `SIH_LEDGER_DB` 指向工作树内独立账复验；隔离账最后三行真实读数：
+
+```text
+{'commit': '5e4490e3a257f918efba52c81ac66402daf12bd2', 'dirty': False, 'gates': 33, 'failed': ['执法登记', '真机运行时']}
+{'commit': '5e4490e3a257f918efba52c81ac66402daf12bd2', 'dirty': False, 'gates': 33, 'failed': ['执法登记']}
+{'commit': '5e4490e3a257f918efba52c81ac66402daf12bd2', 'dirty': False, 'gates': 33, 'failed': []}
+```
+
+最终趟即 **33 道门全绿**；首趟的 `test_shell_isolation` 单跑 23/23 OK，为并发资源形态抖动，非本批代码红。
 
 ### 2.9 `taskbook close --base master`
 
-待补真实输出。
+```text
+收口闸 close：/Users/moc/workspaces/SiAgent/sihankor-wt-s3-fivefix（分支 当前／基线 master）
+基线红名单来源：台账最近一行（commit=d57bb96b）（2 道红）
+  ✓ 分支相对 master 有提交且 diff 含考题文件——9 笔提交；考题件：runtime/tests/test_math_governance_b88.py
+  ✓ 泄漏筛（report-only）——命中 5 处（不拦截）
+  ✓ 考题实跑绿——test_math_governance_b88:绿
+  ✓ gates 两趟对照——第二趟不劣于第一趟（Δ=-1 ≤ 带值 1；红 0 道：无）
+  ✓ 补笔检查——重渲 diff 空＋handbook --check 绿
+  ✓ commit 信息含批号/规范前缀——前缀「docs」＋批号描述在位＋主题行合固定模板
+  ✓ 预测面对账——本单无预测面（黄·不阻塞）
+── 合计：0/7 项红（close 只核验，不合并）
+{"tool": "taskbook", "op": "close", "status": "ok", ... "failed": 0}
+```
+
+close 在代码封口 HEAD `5e4490e3` 上跑；此后只补本报告文字，代码零变。
 
 ---
 
@@ -266,6 +288,8 @@ cbfac94f fix(law): S3 修复 LSE-07 同键序律
 5b29306a chore(s3): 重渲五条修复生成面
 4ea2c763 chore(s3): 更新治理考题钉值与修复报告
 76e35d22 docs(s3): 补 AGENTS 报告索引与验收读数
+5e4490e3 docs: S3 五条修复报告补收口读数
+（本笔）docs: S3 最终验收读数（仅报告文字）
 ```
 
 未 merge；未使用 `--no-verify`；未引入 `sorry`。
