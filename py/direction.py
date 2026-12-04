@@ -25,6 +25,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import shlex
 import subprocess
@@ -481,10 +482,10 @@ def run_negative(neg: str, policy: dict,
         argv = [sys.executable, str(path), *shlex.split(argstr)]
     except ValueError as exc:
         return False, f"负例参数解析失败：{exc}"
-    env = dict(__import__("os").environ)
+    env = dict(os.environ)
     py_dir = str(Path(run_root) / "py")
     env["PYTHONPATH"] = py_dir + (
-        __import__("os").pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     try:
         proc = subprocess.run(argv, cwd=str(run_root), env=env, capture_output=True,
                               text=True, timeout=int(policy["negative"]["timeout_s"]))
@@ -672,8 +673,7 @@ def run_check(did: str, root: Path = ROOT,
     text = rec.get("text") or ""
 
     findings = {
-        "G1": g1_problems(rec, load_problems, policy) +
-              ([] if not goal_problems else []),
+        "G1": g1_problems(rec, load_problems, policy),
         "G2": g2_problems(clauses, policy, run_root),
         "G3": g3_problems(clauses, policy, known),
         "G4": g4_problems(clauses, text, goals, policy, known) +
