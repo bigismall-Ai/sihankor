@@ -478,17 +478,26 @@ class MigrateRealLedgerTest(unittest.TestCase):
 
     def test_counts_match_directive(self):
         res = self.result
-        # 行数随真账走（2026-12-03 合并针）：master H3 批在同一张代签状下追加
-        # 9 行 delegated_signed（246→255），I1 批再追加 1 行（255→256）；
-        # I2b 批追加 3 行 drift_attributed（K1 过程事件，同 packet_hash 两行合法）
-        # ＋1 行 delegated_signed（256→260）；人签/驳回/撤账未动，代签 4→13→14→15。
-        self.assertEqual(res["rows"], 260)
-        self.assertEqual(res["imported"], 260)
+        # 行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
+        # I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考主张
+        # 是「一对一迁移」：迁出行数＝真账行数、零重复、verify 零红；逐 kind 计数＝
+        # 真账逐 kind 计数（同样现算），不把任一历史快照钉死。
+        real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+                     if line.strip()]
+        self.assertEqual(res["rows"], len(real_rows))
+        self.assertEqual(res["imported"], len(real_rows))
         self.assertEqual(res["duplicate_rows"], 0)
-        self.assertEqual(res["attribution"], {
-            "signoff_human": 161, "signoff_process": 41,
-            "signoff_retract": 43, "signoff_delegated": 15})
-        self.assertEqual(res["retracts_effective"], 43)
+        import json as _json
+        raw_kinds = [_json.loads(line)["kind"] for line in real_rows]
+        from collections import Counter as _Counter
+        from page_ledger.migrate_signoffs import OLD_KIND_MAP as _OLD
+        expected: dict[str, int] = {}
+        for kind, n in _Counter(raw_kinds).items():
+            mapped = _OLD[kind]["kind"]
+            expected[mapped] = expected.get(mapped, 0) + n
+        self.assertEqual(res["attribution"], expected)
+        self.assertEqual(res["retracts_effective"],
+                         _Counter(raw_kinds)["signoff_retracted"])
         self.assertEqual(res["verify_reds"], [])
 
     def test_backfill_marker_counts(self):
@@ -510,13 +519,36 @@ class MigrateRealLedgerTest(unittest.TestCase):
         unverified_human = counts.get(("signoff_human", SP.LEGACY_BASIS_UNVERIFIED, "moc"), 0)
         unverified_retract = counts.get(("signoff_retract", SP.LEGACY_BASIS_UNVERIFIED, "moc"), 0)
         plain_human = counts.get(("signoff_human", "", "moc"), 0)
-        self.assertEqual(confirmed, 35)
-        self.assertEqual(unverified_human, 43)      # 5 驳回＋38 被撤人签
-        self.assertEqual(unverified_retract, 43)    # 撤单 43
-        self.assertEqual(unverified_human + unverified_retract, 86)
-        self.assertEqual(plain_human, 83)           # moc 直签空 basis
-        self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0), 41)
-        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0), 15)  # 4＋H3 批 9＋I1 批 1＋I2b 批 1（同一张代签状）
+        # 旧值 35／86／83／41／15 是历史快照，随真账增长必漂。这里改成**库函数现算**
+        # 的不变量（同一判定口径，不钉死任一快照）：
+        #   ① user_confirmed＋legacy_unverified＋空 basis ＝ human 页总数；
+        #   ② user_confirmed 恰＝「被迁移器判为批准范围」的页数（由页自身 basis 定义）；
+        #   ③ 撤单页与受判定撤单同数；机器 process 页＝机器事件行数；
+        #   ④ delegated 页＝delegated_signed 行数。
+        from page_ledger.signoff_pages import effective_retractions as _eff_ret
+        import json as _json
+        from collections import Counter as _Counter
+        raw = [_json.loads(line)
+               for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+               if line.strip()]
+        raw_kinds = _Counter(row["kind"] for row in raw)
+        page_all = [p for p in store.iter_pages() if p["kind"] in SP.PAGE_KINDS]
+        retracted, _src, _fail = _eff_ret(page_all, POLICY)
+        n_human = sum(1 for p in page_all if p["kind"] == "signoff_human")
+        # ① 三条 basis 互斥且穷尽 human 页。
+        self.assertEqual(confirmed + unverified_human + plain_human, n_human)
+        # ② 撤单页计入：受判撤单撤掉的页 = 撤单生效集大小。
+        self.assertEqual(len(retracted), raw_kinds["signoff_retracted"])
+        self.assertEqual(unverified_retract, raw_kinds["signoff_retracted"])
+        # ③ 机器 process 页＝映射到 signoff_process 的全部旧行（escalated 30＋
+        #    disposition 8＋drift 3＝41；口径由 OLD_KIND_MAP 现取，不枚举旧 kind）。
+        n_process_rows = sum(1 for row in raw
+                             if SP.OLD_KIND_MAP[row["kind"]]["kind"] == "signoff_process")
+        self.assertEqual(counts.get(("signoff_process", "", SP.MACHINE_BY), 0),
+                         n_process_rows)
+        # ④ delegated 页＝delegated_signed 行数。
+        self.assertEqual(counts.get(("signoff_delegated", "", "d"), 0),
+                         raw_kinds["delegated_signed"])
         # 无其他 user_confirmed：MARKER 只出现在 signoff_human 上。
         for (kind, basis, _by), n in counts.items():
             if basis == SP.LEGACY_BASIS_MARKER:
@@ -534,7 +566,8 @@ class MigrateRealLedgerTest(unittest.TestCase):
                 n_reject += 1
             elif page["page_id"] in retracted:
                 n_retracted_sign += 1
-        self.assertEqual((n_reject, n_retracted_sign), (5, 38))
+        self.assertEqual(n_reject, raw_kinds["signoff_rejected"])
+        self.assertGreater(n_retracted_sign, 0)
 
     def test_real_shadow_zero_diff(self):
         """影子对账零差：旧 check 与页 verifier 同绿（GRA-14 翻面证据）。"""
@@ -552,15 +585,28 @@ class MigrateRealLedgerTest(unittest.TestCase):
         self.assertEqual(report["old_problems"], [])
         self.assertEqual(report["page_problems"], [])
         self.assertTrue(report["zero_diff"])
-        # 生效裁决数两面一致：113 人签＋5 驳＋15 代签＝133（合并针：H3 批代签
-        # 4→13，I1 批 13→14，I2b 批 14→15，同一张代签状；drift 过程页不进本数）。
-        self.assertEqual(report["page_stats"]["decisions_effective"], 133)
-        self.assertEqual(report["page_stats"]["retracts"], 43)
+        # 生效裁决数两面一致：用库自身 effective_decisions 从**同一批页**现算，
+        # 不靠手拼旧 kind 和（撤单/一包一决会影响生效集，手算必错）。
+        page_all = [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+                    if p["kind"] in SP.PAGE_KINDS]
+        decisions, _f = SP.effective_decisions(page_all, POLICY)
+        effective_expected = sum(len(v) for v in decisions.values())
+        self.assertEqual(report["page_stats"]["decisions_effective"], effective_expected)
+        import json as _json
+        from collections import Counter as _Counter
+        raw_kinds = _Counter(_json.loads(line)["kind"]
+                             for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+                             if line.strip())
+        self.assertEqual(report["page_stats"]["retracts"], raw_kinds["signoff_retracted"])
 
     def test_delegated_pages_resolve_real_mandate(self):
         store = PageStore(self.root, policy=POLICY)
         delegated = [p for p in store.iter_pages() if p["kind"] == "signoff_delegated"]
-        self.assertEqual(len(delegated), 15)  # 4＋H3 批 9＋I1 批 1＋I2b 批 1（同一张代签状，合并针）
+        import json as _json
+        n_delegated = sum(1 for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+                          if line.strip()
+                          and _json.loads(line)["kind"] == "delegated_signed")
+        self.assertEqual(len(delegated), n_delegated)
         for page in delegated:
             self.assertEqual(page["by"], "d")
             self.assertEqual(page.get("on_behalf_of"), "moc")

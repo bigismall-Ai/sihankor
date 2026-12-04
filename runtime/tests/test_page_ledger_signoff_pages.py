@@ -138,15 +138,20 @@ def _seed_genesis(root: Path) -> dict:
 class FormulaParityTest(unittest.TestCase):
     """一：行指纹公式与旧面逐行对表（行数随真账走；公式漂移即红）。
 
-    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
-    delegated_signed 256→260）。
+    行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
+    I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考只核
+    「读到的行数＝真账现算行数」，行指纹公式逐行对表才是主张；钉死任一历史值必假红。
     """
 
     def test_legacy_line_digest_matches_old_face_on_real_ledger(self):
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
-        self.assertEqual(len(events), 260)
+        # 行数随真账走（不钉死历史值）：真账在 master 上持续追加签收行（260→268→279…），
+        # 钉死旧值必然假红。这里只核「读取行数＝真账行数」，逐行公式对表才是本考主张。
+        real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+                     if line.strip()]
+        self.assertEqual(len(events), len(real_rows))
+        self.assertGreaterEqual(len(events), 260)
         for i, ev in enumerate(events):
             if i % 7 == 0 or i == len(events) - 1:   # 抽七分之一＋末行全查（全量对表在迁移测试的真账面）
                 with self.subTest(line=i):
@@ -848,11 +853,11 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
 
 class Gra14UntouchedTest(unittest.TestCase):
-    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（260 事件）。
+    """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍按旧路读（真账现值）。
 
-    行数随真账走（2026-12-03 合并针：master H3 批追加 9 行代签 246→255，
-    I1 批再追加 1 行代签 255→256；I2b 批追加 3 行 drift_attributed＋1 行
-    delegated_signed 256→260）。
+    行数随真账走（**不钉死历史值**：master 持续追加签收行——H3 批 246→255、
+    I1 批 255→256、I2b 批 256→260、s1 批 260→268、Z1 批 268→279…）。本考只核
+    「读到的行数＝真账现算行数」，行指纹公式逐行对表才是主张；钉死任一历史值必假红。
     """
 
     def test_old_check_ignores_flags(self):
@@ -862,7 +867,11 @@ class Gra14UntouchedTest(unittest.TestCase):
         try:
             problems, stats = S.check()
             self.assertEqual(problems, [])
-            self.assertEqual(stats["events"], 260)
+            # 行数随真账走：同上——旧 check 的读数是「真账现有行数」，不钉死历史值。
+            real_rows = [line for line in REAL_LEDGER.read_text(encoding="utf-8").splitlines()
+                         if line.strip()]
+            self.assertEqual(stats["events"], len(real_rows))
+            self.assertGreaterEqual(stats["events"], 260)
         finally:
             for key in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
                         "SIH_LEDGER_HOME"):
