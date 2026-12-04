@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-REAL"
+fact = "EVI-05"
+expected = true
+constant = "real"
+bad_value = "scripted"
+note = "执行形「真跑」常量被当自由参数换成剧本代跑，装载即拒。"
+
+[case.assign]
+real = "scripted"

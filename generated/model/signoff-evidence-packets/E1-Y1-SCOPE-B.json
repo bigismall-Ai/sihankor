@@ -1,0 +1,183 @@
+{
+  "basis": {
+    "evidence_digest": "ed:1491de42eeb6493c",
+    "facts": 262,
+    "identities_stable": 260
+  },
+  "changes": [
+    {
+      "fact_id": "AGT-40",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "fact_id": "MEM-08",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:1491de42eeb6493c",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-40",
+          "MEM-08"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "AGT-40 ← AGT-34",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "MEM-08 ← MEM-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 2,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 5,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-40",
+            "id": "C-AGT-40-b",
+            "note": "负例：覆盖账可读且比例达标，但分数无定义——两侧对不上。"
+          },
+          {
+            "fact": "AGT-40",
+            "id": "C-AGT-40-c",
+            "note": "负例：真判 2/4 低于阈值 1——覆盖不达标却照样出分即红。"
+          },
+          {
+            "fact": "AGT-40",
+            "id": "C-AGT-40-d",
+            "note": "负例：覆盖账本坏掉却照样出分——账不可用时分数不得有定义。"
+          },
+          {
+            "fact": "MEM-08",
+            "id": "C-MEM-08-b",
+            "note": "负例：没过取只取两条、倍数五——违律。"
+          },
+          {
+            "fact": "MEM-08",
+            "id": "C-MEM-08-d",
+            "note": "负例：后置过滤后只剩一条且未留痕——静默缩水。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-40",
+          "MEM-08"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-40",
+            "new": "si:4096b97d8a251010",
+            "old": "si:793c5f96279e47d9",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "MEM-08",
+            "new": "si:50a3b6baf2943f35",
+            "old": "si:a39371dcea340f38",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": null,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0（无基线，首次）",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "nameplate-registry",
+          "roundtrip-closure",
+          "session-convergence",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-40：expression 从 'defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))' 改成 'defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ judged(b_id) / total(b_content) ≥ min_ratio(b_id))'",
+          "AGT-40：identity 从 'si:793c5f96279e47d9' 改成 'si:4096b97d8a251010'",
+          "MEM-08：expression 从 'count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))' 改成 'count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))'",
+          "MEM-08：identity 从 'si:a39371dcea340f38' 改成 'si:50a3b6baf2943f35'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-40",
+            "fails": [],
+            "negative": 3,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MEM-08",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:07eab9fbeea3a65a",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

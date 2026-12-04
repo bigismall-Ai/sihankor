@@ -8,7 +8,7 @@ expected = true
 note = "后验越过阈值，标了认不出，合规。"
 [case.assign]
 o = "o1"
-unknown = "⊥"
+unknown = "unknown"
 "intent.eps" = "0.5"
 [[case.fn]]
 name = "intent.entropy"
@@ -16,7 +16,7 @@ args = ["o1"]
 value = "0.7"
 [[case.fn]]
 name = "intent.flag"
-args = ["⊥"]
+args = ["unknown"]
 value = true
 
 [[case]]
@@ -26,7 +26,7 @@ expected = false
 note = "后验越过阈值却硬给一个答案，违约。"
 [case.assign]
 o = "o1"
-unknown = "⊥"
+unknown = "unknown"
 "intent.eps" = "0.5"
 [[case.fn]]
 name = "intent.entropy"
@@ -34,7 +34,7 @@ args = ["o1"]
 value = "0.7"
 [[case.fn]]
 name = "intent.flag"
-args = ["⊥"]
+args = ["unknown"]
 value = false
 
 [[case]]
@@ -44,7 +44,7 @@ expected = true
 note = "后验够尖，不必标记。"
 [case.assign]
 o = "o1"
-unknown = "⊥"
+unknown = "unknown"
 "intent.eps" = "0.5"
 [[case.fn]]
 name = "intent.entropy"
@@ -52,5 +52,5 @@ args = ["o1"]
 value = "0.2"
 [[case.fn]]
 name = "intent.flag"
-args = ["⊥"]
+args = ["unknown"]
 value = false

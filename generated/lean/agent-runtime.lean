@@ -5,7 +5,7 @@
   语义档：开（core/law/sorts.toml，18 种类）——符号按种类词表映射成真 Lean 类型。
   引擎/Lean 判定不一致 0 条（无）：引擎判为可类型化、Lean 试编译拒收的公式已按单条回退旧译法。
   本册降级 0 处（没有定不了的符号；无桩、无过桥、无元组降级）。
-  本册 coercion 13 次（id→content，引用被取值）；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36、AGT-40。
+  本册 coercion 12 次（id→content，引用被取值）；用过转换的公式：AGT-02、AGT-06、AGT-10、AGT-11、AGT-16、AGT-30、AGT-31、AGT-36。
 
   类型层零件（真类型，不是桩）：
     SClaim SContent SEvidence SId SRef SState SVerdict : Type  —— sorts.toml 里 params=0 的不透明种类
@@ -40,6 +40,7 @@ axiom agt.idle : SState
 axiom agt.removed : SState
 axiom agt.running : SState
 axiom artifact_kind : SId → SId
+axiom artifact_types : List SId
 axiom budget : SContent → Nat
 axiom call_in_turn : Nat → SId → Prop
 axiom call_state : SId → SState
@@ -108,6 +109,7 @@ axiom nudged_window : Nat → Prop
 axiom object_state : {α : Type} → α → SState
 axiom u_open : SId → SContent  -- 原 open
 axiom output : SId → SContent
+axiom pass : SVerdict
 axiom pending_sign : SContent → Prop
 axiom plate_at : SContent → SContent → Prod SContent SContent
 axiom plate_sha : SContent → SContent
@@ -132,6 +134,7 @@ axiom score : SId → Nat
 axiom sealed : SContent → Prop
 axiom sess : SContent → SId
 axiom sign_policy : SId → SId
+axiom sign_policy_set : List SId
 axiom signed : SId → SContent → Prop
 axiom signed_tree : SContent → SContent
 axiom silent : Nat → Prop
@@ -232,7 +235,7 @@ axiom F_AGT_18 (s : SId) : (∀ b : SContent, ((b ∈ (wo.batches s)) → (Eq (w
 
 -- [AGT-19] 验收即心跳
 --   原文：completed(s) → ∃ c . c ∈ wo.accept(wo(s)) ∧ ev(refs(c), deliverable(s)) = pass
-axiom F_AGT_19 (s : SId) (pass : SVerdict) : ((completed s) → (∃ c : SClaim, (And (c ∈ (wo.accept (wo s))) (Eq (ev (refs c) (deliverable s)) pass))))
+axiom F_AGT_19 (s : SId) : ((completed s) → (∃ c : SClaim, (And (c ∈ (wo.accept (wo s))) (Eq (ev (refs c) (deliverable s)) pass))))
 
 -- [AGT-20] 失败留证
 --   原文：wo.failed(b) → ∃ e . e ∈ ledger_refs(L) ∧ rec_triple(e) = (b, c, output(b))
@@ -272,11 +275,11 @@ axiom F_AGT_28 (w : SId) : (∀ v : SId, ((v ∈ (verifiers w)) → (¬ (v ∈ (
 
 -- [AGT-29] 产物类型闭集
 --   原文：∀ s . is_deliverable(s) → artifact_kind(s) ∈ artifact_types
-axiom F_AGT_29 (artifact_types : List SId) : (∀ s : SId, ((is_deliverable s) → ((artifact_kind s) ∈ artifact_types)))
+axiom F_AGT_29 : (∀ s : SId, ((is_deliverable s) → ((artifact_kind s) ∈ artifact_types)))
 
 -- [AGT-30] 类型—审阅门绑定
 --   原文：∀ t . t ∈ artifact_types → (gate_bound(t) ∧ (must_review(t) ∧ ¬human_signed(review_gate(t)) → ¬in_exec_face(t)))
-axiom F_AGT_30 (artifact_types : List SId) : (∀ t : SId, ((t ∈ artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
+axiom F_AGT_30 : (∀ t : SId, ((t ∈ artifact_types) → (And (gate_bound t) ((And (must_review t) (Not (human_signed (review_gate t)))) → (Not (in_exec_face t))))))
 
 -- [AGT-31] 命令级人签覆盖
 --   原文：∀ d . ∀ a . (invoked(a, d) ∧ must_review_cmd(d)) → pending_sign(d)
@@ -284,7 +287,7 @@ axiom F_AGT_31 : (∀ d : SId, (∀ a : SId, ((And (invoked a d) (must_review_cm
 
 -- [AGT-32] 人签策略取值闭集
 --   原文：∀ s . sign_policy(s) ∈ sign_policy_set
-axiom F_AGT_32 (sign_policy_set : List SId) : (∀ s : SId, ((sign_policy s) ∈ sign_policy_set))
+axiom F_AGT_32 : (∀ s : SId, ((sign_policy s) ∈ sign_policy_set))
 
 -- [AGT-33] 要求—检查一一绑定
 --   原文：∀ r . requirement(r) → (check(r) ≠ none ∧ decidable(check(r)))
@@ -315,8 +318,8 @@ axiom F_AGT_38 (call_state_set : List SState) : (∀ c : SId, (And ((call_state 
 axiom F_AGT_39 : (∀ a : SId, (∀ t : Nat, ((calls_in_turn a t) ≤ (max_calls a))))
 
 -- [AGT-40] 判卷分数定义域
---   原文：defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))
-axiom F_AGT_40 (b : SId) : (Iff (defined (score b)) (And (ledger_ok b) (((judged b) / (total b)) ≥ (min_ratio b))))
+--   原文：defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ judged(b_id) / total(b_content) ≥ min_ratio(b_id))
+axiom F_AGT_40 (b_id : SId) (b_content : SContent) : (Iff (defined (score b_id)) (And (ledger_ok b_id) (((judged b_id) / (total b_content)) ≥ (min_ratio b_id))))
 
 -- [AGT-42] 决策冲突
 --   原文：decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)

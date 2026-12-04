@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-DENY"
+fact = "NPL-17"
+expected = true
+constant = "deny"
+bad_value = "allow"
+note = "权限「禁止」常量被当自由参数换成允许，装载即拒。"
+
+[case.assign]
+deny = "allow"

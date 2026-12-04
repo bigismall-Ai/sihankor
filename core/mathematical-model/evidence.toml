@@ -8,6 +8,32 @@
 [model]
 name = "evidence"
 
+# 固定枚举值（Y1 作用域清理 A）：公式里的裸名是 0 元常量，不是可换绑参数。
+# 本段只给机器可读的真实值；不新增公式，four_numbers 的公式／定理计数不变。
+[[constant]]
+name = "pass"
+type = "verdict"
+value = "pass"
+note = "EVI-01 证据三值：过。"
+
+[[constant]]
+name = "fail"
+type = "verdict"
+value = "fail"
+note = "EVI-01 证据三值：不过。"
+
+[[constant]]
+name = "unknown"
+type = "verdict"
+value = "unknown"
+note = "EVI-01 证据三值：认不出。"
+
+[[constant]]
+name = "real"
+type = "form"
+value = "real"
+note = "EVI-05 执行形：真跑（与剧本代跑相对）。"
+
 # schema 同 layer-boundary。验法与状态不进本件。
 
 [[formula]]

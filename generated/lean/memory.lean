@@ -34,7 +34,10 @@ axiom absent_after : SContent → Prop
 axiom age : SContent → Nat → Nat
 axiom argmin_value : List SClaim → SId
 axiom artifact_written : SContent → Prop
+axiom audit : SId
+axiom calibration : SId
 axiom candidates : SId → List SClaim
+axiom u_control : SId  -- 原 control
 axiom count : List SClaim → Nat
 axiom decay : Rat → Nat → Nat → Rat
 axiom decays : SContent → Prop
@@ -44,6 +47,7 @@ axiom delete : SContent → Prop
 axiom delivered : SId → List SClaim
 axiom dual_seat : SContent → SContent → Prop
 axiom form_of : SContent → SContent
+axiom forms : List SContent
 axiom higher_value : SContent → SContent → SId
 axiom inject : SContent → Prop
 axiom len_each : List SClaim → Nat
@@ -66,6 +70,7 @@ axiom rank : SId → SContent → List SClaim
 axiom req_count : SId → Nat
 axiom same : SContent → SContent → Prop
 axiom scope_of : SContent → SId
+axiom scopes : List SId
 axiom share : List SClaim → Rat
 axiom shrink_logged : SId → Prop
 axiom status : SContent → SState
@@ -98,7 +103,7 @@ axiom F_MEM_04 (injected : List SClaim) (q : SId) (m : SContent) (N : Nat) (s : 
 
 -- [MEM-05] 用途分层
 --   原文：(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))
-axiom F_MEM_05 (m : SContent) (audit control calibration : SId) : ((Or (Eq (usage m) audit) (Eq (usage m) control)) → (And (And (And (permanent m) (value_const m)) (not_evictable m)) ((Eq (usage m) calibration) → (decays m))))
+axiom F_MEM_05 (m : SContent) : ((Or (Eq (usage m) audit) (Eq (usage m) u_control)) → (And (And (And (permanent m) (value_const m)) (not_evictable m)) ((Eq (usage m) calibration) → (decays m))))
 
 -- [MEM-06] 判同双席
 --   原文：same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)
@@ -109,8 +114,8 @@ axiom F_MEM_06 (m m2 : SContent) (t_hi t_lo : Rat) : ((same m m2) → (And (dual
 axiom F_MEM_07 (x : SContent) : (And (And ((delete x) → (named x)) ((And (present_before x) (absent_after x)) → (named x))) ((not_evictable x) → (Not (delete x))))
 
 -- [MEM-08] 召回过取
---   原文：count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))
-axiom F_MEM_08 (q : SId) (cap m : Nat) : (And (And ((count (candidates q)) ≤ cap) (Or ((count (candidates q)) ≥ ((req_count q) * m)) (cap < ((req_count q) * m)))) (Or ((count (delivered q)) ≥ (req_count q)) (shrink_logged q)))
+--   原文：count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))
+axiom F_MEM_08 (q : SId) (cap multiplier : Nat) : (And (And ((count (candidates q)) ≤ cap) (Or ((count (candidates q)) ≥ ((req_count q) * multiplier)) (cap < ((req_count q) * multiplier)))) (Or ((count (delivered q)) ≥ (req_count q)) (shrink_logged q)))
 
 -- [MEM-09] 沉淀必提案
 --   原文：lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))
@@ -118,7 +123,7 @@ axiom F_MEM_09 (s : SContent) : ((lesson s) → (And (proposal s) ((artifact_wri
 
 -- [MEM-10] 知识形态闭集
 --   原文：lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))
-axiom F_MEM_10 (s : SContent) (forms : List SContent) : ((lesson s) → (And ((form_of s) ∈ forms) (declared forms)))
+axiom F_MEM_10 (s : SContent) : ((lesson s) → (And ((form_of s) ∈ forms) (declared forms)))
 
 -- [MEM-11] 无则不产
 --   原文：no_lesson(s) → ¬proposal(s)
@@ -126,7 +131,7 @@ axiom F_MEM_11 (s : SContent) : ((no_lesson s) → (Not (proposal s)))
 
 -- [MEM-12] 落位声明
 --   原文：artifact_written(s) → (declared_scope(s) ∧ scope_of(s) ∈ scopes)
-axiom F_MEM_12 (s : SContent) (scopes : List SId) : ((artifact_written s) → (And (declared_scope s) ((scope_of s) ∈ scopes)))
+axiom F_MEM_12 (s : SContent) : ((artifact_written s) → (And (declared_scope s) ((scope_of s) ∈ scopes)))
 
 -- [MEM-13] 写入隔离
 --   原文：write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)

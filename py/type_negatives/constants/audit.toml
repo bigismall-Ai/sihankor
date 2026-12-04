@@ -1,0 +1,10 @@
+[[case]]
+id = "CONST-AUDIT"
+fact = "MEM-05"
+expected = true
+constant = "audit"
+bad_value = "calibration"
+note = "记忆用途「审计」常量被当自由参数换成校准，装载即拒。"
+
+[case.assign]
+audit = "calibration"

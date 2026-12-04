@@ -8,7 +8,8 @@ fact = "AGT-40"
 expected = true
 note = "正例：覆盖账可读、真判 4/4 不低于阈值 1——分数有定义。"
 [case.assign]
-b = "b1"
+b_id = "b1"
+b_content = "b1"
 [[case.fn]]
 name = "score"
 args = ["b1"]
@@ -40,7 +41,8 @@ fact = "AGT-40"
 expected = false
 note = "负例：覆盖账可读且比例达标，但分数无定义——两侧对不上。"
 [case.assign]
-b = "b1"
+b_id = "b1"
+b_content = "b1"
 [[case.fn]]
 name = "score"
 args = ["b1"]
@@ -72,7 +74,8 @@ fact = "AGT-40"
 expected = false
 note = "负例：真判 2/4 低于阈值 1——覆盖不达标却照样出分即红。"
 [case.assign]
-b = "b1"
+b_id = "b1"
+b_content = "b1"
 [[case.fn]]
 name = "score"
 args = ["b1"]
@@ -104,7 +107,8 @@ fact = "AGT-40"
 expected = false
 note = "负例：覆盖账本坏掉却照样出分——账不可用时分数不得有定义。"
 [case.assign]
-b = "b1"
+b_id = "b1"
+b_content = "b1"
 [[case.fn]]
 name = "score"
 args = ["b1"]

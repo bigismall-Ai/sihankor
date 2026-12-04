@@ -89,7 +89,7 @@ axiom_context = ["AX-ALPHA"]
 [[formula]]
 fact_id = "MEM-08"
 semantic_label = "召回过取"
-expression = "count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))"
+expression = "count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))"
 gloss = "召回按倍数过取，受硬上限约束，缩水必留痕。"
 derived_from = ["MEM-04"]
 axiom_context = ["AX-CANON-SUBSET"]

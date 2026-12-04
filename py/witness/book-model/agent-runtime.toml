@@ -20,6 +20,8 @@ note = "整册模型：代理 a1 正常开工、调工具、记账；异常路�
 [assign]
 a = "a1"
 b = "b1"
+b_id = "b1"
+b_content = "b1"
 c = "c1"
 d = "cmd1"
 d1 = "dec1"
@@ -43,9 +45,9 @@ claim = "cl1"
 N = 10
 L = ["e1"]
 active_leases = []
-artifact_types = ["spec"]
+artifact_types = ["spec", "score_row"]
 call_state_set = ["cs1"]
-sign_policy_set = ["sp1"]
+sign_policy_set = ["request_review", "await_sign"]
 impl_min = 2
 impl_max = 4
 "agt.idle" = "idle"
@@ -581,7 +583,7 @@ value = false
 [[fn]]
 name = "sign_policy"
 args = ["s0"]
-value = "sp1"
+value = "request_review"
 
 [[fn]]
 name = "requirement"

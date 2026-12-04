@@ -34,19 +34,23 @@ axiom ev : List SEvidence → SClaim → SVerdict
 axiom evidence : SState → List SEvidence
 axiom exec_form : SEvidence → SForm
 axiom executor : SClaim → SId
+axiom fail : SVerdict
 axiom gate : SClaim → SClaim
 axiom output_match : SEvidence → Prop
 axiom owner : SClaim → SId
+axiom pass : SVerdict
 axiom passed : SClaim → Prop
 axiom producer : SEvidence → SId
+axiom real : SForm
 axiom refs : SClaim → List SEvidence
 axiom state : SClaim → SState
+axiom unknown : SVerdict
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
 
 -- [EVI-01] 证据三值
 --   原文：ev(z, claim) = pass ∨ ev(z, claim) = fail ∨ ev(z, claim) = unknown
-axiom F_EVI_01 (z : List SEvidence) (claim : SClaim) (pass fail unknown : SVerdict) : (Or (Or (Eq (ev z claim) pass) (Eq (ev z claim) fail)) (Eq (ev z claim) unknown))
+axiom F_EVI_01 (z : List SEvidence) (claim : SClaim) : (Or (Or (Eq (ev z claim) pass) (Eq (ev z claim) fail)) (Eq (ev z claim) unknown))
 
 -- [EVI-02] 生产者不得自证
 --   原文：producer(e) ≠ owner(claim) ∧ producer(e) ≠ executor(claim)
@@ -58,8 +62,8 @@ axiom F_EVI_03 (z : SClaim) : (∀ sub1 : SEvidence, (sub1 ∈ (evidence (state 
 
 -- [EVI-04] 验收吃证据
 --   原文：passed(c) → ev(refs(gate(c)), gate(c)) = pass
-axiom F_EVI_04 (c : SClaim) (pass : SVerdict) : ((passed c) → (Eq (ev (refs (gate c)) (gate c)) pass))
+axiom F_EVI_04 (c : SClaim) : ((passed c) → (Eq (ev (refs (gate c)) (gate c)) pass))
 
 -- [EVI-05] 凭据非伪证
 --   原文：cited_pass(e) → (exec_form(e) = real ∧ output_match(e))
-axiom F_EVI_05 (e : SEvidence) (real : SForm) : ((cited_pass e) → (And (Eq (exec_form e) real) (output_match e)))
+axiom F_EVI_05 (e : SEvidence) : ((cited_pass e) → (And (Eq (exec_form e) real) (output_match e)))

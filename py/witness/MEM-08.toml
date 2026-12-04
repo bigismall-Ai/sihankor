@@ -7,7 +7,7 @@ expected = true
 note = "请求两条、倍数五取十条、交付两条：合规。"
 [case.assign]
 q = "q1"
-m = "5"
+multiplier = "5"
 cap = "200"
 [[case.fn]]
 name = "candidates"
@@ -41,7 +41,7 @@ expected = false
 note = "负例：没过取只取两条、倍数五——违律。"
 [case.assign]
 q = "q1"
-m = "5"
+multiplier = "5"
 cap = "200"
 [[case.fn]]
 name = "candidates"
@@ -75,7 +75,7 @@ expected = true
 note = "硬上限咬住：倍数取不满五条，上限五条即合规。"
 [case.assign]
 q = "q1"
-m = "5"
+multiplier = "5"
 cap = "5"
 [[case.fn]]
 name = "candidates"
@@ -109,7 +109,7 @@ expected = false
 note = "负例：后置过滤后只剩一条且未留痕——静默缩水。"
 [case.assign]
 q = "q1"
-m = "5"
+multiplier = "5"
 cap = "200"
 [[case.fn]]
 name = "candidates"

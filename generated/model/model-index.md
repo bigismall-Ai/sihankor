@@ -1,4 +1,4 @@
-<!-- source: ledger@3ba47d7646dc7f98 -->
+<!-- source: ledger@390095b945cb7744 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -39,7 +39,7 @@
 - AGT-37｜不收敛强制收口｜alpha_normalized｜`∀ w . same_result_count(w) ≥ nudge_after(w) → (nudged(w) ∧ (same_result_count(w) ≥ nudge_after(w) + close_after(w) → finalized(w)))`｜人话：催办超了上限就强制收卷，没超不许封口。｜公理：AX-CANON-SUBSET｜回指：←M-244
 - AGT-38｜调用状态闭集与合法转移｜alpha_normalized｜`∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))`｜人话：调用状态必在闭集内，状态转移只走合法边。｜公理：AX-CANON-SUBSET｜回指：←M-245
 - AGT-39｜一轮多调用上限｜alpha_normalized｜`∀ a . ∀ t . calls_in_turn(a, t) ≤ max_calls(a)`｜人话：一轮里的调用数不许超上限，超了就是越界。｜公理：AX-CANON-SUBSET｜回指：←M-246
-- AGT-40｜判卷分数定义域｜alpha_normalized｜`defined(score(b)) ⟺ (ledger_ok(b) ∧ judged(b) / total(b) ≥ min_ratio(b))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-253
+- AGT-40｜判卷分数定义域｜alpha_normalized｜`defined(score(b_id)) ⟺ (ledger_ok(b_id) ∧ judged(b_id) / total(b_content) ≥ min_ratio(b_id))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-253
 - AGT-42｜决策冲突｜alpha_normalized｜`decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)`｜人话：同作用域、同前决而效果相异者，即决策冲突。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-256
 - AGT-43｜决策双向包含冗余｜alpha_normalized｜`decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)`｜人话：两决策互相收纳者，即决策冗余；单向收纳不算。｜公理：AX-CANON-SUBSET｜回指：←M-257
 - AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
@@ -176,7 +176,7 @@
 - MEM-05｜用途分层｜alpha_normalized｜`(usage(m) = audit ∨ usage(m) = control) → permanent(m) ∧ value_const(m) ∧ not_evictable(m) ∧ (usage(m) = calibration → decays(m))`｜人话：按法定用途分层：审计与控制律的数据永记，可忘的只有校准类。｜公理：AX-REP｜回指：←M-193
 - MEM-06｜判同双席｜alpha_normalized｜`same(m,m2) → dual_seat(m,m2) ∧ threshold_ok(m,m2,t_hi,t_lo)`｜人话：同义判定走双席位双阈，缺席如实降单席并记理由。｜公理：AX-ALPHA｜回指：←M-194
 - MEM-07｜点名删除｜alpha_normalized｜`(delete(x) → named(x)) ∧ ((present_before(x) ∧ absent_after(x)) → named(x)) ∧ (not_evictable(x) → ¬delete(x))`｜人话：〔缺〕｜公理：AX-ALPHA｜回指：←M-203
-- MEM-08｜召回过取｜alpha_normalized｜`count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * m ∨ cap < req_count(q) * m) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))`｜人话：召回按倍数过取，受硬上限约束，缩水必留痕。｜公理：AX-CANON-SUBSET｜回指：←M-223
+- MEM-08｜召回过取｜alpha_normalized｜`count(candidates(q)) ≤ cap ∧ (count(candidates(q)) ≥ req_count(q) * multiplier ∨ cap < req_count(q) * multiplier) ∧ (count(delivered(q)) ≥ req_count(q) ∨ shrink_logged(q))`｜人话：召回按倍数过取，受硬上限约束，缩水必留痕。｜公理：AX-CANON-SUBSET｜回指：←M-223
 - MEM-09｜沉淀必提案｜alpha_normalized｜`lesson(s) → (proposal(s) ∧ (artifact_written(s) → proposal_signed(s)))`｜人话：教训必先出提案，提案签发后才许落盘。｜公理：AX-PAIRING｜回指：←M-224
 - MEM-10｜知识形态闭集｜alpha_normalized｜`lesson(s) → (form_of(s) ∈ forms ∧ declared(forms))`｜人话：教训必归入已声明的知识形态闭集。｜公理：AX-CANON-SUBSET｜回指：←M-225
 - MEM-11｜无则不产｜alpha_normalized｜`no_lesson(s) → ¬proposal(s)`｜人话：判不出可复用教训时必不产出提案。｜公理：AX-ALPHA｜回指：←M-226
