@@ -48,11 +48,11 @@ value = ["c1"]
 [[fn]]
 name = "sections"
 args = ["a1", "t1"]
-value = "sec1"
+value = ["c1"]
 
 [[fn]]
 name = "assemble"
-args = ["sec1"]
+args = [["c1"]]
 value = ["c1"]
 
 [[fn]]

@@ -1,0 +1,7 @@
+# 指纹变更申报：S3 五条假公式修复 · CTX-27 装配前预算前件。
+# 依据：用户 2026-12-04 批准 T2 建议；反例见 experiments/rigs/theorem-line/T2-false-check.md §2.5。
+[[rebase]]
+fact_id = "CTX-27"
+old = "si:7ebd631d4c7a9348"
+new = "si:752dca962b572511"
+reason = "前件从装配后 ctx_tokens(ctx(a,t)) 改为装配前 ctx_tokens(sections(a,t))，避免与 CTX-02/CTX-14 的装配后预算律互为否定而空真。"

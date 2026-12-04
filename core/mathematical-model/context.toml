@@ -218,7 +218,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "CTX-27"
 semantic_label = "无损先于有损"
-expression = "ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))"
+expression = "ctx_tokens(sections(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))"
 gloss = "超预算先搬移；无损够了就不许摘要。"
 derived_from = ["CTX-16", "CTX-06"]
 axiom_context = ["AX-CANON-SUBSET"]

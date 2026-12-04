@@ -220,8 +220,8 @@ axiom F_CTX_25 (a : SId) (t : Nat) : (∀ s : SContent, (s ∈ (ctx a t) → ((v
 axiom F_CTX_26 (a : SId) (t : Nat) : (∀ d : SContent, (d ∈ (ctx a t) → ((volatile d) → (∀ q : SContent, (q ∈ (ctx a t) → ((Not (volatile q)) → ((slot_of q) ≤ (slot_of d))))))))
 
 -- [CTX-27] 无损先于有损
---   原文：ctx_tokens(ctx(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
-axiom F_CTX_27 (a : SId) (t : Nat) : (((ctx_tokens (ctx a t)) > (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
+--   原文：ctx_tokens(sections(a,t)) > budget(a) → (lossless_tried(a) ∧ (lossless_ok(a) → ¬summarized(a)))
+axiom F_CTX_27 (a : SId) (t : Nat) : (((ctx_tokens (sections a t)) > (budget a)) → (And (lossless_tried a) ((lossless_ok a) → (Not (summarized a)))))
 
 -- [CTX-28] 注入槽位声明
 --   原文：selected(s,t) → (declared_slot(s) ∧ slot_of(s) ∈ slots)
