@@ -1,0 +1,18 @@
+# 语句级链接件：NPL-02（机械判重）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude 是本批新增的第七格：
+# 定义层出处（符号落地的唯一文件），供 py/formula_link.py 前置后做语句链接。
+[statement_link]
+fact_id = "NPL-02"
+theorem = "F_NPL_02"
+proof = "core/law/axioms/NPL-02.lean"
+prelude = "core/law/axioms/models/nameplate.lean"
+formula = "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))"
+statement = "(i j : SId) : dup i j ↔ sig i = sig j ∧ canon (spec i) = canon (spec j)"
+symbol_map = [
+  { symbol = "dup", lean = "dup" },
+  { symbol = "sig", lean = "sig" },
+  { symbol = "spec", lean = "spec" },
+  { symbol = "canon", lean = "canon" },
+]
