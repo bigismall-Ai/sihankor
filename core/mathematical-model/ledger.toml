@@ -75,14 +75,16 @@ gloss = "检查点只进不退：岔头或漏盖即红。"
 derived_from = ["PGL-03"]
 axiom_context = ["AX-APPEND", "AX-HASH"]
 
-# PGL-04 的公式级证书（规矩册批）：核心档——零 import、不用 mathlib、不用 lake。
-# 证明：按页号查重并集的自并恒等＋两种结合次序同果（uunion_self 一经 drop_all 一般化）。
+# PGL-04 的公式级证书（C-ledger 批 2026-12-04：由模型级升级为公式级）：核心档——
+# 零 import、不用 mathlib、不用 lake。定义层住 core/law/axioms/models/ledger.lean；
+# check 同时跑定理与语句链接（定理类型＝同一棵 AST 渲染的公式类型）。
 # 「同号异字节即拒」是执法面错误路径，不在可证正命题取值面内（照 TID-06 先例如实声明）。
 [[formula_certificate]]
 fact_id = "PGL-04"
-theorem = "PageLedger.pgl04_union_idem"
+theorem = "F_PGL_04"
 prover = "lean4"
 tier = "core"
 proof = "core/law/axioms/PGL-04.lean"
-check = "lean core/law/axioms/PGL-04.lean"
-hash = "sha256:e91df6548c23d0962aa259138019536cad47980512bba574a0eca4dbb9252c24"
+check = "python3 py/formula_link.py --check PGL-04"
+link = "core/law/axioms/links/PGL-04.link.toml"
+hash = "sha256:a4af4cd871a5e2f235a83102792ecdb8a90087c680d2da2be67787d60fc2d67b"
