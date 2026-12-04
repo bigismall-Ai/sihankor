@@ -1,0 +1,16 @@
+# 语句级链接件：RT-07（炼过）
+#
+# 三格语义（C1 批）：formula＝模型书原文；statement＝定理语句原文（名字后到第一个 :=）；
+# symbol_map＝公式符号 → 定义层 Lean 名。prelude＝定义层出处，供 py/formula_link.py
+# 前置后做语句链接（B1 批的第七格）。
+[statement_link]
+fact_id = "RT-07"
+theorem = "F_RT_07"
+proof = "core/law/axioms/RT-07.lean"
+prelude = "core/law/axioms/models/roundtrip.lean"
+formula = "minted(m) ⟺ ∃ f . m ∈ src(f)"
+statement = "(m : SClaim) : minted m ↔ ∃ f : List SClaim, m ∈ src f"
+symbol_map = [
+  { symbol = "minted", lean = "minted" },
+  { symbol = "src", lean = "src" },
+]
