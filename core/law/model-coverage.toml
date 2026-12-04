@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/concurrency-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/concurrency-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml", "core/law/direction-law.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -2024,6 +2024,60 @@ since = "2026-11-19"
 status = "已签发"
 
 [[upgrade_queue]]
+name = "direction"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/acceptance"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/conflict"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/gate"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/gates"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/negative"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/signing"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/store"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
+name = "direction-law/target"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+status = "已签发"
+
+[[upgrade_queue]]
 name = "enforcement-registry"
 ruling = "enforcement-registry-law"
 since = "2026-11-19"
@@ -2153,7 +2207,7 @@ status = "已签发"
 name = "signoff-policy/drift"
 ruling = "drift-attribution"
 since = "2026-12-03"
-status = "待签"
+status = "已签发"
 
 [[upgrade_queue]]
 name = "sih"
@@ -2604,3 +2658,78 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-12-03"
 reason = "G 语义候选批，2026-12-03；只列不判，不进审计关键路径"
+
+
+# D1 方向受理程序批（law/direction-intake，2026-12-04）：判据直接由已签裁定
+# RUL signoff-scope-v2 §四之二承载，故挂 ruling 锚（绿），入数模升级清单候补数学模型。
+[[unit]]
+name = "direction"
+kind = "tool"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/store"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/gates"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/acceptance"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/negative"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/conflict"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/target"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/signing"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
+
+[[unit]]
+name = "direction-law/gate"
+kind = "policy"
+coverage = "modeled"
+anchor = "ruling"
+ruling = "signoff-scope-v2"
+since = "2026-12-04"
