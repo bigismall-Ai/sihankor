@@ -1,0 +1,18 @@
+# 语句级链接件：AGT-38（调用状态闭集与合法转移）
+#
+# call_state_set 在公式里是「闭集」名，不是自由参数：symbol_map 把它指到定义层常量
+# （与 NPL-17 把 deny／ask／allow 指到定义层常量同一机制）。
+[statement_link]
+fact_id = "AGT-38"
+theorem = "F_AGT_38"
+proof = "core/law/axioms/AGT-38.lean"
+prelude = "core/law/axioms/models/agent-runtime.lean"
+formula = "∀ c . call_state(c) ∈ call_state_set ∧ (transition(c, call_state(c), next_state(c)) → legal_edge(call_state(c), next_state(c)))"
+statement = "∀ c : SId, call_state c ∈ call_state_set ∧ (transition c (call_state c) (next_state c) → legal_edge (call_state c) (next_state c))"
+symbol_map = [
+  { symbol = "call_state", lean = "call_state" },
+  { symbol = "call_state_set", lean = "call_state_set" },
+  { symbol = "next_state", lean = "next_state" },
+  { symbol = "transition", lean = "transition" },
+  { symbol = "legal_edge", lean = "legal_edge" },
+]

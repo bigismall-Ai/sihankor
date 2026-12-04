@@ -396,3 +396,62 @@ expression = "active(l) ≤ limit(l)"
 gloss = "施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。"
 derived_from = ["LSE-06", "AGT-06"]
 axiom_context = ["AX-CANON-SUBSET"]
+
+# ── 公式级证书（U3 agent-runtime 批，2026-12-04）：5 条定理＋语句级链接件 ──────
+# 证明住 core/law/axioms/AGT-*.lean，共用定义层
+# core/law/axioms/models/agent-runtime.lean；check 走 py/formula_link.py——
+# 同一棵 AST 重渲公式类型，定理类型必须定义等价（干净通过才绿）。
+# 本批五条：AGT-25／29／32／38／43；四条是定义式（T0 归 (a)），AGT-43 是
+# 「双向收纳 ⟺ 外延相等」的独立定义间等价（不是 Iff.rfl）。
+# 定义出处与模型边界见各证明文件头与定义层头注；本批未证的 38 条按一态纪律登记
+# core/law/axioms/links/ASSUMED.toml（agent-runtime 已入 [scope].books，覆盖 43/43）。
+
+[[formula_certificate]]
+fact_id = "AGT-25"
+theorem = "F_AGT_25"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-25.lean"
+check = "python3 py/formula_link.py --check AGT-25"
+link = "core/law/axioms/links/AGT-25.link.toml"
+hash = "sha256:1662fba3cfff9d1d0dac02f9558e3ee6bbd0470d3ea6eb2d59ce0283ee547156"
+
+[[formula_certificate]]
+fact_id = "AGT-29"
+theorem = "F_AGT_29"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-29.lean"
+check = "python3 py/formula_link.py --check AGT-29"
+link = "core/law/axioms/links/AGT-29.link.toml"
+hash = "sha256:a2e756472669b804e67ef2eaed5ab68539373f8f12652e9018552432245dd095"
+
+[[formula_certificate]]
+fact_id = "AGT-32"
+theorem = "F_AGT_32"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-32.lean"
+check = "python3 py/formula_link.py --check AGT-32"
+link = "core/law/axioms/links/AGT-32.link.toml"
+hash = "sha256:33f1febb09456df8b4dac92fd0bb9ddf401661825721242e03cdb71c2ed5ad45"
+
+[[formula_certificate]]
+fact_id = "AGT-38"
+theorem = "F_AGT_38"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-38.lean"
+check = "python3 py/formula_link.py --check AGT-38"
+link = "core/law/axioms/links/AGT-38.link.toml"
+hash = "sha256:6618085fe226d35a95dcc4c819068e18dea508a5f5a662b77c81de0450e032a4"
+
+[[formula_certificate]]
+fact_id = "AGT-43"
+theorem = "F_AGT_43"
+prover = "lean4"
+tier = "core"
+proof = "core/law/axioms/AGT-43.lean"
+check = "python3 py/formula_link.py --check AGT-43"
+link = "core/law/axioms/links/AGT-43.link.toml"
+hash = "sha256:31687a9655cd9736cac8200941498ef648557dda14fe1e3c5db350edee114a5f"
