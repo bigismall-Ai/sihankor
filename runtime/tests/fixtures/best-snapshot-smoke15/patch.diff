@@ -1,0 +1,64 @@
+diff --git a/src/sqlfluff/rules/L036.py b/src/sqlfluff/rules/L036.py
+index b334ce6..2a8e97d 100644
+--- a/src/sqlfluff/rules/L036.py
++++ b/src/sqlfluff/rules/L036.py
+@@ -44,6 +44,8 @@ class Rule_L036(BaseRule):
+ 
+     """
+ 
++    config_keywords = ["max_line_length"]
++
+     def _eval(self, segment, raw_stack, **kwargs):
+         if segment.is_type("select_clause"):
+             select_targets_info = self._get_indexes(segment)
+@@ -123,6 +125,34 @@ class Rule_L036(BaseRule):
+         if fixes:
+             return LintResult(anchor=segment, fixes=fixes)
+ 
++    def _target_fits_on_select_line(self, select_targets_info, select_clause):
++        """Would the select target fit on the same line as the SELECT keyword?
++
++        If it wouldn't (i.e. the resulting line would be longer than
++        `max_line_length`), then we should *not* move the target back up onto
++        that line. Otherwise rules like L016 will just split the line again
++        and the file will never converge (each fix pass adding another
++        newline).
++        """
++        max_line_length = getattr(self, "max_line_length", None)
++        if not max_line_length:
++            return True
++
++        select_seg = select_clause.segments[select_targets_info.select_idx]
++        target_seg = select_clause.segments[select_targets_info.first_select_target_idx]
++        modifier = select_clause.get_child("select_clause_modifier")
++
++        # Length of everything on the line *before* the select keyword
++        # (e.g. indentation, or a preceding CTE).
++        prefix_len = select_seg.pos_marker.working_line_pos - 1
++        # The keyword, any modifier and the target itself, plus the
++        # whitespace which would separate them.
++        content_len = len(select_seg.raw) + len(target_seg.raw)
++        if modifier:
++            content_len += len(modifier.raw)
++
++        return prefix_len + content_len + 1 <= max_line_length
++
+     def _eval_single_select_target_element(
+         self, select_targets_info, select_clause, parent_stack
+     ):
+@@ -140,6 +170,15 @@ class Rule_L036(BaseRule):
+             < select_targets_info.first_new_line_idx
+             < select_targets_info.first_select_target_idx
+         ):
++            # If the target wouldn't fit on the same line as the SELECT
++            # keyword, then leave it where it is. Moving it up would just
++            # cause the line to be split again (and the file would never
++            # converge).
++            if not self._target_fits_on_select_line(
++                select_targets_info, select_clause
++            ):
++                return None
++
+             # Do we have a modifier?
+             modifier = select_clause.get_child("select_clause_modifier")
+ 

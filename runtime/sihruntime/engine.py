@@ -2896,12 +2896,11 @@ class Engine:
         runner 从账上 ref 现读，不靠内存）。抽 diff 失败＝跳过存档（不造空
         diff——如实，无半成品候选）。
         """
-        try:
-            w_min = int(liveness.conv_w_min())
-        except Exception:                               # noqa: BLE001——读不出＝不存档
+        if not liveness.conv_enabled():
             return
-        if w_min <= 0 or not liveness.conv_enabled():
-            return
+        # w_min 只控制 CONV-03 何时强制收卷；best 存档是 park 遗产的来源，
+        # 不得随强制收卷闸休眠而停存（smoke15：w_min=0 时 132 次有效跑测
+        # ＋真实补丁仍无 best，后续三次 park 全是空继承）。
         history = st.get("history", {}).get(agent["id"], [])
         runs = [r for r in (history or [])
                 if isinstance(r, dict) and str(r.get("tool") or "") in
@@ -3094,17 +3093,21 @@ class Engine:
         """F 轨迹状态的**规范序列化**（挂 model.requested 载荷——不新增事件型）。
 
         {"window", "anchor", "best_ref", "best_n"}——park 重开（批61 件5）与
-        诊断回放从这里读上轮遗产。闸休眠（w_min=0）＝空表（载荷零变化）。
+        诊断回放从这里读上轮遗产。w_min=0 只休眠强制收卷闸；一旦已有 best，
+        仍须把 ref 落账，否则 park 重开只能空继承。没有 best 时保持空表，
+        旧形状载荷零变化。
         """
-        try:
-            w_min = int(liveness.conv_w_min())
-        except Exception:                               # noqa: BLE001——读不出＝不挂
-            return {}
-        if w_min <= 0 or not liveness.conv_enabled():
+        if not liveness.conv_enabled():
             return {}
         traj = self._conv_traj(s, st, agent)
         window, anchor, _total = convmod.stall_window(traj)
         best = convmod.select_best(self._conv_best.get(str(getattr(s, "dir", ""))))
+        try:
+            w_min = int(liveness.conv_w_min())
+        except Exception:                               # noqa: BLE001——读不出＝不挂
+            return {}
+        if w_min <= 0 and best is None:
+            return {}
         return {CONV_STATE_MARK: {
             "window": window, "anchor": anchor,
             "best_ref": str(best.get("ref") or "") if best else "",
