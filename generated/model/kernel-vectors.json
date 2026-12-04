@@ -6040,17 +6040,17 @@
   },
   {
    "book": "nameplate-registry",
-   "canon": "((sig(i) = sig(j)) ∧ (spec(i) ≠ spec(j))) → coexist(i, j)",
-   "canon_free": "((sig(qfv0) = sig(qfv1)) ∧ (spec(qfv0) ≠ spec(qfv1))) → coexist(qfv0, qfv1)",
+   "canon": "((sig(i) = sig(j)) ∧ (canon(spec(i)) ≠ canon(spec(j)))) → coexist(i, j)",
+   "canon_free": "((sig(qfv0) = sig(qfv1)) ∧ (canon(spec(qfv0)) ≠ canon(spec(qfv1)))) → coexist(qfv0, qfv1)",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "((sig(i) = sig(j)) ∧ (spec(i) ≠ spec(j))) → coexist(i, j)|7718a555916453cb",
+   "content_parts": "((sig(i) = sig(j)) ∧ (canon(spec(i)) ≠ canon(spec(j)))) → coexist(i, j)|7718a555916453cb",
    "ctx": [
     "AX-CANON-SUBSET"
    ],
    "derived": [],
-   "expression": "sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)",
+   "expression": "sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)",
    "fact_id": "NPL-04",
-   "identity": "si:94e3063128467ba8",
+   "identity": "si:72fcdcdbb3c17940",
    "tier": "alpha_normalized"
   },
   {
@@ -6351,19 +6351,19 @@
   },
   {
    "book": "roundtrip-closure",
-   "canon": "stale.test(form) ⟺ (prov(form) ≠ cur(material))",
-   "canon_free": "stale.test(qfv0) ⟺ (prov(qfv0) ≠ cur(qfv1))",
+   "canon": "stale.test(form) ⟺ (prov(form) ≠ cur(mat_of(form)))",
+   "canon_free": "stale.test(qfv0) ⟺ (prov(qfv0) ≠ cur(mat_of(qfv0)))",
    "canon_free_tier": "alpha_normalized",
-   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(material))|4779a0459396e810|si:67855f8cf2717be7",
+   "content_parts": "stale.test(form) ⟺ (prov(form) ≠ cur(mat_of(form)))|4779a0459396e810|si:67855f8cf2717be7",
    "ctx": [
     "AX-HASH"
    ],
    "derived": [
     "THM-03"
    ],
-   "expression": "stale.test(form) ⟺ prov(form) ≠ cur(material)",
+   "expression": "stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))",
    "fact_id": "RT-05",
-   "identity": "si:15c6625bf745ffc6",
+   "identity": "si:f565f6fa5ad36a57",
    "tier": "alpha_normalized"
   },
   {

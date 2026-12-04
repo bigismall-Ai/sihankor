@@ -39,6 +39,7 @@ axiom disp.signed : SId → Prop
 axiom form.of : List SClaim → List SClaim
 axiom hash : SContent → SContent
 axiom logged : SContent → Prop
+axiom mat_of : List SClaim → SContent
 axiom minted : SClaim → Prop
 axiom prov : List SClaim → SContent
 axiom resolvable : List SClaim → Prop
@@ -69,8 +70,8 @@ axiom F_RT_03 : (∀ v : List SClaim, (∀ sub1 : SContent, (sub1 ∈ (terms v) 
 axiom F_RT_04 : (∀ v : List SClaim, (resolvable (trace v)))
 
 -- [RT-05] 新鲜
---   原文：stale.test(form) ⟺ prov(form) ≠ cur(material)
-axiom F_RT_05 (form : List SClaim) (material : SContent) : (Iff (stale.test form) (Ne (prov form) (cur material)))
+--   原文：stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))
+axiom F_RT_05 (form : List SClaim) : (Iff (stale.test form) (Ne (prov form) (cur (mat_of form))))
 
 -- [RT-06] 翻译合拢
 --   原文：aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)

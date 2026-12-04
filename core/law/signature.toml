@@ -6797,6 +6797,17 @@ type = "id"
 term = ""
 note = "control_page(p)：p 是控制页（genesis／checkpoint，检查点覆盖豁免面）；PGL-14。（名避 memory 册自由变量 control——规矩册批改定）"
 
+[[symbol]]
+name = "mat_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set claim -> content"
+term = ""
+note = "S1 两条公式补条件批新增：这份公式对应哪份材料（RT-05）。原式把 material 渲染成自由变量、cur 写成常函数才凑出等式；改由公式自带的材料面落地——mat_of(form) 是 set claim -> content 的原始投影，不是常函数。"
+
 # ── 自由变量类型预登记（[[freevar]]，L2 泛型 B1）────────────────────────────
 # 纯项位裸名按「自由变量／对象实参」不入符号表（见文件头取词口径）；但有些自由变量
 # 原先的种类是某个窄签名副作用的产物，签名一泛型就悬空。这里把它们钉成显式数据：

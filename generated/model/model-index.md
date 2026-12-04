@@ -1,4 +1,4 @@
-<!-- source: ledger@4f980b65ebb812b7 -->
+<!-- source: ledger@3a37768b07ba230a -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -187,7 +187,7 @@
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate_of(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080
-- NPL-04｜合法共存｜alpha_normalized｜`sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)`｜人话：同口不同规格，可以共存。｜公理：AX-CANON-SUBSET｜回指：←M-081
+- NPL-04｜合法共存｜alpha_normalized｜`sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)`｜人话：同口不同规格，可以共存。｜公理：AX-CANON-SUBSET｜回指：←M-081
 - NPL-05｜三硬规则｜alpha_normalized｜`¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))`｜人话：身份认规格文，不认人起的名。｜公理：AX-HASH、AX-ALPHA｜回指：←M-082
 - NPL-06｜双钩｜alpha_normalized｜`dedup = gate(reg) ∧ audit.run(tide.process)`｜人话：查重两道门：进门拦、大潮扫。｜公理：AX-PAIRING｜回指：←M-083
 - NPL-07｜疑似｜alpha_normalized｜`suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)`｜人话：同口却判不了重，先当疑似。｜公理：AX-CANON-SUBSET｜回指：←M-029
@@ -238,7 +238,7 @@
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086
 - RT-04｜回指可解｜alpha_normalized｜`∀ v . resolvable(trace(v))`｜人话：每句人话的回指链要能走通，断链即隐边。｜公理：AX-PAIRING｜回指：←M-087
-- RT-05｜新鲜｜alpha_normalized｜`stale.test(form) ⟺ prov(form) ≠ cur(material)`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH｜回指：←M-088
+- RT-05｜新鲜｜alpha_normalized｜`stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))`｜人话：材料改了版，公式这边是算出来的陈旧。｜公理：AX-HASH｜回指：←M-088
 - RT-06｜翻译合拢｜alpha_normalized｜`aligned(form) ⟺ covered(src(form)) ∧ ¬smuggle(view(form)) ∧ ¬stale.test(form)`｜人话：覆盖齐、无走私、不陈旧，翻译这场潮才合拢。｜公理：AX-PAIRING、AX-LEX｜回指：←M-089
 - RT-07｜炼过｜alpha_normalized｜`minted(m) ⟺ ∃ f . m ∈ src(f)`｜人话：被某条公式认作源料，就是炼过。｜公理：AX-PAIRING｜回指：←M-024
 - RT-08｜覆盖｜alpha_normalized｜`covered(x) ⟺ ∀ m . minted(m) → m ∈ trace(x)`｜人话：炼过的材料在它这儿都有回声。｜公理：AX-PAIRING｜回指：←M-025

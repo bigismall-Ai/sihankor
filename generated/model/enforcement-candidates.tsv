@@ -186,8 +186,8 @@ NPL-01	nameplate-registry.toml	23	0	py/scaffold.py:14
 NPL-02	nameplate-registry.toml	18	0	py/code_index.py:5
 NPL-03	nameplate-registry.toml	6	0	py/code_index.py:9
 NPL-04	nameplate-registry.toml	6	0	py/code_index.py:7
-NPL-05	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:185
-NPL-06	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:235
+NPL-05	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:201
+NPL-06	nameplate-registry.toml	3	0	py/witness/nameplate-registry.toml:251
 NPL-07	nameplate-registry.toml	4	0	py/witness/comp.toml:947
 NPL-08	nameplate-registry.toml	3	0	py/witness/comp.toml:976
 NPL-09	nameplate-registry.toml	3	0	py/witness/comp.toml:993
@@ -237,7 +237,7 @@ RT-02	roundtrip-closure.toml	22	0	py/gates.py:30
 RT-03	roundtrip-closure.toml	12	0	py/rt_check.py:17
 RT-04	roundtrip-closure.toml	23	0	py/rt_check.py:20
 RT-05	roundtrip-closure.toml	14	0	py/rt_check.py:15
-RT-06	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:228
+RT-06	roundtrip-closure.toml	4	0	py/witness/roundtrip-closure.toml:234
 RT-07	roundtrip-closure.toml	5	0	py/rt_check.py:15
 RT-08	roundtrip-closure.toml	3	0	py/witness/comp.toml:830
 RT-09	roundtrip-closure.toml	2	0	py/witness/comp.toml:856

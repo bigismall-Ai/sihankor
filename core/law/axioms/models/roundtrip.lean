@@ -17,12 +17,16 @@
       与它对应的公式句（source／symbol 标签）在同一张表里」；form.of 投影出的
       公式部分由 src／syms 的标签筛出。本模型**不建视图渲染器与切词解析器**
       ——这正是 RT-03 只能登记 assumed 的原因（见 links/ASSUMED.toml）。
-    · **RT-05 的符号（prov／cur／stale.test）本层不落地**：上一版曾把
-      `cur (_ : SContent) := shelf`（常函数）写进本层，好让
-      `stale.test(form) ⟺ prov(form) ≠ cur(material)` 的全称式成立——这是
-      「定义凑公式」：把 material 参数擦掉换来的等式，不能算公式级证明。
-      经复核（2026-12-04）RT-05 已从公式级撤下、登记 assumed 待裁；
-      本层不保留为凑等式而写的 def（见 links/ASSUMED.toml 的 RT-05 条目）。
+    · **RT-05 的材料作用域（S1 补条件批 2026-12-04）**：公式把材料写成
+      `mat_of(form)`——「这份公式对应哪份材料」是公式自带的材料标签，不再是
+      游离的自由变量 `material`。本模型给 claim 加两类元数据标签：
+      `material` 句的词面＝这份公式认的材料，`mint` 句的词面＝铸成时记下的
+      指纹；`mat_of`／`prov` 分别投影之。上一版曾把 `cur (_ : SContent) := shelf`
+      写成常函数（把 material 参数擦掉）来凑等式——本版不许再走那条路：
+      `cur` 取**内容寻址**读法（AX-HASH 的单射落地）——材料的当前指纹即其内容，
+      故 `cur m := m`；它不是常函数，材料不同则当前指纹不同。
+      `stale.test` 按公式定义成 `prov f ≠ cur (mat_of f)`，陈旧随「记下的指纹」
+      与「材料现行内容」是否一致而变；文件末给一真一假两例，证明不空转。
   零 import（核心档，承 RUL lean-semantic-tier §二①）。
 -/
 
@@ -40,8 +44,10 @@ inductive SKind : Type where
   | view
   | source
   | symbol
+  | material   -- RT-05：这份公式认的材料（词面＝材料内容／定位）
+  | mint       -- RT-05：铸成时记下的指纹（词面＝prov(form)）
   deriving DecidableEq, Repr
-    -- 本模型自加的标签：区分视图句／溯源断言／符号声明（见头注模型边界）。
+    -- 本模型自加的标签：区分视图句／溯源断言／符号声明／材料／铸印（见头注模型边界）。
 
 structure SClaim where
   words : List SWord   -- 出处 sorts.toml claim：一条断言；本模型取词表。
@@ -69,11 +75,35 @@ def form.of (v : List SClaim) : List SClaim := v
     -- 模型边界：视图记录里内联着它的公式句，form.of 取恒等，公式部分由
     -- src／syms 的标签筛出；本模型不建视图→公式的独立映射（RT-03 卡在这里）。
 
--- ── 陈旧判定（RT-05）：不落地 ───────────────────────────────────────────────
--- prov／cur／stale.test 曾以「cur 对 material 擦除」的常函数定义落地，好让
--- stale.test(form) ⟺ prov(form) ≠ cur(material) 成立；该定义是为凑结论而写，
--- 不构成证明（反例见 links/ASSUMED.toml 的 RT-05 条目）。RT-05 已撤出公式级，
--- 本层不保留这些 def，待公式作用域裁定后再建。
+-- ── 陈旧判定（RT-05）：材料作用域落地 ───────────────────────────────────────
+def tagged (k : SKind) (f : List SClaim) : List SContent :=
+  (f.filter (fun c => c.kind == k)).flatMap (fun c => c.words)
+    -- 取某类标签句的全部词面（按表内序拼接前的词表）。
+
+def mat_of (f : List SClaim) : SContent :=
+  (tagged SKind.material f).flatten
+    -- 出处：signature.toml mat_of : set claim -> content（S1 补条件批新增）；
+    -- RT-05「这份公式对应哪份材料」。模型边界：材料身份不从运行时文件系统抽取，
+    -- 而是公式自带的 material 标签句——把「公式↔材料」这层关系写进公式本体，
+    -- 公式就不再需要游离的 material 自由变量。非恒常：标签词不同则结果不同。
+
+def prov (f : List SClaim) : SContent :=
+  (tagged SKind.mint f).flatten
+    -- 出处：signature.toml prov : ∀ α ∈ {id, set claim}. α -> content（本册取
+    -- set claim 读法）；RT-05／RT-01「公式铸成时记下的材料指纹」。模型边界：
+    -- 指纹由 mint 标签句落地；本层不建哈希算法（RT-01 另卡在哈希模型）。
+
+def cur (m : SContent) : SContent := m
+    -- 出处：signature.toml cur : content -> content（材料架的当前指纹）；RT-05。
+    -- 模型边界：内容寻址读法——材料的当前指纹即其内容（AX-HASH 的单射落地：
+    -- 内容同则指纹同、内容异则指纹异）。这不是常函数：不同材料给不同指纹。
+    -- 材料架的真实版本状态属运行时，本层不建模。
+
+def stale.test (f : List SClaim) : Prop :=
+  prov f ≠ cur (mat_of f)
+    -- 出处：RT-05（S1 补条件批后的条文）：
+    -- stale.test(form) ⟺ prov(form) ≠ cur(mat_of(form))。定义式落地，
+    -- 证明见 core/law/axioms/RT-05.lean。
 
 -- ── 炼过（RT-07） ───────────────────────────────────────────────────────────
 def minted (m : SClaim) : Prop := ∃ f : List SClaim, m ∈ src f
@@ -88,3 +118,20 @@ example : ¬ (∀ v : List SClaim, ∀ t : SContent,
   intro h
   have hbad := h [⟨[['w', '3']], SKind.view⟩] ['w', '3'] (by decide)
   exact absurd hbad (by decide)
+
+-- ── 非空转样例（机器核）：陈旧随「铸印」与「材料现行内容」是否一致而变 ───────
+-- 这两条不是定理、不进证书；它们证明 RT-05 的模型既不是恒真也不是恒假，
+-- 且 cur 不是常函数（换材料内容，判值就变）。
+def freshForm : List SClaim :=
+  [⟨[['m', 'a', 't', '1']], SKind.material⟩,
+   ⟨[['m', 'a', 't', '1']], SKind.mint⟩]
+def staleForm : List SClaim :=
+  [⟨[['m', 'a', 't', '1']], SKind.material⟩,
+   ⟨[['h', '2']], SKind.mint⟩]
+
+example : ¬ stale.test freshForm := by
+  unfold stale.test prov cur mat_of tagged
+  decide
+example : stale.test staleForm := by
+  unfold stale.test prov cur mat_of tagged
+  decide

@@ -89,7 +89,7 @@ calls_in_turn	function	2	1
 cancel	predicate	1	2	
 cancelled	predicate	1	2	
 candidates	function	1	2	
-canon	function	1	7	
+canon	function	1	9	
 canon_tuple	function	1	1	
 canonical	function	1	1	
 carries	predicate	1	1	
@@ -326,6 +326,7 @@ logged_span	predicate	3	1
 lossless_ok	predicate	1	1	
 lossless_tried	predicate	1	1	
 manifest	predicate	2	2	
+mat_of	function	1	1	
 match	predicate	2	1	
 max_calls	function	1	1	
 max_turns	function	1	1	

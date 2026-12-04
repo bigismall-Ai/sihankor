@@ -1,0 +1,9 @@
+# 指纹变更申报：S1 两条公式补条件·RT-05（RUL s1-twoformulas）。
+# 改的是材料作用域，不是结论：材料由公式自带的 mat_of(form) 给出，
+# stale.test 元数不变（仍是一元），RT-06 不受影响。
+[[rebase]]
+fact_id = "RT-05"
+old = "si:15c6625bf745ffc6"
+new = "si:f565f6fa5ad36a57"
+reason = "新鲜补材料作用域：新增 mat_of : set claim -> content，cur 收到 mat_of(form) 上，不再拿自由变量 material 配常函数 cur"
+ruling = "s1-twoformulas"

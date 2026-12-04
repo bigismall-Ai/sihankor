@@ -1,0 +1,8 @@
+# 指纹变更申报：S1 两条公式补条件·NPL-04（RUL s1-twoformulas）。
+# 改的是默认前提，不是结论：规格身份按规范形比，不按原文逐字比。
+[[rebase]]
+fact_id = "NPL-04"
+old = "si:94e3063128467ba8"
+new = "si:72fcdcdbb3c17940"
+reason = "合法共存补 canon：sig 相等且规范形不等才判可共存（与 NPL-02 判重、NPL-08 可共存对齐）"
+ruling = "s1-twoformulas"
