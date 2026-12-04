@@ -77,8 +77,8 @@ axiom F_NPL_02 (i j : SId) : (Iff (dup i j) (And (Eq (sig i) (sig j)) (Eq (canon
 axiom F_NPL_03 (i j : SId) : ((suspect i j) → (And (human i j) (Not (merge i j))))
 
 -- [NPL-04] 合法共存
---   原文：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j)
-axiom F_NPL_04 (i j : SId) : ((And (Eq (sig i) (sig j)) (Ne (spec i) (spec j))) → (coexist i j))
+--   原文：sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)
+axiom F_NPL_04 (i j : SId) : ((And (Eq (sig i) (sig j)) (Ne (canon (spec i)) (canon (spec j)))) → (coexist i j))
 
 -- [NPL-05] 三硬规则
 --   原文：¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))

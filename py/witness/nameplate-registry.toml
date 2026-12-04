@@ -122,7 +122,7 @@ name = "merge"
 args = ["i1", "j1"]
 value = true
 
-# —— NPL-04：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i, j) ——
+# —— NPL-04：sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j) ——
 
 [[case]]
 id = "NP-05"
@@ -147,6 +147,14 @@ value = "p1"
 [[case.fn]]
 name = "spec"
 args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "canon"
+args = ["p1"]
+value = "p1"
+[[case.fn]]
+name = "canon"
+args = ["p2"]
 value = "p2"
 [[case.fn]]
 name = "coexist"
@@ -176,6 +184,14 @@ value = "p1"
 [[case.fn]]
 name = "spec"
 args = ["j1"]
+value = "p2"
+[[case.fn]]
+name = "canon"
+args = ["p1"]
+value = "p1"
+[[case.fn]]
+name = "canon"
+args = ["p2"]
 value = "p2"
 [[case.fn]]
 name = "coexist"

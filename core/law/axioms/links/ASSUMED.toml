@@ -34,12 +34,6 @@ reason = "业务约束：catalog_read(c) → (catalog_immutable(c) ∧ catalog_v
 revisit = "目录读路径实现若冻结并向 Lean 模型抽取（refinement），再重估。"
 
 [[assumed]]
-fact_id = "NPL-04"
-class = "b"
-reason = "本模型下不成立（点名卡点）：原式 sig(i)=sig(j) ∧ spec(i)≠spec(j) → coexist(i,j) 缺「canon 单射」前提。canon 取去首尾空白，[' a'] 与 ['a'] 规格原文不同、规范形相同 → dup 成立、coexist 不成立，反例存在。要证须先加 canon 单射假设（加公理属方向类，人签）。"
-revisit = "若规格身份裁定为「原文逐字」并把 canon 移出 dup（改条文），或补 canon 单射假设（人签），再重估。"
-
-[[assumed]]
 fact_id = "NPL-06"
 class = "b"
 reason = "需建模后证：dedup = gate(reg) ∧ audit.run(tide.process) 牵涉登记册、审计跑批、潮汐进程三件运行时状态，本册定义层未建这些模型。"
