@@ -1,0 +1,32 @@
+{
+  "schema_version": "z7-artifact-inventory/v1",
+  "schema_files": [
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/append-envelope-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/authorization-consume-compensation-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/authorization-consume-intent-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/authorization-consume-result-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/checkpoint-receipt-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/control-rejection-receipt-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/event-type-registry-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/freeze-receipt-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i1-checkpoint-control-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i2-event-package-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i2-event-page-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i2-projected-event-page-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i2-read-checkpoint-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i4-acceptance-conclusion-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i4-acceptance-request-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i4-authorization-binding-v2.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i5-checkpoint-ref-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/ledger-control-request-v1.schema.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/legacy-event-type-map-v1.schema.json",
+    "py/governance_replica/decision_claim_v2.schema.json"
+  ],
+  "golden_files": [
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/event-type-registry-v1.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/golden-vectors.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/legacy-event-type-map-v1.json",
+    "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/z2-control-golden.json",
+    "py/governance_replica/decision_claim_v2.golden.json"
+  ]
+}

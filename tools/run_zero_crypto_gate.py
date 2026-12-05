@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Z7 five-layer zero-cryptography gate from frozen manifests."""
+"""Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory."""
 
 from __future__ import annotations
 
@@ -41,6 +41,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="explicit Z7 dependency list (default: tools/zero_crypto_dependencies.json)",
     )
     parser.add_argument(
+        "--artifact-inventory",
+        type=Path,
+        default=None,
+        help="frozen schema/golden inventory (default with the default target manifest: tools/zero_crypto_artifact_inventory.json)",
+    )
+    parser.add_argument(
         "--target-id",
         action="append",
         default=[],
@@ -48,7 +54,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        config = load_gate_config(args.target_manifest, args.dependency_list)
+        artifact_inventory = args.artifact_inventory
+        if artifact_inventory is None and args.target_manifest.resolve() == (TOOLS / "zero_crypto_targets.json").resolve():
+            artifact_inventory = TOOLS / "zero_crypto_artifact_inventory.json"
+        config = load_gate_config(
+            args.target_manifest,
+            args.dependency_list,
+            artifact_inventory,
+        )
         if args.target_id:
             known = {target.id for target in config.targets}
             unknown = sorted(set(args.target_id) - known)

@@ -20,6 +20,17 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TOOLS = REPO_ROOT / "tools"
+ARTIFACT_INVENTORY = TOOLS / "zero_crypto_artifact_inventory.json"
+EXTERNAL_ARTIFACTS = (
+    REPO_ROOT.parent
+    / "experiments"
+    / "rigs"
+    / "redesign-2026-12-05"
+    / "contract-rounds"
+    / "artifacts"
+)
+DECISION_CLAIM_SCHEMA = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.schema.json"
+DECISION_CLAIM_GOLDEN = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.golden.json"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
@@ -227,6 +238,39 @@ class GateLayerTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(self.layer(result, "digest_fields_and_calls").reason_code, "Z7_CRYPTO_FIELD")
 
+    def test_forbidden_digest_policy_declaration_is_not_a_false_positive(self) -> None:
+        schema = self.root / "schema.json"
+        golden = self.root / "golden.json"
+        schema.write_text(
+            json.dumps({"x-digest-mode": "forbidden", "x-checkpoint-ref-scope": "Prose annotation only."}),
+            encoding="utf-8",
+        )
+        golden.write_text(json.dumps({"digest_mode": "forbidden"}), encoding="utf-8")
+        result = run_layered_gate(
+            self.config(
+                schema_files=(Path("schema.json"),),
+                golden_files=(Path("golden.json"),),
+            )
+        )
+        self.assertTrue(result.ok, result.findings)
+
+    def test_nonforbidden_digest_policy_declaration_is_red(self) -> None:
+        schema = self.root / "schema.json"
+        schema.write_text(json.dumps({"digest_mode": "sha256"}), encoding="utf-8")
+        result = run_layered_gate(self.config(schema_files=(Path("schema.json"),)))
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "digest_fields_and_calls").reason_code, "Z7_SHA_UNAUTHORIZED")
+
+    def test_exact_wrong_schema_ref_scope_is_red(self) -> None:
+        schema = self.root / "schema.json"
+        schema.write_text(
+            json.dumps({"x-checkpoint-ref-scope": "single_reconcile_request"}),
+            encoding="utf-8",
+        )
+        result = run_layered_gate(self.config(schema_files=(Path("schema.json"),)))
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
+
     def test_target_manifest_missing_required_item_is_red(self) -> None:
         target_manifest, dependency_list = self.write_manifests()
         raw = json.loads(target_manifest.read_text(encoding="utf-8"))
@@ -256,10 +300,68 @@ class GateLayerTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
 
+    def test_default_manifest_covers_all_frozen_schema_and_golden_files(self) -> None:
+        config = load_gate_config(
+            TOOLS / "zero_crypto_targets.json",
+            TOOLS / "zero_crypto_dependencies.json",
+            ARTIFACT_INVENTORY,
+        )
+        expected_schemas = {
+            path.resolve() for path in (EXTERNAL_ARTIFACTS / "schemas").glob("*.schema.json")
+        }
+        expected_schemas.add(DECISION_CLAIM_SCHEMA.resolve())
+        expected_goldens = {
+            (EXTERNAL_ARTIFACTS / name).resolve()
+            for name in (
+                "event-type-registry-v1.json",
+                "golden-vectors.json",
+                "legacy-event-type-map-v1.json",
+                "z2-control-golden.json",
+            )
+        }
+        expected_goldens.add(DECISION_CLAIM_GOLDEN.resolve())
+        self.assertEqual(set(config.schema_files), expected_schemas)
+        self.assertEqual(set(config.golden_files), expected_goldens)
+
+    def test_default_manifest_schema_or_golden_omission_is_red(self) -> None:
+        target_text = (TOOLS / "zero_crypto_targets.json").read_text(encoding="utf-8")
+        dependency_text = (TOOLS / "zero_crypto_dependencies.json").read_text(encoding="utf-8")
+        for field_name in ("schema_files", "golden_files"):
+            with self.subTest(field_name=field_name), tempfile.TemporaryDirectory(
+                prefix="z7-manifest-omission-"
+            ) as temporary:
+                root = Path(temporary)
+                target_raw = json.loads(target_text)
+                target_raw["repo_root"] = str(REPO_ROOT)
+                omitted = target_raw[field_name].pop()
+                dependency_raw = json.loads(dependency_text)
+                dependency_raw["repo_root"] = str(REPO_ROOT)
+                target_manifest = root / "targets.json"
+                dependency_list = root / "dependencies.json"
+                target_manifest.write_text(json.dumps(target_raw), encoding="utf-8")
+                dependency_list.write_text(json.dumps(dependency_raw), encoding="utf-8")
+                output = io.StringIO()
+                with redirect_stdout(output):
+                    code = run_gate_main(
+                        [
+                            "--target-manifest",
+                            str(target_manifest),
+                            "--dependency-list",
+                            str(dependency_list),
+                            "--artifact-inventory",
+                            str(ARTIFACT_INVENTORY),
+                        ]
+                    )
+                self.assertEqual(code, 2)
+                payload = json.loads(output.getvalue().splitlines()[-1])
+                self.assertEqual(payload["reason_code"], "Z7_ARTIFACT_COVERAGE_INCOMPLETE")
+                self.assertIn(omitted, payload["detail"])
+
     def test_default_manifest_covers_single_approval_integration_target(self) -> None:
         config = load_gate_config(
             TOOLS / "zero_crypto_targets.json",
             TOOLS / "zero_crypto_dependencies.json",
+            ARTIFACT_INVENTORY,
         )
         self.assertIn("TB-INTEGRATION", {target.id for target in config.targets})
         integration = tuple(
@@ -268,6 +370,8 @@ class GateLayerTests(unittest.TestCase):
         result = run_layered_gate(replace(config, targets=integration))
         self.assertTrue(result.ok, result.findings)
         self.assertEqual(result.reason_code, "Z7_GATE_OK")
+        self.assertEqual(result.counts["schema_files_scanned"], len(config.schema_files))
+        self.assertEqual(result.counts["golden_files_scanned"], len(config.golden_files))
 
     def test_single_command_emits_machine_json_and_layer_order(self) -> None:
         self.write_target("VALUE = 1\n")

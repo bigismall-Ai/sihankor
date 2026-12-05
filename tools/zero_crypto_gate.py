@@ -2,9 +2,10 @@
 """Z7 typed-ref domains and five-layer zero-cryptography gate.
 
 The module is deliberately independent of production packages.  It reads only
-paths declared by a target manifest and a dependency list, follows explicit
-local import edges, and emits machine-readable results.  It never computes a
-digest and never treats an opaque reference as proof of authenticity.
+paths declared by a target manifest, a dependency list, and an optional frozen
+artifact inventory, follows explicit local import edges, and emits
+machine-readable results.  It never computes a digest and never treats an
+opaque reference as proof of authenticity.
 """
 
 from __future__ import annotations
@@ -167,6 +168,17 @@ REF_SCOPE_KEYS = {
     "xinventoryrefscope": REF_SCOPES[RefKind.INVENTORY],
     "xcheckpointrefscope": REF_SCOPES[RefKind.CHECKPOINT],
 }
+DIGEST_POLICY_KEYS = frozenset({"digestmode", "xdigestmode"})
+KNOWN_REF_SCOPE_VALUES = frozenset(
+    {
+        "singlereconcilerequest",
+        "singlei1devicedatabase",
+        "global",
+        "globalunique",
+        "crossrestart",
+        "crossreplica",
+    }
+)
 
 
 def _normalise(value: str) -> str:
@@ -704,7 +716,51 @@ def _string_list(value: Any, field_name: str) -> tuple[str, ...]:
     return tuple(value)
 
 
-def load_gate_config(target_manifest_path: Path, dependency_list_path: Path) -> GateConfig:
+def _resolved_path_list(repo_root: Path, values: tuple[str, ...], field_name: str) -> tuple[Path, ...]:
+    paths = tuple(_resolve_path(repo_root, item).resolve() for item in values)
+    if len(paths) != len(set(paths)):
+        raise GateConfigError(f"{field_name} contains duplicate paths", "Z7_MANIFEST_INVALID")
+    return paths
+
+
+def _validate_artifact_inventory(config: GateConfig, inventory_path: Path) -> None:
+    raw = _load_json_object(Path(inventory_path), "artifact inventory")
+    required = {"schema_version", "schema_files", "golden_files"}
+    _require_fields(raw, required, "artifact inventory")
+    _reject_unknown(raw, required, "artifact inventory")
+    if raw["schema_version"] != "z7-artifact-inventory/v1":
+        raise GateConfigError("unsupported artifact inventory schema_version")
+
+    expected_schema = set(
+        _resolved_path_list(
+            config.repo_root,
+            _string_list(raw["schema_files"], "artifact inventory schema_files"),
+            "artifact inventory schema_files",
+        )
+    )
+    expected_golden = set(
+        _resolved_path_list(
+            config.repo_root,
+            _string_list(raw["golden_files"], "artifact inventory golden_files"),
+            "artifact inventory golden_files",
+        )
+    )
+    actual_schema = set(config.schema_files)
+    actual_golden = set(config.golden_files)
+    missing = sorted(str(path) for path in (expected_schema - actual_schema) | (expected_golden - actual_golden))
+    unexpected = sorted(str(path) for path in (actual_schema - expected_schema) | (actual_golden - expected_golden))
+    if missing or unexpected:
+        raise GateConfigError(
+            f"schema/golden coverage differs from frozen inventory; missing={missing}, unexpected={unexpected}",
+            "Z7_ARTIFACT_COVERAGE_INCOMPLETE",
+        )
+
+
+def load_gate_config(
+    target_manifest_path: Path,
+    dependency_list_path: Path,
+    artifact_inventory_path: Path | None = None,
+) -> GateConfig:
     target_path = Path(target_manifest_path).resolve()
     dependency_path = Path(dependency_list_path).resolve()
     target_raw = _load_json_object(target_path, "target manifest")
@@ -783,7 +839,7 @@ def load_gate_config(target_manifest_path: Path, dependency_list_path: Path) -> 
     if not isinstance(dependency_raw["stdlib_only"], bool):
         raise GateConfigError("stdlib_only must be a boolean")
 
-    return GateConfig(
+    config = GateConfig(
         repo_root=repo_root,
         targets=tuple(targets),
         dependency_roots=tuple(
@@ -794,13 +850,15 @@ def load_gate_config(target_manifest_path: Path, dependency_list_path: Path) -> 
             _resolve_path(repo_root, item)
             for item in _string_list(dependency_raw["dependency_manifests"], "dependency_manifests")
         ),
-        schema_files=tuple(
-            _resolve_path(repo_root, item)
-            for item in _string_list(target_raw.get("schema_files", []), "schema_files")
+        schema_files=_resolved_path_list(
+            repo_root,
+            _string_list(target_raw.get("schema_files", []), "schema_files"),
+            "schema_files",
         ),
-        golden_files=tuple(
-            _resolve_path(repo_root, item)
-            for item in _string_list(target_raw.get("golden_files", []), "golden_files")
+        golden_files=_resolved_path_list(
+            repo_root,
+            _string_list(target_raw.get("golden_files", []), "golden_files"),
+            "golden_files",
         ),
         allowed_local_edges=tuple(edges),
         distributions=_string_list(dependency_raw["distributions"], "distributions"),
@@ -811,6 +869,9 @@ def load_gate_config(target_manifest_path: Path, dependency_list_path: Path) -> 
             for item in _string_list(target_raw.get("secret_guard_data_files", []), "secret_guard_data_files")
         ),
     )
+    if artifact_inventory_path is not None:
+        _validate_artifact_inventory(config, Path(artifact_inventory_path))
+    return config
 
 
 def _python_files(target: Path) -> list[Path]:
@@ -1187,19 +1248,30 @@ def _scan_digest(config: GateConfig, units: tuple[SourceUnit, ...]) -> tuple[lis
             raw = json.loads(resolved.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise GateConfigError(f"cannot parse schema/golden {resolved}: {exc}") from exc
-        _json_findings(raw, resolved, "", _banned_digest_field, "Z7_CRYPTO_FIELD", findings)
+        def forbidden_digest_field(name: str) -> bool:
+            return _normalise(name) not in DIGEST_POLICY_KEYS and _banned_digest_field(name)
+
+        _json_findings(raw, resolved, "", forbidden_digest_field, "Z7_CRYPTO_FIELD", findings)
         def check_sha(value: Any, pointer: str = "") -> None:
             if isinstance(value, dict):
                 for key, item in value.items():
                     child = f"{pointer}/{key}"
-                    if _normalise(str(key)) in SHA_DEFAULT_KEYS and _sha_value(item):
+                    normalised = _normalise(str(key))
+                    if normalised in DIGEST_POLICY_KEYS and item != "forbidden":
+                        findings.append(GateFinding("Z7_SHA_UNAUTHORIZED", str(resolved), None, f"digest policy must be forbidden at {child}"))
+                    elif normalised in SHA_DEFAULT_KEYS and _sha_value(item):
                         findings.append(GateFinding("Z7_SHA_UNAUTHORIZED", str(resolved), None, f"unauthorized digest default at {child}"))
                     check_sha(item, child)
             elif isinstance(value, list):
                 for index, item in enumerate(value):
                     check_sha(item, f"{pointer}/{index}")
         check_sha(raw)
-    return findings, {"digest_fields_checked": fields_checked, "calls_checked": calls_checked}
+    return findings, {
+        "digest_fields_checked": fields_checked,
+        "calls_checked": calls_checked,
+        "schema_files_scanned": len(config.schema_files),
+        "golden_files_scanned": len(config.golden_files),
+    }
 
 
 def _docstring_nodes(tree: ast.AST) -> set[int]:
@@ -1395,7 +1467,8 @@ def _scan_ref_scope(config: GateConfig, units: tuple[SourceUnit, ...]) -> tuple[
                     if normalised == "globalrefuniqueness" and item is True:
                         findings.append(GateFinding("REF_SCOPE_VIOLATION", str(resolved), None, f"global ref uniqueness at {child}"))
                     elif normalised in REF_SCOPE_KEYS and item != REF_SCOPE_KEYS[normalised]:
-                        findings.append(GateFinding("REF_SCOPE_VIOLATION", str(resolved), None, f"mixed ref scope at {child}"))
+                        if not isinstance(item, str) or _normalise(item) in KNOWN_REF_SCOPE_VALUES:
+                            findings.append(GateFinding("REF_SCOPE_VIOLATION", str(resolved), None, f"mixed ref scope at {child}"))
                     walk(item, child)
             elif isinstance(value, list):
                 for index, item in enumerate(value):
