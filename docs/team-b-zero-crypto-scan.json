@@ -1,0 +1,543 @@
+{
+  "schema_version": "team-b-zero-crypto-scan/v1",
+  "task": "Z7-TEAMB-SCAN",
+  "generated_at_utc": "2026-12-05T05:43:25Z",
+  "worktree": {
+    "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto",
+    "branch": "law/redesign-wave4-zero-crypto",
+    "head": "7d57de614442131c409e5d03dc1d6686c3b6863e"
+  },
+  "tool": {
+    "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto/tools/zero_crypto_gate.py",
+    "name": "zero-crypto-gate",
+    "sha_mode": "forbidden",
+    "digest_mode": "forbidden"
+  },
+  "authority": [
+    "/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/CCR-ZCODE-RULING.md",
+    "/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/Z7-REF-SCOPE-ZEROCRYPTO-GATE.md",
+    "/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/team-b/wave4-adaptation/PACKAGE-WIRING-PLAN.md"
+  ],
+  "scan_scope": {
+    "mode": "explicit_targets_only",
+    "full_repository_discovery_used": false,
+    "production_writes_authorized": false,
+    "external_worktrees_modified": false,
+    "targets_enumerated": 5,
+    "targets_present": 4,
+    "targets_absent": 1
+  },
+  "summary": {
+    "overall_status": "pass_with_absent_target",
+    "present_targets_gate_ok": 4,
+    "present_targets_gate_red": 0,
+    "absent_targets": 1,
+    "fenced_tests_run": 19,
+    "fenced_tests_passed": 19,
+    "ref_matrix_cases": 9,
+    "ref_matrix_matched": 9,
+    "reason_codes_observed": [
+      "Z7_GATE_OK",
+      "DUPLICATE_REFERENCE",
+      "REF_CONTENT_CONFLICT",
+      "REF_SCOPE_OK",
+      "INVALID_OPAQUE_REF",
+      "REF_SCOPE_VIOLATION",
+      "TARGET_NOT_PRESENT"
+    ]
+  },
+  "fenced_test": {
+    "runner": "/Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py",
+    "pattern": "test_zero_crypto_gate.py",
+    "start": "runtime/tests",
+    "tests_run": 19,
+    "tests_passed": 19,
+    "returncode": 0,
+    "timed_out": false,
+    "child_process_count": 1,
+    "sandbox_root": "/Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/scratch/adr005-fenced-8lz1csx5"
+  },
+  "targets": [
+    {
+      "target_id": "I2_BASELINE",
+      "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2/py/governance_replica",
+      "repo": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2",
+      "repo_head": "0335615fe0c09595ae4a83a9ffbff9e21da87a07",
+      "exists": true,
+      "gate": {
+        "command": [
+          "python3",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto/tools/zero_crypto_gate.py",
+          "gate",
+          "--repo",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2",
+          "--target",
+          "py/governance_replica",
+          "--dependency-root",
+          "py",
+          "--allow-edge",
+          "governance_replica:governance_ledger"
+        ],
+        "exit_code": 0,
+        "status": "ok",
+        "ok": true,
+        "reason_code": "Z7_GATE_OK",
+        "sha_mode": "forbidden",
+        "digest_mode": "forbidden",
+        "counts": {
+          "files_scanned": 7,
+          "imports_checked": 22,
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "schema_files": 0,
+          "golden_files": 0
+        },
+        "findings": []
+      },
+      "checks": {
+        "import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "imports_checked": 22,
+          "forbidden_findings": []
+        },
+        "digest_and_crypto_call": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "secret_field": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dynamic_import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dependency_graph": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "note": "No external import was observed, so the absent manifest did not produce Z7_DEPENDENCY_GRAPH_INCOMPLETE in this run."
+        },
+        "ref_rules": {
+          "status": "checker_only",
+          "reason_code": "REF_SCOPE_OK",
+          "target_runtime_path_executed": false,
+          "matrix_cases": 9,
+          "matrix_all_matched": true,
+          "note": "The tool's request-local ref checker was exercised with frozen golden bytes; I2 runtime export/reconcile code was not executed."
+        }
+      },
+      "reason_codes": [
+        "Z7_GATE_OK",
+        "REF_SCOPE_OK"
+      ]
+    },
+    {
+      "target_id": "I4_BASELINE",
+      "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i4/py/governance_acceptance",
+      "repo": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i4",
+      "repo_head": "5444b36df0d6be99cf332aac5541e53b5f0b435a",
+      "exists": true,
+      "gate": {
+        "command": [
+          "python3",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto/tools/zero_crypto_gate.py",
+          "gate",
+          "--repo",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i4",
+          "--target",
+          "py/governance_acceptance",
+          "--dependency-root",
+          "py",
+          "--allow-edge",
+          "governance_acceptance:governance_ledger",
+          "--allow-edge",
+          "governance_acceptance:governance_auth",
+          "--allow-edge",
+          "governance_acceptance:governance_replica"
+        ],
+        "exit_code": 0,
+        "status": "ok",
+        "ok": true,
+        "reason_code": "Z7_GATE_OK",
+        "sha_mode": "forbidden",
+        "digest_mode": "forbidden",
+        "counts": {
+          "files_scanned": 6,
+          "imports_checked": 17,
+          "local_edges": 2,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "schema_files": 0,
+          "golden_files": 0
+        },
+        "findings": []
+      },
+      "checks": {
+        "import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "imports_checked": 17,
+          "forbidden_findings": []
+        },
+        "digest_and_crypto_call": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "secret_field": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dynamic_import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dependency_graph": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "local_edges": 2,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "note": "No external import was observed, so the absent manifest did not produce Z7_DEPENDENCY_GRAPH_INCOMPLETE in this run."
+        },
+        "ref_rules": {
+          "status": "checker_only",
+          "reason_code": "REF_SCOPE_OK",
+          "target_runtime_path_executed": false,
+          "matrix_cases": 9,
+          "matrix_all_matched": true,
+          "note": "The tool's request-local ref checker was exercised with frozen golden bytes; I4 runtime acceptance code was not executed."
+        }
+      },
+      "reason_codes": [
+        "Z7_GATE_OK",
+        "REF_SCOPE_OK"
+      ]
+    },
+    {
+      "target_id": "I6_BASELINE",
+      "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i6/py/governance_provider_adapter",
+      "repo": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i6",
+      "repo_head": "705ee93b83f80d12221d36c53e21f2d9c3bebf71",
+      "exists": true,
+      "gate": {
+        "command": [
+          "python3",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto/tools/zero_crypto_gate.py",
+          "gate",
+          "--repo",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i6",
+          "--target",
+          "py/governance_provider_adapter",
+          "--dependency-root",
+          "py",
+          "--allow-edge",
+          "governance_provider_adapter:governance_auth"
+        ],
+        "exit_code": 0,
+        "status": "ok",
+        "ok": true,
+        "reason_code": "Z7_GATE_OK",
+        "sha_mode": "forbidden",
+        "digest_mode": "forbidden",
+        "counts": {
+          "files_scanned": 4,
+          "imports_checked": 18,
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "schema_files": 0,
+          "golden_files": 0
+        },
+        "findings": []
+      },
+      "checks": {
+        "import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "imports_checked": 18,
+          "forbidden_findings": []
+        },
+        "digest_and_crypto_call": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "secret_field": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dynamic_import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dependency_graph": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "note": "No external import was observed, so the absent manifest did not produce Z7_DEPENDENCY_GRAPH_INCOMPLETE in this run. I6 secrets.py rejection words are guard data, not cryptography imports or calls."
+        },
+        "ref_rules": {
+          "status": "checker_only",
+          "reason_code": "REF_SCOPE_OK",
+          "target_runtime_path_executed": false,
+          "matrix_cases": 9,
+          "matrix_all_matched": true,
+          "note": "The tool's request-local ref checker was exercised with frozen golden bytes; I6 runtime provider code was not executed."
+        }
+      },
+      "reason_codes": [
+        "Z7_GATE_OK",
+        "REF_SCOPE_OK"
+      ]
+    },
+    {
+      "target_id": "I2_CLAIMS",
+      "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2-claims/py/governance_replica",
+      "repo": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2-claims",
+      "repo_head": "7c55995bb7a51c4e0fcdbdd25a2868a618e6355e",
+      "exists": true,
+      "gate": {
+        "command": [
+          "python3",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto/tools/zero_crypto_gate.py",
+          "gate",
+          "--repo",
+          "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2-claims",
+          "--target",
+          "py/governance_replica",
+          "--dependency-root",
+          "py",
+          "--allow-edge",
+          "governance_replica:governance_ledger",
+          "--schema",
+          "py/governance_replica/decision_claim_v2.schema.json",
+          "--golden",
+          "py/governance_replica/decision_claim_v2.golden.json"
+        ],
+        "exit_code": 0,
+        "status": "ok",
+        "ok": true,
+        "reason_code": "Z7_GATE_OK",
+        "sha_mode": "forbidden",
+        "digest_mode": "forbidden",
+        "counts": {
+          "files_scanned": 8,
+          "imports_checked": 30,
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "schema_files": 1,
+          "golden_files": 1
+        },
+        "findings": []
+      },
+      "checks": {
+        "import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "imports_checked": 30,
+          "forbidden_findings": []
+        },
+        "digest_and_crypto_call": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "secret_field": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dynamic_import": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "findings": []
+        },
+        "dependency_graph": {
+          "status": "pass",
+          "reason_code": "Z7_GATE_OK",
+          "local_edges": 1,
+          "external_imports": 0,
+          "dependency_manifests": 0,
+          "note": "No external import was observed, so the absent manifest did not produce Z7_DEPENDENCY_GRAPH_INCOMPLETE in this run."
+        },
+        "ref_rules": {
+          "status": "checker_only",
+          "reason_code": "REF_SCOPE_OK",
+          "target_runtime_path_executed": false,
+          "matrix_cases": 9,
+          "matrix_all_matched": true,
+          "note": "DecisionClaim schema/golden were scanned by the gate. The request-local ref checker used frozen package/inventory/checkpoint golden bytes; I2 runtime export/reconcile code was not executed."
+        }
+      },
+      "reason_codes": [
+        "Z7_GATE_OK",
+        "REF_SCOPE_OK"
+      ]
+    },
+    {
+      "target_id": "V1_INTEGRATION",
+      "path": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-v1-prep/py/governance_integration",
+      "repo": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-v1-prep",
+      "repo_head": "5ae5a3afef339a57d9addb41221d42661912430a",
+      "exists": false,
+      "gate": {
+        "command": null,
+        "exit_code": null,
+        "status": "not_present",
+        "ok": null,
+        "reason_code": "TARGET_NOT_PRESENT",
+        "counts": null,
+        "findings": []
+      },
+      "checks": {
+        "import": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT"
+        },
+        "digest_and_crypto_call": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT"
+        },
+        "secret_field": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT"
+        },
+        "dynamic_import": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT"
+        },
+        "dependency_graph": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT"
+        },
+        "ref_rules": {
+          "status": "not_applicable",
+          "reason_code": "TARGET_NOT_PRESENT",
+          "target_runtime_path_executed": false
+        }
+      },
+      "reason_codes": [
+        "TARGET_NOT_PRESENT"
+      ]
+    }
+  ],
+  "ref_rule_matrix": {
+    "all_matched": true,
+    "content_sources": {
+      "package": "contract-rounds/artifacts/golden-vectors.json groups[0].package.canonical_base64",
+      "inventory": "contract-rounds/artifacts/golden-vectors.json groups[0].package.value.inventory serialized in contract-rounds/artifacts/schemas/i2-event-package-v2.schema.json x-inventory-order",
+      "checkpoint": "contract-rounds/artifacts/golden-vectors.json groups[0].checkpoint.canonical_base64"
+    },
+    "cases": [
+      {
+        "case": "same_package_ref_same_bytes",
+        "exit_code": 0,
+        "reason_code": "DUPLICATE_REFERENCE",
+        "ok": true,
+        "state": "REQUEST_LOCAL_RESULT",
+        "freeze_required": false,
+        "clean_report_allowed": true,
+        "matches_expectation": true
+      },
+      {
+        "case": "same_package_ref_different_bytes",
+        "exit_code": 1,
+        "reason_code": "REF_CONTENT_CONFLICT",
+        "ok": false,
+        "state": "INCOMPLETE_PACKAGE",
+        "freeze_required": true,
+        "clean_report_allowed": false,
+        "matches_expectation": true
+      },
+      {
+        "case": "same_inventory_ref_different_bytes",
+        "exit_code": 1,
+        "reason_code": "REF_CONTENT_CONFLICT",
+        "ok": false,
+        "state": "INCOMPLETE_PACKAGE",
+        "freeze_required": true,
+        "clean_report_allowed": false,
+        "matches_expectation": true
+      },
+      {
+        "case": "same_checkpoint_ref_different_bytes",
+        "exit_code": 1,
+        "reason_code": "REF_CONTENT_CONFLICT",
+        "ok": false,
+        "state": "INCOMPLETE_PACKAGE",
+        "freeze_required": true,
+        "clean_report_allowed": false,
+        "matches_expectation": true
+      },
+      {
+        "case": "different_kinds_do_not_collide",
+        "exit_code": 0,
+        "reason_code": "REF_SCOPE_OK",
+        "ok": true,
+        "state": "REQUEST_LOCAL_RESULT",
+        "freeze_required": false,
+        "clean_report_allowed": true,
+        "matches_expectation": true
+      },
+      {
+        "case": "cross_request_1",
+        "exit_code": 0,
+        "reason_code": "REF_SCOPE_OK",
+        "ok": true,
+        "state": "REQUEST_LOCAL_RESULT",
+        "freeze_required": false,
+        "clean_report_allowed": true,
+        "matches_expectation": true
+      },
+      {
+        "case": "cross_request_2",
+        "exit_code": 0,
+        "reason_code": "REF_SCOPE_OK",
+        "ok": true,
+        "state": "REQUEST_LOCAL_RESULT",
+        "freeze_required": false,
+        "clean_report_allowed": true,
+        "matches_expectation": true
+      },
+      {
+        "case": "missing_source_identity",
+        "exit_code": 2,
+        "reason_code": "INVALID_OPAQUE_REF",
+        "ok": false,
+        "status": "error",
+        "matches_expectation": true
+      },
+      {
+        "case": "scope_violation",
+        "exit_code": 2,
+        "reason_code": "REF_SCOPE_VIOLATION",
+        "ok": false,
+        "status": "error",
+        "matches_expectation": true
+      }
+    ]
+  },
+  "limitations": [
+    "V1 integration target is absent and is not counted as a pass.",
+    "The four present target repositories have no pyproject.toml at their roots. Each gate run reported external_imports=0, so no dependency-graph finding was emitted; this does not prove unlisted runtime dependencies are absent.",
+    "Ref results verify zero_crypto_gate.py's request-local checker only. Target package runtime export, reconcile, acceptance, and provider paths were not executed.",
+    "The Team B baseline packages predate the v0.4 adaptation checklist; a zero-cryptography pass does not establish Z1-Z6 compliance or production readiness.",
+    "No production path, Team A package, external worktree, branch, merge, push, or automation was modified or created."
+  ]
+}
