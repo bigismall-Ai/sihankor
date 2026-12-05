@@ -1,0 +1,39 @@
+test_all_gates_pass_dry_run_proposes_immutable (test_finalize_manifest.FinalizeManifestTests.test_all_gates_pass_dry_run_proposes_immutable) ... ok
+test_apply_keeps_candidate_identity_and_requires_external_receipt (test_finalize_manifest.FinalizeManifestTests.test_apply_keeps_candidate_identity_and_requires_external_receipt) ... ok
+test_apply_refuses_to_write_when_blocked (test_finalize_manifest.FinalizeManifestTests.test_apply_refuses_to_write_when_blocked) ... ok
+test_candidate_identity_mismatch_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_candidate_identity_mismatch_blocks_finalization) ... ok
+test_hash_drift_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_hash_drift_blocks_finalization) ... ok
+test_lint_failure_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_lint_failure_blocks_finalization) ... ok
+test_missing_80th_member_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_missing_80th_member_blocks_finalization) ... ok
+test_missing_b1_file_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_missing_b1_file_blocks_finalization) ... ok
+test_p0_01_candidate_file_sha_mismatch_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_01_candidate_file_sha_mismatch_blocks_apply) ... ok
+test_p0_02_candidate_canonical_hash_mismatch_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_02_candidate_canonical_hash_mismatch_blocks_apply) ... ok
+test_p0_03_candidate_identity_mismatch_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_03_candidate_identity_mismatch_blocks_apply) ... ok
+test_p0_04_member_sha_drift_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_04_member_sha_drift_blocks_apply) ... ok
+test_p0_05_member_identity_drift_fails_measurement (test_finalize_manifest.FinalizeManifestTests.test_p0_05_member_identity_drift_fails_measurement) ... ok
+test_p0_06_external_artifact_sha_drift_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_06_external_artifact_sha_drift_blocks_apply) ... ok
+test_p0_07_external_artifact_identity_drift_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_07_external_artifact_identity_drift_blocks_apply) ... ok
+test_p0_08_registrar_binding_mismatch_blocks_apply (test_finalize_manifest.FinalizeManifestTests.test_p0_08_registrar_binding_mismatch_blocks_apply) ... ok
+test_p0_09_governance_sha_mismatch_fails_measurement (test_finalize_manifest.FinalizeManifestTests.test_p0_09_governance_sha_mismatch_fails_measurement) ... ok
+test_p0_10_non_immutable_status_fails_measurement (test_finalize_manifest.FinalizeManifestTests.test_p0_10_non_immutable_status_fails_measurement) ... ok
+test_p0_11_consumption_reopens_and_rejects_identity_drift (test_finalize_manifest.FinalizeManifestTests.test_p0_11_consumption_reopens_and_rejects_identity_drift) ... ok
+test_p0_12_consumption_rejects_handle_and_governance_drift (test_finalize_manifest.FinalizeManifestTests.test_p0_12_consumption_rejects_handle_and_governance_drift) ... ok
+test_p0_13_receipt_store_refuses_overwrite (test_finalize_manifest.FinalizeManifestTests.test_p0_13_receipt_store_refuses_overwrite) ... ok
+test_post_apply_receipt_pass_binds_candidate_and_final (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_pass_binds_candidate_and_final) ... ERROR
+test_post_apply_receipt_rejects_self_described_final_identity (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_rejects_self_described_final_identity) ... ok
+test_receipt_schema_is_closed_and_required (test_finalize_manifest.FinalizeManifestTests.test_receipt_schema_is_closed_and_required) ... ok
+test_self_described_final_identity_role_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_self_described_final_identity_role_blocks_finalization) ... ok
+
+======================================================================
+ERROR: test_post_apply_receipt_pass_binds_candidate_and_final (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_pass_binds_candidate_and_final)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py", line 257, in test_post_apply_receipt_pass_binds_candidate_and_final
+    self.assertEqual(value["governance"]["status"], "PASS")
+                     ~~~~~^^^^^^^^^^^^^^
+KeyError: 'governance'
+
+----------------------------------------------------------------------
+Ran 25 tests in 0.777s
+
+FAILED (errors=1)

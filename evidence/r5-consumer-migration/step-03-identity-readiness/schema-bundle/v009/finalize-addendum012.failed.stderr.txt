@@ -1,0 +1,49 @@
+test_all_gates_pass_dry_run_proposes_immutable (test_finalize_manifest.FinalizeManifestTests.test_all_gates_pass_dry_run_proposes_immutable) ... FAIL
+test_apply_keeps_candidate_identity_and_requires_external_receipt (test_finalize_manifest.FinalizeManifestTests.test_apply_keeps_candidate_identity_and_requires_external_receipt) ... FAIL
+test_apply_refuses_to_write_when_blocked (test_finalize_manifest.FinalizeManifestTests.test_apply_refuses_to_write_when_blocked) ... ok
+test_candidate_identity_mismatch_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_candidate_identity_mismatch_blocks_finalization) ... ok
+test_hash_drift_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_hash_drift_blocks_finalization) ... ok
+test_lint_failure_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_lint_failure_blocks_finalization) ... ok
+test_missing_80th_member_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_missing_80th_member_blocks_finalization) ... ok
+test_missing_b1_file_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_missing_b1_file_blocks_finalization) ... ok
+test_post_apply_receipt_pass_binds_candidate_and_final (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_pass_binds_candidate_and_final) ... FAIL
+test_post_apply_receipt_rejects_self_described_final_identity (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_rejects_self_described_final_identity) ... ok
+test_self_described_final_identity_role_blocks_finalization (test_finalize_manifest.FinalizeManifestTests.test_self_described_final_identity_role_blocks_finalization) ... ok
+
+======================================================================
+FAIL: test_all_gates_pass_dry_run_proposes_immutable (test_finalize_manifest.FinalizeManifestTests.test_all_gates_pass_dry_run_proposes_immutable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py", line 142, in test_all_gates_pass_dry_run_proposes_immutable
+    self.assertEqual(result["status"], "PASS")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'BLOCKED' != 'PASS'
+- BLOCKED
++ PASS
+
+
+======================================================================
+FAIL: test_apply_keeps_candidate_identity_and_requires_external_receipt (test_finalize_manifest.FinalizeManifestTests.test_apply_keeps_candidate_identity_and_requires_external_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py", line 210, in test_apply_keeps_candidate_identity_and_requires_external_receipt
+    self.assertEqual(result["status"], "PASS")
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'BLOCKED' != 'PASS'
+- BLOCKED
++ PASS
+
+
+======================================================================
+FAIL: test_post_apply_receipt_pass_binds_candidate_and_final (test_finalize_manifest.FinalizeManifestTests.test_post_apply_receipt_pass_binds_candidate_and_final)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py", line 224, in test_post_apply_receipt_pass_binds_candidate_and_final
+    self.assertEqual(exit_code, 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.272s
+
+FAILED (failures=3)

@@ -279,9 +279,9 @@ def review_focused_reruns() -> dict[str, Any]:
 def review_integration() -> dict[str, Any]:
     errors: list[str] = []
     report_path = BUNDLE_ROOT / "integration" / "integration-report.json"
-    exit_path = BUNDLE_ROOT / "integration" / "integration-lint-strict-final.exit.txt"
-    stdout_path = BUNDLE_ROOT / "integration" / "integration-lint-strict-final.stdout.txt"
-    stderr_path = BUNDLE_ROOT / "integration" / "integration-lint-strict-final.stderr.txt"
+    exit_path = BUNDLE_ROOT / "integration" / "integration-lint-addendum013.exit.txt"
+    stdout_path = BUNDLE_ROOT / "integration" / "integration-lint-addendum013.stdout.txt"
+    stderr_path = BUNDLE_ROOT / "integration" / "integration-lint-addendum013.stderr.txt"
     details: dict[str, Any] = {
         "report_file": str(report_path),
         "exit_file": str(exit_path),

@@ -1,67 +1,67 @@
 {
+  "base_head": "175f139a8153d525f8654caec7c9306a8ecef612",
   "binding_id": "R5-STEP3A-CURRENT-BINDING-001",
-  "generated_at": "2026-12-05T18:43:19Z",
-  "status": "PASS",
-  "scope": "CURRENT_BINDING_ADDENDUM",
-  "base_head": "f342d07b680ffacb4e9bd1a3d3f9736c3bf47ab2",
-  "branch": "law/redesign-wave4-teamb-integration-v5-v3",
-  "bundle_root": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009",
   "bindings": {
+    "b1_focused": {
+      "exit_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.exit.txt",
+      "exit_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "status": "PASS",
+      "stderr_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.stderr.txt",
+      "stderr_sha256": "07c9229baeb37a7d38b910eee14f784e5423e81e43b72300dd2fa6ecf9c6055e",
+      "tests": 11
+    },
+    "integration_lint": {
+      "error_count": 0,
+      "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-report.json",
+      "sha256": "59e550dbb32c595345b274ad6e70a76adf092d05e5f7526c193b8c992e144717",
+      "sidecar_inventory_fields": 99,
+      "status": "PASS"
+    },
     "manifest": {
       "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_bundle_manifest.json",
-      "sha256": "5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a",
+      "sha256": "dc4f5754893ca9981b776419f854f2aaa4ab865061004722db4195e4f38567fb",
       "status": "CANDIDATE_NOT_AUTHORITATIVE"
     },
     "review_report": {
       "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/review/review-report.json",
-      "sha256": "fee0144053f05a4c6eb48d739bd683dacb4333871bc9885196be4e4bba20175d",
+      "sha256": "2962e084f2ae864d9ed823d28fc7af0cd382a09b9e617b91b12cf9c5817e52a2",
       "status": "PASS"
     },
     "schema_lint": {
-      "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/schema-lint-strict-final.report.json",
-      "sha256": "df19e9af2db617dd317f5c0ceb632ae4f1bd85bf1d559587f5710c52ea1a8d9b",
-      "status": "PASS",
+      "error_count": 0,
       "object_count": 80,
-      "error_count": 0
-    },
-    "integration_lint": {
-      "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-report.json",
-      "sha256": "6154701767614aaf3aa12b262d3f5a0b3a7a5f4c6fc38cff3a6f5c1f2f238dac",
-      "status": "PASS",
-      "sidecar_inventory_fields": 99,
-      "error_count": 0
+      "path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_lint_report.json",
+      "sha256": "397566e745c7dfa72a8910d556c43e74078509333dfa3c184728f97d9c41811e",
+      "status": "PASS"
     },
     "sidecar_focused": {
       "exit_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/sidecar-strict-final.exit.txt",
       "exit_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "status": "PASS",
       "stderr_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/sidecar-strict-final.stderr.txt",
       "stderr_sha256": "bb42ae076a77a072aef5f24a3faf9a83dd31f90843463dd7503f7be289abe62c",
-      "tests": 22,
-      "status": "PASS"
-    },
-    "b1_focused": {
-      "exit_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.exit.txt",
-      "exit_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
-      "stderr_path": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.stderr.txt",
-      "stderr_sha256": "07c9229baeb37a7d38b910eee14f784e5423e81e43b72300dd2fa6ecf9c6055e",
-      "tests": 11,
-      "status": "PASS"
+      "tests": 22
     }
   },
+  "branch": "law/redesign-wave4-teamb-integration-v5-v3",
+  "bundle_root": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009",
+  "conclusion": "PASS: current manifest, review, lint and focused-test evidence are bound without modifying historical records.",
+  "generated_at": "2026-12-05T18:43:19Z",
   "historical_files_preserved": [
     {
+      "modified": false,
       "path": "evidence/r5-consumer-migration/step-03-identity-readiness/report.json",
-      "sha256": "9bccc687cb6d745885a4276bfee429bb3a1602b3a82ac930eb783f72bd199487",
-      "modified": false
+      "sha256": "9bccc687cb6d745885a4276bfee429bb3a1602b3a82ac930eb783f72bd199487"
     },
     {
+      "modified": false,
       "path": "evidence/r5-consumer-migration/step-03-identity-readiness/team-a-independent-review.json",
-      "sha256": "214e72653c8c329d6c4469c60cfa7b75741f23ed597ab9a7a9e1a298be426623",
-      "modified": false
+      "sha256": "214e72653c8c329d6c4469c60cfa7b75741f23ed597ab9a7a9e1a298be426623"
     }
   ],
-  "production_write_calls": 0,
-  "step3B": false,
   "merge_push": false,
-  "conclusion": "PASS: current manifest, review, lint and focused-test evidence are bound without modifying historical records."
+  "production_write_calls": 0,
+  "scope": "CURRENT_BINDING_ADDENDUM",
+  "status": "PASS",
+  "step3B": false
 }

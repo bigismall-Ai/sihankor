@@ -4,12 +4,105 @@
   "additionalProperties": false,
   "description": "Schema bundle manifest shape.",
   "properties": {
+    "candidate_manifest_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "effective_at": {
       "format": "date-time",
       "type": [
         "string",
         "null"
       ]
+    },
+    "external_artifacts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "file_identity": {
+            "additionalProperties": false,
+            "properties": {
+              "ctime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "device_id": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "inode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mtime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nlink": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "relative_path": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "relative_path",
+              "sha256",
+              "device_id",
+              "inode",
+              "mode",
+              "size_bytes",
+              "mtime_ns",
+              "ctime_ns",
+              "nlink"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "sha256",
+          "size_bytes",
+          "file_identity"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
     },
     "published_event_seq": {
       "minimum": 1,
@@ -47,6 +140,17 @@
               "minimum": 0,
               "type": "integer"
             },
+            "object_role": {
+              "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT"
+            },
+            "relative_path": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "sha256": {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
             "size_bytes": {
               "minimum": 0,
               "type": "integer"
@@ -59,7 +163,10 @@
             "mode",
             "mtime_ns",
             "nlink",
-            "size_bytes"
+            "size_bytes",
+            "object_role",
+            "relative_path",
+            "sha256"
           ],
           "type": "object",
           "unevaluatedProperties": false
@@ -85,6 +192,10 @@
         "string",
         "null"
       ]
+    },
+    "schema_bundle_head_sequence": {
+      "minimum": 0,
+      "type": "integer"
     },
     "schema_bundle_member_ids": {
       "items": {
@@ -118,6 +229,7 @@
     "status": {
       "enum": [
         "PENDING_FINALIZATION",
+        "CANDIDATE_NOT_AUTHORITATIVE",
         "IMMUTABLE"
       ],
       "type": "string"
@@ -138,11 +250,14 @@
     }
   },
   "required": [
+    "candidate_manifest_sha256",
     "effective_at",
+    "external_artifacts",
     "published_event_seq",
     "schema_bundle_file_identity",
     "schema_bundle_governance_sha256",
     "schema_bundle_handle",
+    "schema_bundle_head_sequence",
     "schema_bundle_member_ids",
     "schema_bundle_member_set_handle",
     "schema_bundle_registry_sequence",

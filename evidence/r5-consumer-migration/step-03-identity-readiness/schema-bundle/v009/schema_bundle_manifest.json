@@ -1,5 +1,5 @@
 {
-  "candidate_manifest_sha256": "d90e813a1369655e518513ed5cbffd6a12ca543e0872488e9e828052d5c26ab3",
+  "candidate_manifest_sha256": "bce82efcd0953935b0217585a78707e0cd4f58c031b84fe0cb6a26c8dbff5564",
   "effective_at": null,
   "members": [
     {
@@ -2105,18 +2105,18 @@
         "status",
         "supersedes"
       ],
-      "schema_byte_sha256": "9a55a064d9364c472ea13b2e49beef15130c34c562e9abbf3a2d84cceb993e55",
+      "schema_byte_sha256": "87c9a77c62a49a62790308fdd218b035b0d72a984582f314ea0212782e094c3a",
       "schema_file_handle": "objects/64-schema-bundle.schema.json",
       "schema_file_identity": {
-        "ctime_ns": 1796492805355614733,
+        "ctime_ns": 1796496826995302287,
         "device_id": 16777239,
         "inode": 300939113,
         "mode": 33188,
-        "mtime_ns": 1796492805355614733,
+        "mtime_ns": 1796496826995302287,
         "nlink": 1,
         "relative_path": "objects/64-schema-bundle.schema.json",
-        "sha256": "9a55a064d9364c472ea13b2e49beef15130c34c562e9abbf3a2d84cceb993e55",
-        "size_bytes": 3526
+        "sha256": "87c9a77c62a49a62790308fdd218b035b0d72a984582f314ea0212782e094c3a",
+        "size_bytes": 6456
       },
       "schema_id": "s1-fin-gate",
       "schema_version": "v009",

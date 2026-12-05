@@ -61,11 +61,11 @@
     {
       "details": {
         "error_count": 0,
-        "exit_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.exit.txt",
+        "exit_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-addendum013.exit.txt",
         "report_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-report.json",
         "status": "PASS",
-        "stderr_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.stderr.txt",
-        "stdout_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.stdout.txt"
+        "stderr_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-addendum013.stderr.txt",
+        "stdout_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-addendum013.stdout.txt"
       },
       "errors": [],
       "gate": "integration_lint",
@@ -73,8 +73,8 @@
     }
   ],
   "manifest": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_bundle_manifest.json",
-  "manifest_sha256": "5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a",
-  "reviewed_at": "2026-12-05T18:43:02.144403+00:00",
+  "manifest_sha256": "dc4f5754893ca9981b776419f854f2aaa4ab865061004722db4195e4f38567fb",
+  "reviewed_at": "2026-12-05T18:58:26.149052+00:00",
   "status": "PASS",
   "tool": "review_candidate_bundle"
 }
