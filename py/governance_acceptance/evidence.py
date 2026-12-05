@@ -38,9 +38,9 @@ _FILE_FLAGS = (
 
 
 def _identity(info: os.stat_result | tuple[int, int]) -> tuple[int, int]:
-    if isinstance(info, tuple):
-        return info
-    return info.st_dev, info.st_ino
+    if isinstance(info, os.stat_result):
+        return info.st_dev, info.st_ino
+    return info[0], info[1]
 
 
 def _same_identity(left: os.stat_result | tuple[int, int],

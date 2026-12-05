@@ -19,6 +19,7 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "py"))
 
 import governance_acceptance as acceptance_module  # noqa: E402
+from governance_acceptance import evidence as evidence_module  # noqa: E402
 from governance_acceptance import (  # noqa: E402
     ACCEPTANCE_STREAM,
     CONCLUSION_EVENT,
@@ -458,6 +459,109 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION)),
             b"copy-a:state_observation\n",
         )
+
+    def test_evidence_identity_uses_only_device_and_inode(self) -> None:
+        info = (self.root / "copy-a" / "state.txt").stat()
+        changed_atime = os.stat_result((
+            info.st_mode, info.st_ino, info.st_dev, info.st_nlink,
+            info.st_uid, info.st_gid, info.st_size,
+            info.st_atime + 60, info.st_mtime, info.st_ctime,
+        ))
+        changed_inode = os.stat_result((
+            info.st_mode, info.st_ino + 1, info.st_dev, info.st_nlink,
+            info.st_uid, info.st_gid, info.st_size,
+            info.st_atime, info.st_mtime, info.st_ctime,
+        ))
+        self.assertEqual(evidence_module._identity(info), (info.st_dev, info.st_ino))
+        self.assertTrue(evidence_module._same_identity(info, changed_atime))
+        self.assertFalse(evidence_module._same_identity(info, changed_inode))
+
+    def test_evidence_reads_survive_repeated_atime_updates(self) -> None:
+        ref = self._ref(EvidenceKind.STATE_OBSERVATION)
+        path = self.root / ref.relative_path
+        real_fdopen = os.fdopen
+        updates = 0
+
+        def updating_fdopen(fd, mode, closefd=False):
+            stream = real_fdopen(fd, mode, closefd=closefd)
+
+            class UpdateAtimeAfterRead:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, traceback):
+                    stream.close()
+                    return False
+
+                def read(self, *args, **kwargs):
+                    nonlocal updates
+                    data = stream.read(*args, **kwargs)
+                    updates += 1
+                    current = path.stat()
+                    os.utime(path, ns=(updates * 1_000_000_000, current.st_mtime_ns))
+                    return data
+
+            return UpdateAtimeAfterRead()
+
+        with mock.patch(
+            "governance_acceptance.evidence.os.fdopen", side_effect=updating_fdopen,
+        ):
+            self.assertEqual(self.view.read_bytes(ref), b"copy-a:state_observation\n")
+            self.assertEqual(self.view.read_bytes(ref), b"copy-a:state_observation\n")
+        self.assertEqual(updates, 2)
+
+    def test_evidence_rejects_file_identity_replacement_during_read(self) -> None:
+        ref = self._ref(EvidenceKind.STATE_OBSERVATION)
+        copy_a = self.root / "copy-a"
+        target = copy_a / "state.txt"
+        backup = copy_a / "state.txt.replacement-backup"
+        original_identity = (target.stat().st_dev, target.stat().st_ino)
+        real_fdopen = os.fdopen
+        replaced = False
+
+        def replacing_fdopen(fd, mode, closefd=False):
+            stream = real_fdopen(fd, mode, closefd=closefd)
+
+            class ReplaceOnRead:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, traceback):
+                    stream.close()
+                    return False
+
+                def read(self, *args, **kwargs):
+                    nonlocal replaced
+                    data = stream.read(*args, **kwargs)
+                    if not replaced:
+                        replaced = True
+                        copy_a.chmod(0o755)
+                        target.rename(backup)
+                        target.write_bytes(data)
+                        target.chmod(0o444)
+                        copy_a.chmod(0o555)
+                    return data
+
+            return ReplaceOnRead()
+
+        try:
+            with mock.patch(
+                "governance_acceptance.evidence.os.fdopen", side_effect=replacing_fdopen,
+            ):
+                with self.assertRaisesRegex(ReadOnlyViolation, "changed during read"):
+                    self.view.read_bytes(ref)
+            self.assertTrue(replaced)
+            replacement = target.stat()
+            self.assertNotEqual(
+                (replacement.st_dev, replacement.st_ino), original_identity,
+            )
+        finally:
+            copy_a.chmod(0o755)
+            if target.exists():
+                target.unlink()
+            if backup.exists():
+                backup.rename(target)
+            copy_a.chmod(0o555)
 
     def test_evidence_rejects_symlink_root(self) -> None:
         link_root = self.base / "evidence-root-link"
