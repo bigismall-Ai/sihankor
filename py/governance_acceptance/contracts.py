@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, fields, is_dataclass
 from datetime import datetime, timezone
 from enum import Enum
+import os
 from pathlib import Path
 from typing import Any
 
@@ -135,6 +136,29 @@ def _text(value: Any, name: str) -> None:
         raise ContractViolation(f"{name} must be a non-empty string")
 
 
+def _relative_path_parts(value: str) -> tuple[str, ...]:
+    """Return canonical relative components or fail closed.
+
+    ``Path`` normalizes repeated separators and ``.`` before exposing ``parts``.
+    Evidence references must instead name one unambiguous component per level,
+    so inspect the original string as well as the parsed path.
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise ContractViolation("relative_path must be a non-empty string")
+    if "\x00" in value:
+        raise ContractViolation("relative_path must not contain NUL")
+    path = Path(value)
+    if path.is_absolute() or not path.parts:
+        raise ContractViolation("relative_path must be a contained relative path")
+    normalized = value
+    if os.altsep:
+        normalized = normalized.replace(os.altsep, os.sep)
+    parts = tuple(normalized.split(os.sep))
+    if any(part in ("", ".", "..") for part in parts):
+        raise ContractViolation("relative_path must contain only canonical relative components")
+    return parts
+
+
 def _positive(value: Any, name: str) -> None:
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise ContractViolation(f"{name} must be a positive integer")
@@ -191,9 +215,7 @@ class EvidenceRef(_JsonMixin):
             _text(getattr(self, name), name)
         if not isinstance(self.kind, EvidenceKind):
             raise ContractViolation("kind must be EvidenceKind")
-        path = Path(self.relative_path)
-        if path.is_absolute() or not path.parts or ".." in path.parts:
-            raise ContractViolation("relative_path must be a contained relative path")
+        _relative_path_parts(self.relative_path)
         if not isinstance(self.required, bool):
             raise ContractViolation("required must be boolean")
 

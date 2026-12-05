@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
@@ -448,6 +449,124 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             EvidenceRef("bad", EvidenceKind.OTHER, "../outside.txt", "p", self.at, "copy-a")
         with self.assertRaises(ContractViolation):
             EvidenceRef("bad", EvidenceKind.OTHER, "/etc/passwd", "p", self.at, "copy-a")
+
+    def test_evidence_reads_normal_read_only_file(self) -> None:
+        self.assertEqual(
+            self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION)),
+            b"copy-a:state_observation\n",
+        )
+
+    def test_evidence_rejects_symlink_root(self) -> None:
+        link_root = self.base / "evidence-root-link"
+        link_root.symlink_to(self.root, target_is_directory=True)
+        view = EvidenceView(replace(self.face, root=str(link_root)))
+        with self.assertRaises(ReadOnlyViolation):
+            view.assert_read_only()
+        with mock.patch.object(view, "assert_read_only"):
+            with self.assertRaises(ReadOnlyViolation):
+                view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION))
+
+    def test_evidence_rejects_symlink_intermediate_directory(self) -> None:
+        copy_a = self.root / "copy-a"
+        backup = self.root / "copy-a-backup"
+        self.root.chmod(0o755)
+        copy_a.rename(backup)
+        copy_a.symlink_to(backup, target_is_directory=True)
+        self.root.chmod(0o555)
+        try:
+            with self.assertRaises(ReadOnlyViolation):
+                self.view.assert_read_only()
+            with mock.patch.object(self.view, "assert_read_only"):
+                with self.assertRaises(ReadOnlyViolation):
+                    self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION))
+        finally:
+            self.root.chmod(0o755)
+            if copy_a.is_symlink():
+                copy_a.unlink()
+            if backup.exists():
+                backup.rename(copy_a)
+            self.root.chmod(0o555)
+
+    def test_evidence_rejects_final_file_symlink(self) -> None:
+        copy_a = self.root / "copy-a"
+        target = copy_a / "state.txt"
+        backup = copy_a / "state.txt.backup"
+        copy_a.chmod(0o755)
+        target.rename(backup)
+        target.symlink_to(self.root / "copy-b" / "state.txt")
+        copy_a.chmod(0o555)
+        try:
+            with self.assertRaises(ReadOnlyViolation):
+                self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION))
+            with mock.patch.object(self.view, "assert_read_only"):
+                with self.assertRaises(ReadOnlyViolation):
+                    self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION))
+        finally:
+            copy_a.chmod(0o755)
+            if target.is_symlink():
+                target.unlink()
+            if backup.exists():
+                backup.rename(target)
+            copy_a.chmod(0o555)
+
+    def test_evidence_rejects_ancestor_replacement_during_read(self) -> None:
+        copy_a = self.root / "copy-a"
+        backup = self.root / "copy-a-during-read"
+        real_fdopen = os.fdopen
+        replaced = False
+
+        def replacing_fdopen(fd, mode, closefd=False):
+            stream = real_fdopen(fd, mode, closefd=closefd)
+
+            class ReplaceOnRead:
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc, traceback):
+                    stream.close()
+                    return False
+
+                def read(self, *args, **kwargs):
+                    nonlocal replaced
+                    if not replaced:
+                        replaced = True
+                        self_root.chmod(0o755)
+                        copy_a.rename(backup)
+                        copy_a.symlink_to(backup, target_is_directory=True)
+                        self_root.chmod(0o555)
+                    return stream.read(*args, **kwargs)
+
+            return ReplaceOnRead()
+
+        self_root = self.root
+        try:
+            with mock.patch(
+                "governance_acceptance.evidence.os.fdopen", side_effect=replacing_fdopen,
+            ):
+                with self.assertRaisesRegex(ReadOnlyViolation, "symlink|changed"):
+                    self.view.read_bytes(self._ref(EvidenceKind.STATE_OBSERVATION))
+            self.assertTrue(replaced)
+        finally:
+            self.root.chmod(0o755)
+            if copy_a.is_symlink():
+                copy_a.unlink()
+            if backup.exists():
+                backup.rename(copy_a)
+            self.root.chmod(0o555)
+
+    def test_evidence_rejects_noncanonical_relative_paths(self) -> None:
+        for relative in (
+            "copy-a//state.txt", "copy-a/./state.txt", "copy-a/state.txt/",
+            "../outside.txt", "/etc/passwd",
+        ):
+            with self.subTest(relative=relative):
+                with self.assertRaises(ContractViolation):
+                    EvidenceRef("bad", EvidenceKind.OTHER, relative, "p", self.at, "copy-a")
+
+    def test_evidence_rejects_parent_traversal_in_root(self) -> None:
+        view = EvidenceView(replace(self.face, root=str(self.root / ".." / "evidence")))
+        with self.assertRaises(ContractViolation):
+            view.assert_read_only()
 
     def test_review_and_submit_replays_are_idempotent(self) -> None:
         request = self._request()
