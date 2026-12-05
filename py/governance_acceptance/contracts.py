@@ -1,7 +1,8 @@
 """Plain-data contracts for independent acceptance (zero cryptography).
 
-The workflow consumes a frozen I3 Decision/Grant snapshot and an execution
-receipt.  It never calls an authorization provider or retries an execution.
+The workflow consumes a frozen I3 ALLOW Decision/Grant snapshot or a typed
+non-ALLOW decision fact, plus an execution receipt.  It never calls an
+authorization provider or retries an execution.
 """
 from __future__ import annotations
 
@@ -222,9 +223,14 @@ class EvidenceFace(_JsonMixin):
 
 @dataclass(frozen=True)
 class AuthorizationBinding(_JsonMixin):
-    """Exact I3 decision/grant fields needed for independent checking."""
+    """Exact I3 ALLOW decision/grant fields needed for independent checking.
 
-    authorization_ref: str | None
+    This type is deliberately ALLOW-only.  A denied or unknown decision has no
+    Grant and must use :class:`NonAllowAuthorizationBinding`; reusing this type
+    with a non-ALLOW status would manufacture an authorization-shaped object.
+    """
+
+    authorization_ref: str
     status: DecisionStatus
     provider_id: str
     provider_version: str
@@ -239,14 +245,17 @@ class AuthorizationBinding(_JsonMixin):
     requester_id: str
     approved_by: tuple[str, ...]
     evidence_ref: str | None
-    issued_at: str | None
-    expires_at: str | None
+    issued_at: str
+    expires_at: str
 
     def __post_init__(self) -> None:
         if not isinstance(self.status, DecisionStatus):
             raise ContractViolation("status must be DecisionStatus")
-        for name in ("provider_id", "provider_version", "work_order_id", "operation_id",
-                     "target", "operation", "scope", "requester_id"):
+        if self.status is not DecisionStatus.ALLOW:
+            raise ContractViolation("AuthorizationBinding is ALLOW-only; use NonAllowAuthorizationBinding")
+        for name in ("authorization_ref", "provider_id", "provider_version", "work_order_id",
+                     "operation_id", "target", "operation", "scope", "requester_id",
+                     "issued_at", "expires_at"):
             _text(getattr(self, name), name)
         _positive(self.work_order_version, "work_order_version")
         if self.expected_state_version is None or self.expected_state_version == "":
@@ -257,23 +266,21 @@ class AuthorizationBinding(_JsonMixin):
         for approver in self.approved_by:
             _text(approver, "approver")
         _unique(self.approved_by, "approved_by")
-        for name in ("authorization_ref", "evidence_ref", "issued_at", "expires_at"):
-            value = getattr(self, name)
-            if value is not None:
-                _text(value, name)
-        if self.status is DecisionStatus.ALLOW and not (
-            self.authorization_ref and self.issued_at and self.expires_at
-        ):
-            raise ContractViolation("ALLOW requires ref, issued_at, and expires_at")
+        if self.evidence_ref is not None:
+            _text(self.evidence_ref, "evidence_ref")
 
     @classmethod
     def from_decision(
         cls, decision: Decision, request: AuthorizationRequest, *, executor_id: str,
     ) -> "AuthorizationBinding":
-        """Copy an actual I3 result, rejecting a missing/loose grant binding."""
+        """Copy an actual I3 ALLOW result, rejecting a missing/loose Grant."""
+        if not isinstance(decision, Decision):
+            raise ContractViolation("decision must be an I3 Decision")
+        if decision.status.value != DecisionStatus.ALLOW.value:
+            raise ContractViolation("non-ALLOW decisions require NonAllowAuthorizationBinding")
         grant = decision.grant
         if not isinstance(grant, Grant):
-            raise ContractViolation("acceptance requires an I3 Decision carrying its exact Grant")
+            raise ContractViolation("ALLOW acceptance requires the exact I3 Grant")
         checks = {
             "work_order_id": grant.work_order_id, "version": grant.version,
             "target": grant.target, "operation": grant.operation, "scope": grant.scope,
@@ -290,7 +297,7 @@ class AuthorizationBinding(_JsonMixin):
         if executor_id in grant.approved_by:
             raise ContractViolation("executor must not approve their own work order")
         return cls(
-            authorization_ref=grant.grant_ref, status=DecisionStatus(decision.status.value),
+            authorization_ref=grant.grant_ref, status=DecisionStatus.ALLOW,
             provider_id=decision.provider_id, provider_version=decision.provider_version,
             work_order_id=grant.work_order_id, work_order_version=grant.version,
             operation_id=request.operation_id, target=grant.target, operation=grant.operation,
@@ -299,6 +306,72 @@ class AuthorizationBinding(_JsonMixin):
             approved_by=grant.approved_by, evidence_ref=grant.evidence_ref,
             issued_at=grant.issued_at.isoformat(), expires_at=grant.expires_at.isoformat(),
         )
+
+
+@dataclass(frozen=True)
+class NonAllowAuthorizationBinding(_JsonMixin):
+    """Typed I3 DENY/UNKNOWN fact with no Grant or authorization reference."""
+
+    status: DecisionStatus
+    provider_id: str
+    provider_version: str
+    work_order_id: str
+    work_order_version: int
+    operation_id: str
+    target: str
+    operation: str
+    scope: str
+    expected_state_version: int | str
+    risk: RiskLevel
+    requester_id: str
+    reason: str
+    decided_at: str
+    evidence_ref: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.status, DecisionStatus):
+            raise ContractViolation("status must be DecisionStatus")
+        if self.status not in (DecisionStatus.DENY, DecisionStatus.UNKNOWN):
+            raise ContractViolation("NonAllowAuthorizationBinding accepts only DENY or UNKNOWN")
+        for name in ("provider_id", "provider_version", "work_order_id", "operation_id",
+                     "target", "operation", "scope", "requester_id", "reason", "decided_at"):
+            _text(getattr(self, name), name)
+        _positive(self.work_order_version, "work_order_version")
+        if self.expected_state_version is None or self.expected_state_version == "":
+            raise ContractViolation("expected_state_version is required")
+        if not isinstance(self.risk, RiskLevel):
+            raise ContractViolation("risk must be I3 RiskLevel")
+        if self.evidence_ref is not None:
+            _text(self.evidence_ref, "evidence_ref")
+
+    @classmethod
+    def from_decision(
+        cls, decision: Decision, request: AuthorizationRequest, *, decided_at: str,
+    ) -> "NonAllowAuthorizationBinding":
+        """Copy a real non-ALLOW I3 decision without inventing a Grant."""
+        if not isinstance(decision, Decision):
+            raise ContractViolation("decision must be an I3 Decision")
+        if decision.status.value not in (DecisionStatus.DENY.value, DecisionStatus.UNKNOWN.value):
+            raise ContractViolation("NonAllowAuthorizationBinding requires DENY or UNKNOWN")
+        if decision.grant is not None:
+            raise ContractViolation("non-ALLOW decisions must not carry a Grant")
+        if not isinstance(request, AuthorizationRequest):
+            raise ContractViolation("request must be an I3 AuthorizationRequest")
+        return cls(
+            status=DecisionStatus(decision.status.value), provider_id=decision.provider_id,
+            provider_version=decision.provider_version, work_order_id=request.work_order_id,
+            work_order_version=request.version, operation_id=request.operation_id,
+            target=request.target, operation=request.operation, scope=request.scope,
+            expected_state_version=request.expected_state_version, risk=request.risk,
+            requester_id=request.requester,
+            reason=decision.reason if decision.reason and decision.reason.strip() else decision.status.value,
+            decided_at=decided_at, evidence_ref=decision.evidence_ref,
+        )
+
+
+# A concise alias for callers that already know the surrounding type is an
+# authorization binding.  The canonical exported name remains explicit.
+NonAllowBinding = NonAllowAuthorizationBinding
 
 
 @dataclass(frozen=True)
@@ -336,9 +409,11 @@ class AcceptanceRequest(_JsonMixin):
     evidence_face: EvidenceFace
     evidence_refs: tuple[EvidenceRef, ...]
     required_check_ids: tuple[str, ...]
-    authorization: AuthorizationBinding
+    authorization: AuthorizationBinding | NonAllowAuthorizationBinding
     execution: ExecutionBinding
     prior_request_id: str | None = None
+    allow_authorizer_as_acceptor: bool = False
+    acceptor_policy_ref: str | None = None
 
     def __post_init__(self) -> None:
         if self.schema_version != SCHEMA_VERSION:
@@ -368,10 +443,18 @@ class AcceptanceRequest(_JsonMixin):
         for check_id in self.required_check_ids:
             _text(check_id, "required check id")
         _unique(self.required_check_ids, "required_check_ids")
-        if not isinstance(self.authorization, AuthorizationBinding):
-            raise ContractViolation("authorization must be AuthorizationBinding")
+        if not isinstance(self.authorization, (AuthorizationBinding, NonAllowAuthorizationBinding)):
+            raise ContractViolation(
+                "authorization must be AuthorizationBinding or NonAllowAuthorizationBinding"
+            )
         if not isinstance(self.execution, ExecutionBinding):
             raise ContractViolation("execution must be ExecutionBinding")
+        if not isinstance(self.allow_authorizer_as_acceptor, bool):
+            raise ContractViolation("allow_authorizer_as_acceptor must be boolean")
+        if self.allow_authorizer_as_acceptor:
+            _text(self.acceptor_policy_ref, "acceptor_policy_ref")
+        elif self.acceptor_policy_ref is not None:
+            raise ContractViolation("acceptor_policy_ref requires allow_authorizer_as_acceptor")
         checks = {
             "work_order_id": self.work_order_id, "work_order_version": self.work_order_version,
             "target": self.target, "operation": self.operation, "scope": self.scope,
@@ -385,7 +468,8 @@ class AcceptanceRequest(_JsonMixin):
             raise ContractViolation("execution operation does not match authorization")
         if self.execution.executor_id != self.executor.principal_id:
             raise ContractViolation("execution executor does not match request")
-        if self.executor.principal_id in self.authorization.approved_by:
+        if (isinstance(self.authorization, AuthorizationBinding)
+                and self.executor.principal_id in self.authorization.approved_by):
             raise ContractViolation("executor must not approve own work order")
         if self.prior_request_id is not None:
             _text(self.prior_request_id, "prior_request_id")
@@ -539,6 +623,19 @@ class LightState(_JsonMixin):
     acceptance_ref: str | None = None
     executor: str | None = None
     acceptor: str | None = None
+    blocked: bool = False
+    quarantine_refs: tuple[str, ...] = ()
+    recovery_complete: bool = True
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "quarantine_refs", tuple(self.quarantine_refs))
+        for ref in self.quarantine_refs:
+            _text(ref, "quarantine ref")
+        _unique(self.quarantine_refs, "quarantine_refs")
+        if not isinstance(self.blocked, bool) or not isinstance(self.recovery_complete, bool):
+            raise ContractViolation("blocked/recovery_complete must be boolean")
+        if self.blocked and (self.authorized or self.executed or self.accepted):
+            raise ContractViolation("blocked recovery state cannot have production lights")
 
     @property
     def lights(self) -> dict[str, bool]:
@@ -547,6 +644,21 @@ class LightState(_JsonMixin):
 
     def as_dict(self) -> dict[str, Any]:
         return self.to_dict()
+
+
+@dataclass(frozen=True)
+class QuarantineRecord(_JsonMixin):
+    """A blocked acceptance fact recovered from the quarantine event class."""
+
+    request_id: str
+    conclusion_id: str
+    event_ref: str
+    reason: str
+    created_at: str
+
+    def __post_init__(self) -> None:
+        for name in ("request_id", "conclusion_id", "event_ref", "reason", "created_at"):
+            _text(getattr(self, name), name)
 
 
 def current_workflow_state(conclusions: tuple[AcceptanceConclusion, ...]) -> WorkflowState:

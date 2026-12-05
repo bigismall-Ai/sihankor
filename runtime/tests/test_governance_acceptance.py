@@ -17,10 +17,14 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "py"))
 
+import governance_acceptance as acceptance_module  # noqa: E402
 from governance_acceptance import (  # noqa: E402
     ACCEPTANCE_STREAM,
+    CONCLUSION_EVENT,
+    REQUEST_EVENT,
     SCHEMA_VERSION,
     AcceptanceConclusion,
+    AcceptanceError,
     AcceptanceNotReady,
     AcceptanceRequest,
     AcceptanceState,
@@ -43,7 +47,9 @@ from governance_acceptance import (  # noqa: E402
     ExecutionLight,
     IndependenceViolation,
     InvalidTransition,
+    NonAllowAuthorizationBinding,
     Principal,
+    QuarantineRecord,
     ReadOnlyViolation,
     ReconciliationStatus,
     Role,
@@ -53,11 +59,12 @@ from governance_acceptance import (  # noqa: E402
 )
 from governance_auth import (  # noqa: E402
     AuthorizationRequest as I3Request,
+    Decision as I3Decision,
     ManualProvider,
     RiskLevel as I3RiskLevel,
     WorkOrder,
 )
-from governance_ledger import Ledger  # noqa: E402
+from governance_ledger import AppendRequest, Ledger  # noqa: E402
 
 
 class GovernanceAcceptanceTests(unittest.TestCase):
@@ -108,7 +115,7 @@ class GovernanceAcceptanceTests(unittest.TestCase):
         self.view = EvidenceView(self.face)
         self._seal()
         self.view.assert_read_only()
-        self.workflow = AcceptanceWorkflow(self.ledger, self.view)
+        self.workflow = AcceptanceWorkflow(self.ledger, self.view, production_opt_in=True)
 
     def _seal(self) -> None:
         for directory, _, filenames in os.walk(self.root):
@@ -160,6 +167,24 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             prior_request_id=prior_request_id,
         )
 
+    def _non_allow_request(self, status: DecisionStatus, *, request_id: str) -> AcceptanceRequest:
+        base = self._request(request_id=request_id)
+        provider = ManualProvider(clock=lambda: __import__("datetime").datetime.fromisoformat(self.at))
+        order = provider.create_work_order(
+            "wo-1", 1, "scratch-target", "apply-test-change", "scratch-target",
+            "state-1", I3RiskLevel.LOW, "2026-12-05T13:00:00+00:00", self.builder.principal_id,
+        )
+        i3_request = I3Request.from_work_order(order, "operation-1", executor=self.executor.principal_id)
+        decision = I3Decision(
+            status=status.value,
+            provider_id="manual", provider_version="test", reason=f"{status.value} fixture",
+        )
+        binding = NonAllowAuthorizationBinding.from_decision(
+            decision, i3_request, decided_at=self.at,
+        )
+        execution = replace(base.execution, state=ExecutionLight.UNKNOWN)
+        return replace(base, authorization=binding, execution=execution)
+
     def _payloads(self, request: AcceptanceRequest) -> dict[str, object]:
         command = CommandRecord(
             "command-1", ("python3", "-m", "unittest", "discover", "-s", "tests"),
@@ -190,6 +215,12 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             principal=self.acceptor, **self._payloads(request),
         )
 
+    def test_imports_this_worktree(self) -> None:
+        self.assertEqual(
+            Path(acceptance_module.__file__).resolve(),
+            REPO / "py" / "governance_acceptance" / "__init__.py",
+        )
+
     def test_valid_acceptance_uses_real_ledger_and_persists(self) -> None:
         request = self._review()
         receipt = self._accept(request)
@@ -203,6 +234,11 @@ class GovernanceAcceptanceTests(unittest.TestCase):
         self.assertEqual(len(events), 4)
         self.assertEqual(events[0].content["event_type"], "acceptance.request")
         self.assertEqual(events[-1].content["payload"]["conclusion_id"], "request-1:accepted")
+        self.assertEqual(tuple(event.event_class for event in events), ("production",) * 4)
+        self.assertEqual(
+            {event.auth_ref for event in events},
+            {request.authorization.authorization_ref},
+        )
         self.assertEqual(self.ledger.integrity(), [])
         self.assertEqual(self.workflow.get_request(request.request_id), request)
         lights = self.workflow.light_state(request.request_id)
@@ -221,6 +257,8 @@ class GovernanceAcceptanceTests(unittest.TestCase):
         reopened = AcceptanceWorkflow(self.ledger, self.view)
         self.assertEqual(reopened.get_request(request.request_id), request)
         self.assertEqual(reopened.workflow_state(request.request_id), WorkflowState.ACCEPTED)
+        recovered = reopened.recover(request.request_id, include_quarantine=True)
+        self.assertEqual(recovered.lights, {"AUTHORIZED": True, "EXECUTED": True, "ACCEPTED": True})
 
     def test_builder_cannot_accept_or_start_review(self) -> None:
         request = self._request()
@@ -286,18 +324,40 @@ class GovernanceAcceptanceTests(unittest.TestCase):
                 finally:
                     path.chmod(old_mode)
 
-    def test_non_allow_decision_cannot_be_accepted(self) -> None:
+    def test_non_allow_decision_uses_typed_binding_and_quarantine(self) -> None:
         for status in (DecisionStatus.DENY, DecisionStatus.UNKNOWN):
             with self.subTest(status=status):
-                base = self._request(request_id=f"request-{status.value}")
-                authorization = replace(
-                    base.authorization, status=status, authorization_ref=None,
-                    issued_at=None, expires_at=None,
-                )
-                request = replace(base, authorization=authorization)
+                request = self._non_allow_request(status, request_id=f"request-{status.value}")
+                self.assertIsInstance(request.authorization, NonAllowAuthorizationBinding)
+                self.assertFalse(hasattr(request.authorization, "authorization_ref"))
                 self._review(request)
                 with self.assertRaises(AcceptanceNotReady):
                     self._accept(request)
+                self.workflow.conclude(
+                    request.request_id, AcceptanceState.BLOCKED,
+                    f"{status.value} cannot be accepted", principal=self.acceptor,
+                )
+                events = tuple(
+                    event for event in self.workflow.events()
+                    if event.content.get("payload", {}).get("request_id") == request.request_id
+                )
+                self.assertEqual(
+                    tuple(event.event_class for event in events),
+                    ("synthetic", "synthetic", "synthetic", "quarantine"),
+                )
+                self.assertTrue(all(event.auth_ref is None for event in events))
+                records = self.workflow.quarantine_records(request.request_id)
+                self.assertEqual(len(records), 1)
+                self.assertIsInstance(records[0], QuarantineRecord)
+                lights = self.workflow.recover(request.request_id, include_quarantine=True)
+                self.assertEqual(lights.lights, {"AUTHORIZED": False, "EXECUTED": False, "ACCEPTED": False})
+                self.assertTrue(lights.blocked)
+                self.assertEqual(lights.quarantine_refs, (records[0].event_ref,))
+
+    def test_allow_binding_rejects_non_allow_status(self) -> None:
+        base = self._request()
+        with self.assertRaises(ContractViolation):
+            replace(base.authorization, status=DecisionStatus.DENY)
 
     def test_execution_must_be_executed(self) -> None:
         base = self._request()
@@ -403,6 +463,109 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             self.workflow.start_review(
                 request.request_id, "changed review", principal=self.acceptor, created_at=self.at,
             )
+
+    def test_default_synthetic_acceptance_never_lights_production(self) -> None:
+        workflow = AcceptanceWorkflow(self.ledger, self.view)
+        request = self._request(request_id="request-synthetic")
+        workflow.submit(request)
+        workflow.start_review(request.request_id, "synthetic review", principal=self.acceptor)
+        workflow.conclude(
+            request.request_id, AcceptanceState.ACCEPTED, "synthetic pass",
+            principal=self.acceptor, **self._payloads(request),
+        )
+        self.assertEqual(
+            tuple(event.event_class for event in workflow.events()),
+            ("synthetic",) * 4,
+        )
+        reopened = AcceptanceWorkflow(self.ledger, self.view)
+        lights = reopened.recover(request.request_id, include_quarantine=True)
+        self.assertEqual(lights.lights, {"AUTHORIZED": False, "EXECUTED": False, "ACCEPTED": False})
+
+    def test_terminal_blocked_forces_all_production_lights_false(self) -> None:
+        request = self._review()
+        self.assertEqual(
+            self.workflow.light_state(request.request_id).lights,
+            {"AUTHORIZED": True, "EXECUTED": True, "ACCEPTED": False},
+        )
+        self.workflow.conclude(
+            request.request_id, AcceptanceState.BLOCKED, "evidence failed",
+            principal=self.acceptor,
+        )
+        lights = self.workflow.light_state(request.request_id)
+        self.assertEqual(lights.lights, {"AUTHORIZED": False, "EXECUTED": False, "ACCEPTED": False})
+        self.assertTrue(lights.blocked)
+        self.assertEqual(self.workflow.quarantine_records(request.request_id)[0].reason, "evidence failed")
+
+    def test_recovery_requires_explicit_quarantine(self) -> None:
+        request = self._review()
+        self.workflow.conclude(
+            request.request_id, AcceptanceState.BLOCKED, "blocked fixture",
+            principal=self.acceptor,
+        )
+        with self.assertRaises(ContractViolation):
+            self.workflow.recover(request.request_id, include_quarantine=False)
+        with self.assertRaises(ContractViolation):
+            self.workflow.light_state(request.request_id, include_quarantine=False)
+        self.assertTrue(
+            self.workflow.recover_light_state(request.request_id, include_quarantine=True).blocked
+        )
+
+    def test_production_submit_preserves_external_unknown_global_gate(self) -> None:
+        external = self.ledger.append(AppendRequest(
+            "external-1", "executor-1", {"external": "fixture"},
+            stream="governance", event_class="quarantine", external=True, state="APPLYING",
+        ))
+        self.assertIsNotNone(external.event)
+        self.ledger.resolve_external("external-1", "UNKNOWN")
+        request = self._request(request_id="request-unknown-gate")
+        with self.assertRaises(AcceptanceError) as caught:
+            self.workflow.submit(request)
+        self.assertIn("external_unknown", str(caught.exception))
+        self.assertEqual(self.workflow.requests(), ())
+        self.assertEqual(self.workflow.conclusions(request.request_id), ())
+
+    def test_request_and_pending_rollback_together_on_pending_conflict(self) -> None:
+        request = self._request(request_id="request-atomic")
+        pending_id = "request-atomic:builder:pending"
+        self.ledger.append(AppendRequest(
+            f"acceptance-conclusion:{pending_id}", "intruder", {"forged": True},
+            stream=ACCEPTANCE_STREAM, event_class="synthetic",
+        ))
+        with self.assertRaises(DuplicateConclusionConflict):
+            self.workflow.submit(request)
+        self.assertEqual(self.workflow.requests(), ())
+        self.assertEqual(len(self.workflow.events()), 1)
+
+    def test_missing_pending_is_repaired_with_fixed_op_and_exact_parent(self) -> None:
+        request = self._request(request_id="request-repair")
+        request_result = self.ledger.append(AppendRequest(
+            "acceptance-request:request-repair", request.builder.principal_id,
+            {"event_type": REQUEST_EVENT, "payload": request.to_dict()},
+            stream=ACCEPTANCE_STREAM, event_class="synthetic",
+        ))
+        self.assertIsNotNone(request_result.event)
+        receipt = self.workflow.submit(request)
+        self.assertEqual(receipt.record_id, "request-repair:builder:pending")
+        pending_event = self.workflow.events()[-1]
+        self.assertEqual(pending_event.op_id, "acceptance-conclusion:request-repair:builder:pending")
+        self.assertEqual(
+            pending_event.parents,
+            (f"{request_result.event.stream}:{request_result.event.seq}",),
+        )
+        self.assertEqual(self.workflow.submit(request), receipt)
+
+    def test_approver_cannot_accept_by_default(self) -> None:
+        request = self._request()
+        request = replace(
+            request,
+            authorization=replace(
+                request.authorization,
+                approved_by=request.authorization.approved_by + (self.acceptor.principal_id,),
+            ),
+        )
+        self.workflow.submit(request)
+        with self.assertRaises(IndependenceViolation):
+            self.workflow.start_review(request.request_id, "approver overreach", principal=self.acceptor)
 
     def test_required_check_failure_blocks_acceptance(self) -> None:
         request = self._review()
