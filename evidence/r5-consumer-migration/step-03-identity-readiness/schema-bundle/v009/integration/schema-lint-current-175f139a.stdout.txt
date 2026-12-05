@@ -1,0 +1,1 @@
+{"error_count": 0, "file_count": 80, "object_count": 80, "report": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_lint_report.json", "status": "PASS", "tool": "schema_lint", "warning_count": 1}

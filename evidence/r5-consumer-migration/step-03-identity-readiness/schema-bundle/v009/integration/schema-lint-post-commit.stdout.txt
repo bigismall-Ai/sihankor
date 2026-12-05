@@ -1,0 +1,1 @@
+{"error_count": 0, "file_count": 80, "object_count": 80, "report": "integration/schema-lint-post-commit.report.json", "status": "PASS", "tool": "schema_lint", "warning_count": 1}

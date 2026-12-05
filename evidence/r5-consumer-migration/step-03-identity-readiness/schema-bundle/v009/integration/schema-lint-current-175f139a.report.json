@@ -1,0 +1,499 @@
+{
+  "duplicate_json_key_count": 0,
+  "errors": [],
+  "exact_id_set": true,
+  "expected_object_count": 80,
+  "linted_at": "2026-12-05T18:49:16.034484+00:00",
+  "manifest": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_bundle_manifest.json",
+  "manifest_sha256": "5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a",
+  "member_count": 80,
+  "object_file_count": 80,
+  "schema_results": [
+    {
+      "errors": [],
+      "object_type": "gate_record",
+      "path": "objects/01-gate-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row",
+      "path": "objects/02-row.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row_evidence_binding",
+      "path": "objects/03-row-evidence-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "evidence_set",
+      "path": "objects/04-evidence-set.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "gate_receipt_set",
+      "path": "objects/05-gate-receipt-set.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "receipt_envelope",
+      "path": "objects/06-receipt-envelope.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row_review_payload",
+      "path": "objects/07-row-review-payload.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row_validation_payload",
+      "path": "objects/08-row-validation-payload.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "gate_review_payload",
+      "path": "objects/09-gate-review-payload.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "gate_validation_payload",
+      "path": "objects/10-gate-validation-payload.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "na_acceptance_payload",
+      "path": "objects/11-na-acceptance-payload.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "na_record",
+      "path": "objects/12-na-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "review_artifact",
+      "path": "objects/13-review-artifact.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "review_entry",
+      "path": "objects/14-review-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "primary_external_binding",
+      "path": "objects/15-primary-external-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "external_binding",
+      "path": "objects/16-external-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "registry_root",
+      "path": "objects/17-registry-root.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "registry_root_envelope",
+      "path": "objects/18-registry-root-envelope.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "validator_root",
+      "path": "objects/19-validator-root.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "evidence_registry_entry",
+      "path": "objects/20-evidence-registry-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "evidence_alias",
+      "path": "objects/21-evidence-alias.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "assertion_catalog_entry",
+      "path": "objects/22-assertion-catalog-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "predicate_registry_entry",
+      "path": "objects/23-predicate-registry-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "validator_registry_entry",
+      "path": "objects/24-validator-registry-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "authority_registry_entry",
+      "path": "objects/25-authority-registry-entry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "authority_resolution",
+      "path": "objects/26-authority-resolution.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "external_grant",
+      "path": "objects/27-external-grant.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "clock_policy",
+      "path": "objects/28-clock-policy.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "bootstrap_identity",
+      "path": "objects/29-bootstrap-identity.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "bootstrap_allowlist",
+      "path": "objects/30-bootstrap-allowlist.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "ruleset_manifest",
+      "path": "objects/31-ruleset-manifest.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "r25_attestation",
+      "path": "objects/32-r25-attestation.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "r25_event_record",
+      "path": "objects/33-r25-event-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "pre_reread_head_check",
+      "path": "objects/34-pre-reread-head-check.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "reread_record",
+      "path": "objects/35-reread-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "freeze_record",
+      "path": "objects/36-freeze-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "sentinel_field_map",
+      "path": "objects/37-sentinel-field-map.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "custody_snapshot",
+      "path": "objects/38-custody-snapshot.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "validator_snapshot",
+      "path": "objects/39-validator-snapshot.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "dual_snapshot_binding",
+      "path": "objects/40-dual-snapshot-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "directory_fd_identity",
+      "path": "objects/41-directory-fd-identity.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "dirfd_chain_element",
+      "path": "objects/42-dirfd-chain-element.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "mount_chain",
+      "path": "objects/43-mount-chain.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "mount_transition_event",
+      "path": "objects/44-mount-transition-event.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "cross_plane_message",
+      "path": "objects/45-cross-plane-message.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "sidecar_projection",
+      "path": "objects/46-sidecar-projection.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "sidecar_record",
+      "path": "objects/47-sidecar-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "schema_lint_receipt",
+      "path": "objects/48-schema-lint-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "final_gate_record",
+      "path": "objects/49-final-gate-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "w10_w11_mapping",
+      "path": "objects/50-w10-w11-mapping.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "tuple_schema_registry",
+      "path": "objects/51-tuple-schema-registry.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "schema_supersession_record",
+      "path": "objects/52-schema-supersession-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "freeze_root_baseline",
+      "path": "objects/53-freeze-root-baseline.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "closed_object_inventory",
+      "path": "objects/54-closed-object-inventory.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "sidecar_projection_record",
+      "path": "objects/55-sidecar-projection-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "b1_summary_record",
+      "path": "objects/56-b1-summary-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "b1_id_mapping",
+      "path": "objects/57-b1-id-mapping.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "custody_inventory_member",
+      "path": "objects/58-custody-inventory-member.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "supplement_record",
+      "path": "objects/59-supplement-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "ancestor_ordered_tuple",
+      "path": "objects/60-ancestor-ordered-tuple.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "recovery_record",
+      "path": "objects/61-recovery-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "typed_tuple",
+      "path": "objects/62-typed-tuple.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "governance_target_binding",
+      "path": "objects/63-governance-target-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "schema_bundle",
+      "path": "objects/64-schema-bundle.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "snapshot_binding",
+      "path": "objects/65-snapshot-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "review_ref",
+      "path": "objects/66-review-ref.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row_review_receipt",
+      "path": "objects/67-row-review-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "row_validation_receipt",
+      "path": "objects/68-row-validation-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "gate_review_receipt",
+      "path": "objects/69-gate-review-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "gate_validation_receipt",
+      "path": "objects/70-gate-validation-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "na_receipt",
+      "path": "objects/71-na-receipt.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "supersession_edge",
+      "path": "objects/72-supersession-edge.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "conflict_record",
+      "path": "objects/73-conflict-record.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "sidecar_field_projection",
+      "path": "objects/74-sidecar-field-projection.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "b1_record_common",
+      "path": "objects/75-b1-record-common.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "supplement_graph",
+      "path": "objects/76-supplement-graph.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "opaque_handle",
+      "path": "objects/77-opaque-handle.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "custody_support_edge",
+      "path": "objects/78-custody-support-edge.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "projection_collector_binding",
+      "path": "objects/79-projection-collector-binding.schema.json",
+      "warnings": []
+    },
+    {
+      "errors": [],
+      "object_type": "b1_nested_payload",
+      "path": "objects/80-b1-nested-payload.schema.json",
+      "warnings": []
+    }
+  ],
+  "schema_sha_mismatch_count": 0,
+  "status": "PASS",
+  "tool": "schema_lint",
+  "warnings": [
+    "manifest external bindings pending finalization: schema_bundle_handle, schema_bundle_file_identity, schema_bundle_root_id, schema_bundle_registry_sequence, schema_bundle_member_set_handle, schema_bundle_governance_sha256, published_event_seq, effective_at"
+  ]
+}

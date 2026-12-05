@@ -1,0 +1,16 @@
+{
+  "exit": {
+    "path": "b1-postcommit-independent-175f139a.exit.txt",
+    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  },
+  "exit_code": 0,
+  "observed_tests": 11,
+  "stderr": {
+    "path": "b1-postcommit-independent-175f139a.stderr.txt",
+    "sha256": "7c9287ee69ebbe5687d6ae93a5f5289964e29c18b1169e00a129052f4dcd8bd5"
+  },
+  "stdout": {
+    "path": "b1-postcommit-independent-175f139a.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

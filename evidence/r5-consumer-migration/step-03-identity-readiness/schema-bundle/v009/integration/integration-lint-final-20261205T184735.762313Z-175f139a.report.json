@@ -1,0 +1,28 @@
+{
+  "binding": {
+    "exit_code": 0,
+    "head": "175f139a8153d525f8654caec7c9306a8ecef612",
+    "manifest_sha256": "5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a",
+    "pre_run_json_file_count": 131,
+    "script_sha256": "5cdb18b05eacd0ddc5d2b4a1612edc9c1ef13a6c3c3502e211b0e60a4740ebe2",
+    "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stdout_sha256": "8083ac72b1b54bb8e87bf6f8223683b50110c325242db1138897155dfb37cd12"
+  },
+  "counts": {
+    "b1_nested_schemas": 4,
+    "b1_record_schemas": 11,
+    "duplicate_json_keys": 0,
+    "json_files_seen": 131,
+    "manifest_members": 80,
+    "object_schema_files": 80,
+    "schema_files_seen": 102,
+    "sidecar_inventory_fields": 99,
+    "target_package_export_violations": 0
+  },
+  "errors": [],
+  "root": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009",
+  "run_id": "20261205T184735.762313Z-175f139a",
+  "status": "PASS",
+  "tool": "integration_schema_lint",
+  "warnings": []
+}
