@@ -240,6 +240,8 @@ class GovernanceReplicaPageV2Test(unittest.TestCase):
                     decode_event_page_v2(make_frame(header, b"x"), self.contract)
 
     def test_reference_uniqueness_scopes_are_not_conflated(self) -> None:
+        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_i1_device_database")
+        self.assertNotEqual(CHECKPOINT_REF_SCOPE, "single_device_database")
         self.assertEqual(reference_scope("checkpoint_ref"), CHECKPOINT_REF_SCOPE)
         self.assertEqual(reference_scope("package_ref"), PACKAGE_REF_SCOPE)
         self.assertEqual(reference_scope("inventory_ref"), INVENTORY_REF_SCOPE)

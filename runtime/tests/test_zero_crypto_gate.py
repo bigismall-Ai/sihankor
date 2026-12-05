@@ -424,6 +424,19 @@ class GateLayerTests(unittest.TestCase):
                 self.assertEqual(payload["reason_code"], "Z7_ARTIFACT_COVERAGE_INCOMPLETE")
                 self.assertIn(omitted, payload["detail"])
 
+    def test_alias_checkpoint_scope_is_mechanical_red(self) -> None:
+        self.write_target("CHECKPOINT_REF_SCOPE = 'single_device_database'\n")
+        result = run_layered_gate(self.config())
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
+
+    def test_alias_checkpoint_ref_policy_is_mechanical_red(self) -> None:
+        policy = dict(DEFAULT_REF_POLICY)
+        policy["checkpoint_ref"] = "single_device_database"
+        result = run_layered_gate(self.config(ref_policy=policy))
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
+
     def test_default_manifest_covers_single_approval_integration_target(self) -> None:
         config = load_gate_config(
             TOOLS / "zero_crypto_targets.json",
@@ -520,7 +533,7 @@ class OpaqueRefTests(unittest.TestCase):
             validate_ref_policy(
                 {
                     **DEFAULT_REF_POLICY,
-                    "package_ref": "single_i1_device_database",
+                    "package_ref": "single_device_database",
                 }
             )
 

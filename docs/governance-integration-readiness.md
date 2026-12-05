@@ -129,7 +129,7 @@ env PYTHONPATH=py python3 -m governance_integration.verify_readiness \
 | R4 event_type 旧值不得猜 | readiness 要求现行 `event-type-registry-v1.json`、`legacy-event-type-map-v1.json` 及两份对应 schema；投影缺 event_type 直接失败 |
 | R5 Z4 复用同一 ledger_control | 所有 Z4 `ControlReceipt.authority` 固定为 `i1.ledger_control`，action 为 intent/result/compensation |
 | R6 DecisionSlot 归 Team B | I1 只运输不透明字节/引用；本包定义 Team B `DecisionClaimV2` |
-| R7 Checkpoint 与 package/inventory ref 分域 | `CHECKPOINT_REF_SCOPE=single_device_database`；`PACKAGE_REF_SCOPE=single_reconcile_request`；CLI 机械拒绝作用域互换 |
+| R7 Checkpoint 与 package/inventory ref 分域 | `CHECKPOINT_REF_SCOPE=single_i1_device_database`；`PACKAGE_REF_SCOPE=single_reconcile_request`；CLI 机械拒绝作用域互换 |
 | R8 拒绝/超时独立回执 | `ControlRejectionReceipt` 与 accepted-only Freeze/Checkpoint receipt 分离 |
 | R9 provider/Z7 工件与单命令 | readiness 强制要求 provider v0.4 contract/golden、Z7 target manifest、dependency manifest、five-layer gate 单命令 |
 | R10 写增量统一 | `WriteDelta(business, controls, files)`；Checkpoint 与补偿测试显式断言业务/控制增量 |

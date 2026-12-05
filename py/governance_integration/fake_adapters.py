@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import threading
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import datetime
 from typing import Iterator
 
 from .canonical import canonical_json_bytes
@@ -49,6 +50,110 @@ from .contracts import (
     UnfreezeAuthorizationProof,
 )
 from .projection import project_committed
+from .readiness import HumanApprovalPolicy
+
+
+@dataclass(frozen=True)
+class FakeHumanApprovalReceipt:
+    approval_ref: str
+    requester: str
+    approver: str
+    acceptor: str
+    scope: str
+    expires_at: str
+    accepted: bool
+    reason_code: str
+    consumed: bool = False
+
+
+class FakeHumanApprovalProvider:
+    """Test fixture for the corrected one-user approval policy.
+
+    This fake is never readiness evidence.  It models the retained controls:
+    one-time issuance, scope binding, expiry, one consumption, independent
+    acceptance, and fail-closed rejection.
+    """
+
+    def __init__(
+        self,
+        policy: HumanApprovalPolicy | None = None,
+        *,
+        now: str = "2026-12-05T00:00:00Z",
+    ) -> None:
+        self.policy = policy or HumanApprovalPolicy()
+        self.now = now
+        self._receipts: dict[str, FakeHumanApprovalReceipt] = {}
+
+    @staticmethod
+    def _utc(value: str) -> datetime:
+        candidate = value[:-1] + "+00:00" if value.endswith("Z") else value
+        return datetime.fromisoformat(candidate)
+
+    def describe(self) -> dict[str, object]:
+        return {"provider": "fake-human-single-approval", **self.policy.to_dict()}
+
+    def _rejected(self, approval_ref: str, reason_code: str) -> FakeHumanApprovalReceipt:
+        return FakeHumanApprovalReceipt(
+            approval_ref=approval_ref,
+            requester=self.policy.requester,
+            approver=self.policy.approver,
+            acceptor=self.policy.acceptor,
+            scope="",
+            expires_at=self.now,
+            accepted=False,
+            reason_code=reason_code,
+        )
+
+    def issue(
+        self,
+        *,
+        approval_ref: str,
+        scope: str,
+        expires_at: str,
+        acceptor: str | None = None,
+    ) -> FakeHumanApprovalReceipt:
+        if not approval_ref.strip() or not scope.strip():
+            return self._rejected(approval_ref, "invalid_request")
+        selected_acceptor = acceptor or self.policy.acceptor
+        if selected_acceptor == self.policy.approver:
+            return self._rejected(approval_ref, "acceptor_must_differ")
+        if self._utc(expires_at) <= self._utc(self.now):
+            return self._rejected(approval_ref, "approval_expired")
+        previous = self._receipts.get(approval_ref)
+        if previous is not None:
+            if (
+                previous.scope,
+                previous.expires_at,
+                previous.acceptor,
+            ) == (scope, expires_at, selected_acceptor):
+                return replace(previous, reason_code="idempotent_replay")
+            return self._rejected(approval_ref, "approval_ref_conflict")
+        receipt = FakeHumanApprovalReceipt(
+            approval_ref=approval_ref,
+            requester=self.policy.requester,
+            approver=self.policy.approver,
+            acceptor=selected_acceptor,
+            scope=scope,
+            expires_at=expires_at,
+            accepted=True,
+            reason_code="ok",
+        )
+        self._receipts[approval_ref] = receipt
+        return receipt
+
+    def consume(self, approval_ref: str, *, scope: str) -> FakeHumanApprovalReceipt:
+        previous = self._receipts.get(approval_ref)
+        if previous is None:
+            return self._rejected(approval_ref, "approval_not_found")
+        if previous.consumed:
+            return self._rejected(approval_ref, "approval_already_consumed")
+        if previous.scope != scope:
+            return self._rejected(approval_ref, "scope_mismatch")
+        if self._utc(previous.expires_at) <= self._utc(self.now):
+            return self._rejected(approval_ref, "approval_expired")
+        receipt = replace(previous, consumed=True, reason_code="consumed")
+        self._receipts[approval_ref] = receipt
+        return receipt
 
 
 class FakeProjectionSource:
@@ -573,6 +678,8 @@ class FakeDecisionClaimTransport:
 
 __all__ = [
     "FakeCheckpointAuthority",
+    "FakeHumanApprovalProvider",
+    "FakeHumanApprovalReceipt",
     "FakeConsumptionControlStore",
     "FakeDecisionClaimTransport",
     "FakeDeviceController",

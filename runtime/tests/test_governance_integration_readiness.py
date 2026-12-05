@@ -486,7 +486,7 @@ class CheckpointAndFreezeTests(unittest.TestCase):
         self.assertEqual(first.reason_code, "ok")
         self.assertEqual(replay.reason_code, "idempotent_replay")
         self.assertEqual(authority.control_count, 1)
-        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_device_database")
+        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_i1_device_database")
         self.assertEqual(PACKAGE_REF_SCOPE, "single_reconcile_request")
 
         conflict = authority.write_checkpoint(replace(req, through_local_seq=1))
