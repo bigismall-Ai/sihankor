@@ -11,6 +11,7 @@ import ast
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+import random
 import sys
 import threading
 import time
@@ -97,12 +98,66 @@ class BlockingExternalProvider(FakeExternalProvider):
         super().__init__(outcomes, **kwargs)
         self.authorize_entered = threading.Event()
         self.authorize_release = threading.Event()
+        self.authorize_workers: list[threading.Thread] = []
 
     def authorize(self, request: AuthorizationRequest):
+        self.authorize_workers.append(threading.current_thread())
         self.authorize_entered.set()
         if not self.authorize_release.wait(timeout=2.0):
             raise RuntimeError("test provider was not released")
         return super().authorize(request)
+
+
+class BlockingDescribeExternalProvider(FakeExternalProvider):
+    """Hold the open-time describe probe until the test releases it."""
+
+    def __init__(self, outcomes=(), **kwargs) -> None:
+        super().__init__(outcomes, **kwargs)
+        self.describe_entered = threading.Event()
+        self.describe_release = threading.Event()
+        self.describe_workers: list[threading.Thread] = []
+
+    def describe(self) -> ProviderDescription:
+        self.describe_workers.append(threading.current_thread())
+        self.describe_entered.set()
+        if not self.describe_release.wait(timeout=2.0):
+            raise RuntimeError("test provider describe was not released")
+        return super().describe()
+
+
+class TwoGenerationExternalProvider(FakeExternalProvider):
+    """Block the first two authorize calls independently for generation races."""
+
+    def __init__(self, outcomes) -> None:
+        super().__init__(outcomes)
+        self.first_entered = threading.Event()
+        self.first_release = threading.Event()
+        self.second_entered = threading.Event()
+        self.second_release = threading.Event()
+        self.authorize_workers: list[threading.Thread] = []
+        self._start_lock = threading.Lock()
+
+    def authorize(self, request: AuthorizationRequest):
+        with self._start_lock:
+            call_index = len(self.authorize_calls)
+            self.authorize_calls.append(request)
+            self.authorize_workers.append(threading.current_thread())
+            if not self.outcomes:
+                raise AssertionError("provider was called without a queued outcome")
+            outcome = self.outcomes.pop(0)
+        if call_index == 0:
+            self.first_entered.set()
+            if not self.first_release.wait(timeout=2.0):
+                raise RuntimeError("first-generation provider was not released")
+        elif call_index == 1:
+            self.second_entered.set()
+            if not self.second_release.wait(timeout=2.0):
+                raise RuntimeError("second-generation provider was not released")
+        else:
+            raise AssertionError("provider was called more than twice")
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
 
 
 class ProviderAdapterTests(unittest.TestCase):
@@ -231,6 +286,136 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertGreater(reopened_generation, failed_generation)
         slot.close()
         self.assertGreater(slot.generation, reopened_generation)
+
+    def test_concurrent_open_is_single_flight_stress(self):
+        rng = random.Random(0x1601)
+        for iteration in range(12):
+            with self.subTest(iteration=iteration):
+                provider = BlockingDescribeExternalProvider([])
+                slot = AdapterSlot(provider, clock=self.clock())
+                callers = rng.randint(4, 8)
+                barrier = threading.Barrier(callers + 1)
+                results: list[bool | None] = [None] * callers
+                errors: list[BaseException] = []
+                result_lock = threading.Lock()
+                duplicates_returned = threading.Event()
+                returned_count = 0
+
+                def open_in_thread(index: int) -> None:
+                    nonlocal returned_count
+                    try:
+                        barrier.wait(timeout=2.0)
+                        result = slot.open()
+                        with result_lock:
+                            results[index] = result
+                            returned_count += 1
+                            if returned_count == callers - 1:
+                                duplicates_returned.set()
+                    except BaseException as exc:  # pragma: no cover - failure capture
+                        with result_lock:
+                            errors.append(exc)
+
+                threads = [
+                    threading.Thread(target=open_in_thread, args=(index,), daemon=True)
+                    for index in range(callers)
+                ]
+                for thread in threads:
+                    thread.start()
+                try:
+                    barrier.wait(timeout=2.0)
+                    self.assertTrue(provider.describe_entered.wait(timeout=1.0))
+                    self.assertTrue(duplicates_returned.wait(timeout=1.0))
+                finally:
+                    provider.describe_release.set()
+                    for thread in threads:
+                        thread.join(timeout=2.0)
+
+                self.assertTrue(all(not thread.is_alive() for thread in threads))
+                self.assertEqual(errors, [])
+                self.assertEqual(results.count(True), 1)
+                self.assertEqual(results.count(False), callers - 1)
+                self.assertEqual(provider.describe_calls, 1)
+                self.assertEqual(slot.state, AdapterState.OPEN)
+                self.assertEqual(slot.generation, 1)
+
+    def test_concurrent_authorize_rejects_duplicates_without_retry_stress(self):
+        rng = random.Random(0x1602)
+        for iteration in range(12):
+            with self.subTest(iteration=iteration):
+                outcome = (
+                    self.allow_decision()
+                    if rng.randrange(2) == 0
+                    else Decision(
+                        DecisionStatus.DENY,
+                        self.description.provider_id,
+                        self.description.version,
+                        reason="POLICY_DENIED",
+                    )
+                )
+                provider = BlockingExternalProvider([outcome])
+                slot = AdapterSlot(provider, clock=self.clock())
+                self.assertTrue(slot.open())
+                generation = slot.generation
+                callers = rng.randint(4, 8)
+                barrier = threading.Barrier(callers + 1)
+                results: list[Decision | None] = [None] * callers
+                errors: list[BaseException] = []
+                result_lock = threading.Lock()
+                duplicates_returned = threading.Event()
+                returned_count = 0
+
+                def authorize_in_thread(index: int) -> None:
+                    nonlocal returned_count
+                    try:
+                        barrier.wait(timeout=2.0)
+                        result = slot.authorize(self.request)
+                        with result_lock:
+                            results[index] = result
+                            returned_count += 1
+                            if returned_count == callers - 1:
+                                duplicates_returned.set()
+                    except BaseException as exc:  # pragma: no cover - failure capture
+                        with result_lock:
+                            errors.append(exc)
+
+                threads = [
+                    threading.Thread(target=authorize_in_thread, args=(index,), daemon=True)
+                    for index in range(callers)
+                ]
+                for thread in threads:
+                    thread.start()
+                try:
+                    barrier.wait(timeout=2.0)
+                    self.assertTrue(provider.authorize_entered.wait(timeout=1.0))
+                    self.assertTrue(duplicates_returned.wait(timeout=1.0))
+                finally:
+                    provider.authorize_release.set()
+                    for thread in threads:
+                        thread.join(timeout=2.0)
+
+                self.assertTrue(all(not thread.is_alive() for thread in threads))
+                self.assertEqual(errors, [])
+                self.assertEqual(len(provider.authorize_calls), 1)
+                self.assertEqual(slot.state, AdapterState.OPEN)
+                self.assertEqual(slot.generation, generation)
+                decisions = [result for result in results if result is not None]
+                self.assertEqual(len(decisions), callers)
+                applied = [
+                    decision
+                    for decision in decisions
+                    if decision.status is not DecisionStatus.UNKNOWN
+                ]
+                duplicates = [
+                    decision
+                    for decision in decisions
+                    if decision.status is DecisionStatus.UNKNOWN
+                ]
+                self.assertEqual(len(applied), 1)
+                self.assertIs(applied[0].status, outcome.status)
+                self.assertEqual(len(duplicates), callers - 1)
+                self.assertTrue(
+                    all(decision.reason == "SLOT_NOT_OPEN" for decision in duplicates)
+                )
 
     def test_allow_with_ordinary_reference_creates_real_bound_i3_grant(self):
         slot, provider = self.open_slot([self.allow_decision()])
@@ -519,6 +704,136 @@ class ProviderAdapterTests(unittest.TestCase):
                 self.assertEqual(decisions[0].reason, "SLOT_NOT_OPEN")
                 self.assertEqual(slot.state, AdapterState.CLOSED)
                 self.assertEqual(slot.generation, closed_generation)
+
+    def test_late_open_result_after_close_cannot_reopen_stress(self):
+        for iteration in range(8):
+            with self.subTest(iteration=iteration):
+                provider = BlockingDescribeExternalProvider([])
+                slot = AdapterSlot(provider, clock=self.clock())
+                results: list[bool] = []
+                errors: list[BaseException] = []
+
+                def open_in_thread() -> None:
+                    try:
+                        results.append(slot.open())
+                    except BaseException as exc:  # pragma: no cover - failure capture
+                        errors.append(exc)
+
+                thread = threading.Thread(target=open_in_thread, daemon=True)
+                thread.start()
+                try:
+                    self.assertTrue(provider.describe_entered.wait(timeout=1.0))
+                    slot.close()
+                    closed_generation = slot.generation
+                finally:
+                    provider.describe_release.set()
+                    thread.join(timeout=2.0)
+
+                self.assertFalse(thread.is_alive())
+                self.assertEqual(errors, [])
+                self.assertEqual(results, [False])
+                self.assertEqual(provider.describe_calls, 1)
+                self.assertEqual(slot.state, AdapterState.CLOSED)
+                self.assertEqual(slot.generation, closed_generation)
+
+    def test_late_timeout_result_cannot_revive_failed_or_new_generation_stress(self):
+        rng = random.Random(0x1603)
+        reopen_cases = [False, True]
+        rng.shuffle(reopen_cases)
+        for reopen in reopen_cases:
+            for iteration in range(4):
+                with self.subTest(reopen=reopen, iteration=iteration):
+                    provider = TwoGenerationExternalProvider(
+                        [self.allow_decision(), self.allow_decision()]
+                    )
+                    slot = AdapterSlot(
+                        provider,
+                        timeout_seconds=0.05,
+                        clock=self.clock(),
+                    )
+                    self.assertTrue(slot.open())
+                    opened_generation = slot.generation
+                    first_results: list[Decision] = []
+                    first_errors: list[BaseException] = []
+
+                    def first_authorize() -> None:
+                        try:
+                            first_results.append(slot.authorize(self.request))
+                        except BaseException as exc:  # pragma: no cover - failure capture
+                            first_errors.append(exc)
+
+                    first_thread = threading.Thread(target=first_authorize, daemon=True)
+                    second_thread: threading.Thread | None = None
+                    second_results: list[Decision] = []
+                    second_errors: list[BaseException] = []
+                    try:
+                        first_thread.start()
+                        self.assertTrue(provider.first_entered.wait(timeout=1.0))
+                        first_thread.join(timeout=2.0)
+
+                        self.assertFalse(first_thread.is_alive())
+                        self.assertEqual(first_errors, [])
+                        self.assertEqual(len(first_results), 1)
+                        self.assertIs(first_results[0].status, DecisionStatus.UNKNOWN)
+                        self.assertEqual(first_results[0].reason, "PROVIDER_TIMEOUT")
+                        self.assertEqual(slot.state, AdapterState.FAILED)
+                        failed_generation = slot.generation
+                        self.assertGreater(failed_generation, opened_generation)
+
+                        if reopen:
+                            self.assertTrue(slot.open())
+                            new_generation = slot.generation
+                            self.assertGreater(new_generation, failed_generation)
+
+                            def second_authorize() -> None:
+                                try:
+                                    second_results.append(slot.authorize(self.request))
+                                except BaseException as exc:  # pragma: no cover - failure capture
+                                    second_errors.append(exc)
+
+                            second_thread = threading.Thread(
+                                target=second_authorize,
+                                daemon=True,
+                            )
+                            second_thread.start()
+                            self.assertTrue(provider.second_entered.wait(timeout=1.0))
+
+                            # The timed-out first-generation provider returns while
+                            # the new generation is still CALLING.  It must not
+                            # alter the new generation or make the slot OPEN.
+                            provider.first_release.set()
+                            provider.authorize_workers[0].join(timeout=2.0)
+                            self.assertFalse(provider.authorize_workers[0].is_alive())
+                            self.assertEqual(slot.state, AdapterState.CALLING)
+                            self.assertEqual(slot.generation, new_generation)
+
+                            provider.second_release.set()
+                            second_thread.join(timeout=2.0)
+                            self.assertFalse(second_thread.is_alive())
+                            self.assertEqual(second_errors, [])
+                            self.assertEqual(len(second_results), 1)
+                            self.assertIs(second_results[0].status, DecisionStatus.ALLOW)
+                            self.assertEqual(slot.state, AdapterState.OPEN)
+                            self.assertEqual(slot.generation, new_generation)
+                        else:
+                            # Let the abandoned provider call finish after the
+                            # adapter has already committed FAILED.  A late ALLOW
+                            # must not revive the slot or advance its generation.
+                            provider.first_release.set()
+                            provider.authorize_workers[0].join(timeout=2.0)
+                            self.assertFalse(provider.authorize_workers[0].is_alive())
+                            self.assertEqual(slot.state, AdapterState.FAILED)
+                            self.assertEqual(slot.generation, failed_generation)
+                    finally:
+                        provider.first_release.set()
+                        provider.second_release.set()
+                        first_thread.join(timeout=2.0)
+                        if second_thread is not None:
+                            second_thread.join(timeout=2.0)
+                        for worker in provider.authorize_workers:
+                            worker.join(timeout=2.0)
+
+                    self.assertEqual(len(provider.authorize_calls), 2 if reopen else 1)
 
     def test_secret_guard_rejects_fields_pem_and_credential_urls(self):
         for payload in (
