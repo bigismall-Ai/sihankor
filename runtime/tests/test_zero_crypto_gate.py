@@ -212,6 +212,65 @@ class GateLayerTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(self.layer(result, "imports").reason_code, "Z7_CRYPTO_DEPENDENCY")
 
+    def test_default_dependency_list_is_explicit_stdlib_only(self) -> None:
+        raw = json.loads((TOOLS / "zero_crypto_dependencies.json").read_text(encoding="utf-8"))
+        self.assertEqual(raw["dependency_manifests"], [])
+        self.assertEqual(raw["distributions"], [])
+        self.assertIs(raw["stdlib_only"], True)
+        config = load_gate_config(
+            TOOLS / "zero_crypto_targets.json",
+            TOOLS / "zero_crypto_dependencies.json",
+            ARTIFACT_INVENTORY,
+        )
+        result = run_layered_gate(config)
+        self.assertTrue(result.ok, result.findings)
+        self.assertEqual(result.counts["external_imports"], 0)
+        self.assertEqual(result.counts["dependency_manifests"], 0)
+
+    def test_external_import_requires_declared_distribution_when_not_stdlib_only(self) -> None:
+        self.write_target("import requests\n")
+        denied = run_layered_gate(self.config(stdlib_only=False))
+        self.assertFalse(denied.ok)
+        self.assertEqual(self.layer(denied, "imports").reason_code, "Z7_DEPENDENCY_GRAPH_INCOMPLETE")
+        allowed = run_layered_gate(
+            self.config(stdlib_only=False, distributions=("requests",))
+        )
+        self.assertTrue(allowed.ok, allowed.findings)
+
+    def test_stdlib_only_rejects_external_import_even_if_declared(self) -> None:
+        self.write_target("import requests\n")
+        result = run_layered_gate(
+            self.config(stdlib_only=True, distributions=("requests",))
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "imports").reason_code, "Z7_DEPENDENCY_GRAPH_INCOMPLETE")
+
+    def test_dependency_manifest_requires_each_distribution_declared(self) -> None:
+        (self.root / "requirements.txt").write_text("requests\n", encoding="utf-8")
+        denied = run_layered_gate(
+            self.config(
+                stdlib_only=False,
+                dependency_manifests=(Path("requirements.txt"),),
+            )
+        )
+        self.assertFalse(denied.ok)
+        self.assertEqual(self.layer(denied, "imports").reason_code, "Z7_DEPENDENCY_GRAPH_INCOMPLETE")
+        allowed = run_layered_gate(
+            self.config(
+                stdlib_only=False,
+                dependency_manifests=(Path("requirements.txt"),),
+                distributions=("requests",),
+            )
+        )
+        self.assertTrue(allowed.ok, allowed.findings)
+
+    def test_stdlib_only_rejects_declared_distribution(self) -> None:
+        result = run_layered_gate(
+            self.config(stdlib_only=True, distributions=("requests",))
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(self.layer(result, "imports").reason_code, "Z7_DEPENDENCY_GRAPH_INCOMPLETE")
+
     def test_undeclared_external_import_is_mechanical_red(self) -> None:
         self.write_target("import requests\n")
         result = run_layered_gate(self.config())
