@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:s1-fin-projection-collector-binding/v010",
+  "title": "S1 FIN projection collector binding v010",
+  "type": "object",
+  "additionalProperties": false,
+  "unevaluatedProperties": false,
+  "required": [
+    "collector_id",
+    "collector_session_id",
+    "collector_authority_entry_id",
+    "collector_script_ref",
+    "collector_script_sha256",
+    "collected_at",
+    "collection_event_seq",
+    "collection_event_handle"
+  ],
+  "properties": {
+    "collector_id": {"type": "string", "minLength": 1},
+    "collector_session_id": {"type": "string", "minLength": 1},
+    "collector_authority_entry_id": {"type": "string", "minLength": 1},
+    "collector_script_ref": {"type": "string", "minLength": 1},
+    "collector_script_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "collected_at": {"type": "string", "format": "date-time"},
+    "collection_event_seq": {"type": "integer", "minimum": 0},
+    "collection_event_handle": {"type": "string", "minLength": 1}
+  }
+}
