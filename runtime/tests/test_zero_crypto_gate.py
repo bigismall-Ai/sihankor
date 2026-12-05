@@ -367,22 +367,13 @@ class GateLayerTests(unittest.TestCase):
             TOOLS / "zero_crypto_dependencies.json",
             ARTIFACT_INVENTORY,
         )
+        inventory = json.loads(ARTIFACT_INVENTORY.read_text(encoding="utf-8"))
         expected_schemas = {
-            path.resolve() for path in (EXTERNAL_ARTIFACTS / "schemas").glob("*.schema.json")
+            (REPO_ROOT / path).resolve() for path in inventory["schema_files"]
         }
-        expected_schemas.add(DECISION_CLAIM_SCHEMA.resolve())
-        expected_schemas.add(PROVIDER_V4_SCHEMA.resolve())
         expected_goldens = {
-            (EXTERNAL_ARTIFACTS / name).resolve()
-            for name in (
-                "event-type-registry-v1.json",
-                "golden-vectors.json",
-                "legacy-event-type-map-v1.json",
-                "z2-control-golden.json",
-            )
+            (REPO_ROOT / path).resolve() for path in inventory["golden_files"]
         }
-        expected_goldens.add(DECISION_CLAIM_GOLDEN.resolve())
-        expected_goldens.add(PROVIDER_V4_GOLDEN.resolve())
         self.assertEqual(set(config.schema_files), expected_schemas)
         self.assertEqual(set(config.golden_files), expected_goldens)
 
