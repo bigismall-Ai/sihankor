@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v009-b1-id-mapping-v1",
+  "title": "B1 ID mapping v1",
+  "description": "One ACTIVE mapping record. The fixed B1 ID set is enforced; cross-field bijection is enforced by the focused bundle test.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mapping_id",
+    "b1_id",
+    "b1_record_id",
+    "active_summary_record_id",
+    "source_sidecar_ref",
+    "mapping_status",
+    "effective_seq",
+    "authority_ref"
+  ],
+  "properties": {
+    "mapping_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "b1_id": {
+      "$ref": "#/$defs/b1_id"
+    },
+    "b1_record_id": {
+      "$ref": "#/$defs/b1_id"
+    },
+    "active_summary_record_id": {
+      "$ref": "#/$defs/b1_id"
+    },
+    "source_sidecar_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mapping_status": {
+      "type": "string",
+      "const": "ACTIVE"
+    },
+    "effective_seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "authority_ref": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "b1_id": {
+      "type": "string",
+      "enum": [
+        "API-03",
+        "API-04",
+        "PAGE-08",
+        "PROV-08",
+        "CRY-01",
+        "CRY-02",
+        "CRY-03",
+        "CRY-04",
+        "CRY-05",
+        "CRY-06",
+        "REG-02"
+      ]
+    }
+  },
+  "unevaluatedProperties": false
+}

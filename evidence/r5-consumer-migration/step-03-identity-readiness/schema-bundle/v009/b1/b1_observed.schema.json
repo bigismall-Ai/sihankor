@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v009-b1-observed-v1",
+  "title": "B1 observed payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outcomes"
+  ],
+  "properties": {
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observed_outcome"
+      },
+      "minItems": 1,
+      "maxItems": 27,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "observed_outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "counts",
+        "kind",
+        "reason",
+        "schemas",
+        "state",
+        "write_deltas"
+      ],
+      "properties": {
+        "counts": {
+          "$ref": "#/$defs/observed_counts"
+        },
+        "kind": {
+          "enum": [
+            "positive",
+            "negative"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schemas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 80,
+          "uniqueItems": true
+        },
+        "state": {
+          "enum": [
+            "PASS",
+            "REJECTED"
+          ]
+        },
+        "write_deltas": {
+          "$ref": "#/$defs/observed_write_deltas"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "observed_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assertions",
+        "controls",
+        "events",
+        "tests"
+      ],
+      "properties": {
+        "assertions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "controls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tests": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "observed_write_deltas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "B",
+        "C",
+        "F",
+        "L",
+        "O",
+        "PROD",
+        "REPO"
+      ],
+      "properties": {
+        "B": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "C": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "F": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "L": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "O": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "PROD": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "REPO": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

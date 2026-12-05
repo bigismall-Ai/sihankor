@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v009-b1-expected-v1",
+  "title": "B1 expected payload v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "outcomes",
+    "writes"
+  ],
+  "properties": {
+    "outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/expected_outcome"
+      },
+      "minItems": 1,
+      "maxItems": 27,
+      "uniqueItems": true
+    },
+    "writes": {
+      "$ref": "#/$defs/expected_writes"
+    }
+  },
+  "$defs": {
+    "expected_outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "reason",
+        "schemas",
+        "state"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "positive",
+            "negative"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "schemas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 80,
+          "uniqueItems": true
+        },
+        "state": {
+          "enum": [
+            "PASS",
+            "REJECTED"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "expected_writes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "B": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "C": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "F": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "O": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "PROD": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "REPO": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

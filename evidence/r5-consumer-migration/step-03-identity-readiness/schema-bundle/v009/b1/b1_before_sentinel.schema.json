@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v009-b1-before-sentinel-v1",
+  "title": "B1 before-sentinel payload v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/manifest_sentinel"
+    },
+    {
+      "$ref": "#/$defs/compact_sentinel"
+    }
+  ],
+  "$defs": {
+    "manifest_sentinel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "manifest_sha256",
+        "production_sentinel",
+        "repositories"
+      ],
+      "properties": {
+        "files": {
+          "$ref": "#/$defs/sha256_map"
+        },
+        "manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "production_sentinel": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "string",
+                "minLength": 1
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2,
+            "uniqueItems": true
+          },
+          "minItems": 1,
+          "maxItems": 31,
+          "uniqueItems": true
+        },
+        "repositories": {
+          "$ref": "#/$defs/repository_map"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "compact_sentinel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "control_artifacts",
+        "production_sentinel",
+        "protected",
+        "repositories"
+      ],
+      "properties": {
+        "control_artifacts": {
+          "$ref": "#/$defs/sha256_map"
+        },
+        "production_sentinel": {
+          "$ref": "#/$defs/sha256"
+        },
+        "protected": {
+          "$ref": "#/$defs/sha256_map"
+        },
+        "repositories": {
+          "$ref": "#/$defs/repository_map"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "sha256_map": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/sha256"
+      },
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "unevaluatedProperties": false
+    },
+    "repository_map": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/repository"
+      },
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "unevaluatedProperties": false
+    },
+    "repository": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/repository_status"
+        },
+        {
+          "$ref": "#/$defs/repository_detail"
+        }
+      ]
+    },
+    "repository_status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head",
+        "status"
+      ],
+      "properties": {
+        "head": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "repository_detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "head",
+        "status_sha256"
+      ],
+      "properties": {
+        "branch": {
+          "type": "string",
+          "minLength": 1
+        },
+        "head": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}

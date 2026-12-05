@@ -1,0 +1,434 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v04-b1-aggregate-summary-v4",
+  "schema_id": "urn:sihankor:v04-b1-aggregate-summary-v4",
+  "version": "ccr-v04-b1-aggregate-summary/v4",
+  "title": "CCR v0.4 B1 11-record aggregate summary v4",
+  "description": "Closed B1 summary schema. Governance handles, receipts, registry metadata, sidecar fields, and custody fields are forbidden.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "batch",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ccr-v04-b1-aggregate-summary/v4"
+    },
+    "batch": {
+      "const": "B1"
+    },
+    "records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "API-03",
+        "API-04",
+        "PAGE-08",
+        "PROV-08",
+        "CRY-01",
+        "CRY-02",
+        "CRY-03",
+        "CRY-04",
+        "CRY-05",
+        "CRY-06",
+        "REG-02"
+      ],
+      "properties": {
+        "API-03": {
+          "$ref": "#/$defs/API-03"
+        },
+        "API-04": {
+          "$ref": "#/$defs/API-04"
+        },
+        "PAGE-08": {
+          "$ref": "#/$defs/PAGE-08"
+        },
+        "PROV-08": {
+          "$ref": "#/$defs/PROV-08"
+        },
+        "CRY-01": {
+          "$ref": "#/$defs/CRY-01"
+        },
+        "CRY-02": {
+          "$ref": "#/$defs/CRY-02"
+        },
+        "CRY-03": {
+          "$ref": "#/$defs/CRY-03"
+        },
+        "CRY-04": {
+          "$ref": "#/$defs/CRY-04"
+        },
+        "CRY-05": {
+          "$ref": "#/$defs/CRY-05"
+        },
+        "CRY-06": {
+          "$ref": "#/$defs/CRY-06"
+        },
+        "REG-02": {
+          "$ref": "#/$defs/REG-02"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "$defs": {
+    "API-03": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "API-03"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "API-04": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "API-04"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PAGE-08": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "PAGE-08"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PROV-08": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "PROV-08"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-01": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-01"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-02": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-02"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-03": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-03"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-04": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-04"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-05": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-05"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CRY-06": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "CRY-06"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "REG-02": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_id",
+        "status",
+        "source_ref",
+        "summary"
+      ],
+      "properties": {
+        "record_id": {
+          "const": "REG-02"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "$ref": "#/$defs/summary"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "observed",
+        "before_sentinel",
+        "after_sentinel"
+      ],
+      "properties": {
+        "expected": {
+          "$ref": "b1_expected.schema.json"
+        },
+        "observed": {
+          "$ref": "b1_observed.schema.json"
+        },
+        "before_sentinel": {
+          "$ref": "b1_before_sentinel.schema.json"
+        },
+        "after_sentinel": {
+          "$ref": "b1_after_sentinel.schema.json"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

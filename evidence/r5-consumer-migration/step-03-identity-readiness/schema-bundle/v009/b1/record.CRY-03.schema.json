@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:v009-b1-record-cry-03-v1",
+  "title": "B1 record CRY-03 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "status",
+    "source_ref",
+    "summary"
+  ],
+  "properties": {
+    "record_id": {
+      "const": "CRY-03"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "BLOCKED"
+      ]
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "summary": {
+      "$ref": "#/$defs/summary"
+    }
+  },
+  "$defs": {
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "observed",
+        "before_sentinel",
+        "after_sentinel"
+      ],
+      "properties": {
+        "expected": {
+          "$ref": "b1_expected.schema.json"
+        },
+        "observed": {
+          "$ref": "b1_observed.schema.json"
+        },
+        "before_sentinel": {
+          "$ref": "b1_before_sentinel.schema.json"
+        },
+        "after_sentinel": {
+          "$ref": "b1_after_sentinel.schema.json"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  },
+  "unevaluatedProperties": false
+}

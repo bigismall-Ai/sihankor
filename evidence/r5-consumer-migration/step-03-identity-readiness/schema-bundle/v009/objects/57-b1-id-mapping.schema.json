@@ -1,0 +1,91 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:b1_id_mapping",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "B1 ID to ACTIVE summary record mapping.",
+  "properties": {
+    "active_summary_record_id": {
+      "enum": [
+        "API-03",
+        "API-04",
+        "PAGE-08",
+        "PROV-08",
+        "CRY-01",
+        "CRY-02",
+        "CRY-03",
+        "CRY-04",
+        "CRY-05",
+        "CRY-06",
+        "REG-02"
+      ],
+      "type": "string"
+    },
+    "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "b1_id": {
+      "enum": [
+        "API-03",
+        "API-04",
+        "PAGE-08",
+        "PROV-08",
+        "CRY-01",
+        "CRY-02",
+        "CRY-03",
+        "CRY-04",
+        "CRY-05",
+        "CRY-06",
+        "REG-02"
+      ],
+      "type": "string"
+    },
+    "b1_record_id": {
+      "enum": [
+        "API-03",
+        "API-04",
+        "PAGE-08",
+        "PROV-08",
+        "CRY-01",
+        "CRY-02",
+        "CRY-03",
+        "CRY-04",
+        "CRY-05",
+        "CRY-06",
+        "REG-02"
+      ],
+      "type": "string"
+    },
+    "effective_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "mapping_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "mapping_status": {
+      "const": "ACTIVE",
+      "type": "string"
+    },
+    "source_sidecar_ref": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "active_summary_record_id",
+    "authority_ref",
+    "b1_id",
+    "b1_record_id",
+    "effective_seq",
+    "mapping_id",
+    "mapping_status",
+    "source_sidecar_ref"
+  ],
+  "title": "b1_id_mapping",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}
