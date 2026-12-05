@@ -12,6 +12,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
+import threading
 import time
 import unittest
 
@@ -48,7 +49,14 @@ from governance_provider_adapter import (  # noqa: E402
 class FakeExternalProvider:
     """In-memory external-provider input; not an IdP or adapter implementation."""
 
-    def __init__(self, outcomes, *, description=None, delay: float = 0.0) -> None:
+    def __init__(
+        self,
+        outcomes,
+        *,
+        description=None,
+        delay: float = 0.0,
+        describe_delay: float = 0.0,
+    ) -> None:
         self.outcomes = list(outcomes)
         self.description = description or ProviderDescription(
             provider_id="fake-external",
@@ -58,11 +66,14 @@ class FakeExternalProvider:
             available=True,
         )
         self.delay = delay
+        self.describe_delay = describe_delay
         self.authorize_calls: list[AuthorizationRequest] = []
         self.describe_calls = 0
 
     def describe(self) -> ProviderDescription:
         self.describe_calls += 1
+        if self.describe_delay:
+            time.sleep(self.describe_delay)
         if isinstance(self.description, BaseException):
             raise self.description
         return self.description
@@ -77,6 +88,21 @@ class FakeExternalProvider:
         if isinstance(outcome, BaseException):
             raise outcome
         return outcome
+
+
+class BlockingExternalProvider(FakeExternalProvider):
+    """Hold one provider call until the test releases it."""
+
+    def __init__(self, outcomes, **kwargs) -> None:
+        super().__init__(outcomes, **kwargs)
+        self.authorize_entered = threading.Event()
+        self.authorize_release = threading.Event()
+
+    def authorize(self, request: AuthorizationRequest):
+        self.authorize_entered.set()
+        if not self.authorize_release.wait(timeout=2.0):
+            raise RuntimeError("test provider was not released")
+        return super().authorize(request)
 
 
 class ProviderAdapterTests(unittest.TestCase):
@@ -172,6 +198,39 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(provider.describe_calls, 1)
         self.assertEqual(slot.capabilities, self.description)
         self.assertEqual(slot.state, AdapterState.OPEN)
+
+    def test_open_describe_is_inside_i3_hard_timeout(self):
+        provider = FakeExternalProvider([], describe_delay=0.05)
+        slot = AdapterSlot(provider, timeout_seconds=0.005, clock=self.clock())
+        started = time.monotonic()
+        self.assertFalse(slot.open())
+        self.assertLess(time.monotonic() - started, 1.0)
+        self.assertEqual(slot.state, AdapterState.FAILED)
+        self.assertEqual(slot.last_reason_code, "PROVIDER_UNAVAILABLE")
+        self.assertEqual(provider.authorize_calls, [])
+
+    def test_open_describe_exception_fails_closed(self):
+        provider = FakeExternalProvider([], description=RuntimeError("password=do-not-copy"))
+        slot = AdapterSlot(provider, clock=self.clock())
+        self.assertFalse(slot.open())
+        self.assertEqual(slot.state, AdapterState.FAILED)
+        self.assertEqual(slot.last_reason_code, "PROVIDER_UNAVAILABLE")
+        self.assertEqual(provider.authorize_calls, [])
+        self.assertNotIn("do-not-copy", repr(slot.last_reason_code))
+
+    def test_generation_token_advances_on_failure_reopen_and_close(self):
+        unknown = Decision(DecisionStatus.UNKNOWN, "fake-external", "7", reason="PROVIDER_UNKNOWN")
+        slot, _ = self.open_slot([unknown, self.allow_decision()])
+        opened_generation = slot.generation
+        self.assertGreater(opened_generation, 0)
+        self.assertIs(slot.authorize(self.request).status, DecisionStatus.UNKNOWN)
+        failed_generation = slot.generation
+        self.assertGreater(failed_generation, opened_generation)
+        self.assertTrue(slot.open())
+        reopened_generation = slot.generation
+        self.assertGreater(reopened_generation, failed_generation)
+        slot.close()
+        self.assertGreater(slot.generation, reopened_generation)
 
     def test_allow_with_ordinary_reference_creates_real_bound_i3_grant(self):
         slot, provider = self.open_slot([self.allow_decision()])
@@ -422,6 +481,44 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertEqual(provider.authorize_calls, [])
         with self.assertRaises(SlotClosedError):
             slot.open()
+
+    def test_late_authorize_result_cannot_revive_closed_slot(self):
+        outcomes = (
+            self.allow_decision(),
+            Decision(DecisionStatus.DENY, "fake-external", "7", reason="POLICY_DENIED"),
+            Decision(DecisionStatus.UNKNOWN, "fake-external", "7", reason="PROVIDER_UNKNOWN"),
+        )
+        for outcome in outcomes:
+            with self.subTest(status=outcome.status):
+                provider = BlockingExternalProvider([outcome])
+                slot = AdapterSlot(provider, clock=self.clock())
+                self.assertTrue(slot.open())
+                decisions = []
+                errors = []
+
+                def authorize_in_thread() -> None:
+                    try:
+                        decisions.append(slot.authorize(self.request))
+                    except BaseException as exc:  # pragma: no cover - failure capture
+                        errors.append(exc)
+
+                thread = threading.Thread(target=authorize_in_thread, daemon=True)
+                thread.start()
+                try:
+                    self.assertTrue(provider.authorize_entered.wait(timeout=1.0))
+                    slot.close()
+                    closed_generation = slot.generation
+                finally:
+                    provider.authorize_release.set()
+                thread.join(timeout=2.0)
+
+                self.assertFalse(thread.is_alive())
+                self.assertEqual(errors, [])
+                self.assertEqual(len(decisions), 1)
+                self.assertIs(decisions[0].status, DecisionStatus.UNKNOWN)
+                self.assertEqual(decisions[0].reason, "SLOT_NOT_OPEN")
+                self.assertEqual(slot.state, AdapterState.CLOSED)
+                self.assertEqual(slot.generation, closed_generation)
 
     def test_secret_guard_rejects_fields_pem_and_credential_urls(self):
         for payload in (

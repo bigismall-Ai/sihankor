@@ -2,15 +2,15 @@
 
 The adapter owns no identity-provider implementation, SDK, credentials, or
 fallback route.  It pins the provider description at ``open()`` and delegates
-every authorization attempt to I3's ``authorize_with_provider`` hard-timeout
-boundary.  A private validating provider view checks the raw provider result
-before I3 consumes it, including decisions that I3 intentionally collapses to
-``DENY``/``UNKNOWN``.
+both the open-time describe probe and every authorization attempt to I3's
+``authorize_with_provider`` hard-timeout boundary.  A private validating
+provider view checks the raw provider result before I3 consumes it, including
+decisions that I3 intentionally collapses to ``DENY``/``UNKNOWN``.
 """
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 import re
 from threading import RLock
@@ -23,6 +23,7 @@ from governance_auth.contracts import (
     ExternalProvider,
     Grant,
     ProviderDescription,
+    RiskLevel,
     as_utc,
     utc_now,
 )
@@ -49,6 +50,18 @@ class SlotClosedError(RuntimeError):
 
 ProviderTimeoutError = ProviderTimeout
 _SAFE_REASON = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")
+_OPEN_PROBE_REQUEST = AuthorizationRequest(
+    work_order_id="ADAPTER_OPEN",
+    version=1,
+    target="adapter-open",
+    operation="describe",
+    scope="adapter-open",
+    expected_state_version=0,
+    risk=RiskLevel.LOW,
+    requester="adapter-open",
+    expires_at=datetime(1970, 1, 1, tzinfo=timezone.utc),
+    operation_id="adapter-open",
+)
 
 
 def _safe_reason(value: Any, default: str) -> str:
@@ -167,13 +180,41 @@ class _PinnedProvider:
         return _validate_raw_decision(raw, self._description)
 
 
+class _OpenProbeProvider:
+    """Run only ``describe()`` through I3's single hard-timeout boundary."""
+
+    def __init__(self, provider: ExternalProvider) -> None:
+        self._provider = provider
+        self.description: Any = None
+        self.describe_validated = False
+
+    def describe(self) -> Any:
+        self.description = self._provider.describe()
+        return self.description
+
+    def authorize(self, request: AuthorizationRequest) -> Decision:
+        # I3 reaches this method only after its own describe() validation has
+        # passed.  Return an inert non-ALLOW probe result; the real provider's
+        # authorize() method is never called by open().
+        self.describe_validated = True
+        description = self.description
+        return Decision(
+            status=DecisionStatus.DENY,
+            provider_id=description.provider_id,
+            provider_version=description.version,
+            reason="DESCRIBE_ONLY",
+        )
+
+
 class AdapterSlot:
     """A single external-provider slot with an explicit, fail-closed lifecycle.
 
     ``open()`` calls and pins ``describe()``.  ``authorize()`` always enters the
     real I3 ``authorize_with_provider`` boundary, which applies the hard timeout
     to both ``describe()`` and ``authorize()``.  Any abnormal result leaves the
-    slot ``FAILED``; only an explicit ``open()`` may try again.
+    slot ``FAILED``; only an explicit ``open()`` may try again.  Lifecycle changes
+    advance a monotonic generation token so late results cannot mutate a newer
+    or terminal slot.
     """
 
     def __init__(
@@ -200,6 +241,7 @@ class AdapterSlot:
         self._timeout_seconds = float(timeout_seconds)
         self._clock = clock
         self._state = AdapterState.NEW
+        self._generation = 0
         self._description: ProviderDescription | None = None
         self._last_reason_code: str | None = None
         self._lock = RLock()
@@ -208,6 +250,19 @@ class AdapterSlot:
     def state(self) -> AdapterState:
         with self._lock:
             return self._state
+
+    @property
+    def generation(self) -> int:
+        """Monotonic lifecycle token; stale in-flight results must never apply."""
+
+        with self._lock:
+            return self._generation
+
+    @property
+    def generation_token(self) -> int:
+        """Explicit alias for callers that label the lifecycle token."""
+
+        return self.generation
 
     @property
     def capabilities(self) -> ProviderDescription | None:
@@ -227,22 +282,28 @@ class AdapterSlot:
                 return True
             if self._state is AdapterState.CALLING:
                 return False
+            generation = self._next_generation_locked()
             self._state = AdapterState.CALLING
 
         try:
+            probe = _OpenProbeProvider(self._provider)
+            authorize_with_provider(
+                probe,
+                _OPEN_PROBE_REQUEST,
+                timeout=self._timeout_seconds,
+                clock=self._clock,
+            )
+            if not probe.describe_validated:
+                return self._fail_open(generation)
             description = _validate_description(
-                self._provider.describe(),
+                probe.description,
                 pinned=self._description,
             )
         except BaseException:
-            with self._lock:
-                if self._state is not AdapterState.CLOSED:
-                    self._state = AdapterState.FAILED
-                    self._last_reason_code = "PROVIDER_UNAVAILABLE"
-            return False
+            return self._fail_open(generation)
 
         with self._lock:
-            if self._state is AdapterState.CLOSED:
+            if not self._is_current_locked(generation, calling=True):
                 return False
             self._description = description
             self._state = AdapterState.OPEN
@@ -261,6 +322,7 @@ class AdapterSlot:
         with self._lock:
             if self._state is not AdapterState.OPEN or self._description is None:
                 return _unknown(self._description, "SLOT_NOT_OPEN")
+            generation = self._generation
             self._state = AdapterState.CALLING
 
         try:
@@ -287,14 +349,15 @@ class AdapterSlot:
                 raise ProviderFailure("I3 returned a status outside the closed set")
             assert_no_secret_material(decision)
         except BaseException:
-            return self._fail_closed("PROVIDER_FAILURE")
+            return self._fail_closed("PROVIDER_FAILURE", generation)
 
         with self._lock:
-            if self._state is AdapterState.CLOSED:
-                return _unknown(self._description, "SLOT_NOT_OPEN")
+            if not self._is_current_locked(generation, calling=True):
+                return self._stale_unknown_locked()
             if decision.status is DecisionStatus.UNKNOWN:
                 self._state = AdapterState.FAILED
                 self._last_reason_code = decision.reason
+                self._next_generation_locked()
             else:
                 self._state = AdapterState.OPEN
                 self._last_reason_code = None
@@ -306,6 +369,29 @@ class AdapterSlot:
     def close(self) -> None:
         with self._lock:
             self._state = AdapterState.CLOSED
+            self._next_generation_locked()
+
+    def _next_generation_locked(self) -> int:
+        self._generation += 1
+        return self._generation
+
+    def _is_current_locked(self, generation: int, *, calling: bool = False) -> bool:
+        if generation != self._generation:
+            return False
+        return not calling or self._state is AdapterState.CALLING
+
+    def _stale_unknown_locked(self) -> Decision:
+        reason = "SLOT_NOT_OPEN" if self._state is AdapterState.CLOSED else "STALE_RESULT"
+        return _unknown(self._description, reason)
+
+    def _fail_open(self, generation: int) -> bool:
+        with self._lock:
+            if not self._is_current_locked(generation, calling=True):
+                return False
+            self._state = AdapterState.FAILED
+            self._last_reason_code = "PROVIDER_UNAVAILABLE"
+            self._next_generation_locked()
+        return False
 
     def _validate_final_allow(
         self,
@@ -356,14 +442,15 @@ class AdapterSlot:
             code = _safe_reason(reason, "PROVIDER_UNKNOWN")
         return _unknown(self._description, code)
 
-    def _fail_closed(self, reason: str) -> Decision:
+    def _fail_closed(self, reason: str, generation: int) -> Decision:
         with self._lock:
-            closed = self._state is AdapterState.CLOSED
-            if not closed:
-                self._state = AdapterState.FAILED
-                self._last_reason_code = reason
+            if not self._is_current_locked(generation, calling=True):
+                return self._stale_unknown_locked()
+            self._state = AdapterState.FAILED
+            self._last_reason_code = reason
+            self._next_generation_locked()
             description = self._description
-        return _unknown(description, "SLOT_NOT_OPEN" if closed else reason)
+        return _unknown(description, reason)
 
 
 ExternalProviderAdapter = AdapterSlot
