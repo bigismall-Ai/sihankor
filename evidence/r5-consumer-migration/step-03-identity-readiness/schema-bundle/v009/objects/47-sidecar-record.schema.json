@@ -92,12 +92,236 @@
       ],
       "type": "object",
       "unevaluatedProperties": false
+    },
+    "projection_object": {
+      "additionalProperties": false,
+      "properties": {
+        "digest_participation_policy": {
+          "additionalProperties": false,
+          "properties": {
+            "excluded_digest_fields": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "semantic_digest_fields": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "source_binding_digest_fields": {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "semantic_digest_fields",
+            "source_binding_digest_fields",
+            "excluded_digest_fields"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "normalized_fields": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "normalization_id": {
+                "enum": [
+                  "PATH_POSIX_RELATIVE",
+                  "TIME_RFC3339_UTC",
+                  "SET_CANONICAL",
+                  "HANDLE_OPAQUE",
+                  "STRING_NFC",
+                  "INT_DECIMAL",
+                  "MAP_CLOSED_KEYS",
+                  "GOVERNANCE_SHA_NAME",
+                  "BOOLEAN_CANONICAL"
+                ],
+                "type": "string"
+              },
+              "normalized_value": {
+                "oneOf": [
+                  {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "properties": {
+                      "value": {
+                        "oneOf": [
+                          {
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "value"
+                    ],
+                    "type": "object",
+                    "unevaluatedProperties": false
+                  },
+                  {
+                    "items": {
+                      "oneOf": [
+                        {
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "maxItems": 256,
+                    "minItems": 0,
+                    "type": "array",
+                    "uniqueItems": true
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source_field_path": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "target_field_path": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_field_path",
+              "target_field_path",
+              "normalization_id",
+              "normalized_value"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "type": "array"
+        },
+        "projection_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "semantic_digest_inputs": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "field_path": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "value_handle": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "field_path",
+              "value_handle"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "type": "array"
+        },
+        "source_bindings": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "source_binding_ref": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source_field_path": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source_file_identity": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source_object_type": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source_schema_id": {
+                "const": "s1-fin-gate/v009",
+                "type": "string"
+              },
+              "source_snapshot_handle": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "source_schema_id",
+              "source_object_type",
+              "source_field_path",
+              "source_binding_ref",
+              "source_snapshot_handle",
+              "source_file_identity"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "projection_id",
+        "source_bindings",
+        "normalized_fields",
+        "semantic_digest_inputs",
+        "digest_participation_policy"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
     }
   },
   "$id": "urn:sihankor:s1-fin-gate:v009:sidecar_record",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Closed sidecar record sharing the canonical projection object schema.",
+  "description": "Closed sidecar record with a self-contained projection object schema.",
   "properties": {
     "collected_at": {
       "format": "date-time",
@@ -133,7 +357,7 @@
       "type": "string"
     },
     "projection_object": {
-      "$ref": "../sidecar/projection_object.schema.json"
+      "$ref": "#/$defs/projection_object"
     },
     "projection_policy_id": {
       "const": "s1-fin-sidecar-projection"

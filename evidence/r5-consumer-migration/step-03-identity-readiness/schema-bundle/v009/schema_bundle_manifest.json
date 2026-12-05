@@ -1,5 +1,5 @@
 {
-  "candidate_manifest_sha256": "0d804bfcf719221ff5bf7e46a02a795fc47b01739ec099154d625c090114b31d",
+  "candidate_manifest_sha256": "d90e813a1369655e518513ed5cbffd6a12ca543e0872488e9e828052d5c26ab3",
   "effective_at": null,
   "members": [
     {
@@ -1600,18 +1600,18 @@
         "source_snapshot_handle",
         "source_snapshot_member_id"
       ],
-      "schema_byte_sha256": "2bde71a4476e8eb763b8fb1a99a4bbfe6121ab4dd37e0b4856fc727efb1efd5a",
+      "schema_byte_sha256": "3395e5496d76b0e28376d3b0bcccd3a551b0b70e196a918226ea8b94ddddc72a",
       "schema_file_handle": "objects/47-sidecar-record.schema.json",
       "schema_file_identity": {
-        "ctime_ns": 1796492805353577022,
+        "ctime_ns": 1796495674084540106,
         "device_id": 16777239,
         "inode": 300939096,
         "mode": 33188,
-        "mtime_ns": 1796492805353577022,
+        "mtime_ns": 1796495674084540106,
         "nlink": 1,
         "relative_path": "objects/47-sidecar-record.schema.json",
-        "sha256": "2bde71a4476e8eb763b8fb1a99a4bbfe6121ab4dd37e0b4856fc727efb1efd5a",
-        "size_bytes": 5873
+        "sha256": "3395e5496d76b0e28376d3b0bcccd3a551b0b70e196a918226ea8b94ddddc72a",
+        "size_bytes": 13139
       },
       "schema_id": "s1-fin-gate",
       "schema_version": "v009",

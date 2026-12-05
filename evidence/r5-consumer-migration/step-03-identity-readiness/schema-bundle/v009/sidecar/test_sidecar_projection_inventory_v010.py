@@ -620,17 +620,27 @@ class SidecarProjectionInventoryV010Test(unittest.TestCase):
             with self.subTest(rejected=value):
                 self.assertFalse(validate(value, normalized, schema))
 
-    def test_objects_47_uses_shared_projection_object_and_matches_owner(self):
+    def test_objects_47_uses_local_projection_object_and_matches_owner(self):
+        projection_owner = load(PROJECTION_OBJECT_SCHEMA)
         owner = load(SIDECAR_SCHEMA)
         bundle_copy = load(OBJECTS / "47-sidecar-record.schema.json")
         self.assertEqual(
             bundle_copy["properties"]["projection_object"],
-            {"$ref": "../sidecar/projection_object.schema.json"},
+            {"$ref": "#/$defs/projection_object"},
         )
         metadata = {"$schema", "$id", "title", "description", "x-discriminator", "x-source"}
-        owner_core = {key: value for key, value in owner.items() if key not in metadata}
-        bundle_core = {key: value for key, value in bundle_copy.items() if key not in metadata}
-        bundle_core["properties"]["projection_object"] = {"$ref": "projection_object.schema.json"}
+        projection_core = {
+            key: value for key, value in projection_owner.items() if key not in metadata
+        }
+        self.assertEqual(bundle_copy["$defs"]["projection_object"], projection_core)
+        owner_core = copy.deepcopy(owner)
+        bundle_core = copy.deepcopy(bundle_copy)
+        for core in (owner_core, bundle_core):
+            for key in metadata:
+                core.pop(key, None)
+        owner_core["properties"]["projection_object"] = {"$ref": "#/$defs/projection_object"}
+        bundle_core["properties"]["projection_object"] = {"$ref": "#/$defs/projection_object"}
+        bundle_core["$defs"].pop("projection_object")
         self.assertEqual(bundle_core, owner_core)
 
     def test_collector_binding_is_closed_and_exact(self):
