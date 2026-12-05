@@ -52,7 +52,7 @@ SCHEMA_RELATIVE_PATH = Path("schemas") / SCHEMA_FILENAME
 CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 PRODUCTION_EVIDENCE_SCOPE = "effective_committed_projection_v1"
 NATIVE_ONLY_EVIDENCE_SCOPE = "native_committed_v1"
-CHECKPOINT_REF_SCOPE = "device_database_persistent"
+CHECKPOINT_REF_SCOPE = "single_i1_device_database"
 PACKAGE_REF_SCOPE = "single_reconcile_request"
 INVENTORY_REF_SCOPE = "single_reconcile_request"
 

@@ -138,13 +138,16 @@ class GovernanceAcceptanceTests(unittest.TestCase):
 
     def _request(self, *, request_id: str = "request-1",
                  prior_request_id: str | None = None) -> AcceptanceRequest:
-        provider = ManualProvider(clock=lambda: __import__("datetime").datetime.fromisoformat(self.at))
+        provider = ManualProvider(
+            required_approvals=1,
+            high_risk_approvals=2,
+            clock=lambda: __import__("datetime").datetime.fromisoformat(self.at),
+        )
         order = provider.create_work_order(
             "wo-1", 1, "scratch-target", "apply-test-change", "scratch-target",
             "state-1", I3RiskLevel.LOW, "2026-12-05T13:00:00+00:00", self.builder.principal_id,
         )
-        provider.approve(order.work_order_id, principal="authorizer-1", evidence_ref="approval-1")
-        provider.approve(order.work_order_id, principal="authorizer-2", evidence_ref="approval-2")
+        provider.approve(order.work_order_id, principal="user", evidence_ref="approval-1")
         i3_request = I3Request.from_work_order(order, "operation-1", executor=self.executor.principal_id)
         decision = provider.authorize(i3_request)
         self.assertTrue(decision.allowed)

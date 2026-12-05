@@ -3,7 +3,7 @@
 - 日期：2026-12-05
 - 性质：**v0.4 第二实现独立验证**，不是生产编解码器。
 - 边界：**不替代 Team A／Team B／ZCode 三方签核**，不证明生产数据库、迁移或真实 writer 已实现契约。
-- 改动范围：只新增本说明、`tools/decision_claim_golden_decode.py`、`runtime/tests/test_decision_claim_golden_decode.py`；不改 `governance_replica/claims.py`、Team A 三包或生产路径。
+- 改动范围：本说明、`tools/decision_claim_golden_decode.py`、`runtime/tests/test_decision_claim_golden_decode.py`；集成组装另修改 Team B 的 `governance_replica/claims.py` 与相关测试，不改 Team A 三包或生产路径。
 
 ## 1. 为什么做这件事
 
@@ -13,16 +13,16 @@ ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解�
 
 ## 2. 覆盖范围
 
-当前实测覆盖 **49 项**：
+目标覆盖 **49 项**：
 
 | 组 | 数量 | 内容 |
 |---|---:|---|
 | 主 golden v4 | 15 | event-type registry、legacy mapping、legacy AppendEnvelope，以及 bytes/text/json 三组的 AppendEnvelope、page、Checkpoint、EventPackage |
 | 契约样例 | 11 | control-request；Z4 intent/result/compensation；I4 ALLOW/DENY/UNKNOWN binding；I4 ALLOW/non-ALLOW request/conclusion |
-| Z2 控制 golden v2 | 19 | freeze/unfreeze request 与 receipt、replay、独立 rejection receipt、Checkpoint request/receipt/replay/rejection、冻结期 Checkpoint 控制行、I5 ref、I2 read request/result、opaque DecisionSlot transport、mapping 缺失拒绝 |
+| Z2 控制 golden v2 | 19 | freeze/unfreeze request 与 receipt、replay、独立 rejection receipt、Checkpoint request/receipt/replay/rejection、冻结期 Checkpoint 控制行、I5 ref、I2 read request/result、opaque DecisionSlot transport、控制表权威违规拒绝 |
 | DecisionClaim v2 | 4 | bytes/text/json 结论与 v2 `DeviceEventRef.supersedes` |
 
-所有 49 项都重建规范字节，并逐项比对 golden 的 `canonical_base64`／`page_base64`／`independent_decode`。
+通过时，49 项都重建规范字节，并逐项比对 golden 的 `canonical_base64`／`page_base64`／`independent_decode`。
 
 ## 3. 独立性
 
@@ -85,12 +85,12 @@ OS 围栏测试：
 
 ```bash
 python3 /Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py \
-  --start /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-i2-claims-decoder/runtime/tests \
+  --start /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration/runtime/tests \
   --pattern test_decision_claim_golden_decode.py \
   --timeout 300
 ```
 
-当前结果：**18 tests，OK；child_process_count=1；returncode=0；timed_out=false**。另跑现有 `test_governance_replica_claims.py` 回归：**16 tests，OK**。
+当前集成结果：**18 tests，OK；child_process_count=1；returncode=0；timed_out=false**。权威引用为外部 `contract-rounds/artifacts/` 当前文件；实测 `golden-vectors.json` SHA-256=`e29e3cdda6a0fd85a72365580524b5f7a7f37c0a02755e483b0310c38f795a82`，`i4-acceptance-conclusion-v2.schema.json` SHA-256=`beb67490f43a362b416c1dd36152532a40139b38e76f8d8cb4d3e1b588cc7588`。未修改外部 schema／golden，未放宽解码器。
 
 ## 8. 与第一实现的一致性证明
 

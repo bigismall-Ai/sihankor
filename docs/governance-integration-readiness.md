@@ -4,6 +4,7 @@
 - 状态：**`BLOCKED_PENDING_V04_SIGNOFF`**
 - 生产状态：`production_writes_authorized=false`
 - 本批只新增 Team B 适配准备包、契约测试与本文档；不实现 Team A M-A1～M-A5，不做最终跨团队接线，不合并、不推送、不碰生产。
+- 追加权威：`CCR-ZCODE-DIRECTION-CORRECTION-002.md`（用户单人批准）与 `PRODUCTION-PREDECISIONS.md` §4（独立验收＋独立收工后立即恢复生产写）。
 
 ## 1. 为什么做
 
@@ -32,6 +33,14 @@ Team B 另拥有 `DecisionClaimV2` 的版本化 slot/conclusion/supersedes 规�
 - rollback 只有显式返回 `True` 且补偿控制记录可靠提交才算确认；False、None、异常、超时、崩溃均为 `compensation_unknown`。
 - DecisionClaim schema/golden 未齐时，冲突门失败关闭，不返回干净报告。
 
+## 3.1 方向更正 002 与生产写恢复
+
+- 唯一人类批准者是用户；OpenCode 是 requester 与 executor；mcode CLI 是独立 acceptor，模型 `minimax-m3.1-flash`。
+- `required_approvals=1`、`high_risk_approvals=1`，provider 描述为 `human-single-approval`；不要求第二个人类。
+- `acceptor != approver` 保留；独立验收不是第二次批准。
+- 一次性、范围绑定、有效期、消费一次、失败关闭、三盏灯与外部 provider 不降级全部保留。
+- mcode CLI 独立验收通过并独立收工后，在授权窗口／范围内，通过生产哨兵、写者锁、DB holder、页账、master 五项机器预检，即立即恢复生产写；无需第二次人类批准。任一失败不得恢复。
+
 ## 4. 补充裁定 001 覆盖
 
 | 裁定 | 本批覆盖 |
@@ -53,12 +62,12 @@ Team B 另拥有 `DecisionClaimV2` 的版本化 slot/conclusion/supersedes 规�
 
 ```bash
 python3 /Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py \
-  --start /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-v1-prep/runtime/tests \
+  --start /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration/runtime/tests \
   --pattern test_governance_integration_readiness.py \
   --timeout 300
 ```
 
-本批结果：**41 tests OK**，`child_process_count=1`，`returncode=0`，`timed_out=false`。
+本批结果：**49 tests OK**，`child_process_count=1`，`returncode=0`，`timed_out=false`。
 
 覆盖：真实 runtime-checkable Protocol、fake 正例、有效 COMMITTED 投影、Checkpoint control ref、设备冻结、AppendEnvelope 回执、GrantConsumer 两流程、DecisionClaim v2 运输、缺工件、错误类型、UNKNOWN、补偿不明、R1～R10 补充裁定与零 Team A/零密码学 import 边界。
 
@@ -68,3 +77,4 @@ python3 /Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/arc
 - `PRODUCTION_UNFREEZE_ENABLED = False`；生产 unfreeze 仍需真实验权链路实现并测试。
 - 本包不 import `governance_ledger/governance_auth/governance_recovery`，也不调用其尚不存在的 v0.4 API。
 - fake 通过只证明契约接缝自洽，不证明 Team A v0.4 已实现或已签核。
+- 独立 CCR golden 解码已复跑通过：18 tests OK；直接引用外部权威工件，未改 schema／golden，未放宽解码器。

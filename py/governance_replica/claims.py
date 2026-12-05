@@ -22,6 +22,12 @@ DECISION_CONCLUSION_SCHEMA = "i2-decision-conclusion/v2"
 DEVICE_EVENT_REF_SCHEMA = "i2-device-event-ref/v2"
 GOLDEN_SCHEMA = "i2-decision-claim-golden/v1"
 SCHEMA_ID = "urn:sihankor:i2-decision-claim-v2"
+HUMAN_APPROVAL_MODE = "human-single-approval"
+REQUIRED_HUMAN_APPROVALS = 1
+HIGH_RISK_HUMAN_APPROVALS = 1
+HUMAN_REQUESTER = "OpenCode"
+HUMAN_APPROVER = "user"
+INDEPENDENT_ACCEPTOR = "mcode"
 
 SCHEMA_FILENAME = "decision_claim_v2.schema.json"
 GOLDEN_FILENAME = "decision_claim_v2.golden.json"
@@ -135,6 +141,40 @@ def _require_exact_keys(value: Mapping[str, Any], expected: set[str], label: str
         raise DecisionClaimDecodeError(
             f"{label} keys do not match schema; missing={missing}, unknown={unknown}"
         )
+
+
+def validate_human_approval_metadata(value: Mapping[str, Any]) -> None:
+    """Validate direction-correction-002 metadata carried by a JSON conclusion."""
+
+    _require_exact_keys(
+        value,
+        {
+            "provider_description",
+            "required_approvals",
+            "high_risk_approvals",
+            "requester",
+            "approver",
+            "acceptor",
+            "independent_acceptance_is_approval",
+        },
+        "human approval metadata",
+    )
+    if value["provider_description"] != HUMAN_APPROVAL_MODE:
+        raise DecisionClaimDecodeError("HUMAN_APPROVAL_MODE_INVALID")
+    if value["required_approvals"] != REQUIRED_HUMAN_APPROVALS:
+        raise DecisionClaimDecodeError("HUMAN_APPROVAL_COUNT_INVALID")
+    if value["high_risk_approvals"] != HIGH_RISK_HUMAN_APPROVALS:
+        raise DecisionClaimDecodeError("HIGH_RISK_APPROVAL_COUNT_INVALID")
+    if value["requester"] != HUMAN_REQUESTER:
+        raise DecisionClaimDecodeError("HUMAN_REQUESTER_UNAUTHORIZED")
+    if value["approver"] != HUMAN_APPROVER:
+        raise DecisionClaimDecodeError("HUMAN_APPROVER_UNAUTHORIZED")
+    if value["acceptor"] != INDEPENDENT_ACCEPTOR:
+        raise DecisionClaimDecodeError("INDEPENDENT_ACCEPTOR_INVALID")
+    if value["acceptor"] == value["approver"]:
+        raise DecisionClaimDecodeError("ACCEPTOR_MUST_DIFFER_FROM_APPROVER")
+    if value["independent_acceptance_is_approval"] is not False:
+        raise DecisionClaimDecodeError("INDEPENDENT_ACCEPTANCE_IS_NOT_APPROVAL")
 
 
 def _resolve_local_ref(root: Mapping[str, Any], ref: str) -> Mapping[str, Any]:
@@ -740,6 +780,12 @@ __all__ = [
     "DEVICE_EVENT_REF_SCHEMA",
     "GOLDEN_FILENAME",
     "GOLDEN_SCHEMA",
+    "HIGH_RISK_HUMAN_APPROVALS",
+    "HUMAN_APPROVAL_MODE",
+    "HUMAN_APPROVER",
+    "HUMAN_REQUESTER",
+    "INDEPENDENT_ACCEPTOR",
+    "REQUIRED_HUMAN_APPROVALS",
     "SCHEMA_FILENAME",
     "DecisionClaimConflict",
     "DecisionClaimContract",
@@ -754,4 +800,5 @@ __all__ = [
     "DeviceEventRef",
     "decode_decision_claim",
     "encode_decision_claim",
+    "validate_human_approval_metadata",
 ]

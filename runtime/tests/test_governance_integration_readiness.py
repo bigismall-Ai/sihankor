@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from dataclasses import replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -24,10 +25,20 @@ from governance_integration import (  # noqa: E402
     CONTROL_REJECTION_RECEIPT_SCHEMA,
     DECISION_CLAIM_SCHEMA,
     FINAL_WIRING_STATUS,
+    HALT_PRODUCTION_WRITES,
+    HIGH_RISK_APPROVALS,
+    HUMAN_APPROVAL_MODE,
     LEDGER_CONTROL_AUTHORITY,
+    MCODE_ACCEPTOR,
+    MCODE_ACCEPTOR_MODEL,
+    OPENCODE_REQUESTER,
     PACKAGE_REF_SCOPE,
     PRODUCTION_UNFREEZE_ENABLED,
     READY_FOR_V04_WIRING,
+    REQUIRED_APPROVALS,
+    RESTORE_PRODUCTION_WRITES,
+    SECOND_HUMAN_APPROVAL_REQUIRED,
+    USER_APPROVER,
     V04_SCOPE,
     AppendEnvelope,
     AppendError,
@@ -59,8 +70,10 @@ from governance_integration import (  # noqa: E402
     FreezeStateUnavailable,
     Grant,
     GrantConsumer,
+    HumanSingleApprovalPolicy,
     LedgerEventAppender,
     OpaqueRef,
+    ProductionWriteRecoveryPrecheck,
     ProjectionError,
     ProjectionExportRequest,
     RawEventRow,
@@ -249,6 +262,146 @@ def decision_claim() -> DecisionClaimV2:
     )
 
 
+class HumanSingleApprovalTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.policy = HumanSingleApprovalPolicy()
+        self.now = datetime(2026, 12, 5, 0, 0, tzinfo=timezone.utc)
+        self.grant = Grant(
+            grant_ref="grant-single-human",
+            work_order_id="WO-DC2",
+            version=1,
+            target="prod",
+            operation="write",
+            scope="file:x",
+            expected_state_version=1,
+            risk="high",
+            requester=OPENCODE_REQUESTER,
+            expires_at="2026-12-05T01:00:00Z",
+            provider_id="manual",
+            provider_version="1",
+            approved_by=(USER_APPROVER,),
+            operation_id="op-dc2",
+            attempt=1,
+        )
+        self.request = AuthorizationRequest(
+            work_order_id="WO-DC2",
+            version=1,
+            target="prod",
+            operation="write",
+            scope="file:x",
+            expected_state_version=1,
+            risk="high",
+            requester=OPENCODE_REQUESTER,
+            expires_at="2026-12-05T01:00:00Z",
+            operation_id="op-dc2",
+            executor=OPENCODE_REQUESTER,
+        )
+
+    def test_direction_correction_002_contract_is_single_human(self) -> None:
+        self.assertEqual(REQUIRED_APPROVALS, 1)
+        self.assertEqual(HIGH_RISK_APPROVALS, 1)
+        self.assertEqual(HUMAN_APPROVAL_MODE, "human-single-approval")
+        self.assertEqual(self.policy.requester, "OpenCode")
+        self.assertEqual(self.policy.approver, "user")
+        self.assertEqual(self.policy.acceptor, "mcode")
+        self.assertEqual(self.policy.acceptor_model, "minimax-m3.1-flash")
+        self.assertNotEqual(self.policy.acceptor, self.policy.approver)
+
+    def test_single_user_approval_passes_without_second_human(self) -> None:
+        self.policy.validate_grant(self.grant, self.request, now=self.now)
+
+    def test_second_human_approval_is_rejected(self) -> None:
+        with self.assertRaises(ContractError) as caught:
+            self.policy.validate_grant(
+                replace(self.grant, approved_by=(USER_APPROVER, "second-human")),
+                self.request,
+                now=self.now,
+            )
+        self.assertEqual(str(caught.exception), "HUMAN_APPROVAL_COUNT_INVALID")
+
+    def test_acceptor_cannot_be_the_approver(self) -> None:
+        with self.assertRaises(ContractError) as caught:
+            replace(self.policy, acceptor=USER_APPROVER)
+        self.assertEqual(str(caught.exception), "ACCEPTOR_MUST_DIFFER_FROM_APPROVER")
+
+    def test_unauthorized_requester_or_approver_is_rejected(self) -> None:
+        for grant, request, reason in (
+            (replace(self.grant, requester="other"), self.request, "HUMAN_REQUESTER_UNAUTHORIZED"),
+            (self.grant, replace(self.request, requester="other"), "HUMAN_REQUESTER_UNAUTHORIZED"),
+            (replace(self.grant, approved_by=("other",)), self.request, "HUMAN_APPROVER_UNAUTHORIZED"),
+        ):
+            with self.subTest(reason=reason):
+                with self.assertRaises(ContractError) as caught:
+                    self.policy.validate_grant(grant, request, now=self.now)
+                self.assertEqual(str(caught.exception), reason)
+
+    def test_consumed_expired_and_scope_mismatch_fail_closed(self) -> None:
+        cases = (
+            (replace(self.grant, consumed=True), self.request, "HUMAN_APPROVAL_ALREADY_CONSUMED"),
+            (
+                replace(self.grant, expires_at="2026-12-04T23:59:59Z"),
+                self.request,
+                "HUMAN_APPROVAL_EXPIRED",
+            ),
+            (
+                replace(self.grant, scope="file:other"),
+                self.request,
+                "HUMAN_APPROVAL_SCOPE_MISMATCH",
+            ),
+        )
+        for grant, request, reason in cases:
+            with self.subTest(reason=reason):
+                with self.assertRaises(ContractError) as caught:
+                    self.policy.validate_grant(grant, request, now=self.now)
+                self.assertEqual(str(caught.exception), reason)
+
+
+class ProductionWriteRecoveryTests(unittest.TestCase):
+    def precheck(self, **overrides: bool) -> ProductionWriteRecoveryPrecheck:
+        values = {
+            "acceptance_passed": True,
+            "close_passed": True,
+            "within_authorized_window": True,
+            "within_authorized_scope": True,
+            "production_sentinel_passed": True,
+            "writer_lock_passed": True,
+            "db_holder_passed": True,
+            "page_ledger_passed": True,
+            "master_precheck_passed": True,
+        }
+        values.update(overrides)
+        return ProductionWriteRecoveryPrecheck(**values)
+
+    def test_acceptance_and_close_restore_without_second_human_approval(self) -> None:
+        self.assertFalse(SECOND_HUMAN_APPROVAL_REQUIRED)
+        result = self.precheck()
+        self.assertEqual(result.decision, RESTORE_PRODUCTION_WRITES)
+        self.assertEqual(result.reason_code, "PRODUCTION_RECOVERY_READY")
+        result.require_restore()
+
+    def test_any_acceptance_close_or_precheck_failure_halts(self) -> None:
+        for name in (
+            "acceptance_passed",
+            "close_passed",
+            "within_authorized_window",
+            "within_authorized_scope",
+            "production_sentinel_passed",
+            "writer_lock_passed",
+            "db_holder_passed",
+            "page_ledger_passed",
+            "master_precheck_passed",
+        ):
+            with self.subTest(name=name):
+                result = self.precheck(**{name: False})
+                self.assertEqual(result.decision, HALT_PRODUCTION_WRITES)
+                self.assertEqual(
+                    result.reason_code,
+                    f"PRODUCTION_RECOVERY_{name.upper()}",
+                )
+                with self.assertRaises(ContractError):
+                    result.require_restore()
+
+
 class ProtocolContractTests(unittest.TestCase):
     def test_protocols_are_runtime_checkable(self) -> None:
         protocols = (
@@ -400,7 +553,7 @@ class CheckpointAndFreezeTests(unittest.TestCase):
         self.assertEqual(first.reason_code, "ok")
         self.assertEqual(replay.reason_code, "idempotent_replay")
         self.assertEqual(authority.control_count, 1)
-        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_device_database")
+        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_i1_device_database")
         self.assertEqual(PACKAGE_REF_SCOPE, "single_reconcile_request")
 
         conflict = authority.write_checkpoint(replace(req, through_local_seq=1))

@@ -32,6 +32,7 @@ from governance_replica.claims import (  # noqa: E402
     DeviceEventRef,
     decode_decision_claim,
     encode_decision_claim,
+    validate_human_approval_metadata,
 )
 from governance_replica.contracts import EventRef  # noqa: E402
 
@@ -78,6 +79,43 @@ class GovernanceReplicaClaimsTest(unittest.TestCase):
         covered_types = {case["claim"]["conclusion"]["type"] for case in cases}
         self.assertEqual(covered_types, {"bytes", "text", "json"})
         self.assertTrue(any(case["claim"]["supersedes"] is not None for case in cases))
+
+    def test_human_single_approval_metadata_is_accepted(self) -> None:
+        metadata = {
+            "provider_description": "human-single-approval",
+            "required_approvals": 1,
+            "high_risk_approvals": 1,
+            "requester": "OpenCode",
+            "approver": "user",
+            "acceptor": "mcode",
+            "independent_acceptance_is_approval": False,
+        }
+        validate_human_approval_metadata(metadata)
+
+    def test_legacy_dual_control_metadata_is_rejected(self) -> None:
+        valid = {
+            "provider_description": "human-single-approval",
+            "required_approvals": 1,
+            "high_risk_approvals": 1,
+            "requester": "OpenCode",
+            "approver": "user",
+            "acceptor": "mcode",
+            "independent_acceptance_is_approval": False,
+        }
+        variants = (
+            {"provider_description": "human-dual-control"},
+            {"required_approvals": 2},
+            {"high_risk_approvals": 2},
+            {"approver": "second-human"},
+            {"acceptor": "user"},
+            {"independent_acceptance_is_approval": True},
+        )
+        for override in variants:
+            with self.subTest(override=override):
+                metadata = dict(valid)
+                metadata.update(override)
+                with self.assertRaises(DecisionClaimDecodeError):
+                    validate_human_approval_metadata(metadata)
 
     def test_golden_has_independent_json_decode_and_real_round_trip(self) -> None:
         for case in self.contract.golden["cases"]:

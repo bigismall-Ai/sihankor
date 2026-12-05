@@ -83,6 +83,16 @@ from .decision_claim import (
     decode_decision_claim,
     encode_decision_claim,
 )
+from .human_approval import (
+    HIGH_RISK_APPROVALS,
+    HUMAN_APPROVAL_MODE,
+    MCODE_ACCEPTOR,
+    MCODE_ACCEPTOR_MODEL,
+    OPENCODE_REQUESTER,
+    REQUIRED_APPROVALS,
+    USER_APPROVER,
+    HumanSingleApprovalPolicy,
+)
 from .projection import project_committed
 from .readiness import (
     READY_FOR_V04_WIRING,
@@ -92,6 +102,12 @@ from .readiness import (
     assess_readiness,
     required_artifacts,
     require_ready,
+)
+from .recovery_policy import (
+    HALT_PRODUCTION_WRITES,
+    RESTORE_PRODUCTION_WRITES,
+    SECOND_HUMAN_APPROVAL_REQUIRED,
+    ProductionWriteRecoveryPrecheck,
 )
 from .unfreeze import UnfreezeCoordinator
 
@@ -104,13 +120,23 @@ __all__ = [
     "DECISION_CLAIM_SCHEMA",
     "FINAL_WIRING_STATUS",
     "FREEZE_RECEIPT_SCHEMA",
+    "HALT_PRODUCTION_WRITES",
+    "HIGH_RISK_APPROVALS",
+    "HUMAN_APPROVAL_MODE",
     "LEDGER_CONTROL_AUTHORITY",
+    "MCODE_ACCEPTOR",
+    "MCODE_ACCEPTOR_MODEL",
     "NATIVE_PAGE_SCHEMA",
+    "OPENCODE_REQUESTER",
     "PACKAGE_REF_SCOPE",
     "PACKAGE_SCHEMA",
     "PRODUCTION_UNFREEZE_ENABLED",
     "PROJECTED_PAGE_SCHEMA",
     "READY_FOR_V04_WIRING",
+    "REQUIRED_APPROVALS",
+    "RESTORE_PRODUCTION_WRITES",
+    "SECOND_HUMAN_APPROVAL_REQUIRED",
+    "USER_APPROVER",
     "V04_SCOPE",
     "AppendEnvelope",
     "AppendError",
@@ -152,12 +178,14 @@ __all__ = [
     "FreezeStateUnavailable",
     "Grant",
     "GrantConsumer",
+    "HumanSingleApprovalPolicy",
     "Inventory",
     "InventoryEntry",
     "LedgerEventAppender",
     "LightSnapshot",
     "OpaqueRef",
     "ParentRef",
+    "ProductionWriteRecoveryPrecheck",
     "ProjectionError",
     "ProjectionExportRequest",
     "RawEventRow",

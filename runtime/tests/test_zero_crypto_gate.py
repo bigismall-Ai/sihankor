@@ -14,6 +14,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from dataclasses import replace
 from pathlib import Path
 
 
@@ -254,6 +255,19 @@ class GateLayerTests(unittest.TestCase):
         result = run_layered_gate(self.config())
         self.assertFalse(result.ok)
         self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
+
+    def test_default_manifest_covers_single_approval_integration_target(self) -> None:
+        config = load_gate_config(
+            TOOLS / "zero_crypto_targets.json",
+            TOOLS / "zero_crypto_dependencies.json",
+        )
+        self.assertIn("TB-INTEGRATION", {target.id for target in config.targets})
+        integration = tuple(
+            target for target in config.targets if target.id == "TB-INTEGRATION"
+        )
+        result = run_layered_gate(replace(config, targets=integration))
+        self.assertTrue(result.ok, result.findings)
+        self.assertEqual(result.reason_code, "Z7_GATE_OK")
 
     def test_single_command_emits_machine_json_and_layer_order(self) -> None:
         self.write_target("VALUE = 1\n")

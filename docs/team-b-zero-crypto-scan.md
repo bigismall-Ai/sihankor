@@ -2,6 +2,8 @@
 
 > 历史记录：本报告产生于补充裁定 R7 之前，文中“三类 ref 都只按单次对账请求比较”的口径已失效。当前口径以 `docs/zero-crypto-gate.md` 为准：checkpoint 为设备库持久唯一，package／inventory 为单次对账请求。
 
+> 2026-12-05 追加：方向更正 002 已把人工授权改为用户单人批准；默认 Z7 manifest 现新增 `TB-INTEGRATION`。本报告历史读数不覆盖新增目标，当前结果以重新运行 `tools/run_zero_crypto_gate.py` 为准。
+
 - 任务：`Z7-TEAMB-SCAN`
 - 日期：2026-12-05
 - 工作树：`/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto`

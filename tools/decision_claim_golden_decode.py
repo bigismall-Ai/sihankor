@@ -127,7 +127,7 @@ CONTROL_VECTOR_IDS = frozenset(
         "i2_read_request",
         "i2_read_result",
         "decision_slots_opaque_request",
-        "migration_mapping_missing_rejection",
+        "control_table_authority_violation_rejection",
     }
 )
 

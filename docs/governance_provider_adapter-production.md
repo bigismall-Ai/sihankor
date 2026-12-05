@@ -134,6 +134,7 @@ manual 回调与 consumer 的关系是“提供证据”与“执行消费”的
 - provider 返回的 `authorization_ref`、`evidence_ref`、`approved_by` 只是非空普通字符串引用，不承载、不验证签名。
 - 本组合不新增摘要字段、不生成 digest、不把 digest 当授权或消费证明；追溯依赖只追加账、幂等键、事务原子性和 generation token。
 - 不接受隐式 fallback provider。未配置外部槽时，I3 才按自身合同选择 manual；一旦配置外部槽，失败不能降级到 manual。
+- manual 的当前人工授权口径是用户单人批准（`human-single-approval`、`required_approvals=1`、`high_risk_approvals=1`）：OpenCode 建单并执行，用户批准，mcode CLI 独立验收；不要求第二个人类，`acceptor != approver` 保留。
 
 ## 十、验收与证据
 

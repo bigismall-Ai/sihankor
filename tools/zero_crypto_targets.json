@@ -25,6 +25,10 @@
     {
       "id": "I6",
       "path": "py/governance_provider_adapter"
+    },
+    {
+      "id": "TB-INTEGRATION",
+      "path": "py/governance_integration"
     }
   ],
   "schema_files": [],

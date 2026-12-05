@@ -19,7 +19,7 @@ python3 tools/run_zero_crypto_gate.py
 
 命令只扫描 manifest 列出的目标及其本地 import 闭包，不做全仓发现。stdout 输出一行机器 JSON；退出码 `0`＝五层全绿，`1`＝机械红，`2`＝manifest／输入错误。
 
-默认 manifest 冻结六个集成目标：I1、I2、I3、I4、I5、I6。当前工作树只有 I1／I3／I5，因此默认命令会失败关闭并返回 `Z7_TARGET_MISSING`；这是缺件必红，不是假绿。只检查当前已存在目标时可显式选择：
+默认 manifest 冻结七个集成目标：I1、I2、I3、I4、I5、I6、TB-INTEGRATION。当前工作树已具备全部目标；缺任一目标时命令仍失败关闭并返回 `Z7_TARGET_MISSING`。只检查选定目标时可显式选择：
 
 ```sh
 python3 tools/run_zero_crypto_gate.py \
@@ -56,7 +56,8 @@ python3 tools/run_zero_crypto_gate.py \
   "repo_root": "..",
   "targets": [
     {"id": "I1", "path": "py/governance_ledger"},
-    {"id": "I2", "path": "py/governance_replica"}
+    {"id": "I2", "path": "py/governance_replica"},
+    {"id": "TB-INTEGRATION", "path": "py/governance_integration"}
   ],
   "schema_files": [],
   "golden_files": [],
@@ -217,3 +218,10 @@ python3 -c 'import importlib.util,sys; from pathlib import Path; p=Path("/Users/
 ```
 
 覆盖：五层正例、任意 digest 别名、秘密材料、动态 import 未解析、依赖边、manifest 缺项、scope 混用、缺 device／copy／source、checkpoint 跨重启幂等与冲突、package 跨请求不误报、单命令机器 JSON。
+
+## 九、方向更正 002 与生产预决边界
+
+- 人工授权是用户单人批准：`required_approvals=1`、`high_risk_approvals=1`、`human-single-approval`；OpenCode 建单并执行，mcode CLI 独立验收。
+- 单人批准元数据与生产写恢复判定都是普通数据，不引入 digest、签名、密钥、nonce 或证书。
+- `TB-INTEGRATION` 已纳入默认目标 manifest，确保 `governance_integration` 的单人批准与写恢复契约继续受五层零密码学门约束。
+- 独立验收＋独立收工后立即恢复生产写是后续生产预决；本零密码学门不授权、不执行生产写。
