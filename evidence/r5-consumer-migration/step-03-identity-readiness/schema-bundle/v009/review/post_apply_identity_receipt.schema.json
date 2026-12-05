@@ -1,0 +1,361 @@
+{
+  "$defs": {
+    "file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "object_role": {
+          "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT"
+        },
+        "relative_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "relative_path",
+        "sha256",
+        "device_id",
+        "inode",
+        "mode",
+        "size_bytes",
+        "mtime_ns",
+        "ctime_ns",
+        "nlink"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "$id": "urn:sihankor:s1-fin-post-apply-identity-receipt/v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "bundle_root": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_manifest_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file_identity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "file_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema_bundle_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "file_sha256",
+        "canonical_manifest_sha256",
+        "file_identity",
+        "schema_bundle_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "checks": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_measurements_match": {
+          "type": "boolean"
+        },
+        "candidate_identity_bound": {
+          "type": "boolean"
+        },
+        "candidate_role_valid": {
+          "type": "boolean"
+        },
+        "final_status_immutable": {
+          "type": "boolean"
+        },
+        "governance_sha_recomputed": {
+          "type": "boolean"
+        },
+        "handle_bound": {
+          "type": "boolean"
+        },
+        "member_measurements_match": {
+          "type": "boolean"
+        },
+        "two_phase_sha_separated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "final_status_immutable",
+        "candidate_identity_bound",
+        "candidate_role_valid",
+        "two_phase_sha_separated",
+        "handle_bound",
+        "governance_sha_recomputed",
+        "member_measurements_match",
+        "artifact_measurements_match"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "errors": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "final": {
+      "additionalProperties": false,
+      "properties": {
+        "external_artifacts": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "file_identity": {
+                "$ref": "#/$defs/file_identity"
+              },
+              "path": {
+                "type": "string"
+              },
+              "sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "path",
+              "sha256",
+              "size_bytes",
+              "file_identity"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "type": "array"
+        },
+        "file_identity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/file_identity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "governance_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manifest_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "members": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "object_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "schema_byte_sha256": {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              "schema_file_handle": {
+                "type": "string"
+              },
+              "schema_file_identity": {
+                "$ref": "#/$defs/file_identity"
+              }
+            },
+            "required": [
+              "object_type",
+              "schema_file_handle",
+              "schema_byte_sha256",
+              "schema_file_identity"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "maxItems": 80,
+          "type": "array"
+        },
+        "schema_bundle_head_sequence": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "schema_bundle_member_set_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema_bundle_registry_sequence": {
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "schema_bundle_root_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "manifest_sha256",
+        "file_identity",
+        "status",
+        "governance_sha256",
+        "schema_bundle_root_id",
+        "schema_bundle_head_sequence",
+        "schema_bundle_registry_sequence",
+        "schema_bundle_member_set_handle",
+        "members",
+        "external_artifacts"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "handle_resolution": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "string"
+        },
+        "schema_bundle_handle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "method",
+        "schema_bundle_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "receipt_type": {
+      "const": "post_apply_identity_receipt"
+    },
+    "reviewed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reviewer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "tool_version": {
+      "const": "post_apply_identity_receipt/v1"
+    }
+  },
+  "required": [
+    "receipt_type",
+    "tool_version",
+    "status",
+    "reviewer",
+    "reviewed_at",
+    "bundle_root",
+    "candidate",
+    "final",
+    "handle_resolution",
+    "checks",
+    "errors"
+  ],
+  "title": "S1 FIN post-apply identity receipt v1",
+  "type": "object",
+  "unevaluatedProperties": false
+}

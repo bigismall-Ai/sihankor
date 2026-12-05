@@ -8,13 +8,14 @@ shape.  Writes schema_lint_report.json and exits 0 on PASS, 1 on FAIL.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from identity_utils import candidate_manifest_sha256, governance_sha256, read_fd_identity
 
 ROOT = Path(__file__).resolve().parent
 OBJECTS = ROOT / "objects"
@@ -186,7 +187,8 @@ def main() -> int:
     schema_results: list[dict[str, Any]] = []
 
     try:
-        manifest = load_json(MANIFEST)
+        manifest_raw, manifest_identity = read_fd_identity(MANIFEST, "schema_bundle_manifest.json")
+        manifest = json.loads(manifest_raw, object_pairs_hook=reject_duplicate_keys)
     except Exception as exc:
         report = {
             "tool": "schema_lint",
@@ -210,20 +212,11 @@ def main() -> int:
     if manifest.get("status") == "CANDIDATE_NOT_AUTHORITATIVE":
         if manifest.get("schema_bundle_governance_sha256") is not None:
             errors.append("candidate manifest must keep schema_bundle_governance_sha256 null")
-        candidate_payload = {
-            key: value for key, value in manifest.items()
-            if key not in {"schema_bundle_governance_sha256", "candidate_manifest_sha256"}
-        }
-        expected_candidate = hashlib.sha256(json.dumps(
-            candidate_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        ).encode("utf-8")).hexdigest()
+        expected_candidate = candidate_manifest_sha256(manifest)
         if manifest.get("candidate_manifest_sha256") != expected_candidate:
             errors.append("candidate_manifest_sha256 mismatch")
     else:
-        governance_payload = {key: value for key, value in manifest.items() if key != "schema_bundle_governance_sha256"}
-        expected_governance = hashlib.sha256(json.dumps(
-            governance_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-        ).encode("utf-8")).hexdigest()
+        expected_governance = governance_sha256(manifest)
         if manifest.get("schema_bundle_governance_sha256") != expected_governance:
             errors.append("schema_bundle_governance_sha256 mismatch")
 
@@ -273,8 +266,8 @@ def main() -> int:
             errors.append(f"missing schema file: {handle}")
             continue
         try:
-            raw = path.read_bytes()
-            schema = load_json(path)
+            raw, actual_identity = read_fd_identity(path, handle)
+            schema = json.loads(raw, object_pairs_hook=reject_duplicate_keys)
         except DuplicateKeyError as exc:
             duplicate_keys += 1
             errors.append(f"{handle}: {exc}")
@@ -282,22 +275,15 @@ def main() -> int:
         except Exception as exc:
             errors.append(f"{handle}: JSON parse failed: {exc}")
             continue
-        actual_sha = hashlib.sha256(raw).hexdigest()
+        actual_sha = actual_identity["sha256"]
         if member.get("schema_byte_sha256") != actual_sha:
             sha_mismatches.append(handle)
             errors.append(f"{handle}: schema_byte_sha256 mismatch")
         identity = member.get("schema_file_identity")
-        stat = path.stat()
-        expected_identity = {
-            "relative_path": handle,
-            "size_bytes": int(stat.st_size),
-            "sha256": actual_sha,
-            "mode": int(stat.st_mode),
-        }
         if not isinstance(identity, dict):
             errors.append(f"{handle}: schema_file_identity must be an object")
         else:
-            for key, expected in expected_identity.items():
+            for key, expected in actual_identity.items():
                 if identity.get(key) != expected:
                     errors.append(f"{handle}: schema_file_identity.{key} mismatch")
         properties = schema.get("properties", {}) if isinstance(schema, dict) else {}
@@ -337,7 +323,7 @@ def main() -> int:
         "status": status,
         "linted_at": datetime.now(timezone.utc).isoformat(),
         "manifest": str(MANIFEST),
-        "manifest_sha256": hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),
+        "manifest_sha256": manifest_identity["sha256"],
         "expected_object_count": 80,
         "member_count": len(members),
         "object_file_count": len(actual_files),
