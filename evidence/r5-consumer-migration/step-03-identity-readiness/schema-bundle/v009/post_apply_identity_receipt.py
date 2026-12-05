@@ -16,12 +16,80 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from jsonschema import Draft202012Validator, FormatChecker
+
 from identity_utils import collect_external_artifacts, governance_sha256, read_fd_identity, sha256_bytes
 from schema_lint import load_json, reject_duplicate_keys
 
 ROOT = Path(__file__).resolve().parent
 TOOL_VERSION = "post_apply_identity_receipt/v1"
 CANDIDATE_ROLE = "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT"
+RECEIPT_SCHEMA_PATH = ROOT / "review" / "post_apply_identity_receipt.schema.json"
+RECEIPT_CHECK_KEYS = (
+    "final_status_immutable",
+    "candidate_identity_bound",
+    "candidate_role_valid",
+    "two_phase_sha_separated",
+    "handle_bound",
+    "governance_sha_recomputed",
+    "member_measurements_match",
+    "artifact_measurements_match",
+)
+
+
+def validate_receipt(receipt: dict[str, Any], schema: dict[str, Any]) -> list[str]:
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    errors = sorted(
+        validator.iter_errors(receipt),
+        key=lambda error: tuple(str(part) for part in error.absolute_path),
+    )
+    return [
+        f"receipt schema violation at {list(error.absolute_path)}: {error.message}"
+        for error in errors
+    ]
+
+
+def failed_receipt(
+    error: str,
+    *,
+    root: Path | None = None,
+    reviewer: str = "receipt-construction-failure",
+    reviewed_at: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "receipt_type": "post_apply_identity_receipt",
+        "tool_version": TOOL_VERSION,
+        "status": "FAIL",
+        "reviewer": reviewer,
+        "reviewed_at": reviewed_at or datetime.now(timezone.utc).isoformat(),
+        "bundle_root": str((root or ROOT).resolve()),
+        "candidate": {
+            "file_sha256": None,
+            "canonical_manifest_sha256": None,
+            "file_identity": None,
+            "schema_bundle_handle": None,
+        },
+        "final": {
+            "manifest_sha256": None,
+            "file_identity": None,
+            "status": None,
+            "governance_sha256": None,
+            "schema_bundle_root_id": None,
+            "schema_bundle_head_sequence": None,
+            "schema_bundle_registry_sequence": None,
+            "schema_bundle_member_set_handle": None,
+            "members": [],
+            "external_artifacts": [],
+        },
+        "handle_resolution": {
+            "status": "FAIL",
+            "method": "receipt_construction_failed",
+            "schema_bundle_handle": None,
+        },
+        "checks": {key: False for key in RECEIPT_CHECK_KEYS},
+        "errors": [error],
+    }
 
 
 def final_file_identity(path: Path) -> dict[str, Any]:
@@ -109,23 +177,19 @@ def build_receipt(
         bindings = load_json(bindings_path)
         registrar = load_json(registrar_path)
     except Exception as exc:
-        return {
-            "receipt_type": "post_apply_identity_receipt",
-            "tool_version": TOOL_VERSION,
-            "status": "FAIL",
-            "reviewer": reviewer,
-            "reviewed_at": reviewed_at,
-            "errors": [f"binding load failed: {exc}"],
-        }, 1
+        return failed_receipt(
+            f"binding load failed: {exc}",
+            root=root,
+            reviewer=reviewer,
+            reviewed_at=reviewed_at,
+        ), 1
     if not isinstance(bindings, dict) or not isinstance(registrar, dict):
-        return {
-            "receipt_type": "post_apply_identity_receipt",
-            "tool_version": TOOL_VERSION,
-            "status": "FAIL",
-            "reviewer": reviewer,
-            "reviewed_at": reviewed_at,
-            "errors": ["bindings and registrar record must be objects"],
-        }, 1
+        return failed_receipt(
+            "bindings and registrar record must be objects",
+            root=root,
+            reviewer=reviewer,
+            reviewed_at=reviewed_at,
+        ), 1
 
     measured, measure_errors = measure_manifest(root)
     errors.extend(measure_errors)
@@ -217,14 +281,62 @@ def verify_receipt(root: Path, bindings_path: Path, registrar_path: Path, receip
         bindings = load_json(bindings_path)
         registrar = load_json(registrar_path)
     except Exception as exc:
-        return {"status": "FAIL", "errors": [f"receipt verification load failed: {exc}"]}, 1
+        return {
+            "status": "FAIL",
+            "checks": {"receipt_load_valid": False},
+            "errors": [f"receipt verification load failed: {exc}"],
+        }, 1
     if not isinstance(expected, dict) or not isinstance(bindings, dict) or not isinstance(registrar, dict):
-        return {"status": "FAIL", "errors": ["receipt, bindings and registrar record must be objects"]}, 1
+        return {
+            "status": "FAIL",
+            "checks": {"receipt_load_valid": False},
+            "errors": ["receipt, bindings and registrar record must be objects"],
+        }, 1
+
+    try:
+        schema = load_json(RECEIPT_SCHEMA_PATH)
+        schema_errors = validate_receipt(expected, schema)
+    except Exception as exc:
+        return {
+            "status": "FAIL",
+            "checks": {"receipt_schema_valid": False},
+            "errors": [f"receipt schema validation failed: {exc}"],
+        }, 1
+    if schema_errors:
+        return {
+            "status": "FAIL",
+            "checks": {"receipt_schema_valid": False},
+            "errors": schema_errors,
+        }, 1
 
     measured, measure_errors = measure_manifest(root)
     errors = list(measure_errors)
     manifest = measured.get("manifest", {})
+    candidate_identity = registrar.get("schema_bundle_file_identity")
+    candidate_file_sha = registrar.get("candidate_file_sha256")
+    final_sha = measured.get("final_sha256")
+    expected_candidate_identity = expected.get("candidate", {}).get("file_identity")
     comparisons = {
+        "receipt_schema_valid": True,
+        "receipt_status_pass": expected.get("status") == "PASS",
+        "receipt_checks_pass": all(expected.get("checks", {}).values()),
+        "candidate_role_valid": (
+            isinstance(candidate_identity, dict)
+            and candidate_identity.get("object_role") == CANDIDATE_ROLE
+        ),
+        "receipt_candidate_role_valid": (
+            isinstance(expected_candidate_identity, dict)
+            and expected_candidate_identity.get("object_role") == CANDIDATE_ROLE
+        ),
+        "candidate_identity_sha_matches": (
+            isinstance(candidate_identity, dict)
+            and candidate_identity.get("sha256") == candidate_file_sha
+        ),
+        "two_phase_sha_separated": (
+            bool(candidate_file_sha)
+            and candidate_file_sha != final_sha
+        ),
+        "manifest_candidate_identity": manifest.get("schema_bundle_file_identity") == candidate_identity,
         "final_manifest_sha256": expected.get("final", {}).get("manifest_sha256") == measured.get("final_sha256"),
         "final_file_identity": expected.get("final", {}).get("file_identity") == measured.get("final_identity"),
         "candidate_file_sha256": expected.get("candidate", {}).get("file_sha256") == registrar.get("candidate_file_sha256"),
@@ -247,6 +359,16 @@ def verify_receipt(root: Path, bindings_path: Path, registrar_path: Path, receip
 
 
 def append_receipt(path: Path, receipt: dict[str, Any]) -> None:
+    try:
+        schema = load_json(RECEIPT_SCHEMA_PATH)
+        schema_errors = validate_receipt(receipt, schema)
+    except Exception as exc:
+        raise ValueError(f"receipt schema validation failed: {exc}") from exc
+    if schema_errors:
+        raise ValueError(
+            "refusing to append invalid receipt: "
+            + "; ".join(schema_errors)
+        )
     payload = (json.dumps(receipt, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
@@ -288,6 +410,9 @@ def main(argv: list[str] | None = None) -> int:
         except FileExistsError:
             print(json.dumps({"tool": "post_apply_identity_receipt", "status": "FAIL", "error": "receipt output already exists; append-only store refuses overwrite"}, sort_keys=True))
             return 2
+        except ValueError as exc:
+            print(json.dumps({"tool": "post_apply_identity_receipt", "status": "FAIL", "error": str(exc)}, sort_keys=True))
+            return 1
         print(json.dumps({"tool": "post_apply_identity_receipt", "status": receipt["status"], "error_count": len(receipt["errors"]), "output": str(args.output)}, sort_keys=True))
         return exit_code
 

@@ -247,7 +247,7 @@ class FinalizeManifestTests(unittest.TestCase):
         candidate_identity = dict(self.bindings["schema_bundle_file_identity"])
         result = fm.finalize(self.root, self.bindings, apply=True, registrar_record=self.registrar_record)
         self.assertEqual(result["status"], "PASS")
-        self.assertTrue(result["applied"])
+        self.assertIs(result["applied"], True)
         self.assertTrue(result["post_apply_identity_receipt_required"])
         self.assertFalse(result["post_apply_identity_receipt_written_by_finalizer"])
         applied = json.loads(self.manifest_path.read_text(encoding="utf-8"))
@@ -407,6 +407,45 @@ class FinalizeManifestTests(unittest.TestCase):
         self.assertIn("candidate", schema["required"])
         self.assertIn("final", schema["required"])
         self.assertIn("checks", schema["required"])
+
+    def test_append_receipt_rejects_schema_invalid_payload(self) -> None:
+        schema = json.loads(receipt.RECEIPT_SCHEMA_PATH.read_text(encoding="utf-8"))
+        invalid = {"status": "FAIL"}
+        self.assertTrue(receipt.validate_receipt(invalid, schema))
+        receipt_path = self.root / "invalid-receipt.json"
+        with self.assertRaises(ValueError):
+            receipt.append_receipt(receipt_path, invalid)
+        self.assertFalse(receipt_path.exists())
+
+    def test_verify_receipt_rejects_candidate_role_drift(self) -> None:
+        self.apply_fixture()
+        bindings_path, registrar_path = self.write_binding_files()
+        value, exit_code = receipt.build_receipt(self.root, bindings_path, registrar_path, "independent-reviewer", "2026-12-06T00:00:00Z")
+        self.assertEqual(exit_code, 0)
+        receipt_path = self.root / "receipt.json"
+        receipt.append_receipt(receipt_path, value)
+        registrar = json.loads(json.dumps(self.registrar_record))
+        registrar["schema_bundle_file_identity"]["object_role"] = "FINAL_MANIFEST"
+        write_json(registrar_path, registrar)
+        result, code = consumption_gate.verify_consumption(self.root, bindings_path, registrar_path, receipt_path)
+        self.assertEqual(code, 1)
+        self.assertFalse(result["checks"]["candidate_role_valid"])
+
+    def test_verify_receipt_rejects_identical_candidate_final_sha(self) -> None:
+        self.apply_fixture()
+        bindings_path, registrar_path = self.write_binding_files()
+        value, exit_code = receipt.build_receipt(self.root, bindings_path, registrar_path, "independent-reviewer", "2026-12-06T00:00:00Z")
+        self.assertEqual(exit_code, 0)
+        final_sha = value["final"]["manifest_sha256"]
+        value["candidate"]["file_sha256"] = final_sha
+        registrar = json.loads(json.dumps(self.registrar_record))
+        registrar["candidate_file_sha256"] = final_sha
+        write_json(registrar_path, registrar)
+        receipt_path = self.root / "receipt.json"
+        receipt.append_receipt(receipt_path, value)
+        result, code = consumption_gate.verify_consumption(self.root, bindings_path, registrar_path, receipt_path)
+        self.assertEqual(code, 1)
+        self.assertFalse(result["checks"]["two_phase_sha_separated"])
 
 
 if __name__ == "__main__":
