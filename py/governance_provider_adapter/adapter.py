@@ -140,6 +140,13 @@ def _validate_raw_decision(raw: Decision, description: ProviderDescription) -> D
             _validate_reference(item, "grant.approved_by entry")
         if raw.status is not DecisionStatus.ALLOW:
             raise ProviderFailure("non-ALLOW decision must not carry a grant")
+        # Bind the raw ALLOW before I3 normalizes it: I3 intentionally repairs
+        # empty/null Decision fields from an explicit Grant, which must not turn
+        # approver or evidence drift into an accepted authorization.
+        if raw.approved_by != raw.grant.approved_by:
+            raise ProviderFailure("ALLOW decision approvers do not match grant")
+        if raw.evidence_ref != raw.grant.evidence_ref:
+            raise ProviderFailure("ALLOW decision evidence does not match grant")
 
     if raw.status is not DecisionStatus.ALLOW and raw.authorization_ref is not None:
         raise ProviderFailure("non-ALLOW decision must not carry an authorization reference")
@@ -426,6 +433,10 @@ class AdapterSlot:
             raise ProviderFailure("ALLOW grant must be fresh and unconsumed")
         if decision.authorization_ref != grant.grant_ref:
             raise ProviderFailure("ALLOW authorization reference does not match grant")
+        if decision.approved_by != grant.approved_by:
+            raise ProviderFailure("ALLOW decision approvers do not match grant")
+        if decision.evidence_ref != grant.evidence_ref:
+            raise ProviderFailure("ALLOW decision evidence does not match grant")
         if decision.approved_scope != grant.scope or decision.expires_at != grant.expires_at:
             raise ProviderFailure("ALLOW decision metadata does not match grant")
         return replace(decision, reason=_safe_reason(decision.reason, ""))

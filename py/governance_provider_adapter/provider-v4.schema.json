@@ -1,0 +1,659 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:provider-v4",
+  "title": "Governance Provider v4 Contract",
+  "description": "Versioned, cryptography-free contract for the I6 external-provider boundary. The provider still has exactly two methods: describe() and authorize(request). Consumer execution and production routing remain owned by I3 and the integration layer.",
+  "type": "object",
+  "oneOf": [
+    { "$ref": "#/$defs/describe" },
+    { "$ref": "#/$defs/approvalPolicy" },
+    { "$ref": "#/$defs/decision" },
+    { "$ref": "#/$defs/lifecycle" },
+    { "$ref": "#/$defs/integrationBoundary" },
+    { "$ref": "#/$defs/controlRejection" }
+  ],
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "nullableText": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^\\u0000-\\u001F\\u007F]+$"
+    },
+    "reasonCode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Z][A-Z0-9_]{0,63}$"
+    },
+    "dateTime": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,6})?Z$"
+    },
+    "approvalPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "mode",
+        "required_approvals",
+        "high_risk_approvals",
+        "requester_role",
+        "approver_role",
+        "acceptor_role",
+        "acceptor_must_differ_from_approver",
+        "second_human_approver_required"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-approval-policy/v4" },
+        "mode": { "const": "human-single-approval" },
+        "required_approvals": { "const": 1 },
+        "high_risk_approvals": { "const": 1 },
+        "requester_role": { "const": "OpenCode执行身份" },
+        "approver_role": { "const": "用户身份" },
+        "acceptor_role": { "const": "mcode" },
+        "acceptor_must_differ_from_approver": { "const": true },
+        "second_human_approver_required": { "const": false }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "mode",
+        "required_approvals",
+        "high_risk_approvals",
+        "requester_role",
+        "approver_role",
+        "acceptor_role",
+        "acceptor_must_differ_from_approver",
+        "second_human_approver_required"
+      ]
+    },
+    "describe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "provider_id",
+        "version",
+        "mode",
+        "assurance",
+        "available"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-describe/v4" },
+        "provider_id": { "$ref": "#/$defs/text" },
+        "version": { "$ref": "#/$defs/text" },
+        "mode": { "enum": ["external"] },
+        "assurance": { "const": "human-single-approval" },
+        "available": { "type": "boolean" }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "provider_id",
+        "version",
+        "mode",
+        "assurance",
+        "available"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_order_id",
+        "version",
+        "target",
+        "operation",
+        "scope",
+        "expected_state_version",
+        "risk",
+        "requester",
+        "expires_at",
+        "operation_id",
+        "executor",
+        "context_ref"
+      ],
+      "properties": {
+        "work_order_id": { "$ref": "#/$defs/text" },
+        "version": { "type": "integer", "minimum": 1 },
+        "target": { "$ref": "#/$defs/text" },
+        "operation": { "$ref": "#/$defs/text" },
+        "scope": { "$ref": "#/$defs/text" },
+        "expected_state_version": {
+          "oneOf": [
+            { "type": "integer" },
+            { "type": "string", "minLength": 1, "maxLength": 256 }
+          ]
+        },
+        "risk": { "enum": ["low", "medium", "high"] },
+        "requester": { "$ref": "#/$defs/text" },
+        "expires_at": { "$ref": "#/$defs/dateTime" },
+        "operation_id": { "$ref": "#/$defs/text" },
+        "executor": { "$ref": "#/$defs/nullableText" },
+        "context_ref": { "$ref": "#/$defs/nullableText" }
+      },
+      "x-canonical-order": [
+        "work_order_id",
+        "version",
+        "target",
+        "operation",
+        "scope",
+        "expected_state_version",
+        "risk",
+        "requester",
+        "expires_at",
+        "operation_id",
+        "executor",
+        "context_ref"
+      ]
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grant_ref",
+        "work_order_id",
+        "version",
+        "target",
+        "operation",
+        "scope",
+        "expected_state_version",
+        "risk",
+        "requester",
+        "expires_at",
+        "provider_id",
+        "provider_version",
+        "approved_by",
+        "evidence_ref",
+        "issued_at",
+        "consumed",
+        "operation_id",
+        "attempt"
+      ],
+      "properties": {
+        "grant_ref": { "$ref": "#/$defs/text" },
+        "work_order_id": { "$ref": "#/$defs/text" },
+        "version": { "type": "integer", "minimum": 1 },
+        "target": { "$ref": "#/$defs/text" },
+        "operation": { "$ref": "#/$defs/text" },
+        "scope": { "$ref": "#/$defs/text" },
+        "expected_state_version": {
+          "oneOf": [
+            { "type": "integer" },
+            { "type": "string", "minLength": 1, "maxLength": 256 }
+          ]
+        },
+        "risk": { "enum": ["low", "medium", "high"] },
+        "requester": { "$ref": "#/$defs/text" },
+        "expires_at": { "$ref": "#/$defs/dateTime" },
+        "provider_id": { "$ref": "#/$defs/text" },
+        "provider_version": { "$ref": "#/$defs/text" },
+        "approved_by": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "evidence_ref": { "$ref": "#/$defs/nullableText" },
+        "issued_at": { "$ref": "#/$defs/dateTime" },
+        "consumed": { "type": "boolean" },
+        "operation_id": { "$ref": "#/$defs/nullableText" },
+        "attempt": { "type": "integer", "minimum": 0 }
+      },
+      "x-canonical-order": [
+        "grant_ref",
+        "work_order_id",
+        "version",
+        "target",
+        "operation",
+        "scope",
+        "expected_state_version",
+        "risk",
+        "requester",
+        "expires_at",
+        "provider_id",
+        "provider_version",
+        "approved_by",
+        "evidence_ref",
+        "issued_at",
+        "consumed",
+        "operation_id",
+        "attempt"
+      ]
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "status",
+        "provider_id",
+        "provider_version",
+        "reason_code",
+        "approval_policy",
+        "request",
+        "authorization_ref",
+        "approved_by",
+        "approved_scope",
+        "issued_at",
+        "expires_at",
+        "evidence_ref",
+        "grant"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-decision/v4" },
+        "status": { "enum": ["ALLOW", "DENY", "UNKNOWN"] },
+        "provider_id": { "$ref": "#/$defs/text" },
+        "provider_version": { "$ref": "#/$defs/text" },
+        "reason_code": { "$ref": "#/$defs/reasonCode" },
+        "approval_policy": { "$ref": "#/$defs/approvalPolicy" },
+        "request": { "$ref": "#/$defs/request" },
+        "authorization_ref": { "$ref": "#/$defs/nullableText" },
+        "approved_by": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" }
+        },
+        "approved_scope": { "$ref": "#/$defs/nullableText" },
+        "issued_at": { "oneOf": [{ "$ref": "#/$defs/dateTime" }, { "type": "null" }] },
+        "expires_at": { "oneOf": [{ "$ref": "#/$defs/dateTime" }, { "type": "null" }] },
+        "evidence_ref": { "$ref": "#/$defs/nullableText" },
+        "grant": { "oneOf": [{ "$ref": "#/$defs/grant" }, { "type": "null" }] }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "status": { "const": "ALLOW" } },
+            "required": ["status"]
+          },
+          "then": {
+            "properties": {
+              "authorization_ref": { "$ref": "#/$defs/text" },
+              "approved_scope": { "$ref": "#/$defs/text" },
+              "issued_at": { "$ref": "#/$defs/dateTime" },
+              "expires_at": { "$ref": "#/$defs/dateTime" },
+              "grant": { "$ref": "#/$defs/grant" }
+            }
+          },
+          "else": {
+            "properties": {
+              "authorization_ref": { "type": "null" },
+              "approved_by": { "maxItems": 0 },
+              "approved_scope": { "type": "null" },
+              "issued_at": { "type": "null" },
+              "expires_at": { "type": "null" },
+              "evidence_ref": { "type": "null" },
+              "grant": { "type": "null" }
+            }
+          }
+        }
+      ],
+      "x-canonical-order": [
+        "schema_version",
+        "status",
+        "provider_id",
+        "provider_version",
+        "reason_code",
+        "approval_policy",
+        "request",
+        "authorization_ref",
+        "approved_by",
+        "approved_scope",
+        "issued_at",
+        "expires_at",
+        "evidence_ref",
+        "grant"
+      ]
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "event",
+        "generation_before",
+        "generation_after",
+        "state_before",
+        "state_after",
+        "accepted",
+        "reason_code",
+        "timeout_ms",
+        "describe_call_count",
+        "authorize_call_count",
+        "fallback_call_count",
+        "retry_call_count",
+        "late_result_accepted",
+        "decision_status"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-lifecycle/v4" },
+        "event": {
+          "enum": [
+            "open",
+            "authorize",
+            "generation",
+            "late_result",
+            "fallback_attempt",
+            "retry_attempt"
+          ]
+        },
+        "generation_before": { "type": "integer", "minimum": 0 },
+        "generation_after": { "type": "integer", "minimum": 0 },
+        "state_before": { "enum": ["NEW", "OPEN", "CALLING", "FAILED", "CLOSED"] },
+        "state_after": { "enum": ["NEW", "OPEN", "CALLING", "FAILED", "CLOSED"] },
+        "accepted": { "type": "boolean" },
+        "reason_code": { "$ref": "#/$defs/reasonCode" },
+        "timeout_ms": { "type": "integer", "minimum": 1 },
+        "describe_call_count": { "type": "integer", "minimum": 0 },
+        "authorize_call_count": { "type": "integer", "minimum": 0 },
+        "fallback_call_count": { "const": 0 },
+        "retry_call_count": { "const": 0 },
+        "late_result_accepted": { "type": "boolean" },
+        "decision_status": { "enum": ["ALLOW", "DENY", "UNKNOWN", null] }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "event",
+        "generation_before",
+        "generation_after",
+        "state_before",
+        "state_after",
+        "accepted",
+        "reason_code",
+        "timeout_ms",
+        "describe_call_count",
+        "authorize_call_count",
+        "fallback_call_count",
+        "retry_call_count",
+        "late_result_accepted",
+        "decision_status"
+      ]
+    },
+    "productionRestore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trigger",
+        "second_human_approval_required",
+        "preconditions",
+        "on_any_failure"
+      ],
+      "properties": {
+        "trigger": {
+          "type": "array",
+          "items": {
+            "enum": ["mcode_independent_acceptance", "independent_close"]
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "second_human_approval_required": { "const": false },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "window_scope",
+              "production_sentinel",
+              "writer_lock",
+              "db_holder",
+              "page_ledger",
+              "master_precheck"
+            ]
+          },
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "on_any_failure": { "const": "do_not_restore" }
+      },
+      "x-canonical-order": [
+        "trigger",
+        "second_human_approval_required",
+        "preconditions",
+        "on_any_failure"
+      ]
+    },
+    "unfreezeAuthorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "i1_role",
+        "required_checks",
+        "fail_closed"
+      ],
+      "properties": {
+        "authority": { "const": "integration_layer" },
+        "i1_role": { "const": "audit_only" },
+        "required_checks": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "real_i3_grant_or_manual_approval",
+              "principal",
+              "device",
+              "current_control_seq",
+              "validity"
+            ]
+          },
+          "minItems": 5,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "fail_closed": { "const": true }
+      },
+      "x-canonical-order": [
+        "authority",
+        "i1_role",
+        "required_checks",
+        "fail_closed"
+      ]
+    },
+    "z4ControlStorage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "table",
+        "actions",
+        "payload_fields",
+        "business_page"
+      ],
+      "properties": {
+        "table": { "const": "ledger_control" },
+        "actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "authorization.consume.intent",
+              "authorization.consume.result",
+              "authorization.consume.compensation"
+            ]
+          },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        },
+        "payload_fields": {
+          "type": "array",
+          "items": { "enum": ["request_bytes", "receipt_bytes"] },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "business_page": { "const": false }
+      },
+      "x-canonical-order": [
+        "table",
+        "actions",
+        "payload_fields",
+        "business_page"
+      ]
+    },
+    "rejectionReceiptShape": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "required_fields",
+        "echo_optional",
+        "accepted_fields_forbidden"
+      ],
+      "properties": {
+        "schema_version": { "const": "control-rejection-receipt/v1" },
+        "required_fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" },
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "echo_optional": { "const": true },
+        "accepted_fields_forbidden": {
+          "type": "array",
+          "items": { "enum": ["accepted", "control_seq", "checkpoint_ref"] },
+          "minItems": 3,
+          "maxItems": 3,
+          "uniqueItems": true
+        }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "required_fields",
+        "echo_optional",
+        "accepted_fields_forbidden"
+      ]
+    },
+    "integrationBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "provider_methods",
+        "approval_policy",
+        "production_restore",
+        "consumer_owner",
+        "production_router_owner",
+        "i6_replaces_consumer",
+        "i6_replaces_production_router",
+        "unfreeze_authorization",
+        "z4_control_storage",
+        "rejection_receipt"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-integration-boundary/v4" },
+        "provider_methods": {
+          "type": "array",
+          "items": { "enum": ["describe", "authorize"] },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "approval_policy": { "$ref": "#/$defs/approvalPolicy" },
+        "production_restore": { "$ref": "#/$defs/productionRestore" },
+        "consumer_owner": { "const": "I3/integration_layer" },
+        "production_router_owner": { "const": "I3/integration_layer" },
+        "i6_replaces_consumer": { "const": false },
+        "i6_replaces_production_router": { "const": false },
+        "unfreeze_authorization": { "$ref": "#/$defs/unfreezeAuthorization" },
+        "z4_control_storage": { "$ref": "#/$defs/z4ControlStorage" },
+        "rejection_receipt": { "$ref": "#/$defs/rejectionReceiptShape" }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "provider_methods",
+        "approval_policy",
+        "production_restore",
+        "consumer_owner",
+        "production_router_owner",
+        "i6_replaces_consumer",
+        "i6_replaces_production_router",
+        "unfreeze_authorization",
+        "z4_control_storage",
+        "rejection_receipt"
+      ]
+    },
+    "controlRejectionReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "control_id",
+        "action",
+        "device_id",
+        "reason_code",
+        "created_at"
+      ],
+      "properties": {
+        "schema_version": { "const": "control-rejection-receipt/v1" },
+        "control_id": { "$ref": "#/$defs/nullableText" },
+        "action": {
+          "enum": [
+            "authorization.consume.intent",
+            "authorization.consume.result",
+            "authorization.consume.compensation",
+            "unfreeze"
+          ]
+        },
+        "device_id": { "$ref": "#/$defs/nullableText" },
+        "reason_code": { "$ref": "#/$defs/reasonCode" },
+        "created_at": { "$ref": "#/$defs/dateTime" },
+        "echo": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "maxProperties": 0
+        },
+        "detail": { "$ref": "#/$defs/nullableText" }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "control_id",
+        "action",
+        "device_id",
+        "reason_code",
+        "created_at",
+        "echo",
+        "detail"
+      ]
+    },
+    "controlRejection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "outcome",
+        "receipt"
+      ],
+      "properties": {
+        "schema_version": { "const": "provider-control-rejection/v4" },
+        "outcome": { "enum": ["rejected", "timeout", "unconfirmed"] },
+        "receipt": { "$ref": "#/$defs/controlRejectionReceipt" }
+      },
+      "x-canonical-order": [
+        "schema_version",
+        "outcome",
+        "receipt"
+      ]
+    }
+  },
+  "x-canonical-json": {
+    "encoding": "UTF-8",
+    "bom": false,
+    "trailing_newline": false,
+    "key_order": "x-canonical-order",
+    "whitespace": false,
+    "unicode_normalization": false,
+    "non_finite_numbers": false,
+    "unknown_fields": "reject",
+    "duplicate_keys": "reject"
+  },
+  "x-provider-methods": ["describe", "authorize"],
+  "x-consumer-owner": "I3/integration_layer",
+  "x-production-router-owner": "I3/integration_layer",
+  "x-i6-replaces": [],
+  "x-digest-mode": "forbidden",
+  "x-sdk-mode": "forbidden",
+  "x-secret-material": "forbidden"
+}

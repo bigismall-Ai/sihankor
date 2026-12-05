@@ -1,12 +1,19 @@
-# I6 生产组合文档｜AdapterSlot × I3 授权 × Z4 消费
+# I6 生产组合文档｜Provider v0.4 × I3 授权 × Z4 消费
 
-> 状态：生产组合说明，不改变代码、Team A 三包或 Z4 合同。
-> 基线：`law/redesign-wave4-i6`，`ae0cfee19404aef8a28ec120772e1474dab48552`。
-> 范围：只说明现有 I3／I6 边界如何与 Z4 的两种消费流程组合；本文不是新的授权源、消费者实现或部署记录。
+> 状态：provider v0.4 契约与 golden 已落地；生产仍零写，`production_writes_authorized=false`。
+> 基线：`law/redesign-wave4-provider-v04`，基于 I6 `f0abb41f`。
+> 范围：只说明 I6 适配器、I3 真实类型与集成层的边界；本文不是新的授权源、consumer、生产路由器或部署记录。
 
-## 一、结论与边界
+## 一、一句话结论
 
-生产入口只有一种授权组合：
+外部 provider 仍然只有两个方法，形状不变：
+
+```text
+describe() -> I3 ProviderDescription
+authorize(request: I3 AuthorizationRequest) -> I3 Decision
+```
+
+I6 只做三件事：用 I3 真实类型运输描述、请求、决定和 Grant；用 I3 的硬超时边界围住 provider 调用；用 generation token 拒绝晚到结果。**consumer 与生产路由归 I3／集成层，I6 不实现、不替代。**
 
 ```text
 调用方
@@ -15,136 +22,135 @@
   → AdapterSlot.authorize(request)
   → I3 authorize_with_provider(固定身份视图, request, timeout=T)
   → 外部 provider.describe() / provider.authorize()
+  → I3 Decision / Grant
+  → 集成层的唯一 consumer 或 manual 旧回调
 ```
 
-硬超时只由 I3 的 `authorize_with_provider` 执行；`AdapterSlot` 不另设计时器，不在外层重试，也不把超时改判成允许。配置了外部槽后，I3 `AuthorizationRouter` 不得回退到 `ManualProvider`。
+配置外部槽后，provider 失败、超时、返回 UNKNOWN 或畸形结果都失败关闭；I3 路由器不得回退到 `ManualProvider`。I6 也不自动重试、不自动补偿、不静默降级。
 
-Z4 只消费 I3 最终给出的、仍然新鲜且未消费的 `Grant`。Z4 不重新解释 provider 的原始决定，不自行签发授权，也不自行代替 consumer 写入“已消费”。consumer 是消费事实的唯一权威。
+### 1.1 人工授权只有用户一人批准
 
-本组合不引入 SDK、网络客户端、密钥、签名、摘要（digest）或新的身份协议。provider 描述、决定、授权引用和证据引用都只是普通数据与普通字符串引用；不能把引用当作密码学证明。
+按 `CCR-ZCODE-DIRECTION-CORRECTION-002.md`，当前活跃口径撤销“人工双人复核／dual-control／required_approvals=2”：
 
-## 二、唯一硬超时组合
+- 唯一人类批准者是用户本人；不需要第二个人类批准者。
+- OpenCode 代表用户创建一次性工单，也是执行者；请求者与执行者记录为 OpenCode 执行身份。
+- 批准者记录为用户身份。
+- provider v0.4 固定 `mode=human-single-approval`、`required_approvals=1`、`high_risk_approvals=1`。
+- mcode CLI 是独立验收者，不是第二次批准；`acceptor != approver` 保留，即 mcode 与用户分离。
+- 一次性工单、范围绑定、有效期、消费一次、失败关闭、三盏灯分离全部保留。
 
-### 2.1 开机探测也在 I3 边界内
+### 1.2 生产恢复预先裁定
 
-`AdapterSlot.open()` 不是直接调用 provider 的 `describe()`，而是把只做描述探测的 provider 视图交给 `authorize_with_provider`。该视图在 I3 完成描述校验后返回惰性的 `DENY/DESCRIBE_ONLY`，不会调用真实 provider 的 `authorize()`。
+mcode CLI 独立验收与独立收工都通过后，立即恢复生产写入，不再要求用户第二次人类批准。恢复前必须同时满足：
 
-因此开机描述同样受 I3 硬超时约束。成功时钉住 `provider_id` 与 `version`；失败、超时、不可用、非 `external` 模式或身份漂移都进入 `FAILED`，不会留下半开槽。
+1. 窗口与范围匹配；
+2. 生产哨兵通过；
+3. 写者锁通过；
+4. DB holder 通过；
+5. 页账通过；
+6. master 预检通过。
 
-### 2.2 授权调用只走 I3
+任一失败即不得恢复。该预先裁定不改变当前 `production_writes_authorized=false`；V1／V2 未全绿前仍不得生产写入，也不授权生产复原、切换、旧证据改写或 seq 重放。
 
-正式授权时，`AdapterSlot.authorize()` 使用钉住描述的 `_PinnedProvider` 视图，再次调用 I3 `authorize_with_provider`。I3 在新线程中执行 provider 调用并等待结果；超时返回 `UNKNOWN`，不把后台晚到结果当作本次授权结果。
+## 二、provider v0.4 契约工件
 
-- `AuthorizationRouter` 的外层硬超时覆盖整个 slot 调用，端到端等待以该外层为上限。
-- slot 内的 I3 边界约束其 `describe()` 与 `authorize()`；直接使用 slot 时，这一层就是唯一硬超时来源。
-- 两层使用同一个明确、有限、正数的 `timeout_seconds=T`；生产配置不得使用 `None`、无穷或非数。
-- I3 的超时是停止等待并失败关闭，不是强杀 provider 线程。晚到结果只能按 generation token 规则处理，不能改变已返回的结论。
+| 文件 | 作用 |
+|---|---|
+| `py/governance_provider_adapter/provider-v4.schema.json` | 版本化 schema；精确字段白名单；未知字段、缺字段、旧 v1 均拒绝 |
+| `py/governance_provider_adapter/provider-v4.golden.json` | 18 个冻结向量；每个同时保存 JSON 值、规范文本与规范 base64 字节 |
+| `py/governance_provider_adapter/contract.py` | 规范编码／解码与 I3 真实类型投影；不调用 provider、不消费 Grant、不写账 |
+| `runtime/tests/test_governance_provider_adapter.py` | 真实适配器回归＋golden 独立重编码＋负例 |
 
-### 2.3 超时与异常后的动作
+schema 覆盖六种记录：
 
-| 情况 | 槽状态 | 返回 | 后续 |
-|---|---|---|---|
-| `open()` 超时或异常 | `FAILED` | `False` | 不调用真实授权；只能显式重新 `open()` |
-| 授权超时 | `FAILED` | `UNKNOWN/PROVIDER_TIMEOUT` | 不自动重试；只能显式重新 `open()` |
-| provider 异常 | `FAILED` | `UNKNOWN/PROVIDER_FAILURE` | 不泄漏异常原文 |
-| 非 `Decision` 或畸形决定 | `FAILED` | `UNKNOWN/MALFORMED_DECISION` | 不复制原始载荷 |
-| 正常 `DENY` | `OPEN` | `DENY` | 不产生 grant，不消费 |
-| 正常 `ALLOW` | `OPEN` | 带新鲜 I3 `Grant` 的 `ALLOW` | 交给 Z4 消费流程 |
-| 外部槽失败 | `FAILED` | 非 `ALLOW` | 路由器不得改用 manual |
+- `provider-describe/v4`：真实 I3 `ProviderDescription`，描述固定为 `human-single-approval`。
+- `provider-approval-policy/v4`：用户单人批准、OpenCode 请求／执行、用户批准、mcode 独立验收。
+- `provider-decision/v4`：真实 I3 `Decision`＋`AuthorizationRequest`＋可选 `Grant`；ALLOW／DENY／UNKNOWN 分型。
+- `provider-lifecycle/v4`：generation、状态、超时、调用计数、晚到结果、fallback／retry 零调用证据。
+- `provider-integration-boundary/v4`：R3／R5／R8 的集成层边界，以及 mcode 独立验收＋独立收工后的生产恢复预检。
+- `provider-control-rejection/v4`：rejected／timeout／unconfirmed 的独立 R8 回执外形。
 
-## 三、generation token：晚到结果不能复活槽
+golden 覆盖：describe、用户单人批准政策、ALLOW／DENY／UNKNOWN、Grant 全字段绑定、generation 失败／重开／关闭、open 硬超时、authorize 硬超时、晚到结果拒绝、禁止 fallback、禁止重试，以及 R3／R5／R8 与生产恢复边界。
 
-`generation`（别名 `generation_token`）是单调递增的槽生命周期序号，不是授权令牌，也不能替代 `grant_ref`。
+## 三、规范字节与零密码学
 
-1. 开始一次 `open()` 或 `authorize()` 时，在锁内读取当前 generation，并进入 `CALLING`。
-2. 调用返回后，只有 generation 仍相同且状态仍为 `CALLING`，结果才能提交槽状态。
-3. 失败关闭、显式重开和 `close()` 都推进 generation；重开成功也使用新一代。
-4. 旧调用晚到时返回 `UNKNOWN/STALE_RESULT`；若槽已关闭则返回 `UNKNOWN/SLOT_NOT_OPEN`。旧结果不得改写状态、能力描述、原因码或 generation。
-5. `close()` 是终态，后续 `open()` 抛 `SlotClosedError`；晚到的 `ALLOW`、`DENY`、`UNKNOWN` 都不能把 `CLOSED` 改回 `OPEN`。
+规范字节固定为 UTF-8 JSON：
 
-这条规则只防止旧授权调用污染槽生命周期。Z4 是否允许执行，仍取决于当次 consumer 对 grant 与幂等键的原子判定。
+1. 无 BOM、无结尾换行、无无意义空白。
+2. 对象键按 schema 的 `x-canonical-order`；数组顺序是字节的一部分。
+3. 非 ASCII 直接输出 UTF-8；不做 Unicode 归一化。
+4. 时间统一为 UTC `Z`；拒绝 NaN／Infinity、重复键、未知键和缺键。
+5. 解码后重新编码必须逐字节等于原字节，否则判 `NONCANONICAL_BYTES`。
+6. 顶层 provider v1 和未知版本判 `UNSUPPORTED_SCHEMA_VERSION`。
+7. 任何 API key、access token、Bearer、PEM、私钥、签名、证书、密钥 URL 或凭据查询参数均失败关闭。
 
-## 四、Z4 消费的共同前置条件
+本组合没有 SDK、HTTP 客户端、网络调用、密钥、签名、摘要（digest）或证书验证。`authorization_ref`、`evidence_ref`、`approved_by` 都只是普通不透明引用，不是密码学证明。base64 只是可逆编码，不是 digest。
 
-调用方必须显式选择一条分支：`NORMAL`（账本 intent 正常消费）或 `RECOVERY`（I5 恢复后消费）。分支缺失、未知或同时多选，必须在任何 intent、consumer 或业务写入前拒绝；不得靠默认值补成“正常分支”。
+## 四、I3 硬超时与 generation token
 
-两条分支共同遵守：
+`AdapterSlot.open()` 把只做描述探测的视图交给 I3 `authorize_with_provider`，因此开机 `describe()` 与正式 `authorize()` 都受同一个 I3 硬超时约束。I6 不另设计时器。
 
-- 输入必须是 I3 的 `ALLOW` 决定，并携带与请求、provider 身份及版本完全绑定的新鲜 `Grant`。
-- grant 必须未过期、未撤销、未消费，`operation_id` 为空，`attempt=0`；决定中的授权引用必须等于 `grant_ref`。
-- 幂等身份是三元组 **`(grant_ref, operation_id, attempt)`**。三元组与载荷均相同才是重放，返回既有结果，不再次消费、不重复业务写入；同键不同载荷、复用已消费 grant 或改用其他键绕过消费均拒绝。
-- consumer 是唯一有权把 grant 记为已消费的组件。编排层、manual 回调、恢复器和业务函数都不能直接写 `consumed=True` 或伪造消费结果。
-- manual 回调只提供人工确认或证据引用，不直接改消费状态。回调与 consumer 的消费判定互斥：同一 grant／operation 的回调重入必须被拒绝或串行化为既有结果，不能绕过 consumer 再消费一次。
-- 幂等判定、消费结果和业务写入必须使用同一个本地事务边界；不得先独立提交消费、再尝试业务写入。
+- `open()` 超时／异常：`FAILED`，不调用真实授权；只能显式重新 `open()`。
+- `authorize()` 超时：`UNKNOWN/PROVIDER_TIMEOUT`，`FAILED`；不自动重试。
+- provider 异常：`UNKNOWN/PROVIDER_FAILURE`；不泄漏异常原文。
+- 畸形决定：`UNKNOWN/MALFORMED_DECISION`；不复制原始载荷。
+- 正常 DENY：保持 `OPEN`，无 Grant、无消费。
+- 正常 ALLOW：保持 `OPEN`，返回与请求、provider 身份及版本绑定的新鲜 I3 Grant。
 
-## 五、流程 A：NORMAL，intent → consumer → 原子提交
+`generation`（别名 `generation_token`）是单调递增的生命周期序号，不是授权令牌。失败关闭、显式重开和 `close()` 都推进 generation；旧调用晚到时只能返回 `UNKNOWN/STALE_RESULT` 或 `UNKNOWN/SLOT_NOT_OPEN`，不得改写状态、能力描述、原因码或 generation。
+
+## 五、R3：unfreeze 验权在集成层，I1 只留痕
+
+R3 的权威边界固定为：
+
+- I1 只检查 `authorization_ref` 非空、action／state 合法，并持久化完整审计；I1 不解析 Grant、不验证签名、不自行批准。
+- 受权集成层必须在调用 I1 unfreeze 前验证引用指向真实 I3 Grant 或人工批准，并核对 principal、device、当前 `control_seq` 与有效期。
+- false、unknown、过期一律失败关闭。
+- 生产 unfreeze 在该验权链路实现并测试前保持关闭；开发 synthetic 也不得把“非空引用”冒充“已验证授权”。
+
+I6 不批准 unfreeze，也不把 provider 的普通引用升级成授权证明。
+
+## 六、R5：Z4 三类控制记录复用单张 `ledger_control`
+
+Z4 的 intent／result／compensation 不另建授权控制表，统一写入 I1 单张只追加 `ledger_control`：
+
+| action | 载荷落点 | 是否业务页 |
+|---|---|---|
+| `authorization.consume.intent` | `request_bytes`／`receipt_bytes` | 否 |
+| `authorization.consume.result` | `request_bytes`／`receipt_bytes` | 否 |
+| `authorization.consume.compensation` | `request_bytes`／`receipt_bytes` | 否 |
+
+索引字段仍是 `control_id/device_id/action/previous_control_seq/event_head_id/state_after`。控制记录不分配 `local_seq`、不进入业务页集合、不点亮 I4 生产三灯。
+
+两个消费流程保持分离：
+
+1. **账本写流程**：intent 先单独提交 → 唯一 consumer 在事务外消费一次 → result＋`authorization.consumed`＋业务事件在同一个本地事务提交。
+2. **恢复切换流程**：I5 `ACTIVE` 原子替换提交后才允许消费；失败或不确定即 `HALTED`，不回滚 ACTIVE、不自动重试、不 fallback manual。
+
+注入 `GrantConsumer` 时，consumer 是唯一消费权威，严禁同时调用 Grant 的 `_consume/_rollback`；未注入时 manual Grant 旧回调是唯一消费口。两者不得同时供应。consumer 接收 `(grant, request)`，逐字段校验 `(grant_ref, operation_id, attempt)` 与全部绑定。rollback 只有明确返回 `True` 才算补偿确认；False、异常、超时、崩溃均为 `compensation_unknown`。
+
+## 七、R8：拒绝／超时使用独立回执形状
+
+rejected／timeout／unconfirmed 不使用 accepted 回执外形，统一采用独立的 `control-rejection-receipt/v1`：
 
 ```text
-写账本 intent（已提交，可恢复）
-  → 调用唯一 consumer
-  → 一个本地事务：
-      result 事件 + grant.consumed + business 同变
-  → 提交
+schema_version/control_id/action/device_id/reason_code/created_at
 ```
 
-1. 先写 intent，记录分支、work order、grant 引用、operation、attempt 与幂等三元组。intent 是恢复线索，不是消费成功证明。
-2.  intent 提交后调用 consumer。consumer 在事务内重新检查幂等键、grant 新鲜度和绑定关系；不能只信调用方传来的 `ALLOW`。
-3. consumer 返回可提交结果后，在**同一个 SQLite 事务**中写 result、把 grant 标为已消费并完成 business 状态变更。三项要么全提交，要么全回滚。
-4. 事务失败不得留下“已消费但 business 未写”或“business 已写但未消费”的半成品；已提交 intent 保留，按 RECOVERY 分支处理。
-5. consumer 在提交前失败或结果不确定时，不得由编排层补写消费成功。重复调用只按幂等三元组返回既有结果或拒绝冲突。
+- `control_id`、`device_id` 可为 null；`echo` 可缺省或 null。
+- 不要求缺字段的非法请求回显成“完整合法 Checkpoint ref”。
+- 禁止携带 accepted 回执字段 `accepted/control_seq/checkpoint_ref`。
+- provider v0.4 golden 分别冻结 rejected、timeout、unconfirmed 三个外形；I1 集成层负责把 provider 安全原因码映射到 I1 自己的 R8 闭集。
 
-## 六、流程 B：RECOVERY，ACTIVE 提交后消费
+## 八、验收命令与证据
 
-```text
-I5 恢复确认 ACTIVE 已提交
-  → 进入 RECOVERY 分支
-  → 调用唯一 consumer 完成消费
-  → 任一失败：HALTED
-```
-
-1. 恢复流程以 I5 的 `ACTIVE` 已提交事实为前提，不得回滚或改写 `ACTIVE` 来“配合”授权消费。
-2. `ACTIVE` 提交后才允许 consumer 进行消费；恢复器不能因为进程重启就把 intent 当成已消费。
-3. 消费仍走同一个 consumer、同一个幂等三元组和同一个原子提交规则。恢复不是第二次授权，也不是第二次业务执行。
-4. consumer 超时、异常、冲突、grant 失效、事务失败或结果不确定，恢复状态一律进入 `HALTED`；保留现场，不自动重试、不改写旧账、不猜测外部结果。
-5. `HALTED` 后的人工处理必须留下新的处理记录，并通过 consumer 的幂等面收敛；不能直接手改 consumed 或 business。
-
-## 七、consumer 唯一权威与 manual 回调互斥
-
-consumer 的判定顺序固定为：验幂等三元组 → 验 grant 绑定与新鲜度 → 验分支及恢复前置 → 原子写消费与业务 → 返回结果。任何前置失败都不能产生消费成功记录。
-
-manual 回调与 consumer 的关系是“提供证据”与“执行消费”的关系，不是两个并行的消费写者：
-
-- 回调不得调用另一个写者直接设置消费位，不得在 consumer 事务外提前提交 business。
-- 同一消费键上，回调重入、并发回放和恢复重放都必须汇入 consumer 的同一判定，不能形成第二套状态机。
-- 回调不能把 provider 的异常文本、密钥、签名或任意载荷带入账本；只接收普通引用与封闭原因码。
-
-## 八、`compensation_unknown`：结果不确定就停
-
-当业务或补偿动作已经可能产生外部副作用，但本地无法确认其结果时，状态记为 **`compensation_unknown`**：
-
-- 不写成成功，不写成已补偿，不自动重试，不猜测外部系统状态。
-- 保留原 intent、原幂等三元组、原 grant 引用和已落账结果；需要人工或外部查询提供新的普通证据引用。
-- 在结果重新由 consumer 收敛前，相关恢复流程保持 `HALTED`。
-- `compensation_unknown` 是“不知道”的显式状态，不是允许继续执行的占位状态。
-
-## 九、无 SDK／密钥／签名／digest 的生产约束
-
-- `AdapterSlot` 只依赖 I3 合同与普通 Python 数据；不包含 IdP SDK、HTTP 客户端、云厂商 SDK 或 manual provider 实现。
-- 不接收 API key、access token、Bearer、私钥、PEM、密钥 URL 或含凭据的查询参数；secret guard 在 provider 调用前或结果接纳前失败关闭。
-- provider 返回的 `authorization_ref`、`evidence_ref`、`approved_by` 只是非空普通字符串引用，不承载、不验证签名。
-- 本组合不新增摘要字段、不生成 digest、不把 digest 当授权或消费证明；追溯依赖只追加账、幂等键、事务原子性和 generation token。
-- 不接受隐式 fallback provider。未配置外部槽时，I3 才按自身合同选择 manual；一旦配置外部槽，失败不能降级到 manual。
-- manual 的当前人工授权口径是用户单人批准（`human-single-approval`、`required_approvals=1`、`high_risk_approvals=1`）：OpenCode 建单并执行，用户批准，mcode CLI 独立验收；不要求第二个人类，`acceptor != approver` 保留。
-
-## 十、验收与证据
-
-本件只新增本文，不改代码。基线复跑：
+所有测试只在现有 macOS Seatbelt OS 围栏中运行，代码树只读，写入落 scratch；不执行 gates／signoff／page_ledger，不指向生产账本：
 
 ```bash
-env PYTHONPATH=py python3 -m unittest runtime.tests.test_governance_provider_adapter
-env PYTHONPATH=py python3 -m unittest runtime.tests.test_governance_provider_adapter runtime.tests.test_governance_auth
+python3 /Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py \
+  --start "$PWD/runtime/tests" \
+  --pattern test_governance_provider_adapter.py \
+  --timeout 300
 ```
 
-2026-12-05 实测：I6 围栏 **32 项通过**；I6＋I3 合计 **61 项通过**。覆盖内容包括：开机与授权硬超时、无重试、无 manual 回退、generation token、关闭后晚到结果不复活、grant 绑定与新鲜度、畸形决定失败关闭、secret guard、包内无 SDK／加密依赖。
-
-文档机械检查：必需章节与关键约束均在本文可检索；`git diff --check` 无空白错误。Z4 两种流程的运行时验收仍以 Z4 合同及其自身围栏为准，本文不把 I6 单包测试冒充为 Z4 端到端测试。
+2026-12-05 实测：**50 项通过，18 个 provider-v4 golden 向量逐字节独立重编码通过**；围栏 `child_process_count=1`、`returncode=0`、`timed_out=false`。测试使用真实 I3 类型与真实 `AdapterSlot`，只替换外部 provider 输入；无网络、IdP、SDK 或生产状态。

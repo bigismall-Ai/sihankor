@@ -1,0 +1,531 @@
+{
+  "schema_version": "provider-v4-golden/v1",
+  "digest_mode": "forbidden",
+  "sdk_mode": "forbidden",
+  "vectors": [
+    {
+      "id": "describe",
+      "value": {
+        "schema_version": "provider-describe/v4",
+        "provider_id": "fake-external",
+        "version": "7",
+        "mode": "external",
+        "assurance": "human-single-approval",
+        "available": true
+      },
+      "canonical_text": "{\"schema_version\":\"provider-describe/v4\",\"provider_id\":\"fake-external\",\"version\":\"7\",\"mode\":\"external\",\"assurance\":\"human-single-approval\",\"available\":true}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWRlc2NyaWJlL3Y0IiwicHJvdmlkZXJfaWQiOiJmYWtlLWV4dGVybmFsIiwidmVyc2lvbiI6IjciLCJtb2RlIjoiZXh0ZXJuYWwiLCJhc3N1cmFuY2UiOiJodW1hbi1zaW5nbGUtYXBwcm92YWwiLCJhdmFpbGFibGUiOnRydWV9"
+    },
+    {
+      "id": "approval_policy",
+      "value": {
+        "schema_version": "provider-approval-policy/v4",
+        "mode": "human-single-approval",
+        "required_approvals": 1,
+        "high_risk_approvals": 1,
+        "requester_role": "OpenCode执行身份",
+        "approver_role": "用户身份",
+        "acceptor_role": "mcode",
+        "acceptor_must_differ_from_approver": true,
+        "second_human_approver_required": false
+      },
+      "canonical_text": "{\"schema_version\":\"provider-approval-policy/v4\",\"mode\":\"human-single-approval\",\"required_approvals\":1,\"high_risk_approvals\":1,\"requester_role\":\"OpenCode执行身份\",\"approver_role\":\"用户身份\",\"acceptor_role\":\"mcode\",\"acceptor_must_differ_from_approver\":true,\"second_human_approver_required\":false}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWFwcHJvdmFsLXBvbGljeS92NCIsIm1vZGUiOiJodW1hbi1zaW5nbGUtYXBwcm92YWwiLCJyZXF1aXJlZF9hcHByb3ZhbHMiOjEsImhpZ2hfcmlza19hcHByb3ZhbHMiOjEsInJlcXVlc3Rlcl9yb2xlIjoiT3BlbkNvZGXmiafooYzouqvku70iLCJhcHByb3Zlcl9yb2xlIjoi55So5oi36Lqr5Lu9IiwiYWNjZXB0b3Jfcm9sZSI6Im1jb2RlIiwiYWNjZXB0b3JfbXVzdF9kaWZmZXJfZnJvbV9hcHByb3ZlciI6dHJ1ZSwic2Vjb25kX2h1bWFuX2FwcHJvdmVyX3JlcXVpcmVkIjpmYWxzZX0="
+    },
+    {
+      "id": "allow",
+      "value": {
+        "schema_version": "provider-decision/v4",
+        "status": "ALLOW",
+        "provider_id": "fake-external",
+        "provider_version": "7",
+        "reason_code": "PROVIDER_ALLOWED",
+        "approval_policy": {
+          "schema_version": "provider-approval-policy/v4",
+          "mode": "human-single-approval",
+          "required_approvals": 1,
+          "high_risk_approvals": 1,
+          "requester_role": "OpenCode执行身份",
+          "approver_role": "用户身份",
+          "acceptor_role": "mcode",
+          "acceptor_must_differ_from_approver": true,
+          "second_human_approver_required": false
+        },
+        "request": {
+          "work_order_id": "WO-I6",
+          "version": 3,
+          "target": "prod/example",
+          "operation": "apply-change",
+          "scope": "prod/example",
+          "expected_state_version": 17,
+          "risk": "high",
+          "requester": "opencode-executor",
+          "expires_at": "2026-12-05T01:00:00Z",
+          "operation_id": "op-i6-1",
+          "executor": "opencode-executor",
+          "context_ref": "urn:fake:session:1"
+        },
+        "authorization_ref": "urn:fake:authz:1",
+        "approved_by": [
+          "user"
+        ],
+        "approved_scope": "prod/example",
+        "issued_at": "2026-12-05T00:00:00Z",
+        "expires_at": "2026-12-05T00:30:00Z",
+        "evidence_ref": "urn:fake:evidence:1",
+        "grant": {
+          "grant_ref": "urn:fake:authz:1",
+          "work_order_id": "WO-I6",
+          "version": 3,
+          "target": "prod/example",
+          "operation": "apply-change",
+          "scope": "prod/example",
+          "expected_state_version": 17,
+          "risk": "high",
+          "requester": "opencode-executor",
+          "expires_at": "2026-12-05T00:30:00Z",
+          "provider_id": "fake-external",
+          "provider_version": "7",
+          "approved_by": [
+            "user"
+          ],
+          "evidence_ref": "urn:fake:evidence:1",
+          "issued_at": "2026-12-05T00:00:00Z",
+          "consumed": false,
+          "operation_id": null,
+          "attempt": 0
+        }
+      },
+      "canonical_text": "{\"schema_version\":\"provider-decision/v4\",\"status\":\"ALLOW\",\"provider_id\":\"fake-external\",\"provider_version\":\"7\",\"reason_code\":\"PROVIDER_ALLOWED\",\"approval_policy\":{\"schema_version\":\"provider-approval-policy/v4\",\"mode\":\"human-single-approval\",\"required_approvals\":1,\"high_risk_approvals\":1,\"requester_role\":\"OpenCode执行身份\",\"approver_role\":\"用户身份\",\"acceptor_role\":\"mcode\",\"acceptor_must_differ_from_approver\":true,\"second_human_approver_required\":false},\"request\":{\"work_order_id\":\"WO-I6\",\"version\":3,\"target\":\"prod/example\",\"operation\":\"apply-change\",\"scope\":\"prod/example\",\"expected_state_version\":17,\"risk\":\"high\",\"requester\":\"opencode-executor\",\"expires_at\":\"2026-12-05T01:00:00Z\",\"operation_id\":\"op-i6-1\",\"executor\":\"opencode-executor\",\"context_ref\":\"urn:fake:session:1\"},\"authorization_ref\":\"urn:fake:authz:1\",\"approved_by\":[\"user\"],\"approved_scope\":\"prod/example\",\"issued_at\":\"2026-12-05T00:00:00Z\",\"expires_at\":\"2026-12-05T00:30:00Z\",\"evidence_ref\":\"urn:fake:evidence:1\",\"grant\":{\"grant_ref\":\"urn:fake:authz:1\",\"work_order_id\":\"WO-I6\",\"version\":3,\"target\":\"prod/example\",\"operation\":\"apply-change\",\"scope\":\"prod/example\",\"expected_state_version\":17,\"risk\":\"high\",\"requester\":\"opencode-executor\",\"expires_at\":\"2026-12-05T00:30:00Z\",\"provider_id\":\"fake-external\",\"provider_version\":\"7\",\"approved_by\":[\"user\"],\"evidence_ref\":\"urn:fake:evidence:1\",\"issued_at\":\"2026-12-05T00:00:00Z\",\"consumed\":false,\"operation_id\":null,\"attempt\":0}}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWRlY2lzaW9uL3Y0Iiwic3RhdHVzIjoiQUxMT1ciLCJwcm92aWRlcl9pZCI6ImZha2UtZXh0ZXJuYWwiLCJwcm92aWRlcl92ZXJzaW9uIjoiNyIsInJlYXNvbl9jb2RlIjoiUFJPVklERVJfQUxMT1dFRCIsImFwcHJvdmFsX3BvbGljeSI6eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWFwcHJvdmFsLXBvbGljeS92NCIsIm1vZGUiOiJodW1hbi1zaW5nbGUtYXBwcm92YWwiLCJyZXF1aXJlZF9hcHByb3ZhbHMiOjEsImhpZ2hfcmlza19hcHByb3ZhbHMiOjEsInJlcXVlc3Rlcl9yb2xlIjoiT3BlbkNvZGXmiafooYzouqvku70iLCJhcHByb3Zlcl9yb2xlIjoi55So5oi36Lqr5Lu9IiwiYWNjZXB0b3Jfcm9sZSI6Im1jb2RlIiwiYWNjZXB0b3JfbXVzdF9kaWZmZXJfZnJvbV9hcHByb3ZlciI6dHJ1ZSwic2Vjb25kX2h1bWFuX2FwcHJvdmVyX3JlcXVpcmVkIjpmYWxzZX0sInJlcXVlc3QiOnsid29ya19vcmRlcl9pZCI6IldPLUk2IiwidmVyc2lvbiI6MywidGFyZ2V0IjoicHJvZC9leGFtcGxlIiwib3BlcmF0aW9uIjoiYXBwbHktY2hhbmdlIiwic2NvcGUiOiJwcm9kL2V4YW1wbGUiLCJleHBlY3RlZF9zdGF0ZV92ZXJzaW9uIjoxNywicmlzayI6ImhpZ2giLCJyZXF1ZXN0ZXIiOiJvcGVuY29kZS1leGVjdXRvciIsImV4cGlyZXNfYXQiOiIyMDI2LTEyLTA1VDAxOjAwOjAwWiIsIm9wZXJhdGlvbl9pZCI6Im9wLWk2LTEiLCJleGVjdXRvciI6Im9wZW5jb2RlLWV4ZWN1dG9yIiwiY29udGV4dF9yZWYiOiJ1cm46ZmFrZTpzZXNzaW9uOjEifSwiYXV0aG9yaXphdGlvbl9yZWYiOiJ1cm46ZmFrZTphdXRoejoxIiwiYXBwcm92ZWRfYnkiOlsidXNlciJdLCJhcHByb3ZlZF9zY29wZSI6InByb2QvZXhhbXBsZSIsImlzc3VlZF9hdCI6IjIwMjYtMTItMDVUMDA6MDA6MDBaIiwiZXhwaXJlc19hdCI6IjIwMjYtMTItMDVUMDA6MzA6MDBaIiwiZXZpZGVuY2VfcmVmIjoidXJuOmZha2U6ZXZpZGVuY2U6MSIsImdyYW50Ijp7ImdyYW50X3JlZiI6InVybjpmYWtlOmF1dGh6OjEiLCJ3b3JrX29yZGVyX2lkIjoiV08tSTYiLCJ2ZXJzaW9uIjozLCJ0YXJnZXQiOiJwcm9kL2V4YW1wbGUiLCJvcGVyYXRpb24iOiJhcHBseS1jaGFuZ2UiLCJzY29wZSI6InByb2QvZXhhbXBsZSIsImV4cGVjdGVkX3N0YXRlX3ZlcnNpb24iOjE3LCJyaXNrIjoiaGlnaCIsInJlcXVlc3RlciI6Im9wZW5jb2RlLWV4ZWN1dG9yIiwiZXhwaXJlc19hdCI6IjIwMjYtMTItMDVUMDA6MzA6MDBaIiwicHJvdmlkZXJfaWQiOiJmYWtlLWV4dGVybmFsIiwicHJvdmlkZXJfdmVyc2lvbiI6IjciLCJhcHByb3ZlZF9ieSI6WyJ1c2VyIl0sImV2aWRlbmNlX3JlZiI6InVybjpmYWtlOmV2aWRlbmNlOjEiLCJpc3N1ZWRfYXQiOiIyMDI2LTEyLTA1VDAwOjAwOjAwWiIsImNvbnN1bWVkIjpmYWxzZSwib3BlcmF0aW9uX2lkIjpudWxsLCJhdHRlbXB0IjowfX0="
+    },
+    {
+      "id": "deny",
+      "value": {
+        "schema_version": "provider-decision/v4",
+        "status": "DENY",
+        "provider_id": "fake-external",
+        "provider_version": "7",
+        "reason_code": "POLICY_DENIED",
+        "approval_policy": {
+          "schema_version": "provider-approval-policy/v4",
+          "mode": "human-single-approval",
+          "required_approvals": 1,
+          "high_risk_approvals": 1,
+          "requester_role": "OpenCode执行身份",
+          "approver_role": "用户身份",
+          "acceptor_role": "mcode",
+          "acceptor_must_differ_from_approver": true,
+          "second_human_approver_required": false
+        },
+        "request": {
+          "work_order_id": "WO-I6",
+          "version": 3,
+          "target": "prod/example",
+          "operation": "apply-change",
+          "scope": "prod/example",
+          "expected_state_version": 17,
+          "risk": "high",
+          "requester": "opencode-executor",
+          "expires_at": "2026-12-05T01:00:00Z",
+          "operation_id": "op-i6-1",
+          "executor": "opencode-executor",
+          "context_ref": "urn:fake:session:1"
+        },
+        "authorization_ref": null,
+        "approved_by": [],
+        "approved_scope": null,
+        "issued_at": null,
+        "expires_at": null,
+        "evidence_ref": null,
+        "grant": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-decision/v4\",\"status\":\"DENY\",\"provider_id\":\"fake-external\",\"provider_version\":\"7\",\"reason_code\":\"POLICY_DENIED\",\"approval_policy\":{\"schema_version\":\"provider-approval-policy/v4\",\"mode\":\"human-single-approval\",\"required_approvals\":1,\"high_risk_approvals\":1,\"requester_role\":\"OpenCode执行身份\",\"approver_role\":\"用户身份\",\"acceptor_role\":\"mcode\",\"acceptor_must_differ_from_approver\":true,\"second_human_approver_required\":false},\"request\":{\"work_order_id\":\"WO-I6\",\"version\":3,\"target\":\"prod/example\",\"operation\":\"apply-change\",\"scope\":\"prod/example\",\"expected_state_version\":17,\"risk\":\"high\",\"requester\":\"opencode-executor\",\"expires_at\":\"2026-12-05T01:00:00Z\",\"operation_id\":\"op-i6-1\",\"executor\":\"opencode-executor\",\"context_ref\":\"urn:fake:session:1\"},\"authorization_ref\":null,\"approved_by\":[],\"approved_scope\":null,\"issued_at\":null,\"expires_at\":null,\"evidence_ref\":null,\"grant\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWRlY2lzaW9uL3Y0Iiwic3RhdHVzIjoiREVOWSIsInByb3ZpZGVyX2lkIjoiZmFrZS1leHRlcm5hbCIsInByb3ZpZGVyX3ZlcnNpb24iOiI3IiwicmVhc29uX2NvZGUiOiJQT0xJQ1lfREVOSUVEIiwiYXBwcm92YWxfcG9saWN5Ijp7InNjaGVtYV92ZXJzaW9uIjoicHJvdmlkZXItYXBwcm92YWwtcG9saWN5L3Y0IiwibW9kZSI6Imh1bWFuLXNpbmdsZS1hcHByb3ZhbCIsInJlcXVpcmVkX2FwcHJvdmFscyI6MSwiaGlnaF9yaXNrX2FwcHJvdmFscyI6MSwicmVxdWVzdGVyX3JvbGUiOiJPcGVuQ29kZeaJp+ihjOi6q+S7vSIsImFwcHJvdmVyX3JvbGUiOiLnlKjmiLfouqvku70iLCJhY2NlcHRvcl9yb2xlIjoibWNvZGUiLCJhY2NlcHRvcl9tdXN0X2RpZmZlcl9mcm9tX2FwcHJvdmVyIjp0cnVlLCJzZWNvbmRfaHVtYW5fYXBwcm92ZXJfcmVxdWlyZWQiOmZhbHNlfSwicmVxdWVzdCI6eyJ3b3JrX29yZGVyX2lkIjoiV08tSTYiLCJ2ZXJzaW9uIjozLCJ0YXJnZXQiOiJwcm9kL2V4YW1wbGUiLCJvcGVyYXRpb24iOiJhcHBseS1jaGFuZ2UiLCJzY29wZSI6InByb2QvZXhhbXBsZSIsImV4cGVjdGVkX3N0YXRlX3ZlcnNpb24iOjE3LCJyaXNrIjoiaGlnaCIsInJlcXVlc3RlciI6Im9wZW5jb2RlLWV4ZWN1dG9yIiwiZXhwaXJlc19hdCI6IjIwMjYtMTItMDVUMDE6MDA6MDBaIiwib3BlcmF0aW9uX2lkIjoib3AtaTYtMSIsImV4ZWN1dG9yIjoib3BlbmNvZGUtZXhlY3V0b3IiLCJjb250ZXh0X3JlZiI6InVybjpmYWtlOnNlc3Npb246MSJ9LCJhdXRob3JpemF0aW9uX3JlZiI6bnVsbCwiYXBwcm92ZWRfYnkiOltdLCJhcHByb3ZlZF9zY29wZSI6bnVsbCwiaXNzdWVkX2F0IjpudWxsLCJleHBpcmVzX2F0IjpudWxsLCJldmlkZW5jZV9yZWYiOm51bGwsImdyYW50IjpudWxsfQ=="
+    },
+    {
+      "id": "unknown",
+      "value": {
+        "schema_version": "provider-decision/v4",
+        "status": "UNKNOWN",
+        "provider_id": "fake-external",
+        "provider_version": "7",
+        "reason_code": "PROVIDER_UNKNOWN",
+        "approval_policy": {
+          "schema_version": "provider-approval-policy/v4",
+          "mode": "human-single-approval",
+          "required_approvals": 1,
+          "high_risk_approvals": 1,
+          "requester_role": "OpenCode执行身份",
+          "approver_role": "用户身份",
+          "acceptor_role": "mcode",
+          "acceptor_must_differ_from_approver": true,
+          "second_human_approver_required": false
+        },
+        "request": {
+          "work_order_id": "WO-I6",
+          "version": 3,
+          "target": "prod/example",
+          "operation": "apply-change",
+          "scope": "prod/example",
+          "expected_state_version": 17,
+          "risk": "high",
+          "requester": "opencode-executor",
+          "expires_at": "2026-12-05T01:00:00Z",
+          "operation_id": "op-i6-1",
+          "executor": "opencode-executor",
+          "context_ref": "urn:fake:session:1"
+        },
+        "authorization_ref": null,
+        "approved_by": [],
+        "approved_scope": null,
+        "issued_at": null,
+        "expires_at": null,
+        "evidence_ref": null,
+        "grant": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-decision/v4\",\"status\":\"UNKNOWN\",\"provider_id\":\"fake-external\",\"provider_version\":\"7\",\"reason_code\":\"PROVIDER_UNKNOWN\",\"approval_policy\":{\"schema_version\":\"provider-approval-policy/v4\",\"mode\":\"human-single-approval\",\"required_approvals\":1,\"high_risk_approvals\":1,\"requester_role\":\"OpenCode执行身份\",\"approver_role\":\"用户身份\",\"acceptor_role\":\"mcode\",\"acceptor_must_differ_from_approver\":true,\"second_human_approver_required\":false},\"request\":{\"work_order_id\":\"WO-I6\",\"version\":3,\"target\":\"prod/example\",\"operation\":\"apply-change\",\"scope\":\"prod/example\",\"expected_state_version\":17,\"risk\":\"high\",\"requester\":\"opencode-executor\",\"expires_at\":\"2026-12-05T01:00:00Z\",\"operation_id\":\"op-i6-1\",\"executor\":\"opencode-executor\",\"context_ref\":\"urn:fake:session:1\"},\"authorization_ref\":null,\"approved_by\":[],\"approved_scope\":null,\"issued_at\":null,\"expires_at\":null,\"evidence_ref\":null,\"grant\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWRlY2lzaW9uL3Y0Iiwic3RhdHVzIjoiVU5LTk9XTiIsInByb3ZpZGVyX2lkIjoiZmFrZS1leHRlcm5hbCIsInByb3ZpZGVyX3ZlcnNpb24iOiI3IiwicmVhc29uX2NvZGUiOiJQUk9WSURFUl9VTktOT1dOIiwiYXBwcm92YWxfcG9saWN5Ijp7InNjaGVtYV92ZXJzaW9uIjoicHJvdmlkZXItYXBwcm92YWwtcG9saWN5L3Y0IiwibW9kZSI6Imh1bWFuLXNpbmdsZS1hcHByb3ZhbCIsInJlcXVpcmVkX2FwcHJvdmFscyI6MSwiaGlnaF9yaXNrX2FwcHJvdmFscyI6MSwicmVxdWVzdGVyX3JvbGUiOiJPcGVuQ29kZeaJp+ihjOi6q+S7vSIsImFwcHJvdmVyX3JvbGUiOiLnlKjmiLfouqvku70iLCJhY2NlcHRvcl9yb2xlIjoibWNvZGUiLCJhY2NlcHRvcl9tdXN0X2RpZmZlcl9mcm9tX2FwcHJvdmVyIjp0cnVlLCJzZWNvbmRfaHVtYW5fYXBwcm92ZXJfcmVxdWlyZWQiOmZhbHNlfSwicmVxdWVzdCI6eyJ3b3JrX29yZGVyX2lkIjoiV08tSTYiLCJ2ZXJzaW9uIjozLCJ0YXJnZXQiOiJwcm9kL2V4YW1wbGUiLCJvcGVyYXRpb24iOiJhcHBseS1jaGFuZ2UiLCJzY29wZSI6InByb2QvZXhhbXBsZSIsImV4cGVjdGVkX3N0YXRlX3ZlcnNpb24iOjE3LCJyaXNrIjoiaGlnaCIsInJlcXVlc3RlciI6Im9wZW5jb2RlLWV4ZWN1dG9yIiwiZXhwaXJlc19hdCI6IjIwMjYtMTItMDVUMDE6MDA6MDBaIiwib3BlcmF0aW9uX2lkIjoib3AtaTYtMSIsImV4ZWN1dG9yIjoib3BlbmNvZGUtZXhlY3V0b3IiLCJjb250ZXh0X3JlZiI6InVybjpmYWtlOnNlc3Npb246MSJ9LCJhdXRob3JpemF0aW9uX3JlZiI6bnVsbCwiYXBwcm92ZWRfYnkiOltdLCJhcHByb3ZlZF9zY29wZSI6bnVsbCwiaXNzdWVkX2F0IjpudWxsLCJleHBpcmVzX2F0IjpudWxsLCJldmlkZW5jZV9yZWYiOm51bGwsImdyYW50IjpudWxsfQ=="
+    },
+    {
+      "id": "grant_binding",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "authorize",
+        "generation_before": 1,
+        "generation_after": 1,
+        "state_before": "OPEN",
+        "state_after": "OPEN",
+        "accepted": true,
+        "reason_code": "GRANT_BOUND",
+        "timeout_ms": 5000,
+        "describe_call_count": 2,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": "ALLOW"
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"authorize\",\"generation_before\":1,\"generation_after\":1,\"state_before\":\"OPEN\",\"state_after\":\"OPEN\",\"accepted\":true,\"reason_code\":\"GRANT_BOUND\",\"timeout_ms\":5000,\"describe_call_count\":2,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":\"ALLOW\"}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiYXV0aG9yaXplIiwiZ2VuZXJhdGlvbl9iZWZvcmUiOjEsImdlbmVyYXRpb25fYWZ0ZXIiOjEsInN0YXRlX2JlZm9yZSI6Ik9QRU4iLCJzdGF0ZV9hZnRlciI6Ik9QRU4iLCJhY2NlcHRlZCI6dHJ1ZSwicmVhc29uX2NvZGUiOiJHUkFOVF9CT1VORCIsInRpbWVvdXRfbXMiOjUwMDAsImRlc2NyaWJlX2NhbGxfY291bnQiOjIsImF1dGhvcml6ZV9jYWxsX2NvdW50IjoxLCJmYWxsYmFja19jYWxsX2NvdW50IjowLCJyZXRyeV9jYWxsX2NvdW50IjowLCJsYXRlX3Jlc3VsdF9hY2NlcHRlZCI6ZmFsc2UsImRlY2lzaW9uX3N0YXR1cyI6IkFMTE9XIn0="
+    },
+    {
+      "id": "generation_failure",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "generation",
+        "generation_before": 1,
+        "generation_after": 2,
+        "state_before": "CALLING",
+        "state_after": "FAILED",
+        "accepted": false,
+        "reason_code": "PROVIDER_UNKNOWN",
+        "timeout_ms": 5000,
+        "describe_call_count": 2,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": "UNKNOWN"
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"generation\",\"generation_before\":1,\"generation_after\":2,\"state_before\":\"CALLING\",\"state_after\":\"FAILED\",\"accepted\":false,\"reason_code\":\"PROVIDER_UNKNOWN\",\"timeout_ms\":5000,\"describe_call_count\":2,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":\"UNKNOWN\"}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiZ2VuZXJhdGlvbiIsImdlbmVyYXRpb25fYmVmb3JlIjoxLCJnZW5lcmF0aW9uX2FmdGVyIjoyLCJzdGF0ZV9iZWZvcmUiOiJDQUxMSU5HIiwic3RhdGVfYWZ0ZXIiOiJGQUlMRUQiLCJhY2NlcHRlZCI6ZmFsc2UsInJlYXNvbl9jb2RlIjoiUFJPVklERVJfVU5LTk9XTiIsInRpbWVvdXRfbXMiOjUwMDAsImRlc2NyaWJlX2NhbGxfY291bnQiOjIsImF1dGhvcml6ZV9jYWxsX2NvdW50IjoxLCJmYWxsYmFja19jYWxsX2NvdW50IjowLCJyZXRyeV9jYWxsX2NvdW50IjowLCJsYXRlX3Jlc3VsdF9hY2NlcHRlZCI6ZmFsc2UsImRlY2lzaW9uX3N0YXR1cyI6IlVOS05PV04ifQ=="
+    },
+    {
+      "id": "generation_reopen",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "generation",
+        "generation_before": 2,
+        "generation_after": 3,
+        "state_before": "FAILED",
+        "state_after": "OPEN",
+        "accepted": true,
+        "reason_code": "PROVIDER_OPEN",
+        "timeout_ms": 5000,
+        "describe_call_count": 3,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"generation\",\"generation_before\":2,\"generation_after\":3,\"state_before\":\"FAILED\",\"state_after\":\"OPEN\",\"accepted\":true,\"reason_code\":\"PROVIDER_OPEN\",\"timeout_ms\":5000,\"describe_call_count\":3,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiZ2VuZXJhdGlvbiIsImdlbmVyYXRpb25fYmVmb3JlIjoyLCJnZW5lcmF0aW9uX2FmdGVyIjozLCJzdGF0ZV9iZWZvcmUiOiJGQUlMRUQiLCJzdGF0ZV9hZnRlciI6Ik9QRU4iLCJhY2NlcHRlZCI6dHJ1ZSwicmVhc29uX2NvZGUiOiJQUk9WSURFUl9PUEVOIiwidGltZW91dF9tcyI6NTAwMCwiZGVzY3JpYmVfY2FsbF9jb3VudCI6MywiYXV0aG9yaXplX2NhbGxfY291bnQiOjEsImZhbGxiYWNrX2NhbGxfY291bnQiOjAsInJldHJ5X2NhbGxfY291bnQiOjAsImxhdGVfcmVzdWx0X2FjY2VwdGVkIjpmYWxzZSwiZGVjaXNpb25fc3RhdHVzIjpudWxsfQ=="
+    },
+    {
+      "id": "generation_close",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "generation",
+        "generation_before": 3,
+        "generation_after": 4,
+        "state_before": "OPEN",
+        "state_after": "CLOSED",
+        "accepted": false,
+        "reason_code": "SLOT_CLOSED",
+        "timeout_ms": 5000,
+        "describe_call_count": 3,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"generation\",\"generation_before\":3,\"generation_after\":4,\"state_before\":\"OPEN\",\"state_after\":\"CLOSED\",\"accepted\":false,\"reason_code\":\"SLOT_CLOSED\",\"timeout_ms\":5000,\"describe_call_count\":3,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiZ2VuZXJhdGlvbiIsImdlbmVyYXRpb25fYmVmb3JlIjozLCJnZW5lcmF0aW9uX2FmdGVyIjo0LCJzdGF0ZV9iZWZvcmUiOiJPUEVOIiwic3RhdGVfYWZ0ZXIiOiJDTE9TRUQiLCJhY2NlcHRlZCI6ZmFsc2UsInJlYXNvbl9jb2RlIjoiU0xPVF9DTE9TRUQiLCJ0aW1lb3V0X21zIjo1MDAwLCJkZXNjcmliZV9jYWxsX2NvdW50IjozLCJhdXRob3JpemVfY2FsbF9jb3VudCI6MSwiZmFsbGJhY2tfY2FsbF9jb3VudCI6MCwicmV0cnlfY2FsbF9jb3VudCI6MCwibGF0ZV9yZXN1bHRfYWNjZXB0ZWQiOmZhbHNlLCJkZWNpc2lvbl9zdGF0dXMiOm51bGx9"
+    },
+    {
+      "id": "open_timeout",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "open",
+        "generation_before": 0,
+        "generation_after": 2,
+        "state_before": "NEW",
+        "state_after": "FAILED",
+        "accepted": false,
+        "reason_code": "PROVIDER_UNAVAILABLE",
+        "timeout_ms": 5,
+        "describe_call_count": 1,
+        "authorize_call_count": 0,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"open\",\"generation_before\":0,\"generation_after\":2,\"state_before\":\"NEW\",\"state_after\":\"FAILED\",\"accepted\":false,\"reason_code\":\"PROVIDER_UNAVAILABLE\",\"timeout_ms\":5,\"describe_call_count\":1,\"authorize_call_count\":0,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50Ijoib3BlbiIsImdlbmVyYXRpb25fYmVmb3JlIjowLCJnZW5lcmF0aW9uX2FmdGVyIjoyLCJzdGF0ZV9iZWZvcmUiOiJORVciLCJzdGF0ZV9hZnRlciI6IkZBSUxFRCIsImFjY2VwdGVkIjpmYWxzZSwicmVhc29uX2NvZGUiOiJQUk9WSURFUl9VTkFWQUlMQUJMRSIsInRpbWVvdXRfbXMiOjUsImRlc2NyaWJlX2NhbGxfY291bnQiOjEsImF1dGhvcml6ZV9jYWxsX2NvdW50IjowLCJmYWxsYmFja19jYWxsX2NvdW50IjowLCJyZXRyeV9jYWxsX2NvdW50IjowLCJsYXRlX3Jlc3VsdF9hY2NlcHRlZCI6ZmFsc2UsImRlY2lzaW9uX3N0YXR1cyI6bnVsbH0="
+    },
+    {
+      "id": "authorize_timeout",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "authorize",
+        "generation_before": 1,
+        "generation_after": 2,
+        "state_before": "OPEN",
+        "state_after": "FAILED",
+        "accepted": false,
+        "reason_code": "PROVIDER_TIMEOUT",
+        "timeout_ms": 5,
+        "describe_call_count": 2,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": "UNKNOWN"
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"authorize\",\"generation_before\":1,\"generation_after\":2,\"state_before\":\"OPEN\",\"state_after\":\"FAILED\",\"accepted\":false,\"reason_code\":\"PROVIDER_TIMEOUT\",\"timeout_ms\":5,\"describe_call_count\":2,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":\"UNKNOWN\"}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiYXV0aG9yaXplIiwiZ2VuZXJhdGlvbl9iZWZvcmUiOjEsImdlbmVyYXRpb25fYWZ0ZXIiOjIsInN0YXRlX2JlZm9yZSI6Ik9QRU4iLCJzdGF0ZV9hZnRlciI6IkZBSUxFRCIsImFjY2VwdGVkIjpmYWxzZSwicmVhc29uX2NvZGUiOiJQUk9WSURFUl9USU1FT1VUIiwidGltZW91dF9tcyI6NSwiZGVzY3JpYmVfY2FsbF9jb3VudCI6MiwiYXV0aG9yaXplX2NhbGxfY291bnQiOjEsImZhbGxiYWNrX2NhbGxfY291bnQiOjAsInJldHJ5X2NhbGxfY291bnQiOjAsImxhdGVfcmVzdWx0X2FjY2VwdGVkIjpmYWxzZSwiZGVjaXNpb25fc3RhdHVzIjoiVU5LTk9XTiJ9"
+    },
+    {
+      "id": "late_result_rejected",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "late_result",
+        "generation_before": 1,
+        "generation_after": 2,
+        "state_before": "CALLING",
+        "state_after": "CLOSED",
+        "accepted": false,
+        "reason_code": "SLOT_NOT_OPEN",
+        "timeout_ms": 5000,
+        "describe_call_count": 2,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": "UNKNOWN"
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"late_result\",\"generation_before\":1,\"generation_after\":2,\"state_before\":\"CALLING\",\"state_after\":\"CLOSED\",\"accepted\":false,\"reason_code\":\"SLOT_NOT_OPEN\",\"timeout_ms\":5000,\"describe_call_count\":2,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":\"UNKNOWN\"}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoibGF0ZV9yZXN1bHQiLCJnZW5lcmF0aW9uX2JlZm9yZSI6MSwiZ2VuZXJhdGlvbl9hZnRlciI6Miwic3RhdGVfYmVmb3JlIjoiQ0FMTElORyIsInN0YXRlX2FmdGVyIjoiQ0xPU0VEIiwiYWNjZXB0ZWQiOmZhbHNlLCJyZWFzb25fY29kZSI6IlNMT1RfTk9UX09QRU4iLCJ0aW1lb3V0X21zIjo1MDAwLCJkZXNjcmliZV9jYWxsX2NvdW50IjoyLCJhdXRob3JpemVfY2FsbF9jb3VudCI6MSwiZmFsbGJhY2tfY2FsbF9jb3VudCI6MCwicmV0cnlfY2FsbF9jb3VudCI6MCwibGF0ZV9yZXN1bHRfYWNjZXB0ZWQiOmZhbHNlLCJkZWNpc2lvbl9zdGF0dXMiOiJVTktOT1dOIn0="
+    },
+    {
+      "id": "fallback_forbidden",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "fallback_attempt",
+        "generation_before": 0,
+        "generation_after": 0,
+        "state_before": "NEW",
+        "state_after": "NEW",
+        "accepted": false,
+        "reason_code": "FALLBACK_FORBIDDEN",
+        "timeout_ms": 5000,
+        "describe_call_count": 0,
+        "authorize_call_count": 0,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": null
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"fallback_attempt\",\"generation_before\":0,\"generation_after\":0,\"state_before\":\"NEW\",\"state_after\":\"NEW\",\"accepted\":false,\"reason_code\":\"FALLBACK_FORBIDDEN\",\"timeout_ms\":5000,\"describe_call_count\":0,\"authorize_call_count\":0,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":null}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoiZmFsbGJhY2tfYXR0ZW1wdCIsImdlbmVyYXRpb25fYmVmb3JlIjowLCJnZW5lcmF0aW9uX2FmdGVyIjowLCJzdGF0ZV9iZWZvcmUiOiJORVciLCJzdGF0ZV9hZnRlciI6Ik5FVyIsImFjY2VwdGVkIjpmYWxzZSwicmVhc29uX2NvZGUiOiJGQUxMQkFDS19GT1JCSURERU4iLCJ0aW1lb3V0X21zIjo1MDAwLCJkZXNjcmliZV9jYWxsX2NvdW50IjowLCJhdXRob3JpemVfY2FsbF9jb3VudCI6MCwiZmFsbGJhY2tfY2FsbF9jb3VudCI6MCwicmV0cnlfY2FsbF9jb3VudCI6MCwibGF0ZV9yZXN1bHRfYWNjZXB0ZWQiOmZhbHNlLCJkZWNpc2lvbl9zdGF0dXMiOm51bGx9"
+    },
+    {
+      "id": "retry_forbidden",
+      "value": {
+        "schema_version": "provider-lifecycle/v4",
+        "event": "retry_attempt",
+        "generation_before": 2,
+        "generation_after": 2,
+        "state_before": "FAILED",
+        "state_after": "FAILED",
+        "accepted": false,
+        "reason_code": "SLOT_NOT_OPEN",
+        "timeout_ms": 5000,
+        "describe_call_count": 2,
+        "authorize_call_count": 1,
+        "fallback_call_count": 0,
+        "retry_call_count": 0,
+        "late_result_accepted": false,
+        "decision_status": "UNKNOWN"
+      },
+      "canonical_text": "{\"schema_version\":\"provider-lifecycle/v4\",\"event\":\"retry_attempt\",\"generation_before\":2,\"generation_after\":2,\"state_before\":\"FAILED\",\"state_after\":\"FAILED\",\"accepted\":false,\"reason_code\":\"SLOT_NOT_OPEN\",\"timeout_ms\":5000,\"describe_call_count\":2,\"authorize_call_count\":1,\"fallback_call_count\":0,\"retry_call_count\":0,\"late_result_accepted\":false,\"decision_status\":\"UNKNOWN\"}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWxpZmVjeWNsZS92NCIsImV2ZW50IjoicmV0cnlfYXR0ZW1wdCIsImdlbmVyYXRpb25fYmVmb3JlIjoyLCJnZW5lcmF0aW9uX2FmdGVyIjoyLCJzdGF0ZV9iZWZvcmUiOiJGQUlMRUQiLCJzdGF0ZV9hZnRlciI6IkZBSUxFRCIsImFjY2VwdGVkIjpmYWxzZSwicmVhc29uX2NvZGUiOiJTTE9UX05PVF9PUEVOIiwidGltZW91dF9tcyI6NTAwMCwiZGVzY3JpYmVfY2FsbF9jb3VudCI6MiwiYXV0aG9yaXplX2NhbGxfY291bnQiOjEsImZhbGxiYWNrX2NhbGxfY291bnQiOjAsInJldHJ5X2NhbGxfY291bnQiOjAsImxhdGVfcmVzdWx0X2FjY2VwdGVkIjpmYWxzZSwiZGVjaXNpb25fc3RhdHVzIjoiVU5LTk9XTiJ9"
+    },
+    {
+      "id": "integration_boundary",
+      "value": {
+        "schema_version": "provider-integration-boundary/v4",
+        "provider_methods": [
+          "describe",
+          "authorize"
+        ],
+        "approval_policy": {
+          "schema_version": "provider-approval-policy/v4",
+          "mode": "human-single-approval",
+          "required_approvals": 1,
+          "high_risk_approvals": 1,
+          "requester_role": "OpenCode执行身份",
+          "approver_role": "用户身份",
+          "acceptor_role": "mcode",
+          "acceptor_must_differ_from_approver": true,
+          "second_human_approver_required": false
+        },
+        "production_restore": {
+          "trigger": [
+            "mcode_independent_acceptance",
+            "independent_close"
+          ],
+          "second_human_approval_required": false,
+          "preconditions": [
+            "window_scope",
+            "production_sentinel",
+            "writer_lock",
+            "db_holder",
+            "page_ledger",
+            "master_precheck"
+          ],
+          "on_any_failure": "do_not_restore"
+        },
+        "consumer_owner": "I3/integration_layer",
+        "production_router_owner": "I3/integration_layer",
+        "i6_replaces_consumer": false,
+        "i6_replaces_production_router": false,
+        "unfreeze_authorization": {
+          "authority": "integration_layer",
+          "i1_role": "audit_only",
+          "required_checks": [
+            "real_i3_grant_or_manual_approval",
+            "principal",
+            "device",
+            "current_control_seq",
+            "validity"
+          ],
+          "fail_closed": true
+        },
+        "z4_control_storage": {
+          "table": "ledger_control",
+          "actions": [
+            "authorization.consume.intent",
+            "authorization.consume.result",
+            "authorization.consume.compensation"
+          ],
+          "payload_fields": [
+            "request_bytes",
+            "receipt_bytes"
+          ],
+          "business_page": false
+        },
+        "rejection_receipt": {
+          "schema_version": "control-rejection-receipt/v1",
+          "required_fields": [
+            "schema_version",
+            "control_id",
+            "action",
+            "device_id",
+            "reason_code",
+            "created_at"
+          ],
+          "echo_optional": true,
+          "accepted_fields_forbidden": [
+            "accepted",
+            "control_seq",
+            "checkpoint_ref"
+          ]
+        }
+      },
+      "canonical_text": "{\"schema_version\":\"provider-integration-boundary/v4\",\"provider_methods\":[\"describe\",\"authorize\"],\"approval_policy\":{\"schema_version\":\"provider-approval-policy/v4\",\"mode\":\"human-single-approval\",\"required_approvals\":1,\"high_risk_approvals\":1,\"requester_role\":\"OpenCode执行身份\",\"approver_role\":\"用户身份\",\"acceptor_role\":\"mcode\",\"acceptor_must_differ_from_approver\":true,\"second_human_approver_required\":false},\"production_restore\":{\"trigger\":[\"mcode_independent_acceptance\",\"independent_close\"],\"second_human_approval_required\":false,\"preconditions\":[\"window_scope\",\"production_sentinel\",\"writer_lock\",\"db_holder\",\"page_ledger\",\"master_precheck\"],\"on_any_failure\":\"do_not_restore\"},\"consumer_owner\":\"I3/integration_layer\",\"production_router_owner\":\"I3/integration_layer\",\"i6_replaces_consumer\":false,\"i6_replaces_production_router\":false,\"unfreeze_authorization\":{\"authority\":\"integration_layer\",\"i1_role\":\"audit_only\",\"required_checks\":[\"real_i3_grant_or_manual_approval\",\"principal\",\"device\",\"current_control_seq\",\"validity\"],\"fail_closed\":true},\"z4_control_storage\":{\"table\":\"ledger_control\",\"actions\":[\"authorization.consume.intent\",\"authorization.consume.result\",\"authorization.consume.compensation\"],\"payload_fields\":[\"request_bytes\",\"receipt_bytes\"],\"business_page\":false},\"rejection_receipt\":{\"schema_version\":\"control-rejection-receipt/v1\",\"required_fields\":[\"schema_version\",\"control_id\",\"action\",\"device_id\",\"reason_code\",\"created_at\"],\"echo_optional\":true,\"accepted_fields_forbidden\":[\"accepted\",\"control_seq\",\"checkpoint_ref\"]}}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWludGVncmF0aW9uLWJvdW5kYXJ5L3Y0IiwicHJvdmlkZXJfbWV0aG9kcyI6WyJkZXNjcmliZSIsImF1dGhvcml6ZSJdLCJhcHByb3ZhbF9wb2xpY3kiOnsic2NoZW1hX3ZlcnNpb24iOiJwcm92aWRlci1hcHByb3ZhbC1wb2xpY3kvdjQiLCJtb2RlIjoiaHVtYW4tc2luZ2xlLWFwcHJvdmFsIiwicmVxdWlyZWRfYXBwcm92YWxzIjoxLCJoaWdoX3Jpc2tfYXBwcm92YWxzIjoxLCJyZXF1ZXN0ZXJfcm9sZSI6Ik9wZW5Db2Rl5omn6KGM6Lqr5Lu9IiwiYXBwcm92ZXJfcm9sZSI6IueUqOaIt+i6q+S7vSIsImFjY2VwdG9yX3JvbGUiOiJtY29kZSIsImFjY2VwdG9yX211c3RfZGlmZmVyX2Zyb21fYXBwcm92ZXIiOnRydWUsInNlY29uZF9odW1hbl9hcHByb3Zlcl9yZXF1aXJlZCI6ZmFsc2V9LCJwcm9kdWN0aW9uX3Jlc3RvcmUiOnsidHJpZ2dlciI6WyJtY29kZV9pbmRlcGVuZGVudF9hY2NlcHRhbmNlIiwiaW5kZXBlbmRlbnRfY2xvc2UiXSwic2Vjb25kX2h1bWFuX2FwcHJvdmFsX3JlcXVpcmVkIjpmYWxzZSwicHJlY29uZGl0aW9ucyI6WyJ3aW5kb3dfc2NvcGUiLCJwcm9kdWN0aW9uX3NlbnRpbmVsIiwid3JpdGVyX2xvY2siLCJkYl9ob2xkZXIiLCJwYWdlX2xlZGdlciIsIm1hc3Rlcl9wcmVjaGVjayJdLCJvbl9hbnlfZmFpbHVyZSI6ImRvX25vdF9yZXN0b3JlIn0sImNvbnN1bWVyX293bmVyIjoiSTMvaW50ZWdyYXRpb25fbGF5ZXIiLCJwcm9kdWN0aW9uX3JvdXRlcl9vd25lciI6IkkzL2ludGVncmF0aW9uX2xheWVyIiwiaTZfcmVwbGFjZXNfY29uc3VtZXIiOmZhbHNlLCJpNl9yZXBsYWNlc19wcm9kdWN0aW9uX3JvdXRlciI6ZmFsc2UsInVuZnJlZXplX2F1dGhvcml6YXRpb24iOnsiYXV0aG9yaXR5IjoiaW50ZWdyYXRpb25fbGF5ZXIiLCJpMV9yb2xlIjoiYXVkaXRfb25seSIsInJlcXVpcmVkX2NoZWNrcyI6WyJyZWFsX2kzX2dyYW50X29yX21hbnVhbF9hcHByb3ZhbCIsInByaW5jaXBhbCIsImRldmljZSIsImN1cnJlbnRfY29udHJvbF9zZXEiLCJ2YWxpZGl0eSJdLCJmYWlsX2Nsb3NlZCI6dHJ1ZX0sIno0X2NvbnRyb2xfc3RvcmFnZSI6eyJ0YWJsZSI6ImxlZGdlcl9jb250cm9sIiwiYWN0aW9ucyI6WyJhdXRob3JpemF0aW9uLmNvbnN1bWUuaW50ZW50IiwiYXV0aG9yaXphdGlvbi5jb25zdW1lLnJlc3VsdCIsImF1dGhvcml6YXRpb24uY29uc3VtZS5jb21wZW5zYXRpb24iXSwicGF5bG9hZF9maWVsZHMiOlsicmVxdWVzdF9ieXRlcyIsInJlY2VpcHRfYnl0ZXMiXSwiYnVzaW5lc3NfcGFnZSI6ZmFsc2V9LCJyZWplY3Rpb25fcmVjZWlwdCI6eyJzY2hlbWFfdmVyc2lvbiI6ImNvbnRyb2wtcmVqZWN0aW9uLXJlY2VpcHQvdjEiLCJyZXF1aXJlZF9maWVsZHMiOlsic2NoZW1hX3ZlcnNpb24iLCJjb250cm9sX2lkIiwiYWN0aW9uIiwiZGV2aWNlX2lkIiwicmVhc29uX2NvZGUiLCJjcmVhdGVkX2F0Il0sImVjaG9fb3B0aW9uYWwiOnRydWUsImFjY2VwdGVkX2ZpZWxkc19mb3JiaWRkZW4iOlsiYWNjZXB0ZWQiLCJjb250cm9sX3NlcSIsImNoZWNrcG9pbnRfcmVmIl19fQ=="
+    },
+    {
+      "id": "rejection_rejected",
+      "value": {
+        "schema_version": "provider-control-rejection/v4",
+        "outcome": "rejected",
+        "receipt": {
+          "schema_version": "control-rejection-receipt/v1",
+          "control_id": null,
+          "action": "authorization.consume.intent",
+          "device_id": "device-A",
+          "reason_code": "PROVIDER_REJECTED",
+          "created_at": "2026-12-05T00:00:00Z",
+          "echo": null,
+          "detail": null
+        }
+      },
+      "canonical_text": "{\"schema_version\":\"provider-control-rejection/v4\",\"outcome\":\"rejected\",\"receipt\":{\"schema_version\":\"control-rejection-receipt/v1\",\"control_id\":null,\"action\":\"authorization.consume.intent\",\"device_id\":\"device-A\",\"reason_code\":\"PROVIDER_REJECTED\",\"created_at\":\"2026-12-05T00:00:00Z\",\"echo\":null,\"detail\":null}}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWNvbnRyb2wtcmVqZWN0aW9uL3Y0Iiwib3V0Y29tZSI6InJlamVjdGVkIiwicmVjZWlwdCI6eyJzY2hlbWFfdmVyc2lvbiI6ImNvbnRyb2wtcmVqZWN0aW9uLXJlY2VpcHQvdjEiLCJjb250cm9sX2lkIjpudWxsLCJhY3Rpb24iOiJhdXRob3JpemF0aW9uLmNvbnN1bWUuaW50ZW50IiwiZGV2aWNlX2lkIjoiZGV2aWNlLUEiLCJyZWFzb25fY29kZSI6IlBST1ZJREVSX1JFSkVDVEVEIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMDVUMDA6MDA6MDBaIiwiZWNobyI6bnVsbCwiZGV0YWlsIjpudWxsfX0="
+    },
+    {
+      "id": "rejection_timeout",
+      "value": {
+        "schema_version": "provider-control-rejection/v4",
+        "outcome": "timeout",
+        "receipt": {
+          "schema_version": "control-rejection-receipt/v1",
+          "control_id": null,
+          "action": "authorization.consume.intent",
+          "device_id": "device-A",
+          "reason_code": "PROVIDER_TIMEOUT",
+          "created_at": "2026-12-05T00:00:00Z",
+          "echo": null,
+          "detail": null
+        }
+      },
+      "canonical_text": "{\"schema_version\":\"provider-control-rejection/v4\",\"outcome\":\"timeout\",\"receipt\":{\"schema_version\":\"control-rejection-receipt/v1\",\"control_id\":null,\"action\":\"authorization.consume.intent\",\"device_id\":\"device-A\",\"reason_code\":\"PROVIDER_TIMEOUT\",\"created_at\":\"2026-12-05T00:00:00Z\",\"echo\":null,\"detail\":null}}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWNvbnRyb2wtcmVqZWN0aW9uL3Y0Iiwib3V0Y29tZSI6InRpbWVvdXQiLCJyZWNlaXB0Ijp7InNjaGVtYV92ZXJzaW9uIjoiY29udHJvbC1yZWplY3Rpb24tcmVjZWlwdC92MSIsImNvbnRyb2xfaWQiOm51bGwsImFjdGlvbiI6ImF1dGhvcml6YXRpb24uY29uc3VtZS5pbnRlbnQiLCJkZXZpY2VfaWQiOiJkZXZpY2UtQSIsInJlYXNvbl9jb2RlIjoiUFJPVklERVJfVElNRU9VVCIsImNyZWF0ZWRfYXQiOiIyMDI2LTEyLTA1VDAwOjAwOjAwWiIsImVjaG8iOm51bGwsImRldGFpbCI6bnVsbH19"
+    },
+    {
+      "id": "rejection_unconfirmed",
+      "value": {
+        "schema_version": "provider-control-rejection/v4",
+        "outcome": "unconfirmed",
+        "receipt": {
+          "schema_version": "control-rejection-receipt/v1",
+          "control_id": null,
+          "action": "authorization.consume.result",
+          "device_id": "device-A",
+          "reason_code": "PROVIDER_UNCONFIRMED",
+          "created_at": "2026-12-05T00:00:00Z",
+          "echo": null,
+          "detail": null
+        }
+      },
+      "canonical_text": "{\"schema_version\":\"provider-control-rejection/v4\",\"outcome\":\"unconfirmed\",\"receipt\":{\"schema_version\":\"control-rejection-receipt/v1\",\"control_id\":null,\"action\":\"authorization.consume.result\",\"device_id\":\"device-A\",\"reason_code\":\"PROVIDER_UNCONFIRMED\",\"created_at\":\"2026-12-05T00:00:00Z\",\"echo\":null,\"detail\":null}}",
+      "canonical_base64": "eyJzY2hlbWFfdmVyc2lvbiI6InByb3ZpZGVyLWNvbnRyb2wtcmVqZWN0aW9uL3Y0Iiwib3V0Y29tZSI6InVuY29uZmlybWVkIiwicmVjZWlwdCI6eyJzY2hlbWFfdmVyc2lvbiI6ImNvbnRyb2wtcmVqZWN0aW9uLXJlY2VpcHQvdjEiLCJjb250cm9sX2lkIjpudWxsLCJhY3Rpb24iOiJhdXRob3JpemF0aW9uLmNvbnN1bWUucmVzdWx0IiwiZGV2aWNlX2lkIjoiZGV2aWNlLUEiLCJyZWFzb25fY29kZSI6IlBST1ZJREVSX1VOQ09ORklSTUVEIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTItMDVUMDA6MDA6MDBaIiwiZWNobyI6bnVsbCwiZGV0YWlsIjpudWxsfX0="
+    }
+  ]
+}
