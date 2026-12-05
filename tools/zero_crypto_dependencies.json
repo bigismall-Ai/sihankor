@@ -1,0 +1,10 @@
+{
+  "schema_version": "z7-dependency-list/v1",
+  "repo_root": "..",
+  "dependency_roots": [
+    "py"
+  ],
+  "dependency_manifests": [],
+  "distributions": [],
+  "stdlib_only": true
+}

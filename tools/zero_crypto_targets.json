@@ -1,0 +1,56 @@
+{
+  "schema_version": "z7-target-manifest/v1",
+  "repo_root": "..",
+  "targets": [
+    {
+      "id": "I1",
+      "path": "py/governance_ledger"
+    },
+    {
+      "id": "I2",
+      "path": "py/governance_replica"
+    },
+    {
+      "id": "I3",
+      "path": "py/governance_auth"
+    },
+    {
+      "id": "I4",
+      "path": "py/governance_acceptance"
+    },
+    {
+      "id": "I5",
+      "path": "py/governance_recovery"
+    },
+    {
+      "id": "I6",
+      "path": "py/governance_provider_adapter"
+    }
+  ],
+  "schema_files": [],
+  "golden_files": [],
+  "allowed_local_edges": [
+    ["governance_replica", "governance_ledger"],
+    ["governance_acceptance", "governance_ledger"],
+    ["governance_acceptance", "governance_auth"],
+    ["governance_acceptance", "governance_replica"],
+    ["governance_provider_adapter", "governance_auth"]
+  ],
+  "ref_policy": {
+    "package_ref": "single_reconcile_request",
+    "inventory_ref": "single_reconcile_request",
+    "checkpoint_ref": "single_i1_device_database",
+    "digest_mode": "forbidden",
+    "sha_mode": "forbidden",
+    "global_ref_uniqueness": false,
+    "opaque_ref_fields": [
+      "kind",
+      "copy",
+      "source",
+      "device"
+    ]
+  },
+  "secret_guard_data_files": [
+    "py/governance_provider_adapter/secrets.py"
+  ]
+}

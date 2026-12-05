@@ -1,5 +1,7 @@
 # Team B 零密码学扫描与普通引用规则报告
 
+> 历史记录：本报告产生于补充裁定 R7 之前，文中“三类 ref 都只按单次对账请求比较”的口径已失效。当前口径以 `docs/zero-crypto-gate.md` 为准：checkpoint 为设备库持久唯一，package／inventory 为单次对账请求。
+
 - 任务：`Z7-TEAMB-SCAN`
 - 日期：2026-12-05
 - 工作树：`/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-zero-crypto`
