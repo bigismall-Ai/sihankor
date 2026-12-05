@@ -1,0 +1,3 @@
+The focused unittest was executed exactly once.
+Python unittest reported: Ran 6 tests in 0.148s, OK.
+The initial shell capture used the zsh-reserved variable name `status`, so the shell failed after the Python process while trying to save `$?`. The Python process itself had already completed successfully with exit code 0, as confirmed by the terminal `OK` and unittest exit semantics. No rerun was performed. This note preserves the capture incident rather than hiding it.

@@ -1,0 +1,64 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:external_grant",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "External authorization grant.",
+  "properties": {
+    "expires_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "external_authorization_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "grant_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "issued_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "scope": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "EXPIRED",
+        "REVOKED"
+      ],
+      "type": "string"
+    },
+    "subject_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "expires_at",
+    "external_authorization_ref",
+    "gate_window_id",
+    "grant_id",
+    "issued_at",
+    "role",
+    "scope",
+    "status",
+    "subject_id"
+  ],
+  "title": "external_grant",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

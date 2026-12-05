@@ -1,0 +1,56 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:recovery_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Append-only recovery status record.",
+  "properties": {
+    "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "operation_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "recovery_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "REQUESTED",
+        "AUTHORIZED",
+        "RUNNING",
+        "COMMITTED",
+        "ABORTED",
+        "UNKNOWN"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "authority_ref",
+    "created_at",
+    "evidence_refs",
+    "operation_id",
+    "recovery_record_id",
+    "status"
+  ],
+  "title": "recovery_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

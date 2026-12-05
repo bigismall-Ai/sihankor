@@ -1,0 +1,65 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:na_receipt",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Closed NA_ACCEPTANCE receipt wrapper.",
+  "properties": {
+    "envelope": {
+      "additionalProperties": false,
+      "properties": {
+        "receipt_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "receipt_status": {
+          "const": "CONSUMED",
+          "type": "string"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "receipt_status"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "payload": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "receipt_type": {
+      "const": "NA_ACCEPTANCE",
+      "type": "string"
+    },
+    "status": {
+      "const": "CONSUMED",
+      "type": "string"
+    }
+  },
+  "required": [
+    "envelope",
+    "payload",
+    "receipt_id",
+    "receipt_type",
+    "status"
+  ],
+  "title": "na_receipt",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "receipt_type",
+  "x-source": "Addendum010 receipt object ID; envelope/payload are minimal closed placeholders pending specialized NA_ACCEPTANCE schema binding."
+}

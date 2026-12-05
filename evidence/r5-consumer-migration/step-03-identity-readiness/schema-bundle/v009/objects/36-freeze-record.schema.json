@@ -1,0 +1,120 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:freeze_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable freeze record binding gate set, snapshots, ruleset and R25.",
+  "properties": {
+    "clock_skew_seconds": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "custody_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dual_snapshot_binding_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "effective_expires_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "expires_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "freeze_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "freeze_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_event_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "freeze_external_now": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "freeze_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "freeze_root_tuple_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_receipt_set_content_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_receipt_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "max_age_seconds": {
+      "const": 900,
+      "type": "integer"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "r25_attestation_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "clock_skew_seconds",
+    "custody_snapshot_handle",
+    "dual_snapshot_binding_handle",
+    "effective_expires_at",
+    "expires_at",
+    "freeze_at",
+    "freeze_authority_entry_id",
+    "freeze_event_handle",
+    "freeze_event_id",
+    "freeze_event_seq",
+    "freeze_external_now",
+    "freeze_handle",
+    "freeze_registry_sequence",
+    "freeze_root_tuple_set_handle",
+    "gate_receipt_set_content_handle",
+    "gate_receipt_set_handle",
+    "max_age_seconds",
+    "observed_at",
+    "r25_attestation_handle",
+    "ruleset_handle",
+    "validator_snapshot_handle"
+  ],
+  "title": "freeze_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

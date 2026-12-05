@@ -1,0 +1,110 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:na_acceptance_payload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact NA_ACCEPTANCE payload; no na_receipt_id alias.",
+  "properties": {
+    "accepted_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "acceptor_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "allowlist_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "executor_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_binding_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "na_allowlist_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "na_allowlist_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "na_allowlist_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "na_field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "predicate_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "predicate_na_dependency_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "primary_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_reviewer_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "submitter_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "accepted_at",
+    "acceptor_authority_entry_id",
+    "allowlist_registry_sequence",
+    "assertion_id",
+    "evidence_set_id",
+    "executor_authority_entry_id",
+    "external_binding_ref",
+    "external_binding_registry_sequence",
+    "na_allowlist_ref",
+    "na_allowlist_root_handle",
+    "na_allowlist_snapshot_handle",
+    "na_field_path",
+    "predicate_id",
+    "predicate_na_dependency_set_handle",
+    "primary_evidence_id",
+    "row_evidence_binding_id",
+    "row_id",
+    "row_reviewer_authority_entry_id",
+    "submitter_authority_entry_id"
+  ],
+  "title": "na_acceptance_payload",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

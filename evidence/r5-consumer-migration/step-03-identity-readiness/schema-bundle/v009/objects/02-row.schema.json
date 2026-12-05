@@ -1,0 +1,160 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:row",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One canonical gate row with independent evidence and receipt bindings.",
+  "properties": {
+    "evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "na_allowed": {
+      "const": false,
+      "type": "boolean"
+    },
+    "na_receipt_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "primary_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "required_evidence_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "review_receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "enum": [
+        "R01",
+        "R02",
+        "R03",
+        "R04",
+        "R05",
+        "R06",
+        "R07",
+        "R08",
+        "R09",
+        "R10",
+        "R11",
+        "R12",
+        "R13",
+        "R14",
+        "R15",
+        "R16",
+        "R17",
+        "R18",
+        "R19",
+        "R20",
+        "R21",
+        "R22",
+        "R23",
+        "R24",
+        "R25",
+        "R10A",
+        "R13A"
+      ],
+      "type": "string"
+    },
+    "row_specific_assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "supports_row_ids": {
+      "items": {
+        "enum": [
+          "R01",
+          "R02",
+          "R03",
+          "R04",
+          "R05",
+          "R06",
+          "R07",
+          "R08",
+          "R09",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R15",
+          "R16",
+          "R17",
+          "R18",
+          "R19",
+          "R20",
+          "R21",
+          "R22",
+          "R23",
+          "R24",
+          "R25",
+          "R10A",
+          "R13A"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "validation_receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_id",
+    "evidence_ref",
+    "evidence_role",
+    "na_allowed",
+    "na_receipt_ids",
+    "primary_evidence_id",
+    "required_evidence_ids",
+    "review_receipt_id",
+    "row_id",
+    "row_specific_assertion_id",
+    "sha256",
+    "status",
+    "supports_row_ids",
+    "validation_receipt_id"
+  ],
+  "title": "row",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

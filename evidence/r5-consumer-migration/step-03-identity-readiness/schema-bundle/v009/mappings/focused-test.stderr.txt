@@ -1,0 +1,13 @@
+test_31_27_domain_separation (test_schema_materialization.MappingInventoryTests.test_31_27_domain_separation) ... ok
+test_all_80_objects_have_baseline_keep_mapping (test_schema_materialization.MappingInventoryTests.test_all_80_objects_have_baseline_keep_mapping) ... ok
+test_minimum_addendum010_rules_exist (test_schema_materialization.MappingInventoryTests.test_minimum_addendum010_rules_exist) ... ok
+test_required_keys_known_fields_and_no_duplicates (test_schema_materialization.MappingInventoryTests.test_required_keys_known_fields_and_no_duplicates) ... ok
+test_rule_conflicts_are_zero (test_schema_materialization.MappingInventoryTests.test_rule_conflicts_are_zero) ... ok
+test_source_binding_and_action_closed_set (test_schema_materialization.MappingInventoryTests.test_source_binding_and_action_closed_set) ... ok
+test_dimensions_and_value_enum (test_schema_materialization.SnapshotRfdMatrixTests.test_dimensions_and_value_enum) ... ok
+test_exact_addendum010_matrix_values (test_schema_materialization.SnapshotRfdMatrixTests.test_exact_addendum010_matrix_values) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.001s
+
+OK

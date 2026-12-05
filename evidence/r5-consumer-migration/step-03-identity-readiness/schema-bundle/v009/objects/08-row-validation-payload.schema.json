@@ -1,0 +1,135 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:row_validation_payload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact ROW_VALIDATION payload.",
+  "properties": {
+    "assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_binding_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "primary_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "validation_result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "validator_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "validator_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_version": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "assertion_id",
+    "evidence_set_id",
+    "evidence_set_sequence",
+    "external_binding_ref",
+    "external_binding_registry_sequence",
+    "primary_evidence_id",
+    "row_evidence_binding_id",
+    "row_id",
+    "validated_at",
+    "validation_result",
+    "validator_file_identity",
+    "validator_id",
+    "validator_registry_sequence",
+    "validator_snapshot_handle",
+    "validator_version"
+  ],
+  "title": "row_validation_payload",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

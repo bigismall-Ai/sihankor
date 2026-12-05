@@ -1,0 +1,79 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:row_evidence_binding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable binding of one row to its evidence set and snapshot.",
+  "properties": {
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_binding_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_binding_status": {
+      "enum": [
+        "VALID",
+        "INVALID",
+        "UNKNOWN"
+      ],
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "primary_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "required_evidence_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_set_id",
+    "evidence_set_sequence",
+    "external_binding_ref",
+    "external_binding_registry_sequence",
+    "external_binding_status",
+    "gate_window_id",
+    "primary_evidence_id",
+    "required_evidence_ids",
+    "row_evidence_binding_id",
+    "row_id",
+    "snapshot_handle"
+  ],
+  "title": "row_evidence_binding",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,51 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:predicate_registry_entry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Predicate registry entry.",
+  "properties": {
+    "na_dependency_set_handle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "predicate_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "predicate_version": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "rule_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "rule_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "na_dependency_set_handle",
+    "predicate_id",
+    "predicate_version",
+    "rule_ref",
+    "rule_sha256",
+    "status"
+  ],
+  "title": "predicate_registry_entry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,131 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:cross_plane_message",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Closed cross-plane message with discriminator.",
+  "properties": {
+    "message_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "message_type": {
+      "enum": [
+        "OPAQUE_HANDLE",
+        "STATUS_ENUM",
+        "VALIDATOR_RESULT"
+      ],
+      "type": "string"
+    },
+    "payload": {
+      "additionalProperties": false,
+      "properties": {
+        "findings_handle": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "handle_type": {
+          "enum": [
+            "CONTENT",
+            "SNAPSHOT",
+            "RULESET",
+            "VALIDATOR_IDENTITY",
+            "REGISTRY_BINDING"
+          ],
+          "type": "string"
+        },
+        "handle_value": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "BLOCKED"
+          ],
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "UNKNOWN",
+            "BLOCKED"
+          ],
+          "type": "string"
+        },
+        "validator_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "validator_snapshot_handle": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "zero_write_verification_handle": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "findings_handle",
+        "handle_type",
+        "handle_value",
+        "result",
+        "status",
+        "validator_id",
+        "validator_snapshot_handle",
+        "zero_write_verification_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "payload_schema_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "payload_schema_version": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_snapshot_plane": {
+      "enum": [
+        "AUTHORITY",
+        "ZERO_CRYPTO_TARGET"
+      ],
+      "type": "string"
+    },
+    "target_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "target_snapshot_plane": {
+      "enum": [
+        "AUTHORITY",
+        "ZERO_CRYPTO_TARGET"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "message_id",
+    "message_type",
+    "payload",
+    "payload_schema_id",
+    "payload_schema_version",
+    "source_snapshot_handle",
+    "source_snapshot_plane",
+    "target_snapshot_handle",
+    "target_snapshot_plane"
+  ],
+  "title": "cross_plane_message",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

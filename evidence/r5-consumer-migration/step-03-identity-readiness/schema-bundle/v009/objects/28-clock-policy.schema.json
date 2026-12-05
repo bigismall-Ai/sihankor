@@ -1,0 +1,38 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:clock_policy",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "External clock and skew policy.",
+  "properties": {
+    "clock_policy_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "clock_source_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "max_clock_skew_seconds": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "INACTIVE"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "clock_policy_id",
+    "clock_source_id",
+    "max_clock_skew_seconds",
+    "status"
+  ],
+  "title": "clock_policy",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

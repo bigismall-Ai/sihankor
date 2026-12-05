@@ -1,0 +1,145 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:ruleset_manifest",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Ruleset manifest containing tuple schema logical registry.",
+  "properties": {
+    "assertion_catalog_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "predicate_registry_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "ruleset_governance_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "ruleset_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_manifest_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_manifest_version": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "ruleset_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "schema_bundle_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    },
+    "tuple_schema_entry_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "tuple_schema_registry_namespace": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_registry_ref": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "assertion_catalog_ref",
+    "created_at",
+    "predicate_registry_ref",
+    "ruleset_file_identity",
+    "ruleset_governance_sha256",
+    "ruleset_handle",
+    "ruleset_manifest_id",
+    "ruleset_manifest_version",
+    "ruleset_registry_id",
+    "ruleset_registry_root_handle",
+    "ruleset_registry_sequence",
+    "ruleset_snapshot_handle",
+    "schema_bundle_ref",
+    "status",
+    "tuple_schema_entry_ids",
+    "tuple_schema_registry_namespace",
+    "validator_registry_ref"
+  ],
+  "title": "ruleset_manifest",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

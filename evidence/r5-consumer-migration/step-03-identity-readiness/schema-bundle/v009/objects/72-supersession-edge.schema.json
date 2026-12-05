@@ -1,0 +1,106 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:supersession_edge",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One supplement supersession edge.",
+  "properties": {
+    "edge_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "edge_type": {
+      "enum": [
+        "DERIVED_FROM",
+        "SUPPLEMENTS",
+        "MAPS_TO",
+        "BINDS_SNAPSHOT",
+        "SUPERSEDES"
+      ],
+      "type": "string"
+    },
+    "effective_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "effective_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "from_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "governance_log_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "operation_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "ACTIVE",
+      "type": "string"
+    },
+    "target": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "artifact_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "b1_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plane": {
+          "enum": [
+            "AUTHORITY",
+            "ZERO_CRYPTO_TARGET"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "artifact_type",
+        "b1_id",
+        "plane"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "to_record_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "edge_id",
+    "edge_type",
+    "effective_event_handle",
+    "effective_seq",
+    "field_path",
+    "from_record_id",
+    "governance_log_id",
+    "operation_id",
+    "status",
+    "target",
+    "to_record_id"
+  ],
+  "title": "supersession_edge",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

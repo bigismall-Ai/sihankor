@@ -1,0 +1,45 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:schema_supersession_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Append-only schema supersession event.",
+  "properties": {
+    "effective_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "new_schema_id": {
+      "const": "s1-fin-gate/v009",
+      "type": "string"
+    },
+    "old_schema_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "status": {
+      "const": "ACTIVE",
+      "type": "string"
+    },
+    "supersession_event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "effective_at",
+    "new_schema_id",
+    "old_schema_ids",
+    "status",
+    "supersession_event_seq"
+  ],
+  "title": "schema_supersession_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

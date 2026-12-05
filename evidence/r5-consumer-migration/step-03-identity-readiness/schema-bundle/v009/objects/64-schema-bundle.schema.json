@@ -1,0 +1,158 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:schema_bundle",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Schema bundle manifest shape.",
+  "properties": {
+    "effective_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "published_event_seq": {
+      "minimum": 1,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "schema_bundle_file_identity": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "ctime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "device_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mtime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nlink": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ctime_ns",
+            "device_id",
+            "inode",
+            "mode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema_bundle_governance_sha256": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "schema_bundle_handle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_bundle_member_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 80,
+      "minItems": 80,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "schema_bundle_member_set_handle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "schema_bundle_registry_sequence": {
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "schema_bundle_root_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "PENDING_FINALIZATION",
+        "IMMUTABLE"
+      ],
+      "type": "string"
+    },
+    "supersedes": {
+      "items": {
+        "enum": [
+          "v006",
+          "v007",
+          "v008"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "effective_at",
+    "published_event_seq",
+    "schema_bundle_file_identity",
+    "schema_bundle_governance_sha256",
+    "schema_bundle_handle",
+    "schema_bundle_member_ids",
+    "schema_bundle_member_set_handle",
+    "schema_bundle_registry_sequence",
+    "schema_bundle_root_id",
+    "status",
+    "supersedes"
+  ],
+  "title": "schema_bundle",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

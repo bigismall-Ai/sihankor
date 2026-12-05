@@ -1,0 +1,71 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:gate_receipt_set",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable aggregate of row review and validation receipts.",
+  "properties": {
+    "content_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_receipt_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_receipt_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reviewed_row_id_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_review_receipt_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 27,
+      "minItems": 27,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "row_validation_receipt_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 27,
+      "minItems": 27,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "content_handle",
+    "gate_receipt_set_handle",
+    "gate_receipt_set_id",
+    "gate_window_id",
+    "reviewed_row_id_set_handle",
+    "row_review_receipt_ids",
+    "row_validation_receipt_ids",
+    "status"
+  ],
+  "title": "gate_receipt_set",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

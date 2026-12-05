@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:s1-fin-gate:v009:custody_support_edge",
+  "title": "custody_support_edge",
+  "description": "One independently derived support edge from a custody member to a gate row.",
+  "type": "object",
+  "additionalProperties": false,
+  "unevaluatedProperties": false,
+  "required": [
+    "support_binding_id",
+    "member_id",
+    "row_id",
+    "evidence_id",
+    "assertion_id",
+    "support_receipt_id",
+    "registry_sequence",
+    "status"
+  ],
+  "properties": {
+    "support_binding_id": {"type": "string", "minLength": 1},
+    "member_id": {"type": "string", "minLength": 1},
+    "row_id": {"type": "string", "minLength": 1},
+    "evidence_id": {"type": "string", "minLength": 1},
+    "assertion_id": {"type": "string", "minLength": 1},
+    "support_receipt_id": {"type": "string", "minLength": 1},
+    "registry_sequence": {"type": "integer", "minimum": 0},
+    "status": {"const": "ACTIVE"}
+  },
+  "x-discriminator": "custody_support_edge",
+  "x-source": "Addendum010 lines 624-635"
+}

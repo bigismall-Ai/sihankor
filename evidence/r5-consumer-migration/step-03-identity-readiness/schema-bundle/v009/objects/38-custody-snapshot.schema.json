@@ -1,0 +1,249 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:custody_snapshot",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Authority-plane custody snapshot.",
+  "properties": {
+    "content_rows": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "diff_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "diff_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "git_blob_sha": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "mode": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "diff_bytes",
+          "diff_sha256",
+          "git_blob_sha",
+          "mode",
+          "path",
+          "sha256",
+          "size_bytes",
+          "type"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "maxItems": 31,
+      "minItems": 31,
+      "type": "array"
+    },
+    "custody_root_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "custody_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "fd_table": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "fd_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "file_identity": {
+            "additionalProperties": false,
+            "properties": {
+              "ctime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "device_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "inode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mtime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nlink": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ctime_ns",
+              "device_id",
+              "inode",
+              "mode",
+              "mtime_ns",
+              "nlink",
+              "size_bytes"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "fd_id",
+          "file_identity"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
+    },
+    "freeze_event": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "governance_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "CREATED",
+        "VERIFIED",
+        "SEALED",
+        "RECOVERABLE",
+        "INVALID"
+      ],
+      "type": "string"
+    },
+    "parent_snapshot_handle": {
+      "type": "null"
+    },
+    "receipt": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "recovery": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "registry_binding_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_count": {
+      "const": 31,
+      "type": "integer"
+    },
+    "ruleset_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "v009",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_member_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_plane": {
+      "const": "AUTHORITY",
+      "type": "string"
+    },
+    "snapshot_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "snapshot_root_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_identity_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "content_rows",
+    "custody_root_sha256",
+    "custody_snapshot_handle",
+    "fd_table",
+    "freeze_event",
+    "gate_window_id",
+    "governance_sha256",
+    "lifecycle",
+    "parent_snapshot_handle",
+    "receipt",
+    "recovery",
+    "registry_binding_handle",
+    "registry_id",
+    "registry_root_handle",
+    "row_count",
+    "ruleset_handle",
+    "schema_version",
+    "snapshot_id",
+    "snapshot_member_set_handle",
+    "snapshot_plane",
+    "snapshot_registry_sequence",
+    "snapshot_root_id",
+    "validator_identity_handle"
+  ],
+  "title": "custody_snapshot",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

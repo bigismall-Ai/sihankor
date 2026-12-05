@@ -1,0 +1,59 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:external_binding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "External immutable binding resolution.",
+  "properties": {
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "VALID",
+        "INVALID",
+        "UNKNOWN"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_set_id",
+    "evidence_set_sequence",
+    "external_binding_ref",
+    "gate_window_id",
+    "registry_sequence",
+    "row_evidence_binding_id",
+    "snapshot_handle",
+    "status"
+  ],
+  "title": "external_binding",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,75 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:authority_resolution",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "External authority resolution result.",
+  "properties": {
+    "authority_registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "resolution_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "resolution_status": {
+      "enum": [
+        "VALID",
+        "UNKNOWN",
+        "EXPIRED",
+        "REVOKED"
+      ],
+      "type": "string"
+    },
+    "resolved_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "resolved_role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "resolved_scope": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "resolved_subject_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "valid_until": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "authority_registry_id",
+    "gate_window_id",
+    "registry_sequence",
+    "resolution_ref",
+    "resolution_status",
+    "resolved_at",
+    "resolved_role",
+    "resolved_scope",
+    "resolved_subject_id",
+    "snapshot_handle",
+    "valid_until"
+  ],
+  "title": "authority_resolution",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

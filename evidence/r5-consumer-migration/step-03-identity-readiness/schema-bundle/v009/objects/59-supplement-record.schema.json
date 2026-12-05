@@ -1,0 +1,208 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:supplement_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One field-level supplement record.",
+  "properties": {
+    "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "effective_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "effective_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "effective_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "governance_log_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "issuer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "new_value_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "old_value_handle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "operation": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "operation_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reason_code": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reviewer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_byte_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "source_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "source_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "REJECTED"
+      ],
+      "type": "string"
+    },
+    "superseded_at": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "supplement_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "supplement_schema_id": {
+      "const": "s1-fin-supplement/v009",
+      "type": "string"
+    },
+    "target": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "artifact_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "b1_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plane": {
+          "enum": [
+            "AUTHORITY",
+            "ZERO_CRYPTO_TARGET"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "artifact_type",
+        "b1_id",
+        "plane"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "value_schema_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "value_schema_version": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "authority_ref",
+    "effective_at",
+    "effective_event_handle",
+    "effective_seq",
+    "field_path",
+    "governance_log_id",
+    "issuer",
+    "new_value_handle",
+    "old_value_handle",
+    "operation",
+    "operation_id",
+    "reason_code",
+    "reviewer",
+    "source_byte_sha256",
+    "source_file_identity",
+    "source_snapshot_handle",
+    "status",
+    "superseded_at",
+    "supplement_record_id",
+    "supplement_schema_id",
+    "target",
+    "value_schema_id",
+    "value_schema_version"
+  ],
+  "title": "supplement_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

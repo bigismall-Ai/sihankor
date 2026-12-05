@@ -1,0 +1,13 @@
+manifest member byte digests: 80/80 match
+manifest member object types unique: 80/80
+manifest member ids unique: 80/80
+candidate_manifest_sha256 recorded: 0d804bfcf719221ff5bf7e46a02a795fc47b01739ec099154d625c090114b31d
+candidate_manifest_sha256 recomputed: 0d804bfcf719221ff5bf7e46a02a795fc47b01739ec099154d625c090114b31d
+candidate_manifest_sha256 match: True
+status: CANDIDATE_NOT_AUTHORITATIVE
+--- b1 SHA256SUMS ---
+  32 OK
+--- sidecar digest vectors (from focused test) ---
+test_boolean_normalization_and_digest_recompute_are_resolved (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_boolean_normalization_and_digest_recompute_are_resolved) ... ok
+test_cross_clone_volatile_differences_do_not_change_digests (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_cross_clone_volatile_differences_do_not_change_digests) ... ok
+test_semantic_and_source_binding_digests_recompute_to_known_vectors (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_semantic_and_source_binding_digests_recompute_to_known_vectors) ... ok

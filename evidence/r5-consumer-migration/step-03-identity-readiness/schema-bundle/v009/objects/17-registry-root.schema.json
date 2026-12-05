@@ -1,0 +1,90 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:registry_root",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Five-tuple registry root resolution.",
+  "properties": {
+    "file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "head_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "role": {
+      "enum": [
+        "AUTHORITY",
+        "VALIDATOR",
+        "EVIDENCE",
+        "RULESET"
+      ],
+      "type": "string"
+    },
+    "root_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "file_identity",
+    "head_sequence",
+    "registry_id",
+    "role",
+    "root_id",
+    "snapshot_handle"
+  ],
+  "title": "registry_root",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

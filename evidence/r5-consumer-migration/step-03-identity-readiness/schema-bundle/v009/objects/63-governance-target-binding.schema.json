@@ -1,0 +1,53 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:governance_target_binding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Binding between authority and zero-crypto target planes.",
+  "properties": {
+    "allowed_message_types": {
+      "items": {
+        "enum": [
+          "OPAQUE_HANDLE",
+          "STATUS_ENUM",
+          "VALIDATOR_RESULT"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "authority_plane": {
+      "const": "AUTHORITY",
+      "type": "string"
+    },
+    "binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "INVALID"
+      ],
+      "type": "string"
+    },
+    "target_plane": {
+      "const": "ZERO_CRYPTO_TARGET",
+      "type": "string"
+    }
+  },
+  "required": [
+    "allowed_message_types",
+    "authority_plane",
+    "binding_id",
+    "status",
+    "target_plane"
+  ],
+  "title": "governance_target_binding",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

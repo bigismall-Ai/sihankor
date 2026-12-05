@@ -1,0 +1,3 @@
+The focused unittest was executed exactly once.
+unittest wrote its real output to focused-test.stderr.txt and reported: Ran 8 tests in 0.002s / OK.
+The shell wrapper then failed while assigning the exit status because zsh reserves the variable name `status`; the test itself had already exited 0. No rerun was performed. focused-test.exitcode.txt records the unittest exit code 0.

@@ -1,0 +1,51 @@
+{
+  "review_id": "R5-STEP3A-TEAM-A-CURRENT-BINDING-001",
+  "generated_at": "2026-12-05T18:43:19Z",
+  "reviewer_session_id": null,
+  "reviewer_mode": "pending_independent_read_only_review",
+  "recorded_by": "Team B binding preparation",
+  "status_changed_by_recorder": false,
+  "status": "PENDING_TEAM_A_REVIEW",
+  "result": "PENDING_TEAM_A_REVIEW",
+  "base_head": "f342d07b680ffacb4e9bd1a3d3f9736c3bf47ab2",
+  "current_report_binding": {
+    "path": "evidence/r5-consumer-migration/step-03-identity-readiness/report.current-binding.json",
+    "sha256": "bf7a61dd2324acdbace6e0a565a9891bbcef5c19e107e9e5928dbb5a73dd90f2",
+    "status": "PASS"
+  },
+  "historical_review_preserved": {
+    "path": "evidence/r5-consumer-migration/step-03-identity-readiness/team-a-independent-review.json",
+    "sha256": "214e72653c8c329d6c4469c60cfa7b75741f23ed597ab9a7a9e1a298be426623",
+    "modified": false
+  },
+  "checks": [
+    {
+      "id": "CURRENT_MANIFEST_BINDING",
+      "status": "PASS",
+      "evidence": "manifest SHA-256 5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a; status CANDIDATE_NOT_AUTHORITATIVE."
+    },
+    {
+      "id": "CURRENT_REVIEW_REPORT_BINDING",
+      "status": "PASS",
+      "evidence": "review/review-report.json SHA-256 fee0144053f05a4c6eb48d739bd683dacb4333871bc9885196be4e4bba20175d; status PASS; 0 errors."
+    },
+    {
+      "id": "STRICT_FINAL_LINT_BINDING",
+      "status": "PASS",
+      "evidence": "schema lint PASS 80/80; integration lint PASS 99 sidecar fields; both exit 0."
+    },
+    {
+      "id": "FOCUSED_TEST_BINDING",
+      "status": "PASS",
+      "evidence": "sidecar 22/22 OK; B1 11/11 OK."
+    }
+  ],
+  "reviewer_writes": 0,
+  "tests_executed_by_reviewer": 0,
+  "new_agents_by_reviewer": 0,
+  "step3B_authorized": false,
+  "production_authorized": false,
+  "merge_or_push_authorized": false,
+  "protected_writes": false,
+  "conclusion": "PENDING_TEAM_A_REVIEW: current binding is prepared; independent Team A review is not claimed."
+}

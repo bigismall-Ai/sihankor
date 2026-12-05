@@ -1,5 +1,15 @@
-...............
+..........F...........
+======================================================================
+FAIL: test_objects_47_projection_object_matches_sidecar_owner (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_objects_47_projection_object_matches_sidecar_owner)
 ----------------------------------------------------------------------
-Ran 15 tests in 0.004s
+Traceback (most recent call last):
+  File "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py", line 620, in test_objects_47_projection_object_matches_sidecar_owner
+    self.assertEqual(bundle_copy["properties"]["projection_object"], core)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'add[1390 chars]]}, 'type': 'array'}, {'type': 'null'}]}, 'sou[1460 chars]alse} != {'add[1390 chars]]}, 'maxItems': 256, 'minItems': 0, 'type': 'a[1513 chars]alse}
+Diff is 10822 characters long. Set self.maxDiff to None to see it.
 
-OK
+----------------------------------------------------------------------
+Ran 22 tests in 0.012s
+
+FAILED (failures=1)

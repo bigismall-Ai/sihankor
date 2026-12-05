@@ -1,0 +1,88 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:na_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Nested N/A declaration and acceptance record.",
+  "properties": {
+    "independent_review_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "independent_review_result": {
+      "enum": [
+        "ACCEPTED",
+        "REJECTED"
+      ],
+      "type": "string"
+    },
+    "independent_review_session_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "independent_review_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "independent_reviewer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "mechanical_basis_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "mechanical_basis_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "na_field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "na_receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "na_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reason_code": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACCEPTED",
+        "REJECTED",
+        "INVALID",
+        "UNACCEPTED"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "independent_review_ref",
+    "independent_review_result",
+    "independent_review_session_id",
+    "independent_review_sha256",
+    "independent_reviewer",
+    "mechanical_basis_ref",
+    "mechanical_basis_sha256",
+    "na_field_path",
+    "na_receipt_id",
+    "na_record_id",
+    "reason_code",
+    "row_id",
+    "status"
+  ],
+  "title": "na_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

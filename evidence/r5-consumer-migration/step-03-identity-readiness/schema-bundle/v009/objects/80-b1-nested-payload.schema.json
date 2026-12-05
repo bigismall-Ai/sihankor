@@ -1,0 +1,40 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:b1_nested_payload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Minimal closed B1 nested payload placeholder.",
+  "properties": {
+    "payload": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "payload_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "record_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "payload",
+    "payload_id",
+    "record_id"
+  ],
+  "title": "b1_nested_payload",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 b1_nested_payload object ID; minimal closed placeholder pending dedicated B1 owner."
+}

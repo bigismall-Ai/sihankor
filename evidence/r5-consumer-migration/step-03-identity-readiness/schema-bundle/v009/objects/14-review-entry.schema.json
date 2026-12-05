@@ -1,0 +1,90 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:review_entry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Registry entry for an immutable review artifact.",
+  "properties": {
+    "governance_review_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "review_assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_content_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_entry_status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    },
+    "review_external_authorization_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "review_row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "supports_row_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "governance_review_sha256",
+    "review_assertion_id",
+    "review_content_handle",
+    "review_entry_status",
+    "review_external_authorization_ref",
+    "review_gate_window_id",
+    "review_ref",
+    "review_registry_entry_id",
+    "review_registry_root_handle",
+    "review_registry_sequence",
+    "review_row_evidence_binding_id",
+    "review_row_id",
+    "review_snapshot_handle",
+    "supports_row_ids"
+  ],
+  "title": "review_entry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

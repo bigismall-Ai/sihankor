@@ -1,0 +1,103 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:sidecar_projection",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Sidecar projection policy; specialized field inventory remains out of scope.",
+  "properties": {
+    "projection_rules": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "array_kind": {
+            "enum": [
+              "NONE",
+              "SET",
+              "ORDERED_TUPLE",
+              "MAP"
+            ],
+            "type": "string"
+          },
+          "digest_participation": {
+            "type": "boolean"
+          },
+          "projection_action": {
+            "enum": [
+              "KEEP",
+              "NORMALIZE",
+              "EXCLUDE"
+            ],
+            "type": "string"
+          },
+          "safety_class": {
+            "enum": [
+              "SAFETY_CRITICAL",
+              "GOVERNANCE",
+              "SENSITIVE",
+              "VOLATILE",
+              "RAW_CONTENT"
+            ],
+            "type": "string"
+          },
+          "source_field_path": {
+            "pattern": "^(/.*)?$",
+            "type": "string"
+          },
+          "target_field_path": {
+            "pattern": "^(/.*)?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "array_kind",
+          "digest_participation",
+          "projection_action",
+          "safety_class",
+          "source_field_path",
+          "target_field_path"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "sidecar_authority": {
+      "const": false,
+      "type": "boolean"
+    },
+    "sidecar_fallback_allowed": {
+      "const": false,
+      "type": "boolean"
+    },
+    "sidecar_projection_schema_id": {
+      "const": "s1-fin-sidecar-projection",
+      "type": "string"
+    },
+    "sidecar_projection_version": {
+      "const": "v010",
+      "type": "string"
+    },
+    "sidecar_role": {
+      "const": "READ_ONLY_PROJECTION",
+      "type": "string"
+    },
+    "sidecar_target_export_allowed": {
+      "const": false,
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "projection_rules",
+    "sidecar_authority",
+    "sidecar_fallback_allowed",
+    "sidecar_projection_schema_id",
+    "sidecar_projection_version",
+    "sidecar_role",
+    "sidecar_target_export_allowed"
+  ],
+  "title": "sidecar_projection",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

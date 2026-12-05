@@ -1,0 +1,166 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:sidecar_field_projection",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One exact source-field projection rule.",
+  "properties": {
+    "array_kind": {
+      "enum": [
+        "NONE",
+        "SET",
+        "ORDERED_TUPLE",
+        "MAP"
+      ],
+      "type": "string"
+    },
+    "authority_plane": {
+      "const": "AUTHORITY",
+      "type": "string"
+    },
+    "digest_participation": {
+      "type": "boolean"
+    },
+    "exclude_allowed": {
+      "type": "boolean"
+    },
+    "governance_log_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "normalization_id": {
+      "enum": [
+        "PATH_POSIX_RELATIVE",
+        "TIME_RFC3339_UTC",
+        "SET_CANONICAL",
+        "HANDLE_OPAQUE",
+        "STRING_NFC",
+        "INT_DECIMAL",
+        "MAP_CLOSED_KEYS",
+        "GOVERNANCE_SHA_NAME"
+      ],
+      "type": "string"
+    },
+    "projection_action": {
+      "enum": [
+        "KEEP",
+        "NORMALIZE",
+        "EXCLUDE"
+      ],
+      "type": "string"
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "safety_class": {
+      "enum": [
+        "SAFETY_CRITICAL",
+        "GOVERNANCE",
+        "SENSITIVE",
+        "VOLATILE",
+        "RAW_CONTENT"
+      ],
+      "type": "string"
+    },
+    "source_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "source_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "source_object_type": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_schema_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "target_field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "target_package_export": {
+      "const": false,
+      "type": "boolean"
+    },
+    "target_type": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "array_kind",
+    "authority_plane",
+    "digest_participation",
+    "exclude_allowed",
+    "governance_log_seq",
+    "normalization_id",
+    "projection_action",
+    "required",
+    "safety_class",
+    "source_binding_ref",
+    "source_field_path",
+    "source_file_identity",
+    "source_object_type",
+    "source_schema_id",
+    "source_snapshot_handle",
+    "target_field_path",
+    "target_package_export",
+    "target_type"
+  ],
+  "title": "sidecar_field_projection",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

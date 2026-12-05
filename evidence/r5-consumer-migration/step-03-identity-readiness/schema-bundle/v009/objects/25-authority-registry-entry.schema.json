@@ -1,0 +1,59 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:authority_registry_entry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Authority subject, role and scope entry.",
+  "properties": {
+    "authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "scope": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "REVOKED",
+        "EXPIRED"
+      ],
+      "type": "string"
+    },
+    "subject_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "valid_from": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "valid_until": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "authority_entry_id",
+    "registry_sequence",
+    "role",
+    "scope",
+    "status",
+    "subject_id",
+    "valid_from",
+    "valid_until"
+  ],
+  "title": "authority_registry_entry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

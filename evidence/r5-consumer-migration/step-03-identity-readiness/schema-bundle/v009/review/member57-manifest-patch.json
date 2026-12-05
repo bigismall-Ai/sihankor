@@ -1,0 +1,35 @@
+{
+  "patch_id": "member57-manifest-patch",
+  "target_manifest": "schema_bundle_manifest.json",
+  "target_member_object_type": "b1_id_mapping",
+  "replacement_member": {
+    "discriminator": "object_type",
+    "object_type": "b1_id_mapping",
+    "required_key_set": [
+      "active_summary_record_id",
+      "authority_ref",
+      "b1_id",
+      "b1_record_id",
+      "effective_seq",
+      "mapping_id",
+      "mapping_status",
+      "source_sidecar_ref"
+    ],
+    "schema_byte_sha256": "0415004faa650b47fda4e7e552c9820d81dce5b05cd9abc40e125a1964c72add",
+    "schema_file_handle": "objects/57-b1-id-mapping.schema.json",
+    "schema_file_identity": {
+      "ctime_ns": 1796492953058744870,
+      "device_id": 16777239,
+      "inode": 300939106,
+      "mode": 33188,
+      "mtime_ns": 1796492953058744870,
+      "nlink": 1,
+      "relative_path": "objects/57-b1-id-mapping.schema.json",
+      "sha256": "0415004faa650b47fda4e7e552c9820d81dce5b05cd9abc40e125a1964c72add",
+      "size_bytes": 1984
+    },
+    "schema_id": "s1-fin-gate",
+    "schema_version": "v009",
+    "status": "CURRENT"
+  }
+}

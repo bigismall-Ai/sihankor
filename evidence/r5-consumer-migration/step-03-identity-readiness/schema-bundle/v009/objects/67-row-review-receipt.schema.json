@@ -1,0 +1,65 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:row_review_receipt",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Closed ROW_REVIEW receipt wrapper.",
+  "properties": {
+    "envelope": {
+      "additionalProperties": false,
+      "properties": {
+        "receipt_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "receipt_status": {
+          "const": "CONSUMED",
+          "type": "string"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "receipt_status"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "payload": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "receipt_type": {
+      "const": "ROW_REVIEW",
+      "type": "string"
+    },
+    "status": {
+      "const": "CONSUMED",
+      "type": "string"
+    }
+  },
+  "required": [
+    "envelope",
+    "payload",
+    "receipt_id",
+    "receipt_type",
+    "status"
+  ],
+  "title": "row_review_receipt",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "receipt_type",
+  "x-source": "Addendum010 receipt object ID; envelope/payload are minimal closed placeholders pending specialized ROW_REVIEW schema binding."
+}

@@ -1,0 +1,64 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:assertion_catalog_entry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Row-specific assertion catalog entry.",
+  "properties": {
+    "assertion_rule_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "assertion_rule_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "forbidden_na_paths": {
+      "items": {
+        "pattern": "^(/.*)?$",
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "parameter_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "predicate_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "required_evidence_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_specific_assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "assertion_rule_ref",
+    "assertion_rule_sha256",
+    "forbidden_na_paths",
+    "parameter_hash",
+    "predicate_id",
+    "required_evidence_ids",
+    "row_id",
+    "row_specific_assertion_id"
+  ],
+  "title": "assertion_catalog_entry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

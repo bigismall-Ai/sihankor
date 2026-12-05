@@ -1,0 +1,1 @@
+{"error_count": 0, "file_count": 80, "object_count": 80, "report": "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/schema-lint-object47-localref.report.json", "status": "PASS", "tool": "schema_lint", "warning_count": 1}

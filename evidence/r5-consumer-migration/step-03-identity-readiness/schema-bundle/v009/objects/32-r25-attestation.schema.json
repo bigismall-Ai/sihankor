@@ -1,0 +1,196 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:r25_attestation",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "R25 sentinel attestation with event and root-tuple bindings.",
+  "properties": {
+    "attestation_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "custody_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "drift_count": {
+      "const": 0,
+      "type": "integer"
+    },
+    "dual_snapshot_binding_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "effective_expires_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "evaluation_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evaluation_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_grant_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "freeze_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "holder": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "input_manifest_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "master": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "max_age_seconds": {
+      "const": 900,
+      "type": "integer"
+    },
+    "observation_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "observation_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "pre_reread_head_check_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "pre_reread_root_tuple_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "production_db_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "production_events": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "production_write_calls": {
+      "const": 0,
+      "type": "integer"
+    },
+    "production_writes_authorized": {
+      "const": false,
+      "type": "boolean"
+    },
+    "reread_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reread_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "reread_external_now": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reread_root_tuple_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "sentinel_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "VALID",
+        "INVALID",
+        "EXPIRED"
+      ],
+      "type": "string"
+    },
+    "stream_counts": {
+      "additionalProperties": false,
+      "properties": {
+        "gate": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lease": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "taskbook-runs": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "gate",
+        "lease",
+        "taskbook-runs"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "attestation_handle",
+    "custody_snapshot_handle",
+    "drift_count",
+    "dual_snapshot_binding_handle",
+    "effective_expires_at",
+    "evaluation_event_handle",
+    "evaluation_event_seq",
+    "external_grant_ref",
+    "freeze_event_handle",
+    "freeze_event_seq",
+    "gate_window_id",
+    "holder",
+    "input_manifest_handle",
+    "master",
+    "max_age_seconds",
+    "observation_event_handle",
+    "observation_event_seq",
+    "pre_reread_head_check_seq",
+    "pre_reread_root_tuple_set_handle",
+    "production_db_sha256",
+    "production_events",
+    "production_write_calls",
+    "production_writes_authorized",
+    "reread_at",
+    "reread_event_seq",
+    "reread_external_now",
+    "reread_root_tuple_set_handle",
+    "sentinel_handle",
+    "status",
+    "stream_counts",
+    "validator_snapshot_handle"
+  ],
+  "title": "r25_attestation",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

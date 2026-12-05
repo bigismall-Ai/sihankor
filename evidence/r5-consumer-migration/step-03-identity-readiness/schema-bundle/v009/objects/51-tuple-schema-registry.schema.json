@@ -1,0 +1,76 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:tuple_schema_registry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Logical tuple schema registry inside the ruleset manifest.",
+  "properties": {
+    "entries": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "payload_schema_ref": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "receipt_type": {
+            "enum": [
+              "ROW_REVIEW",
+              "ROW_VALIDATION",
+              "GATE_REVIEW",
+              "GATE_VALIDATION",
+              "NA_ACCEPTANCE"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "const": "CURRENT",
+            "type": "string"
+          },
+          "tuple_schema_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "tuple_schema_version": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "payload_schema_ref",
+          "receipt_type",
+          "status",
+          "tuple_schema_id",
+          "tuple_schema_version"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "type": "array"
+    },
+    "namespace_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "namespace_version": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    }
+  },
+  "required": [
+    "entries",
+    "namespace_id",
+    "namespace_version",
+    "status"
+  ],
+  "title": "tuple_schema_registry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

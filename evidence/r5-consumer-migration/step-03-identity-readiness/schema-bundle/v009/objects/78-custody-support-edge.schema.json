@@ -1,0 +1,55 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:custody_support_edge",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One support edge from custody member to gate row.",
+  "properties": {
+    "assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "member_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "ACTIVE",
+      "type": "string"
+    },
+    "support_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "support_receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "assertion_id",
+    "evidence_id",
+    "member_id",
+    "registry_sequence",
+    "row_id",
+    "status",
+    "support_binding_id",
+    "support_receipt_id"
+  ],
+  "title": "custody_support_edge",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

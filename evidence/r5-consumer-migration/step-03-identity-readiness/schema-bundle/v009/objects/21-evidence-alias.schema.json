@@ -1,0 +1,84 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:evidence_alias",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Alias to one canonical evidence identity.",
+  "properties": {
+    "alias_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "alias_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "alias_path": {
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+      "type": "string"
+    },
+    "canonical_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "alias_file_identity",
+    "alias_id",
+    "alias_path",
+    "canonical_evidence_id",
+    "status"
+  ],
+  "title": "evidence_alias",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,14 @@
+test_closed_enums (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_closed_enums) ... ok
+test_collector_binding_is_closed_and_exact (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_collector_binding_is_closed_and_exact) ... ok
+test_every_entry_has_exact_policy_columns (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_every_entry_has_exact_policy_columns) ... ok
+test_excluded_fields_have_no_target (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_excluded_fields_have_no_target) ... ok
+test_inventory_covers_every_required_field (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_inventory_covers_every_required_field) ... ok
+test_raw_fd_and_mount_containers_are_wholly_excluded_from_digest (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_raw_fd_and_mount_containers_are_wholly_excluded_from_digest) ... ok
+test_safety_fields_are_not_excluded (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_safety_fields_are_not_excluded) ... ok
+test_sidecar_record_is_closed_and_exact (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_sidecar_record_is_closed_and_exact) ... ok
+test_volatile_and_raw_fields_do_not_participate_in_digest (test_sidecar_projection_inventory_v010.SidecarProjectionInventoryV010Test.test_volatile_and_raw_fields_do_not_participate_in_digest) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.002s
+
+OK

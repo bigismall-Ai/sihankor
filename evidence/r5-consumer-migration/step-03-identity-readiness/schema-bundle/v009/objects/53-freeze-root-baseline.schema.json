@@ -1,0 +1,325 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:freeze_root_baseline",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Four-root baseline frozen with the gate.",
+  "properties": {
+    "authority_root_tuple": {
+      "additionalProperties": false,
+      "properties": {
+        "file_identity": {
+          "additionalProperties": false,
+          "properties": {
+            "ctime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "device_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mtime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nlink": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ctime_ns",
+            "device_id",
+            "inode",
+            "mode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "head_sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "registry_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "root_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "snapshot_handle": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_identity",
+        "head_sequence",
+        "registry_id",
+        "root_id",
+        "snapshot_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "evidence_root_tuple": {
+      "additionalProperties": false,
+      "properties": {
+        "file_identity": {
+          "additionalProperties": false,
+          "properties": {
+            "ctime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "device_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mtime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nlink": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ctime_ns",
+            "device_id",
+            "inode",
+            "mode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "head_sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "registry_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "root_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "snapshot_handle": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_identity",
+        "head_sequence",
+        "registry_id",
+        "root_id",
+        "snapshot_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "freeze_root_baseline_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_root_tuple": {
+      "additionalProperties": false,
+      "properties": {
+        "file_identity": {
+          "additionalProperties": false,
+          "properties": {
+            "ctime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "device_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mtime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nlink": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ctime_ns",
+            "device_id",
+            "inode",
+            "mode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "head_sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "registry_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "root_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "snapshot_handle": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_identity",
+        "head_sequence",
+        "registry_id",
+        "root_id",
+        "snapshot_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "validator_root_tuple": {
+      "additionalProperties": false,
+      "properties": {
+        "file_identity": {
+          "additionalProperties": false,
+          "properties": {
+            "ctime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "device_id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "inode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mtime_ns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "nlink": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "size_bytes": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "ctime_ns",
+            "device_id",
+            "inode",
+            "mode",
+            "mtime_ns",
+            "nlink",
+            "size_bytes"
+          ],
+          "type": "object",
+          "unevaluatedProperties": false
+        },
+        "head_sequence": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "registry_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "root_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "snapshot_handle": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_identity",
+        "head_sequence",
+        "registry_id",
+        "root_id",
+        "snapshot_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "required": [
+    "authority_root_tuple",
+    "evidence_root_tuple",
+    "freeze_root_baseline_handle",
+    "gate_window_id",
+    "ruleset_root_tuple",
+    "validator_root_tuple"
+  ],
+  "title": "freeze_root_baseline",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

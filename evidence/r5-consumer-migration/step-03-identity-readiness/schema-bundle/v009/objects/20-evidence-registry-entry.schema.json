@@ -1,0 +1,78 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:evidence_registry_entry",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Evidence registry entry.",
+  "properties": {
+    "artifact_kind": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "evidence_role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_root_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_scope": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "supports_row_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "artifact_kind",
+    "evidence_authority_entry_id",
+    "evidence_id",
+    "evidence_ref",
+    "evidence_registry_sequence",
+    "evidence_role",
+    "evidence_root_id",
+    "evidence_scope",
+    "evidence_status",
+    "sha256",
+    "supports_row_ids"
+  ],
+  "title": "evidence_registry_entry",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,16 @@
+test_b1_schema_bundle (unittest.loader._FailedTest.test_b1_schema_bundle) ... ERROR
+
+======================================================================
+ERROR: test_b1_schema_bundle (unittest.loader._FailedTest.test_b1_schema_bundle)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_b1_schema_bundle
+Traceback (most recent call last):
+  File "/Users/moc/.pyenv/versions/3.14.4/lib/python3.14/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+ModuleNotFoundError: No module named 'test_b1_schema_bundle'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)

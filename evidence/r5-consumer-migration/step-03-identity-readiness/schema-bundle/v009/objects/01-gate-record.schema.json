@@ -1,0 +1,92 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:gate_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Top-level S1/FIN gate record.",
+  "properties": {
+    "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "created_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "freeze_handle": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "gate_receipt_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_count": {
+      "const": 27,
+      "type": "integer"
+    },
+    "rows": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "row_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_id"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "maxItems": 27,
+      "minItems": 27,
+      "type": "array"
+    },
+    "schema_id": {
+      "const": "s1-fin-gate",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "v009",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "authority_ref",
+    "created_at",
+    "freeze_handle",
+    "gate_receipt_set_handle",
+    "gate_record_id",
+    "gate_window_id",
+    "row_count",
+    "rows",
+    "schema_id",
+    "schema_version",
+    "status"
+  ],
+  "title": "gate_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,58 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:closed_object_inventory",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact immutable closed-object inventory.",
+  "properties": {
+    "inventory_governance_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "inventory_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "object_schema_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 80,
+      "minItems": 80,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "source_schema_versions": {
+      "items": {
+        "enum": [
+          "005",
+          "006",
+          "007",
+          "008",
+          "009"
+        ],
+        "type": "string"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    }
+  },
+  "required": [
+    "inventory_governance_sha256",
+    "inventory_id",
+    "object_schema_ids",
+    "source_schema_versions",
+    "status"
+  ],
+  "title": "closed_object_inventory",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

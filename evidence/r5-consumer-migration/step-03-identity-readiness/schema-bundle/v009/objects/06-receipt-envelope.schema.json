@@ -1,0 +1,136 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:receipt_envelope",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Common v009 receipt envelope.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "authority_registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "authority_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "authority_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "consumed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "custody_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dual_snapshot_binding_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_authorization_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_consumption_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "operation_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "receipt_content_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "receipt_status": {
+      "const": "CONSUMED",
+      "type": "string"
+    },
+    "receipt_type": {
+      "enum": [
+        "ROW_REVIEW",
+        "ROW_VALIDATION",
+        "GATE_REVIEW",
+        "GATE_VALIDATION",
+        "NA_ACCEPTANCE"
+      ],
+      "type": "string"
+    },
+    "ruleset_governance_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "ruleset_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "target": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "tuple_schema_id": {
+      "const": "s1-fin-gate",
+      "type": "string"
+    },
+    "tuple_schema_version": {
+      "const": "v009",
+      "type": "string"
+    },
+    "validator_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "action",
+    "authority_registry_id",
+    "authority_registry_root_handle",
+    "authority_registry_sequence",
+    "consumed_at",
+    "custody_snapshot_handle",
+    "dual_snapshot_binding_handle",
+    "evidence_registry_root_handle",
+    "external_authorization_ref",
+    "external_consumption_ref",
+    "gate_window_id",
+    "operation_id",
+    "receipt_content_handle",
+    "receipt_id",
+    "receipt_status",
+    "receipt_type",
+    "ruleset_governance_sha256",
+    "ruleset_registry_root_handle",
+    "target",
+    "tuple_schema_id",
+    "tuple_schema_version",
+    "validator_registry_root_handle",
+    "validator_snapshot_handle"
+  ],
+  "title": "receipt_envelope",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "receipt_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

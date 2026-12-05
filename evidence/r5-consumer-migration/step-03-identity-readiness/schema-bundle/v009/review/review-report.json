@@ -1,0 +1,80 @@
+{
+  "bundle_root": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009",
+  "error_count": 0,
+  "errors": [],
+  "gates": [
+    {
+      "details": {
+        "discriminator_error_count": 0,
+        "discriminator_errors": [],
+        "identity_error_count": 0,
+        "identity_errors": [],
+        "manifest_status": "CANDIDATE_NOT_AUTHORITATIVE",
+        "member_count": 80,
+        "non_null_authorization_fields": []
+      },
+      "errors": [],
+      "gate": "manifest_candidate",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "checks": {
+          "duplicate_json_key_count_zero": true,
+          "errors_empty": true,
+          "exact_id_set": true,
+          "manifest_sha_matches": true,
+          "member_count_80": true,
+          "object_file_count_80": true,
+          "schema_sha_mismatch_count_zero": true,
+          "status_is_pass": true
+        },
+        "error_count": 0,
+        "status": "PASS",
+        "warning_count": 1
+      },
+      "errors": [],
+      "gate": "schema_lint",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "b1": {
+          "exit_code": "0",
+          "exit_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.exit.txt",
+          "stderr_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/b1-local-ref-fix.stderr.txt",
+          "stderr_ok": true
+        },
+        "historical_b1_failed_rerun_present": true,
+        "sidecar": {
+          "exit_code": "0",
+          "exit_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/sidecar-strict-final.exit.txt",
+          "stderr_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/sidecar-strict-final.stderr.txt",
+          "stderr_ok": true,
+          "wrapper_exit_code": "0"
+        }
+      },
+      "errors": [],
+      "gate": "focused_reruns",
+      "status": "PASS"
+    },
+    {
+      "details": {
+        "error_count": 0,
+        "exit_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.exit.txt",
+        "report_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-report.json",
+        "status": "PASS",
+        "stderr_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.stderr.txt",
+        "stdout_file": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/integration-lint-strict-final.stdout.txt"
+      },
+      "errors": [],
+      "gate": "integration_lint",
+      "status": "PASS"
+    }
+  ],
+  "manifest": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_bundle_manifest.json",
+  "manifest_sha256": "5a5c648b34405b2f121121a558ba8bbb7f94675612b110b8b158b7f1612eef1a",
+  "reviewed_at": "2026-12-05T18:43:02.144403+00:00",
+  "status": "PASS",
+  "tool": "review_candidate_bundle"
+}

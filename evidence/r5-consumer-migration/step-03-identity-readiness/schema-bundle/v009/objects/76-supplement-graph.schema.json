@@ -1,0 +1,45 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:supplement_graph",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable supplement graph identity.",
+  "properties": {
+    "edge_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "node_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "root_supplement_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    },
+    "supplement_graph_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "supplement_graph_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "edge_set_handle",
+    "node_set_handle",
+    "root_supplement_id",
+    "status",
+    "supplement_graph_handle",
+    "supplement_graph_id"
+  ],
+  "title": "supplement_graph",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,62 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:schema_lint_receipt",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Receipt emitted by an external schema lint collector.",
+  "properties": {
+    "checked_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "collector_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "error_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "schema_bundle_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ISSUED",
+        "CONSUMED",
+        "REJECTED",
+        "SUPERSEDED",
+        "EXPIRED",
+        "REVOKED"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "checked_at",
+    "collector_authority_entry_id",
+    "error_count",
+    "receipt_id",
+    "result",
+    "schema_bundle_handle",
+    "status"
+  ],
+  "title": "schema_lint_receipt",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

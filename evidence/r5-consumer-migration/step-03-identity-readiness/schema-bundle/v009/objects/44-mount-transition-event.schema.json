@@ -1,0 +1,58 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:mount_transition_event",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Append-only mount transition event.",
+  "properties": {
+    "event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "from_generation": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "from_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "occurred_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACCEPTED",
+        "REJECTED"
+      ],
+      "type": "string"
+    },
+    "to_generation": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "to_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "transition_event_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "event_seq",
+    "from_generation",
+    "from_mount_id",
+    "occurred_at",
+    "status",
+    "to_generation",
+    "to_mount_id",
+    "transition_event_id"
+  ],
+  "title": "mount_transition_event",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

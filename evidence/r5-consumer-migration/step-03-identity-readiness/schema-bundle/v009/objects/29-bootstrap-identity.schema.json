@@ -1,0 +1,160 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:bootstrap_identity",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Trusted out-of-repo bootstrap identity.",
+  "properties": {
+    "bootstrap_allowlist_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_allowlist_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "bootstrap_allowlist_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_allowlist_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_copy_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_external_authorization_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "bootstrap_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_issuer": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_local_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_registry_root_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_resolution_status": {
+      "const": "ACTIVE",
+      "type": "string"
+    },
+    "bootstrap_role": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_scope": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "bootstrap_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_source_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_subject_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_valid_from": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "bootstrap_valid_until": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "bootstrap_allowlist_ref",
+    "bootstrap_allowlist_registry_sequence",
+    "bootstrap_allowlist_root_handle",
+    "bootstrap_allowlist_snapshot_handle",
+    "bootstrap_copy_id",
+    "bootstrap_external_authorization_ref",
+    "bootstrap_file_identity",
+    "bootstrap_id",
+    "bootstrap_issuer",
+    "bootstrap_local_id",
+    "bootstrap_registry_root_handle",
+    "bootstrap_registry_root_id",
+    "bootstrap_resolution_status",
+    "bootstrap_role",
+    "bootstrap_scope",
+    "bootstrap_sequence",
+    "bootstrap_snapshot_handle",
+    "bootstrap_source_id",
+    "bootstrap_subject_id",
+    "bootstrap_valid_from",
+    "bootstrap_valid_until"
+  ],
+  "title": "bootstrap_identity",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

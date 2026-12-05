@@ -1,0 +1,55 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:projection_collector_binding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "External collector binding for sidecar projection.",
+  "properties": {
+    "collected_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "collection_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "collection_event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "collector_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "collector_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "collector_script_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "collector_script_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "collector_session_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "collected_at",
+    "collection_event_handle",
+    "collection_event_seq",
+    "collector_authority_entry_id",
+    "collector_id",
+    "collector_script_ref",
+    "collector_script_sha256",
+    "collector_session_id"
+  ],
+  "title": "projection_collector_binding",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

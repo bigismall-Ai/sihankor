@@ -1,0 +1,52 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:ancestor_ordered_tuple",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One ordered ancestor fd tuple element.",
+  "properties": {
+    "dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_fd_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "mount_generation": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "parent_mount_id": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "snapshot_member_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "dir_dev",
+    "dir_fd_id",
+    "dir_ino",
+    "mount_generation",
+    "mount_id",
+    "parent_mount_id",
+    "snapshot_member_id"
+  ],
+  "title": "ancestor_ordered_tuple",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

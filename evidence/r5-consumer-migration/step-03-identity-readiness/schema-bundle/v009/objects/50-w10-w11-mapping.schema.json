@@ -1,0 +1,56 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:w10_w11_mapping",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Workflow-to-row mapping record.",
+  "properties": {
+    "evidence_refs": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "mapping_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "workflow": {
+      "enum": [
+        "W10",
+        "W11"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_refs",
+    "mapping_id",
+    "row_ids",
+    "status",
+    "workflow"
+  ],
+  "title": "w10_w11_mapping",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

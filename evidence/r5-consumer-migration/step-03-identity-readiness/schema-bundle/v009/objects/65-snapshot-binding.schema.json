@@ -1,0 +1,48 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:snapshot_binding",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Generic dual-snapshot binding.",
+  "properties": {
+    "custody_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dual_snapshot_binding_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "INVALID"
+      ],
+      "type": "string"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "custody_snapshot_handle",
+    "dual_snapshot_binding_handle",
+    "gate_window_id",
+    "snapshot_binding_id",
+    "status",
+    "validator_snapshot_handle"
+  ],
+  "title": "snapshot_binding",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

@@ -1,0 +1,50 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:b1_summary_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Minimal closed B1 summary record; dedicated B1 owner may strengthen.",
+  "properties": {
+    "record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "summary": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "required": [
+    "record_id",
+    "source_ref",
+    "status",
+    "summary"
+  ],
+  "title": "b1_summary_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 §6 b1_record_common exact keys; summary is a minimal closed placeholder pending dedicated B1 owner."
+}

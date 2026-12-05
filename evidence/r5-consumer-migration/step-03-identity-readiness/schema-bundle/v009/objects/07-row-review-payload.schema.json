@@ -1,0 +1,115 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:row_review_payload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact ROW_REVIEW payload.",
+  "properties": {
+    "assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "external_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "external_binding_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "governance_review_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "primary_evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_content_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_entry_status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    },
+    "review_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "review_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "review_supports_row_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "reviewed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reviewer_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reviewer_subject_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_evidence_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "row_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "assertion_id",
+    "evidence_set_id",
+    "evidence_set_sequence",
+    "external_binding_ref",
+    "external_binding_registry_sequence",
+    "governance_review_sha256",
+    "primary_evidence_id",
+    "review_content_handle",
+    "review_entry_status",
+    "review_ref",
+    "review_registry_entry_id",
+    "review_registry_root_handle",
+    "review_registry_sequence",
+    "review_supports_row_ids",
+    "reviewed_at",
+    "reviewer_authority_entry_id",
+    "reviewer_subject_id",
+    "row_evidence_binding_id",
+    "row_id"
+  ],
+  "title": "row_review_payload",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

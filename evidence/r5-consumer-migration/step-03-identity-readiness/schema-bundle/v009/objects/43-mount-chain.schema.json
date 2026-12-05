@@ -1,0 +1,64 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:mount_chain",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Ordered mount chain for one snapshot.",
+  "properties": {
+    "mount_chain_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "mounts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "generation": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "mount_id": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "parent_mount_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "generation",
+          "mount_id",
+          "parent_mount_id"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "snapshot_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "mount_chain_id",
+    "mounts",
+    "snapshot_mount_id",
+    "status"
+  ],
+  "title": "mount_chain",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

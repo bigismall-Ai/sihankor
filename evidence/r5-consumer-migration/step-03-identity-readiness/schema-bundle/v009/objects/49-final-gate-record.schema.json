@@ -1,0 +1,64 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:final_gate_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Machine-derived final gate result.",
+  "properties": {
+    "all_rows_pass": {
+      "type": "boolean"
+    },
+    "authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "blocked_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "evaluated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "fail_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "gate_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pass_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "UNKNOWN",
+        "BLOCKED"
+      ],
+      "type": "string"
+    },
+    "unknown_count": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "all_rows_pass",
+    "authority_ref",
+    "blocked_count",
+    "evaluated_at",
+    "fail_count",
+    "gate_record_id",
+    "pass_count",
+    "status",
+    "unknown_count"
+  ],
+  "title": "final_gate_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

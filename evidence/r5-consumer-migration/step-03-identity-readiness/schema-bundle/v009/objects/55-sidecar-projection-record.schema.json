@@ -1,0 +1,49 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:sidecar_projection_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Binding of one sidecar projection to its source and policy.",
+  "properties": {
+    "projection_policy_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "projection_policy_version": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "projection_record_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "sidecar_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_binding_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "projection_policy_id",
+    "projection_policy_version",
+    "projection_record_id",
+    "sidecar_id",
+    "source_binding_ref",
+    "status"
+  ],
+  "title": "sidecar_projection_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

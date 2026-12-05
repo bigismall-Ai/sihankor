@@ -1,0 +1,216 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:validator_snapshot",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Zero-crypto target-plane validator snapshot; no registry metadata or receipt state.",
+  "properties": {
+    "fd_table": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "fd_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "file_identity": {
+            "additionalProperties": false,
+            "properties": {
+              "ctime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "device_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "inode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mtime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nlink": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ctime_ns",
+              "device_id",
+              "inode",
+              "mode",
+              "mtime_ns",
+              "nlink",
+              "size_bytes"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          }
+        },
+        "required": [
+          "fd_id",
+          "file_identity"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "lifecycle": {
+      "enum": [
+        "FROZEN",
+        "VALIDATING",
+        "RESULT_ISSUED",
+        "EXPIRED",
+        "INVALID"
+      ],
+      "type": "string"
+    },
+    "parent_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ruleset_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "v009",
+      "type": "string"
+    },
+    "snapshot_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_member_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_plane": {
+      "const": "ZERO_CRYPTO_TARGET",
+      "type": "string"
+    },
+    "target_rows": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "byte_compare_basis": {
+            "enum": [
+              "FROZEN_COPY_BYTE_EQ",
+              "READ_ONLY_FD_READ"
+            ],
+            "type": "string"
+          },
+          "content_handle": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "file_identity": {
+            "additionalProperties": false,
+            "properties": {
+              "ctime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "device_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "inode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mode": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "mtime_ns": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "nlink": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "size_bytes": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "ctime_ns",
+              "device_id",
+              "inode",
+              "mode",
+              "mtime_ns",
+              "nlink",
+              "size_bytes"
+            ],
+            "type": "object",
+            "unevaluatedProperties": false
+          },
+          "path": {
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+            "type": "string"
+          },
+          "snapshot_member_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "byte_compare_basis",
+          "content_handle",
+          "file_identity",
+          "path",
+          "snapshot_member_id"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "validator_identity_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "fd_table",
+    "gate_window_id",
+    "lifecycle",
+    "parent_snapshot_handle",
+    "ruleset_handle",
+    "schema_version",
+    "snapshot_id",
+    "snapshot_member_set_handle",
+    "snapshot_plane",
+    "target_rows",
+    "validator_identity_handle",
+    "validator_snapshot_handle"
+  ],
+  "title": "validator_snapshot",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

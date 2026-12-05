@@ -1,0 +1,94 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:bootstrap_allowlist",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact bootstrap allowlist with content identity.",
+  "properties": {
+    "allowed_authority_root_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "allowed_evidence_root_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "allowed_registry_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "allowed_resolver_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "allowed_ruleset_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "allowed_validator_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "bootstrap_allowlist_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_allowlist_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "bootstrap_allowlist_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "bootstrap_allowlist_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "const": "ACTIVE",
+      "type": "string"
+    }
+  },
+  "required": [
+    "allowed_authority_root_ids",
+    "allowed_evidence_root_ids",
+    "allowed_registry_ids",
+    "allowed_resolver_ids",
+    "allowed_ruleset_ids",
+    "allowed_validator_ids",
+    "bootstrap_allowlist_ref",
+    "bootstrap_allowlist_registry_sequence",
+    "bootstrap_allowlist_root_handle",
+    "bootstrap_allowlist_snapshot_handle",
+    "status"
+  ],
+  "title": "bootstrap_allowlist",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

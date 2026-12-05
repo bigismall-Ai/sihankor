@@ -1,0 +1,326 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:directory_fd_identity",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Full directory and file fd identity with mount chain.",
+  "properties": {
+    "ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dirfd_chain": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "dir_ctime_ns": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dir_dev": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dir_fd_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "dir_ino": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dir_mount_id": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dir_mtime_ns": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "dir_nlink": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "snapshot_member_id": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "dir_ctime_ns",
+          "dir_dev",
+          "dir_fd_id",
+          "dir_ino",
+          "dir_mount_id",
+          "dir_mtime_ns",
+          "dir_nlink",
+          "snapshot_member_id"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "dirfd_chain_depth": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "file_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "file_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "file_mode": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "file_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "file_nlink": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "file_size": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "open_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "openat_flags": {
+      "items": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "array",
+      "uniqueItems": true
+    },
+    "openat_result": {
+      "enum": [
+        "SUCCESS",
+        "FAILURE"
+      ],
+      "type": "string"
+    },
+    "parent_dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "parent_dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "parent_dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_file_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path_recheck_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_byte_count": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_dir_nlink": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_end_size": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_dir_nlink": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "read_start_size": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "root_fd_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "root_fd_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "root_fd_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "ctime_ns",
+    "dirfd_chain",
+    "dirfd_chain_depth",
+    "file_dev",
+    "file_ino",
+    "file_mode",
+    "file_mount_id",
+    "file_nlink",
+    "file_size",
+    "mtime_ns",
+    "open_dev",
+    "open_dir_dev",
+    "open_dir_ino",
+    "open_dir_mount_id",
+    "open_ino",
+    "open_mount_id",
+    "openat_flags",
+    "openat_result",
+    "parent_dir_dev",
+    "parent_dir_ino",
+    "parent_dir_mount_id",
+    "path_recheck_dev",
+    "path_recheck_dir_dev",
+    "path_recheck_dir_ino",
+    "path_recheck_dir_mount_id",
+    "path_recheck_file_mount_id",
+    "path_recheck_ino",
+    "read_byte_count",
+    "read_end_ctime_ns",
+    "read_end_dir_ctime_ns",
+    "read_end_dir_dev",
+    "read_end_dir_ino",
+    "read_end_dir_mount_id",
+    "read_end_dir_mtime_ns",
+    "read_end_dir_nlink",
+    "read_end_mtime_ns",
+    "read_end_size",
+    "read_start_ctime_ns",
+    "read_start_dir_ctime_ns",
+    "read_start_dir_dev",
+    "read_start_dir_ino",
+    "read_start_dir_mount_id",
+    "read_start_dir_mtime_ns",
+    "read_start_dir_nlink",
+    "read_start_mtime_ns",
+    "read_start_size",
+    "root_fd_dev",
+    "root_fd_ino",
+    "root_fd_mount_id",
+    "snapshot_handle",
+    "snapshot_mount_id"
+  ],
+  "title": "directory_fd_identity",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

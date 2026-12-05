@@ -1,0 +1,55 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:dirfd_chain_element",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One element of an ordered dirfd chain.",
+  "properties": {
+    "dir_ctime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_dev": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_fd_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "dir_ino": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_mount_id": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_mtime_ns": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "dir_nlink": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "snapshot_member_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "dir_ctime_ns",
+    "dir_dev",
+    "dir_fd_id",
+    "dir_ino",
+    "dir_mount_id",
+    "dir_mtime_ns",
+    "dir_nlink",
+    "snapshot_member_id"
+  ],
+  "title": "dirfd_chain_element",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

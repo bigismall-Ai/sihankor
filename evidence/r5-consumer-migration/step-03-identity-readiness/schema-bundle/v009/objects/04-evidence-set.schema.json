@@ -1,0 +1,54 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:evidence_set",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Immutable evidence-set identity.",
+  "properties": {
+    "evidence_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "evidence_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_set_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "INVALID"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "evidence_ids",
+    "evidence_set_id",
+    "evidence_set_sequence",
+    "gate_window_id",
+    "snapshot_handle",
+    "status"
+  ],
+  "title": "evidence_set",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

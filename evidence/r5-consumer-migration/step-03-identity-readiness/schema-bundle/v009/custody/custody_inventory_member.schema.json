@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:s1-fin-gate:v009:custody_inventory_member",
+  "title": "custody_inventory_member",
+  "description": "One member of the frozen 31-file custody inventory.",
+  "type": "object",
+  "additionalProperties": false,
+  "unevaluatedProperties": false,
+  "required": [
+    "file_id",
+    "path",
+    "sha256",
+    "size",
+    "mode",
+    "snapshot_member_id",
+    "generation",
+    "supports_row_ids",
+    "support_class",
+    "support_reason_code",
+    "support_binding_id",
+    "evidence_id",
+    "assertion_id",
+    "support_receipt_id"
+  ],
+  "properties": {
+    "file_id": {"type": "string", "minLength": 1},
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).*$"
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "size": {"type": "integer", "minimum": 0},
+    "mode": {"type": "integer", "minimum": 0},
+    "snapshot_member_id": {"type": "string", "minLength": 1},
+    "generation": {"type": "integer", "minimum": 1},
+    "supports_row_ids": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "support_class": {"enum": ["GATE_SUPPORT", "NON_GATE_SUPPORT"]},
+    "support_reason_code": {"type": ["string", "null"], "minLength": 1},
+    "support_binding_id": {"type": "string", "minLength": 1},
+    "evidence_id": {"type": "string", "minLength": 1},
+    "assertion_id": {"type": "string", "minLength": 1},
+    "support_receipt_id": {"type": "string", "minLength": 1}
+  },
+  "x-discriminator": "custody_inventory_member",
+  "x-source": "Addendum010 lines 605-635"
+}

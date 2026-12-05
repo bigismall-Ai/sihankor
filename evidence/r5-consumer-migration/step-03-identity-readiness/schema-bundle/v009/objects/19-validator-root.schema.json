@@ -1,0 +1,100 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:validator_root",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Read-only validator identity root.",
+  "properties": {
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "REVOKED",
+        "EXPIRED"
+      ],
+      "type": "string"
+    },
+    "validator_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "validator_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_mode": {
+      "const": "READ_ONLY",
+      "type": "string"
+    },
+    "validator_registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "validator_scan_scope": {
+      "const": "OUTSIDE_Z7_TARGET",
+      "type": "string"
+    },
+    "validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "validator_version": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "validator_file_identity",
+    "validator_id",
+    "validator_mode",
+    "validator_registry_sequence",
+    "validator_scan_scope",
+    "validator_snapshot_handle",
+    "validator_version"
+  ],
+  "title": "validator_root",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

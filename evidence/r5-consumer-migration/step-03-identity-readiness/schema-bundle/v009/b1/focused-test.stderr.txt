@@ -1,0 +1,13 @@
+test_all_relative_references_resolve (test_b1_schema_bundle.B1SchemaBundleTest.test_all_relative_references_resolve) ... ok
+test_b1_governance_field_leakage_is_zero (test_b1_schema_bundle.B1SchemaBundleTest.test_b1_governance_field_leakage_is_zero) ... ok
+test_mapping_exact_keys_and_one_to_one_fixture (test_b1_schema_bundle.B1SchemaBundleTest.test_mapping_exact_keys_and_one_to_one_fixture) ... ok
+test_nested_open_object_count_is_zero (test_b1_schema_bundle.B1SchemaBundleTest.test_nested_open_object_count_is_zero) ... ok
+test_nested_payloads_are_closed_and_exact (test_b1_schema_bundle.B1SchemaBundleTest.test_nested_payloads_are_closed_and_exact) ... ok
+test_record_schemas_are_closed_and_exact (test_b1_schema_bundle.B1SchemaBundleTest.test_record_schemas_are_closed_and_exact) ... ok
+test_schema_files_parse_and_have_unique_ids (test_b1_schema_bundle.B1SchemaBundleTest.test_schema_files_parse_and_have_unique_ids) ... ok
+test_summary_identity_and_exact_record_id_set (test_b1_schema_bundle.B1SchemaBundleTest.test_summary_identity_and_exact_record_id_set) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.002s
+
+OK

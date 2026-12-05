@@ -1,0 +1,94 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:custody_inventory_member",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One member of the exact 31-file custody inventory.",
+  "properties": {
+    "assertion_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "evidence_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "file_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "generation": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "mode": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "path": {
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).*$",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "size": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "snapshot_member_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "support_binding_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "support_class": {
+      "enum": [
+        "GATE_SUPPORT",
+        "NON_GATE_SUPPORT"
+      ],
+      "type": "string"
+    },
+    "support_reason_code": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "support_receipt_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "supports_row_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "assertion_id",
+    "evidence_id",
+    "file_id",
+    "generation",
+    "mode",
+    "path",
+    "sha256",
+    "size",
+    "snapshot_member_id",
+    "support_binding_id",
+    "support_class",
+    "support_reason_code",
+    "support_receipt_id",
+    "supports_row_ids"
+  ],
+  "title": "custody_inventory_member",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

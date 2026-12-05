@@ -1,0 +1,70 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:reread_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Post-freeze reread record.",
+  "properties": {
+    "reread_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reread_drift_count": {
+      "const": 0,
+      "type": "integer"
+    },
+    "reread_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reread_event_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reread_event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "reread_external_now": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reread_field_map_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reread_result": {
+      "const": "MATCH",
+      "type": "string"
+    },
+    "reread_root_tuple_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reread_sentinel_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reread_validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "reread_at",
+    "reread_drift_count",
+    "reread_event_handle",
+    "reread_event_id",
+    "reread_event_seq",
+    "reread_external_now",
+    "reread_field_map_handle",
+    "reread_result",
+    "reread_root_tuple_set_handle",
+    "reread_sentinel_handle",
+    "reread_validator_snapshot_handle"
+  ],
+  "title": "reread_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

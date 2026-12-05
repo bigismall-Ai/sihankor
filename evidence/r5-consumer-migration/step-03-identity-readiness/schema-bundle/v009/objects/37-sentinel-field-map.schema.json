@@ -1,0 +1,82 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:sentinel_field_map",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Production sentinel field map.",
+  "properties": {
+    "drift_count": {
+      "const": 0,
+      "type": "integer"
+    },
+    "holder": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "master": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "observed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "production_db_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "production_events": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "production_write_calls": {
+      "const": 0,
+      "type": "integer"
+    },
+    "production_writes_authorized": {
+      "const": false,
+      "type": "boolean"
+    },
+    "stream_counts": {
+      "additionalProperties": false,
+      "properties": {
+        "gate": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lease": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "taskbook-runs": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "gate",
+        "lease",
+        "taskbook-runs"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "required": [
+    "drift_count",
+    "holder",
+    "master",
+    "observed_at",
+    "production_db_sha256",
+    "production_events",
+    "production_write_calls",
+    "production_writes_authorized",
+    "stream_counts"
+  ],
+  "title": "sentinel_field_map",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

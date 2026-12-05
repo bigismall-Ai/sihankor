@@ -1,0 +1,111 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:conflict_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Explicit supplement conflict record.",
+  "properties": {
+    "candidate_record_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "conflict_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "conflict_type": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "field_path": {
+      "pattern": "^(/.*)?$",
+      "type": "string"
+    },
+    "operation_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "resolution_record_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resolved_at": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "resolver_authority_ref": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "OPEN",
+        "RESOLVED",
+        "REJECTED"
+      ],
+      "type": "string"
+    },
+    "target": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "artifact_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "b1_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plane": {
+          "enum": [
+            "AUTHORITY",
+            "ZERO_CRYPTO_TARGET"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "artifact_type",
+        "b1_id",
+        "plane"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "required": [
+    "candidate_record_ids",
+    "conflict_id",
+    "conflict_type",
+    "field_path",
+    "operation_id",
+    "resolution_record_id",
+    "resolved_at",
+    "resolver_authority_ref",
+    "status",
+    "target"
+  ],
+  "title": "conflict_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

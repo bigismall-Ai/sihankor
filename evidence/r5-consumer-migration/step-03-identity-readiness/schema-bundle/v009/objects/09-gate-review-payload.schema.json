@@ -1,0 +1,65 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:gate_review_payload",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Exact GATE_REVIEW payload including immutable review entry.",
+  "properties": {
+    "gate_receipt_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_receipt_set_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_review_entry_status": {
+      "const": "IMMUTABLE",
+      "type": "string"
+    },
+    "gate_review_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_review_registry_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "gate_review_registry_root_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "governance_gate_review_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "reviewed_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "reviewed_row_id_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "reviewer_authority_entry_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "gate_receipt_set_handle",
+    "gate_receipt_set_id",
+    "gate_review_entry_status",
+    "gate_review_ref",
+    "gate_review_registry_entry_id",
+    "gate_review_registry_root_handle",
+    "governance_gate_review_sha256",
+    "reviewed_at",
+    "reviewed_row_id_set_handle",
+    "reviewer_authority_entry_id"
+  ],
+  "title": "gate_review_payload",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

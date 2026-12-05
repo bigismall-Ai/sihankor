@@ -1,0 +1,160 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:opaque_handle",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Opaque handle with authority-plane resolution metadata.",
+  "properties": {
+    "external_authorization_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "handle_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "handle_type": {
+      "enum": [
+        "DUAL_SNAPSHOT_BINDING",
+        "REGISTRY_ROOT",
+        "REGISTRY_BINDING",
+        "CONTENT",
+        "RULESET",
+        "VALIDATOR_IDENTITY",
+        "GATE_RECEIPT_SET",
+        "FREEZE",
+        "SIDECAR",
+        "SUPPLEMENT",
+        "B1_MAPPING",
+        "CUSTODY_INVENTORY",
+        "ROOT_TUPLE_SET",
+        "EVENT"
+      ],
+      "type": "string"
+    },
+    "handle_value": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "issue_event_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "issuer_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "registry_sequence": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "resolution_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "resolved_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "REVOKED",
+        "EXPIRED"
+      ],
+      "type": "string"
+    },
+    "target_object_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "valid_from": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "valid_until": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "external_authorization_ref",
+    "file_identity",
+    "gate_window_id",
+    "handle_id",
+    "handle_type",
+    "handle_value",
+    "issue_event_seq",
+    "issuer_id",
+    "registry_id",
+    "registry_sequence",
+    "resolution_ref",
+    "resolved_at",
+    "snapshot_handle",
+    "status",
+    "target_object_id",
+    "valid_from",
+    "valid_until"
+  ],
+  "title": "opaque_handle",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}

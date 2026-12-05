@@ -1,0 +1,75 @@
+{
+  "$id": "urn:sihankor:s1-fin-gate:v009:pre_reread_head_check",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Pre-reread authority and four-root head check.",
+  "properties": {
+    "gate_window_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pre_reread_authorization_resolution_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pre_reread_authorization_status": {
+      "const": "VALID",
+      "type": "string"
+    },
+    "pre_reread_checked_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "pre_reread_drift_count": {
+      "const": 0,
+      "type": "integer"
+    },
+    "pre_reread_external_now": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "pre_reread_head_check_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pre_reread_head_check_event_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pre_reread_head_check_seq": {
+      "minimum": 1,
+      "type": "integer"
+    },
+    "pre_reread_result": {
+      "const": "MATCH",
+      "type": "string"
+    },
+    "pre_reread_root_tuple_set_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "pre_reread_validator_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "gate_window_id",
+    "pre_reread_authorization_resolution_ref",
+    "pre_reread_authorization_status",
+    "pre_reread_checked_at",
+    "pre_reread_drift_count",
+    "pre_reread_external_now",
+    "pre_reread_head_check_event_handle",
+    "pre_reread_head_check_event_id",
+    "pre_reread_head_check_seq",
+    "pre_reread_result",
+    "pre_reread_root_tuple_set_handle",
+    "pre_reread_validator_snapshot_handle"
+  ],
+  "title": "pre_reread_head_check",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+}
