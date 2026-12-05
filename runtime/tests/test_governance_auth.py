@@ -94,7 +94,6 @@ class ManualProviderTests(unittest.TestCase):
 
     def approve(self, work_order_id="WO-1"):
         self.provider.approve(work_order_id, principal="bob", evidence_ref="approval:bob:1")
-        self.provider.approve(work_order_id, principal="carol", evidence_ref="approval:carol:1")
 
     def request(self, work_order: WorkOrder, operation_id="op-1"):
         return AuthorizationRequest.from_work_order(work_order, operation_id, executor="alice")
@@ -111,16 +110,31 @@ class ManualProviderTests(unittest.TestCase):
         self.assertEqual(wo.requester, "alice")
         self.assertEqual(wo.expires_at, self.clock.now + timedelta(hours=1))
 
-    def test_default_manual_requires_two_distinct_approvals(self):
+    def test_default_manual_requires_single_user_approval(self):
         wo = self.work_order()
+        self.assertEqual(wo.required_approvals, 1)
+        self.assertEqual(self.provider.describe().assurance, "human-single-approval")
         self.provider.approve(wo.work_order_id, principal="bob", evidence_ref="bob-ref")
-        denied = self.provider.authorize(self.request(wo))
-        self.assertEqual(denied.status, DecisionStatus.DENY)
-        self.assertIn("APPROVALS_REQUIRED", denied.reason)
-        self.provider.approve(wo.work_order_id, principal="carol", evidence_ref="carol-ref")
         allowed = self.provider.authorize(self.request(wo))
         self.assertTrue(allowed.allowed)
-        self.assertEqual(allowed.grant.approved_by, ("bob", "carol"))
+        self.assertEqual(allowed.grant.approved_by, ("bob",))
+
+    def test_default_high_risk_requires_single_user_approval(self):
+        wo = self.work_order(risk="high")
+        self.assertEqual(wo.required_approvals, 1)
+        self.provider.approve(wo.work_order_id, principal="bob", evidence_ref="bob-ref")
+        self.assertTrue(self.provider.authorize(self.request(wo)).allowed)
+
+    def test_invalid_approval_counts_are_rejected(self):
+        with self.assertRaises(ValueError):
+            ManualProvider(clock=self.clock, required_approvals=0)
+        with self.assertRaises(ValueError):
+            ManualProvider(clock=self.clock, high_risk_approvals=False)
+        with self.assertRaises(ValueError):
+            WorkOrder(
+                "WO-BAD", 1, "prod", "write", "file:x", 1, RiskLevel.LOW,
+                self.clock.now + timedelta(hours=1), "alice", required_approvals=0,
+            )
 
     def test_requester_cannot_approve_own_production_write(self):
         wo = self.work_order()
@@ -136,16 +150,13 @@ class ManualProviderTests(unittest.TestCase):
         with self.assertRaisesRegex(AuthorizationError, "DUPLICATE_APPROVER"):
             self.provider.approve(wo.work_order_id, principal="bob", evidence_ref="bob-ref-2")
 
-    def test_high_risk_still_requires_two_approvals_when_default_is_lowered(self):
-        provider = ManualProvider(clock=self.clock, required_approvals=1)
+    def test_explicit_single_approval_configuration_is_preserved(self):
+        provider = ManualProvider(clock=self.clock, required_approvals=1, high_risk_approvals=1)
         wo = provider.create_work_order(
             "WO-HIGH", 1, "prod", "delete", "cluster:x", 9, "high",
             self.clock.now + timedelta(hours=1), "alice",
         )
         provider.approve("WO-HIGH", principal="bob", evidence_ref="bob-ref")
-        denied = provider.authorize(AuthorizationRequest.from_work_order(wo, "op-high"))
-        self.assertEqual(denied.status, DecisionStatus.DENY)
-        provider.approve("WO-HIGH", principal="carol", evidence_ref="carol-ref")
         self.assertTrue(provider.authorize(AuthorizationRequest.from_work_order(wo, "op-high")).allowed)
 
     def test_authorize_is_idempotent_before_consumption(self):
@@ -248,7 +259,6 @@ class ExternalProviderTests(unittest.TestCase):
             self.clock.now + timedelta(hours=1), "alice",
         )
         self.manual.approve("WO-EXT", principal="bob", evidence_ref="bob")
-        self.manual.approve("WO-EXT", principal="carol", evidence_ref="carol")
         self.request = AuthorizationRequest.from_work_order(self.wo, "op-ext")
 
     def allow_decision(self, **overrides):
@@ -323,7 +333,6 @@ class ExternalProviderTests(unittest.TestCase):
             self.clock.now + timedelta(hours=1), "alice",
         )
         manual.approve("WO-NOFALLBACK", principal="bob", evidence_ref="bob")
-        manual.approve("WO-NOFALLBACK", principal="carol", evidence_ref="carol")
         req = AuthorizationRequest.from_work_order(wo, "op-no-fallback")
         router = AuthorizationRouter(manual, FakeExternal(error=RuntimeError("down")), clock=self.clock)
         decision = router.authorize(req)
@@ -357,7 +366,6 @@ class AppendAndStoreTests(unittest.TestCase):
             self.clock.now + timedelta(hours=1), "alice",
         )
         self.provider.approve("WO-APPEND", principal="bob", evidence_ref="bob")
-        self.provider.approve("WO-APPEND", principal="carol", evidence_ref="carol")
         self.request = AuthorizationRequest.from_work_order(self.wo, "op-append")
         self.decision = self.provider.authorize(self.request)
 

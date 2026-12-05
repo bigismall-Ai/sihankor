@@ -1,4 +1,4 @@
-"""Default human dual-control authorization provider.
+"""Default human single-approval authorization provider.
 
 This implementation is intentionally in-memory.  Durable authorization,
 execution, and acceptance records belong in their separated append-only zones;
@@ -32,7 +32,7 @@ from .contracts import (
 
 
 class ManualProvider:
-    """Human approval source with distinct approvers and one-time grants."""
+    """User single-approval source with one-time grants."""
 
     def __init__(
         self,
@@ -40,13 +40,13 @@ class ManualProvider:
         clock: Callable[[], datetime] = utc_now,
         provider_id: str = "manual",
         provider_version: str = "1",
-        required_approvals: int = 2,
-        high_risk_approvals: int = 2,
+        required_approvals: int = 1,
+        high_risk_approvals: int = 1,
     ) -> None:
         if isinstance(required_approvals, bool) or not isinstance(required_approvals, int) or required_approvals < 1:
             raise ValueError("required_approvals must be a positive integer")
-        if isinstance(high_risk_approvals, bool) or not isinstance(high_risk_approvals, int) or high_risk_approvals < 2:
-            raise ValueError("high_risk_approvals must be at least two")
+        if isinstance(high_risk_approvals, bool) or not isinstance(high_risk_approvals, int) or high_risk_approvals < 1:
+            raise ValueError("high_risk_approvals must be a positive integer")
         self._clock = clock
         self._provider_id = provider_id
         self._provider_version = provider_version
@@ -69,7 +69,7 @@ class ManualProvider:
             provider_id=self._provider_id,
             version=self._provider_version,
             mode="manual",
-            assurance="human-dual-control",
+            assurance="human-single-approval",
             available=True,
         )
 

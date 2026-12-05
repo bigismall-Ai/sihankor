@@ -122,7 +122,7 @@ class WorkOrder:
     risk: RiskLevel
     expires_at: datetime
     requester: str
-    required_approvals: int = 2
+    required_approvals: int = 1
     production: bool = True
     created_at: datetime = field(default_factory=utc_now)
     status: WorkOrderStatus = WorkOrderStatus.DRAFT
