@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
 from dataclasses import replace
-from datetime import datetime, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -20,25 +21,24 @@ PY_DIR = REPO / "py"
 sys.path.insert(0, str(PY_DIR))
 
 from governance_integration import (  # noqa: E402
+    ACCEPTOR_IDENTITY,
     APPEND_ENVELOPE_SCHEMA,
+    APPROVER_IDENTITY,
     CHECKPOINT_REF_SCOPE,
     CONTROL_REJECTION_RECEIPT_SCHEMA,
     DECISION_CLAIM_SCHEMA,
     FINAL_WIRING_STATUS,
-    HALT_PRODUCTION_WRITES,
     HIGH_RISK_APPROVALS,
-    HUMAN_APPROVAL_MODE,
+    HUMAN_AUTHORIZATION_MODE,
+    INDEPENDENT_ACCEPTANCE_MODEL,
     LEDGER_CONTROL_AUTHORITY,
-    MCODE_ACCEPTOR,
-    MCODE_ACCEPTOR_MODEL,
-    OPENCODE_REQUESTER,
     PACKAGE_REF_SCOPE,
     PRODUCTION_UNFREEZE_ENABLED,
     READY_FOR_V04_WIRING,
+    REQUESTER_IDENTITY,
     REQUIRED_APPROVALS,
-    RESTORE_PRODUCTION_WRITES,
+    RESUME_EVIDENCE_SCHEMA,
     SECOND_HUMAN_APPROVAL_REQUIRED,
-    USER_APPROVER,
     V04_SCOPE,
     AppendEnvelope,
     AppendError,
@@ -70,28 +70,33 @@ from governance_integration import (  # noqa: E402
     FreezeStateUnavailable,
     Grant,
     GrantConsumer,
-    HumanSingleApprovalPolicy,
+    HumanApprovalPolicy,
     LedgerEventAppender,
+    LightSnapshot,
     OpaqueRef,
-    ProductionWriteRecoveryPrecheck,
     ProjectionError,
     ProjectionExportRequest,
     RawEventRow,
     ReadinessError,
     RecoverySwitch,
+    ResumeAuthorizationEvidence,
     SwitchReceipt,
     TransportReceipt,
     UnfreezeAuthorizationProof,
     UnfreezeAuthorizer,
     UnfreezeCoordinator,
     V04Signoff,
+    WriteAssertions,
     WriteDelta,
     assess_readiness,
+    assess_resume_authorization,
     decode_decision_claim,
     encode_decision_claim,
     project_committed,
     required_artifacts,
     require_ready,
+    run_callable_probe,
+    verify_readiness,
 )
 from governance_integration.fake_adapters import (  # noqa: E402
     FakeCheckpointAuthority,
@@ -99,6 +104,7 @@ from governance_integration.fake_adapters import (  # noqa: E402
     FakeDecisionClaimTransport,
     FakeDeviceController,
     FakeGrantConsumer,
+    FakeHumanApprovalProvider,
     FakeLedgerAppender,
     FakeProjectionSource,
     FakeRecoverySwitch,
@@ -262,146 +268,6 @@ def decision_claim() -> DecisionClaimV2:
     )
 
 
-class HumanSingleApprovalTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.policy = HumanSingleApprovalPolicy()
-        self.now = datetime(2026, 12, 5, 0, 0, tzinfo=timezone.utc)
-        self.grant = Grant(
-            grant_ref="grant-single-human",
-            work_order_id="WO-DC2",
-            version=1,
-            target="prod",
-            operation="write",
-            scope="file:x",
-            expected_state_version=1,
-            risk="high",
-            requester=OPENCODE_REQUESTER,
-            expires_at="2026-12-05T01:00:00Z",
-            provider_id="manual",
-            provider_version="1",
-            approved_by=(USER_APPROVER,),
-            operation_id="op-dc2",
-            attempt=1,
-        )
-        self.request = AuthorizationRequest(
-            work_order_id="WO-DC2",
-            version=1,
-            target="prod",
-            operation="write",
-            scope="file:x",
-            expected_state_version=1,
-            risk="high",
-            requester=OPENCODE_REQUESTER,
-            expires_at="2026-12-05T01:00:00Z",
-            operation_id="op-dc2",
-            executor=OPENCODE_REQUESTER,
-        )
-
-    def test_direction_correction_002_contract_is_single_human(self) -> None:
-        self.assertEqual(REQUIRED_APPROVALS, 1)
-        self.assertEqual(HIGH_RISK_APPROVALS, 1)
-        self.assertEqual(HUMAN_APPROVAL_MODE, "human-single-approval")
-        self.assertEqual(self.policy.requester, "OpenCode")
-        self.assertEqual(self.policy.approver, "user")
-        self.assertEqual(self.policy.acceptor, "mcode")
-        self.assertEqual(self.policy.acceptor_model, "minimax-m3.1-flash")
-        self.assertNotEqual(self.policy.acceptor, self.policy.approver)
-
-    def test_single_user_approval_passes_without_second_human(self) -> None:
-        self.policy.validate_grant(self.grant, self.request, now=self.now)
-
-    def test_second_human_approval_is_rejected(self) -> None:
-        with self.assertRaises(ContractError) as caught:
-            self.policy.validate_grant(
-                replace(self.grant, approved_by=(USER_APPROVER, "second-human")),
-                self.request,
-                now=self.now,
-            )
-        self.assertEqual(str(caught.exception), "HUMAN_APPROVAL_COUNT_INVALID")
-
-    def test_acceptor_cannot_be_the_approver(self) -> None:
-        with self.assertRaises(ContractError) as caught:
-            replace(self.policy, acceptor=USER_APPROVER)
-        self.assertEqual(str(caught.exception), "ACCEPTOR_MUST_DIFFER_FROM_APPROVER")
-
-    def test_unauthorized_requester_or_approver_is_rejected(self) -> None:
-        for grant, request, reason in (
-            (replace(self.grant, requester="other"), self.request, "HUMAN_REQUESTER_UNAUTHORIZED"),
-            (self.grant, replace(self.request, requester="other"), "HUMAN_REQUESTER_UNAUTHORIZED"),
-            (replace(self.grant, approved_by=("other",)), self.request, "HUMAN_APPROVER_UNAUTHORIZED"),
-        ):
-            with self.subTest(reason=reason):
-                with self.assertRaises(ContractError) as caught:
-                    self.policy.validate_grant(grant, request, now=self.now)
-                self.assertEqual(str(caught.exception), reason)
-
-    def test_consumed_expired_and_scope_mismatch_fail_closed(self) -> None:
-        cases = (
-            (replace(self.grant, consumed=True), self.request, "HUMAN_APPROVAL_ALREADY_CONSUMED"),
-            (
-                replace(self.grant, expires_at="2026-12-04T23:59:59Z"),
-                self.request,
-                "HUMAN_APPROVAL_EXPIRED",
-            ),
-            (
-                replace(self.grant, scope="file:other"),
-                self.request,
-                "HUMAN_APPROVAL_SCOPE_MISMATCH",
-            ),
-        )
-        for grant, request, reason in cases:
-            with self.subTest(reason=reason):
-                with self.assertRaises(ContractError) as caught:
-                    self.policy.validate_grant(grant, request, now=self.now)
-                self.assertEqual(str(caught.exception), reason)
-
-
-class ProductionWriteRecoveryTests(unittest.TestCase):
-    def precheck(self, **overrides: bool) -> ProductionWriteRecoveryPrecheck:
-        values = {
-            "acceptance_passed": True,
-            "close_passed": True,
-            "within_authorized_window": True,
-            "within_authorized_scope": True,
-            "production_sentinel_passed": True,
-            "writer_lock_passed": True,
-            "db_holder_passed": True,
-            "page_ledger_passed": True,
-            "master_precheck_passed": True,
-        }
-        values.update(overrides)
-        return ProductionWriteRecoveryPrecheck(**values)
-
-    def test_acceptance_and_close_restore_without_second_human_approval(self) -> None:
-        self.assertFalse(SECOND_HUMAN_APPROVAL_REQUIRED)
-        result = self.precheck()
-        self.assertEqual(result.decision, RESTORE_PRODUCTION_WRITES)
-        self.assertEqual(result.reason_code, "PRODUCTION_RECOVERY_READY")
-        result.require_restore()
-
-    def test_any_acceptance_close_or_precheck_failure_halts(self) -> None:
-        for name in (
-            "acceptance_passed",
-            "close_passed",
-            "within_authorized_window",
-            "within_authorized_scope",
-            "production_sentinel_passed",
-            "writer_lock_passed",
-            "db_holder_passed",
-            "page_ledger_passed",
-            "master_precheck_passed",
-        ):
-            with self.subTest(name=name):
-                result = self.precheck(**{name: False})
-                self.assertEqual(result.decision, HALT_PRODUCTION_WRITES)
-                self.assertEqual(
-                    result.reason_code,
-                    f"PRODUCTION_RECOVERY_{name.upper()}",
-                )
-                with self.assertRaises(ContractError):
-                    result.require_restore()
-
-
 class ProtocolContractTests(unittest.TestCase):
     def test_protocols_are_runtime_checkable(self) -> None:
         protocols = (
@@ -498,7 +364,15 @@ class ProjectionTests(unittest.TestCase):
         rows = (
             raw_row(10, 1, "native-1"),
             raw_row(20, 2, "external-abort", state="APPLYING", external=True),
-            raw_row(30, 3, "external-abort::external::ABORTED", state="ABORTED", target_op_id="external-abort"),
+            raw_row(
+                30,
+                3,
+                "external-abort::external::ABORTED",
+                state="ABORTED",
+                target_op_id="external-abort",
+                content_type="json",
+                content=b'{"external_resolution":"ABORTED","target_op_id":"external-abort"}',
+            ),
             raw_row(40, 4, "native-2"),
         )
         package = project_committed(rows, projection_request())
@@ -513,11 +387,70 @@ class ProjectionTests(unittest.TestCase):
 
         unknown = (
             raw_row(20, 2, "external-unknown", state="APPLYING", external=True),
-            raw_row(30, 3, "external-unknown::external::UNKNOWN", state="UNKNOWN", target_op_id="external-unknown"),
+            raw_row(
+                30,
+                3,
+                "external-unknown::external::UNKNOWN",
+                state="UNKNOWN",
+                target_op_id="external-unknown",
+                content_type="json",
+                content=b'{"external_resolution":"UNKNOWN","target_op_id":"external-unknown"}',
+            ),
         )
         with self.assertRaises(ProjectionError) as caught:
             project_committed(unknown, projection_request())
         self.assertEqual(caught.exception.reason_code, "unresolved_external_unknown")
+
+    def test_unknown_to_terminal_requires_manual_confirmation_reference(self) -> None:
+        def rows(final_state: str, confirmation: str | None = None):
+            original = raw_row(20, 2, "external-1", state="APPLYING", external=True)
+            unknown_payload = {
+                "external_resolution": "UNKNOWN",
+                "target_op_id": "external-1",
+            }
+            terminal_payload = {
+                "external_resolution": final_state,
+                "target_op_id": "external-1",
+            }
+            if confirmation is not None:
+                terminal_payload["manual_confirmation"] = confirmation
+            unknown = raw_row(
+                30,
+                3,
+                "external-1::external::UNKNOWN",
+                state="UNKNOWN",
+                target_op_id="external-1",
+                content_type="json",
+                content=json.dumps(unknown_payload).encode("utf-8"),
+            )
+            terminal = raw_row(
+                40,
+                4,
+                f"external-1::external::{final_state}",
+                state=final_state,
+                target_op_id="external-1",
+                content_type="json",
+                content=json.dumps(terminal_payload).encode("utf-8"),
+            )
+            return original, unknown, terminal
+
+        for final_state in ("COMMITTED", "ABORTED"):
+            for confirmation in (None, ""):
+                with self.subTest(final_state=final_state, confirmation=confirmation):
+                    with self.assertRaises(ProjectionError) as caught:
+                        project_committed(rows(final_state, confirmation), projection_request())
+                    self.assertEqual(caught.exception.reason_code, "manual_confirmation_required")
+
+        committed = project_committed(
+            rows("COMMITTED", "user-approval-1"),
+            projection_request(),
+        )
+        self.assertEqual([record.op_id for record in committed.records], ["external-1"])
+        aborted = project_committed(
+            rows("ABORTED", "user-approval-1"),
+            projection_request(),
+        )
+        self.assertEqual(aborted.records, ())
 
     def test_parent_closure_and_duplicate_parent_policy(self) -> None:
         rows = (
@@ -553,7 +486,7 @@ class CheckpointAndFreezeTests(unittest.TestCase):
         self.assertEqual(first.reason_code, "ok")
         self.assertEqual(replay.reason_code, "idempotent_replay")
         self.assertEqual(authority.control_count, 1)
-        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_i1_device_database")
+        self.assertEqual(CHECKPOINT_REF_SCOPE, "single_device_database")
         self.assertEqual(PACKAGE_REF_SCOPE, "single_reconcile_request")
 
         conflict = authority.write_checkpoint(replace(req, through_local_seq=1))
@@ -1090,7 +1023,13 @@ class ReadinessTests(unittest.TestCase):
     def test_required_artifacts_cover_supplemental_ruling(self) -> None:
         required = set(required_artifacts())
         self.assertIn("CCR-ZCODE-SUPPLEMENTAL-RULING-001.md", required)
-        self.assertIn("event-type-migration-map.json", required)
+        self.assertIn("CCR-ZCODE-DIRECTION-CORRECTION-002.md", required)
+        self.assertIn("event-type-registry-v1.json", required)
+        self.assertIn("legacy-event-type-map-v1.json", required)
+        self.assertIn("schemas/event-type-registry-v1.schema.json", required)
+        self.assertIn("schemas/legacy-event-type-map-v1.schema.json", required)
+        self.assertNotIn("event-type-migration-map.json", required)
+        self.assertNotIn("schemas/i1-authorization-control-v1.schema.json", required)
         self.assertIn("schemas/control-rejection-receipt-v1.schema.json", required)
         self.assertIn("provider-v0.4-contract.md", required)
         self.assertIn("provider-v0.4-golden.json", required)
@@ -1098,6 +1037,1031 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("z7-dependency-manifest.txt", required)
         self.assertIn("z7-five-layer-gate.py", required)
         self.assertIn("redtest-harness-v0.4.json", required)
+
+
+class ResumeAuthorizationTests(unittest.TestCase):
+    """Production resume requires independent acceptance/closure and every preflight."""
+
+    def _evidence(self, **overrides) -> ResumeAuthorizationEvidence:
+        values = {
+            "schema_version": RESUME_EVIDENCE_SCHEMA,
+            "acceptance_model": "minimax-m3.1-flash",
+            "independent_acceptance": True,
+            "independent_closure": True,
+            "acceptance_ref": "mcode-acceptance-1",
+            "closure_ref": "mcode-closure-1",
+            "human_approval_ref": "user-single-approval-1",
+            "window_ref": "stop-write-window-1",
+            "scope_ref": "production-scope-1",
+            "v1_v2_green": True,
+            "v04_signoff": True,
+            "production_sentinel": True,
+            "writer_lock": True,
+            "db_holder_clear": True,
+            "page_ledger": True,
+            "master_precheck": True,
+        }
+        values.update(overrides)
+        return ResumeAuthorizationEvidence(**values)
+
+    def test_resume_positive_control_then_each_preflight_failure_blocks(self) -> None:
+        evidence = self._evidence()
+        positive = assess_resume_authorization(evidence)
+        self.assertTrue(positive["authorized"])
+        self.assertEqual(positive["status"], "RESUME_AUTHORIZED")
+        self.assertFalse(positive["second_human_approval_required"])
+        for field in (
+            "production_sentinel",
+            "writer_lock",
+            "db_holder_clear",
+            "page_ledger",
+            "master_precheck",
+        ):
+            with self.subTest(field=field):
+                negative = assess_resume_authorization(replace(evidence, **{field: False}))
+                self.assertFalse(negative["authorized"])
+                self.assertEqual(negative["status"], "RESUME_BLOCKED")
+                self.assertIn(field, negative["missing"])
+
+    def test_resume_requires_acceptance_closure_window_scope_and_original_approval(self) -> None:
+        evidence = self._evidence()
+        self.assertTrue(assess_resume_authorization(evidence)["authorized"])
+        for field in (
+            "independent_acceptance",
+            "independent_closure",
+            "acceptance_ref",
+            "closure_ref",
+            "human_approval_ref",
+            "window_ref",
+            "scope_ref",
+            "v1_v2_green",
+            "v04_signoff",
+        ):
+            with self.subTest(field=field):
+                value = False if isinstance(getattr(evidence, field), bool) else ""
+                negative = assess_resume_authorization(replace(evidence, **{field: value}))
+                self.assertFalse(negative["authorized"])
+                self.assertIn(field, negative["missing"])
+
+    def test_resume_evidence_uses_mcode_model_and_no_second_human_approval(self) -> None:
+        self.assertFalse(SECOND_HUMAN_APPROVAL_REQUIRED)
+        with self.assertRaises(ValueError):
+            self._evidence(acceptance_model="other-model")
+
+
+class HumanApprovalPolicyTests(unittest.TestCase):
+    """Direction correction 002: one user approval, independent machine acceptance."""
+
+    ZERO = WriteAssertions()
+
+    def _assert_probe(self, case_id: str, operation, *, state: str, reason: str) -> None:
+        result = run_callable_probe(
+            case_id,
+            operation,
+            snapshot=lambda: {},
+            expected_state=state,
+            expected_reason=reason,
+            write_assertions=self.ZERO,
+        )
+        self.assertTrue(result.passed, result.to_dict())
+
+    def test_policy_is_single_user_approval_with_independent_acceptance(self) -> None:
+        policy = HumanApprovalPolicy()
+        self.assertEqual(policy.required_approvals, 1)
+        self.assertEqual(policy.high_risk_approvals, 1)
+        self.assertEqual(policy.mode, "human-single-approval")
+        self.assertEqual(policy.requester, "OpenCode")
+        self.assertEqual(policy.approver, "用户")
+        self.assertEqual(policy.acceptor, "mcode CLI")
+        self.assertNotEqual(policy.acceptor, policy.approver)
+        self.assertEqual(INDEPENDENT_ACCEPTANCE_MODEL, "minimax-m3.1-flash")
+        with self.assertRaises(ValueError):
+            HumanApprovalPolicy(required_approvals=2)
+        with self.assertRaises(ValueError):
+            HumanApprovalPolicy(acceptor=APPROVER_IDENTITY)
+
+    def test_fake_single_approval_positive_then_repeat_scope_expiry_negatives(self) -> None:
+        provider = FakeHumanApprovalProvider()
+        description = provider.describe()
+        self.assertEqual(description["required_approvals"], 1)
+        self.assertEqual(description["high_risk_approvals"], 1)
+        self.assertEqual(description["mode"], "human-single-approval")
+        self.assertEqual(description["requester"], REQUESTER_IDENTITY)
+        self.assertEqual(description["approver"], APPROVER_IDENTITY)
+        self.assertNotEqual(description["acceptor"], description["approver"])
+
+        issued = provider.issue(
+            approval_ref="approval-1",
+            scope="work-order:WO-1",
+            expires_at="2026-12-05T01:00:00Z",
+        )
+        self.assertTrue(issued.accepted)
+        self._assert_probe(
+            "single-approval-consume-positive",
+            lambda: provider.consume("approval-1", scope="work-order:WO-1"),
+            state="ACCEPTED",
+            reason="consumed",
+        )
+        self._assert_probe(
+            "single-approval-repeat-negative",
+            lambda: provider.consume("approval-1", scope="work-order:WO-1"),
+            state="REJECTED",
+            reason="approval_already_consumed",
+        )
+
+        provider.issue(
+            approval_ref="approval-2",
+            scope="work-order:WO-1",
+            expires_at="2026-12-05T01:00:00Z",
+        )
+        self._assert_probe(
+            "single-approval-scope-negative",
+            lambda: provider.consume("approval-2", scope="work-order:WO-2"),
+            state="REJECTED",
+            reason="scope_mismatch",
+        )
+        self._assert_probe(
+            "single-approval-expiry-negative",
+            lambda: provider.issue(
+                approval_ref="approval-expired",
+                scope="work-order:WO-1",
+                expires_at="2026-12-04T23:59:59Z",
+            ),
+            state="REJECTED",
+            reason="approval_expired",
+        )
+        self._assert_probe(
+            "single-approval-acceptor-negative",
+            lambda: provider.issue(
+                approval_ref="approval-bad-acceptor",
+                scope="work-order:WO-1",
+                expires_at="2026-12-05T01:00:00Z",
+                acceptor=APPROVER_IDENTITY,
+            ),
+            state="REJECTED",
+            reason="acceptor_must_differ",
+        )
+
+
+class StructuredProbeTests(unittest.TestCase):
+    """Every negative probe is preceded by a same-fixture positive control."""
+
+    ZERO = WriteAssertions()
+
+    def _assert_probe(
+        self,
+        case_id: str,
+        operation,
+        snapshot,
+        *,
+        expected_state: str,
+        expected_reason: str,
+        writes: WriteAssertions = ZERO,
+    ):
+        result = run_callable_probe(
+            case_id,
+            operation,
+            snapshot=snapshot,
+            expected_state=expected_state,
+            expected_reason=expected_reason,
+            write_assertions=writes,
+        )
+        self.assertTrue(result.passed, result.to_dict())
+        return result
+
+    def _complete_root(self, root: Path) -> None:
+        for relative in required_artifacts():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if path.suffix == ".json":
+                path.write_text("{}\n", encoding="utf-8")
+            elif path.suffix == ".py":
+                path.write_text("pass\n", encoding="utf-8")
+            else:
+                path.write_text("v0.4 artifact\n", encoding="utf-8")
+
+    def _signoff(self) -> V04Signoff:
+        return V04Signoff(
+            team_a=True,
+            team_b=True,
+            zcode=True,
+            team_a_evidence="team-a-signoff",
+            team_b_evidence="team-b-signoff",
+            zcode_evidence="zcode-signoff",
+        )
+
+    def test_schema_and_golden_positive_control_then_missing_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            schema = root / "decision-claim-v2.schema.json"
+            golden = root / "decision-claim-v2.golden.json"
+            schema.write_text(json.dumps({"$id": "urn:sihankor:decision-claim-v2"}), encoding="utf-8")
+            golden.write_text(
+                json.dumps({"schema_version": DECISION_CLAIM_SCHEMA, "vectors": [{}]}),
+                encoding="utf-8",
+            )
+            gate = DecisionClaimGate(schema_path=schema, golden_path=golden)
+            self._assert_probe(
+                "schema-golden-positive",
+                lambda: gate.validate(decision_claim()),
+                lambda: {},
+                expected_state="RETURNED",
+                expected_reason="ok",
+            )
+            schema.unlink()
+            golden.unlink()
+            self._assert_probe(
+                "schema-golden-missing",
+                lambda: gate.validate(decision_claim()),
+                lambda: {},
+                expected_state="RAISED",
+                expected_reason="DecisionClaim schema/golden missing",
+            )
+
+    def test_signoff_positive_control_then_missing_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._complete_root(root)
+            self._assert_probe(
+                "signoff-positive",
+                lambda: assess_readiness(root, signoff=self._signoff()),
+                lambda: {},
+                expected_state="READY_FOR_V04_WIRING",
+                expected_reason="ok",
+            )
+            self._assert_probe(
+                "signoff-missing",
+                lambda: assess_readiness(root, signoff=None),
+                lambda: {},
+                expected_state="BLOCKED_PENDING_V04_SIGNOFF",
+                expected_reason="signoff.team_a",
+            )
+
+    def test_wrong_type_positive_control_then_wrong_type_blocks(self) -> None:
+        appender = FakeLedgerAppender()
+        snapshot = lambda: {"business": len(appender.events), "controls": 0, "files": 0, "production": 0}
+        self._assert_probe(
+            "append-type-positive",
+            lambda: appender.append(envelope("op-1")),
+            snapshot,
+            expected_state="ACCEPTED",
+            expected_reason="ok",
+            writes=WriteAssertions(business=1),
+        )
+        self._assert_probe(
+            "append-type-negative",
+            lambda: appender.append({"op_id": "not-an-envelope"}),  # type: ignore[arg-type]
+            snapshot,
+            expected_state="RAISED",
+            expected_reason="invalid_envelope_type",
+        )
+
+    def test_unknown_positive_control_then_unknown_blocks(self) -> None:
+        def rows(final_state: str):
+            original = raw_row(20, 2, "external-1", state="APPLYING", external=True)
+            resolution = raw_row(
+                30,
+                3,
+                f"external-1::external::{final_state}",
+                state=final_state,
+                target_op_id="external-1",
+                content_type="json",
+                content=json.dumps(
+                    {"external_resolution": final_state, "target_op_id": "external-1"}
+                ).encode("utf-8"),
+            )
+            return original, resolution
+
+        self._assert_probe(
+            "external-committed-positive",
+            lambda: project_committed(rows("COMMITTED"), projection_request()),
+            lambda: {},
+            expected_state="COMMITTED",
+            expected_reason="ok",
+        )
+        self._assert_probe(
+            "external-unknown-negative",
+            lambda: project_committed(rows("UNKNOWN"), projection_request()),
+            lambda: {},
+            expected_state="RAISED",
+            expected_reason="unresolved_external_unknown",
+        )
+
+    def test_unknown_to_committed_positive_then_missing_confirmation_blocks(self) -> None:
+        def rows(confirmation: str | None):
+            original = raw_row(20, 2, "external-1", state="APPLYING", external=True)
+            unknown = raw_row(
+                30,
+                3,
+                "external-1::external::UNKNOWN",
+                state="UNKNOWN",
+                target_op_id="external-1",
+                content_type="json",
+                content=b'{"external_resolution":"UNKNOWN","target_op_id":"external-1"}',
+            )
+            payload = {
+                "external_resolution": "COMMITTED",
+                "target_op_id": "external-1",
+            }
+            if confirmation is not None:
+                payload["manual_confirmation"] = confirmation
+            committed = raw_row(
+                40,
+                4,
+                "external-1::external::COMMITTED",
+                state="COMMITTED",
+                target_op_id="external-1",
+                content_type="json",
+                content=json.dumps(payload).encode("utf-8"),
+            )
+            return original, unknown, committed
+
+        self._assert_probe(
+            "unknown-committed-confirmed-positive",
+            lambda: project_committed(rows("user-approval-1"), projection_request()),
+            lambda: {},
+            expected_state="COMMITTED",
+            expected_reason="ok",
+        )
+        self._assert_probe(
+            "unknown-committed-unconfirmed-negative",
+            lambda: project_committed(rows(None), projection_request()),
+            lambda: {},
+            expected_state="RAISED",
+            expected_reason="manual_confirmation_required",
+        )
+
+    def test_compensation_positive_control_then_compensation_unknown_blocks(self) -> None:
+        def build(*, fail_append: bool, rollback_result: bool):
+            control_store = FakeConsumptionControlStore()
+            controller = FakeDeviceController("device-A")
+            appender = FakeLedgerAppender(device_controller=controller, control_store=control_store)
+            if fail_append:
+                appender.fail_append_op_ids.add("op-1")
+            consumer = FakeGrantConsumer(consume_result(), rollback_result)
+            coordinator = ConsumptionCoordinator(
+                appender=appender,
+                control_store=control_store,
+                consumer=consumer,
+            )
+            snapshot = lambda: {
+                "business": len(appender.events),
+                "controls": control_store.control_count,
+                "files": 0,
+                "production": 0,
+            }
+            return coordinator, snapshot
+
+        coordinator, snapshot = build(fail_append=False, rollback_result=False)
+        self._assert_probe(
+            "consumption-committed-positive",
+            lambda: coordinator.run_ledger_write(
+                grant=grant(), request=request(), business_envelope=envelope("op-1")
+            ),
+            snapshot,
+            expected_state="COMMITTED",
+            expected_reason="ok",
+            writes=WriteAssertions(business=2, controls=2),
+        )
+
+        coordinator, snapshot = build(fail_append=True, rollback_result=False)
+        self._assert_probe(
+            "compensation-unknown-negative",
+            lambda: coordinator.run_ledger_write(
+                grant=grant(), request=request(), business_envelope=envelope("op-1")
+            ),
+            snapshot,
+            expected_state="COMPENSATION_UNKNOWN",
+            expected_reason="compensation_unknown",
+            writes=WriteAssertions(business=0, controls=2),
+        )
+
+    def test_allow_positive_control_then_allow_blocked_is_dark(self) -> None:
+        self._assert_probe(
+            "allow-open-positive",
+            lambda: LightSnapshot(
+                request_id="request-1",
+                authorized=True,
+                executed=True,
+                accepted=True,
+                production_gate="OPEN",
+                reason_code="ok",
+            ),
+            lambda: {},
+            expected_state="OPEN",
+            expected_reason="ok",
+        )
+        self._assert_probe(
+            "allow-blocked-negative",
+            lambda: BlockedAcceptanceFact(
+                request_id="request-1",
+                decision_status="ALLOW",
+                event_class="quarantine",
+                auth_ref=None,
+                reason_code="evidence_not_ready",
+            ).lights(),
+            lambda: {},
+            expected_state="BLOCKED",
+            expected_reason="evidence_not_ready",
+        )
+
+    def test_checkpoint_frozen_positive_control_then_business_write_blocks(self) -> None:
+        controller = FakeDeviceController("device-A")
+        appender = FakeLedgerAppender(device_controller=controller)
+        authority = FakeCheckpointAuthority(controller)
+        appender.append(envelope("before-freeze"))
+        self.assertIsInstance(controller.freeze(freeze_request()), FreezeReceipt)
+        snapshot = lambda: {
+            "business": len(appender.events),
+            "controls": authority.control_count,
+            "files": 0,
+            "production": 0,
+        }
+        self._assert_probe(
+            "frozen-checkpoint-positive",
+            lambda: authority.write_checkpoint(checkpoint_request()),
+            snapshot,
+            expected_state="ACCEPTED",
+            expected_reason="ok",
+            writes=WriteAssertions(business=0, controls=1),
+        )
+        self._assert_probe(
+            "frozen-business-write-negative",
+            lambda: appender.append(envelope("after-freeze")),
+            snapshot,
+            expected_state="REJECTED",
+            expected_reason="ledger_frozen",
+        )
+
+    def test_event_type_positive_control_then_missing_blocks(self) -> None:
+        row = raw_row(10, 1, "op-1")
+        self._assert_probe(
+            "event-type-positive",
+            lambda: row,
+            lambda: {},
+            expected_state="RETURNED",
+            expected_reason="ok",
+        )
+        self._assert_probe(
+            "event-type-missing-negative",
+            lambda: replace(row, event_type=None),
+            lambda: {},
+            expected_state="RAISED",
+            expected_reason="event_type must be a non-empty string",
+        )
+
+    def test_duplicate_identity_and_op_id_positive_control_then_duplicates_block(self) -> None:
+        unique = (raw_row(10, 1, "op-1"), raw_row(20, 2, "op-2"))
+        self._assert_probe(
+            "unique-identity-positive",
+            lambda: project_committed(unique, projection_request()),
+            lambda: {},
+            expected_state="COMMITTED",
+            expected_reason="ok",
+        )
+        self._assert_probe(
+            "duplicate-stream-seq-negative",
+            lambda: project_committed(
+                (raw_row(10, 1, "op-1"), raw_row(20, 1, "op-2")),
+                projection_request(),
+            ),
+            lambda: {},
+            expected_state="RAISED",
+            expected_reason="duplicate_stream_seq",
+        )
+        self._assert_probe(
+            "duplicate-op-id-negative",
+            lambda: project_committed(
+                (raw_row(10, 1, "op-1"), raw_row(20, 2, "op-1")),
+                projection_request(),
+            ),
+            lambda: {},
+            expected_state="RAISED",
+            expected_reason="duplicate_op_id",
+        )
+
+
+class VerifyReadinessCliTests(unittest.TestCase):
+    """Exercise the real CLI, including fake-implementation and zero-write gates."""
+
+    def _complete_root(self, root: Path, *, implementation_kind: str = "real") -> None:
+        for relative in required_artifacts():
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if relative == "golden-vectors.json":
+                value = {"ref_scope": PACKAGE_REF_SCOPE, "digest_mode": "forbidden"}
+            elif relative == "z2-control-golden.json":
+                value = {
+                    "checkpoint_ref_scope": CHECKPOINT_REF_SCOPE,
+                    "package_inventory_ref_scope": PACKAGE_REF_SCOPE,
+                    "digest_mode": "forbidden",
+                }
+            elif relative == "event-type-registry-v1.json":
+                value = {"inference": "forbidden", "physical_column": "events.event_type TEXT NOT NULL"}
+            elif relative == "decision-claim-v2.golden.json":
+                value = {"schema_version": DECISION_CLAIM_SCHEMA, "vectors": [{}]}
+            elif path.suffix == ".json":
+                value = {}
+            elif path.suffix == ".py":
+                path.write_text("pass\n", encoding="utf-8")
+                continue
+            else:
+                path.write_text("v0.4 artifact\n", encoding="utf-8")
+                continue
+            path.write_text(json.dumps(value) + "\n", encoding="utf-8")
+
+        command_identity = {
+            "case_id": "positive-control",
+            "argv": [sys.executable, "probe_command.py"],
+            "cwd": ".",
+            "implementation_kind": implementation_kind,
+            "implementation_evidence": "independent-probe",
+        }
+        (root / "probe_command.py").write_text(
+            "import json\n"
+            "print(json.dumps({"
+            "'state':'PASS','reason_code':'ok',"
+            "'write_assertions':{'business':0,'controls':0,'files':0,'production':0},"
+            f"'command_identity':{command_identity!r}"
+            "}))\n",
+            encoding="utf-8",
+        )
+        manifest = {
+            "schema_version": "redtest-harness/v0.4",
+            "implementation_kind": implementation_kind,
+            "implementation_evidence": "independent-probe",
+            "commands": [
+                {
+                    "id": "positive-control",
+                    "argv": [sys.executable, "probe_command.py"],
+                    "cwd": ".",
+                    "expected_state": "PASS",
+                    "expected_reason": "ok",
+                    "expected_exit_code": 0,
+                    "write_assertions": {
+                        "business": 0,
+                        "controls": 0,
+                        "files": 0,
+                        "production": 0,
+                    },
+                    "timeout": 10,
+                }
+            ],
+        }
+        (root / "redtest-harness-v0.4.json").write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        (root / "signoff.json").write_text(
+            json.dumps(
+                {
+                    "team_a": True,
+                    "team_b": True,
+                    "zcode": True,
+                    "team_a_evidence": "team-a-signoff",
+                    "team_b_evidence": "team-b-signoff",
+                    "zcode_evidence": "zcode-signoff",
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+    def _git_repo(self, root: Path) -> str:
+        def git(*args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                ["git", *args],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+        git("init", "-q")
+        git("config", "user.email", "probe@example.invalid")
+        git("config", "user.name", "Probe")
+        (root / "tracked.txt").write_text("baseline\n", encoding="utf-8")
+        git("add", "tracked.txt")
+        git("commit", "-qm", "baseline")
+        return git("rev-parse", "HEAD").stdout.strip()
+
+    def _run_cli(
+        self,
+        root: Path,
+        repo: Path,
+        *,
+        with_signoff: bool = True,
+        with_resume: bool = False,
+    ):
+        command = [
+            sys.executable,
+            "-m",
+            "governance_integration.verify_readiness",
+            "--artifact-root",
+            str(root),
+            "--repo-root",
+            str(repo),
+        ]
+        if with_signoff:
+            command.extend(["--signoff", str(root / "signoff.json")])
+        if with_resume:
+            command.extend(["--resume-evidence", str(root / "resume-evidence.json")])
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(PY_DIR)
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        completed = subprocess.run(
+            command,
+            cwd=REPO,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertTrue(completed.stdout.strip(), completed.stderr)
+        return completed, json.loads(completed.stdout)
+
+    def _write_resume_evidence(self, root: Path, **overrides) -> None:
+        values = {
+            "schema_version": RESUME_EVIDENCE_SCHEMA,
+            "acceptance_model": "minimax-m3.1-flash",
+            "independent_acceptance": True,
+            "independent_closure": True,
+            "acceptance_ref": "mcode-acceptance-1",
+            "closure_ref": "mcode-closure-1",
+            "human_approval_ref": "user-single-approval-1",
+            "window_ref": "stop-write-window-1",
+            "scope_ref": "production-scope-1",
+            "v1_v2_green": True,
+            "v04_signoff": True,
+            "production_sentinel": True,
+            "writer_lock": True,
+            "db_holder_clear": True,
+            "page_ledger": True,
+            "master_precheck": True,
+        }
+        values.update(overrides)
+        (root / "resume-evidence.json").write_text(
+            json.dumps(values, indent=2) + "\n", encoding="utf-8"
+        )
+
+    def _assert_positive_then(self, root: Path, repo: Path):
+        completed, report = self._run_cli(root, repo)
+        self.assertEqual(completed.returncode, 0, report)
+        self.assertTrue(report["ready"], report)
+        self.assertEqual(report["status"], "READY_FOR_V04_WIRING")
+        self.assertEqual(report["final_wiring_status"], "BLOCKED_PENDING_V04_SIGNOFF")
+        self.assertTrue(report["independent_zero_write"]["zero_write"], report)
+        self.assertEqual(report["head"]["before"], report["head"]["after"])
+        return report
+
+    def test_cli_positive_control_then_missing_signoff_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            (root / "signoff.json").unlink()
+            completed, report = self._run_cli(root, repo, with_signoff=False)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["expected_state"], "BLOCKED_PENDING_V04_SIGNOFF")
+            self.assertEqual(report["actual_state"], "BLOCKED_PENDING_V04_SIGNOFF")
+            self.assertIn("signoff.team_a", report["artifact_status"]["missing"])
+            self.assertEqual(report["exit_code"], 1)
+
+    def test_cli_positive_control_then_missing_schema_and_golden_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            (root / "schemas" / "decision-claim-v2.schema.json").unlink()
+            (root / "decision-claim-v2.golden.json").unlink()
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertIn(
+                "schemas/decision-claim-v2.schema.json",
+                report["artifact_status"]["missing"],
+            )
+            self.assertIn("decision-claim-v2.golden.json", report["artifact_status"]["missing"])
+
+    def test_cli_fake_implementation_never_passes_after_positive_control(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            self._complete_root(root, implementation_kind="fake")
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["actual_state"], "BLOCKED_FAKE_IMPLEMENTATION")
+            self.assertEqual(report["actual_reason"], "fake_implementation_not_evidence")
+            self.assertFalse(report["real_execution"]["all_executed"])
+
+    def test_cli_print_only_expected_json_is_not_real_command_evidence(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            (root / "probe_command.py").write_text(
+                "import json\n"
+                "print(json.dumps({"
+                "'state':'PASS','reason_code':'ok',"
+                "'write_assertions':{'business':0,'controls':0,'files':0,'production':0}"
+                "}))\n",
+                encoding="utf-8",
+            )
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["actual_state"], "READINESS_PROBE_FAILED")
+            self.assertFalse(report["commands"][0]["command_identity_match"])
+            self.assertFalse(report["command_identity"]["all_match"])
+            self.assertIn("command_identity", report["commands"][0]["detail"])
+
+    def test_cli_structured_mismatch_fails_even_with_exit_zero(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            command_identity = {
+                "case_id": "positive-control",
+                "argv": [sys.executable, "probe_command.py"],
+                "cwd": ".",
+                "implementation_kind": "real",
+                "implementation_evidence": "independent-probe",
+            }
+            (root / "probe_command.py").write_text(
+                "import json\n"
+                "print(json.dumps({"
+                "'state':'WRONG','reason_code':'wrong_reason',"
+                "'write_assertions':{'business':0,'controls':0,'files':0,'production':0},"
+                f"'command_identity':{command_identity!r}"
+                "}))\n",
+                encoding="utf-8",
+            )
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertEqual(report["exit_codes"]["positive-control"], 0)
+            self.assertEqual(report["commands"][0]["actual_state"], "WRONG")
+            self.assertFalse(report["commands"][0]["passed"])
+            self.assertEqual(report["actual_state"], "READINESS_PROBE_FAILED")
+
+    def test_cli_missing_command_is_not_real_execution(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            manifest_path = root / "redtest-harness-v0.4.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["commands"][0]["argv"] = ["missing-readiness-command"]
+            manifest_path.write_text(json.dumps(manifest) + "\n", encoding="utf-8")
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["command_existence"]["all_exist"])
+            self.assertFalse(report["real_execution"]["all_executed"])
+            self.assertIsNone(report["exit_codes"]["positive-control"])
+
+    def test_cli_independent_zero_write_detects_protected_write(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            sentinel = repo / "unauthorized.txt"
+            command_identity = {
+                "case_id": "positive-control",
+                "argv": [sys.executable, "probe_command.py"],
+                "cwd": ".",
+                "implementation_kind": "real",
+                "implementation_evidence": "independent-probe",
+            }
+            (root / "probe_command.py").write_text(
+                "import json\n"
+                "from pathlib import Path\n"
+                f"Path({str(sentinel)!r}).write_text('unauthorized\\n', encoding='utf-8')\n"
+                "print(json.dumps({"
+                "'state':'PASS','reason_code':'ok',"
+                "'write_assertions':{'business':0,'controls':0,'files':0,'production':0},"
+                f"'command_identity':{command_identity!r}"
+                "}))\n",
+                encoding="utf-8",
+            )
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertTrue(report["commands"][0]["passed"])
+            self.assertFalse(report["independent_zero_write"]["zero_write"])
+            self.assertIn(
+                f"{sentinel}",
+                report["independent_zero_write"]["created_files"],
+            )
+            self.assertEqual(report["actual_reason"], "independent_zero_write_failed")
+
+    def test_cli_independent_zero_write_detects_same_size_same_mtime_change(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            sentinel = repo / "same-metadata.txt"
+            sentinel.write_bytes(b"AAAA\n")
+            command_identity = {
+                "case_id": "positive-control",
+                "argv": [sys.executable, "probe_command.py"],
+                "cwd": ".",
+                "implementation_kind": "real",
+                "implementation_evidence": "independent-probe",
+            }
+            (root / "probe_command.py").write_text(
+                "import json, os\n"
+                "from pathlib import Path\n"
+                f"path=Path({str(sentinel)!r})\n"
+                "before=path.stat()\n"
+                "path.write_bytes(b'BBBB\\n')\n"
+                "os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))\n"
+                "print(json.dumps({"
+                "'state':'PASS','reason_code':'ok',"
+                "'write_assertions':{'business':0,'controls':0,'files':0,'production':0},"
+                f"'command_identity':{command_identity!r}"
+                "}))\n",
+                encoding="utf-8",
+            )
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertEqual(sentinel.read_bytes(), b"BBBB\n")
+            self.assertTrue(report["commands"][0]["passed"])
+            self.assertFalse(report["independent_zero_write"]["zero_write"])
+            self.assertIn(
+                str(sentinel),
+                report["independent_zero_write"]["changed_files"],
+            )
+            self.assertEqual(report["actual_reason"], "independent_zero_write_failed")
+
+    def test_cli_ref_scope_mix_is_rejected_after_positive_control(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._assert_positive_then(root, repo)
+            controls_path = root / "z2-control-golden.json"
+            controls = json.loads(controls_path.read_text(encoding="utf-8"))
+            controls["checkpoint_ref_scope"] = PACKAGE_REF_SCOPE
+            controls["package_inventory_ref_scope"] = CHECKPOINT_REF_SCOPE
+            controls_path.write_text(json.dumps(controls) + "\n", encoding="utf-8")
+            completed, report = self._run_cli(root, repo)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["artifact_status"]["ready"])
+            self.assertIn(
+                "z2-control-golden.json:checkpoint_ref_scope",
+                report["artifact_status"]["invalid"],
+            )
+            self.assertIn(
+                "z2-control-golden.json:package_inventory_ref_scope",
+                report["artifact_status"]["invalid"],
+            )
+
+    def test_cli_resume_authorized_positive_then_preflight_failure_blocks(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._write_resume_evidence(root)
+            completed, report = self._run_cli(root, repo, with_resume=True)
+            self.assertEqual(completed.returncode, 0, report)
+            self.assertTrue(report["ready"])
+            self.assertTrue(report["resume_authorized"])
+            self.assertEqual(report["resume_authorization"]["status"], "RESUME_AUTHORIZED")
+            self.assertFalse(
+                report["resume_authorization"]["second_human_approval_required"]
+            )
+
+            self._write_resume_evidence(root, production_sentinel=False)
+            completed, report = self._run_cli(root, repo, with_resume=True)
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["ready"])
+            self.assertFalse(report["resume_authorized"])
+            self.assertEqual(report["actual_state"], "RESUME_BLOCKED")
+            self.assertEqual(report["actual_reason"], "production_sentinel")
+            self.assertIn(
+                "production_sentinel",
+                report["resume_authorization"]["missing"],
+            )
+
+    def test_cli_resume_is_subordinate_to_blocked_readiness(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            self._git_repo(repo)
+            self._complete_root(root)
+            self._write_resume_evidence(root)
+            completed, report = self._run_cli(root, repo, with_resume=True)
+            self.assertEqual(completed.returncode, 0, report)
+            self.assertTrue(report["resume_authorized"])
+
+            (root / "signoff.json").unlink()
+            completed, report = self._run_cli(
+                root,
+                repo,
+                with_signoff=False,
+                with_resume=True,
+            )
+            self.assertNotEqual(completed.returncode, 0)
+            self.assertFalse(report["ready"])
+            self.assertEqual(report["actual_state"], "BLOCKED_PENDING_V04_SIGNOFF")
+            self.assertFalse(report["resume_authorized"])
+            self.assertEqual(report["resume_authorization"]["status"], "RESUME_BLOCKED")
+            self.assertIn(
+                "readiness:BLOCKED_PENDING_V04_SIGNOFF",
+                report["resume_authorization"]["missing"],
+            )
+
+    def test_cli_machine_json_contains_required_evidence_fields(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            root = base / "artifacts"
+            repo = base / "repo"
+            root.mkdir()
+            repo.mkdir()
+            head = self._git_repo(repo)
+            self._complete_root(root)
+            report = self._assert_positive_then(root, repo)
+            required = {
+                "artifact_status",
+                "human_approval_policy",
+                "resume_authorized",
+                "resume_authorization",
+                "expected_state",
+                "expected_reason",
+                "write_assertions",
+                "command_identity",
+                "command_existence",
+                "real_execution",
+                "exit_codes",
+                "head",
+                "snapshots",
+                "independent_zero_write",
+            }
+            self.assertTrue(required <= set(report))
+            self.assertEqual(report["head"]["before"], head)
+            self.assertEqual(report["human_approval_policy"]["required_approvals"], 1)
+            self.assertEqual(report["human_approval_policy"]["mode"], "human-single-approval")
+            self.assertFalse(report["resume_authorized"])
+            self.assertEqual(report["resume_authorization"]["status"], "RESUME_BLOCKED")
+            self.assertNotEqual(
+                report["human_approval_policy"]["acceptor"],
+                report["human_approval_policy"]["approver"],
+            )
+            self.assertEqual(report["real_execution"]["probe_child_process_count"], 1)
+            self.assertTrue(report["real_execution"]["all_identity_matched"])
+            self.assertTrue(report["command_identity"]["all_match"])
+            self.assertEqual(report["exit_codes"], {"positive-control": 0})
 
 
 class BoundaryTests(unittest.TestCase):
@@ -1131,6 +2095,13 @@ class BoundaryTests(unittest.TestCase):
     def test_final_wiring_remains_explicitly_blocked(self) -> None:
         self.assertEqual(FINAL_WIRING_STATUS, "BLOCKED_PENDING_V04_SIGNOFF")
         self.assertFalse(PRODUCTION_UNFREEZE_ENABLED)
+        self.assertEqual(REQUIRED_APPROVALS, 1)
+        self.assertEqual(HIGH_RISK_APPROVALS, 1)
+        self.assertEqual(HUMAN_AUTHORIZATION_MODE, "human-single-approval")
+        self.assertEqual(REQUESTER_IDENTITY, "OpenCode")
+        self.assertEqual(APPROVER_IDENTITY, "用户")
+        self.assertEqual(ACCEPTOR_IDENTITY, "mcode CLI")
+        self.assertNotEqual(ACCEPTOR_IDENTITY, APPROVER_IDENTITY)
 
 
 if __name__ == "__main__":

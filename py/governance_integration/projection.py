@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from typing import Mapping
 
 from .canonical import canonical_base64
 from .contracts import (
@@ -63,7 +64,11 @@ def _resolution_evidence(row: RawEventRow) -> ResolutionEvidence:
     )
 
 
-def _validate_resolution_content(row: RawEventRow, target_op_id: str) -> None:
+def _resolution_payload(
+    row: RawEventRow,
+    target_op_id: str,
+    expected_state: str,
+) -> dict[str, object]:
     if row.content_type != "json":
         raise ProjectionError("invalid_resolution_binding", "resolution content_type must be json")
     try:
@@ -72,10 +77,23 @@ def _validate_resolution_content(row: RawEventRow, target_op_id: str) -> None:
         raise ProjectionError("invalid_resolution_binding", "resolution content is not JSON") from exc
     if not isinstance(payload, dict):
         raise ProjectionError("invalid_resolution_binding", "resolution content must be an object")
-    if payload.get("external_resolution") != "COMMITTED":
-        raise ProjectionError("invalid_resolution_binding", "resolution payload is not COMMITTED")
+    if payload.get("external_resolution") != expected_state:
+        raise ProjectionError(
+            "invalid_resolution_binding",
+            f"resolution payload is not {expected_state}",
+        )
     if payload.get("target_op_id") != target_op_id:
         raise ProjectionError("invalid_resolution_binding", "resolution target_op_id mismatch")
+    return payload
+
+
+def _require_manual_confirmation(
+    payload: Mapping[str, object],
+    target_op_id: str,
+) -> None:
+    confirmation = payload.get("manual_confirmation")
+    if not isinstance(confirmation, str) or not confirmation.strip():
+        raise ProjectionError("manual_confirmation_required", target_op_id)
 
 
 def _external_candidate(
@@ -101,6 +119,9 @@ def _external_candidate(
         }.get(current, set())
         if resolution.state not in allowed:
             raise ProjectionError("invalid_resolution_chain", f"illegal {current}->{resolution.state}")
+        payload = _resolution_payload(resolution, original.op_id, resolution.state)
+        if current == "UNKNOWN" and resolution.state in {"COMMITTED", "ABORTED"}:
+            _require_manual_confirmation(payload, original.op_id)
         current = resolution.state
         previous = resolution
     if current == "UNKNOWN":
@@ -110,7 +131,6 @@ def _external_candidate(
     if current != "COMMITTED":
         raise ProjectionError("invalid_resolution_chain", f"unexpected terminal state {current}")
     committed = previous
-    _validate_resolution_content(committed, original.op_id)
     return _Candidate(row=original, anchor_id=original.events_id, resolution=committed)
 
 

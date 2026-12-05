@@ -8,13 +8,24 @@ from pathlib import Path
 from .contracts import FINAL_WIRING_STATUS, IntegrationError
 
 READY_FOR_V04_WIRING = "READY_FOR_V04_WIRING"
+REQUIRED_APPROVALS = 1
+HIGH_RISK_APPROVALS = 1
+HUMAN_AUTHORIZATION_MODE = "human-single-approval"
+REQUESTER_IDENTITY = "OpenCode"
+APPROVER_IDENTITY = "用户"
+ACCEPTOR_IDENTITY = "mcode CLI"
+INDEPENDENT_ACCEPTANCE_MODEL = "minimax-m3.1-flash"
+RESUME_EVIDENCE_SCHEMA = "production-resume-evidence/v1"
+SECOND_HUMAN_APPROVAL_REQUIRED = False
 
 _REQUIRED_ARTIFACTS = (
     "CCR-ZCODE-SUPPLEMENTAL-RULING-001.md",
+    "CCR-ZCODE-DIRECTION-CORRECTION-002.md",
     "CONTRACT-CHANGE-REQUEST-v0.4.md",
     "CCR-TEST-MATRIX-v0.4.md",
     "redtest-harness-v0.4.json",
-    "event-type-migration-map.json",
+    "event-type-registry-v1.json",
+    "legacy-event-type-map-v1.json",
     "SCHEMA-DRAFT.md",
     "Z1-PROJECTION-PROOF.md",
     "Z2-FREEZE-CONTROL-TABLE.md",
@@ -44,7 +55,8 @@ _REQUIRED_ARTIFACTS = (
     "schemas/i4-authorization-binding-v2.schema.json",
     "schemas/i4-acceptance-request-v2.schema.json",
     "schemas/i4-acceptance-conclusion-v2.schema.json",
-    "schemas/i1-authorization-control-v1.schema.json",
+    "schemas/event-type-registry-v1.schema.json",
+    "schemas/legacy-event-type-map-v1.schema.json",
     "schemas/i5-checkpoint-ref-v1.schema.json",
     "schemas/i2-read-checkpoint-v2.schema.json",
     "schemas/decision-claim-v2.schema.json",
@@ -56,6 +68,160 @@ _REQUIRED_ARTIFACTS = (
 
 class ReadinessError(IntegrationError):
     """Raised when a caller attempts wiring before v0.4 readiness."""
+
+
+@dataclass(frozen=True)
+class HumanApprovalPolicy:
+    """Current human authorization policy: one user approval, independent acceptance."""
+
+    required_approvals: int = REQUIRED_APPROVALS
+    high_risk_approvals: int = HIGH_RISK_APPROVALS
+    mode: str = HUMAN_AUTHORIZATION_MODE
+    requester: str = REQUESTER_IDENTITY
+    approver: str = APPROVER_IDENTITY
+    acceptor: str = ACCEPTOR_IDENTITY
+
+    def __post_init__(self) -> None:
+        if self.required_approvals != 1 or self.high_risk_approvals != 1:
+            raise ValueError("human authorization requires exactly one approval, including high risk")
+        if self.mode != HUMAN_AUTHORIZATION_MODE:
+            raise ValueError("human authorization mode must be human-single-approval")
+        for name in ("requester", "approver", "acceptor"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be a non-empty string")
+        if self.acceptor == self.approver:
+            raise ValueError("acceptor must differ from approver")
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "required_approvals": self.required_approvals,
+            "high_risk_approvals": self.high_risk_approvals,
+            "mode": self.mode,
+            "requester": self.requester,
+            "approver": self.approver,
+            "acceptor": self.acceptor,
+            "independent_acceptance_model": INDEPENDENT_ACCEPTANCE_MODEL,
+            "second_human_approval_required": SECOND_HUMAN_APPROVAL_REQUIRED,
+        }
+
+
+@dataclass(frozen=True)
+class ResumeAuthorizationEvidence:
+    """Machine evidence for post-acceptance production write restoration."""
+
+    schema_version: str = RESUME_EVIDENCE_SCHEMA
+    acceptance_model: str = INDEPENDENT_ACCEPTANCE_MODEL
+    independent_acceptance: bool = False
+    independent_closure: bool = False
+    acceptance_ref: str = ""
+    closure_ref: str = ""
+    human_approval_ref: str = ""
+    window_ref: str = ""
+    scope_ref: str = ""
+    v1_v2_green: bool = False
+    v04_signoff: bool = False
+    production_sentinel: bool = False
+    writer_lock: bool = False
+    db_holder_clear: bool = False
+    page_ledger: bool = False
+    master_precheck: bool = False
+
+    def __post_init__(self) -> None:
+        if self.schema_version != RESUME_EVIDENCE_SCHEMA:
+            raise ValueError("unsupported production resume evidence schema_version")
+        if self.acceptance_model != INDEPENDENT_ACCEPTANCE_MODEL:
+            raise ValueError("acceptance_model must be minimax-m3.1-flash")
+        for name in (
+            "independent_acceptance",
+            "independent_closure",
+            "v1_v2_green",
+            "v04_signoff",
+            "production_sentinel",
+            "writer_lock",
+            "db_holder_clear",
+            "page_ledger",
+            "master_precheck",
+        ):
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"{name} must be bool")
+        for name in (
+            "acceptance_ref",
+            "closure_ref",
+            "human_approval_ref",
+            "window_ref",
+            "scope_ref",
+        ):
+            if not isinstance(getattr(self, name), str):
+                raise ValueError(f"{name} must be a string")
+
+    def missing(self) -> tuple[str, ...]:
+        missing: list[str] = []
+        for name in (
+            "independent_acceptance",
+            "independent_closure",
+            "v1_v2_green",
+            "v04_signoff",
+            "production_sentinel",
+            "writer_lock",
+            "db_holder_clear",
+            "page_ledger",
+            "master_precheck",
+        ):
+            if getattr(self, name) is not True:
+                missing.append(name)
+        for name in (
+            "acceptance_ref",
+            "closure_ref",
+            "human_approval_ref",
+            "window_ref",
+            "scope_ref",
+        ):
+            if not getattr(self, name).strip():
+                missing.append(name)
+        return tuple(missing)
+
+    @property
+    def authorized(self) -> bool:
+        return not self.missing()
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "schema_version": self.schema_version,
+            "acceptance_model": self.acceptance_model,
+            "independent_acceptance": self.independent_acceptance,
+            "independent_closure": self.independent_closure,
+            "acceptance_ref": self.acceptance_ref,
+            "closure_ref": self.closure_ref,
+            "human_approval_ref": self.human_approval_ref,
+            "window_ref": self.window_ref,
+            "scope_ref": self.scope_ref,
+            "v1_v2_green": self.v1_v2_green,
+            "v04_signoff": self.v04_signoff,
+            "production_sentinel": self.production_sentinel,
+            "writer_lock": self.writer_lock,
+            "db_holder_clear": self.db_holder_clear,
+            "page_ledger": self.page_ledger,
+            "master_precheck": self.master_precheck,
+            "second_human_approval_required": SECOND_HUMAN_APPROVAL_REQUIRED,
+        }
+
+
+def assess_resume_authorization(
+    evidence: ResumeAuthorizationEvidence | None,
+    *,
+    error: str | None = None,
+) -> dict[str, object]:
+    missing = list(evidence.missing()) if evidence is not None else ["resume_evidence"]
+    if error:
+        missing.insert(0, f"resume_evidence:{error}")
+    return {
+        "authorized": evidence is not None and not missing,
+        "status": "RESUME_AUTHORIZED" if evidence is not None and not missing else "RESUME_BLOCKED",
+        "missing": tuple(dict.fromkeys(missing)),
+        "second_human_approval_required": SECOND_HUMAN_APPROVAL_REQUIRED,
+        "evidence": evidence.to_dict() if evidence is not None else None,
+    }
 
 
 @dataclass(frozen=True)
@@ -198,11 +364,23 @@ def require_ready(report: ReadinessReport) -> None:
 
 
 __all__ = [
+    "ACCEPTOR_IDENTITY",
+    "APPROVER_IDENTITY",
+    "HIGH_RISK_APPROVALS",
+    "HUMAN_AUTHORIZATION_MODE",
+    "HumanApprovalPolicy",
+    "INDEPENDENT_ACCEPTANCE_MODEL",
     "READY_FOR_V04_WIRING",
+    "REQUESTER_IDENTITY",
+    "REQUIRED_APPROVALS",
+    "RESUME_EVIDENCE_SCHEMA",
+    "SECOND_HUMAN_APPROVAL_REQUIRED",
     "ReadinessError",
     "ReadinessReport",
+    "ResumeAuthorizationEvidence",
     "V04Signoff",
     "assess_readiness",
+    "assess_resume_authorization",
     "required_artifacts",
     "require_ready",
 ]
