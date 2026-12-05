@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sihankor:i2-decision-claim-v2",
+  "title": "I2 DecisionClaim v2",
+  "description": "Team B-owned normative decision claim envelope. References are ordinary data and carry no authenticity claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "slot",
+    "conclusion",
+    "supersedes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "i2-decision-claim/v2"
+    },
+    "slot": {
+      "$ref": "#/$defs/slot"
+    },
+    "conclusion": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/bytesConclusion"
+        },
+        {
+          "$ref": "#/$defs/textConclusion"
+        },
+        {
+          "$ref": "#/$defs/jsonConclusion"
+        }
+      ]
+    },
+    "supersedes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/deviceEventRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "slot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "entity_kind",
+        "entity_id",
+        "slot_name"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "i2-decision-slot/v2"
+        },
+        "entity_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "entity_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slot_name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "deviceEventRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "device_id",
+        "local_seq"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "i2-device-event-ref/v2"
+        },
+        "device_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "local_seq": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "bytesConclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "type",
+        "base64"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "i2-decision-conclusion/v2"
+        },
+        "type": {
+          "const": "bytes"
+        },
+        "base64": {
+          "type": "string"
+        }
+      }
+    },
+    "textConclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "type",
+        "text"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "i2-decision-conclusion/v2"
+        },
+        "type": {
+          "const": "text"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "jsonConclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "type",
+        "value"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "i2-decision-conclusion/v2"
+        },
+        "type": {
+          "const": "json"
+        },
+        "value": {}
+      }
+    }
+  }
+}

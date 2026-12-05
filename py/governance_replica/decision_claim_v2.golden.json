@@ -1,0 +1,101 @@
+{
+  "golden_schema": "i2-decision-claim-golden/v1",
+  "claim_schema": "i2-decision-claim/v2",
+  "cases": [
+    {
+      "name": "bytes-without-supersedes",
+      "claim": {
+        "schema_version": "i2-decision-claim/v2",
+        "slot": {
+          "schema_version": "i2-decision-slot/v2",
+          "entity_kind": "order",
+          "entity_id": "order-42",
+          "slot_name": "disposition"
+        },
+        "conclusion": {
+          "schema_version": "i2-decision-conclusion/v2",
+          "type": "bytes",
+          "base64": "AP9hY2NlcHQA"
+        },
+        "supersedes": null
+      },
+      "canonical_base64": "eyJjb25jbHVzaW9uIjp7ImJhc2U2NCI6IkFQOWhZMk5sY0hRQSIsInNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tY29uY2x1c2lvbi92MiIsInR5cGUiOiJieXRlcyJ9LCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRlY2lzaW9uLWNsYWltL3YyIiwic2xvdCI6eyJlbnRpdHlfaWQiOiJvcmRlci00MiIsImVudGl0eV9raW5kIjoib3JkZXIiLCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRlY2lzaW9uLXNsb3QvdjIiLCJzbG90X25hbWUiOiJkaXNwb3NpdGlvbiJ9LCJzdXBlcnNlZGVzIjpudWxsfQ=="
+    },
+    {
+      "name": "text-with-supersedes",
+      "claim": {
+        "schema_version": "i2-decision-claim/v2",
+        "slot": {
+          "schema_version": "i2-decision-slot/v2",
+          "entity_kind": "work_order",
+          "entity_id": "wo-7",
+          "slot_name": "accepted"
+        },
+        "conclusion": {
+          "schema_version": "i2-decision-conclusion/v2",
+          "type": "text",
+          "text": "已验收"
+        },
+        "supersedes": {
+          "schema_version": "i2-device-event-ref/v2",
+          "device_id": "device-A",
+          "local_seq": 3
+        }
+      },
+      "canonical_base64": "eyJjb25jbHVzaW9uIjp7InNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tY29uY2x1c2lvbi92MiIsInRleHQiOiLlt7LpqozmlLYiLCJ0eXBlIjoidGV4dCJ9LCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRlY2lzaW9uLWNsYWltL3YyIiwic2xvdCI6eyJlbnRpdHlfaWQiOiJ3by03IiwiZW50aXR5X2tpbmQiOiJ3b3JrX29yZGVyIiwic2NoZW1hX3ZlcnNpb24iOiJpMi1kZWNpc2lvbi1zbG90L3YyIiwic2xvdF9uYW1lIjoiYWNjZXB0ZWQifSwic3VwZXJzZWRlcyI6eyJkZXZpY2VfaWQiOiJkZXZpY2UtQSIsImxvY2FsX3NlcSI6Mywic2NoZW1hX3ZlcnNpb24iOiJpMi1kZXZpY2UtZXZlbnQtcmVmL3YyIn19"
+    },
+    {
+      "name": "json-with-supersedes",
+      "claim": {
+        "schema_version": "i2-decision-claim/v2",
+        "slot": {
+          "schema_version": "i2-decision-slot/v2",
+          "entity_kind": "copy",
+          "entity_id": "copy-9",
+          "slot_name": "reconciliation"
+        },
+        "conclusion": {
+          "schema_version": "i2-decision-conclusion/v2",
+          "type": "json",
+          "value": {
+            "state": "identical_replica",
+            "checked": [
+              "pages",
+              "parents"
+            ],
+            "note": "无漂移"
+          }
+        },
+        "supersedes": {
+          "schema_version": "i2-device-event-ref/v2",
+          "device_id": "device-A",
+          "local_seq": 5
+        }
+      },
+      "canonical_base64": "eyJjb25jbHVzaW9uIjp7InNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tY29uY2x1c2lvbi92MiIsInR5cGUiOiJqc29uIiwidmFsdWUiOnsiY2hlY2tlZCI6WyJwYWdlcyIsInBhcmVudHMiXSwibm90ZSI6IuaXoOa8guenuyIsInN0YXRlIjoiaWRlbnRpY2FsX3JlcGxpY2EifX0sInNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tY2xhaW0vdjIiLCJzbG90Ijp7ImVudGl0eV9pZCI6ImNvcHktOSIsImVudGl0eV9raW5kIjoiY29weSIsInNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tc2xvdC92MiIsInNsb3RfbmFtZSI6InJlY29uY2lsaWF0aW9uIn0sInN1cGVyc2VkZXMiOnsiZGV2aWNlX2lkIjoiZGV2aWNlLUEiLCJsb2NhbF9zZXEiOjUsInNjaGVtYV92ZXJzaW9uIjoiaTItZGV2aWNlLWV2ZW50LXJlZi92MiJ9fQ=="
+    },
+    {
+      "name": "bytes-with-supersedes",
+      "claim": {
+        "schema_version": "i2-decision-claim/v2",
+        "slot": {
+          "schema_version": "i2-decision-slot/v2",
+          "entity_kind": "order",
+          "entity_id": "order-43",
+          "slot_name": "disposition"
+        },
+        "conclusion": {
+          "schema_version": "i2-decision-conclusion/v2",
+          "type": "bytes",
+          "base64": "YXBwcm92ZWQ="
+        },
+        "supersedes": {
+          "schema_version": "i2-device-event-ref/v2",
+          "device_id": "device-B",
+          "local_seq": 2
+        }
+      },
+      "canonical_base64": "eyJjb25jbHVzaW9uIjp7ImJhc2U2NCI6IllYQndjbTkyWldRPSIsInNjaGVtYV92ZXJzaW9uIjoiaTItZGVjaXNpb24tY29uY2x1c2lvbi92MiIsInR5cGUiOiJieXRlcyJ9LCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRlY2lzaW9uLWNsYWltL3YyIiwic2xvdCI6eyJlbnRpdHlfaWQiOiJvcmRlci00MyIsImVudGl0eV9raW5kIjoib3JkZXIiLCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRlY2lzaW9uLXNsb3QvdjIiLCJzbG90X25hbWUiOiJkaXNwb3NpdGlvbiJ9LCJzdXBlcnNlZGVzIjp7ImRldmljZV9pZCI6ImRldmljZS1CIiwibG9jYWxfc2VxIjoyLCJzY2hlbWFfdmVyc2lvbiI6ImkyLWRldmljZS1ldmVudC1yZWYvdjIifX0="
+    }
+  ]
+}
