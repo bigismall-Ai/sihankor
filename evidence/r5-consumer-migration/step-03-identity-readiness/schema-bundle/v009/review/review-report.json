@@ -73,8 +73,8 @@
     }
   ],
   "manifest": "/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_bundle_manifest.json",
-  "manifest_sha256": "dc4f5754893ca9981b776419f854f2aaa4ab865061004722db4195e4f38567fb",
-  "reviewed_at": "2026-12-05T18:58:26.149052+00:00",
+  "manifest_sha256": "83d11015f6b42c5c680fe2af034c8b98d78047baae10597a42aaff2558629339",
+  "reviewed_at": "2026-12-05T19:20:30.704807+00:00",
   "status": "PASS",
   "tool": "review_candidate_bundle"
 }

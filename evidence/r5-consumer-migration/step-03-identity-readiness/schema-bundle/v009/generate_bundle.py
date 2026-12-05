@@ -1202,19 +1202,143 @@ add("governance_target_binding", "Binding between authority and zero-crypto targ
     "status": string(enum=["ACTIVE", "INVALID"]),
 })
 
-add("schema_bundle", "Schema bundle manifest shape.", {
-    "schema_bundle_handle": string(nullable=True),
-    "schema_bundle_file_identity": {"anyOf": [clone(FILE_IDENTITY), {"type": "null"}]},
-    "schema_bundle_root_id": string(nullable=True),
-    "schema_bundle_registry_sequence": integer(nullable=True, minimum=0),
-    "schema_bundle_member_set_handle": string(nullable=True),
-    "schema_bundle_member_ids": array(items=ID, min_items=80, max_items=80, unique=True),
-    "schema_bundle_governance_sha256": {"anyOf": [SHA, {"type": "null"}]},
-    "published_event_seq": integer(nullable=True, minimum=1),
-    "effective_at": string(nullable=True, format="date-time"),
-    "supersedes": array(items=string(enum=["v006", "v007", "v008"]), min_items=3, max_items=3, unique=True),
-    "status": string(enum=["PENDING_FINALIZATION", "IMMUTABLE"]),
+schema_bundle_member_file_identity = closed_object({
+    "ctime_ns": integer(minimum=0),
+    "device_id": integer(minimum=0),
+    "inode": integer(minimum=0),
+    "mode": integer(minimum=0),
+    "mtime_ns": integer(minimum=0),
+    "nlink": integer(minimum=0),
+    "size_bytes": integer(minimum=0),
+    "relative_path": string(min_length=1),
+    "sha256": clone(SHA),
 })
+
+schema_bundle_file_identity = closed_object({
+    "ctime_ns": integer(minimum=0),
+    "device_id": integer(minimum=0),
+    "inode": integer(minimum=0),
+    "mode": integer(minimum=0),
+    "mtime_ns": integer(minimum=0),
+    "nlink": integer(minimum=0),
+    "size_bytes": integer(minimum=0),
+    "relative_path": string(min_length=1),
+    "sha256": clone(SHA),
+    "object_role": string(const="EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT"),
+})
+
+schema_bundle_member = closed_object({
+    "object_type": clone(ID),
+    "schema_id": string(const=SCHEMA_ID),
+    "schema_version": string(const=SCHEMA_VERSION),
+    "schema_file_handle": string(min_length=1, pattern=r"^objects/"),
+    "schema_file_identity": {"$ref": "#/$defs/file_identity"},
+    "schema_byte_sha256": clone(SHA),
+    "discriminator": string(
+        enum=["object_type", "receipt_type", None],
+        nullable=True,
+    ),
+    "required_key_set": array(
+        items=string(min_length=1),
+        min_items=1,
+        unique=True,
+    ),
+    "status": string(const="CURRENT"),
+})
+
+schema_bundle_external_artifact = closed_object({
+    "path": string(min_length=1),
+    "sha256": clone(SHA),
+    "size_bytes": integer(minimum=0),
+    "file_identity": {"$ref": "#/$defs/file_identity"},
+})
+
+add("schema_bundle", "Schema bundle manifest shape.", {
+    "candidate_manifest_sha256": {"anyOf": [clone(SHA), {"type": "null"}]},
+    "effective_at": string(nullable=True, format="date-time"),
+    "external_artifacts": array(items=schema_bundle_external_artifact),
+    "members": array(
+        items=schema_bundle_member,
+        min_items=80,
+        max_items=80,
+        unique=True,
+    ),
+    "published_event_seq": integer(nullable=True, minimum=1),
+    "schema_bundle_file_identity": {
+        "anyOf": [schema_bundle_file_identity, {"type": "null"}]
+    },
+    "schema_bundle_governance_sha256": {"anyOf": [clone(SHA), {"type": "null"}]},
+    "schema_bundle_handle": string(nullable=True),
+    "schema_bundle_head_sequence": integer(minimum=0),
+    "schema_bundle_member_ids": array(
+        items=clone(ID),
+        min_items=80,
+        max_items=80,
+        unique=True,
+    ),
+    "schema_bundle_member_set_handle": string(nullable=True),
+    "schema_bundle_registry_sequence": integer(nullable=True, minimum=0),
+    "schema_bundle_root_id": string(nullable=True),
+    "status": string(enum=[
+        "PENDING_FINALIZATION",
+        "CANDIDATE_NOT_AUTHORITATIVE",
+        "IMMUTABLE",
+    ]),
+    "supersedes": array(
+        items=string(enum=["v006", "v007", "v008"]),
+        min_items=3,
+        max_items=3,
+        unique=True,
+    ),
+}, required=[
+    "candidate_manifest_sha256",
+    "effective_at",
+    "members",
+    "published_event_seq",
+    "schema_bundle_file_identity",
+    "schema_bundle_governance_sha256",
+    "schema_bundle_handle",
+    "schema_bundle_member_ids",
+    "schema_bundle_member_set_handle",
+    "schema_bundle_registry_sequence",
+    "schema_bundle_root_id",
+    "status",
+    "supersedes",
+], source="Addendum013 schema bundle manifest shape with candidate/IMMUTABLE conditional bindings.")
+
+SCHEMAS["schema_bundle"]["$defs"] = {
+    "file_identity": schema_bundle_member_file_identity,
+    "bundle_file_identity": schema_bundle_file_identity,
+    "member": schema_bundle_member,
+    "external_artifact": schema_bundle_external_artifact,
+}
+
+schema_bundle_properties = clone(SCHEMAS["schema_bundle"]["properties"])
+schema_bundle_required = list(SCHEMAS["schema_bundle"]["required"])
+
+immutable_condition_properties = clone(schema_bundle_properties)
+immutable_condition_properties["status"] = string(const="IMMUTABLE")
+
+immutable_requirement_properties = clone(schema_bundle_properties)
+immutable_requirement_properties["schema_bundle_file_identity"] = {
+    "$ref": "#/$defs/bundle_file_identity"
+}
+
+SCHEMAS["schema_bundle"]["allOf"] = [
+    {
+        "if": closed_object(
+            immutable_condition_properties,
+            ["status"],
+        ),
+        "then": closed_object(
+            immutable_requirement_properties,
+            schema_bundle_required + [
+                "external_artifacts",
+                "schema_bundle_head_sequence",
+            ],
+        ),
+    }
+]
 
 add("snapshot_binding", "Generic dual-snapshot binding.", {
     "snapshot_binding_id": ID,

@@ -1,7 +1,719 @@
 {
+  "$defs": {
+    "bundle_file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "object_role": {
+          "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT",
+          "type": "string"
+        },
+        "relative_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "object_role",
+        "relative_path",
+        "sha256",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "external_artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "file_identity": {
+          "$ref": "#/$defs/file_identity"
+        },
+        "path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "file_identity",
+        "path",
+        "sha256",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "relative_path": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "ctime_ns",
+        "device_id",
+        "inode",
+        "mode",
+        "mtime_ns",
+        "nlink",
+        "relative_path",
+        "sha256",
+        "size_bytes"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "member": {
+      "additionalProperties": false,
+      "properties": {
+        "discriminator": {
+          "enum": [
+            "object_type",
+            "receipt_type",
+            null
+          ],
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "object_type": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "required_key_set": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "schema_byte_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "schema_file_handle": {
+          "minLength": 1,
+          "pattern": "^objects/",
+          "type": "string"
+        },
+        "schema_file_identity": {
+          "$ref": "#/$defs/file_identity"
+        },
+        "schema_id": {
+          "const": "s1-fin-gate",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "v009",
+          "type": "string"
+        },
+        "status": {
+          "const": "CURRENT",
+          "type": "string"
+        }
+      },
+      "required": [
+        "discriminator",
+        "object_type",
+        "required_key_set",
+        "schema_byte_sha256",
+        "schema_file_handle",
+        "schema_file_identity",
+        "schema_id",
+        "schema_version",
+        "status"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
   "$id": "urn:sihankor:s1-fin-gate:v009:schema_bundle",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_manifest_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_artifacts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "file_identity": {
+                  "$ref": "#/$defs/file_identity"
+                },
+                "path": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "file_identity",
+                "path",
+                "sha256",
+                "size_bytes"
+              ],
+              "type": "object",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "discriminator": {
+                  "enum": [
+                    "object_type",
+                    "receipt_type",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "object_type": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "required_key_set": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "schema_byte_sha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "schema_file_handle": {
+                  "minLength": 1,
+                  "pattern": "^objects/",
+                  "type": "string"
+                },
+                "schema_file_identity": {
+                  "$ref": "#/$defs/file_identity"
+                },
+                "schema_id": {
+                  "const": "s1-fin-gate",
+                  "type": "string"
+                },
+                "schema_version": {
+                  "const": "v009",
+                  "type": "string"
+                },
+                "status": {
+                  "const": "CURRENT",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "discriminator",
+                "object_type",
+                "required_key_set",
+                "schema_byte_sha256",
+                "schema_file_handle",
+                "schema_file_identity",
+                "schema_id",
+                "schema_version",
+                "status"
+              ],
+              "type": "object",
+              "unevaluatedProperties": false
+            },
+            "maxItems": 80,
+            "minItems": 80,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "published_event_seq": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "schema_bundle_file_identity": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "ctime_ns": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "device_id": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "inode": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "mode": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "mtime_ns": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "nlink": {
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "object_role": {
+                    "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT",
+                    "type": "string"
+                  },
+                  "relative_path": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "sha256": {
+                    "pattern": "^[0-9a-f]{64}$",
+                    "type": "string"
+                  },
+                  "size_bytes": {
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "ctime_ns",
+                  "device_id",
+                  "inode",
+                  "mode",
+                  "mtime_ns",
+                  "nlink",
+                  "object_role",
+                  "relative_path",
+                  "sha256",
+                  "size_bytes"
+                ],
+                "type": "object",
+                "unevaluatedProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema_bundle_governance_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema_bundle_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema_bundle_head_sequence": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "schema_bundle_member_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 80,
+            "minItems": 80,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schema_bundle_member_set_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema_bundle_registry_sequence": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "schema_bundle_root_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "const": "IMMUTABLE",
+            "type": "string"
+          },
+          "supersedes": {
+            "items": {
+              "enum": [
+                "v006",
+                "v007",
+                "v008"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "then": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate_manifest_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_at": {
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "external_artifacts": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "file_identity": {
+                  "$ref": "#/$defs/file_identity"
+                },
+                "path": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "size_bytes": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "file_identity",
+                "path",
+                "sha256",
+                "size_bytes"
+              ],
+              "type": "object",
+              "unevaluatedProperties": false
+            },
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "discriminator": {
+                  "enum": [
+                    "object_type",
+                    "receipt_type",
+                    null
+                  ],
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "object_type": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "required_key_set": {
+                  "items": {
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array",
+                  "uniqueItems": true
+                },
+                "schema_byte_sha256": {
+                  "pattern": "^[0-9a-f]{64}$",
+                  "type": "string"
+                },
+                "schema_file_handle": {
+                  "minLength": 1,
+                  "pattern": "^objects/",
+                  "type": "string"
+                },
+                "schema_file_identity": {
+                  "$ref": "#/$defs/file_identity"
+                },
+                "schema_id": {
+                  "const": "s1-fin-gate",
+                  "type": "string"
+                },
+                "schema_version": {
+                  "const": "v009",
+                  "type": "string"
+                },
+                "status": {
+                  "const": "CURRENT",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "discriminator",
+                "object_type",
+                "required_key_set",
+                "schema_byte_sha256",
+                "schema_file_handle",
+                "schema_file_identity",
+                "schema_id",
+                "schema_version",
+                "status"
+              ],
+              "type": "object",
+              "unevaluatedProperties": false
+            },
+            "maxItems": 80,
+            "minItems": 80,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "published_event_seq": {
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "schema_bundle_file_identity": {
+            "$ref": "#/$defs/bundle_file_identity"
+          },
+          "schema_bundle_governance_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "schema_bundle_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema_bundle_head_sequence": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "schema_bundle_member_ids": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 80,
+            "minItems": 80,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schema_bundle_member_set_handle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "schema_bundle_registry_sequence": {
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "schema_bundle_root_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "PENDING_FINALIZATION",
+              "CANDIDATE_NOT_AUTHORITATIVE",
+              "IMMUTABLE"
+            ],
+            "type": "string"
+          },
+          "supersedes": {
+            "items": {
+              "enum": [
+                "v006",
+                "v007",
+                "v008"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "candidate_manifest_sha256",
+          "effective_at",
+          "external_artifacts",
+          "members",
+          "published_event_seq",
+          "schema_bundle_file_identity",
+          "schema_bundle_governance_sha256",
+          "schema_bundle_handle",
+          "schema_bundle_head_sequence",
+          "schema_bundle_member_ids",
+          "schema_bundle_member_set_handle",
+          "schema_bundle_registry_sequence",
+          "schema_bundle_root_id",
+          "status",
+          "supersedes"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      }
+    }
+  ],
   "description": "Schema bundle manifest shape.",
   "properties": {
     "candidate_manifest_sha256": {
@@ -27,58 +739,7 @@
         "additionalProperties": false,
         "properties": {
           "file_identity": {
-            "additionalProperties": false,
-            "properties": {
-              "ctime_ns": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "device_id": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "inode": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "mode": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "mtime_ns": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "nlink": {
-                "minimum": 0,
-                "type": "integer"
-              },
-              "relative_path": {
-                "minLength": 1,
-                "type": "string"
-              },
-              "sha256": {
-                "pattern": "^[0-9a-f]{64}$",
-                "type": "string"
-              },
-              "size_bytes": {
-                "minimum": 0,
-                "type": "integer"
-              }
-            },
-            "required": [
-              "relative_path",
-              "sha256",
-              "device_id",
-              "inode",
-              "mode",
-              "size_bytes",
-              "mtime_ns",
-              "ctime_ns",
-              "nlink"
-            ],
-            "type": "object",
-            "unevaluatedProperties": false
+            "$ref": "#/$defs/file_identity"
           },
           "path": {
             "minLength": 1,
@@ -94,15 +755,87 @@
           }
         },
         "required": [
+          "file_identity",
           "path",
           "sha256",
-          "size_bytes",
-          "file_identity"
+          "size_bytes"
         ],
         "type": "object",
         "unevaluatedProperties": false
       },
       "type": "array"
+    },
+    "members": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "discriminator": {
+            "enum": [
+              "object_type",
+              "receipt_type",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "object_type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "required_key_set": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "schema_byte_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "schema_file_handle": {
+            "minLength": 1,
+            "pattern": "^objects/",
+            "type": "string"
+          },
+          "schema_file_identity": {
+            "$ref": "#/$defs/file_identity"
+          },
+          "schema_id": {
+            "const": "s1-fin-gate",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": "v009",
+            "type": "string"
+          },
+          "status": {
+            "const": "CURRENT",
+            "type": "string"
+          }
+        },
+        "required": [
+          "discriminator",
+          "object_type",
+          "required_key_set",
+          "schema_byte_sha256",
+          "schema_file_handle",
+          "schema_file_identity",
+          "schema_id",
+          "schema_version",
+          "status"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "maxItems": 80,
+      "minItems": 80,
+      "type": "array",
+      "uniqueItems": true
     },
     "published_event_seq": {
       "minimum": 1,
@@ -121,8 +854,8 @@
               "type": "integer"
             },
             "device_id": {
-              "minLength": 1,
-              "type": "string"
+              "minimum": 0,
+              "type": "integer"
             },
             "inode": {
               "minimum": 0,
@@ -141,7 +874,8 @@
               "type": "integer"
             },
             "object_role": {
-              "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT"
+              "const": "EXTERNALLY_REGISTERED_CANDIDATE_RELEASE_ARTIFACT",
+              "type": "string"
             },
             "relative_path": {
               "minLength": 1,
@@ -163,10 +897,10 @@
             "mode",
             "mtime_ns",
             "nlink",
-            "size_bytes",
             "object_role",
             "relative_path",
-            "sha256"
+            "sha256",
+            "size_bytes"
           ],
           "type": "object",
           "unevaluatedProperties": false
@@ -252,12 +986,11 @@
   "required": [
     "candidate_manifest_sha256",
     "effective_at",
-    "external_artifacts",
+    "members",
     "published_event_seq",
     "schema_bundle_file_identity",
     "schema_bundle_governance_sha256",
     "schema_bundle_handle",
-    "schema_bundle_head_sequence",
     "schema_bundle_member_ids",
     "schema_bundle_member_set_handle",
     "schema_bundle_registry_sequence",
@@ -269,5 +1002,5 @@
   "type": "object",
   "unevaluatedProperties": false,
   "x-discriminator": "object_type",
-  "x-source": "Addendum010 exact object ID; fields derived from Addendum009/010 and inherited Addendum005-008 rules. Fields not explicitly fixed by those documents use a minimal closed set pending specialized-owner review."
+  "x-source": "Addendum013 schema bundle manifest shape with candidate/IMMUTABLE conditional bindings."
 }
