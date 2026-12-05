@@ -51,14 +51,16 @@
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/i5-checkpoint-ref-v1.schema.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/ledger-control-request-v1.schema.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/schemas/legacy-event-type-map-v1.schema.json",
-    "py/governance_replica/decision_claim_v2.schema.json"
+    "py/governance_replica/decision_claim_v2.schema.json",
+    "py/governance_provider_adapter/provider-v4.schema.json"
   ],
   "golden_files": [
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/event-type-registry-v1.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/golden-vectors.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/legacy-event-type-map-v1.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/z2-control-golden.json",
-    "py/governance_replica/decision_claim_v2.golden.json"
+    "py/governance_replica/decision_claim_v2.golden.json",
+    "py/governance_provider_adapter/provider-v4.golden.json"
   ],
   "allowed_local_edges": [
     ["governance_replica", "governance_ledger"],

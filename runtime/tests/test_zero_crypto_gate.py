@@ -31,6 +31,8 @@ EXTERNAL_ARTIFACTS = (
 )
 DECISION_CLAIM_SCHEMA = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.schema.json"
 DECISION_CLAIM_GOLDEN = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.golden.json"
+PROVIDER_V4_SCHEMA = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.schema.json"
+PROVIDER_V4_GOLDEN = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.golden.json"
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
@@ -310,6 +312,7 @@ class GateLayerTests(unittest.TestCase):
             path.resolve() for path in (EXTERNAL_ARTIFACTS / "schemas").glob("*.schema.json")
         }
         expected_schemas.add(DECISION_CLAIM_SCHEMA.resolve())
+        expected_schemas.add(PROVIDER_V4_SCHEMA.resolve())
         expected_goldens = {
             (EXTERNAL_ARTIFACTS / name).resolve()
             for name in (
@@ -320,20 +323,25 @@ class GateLayerTests(unittest.TestCase):
             )
         }
         expected_goldens.add(DECISION_CLAIM_GOLDEN.resolve())
+        expected_goldens.add(PROVIDER_V4_GOLDEN.resolve())
         self.assertEqual(set(config.schema_files), expected_schemas)
         self.assertEqual(set(config.golden_files), expected_goldens)
 
-    def test_default_manifest_schema_or_golden_omission_is_red(self) -> None:
+    def test_default_manifest_provider_v4_omission_is_red(self) -> None:
         target_text = (TOOLS / "zero_crypto_targets.json").read_text(encoding="utf-8")
         dependency_text = (TOOLS / "zero_crypto_dependencies.json").read_text(encoding="utf-8")
-        for field_name in ("schema_files", "golden_files"):
+        omissions = (
+            ("schema_files", "py/governance_provider_adapter/provider-v4.schema.json"),
+            ("golden_files", "py/governance_provider_adapter/provider-v4.golden.json"),
+        )
+        for field_name, omitted in omissions:
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory(
                 prefix="z7-manifest-omission-"
             ) as temporary:
                 root = Path(temporary)
                 target_raw = json.loads(target_text)
                 target_raw["repo_root"] = str(REPO_ROOT)
-                omitted = target_raw[field_name].pop()
+                target_raw[field_name].remove(omitted)
                 dependency_raw = json.loads(dependency_text)
                 dependency_raw["repo_root"] = str(REPO_ROOT)
                 target_manifest = root / "targets.json"
