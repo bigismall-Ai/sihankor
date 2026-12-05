@@ -1,0 +1,240 @@
+{
+  "$defs": {
+    "collector_binding": {
+      "additionalProperties": false,
+      "properties": {
+        "collected_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "collection_event_handle": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "collection_event_seq": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "collector_authority_entry_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "collector_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "collector_script_ref": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "collector_script_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "collector_session_id": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "collector_id",
+        "collector_session_id",
+        "collector_authority_entry_id",
+        "collector_script_ref",
+        "collector_script_sha256",
+        "collected_at",
+        "collection_event_seq",
+        "collection_event_handle"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "file_identity": {
+      "additionalProperties": false,
+      "properties": {
+        "ctime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "device_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "inode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mtime_ns": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "nlink": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "device_id",
+        "inode",
+        "mode",
+        "size_bytes",
+        "mtime_ns",
+        "ctime_ns",
+        "nlink"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    }
+  },
+  "$id": "urn:sihankor:s1-fin-gate:v009:sidecar_record",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Closed sidecar record sharing the canonical projection object schema.",
+  "properties": {
+    "collected_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "collection_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "collection_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "collector_binding": {
+      "$ref": "#/$defs/collector_binding"
+    },
+    "projection_algorithm_id": {
+      "const": "s1-fin-sidecar-semantic"
+    },
+    "projection_algorithm_version": {
+      "const": "v010"
+    },
+    "projection_event_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "projection_event_seq": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "projection_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "projection_object": {
+      "$ref": "../sidecar/projection_object.schema.json"
+    },
+    "projection_policy_id": {
+      "const": "s1-fin-sidecar-projection"
+    },
+    "projection_policy_version": {
+      "const": "v010"
+    },
+    "projection_status": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "schema_id": {
+      "const": "s1-fin-governance-sidecar"
+    },
+    "schema_version": {
+      "const": "v010"
+    },
+    "semantic_digest": {
+      "description": "SHA-256 binding projection_algorithm_id/version, projection_policy_id/version and the complete projection_object; see x-digest-algorithms.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "sidecar_authority": {
+      "const": false
+    },
+    "sidecar_fallback_allowed": {
+      "const": false
+    },
+    "sidecar_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "sidecar_role": {
+      "const": "READ_ONLY_PROJECTION"
+    },
+    "source_authority_ref": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_binding_sha256": {
+      "description": "SHA-256 binding source_byte_sha256, source_file_identity, source_snapshot_handle/member_id and collector_binding; see x-digest-algorithms.",
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "source_byte_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "source_canonical_path": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_file_identity": {
+      "$ref": "#/$defs/file_identity"
+    },
+    "source_snapshot_handle": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "source_snapshot_member_id": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_id",
+    "schema_version",
+    "sidecar_id",
+    "projection_id",
+    "projection_algorithm_id",
+    "projection_algorithm_version",
+    "sidecar_role",
+    "sidecar_authority",
+    "sidecar_fallback_allowed",
+    "source_authority_ref",
+    "projection_status",
+    "projection_event_seq",
+    "projection_event_handle",
+    "source_byte_sha256",
+    "source_file_identity",
+    "source_snapshot_handle",
+    "source_snapshot_member_id",
+    "source_canonical_path",
+    "collector_binding",
+    "collected_at",
+    "collection_event_seq",
+    "collection_event_handle",
+    "projection_policy_id",
+    "projection_policy_version",
+    "projection_object",
+    "semantic_digest",
+    "source_binding_sha256"
+  ],
+  "title": "sidecar_record",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "x-digest-algorithms": {
+    "canonical_json": "json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))",
+    "semantic_digest": "sha256(b's1-fin-sidecar-semantic/v010\\0' + canonical_json({'algorithm_id': projection_algorithm_id, 'algorithm_version': projection_algorithm_version, 'policy_id': projection_policy_id, 'policy_version': projection_policy_version, 'projection_object': <complete projection_object>}))",
+    "source_binding_sha256": "sha256(b's1-fin-sidecar-source-binding/v010\\0' + canonical_json({'source_byte_sha256': source_byte_sha256, 'source_file_identity': source_file_identity, 'source_snapshot': {'handle': source_snapshot_handle, 'member_id': source_snapshot_member_id}, 'collector_binding': collector_binding}))"
+  },
+  "x-discriminator": "object_type",
+  "x-source": "Addendum010 sidecar_record object; synchronized with sidecar/sidecar_record.schema.json."
+}

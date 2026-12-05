@@ -1,11 +1,220 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:sihankor:s1-fin-sidecar-projection-object/v010",
-  "title": "S1 FIN sidecar projection object v010",
-  "description": "Closed minimal payload carried by sidecar_record.projection_object.",
-  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "unevaluatedProperties": false,
+  "description": "Closed payload carried by sidecar_record.projection_object. The semantic digest binds this complete object together with the projection algorithm and policy IDs; the source-binding digest binds the source bytes, file identity, snapshot and collector.",
+  "properties": {
+    "digest_participation_policy": {
+      "additionalProperties": false,
+      "properties": {
+        "excluded_digest_fields": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "semantic_digest_fields": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        },
+        "source_binding_digest_fields": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "semantic_digest_fields",
+        "source_binding_digest_fields",
+        "excluded_digest_fields"
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "normalized_fields": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "normalization_id": {
+            "enum": [
+              "PATH_POSIX_RELATIVE",
+              "TIME_RFC3339_UTC",
+              "SET_CANONICAL",
+              "HANDLE_OPAQUE",
+              "STRING_NFC",
+              "INT_DECIMAL",
+              "MAP_CLOSED_KEYS",
+              "GOVERNANCE_SHA_NAME",
+              "BOOLEAN_CANONICAL"
+            ],
+            "type": "string"
+          },
+          "normalized_value": {
+            "oneOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "value": {
+                    "oneOf": [
+                      {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "value"
+                ],
+                "type": "object",
+                "unevaluatedProperties": false
+              },
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 256,
+                "minItems": 0,
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_field_path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "target_field_path": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_field_path",
+          "target_field_path",
+          "normalization_id",
+          "normalized_value"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
+    },
+    "projection_id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "semantic_digest_inputs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "field_path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "value_handle": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "field_path",
+          "value_handle"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
+    },
+    "source_bindings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "source_binding_ref": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_field_path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_file_identity": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_object_type": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_schema_id": {
+            "const": "s1-fin-gate/v009",
+            "type": "string"
+          },
+          "source_snapshot_handle": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_schema_id",
+          "source_object_type",
+          "source_field_path",
+          "source_binding_ref",
+          "source_snapshot_handle",
+          "source_file_identity"
+        ],
+        "type": "object",
+        "unevaluatedProperties": false
+      },
+      "type": "array"
+    }
+  },
   "required": [
     "projection_id",
     "source_bindings",
@@ -13,117 +222,9 @@
     "semantic_digest_inputs",
     "digest_participation_policy"
   ],
-  "properties": {
-    "projection_id": {"type": "string", "minLength": 1},
-    "source_bindings": {
-      "type": "array",
-      "items": {"$ref": "#/$defs/source_binding"}
-    },
-    "normalized_fields": {
-      "type": "array",
-      "items": {"$ref": "#/$defs/normalized_field"}
-    },
-    "semantic_digest_inputs": {
-      "type": "array",
-      "items": {"$ref": "#/$defs/semantic_digest_input"}
-    },
-    "digest_participation_policy": {"$ref": "#/$defs/digest_participation_policy"}
-  },
-  "$defs": {
-    "source_binding": {
-      "type": "object",
-      "additionalProperties": false,
-      "unevaluatedProperties": false,
-      "required": [
-        "source_schema_id",
-        "source_object_type",
-        "source_field_path",
-        "source_binding_ref",
-        "source_snapshot_handle",
-        "source_file_identity"
-      ],
-      "properties": {
-        "source_schema_id": {"const": "s1-fin-gate/v009"},
-        "source_object_type": {"type": "string", "minLength": 1},
-        "source_field_path": {"type": "string", "minLength": 1},
-        "source_binding_ref": {"type": "string", "minLength": 1},
-        "source_snapshot_handle": {"type": "string", "minLength": 1},
-        "source_file_identity": {"type": "string", "minLength": 1}
-      }
-    },
-    "normalized_field": {
-      "type": "object",
-      "additionalProperties": false,
-      "unevaluatedProperties": false,
-      "required": ["source_field_path", "target_field_path", "normalization_id", "normalized_value"],
-      "properties": {
-        "source_field_path": {"type": "string", "minLength": 1},
-        "target_field_path": {"type": "string", "minLength": 1},
-        "normalization_id": {
-          "type": "string",
-          "enum": [
-            "PATH_POSIX_RELATIVE",
-            "TIME_RFC3339_UTC",
-            "SET_CANONICAL",
-            "HANDLE_OPAQUE",
-            "STRING_NFC",
-            "INT_DECIMAL",
-            "MAP_CLOSED_KEYS",
-            "GOVERNANCE_SHA_NAME",
-            "BOOLEAN_CANONICAL"
-          ]
-        },
-        "normalized_value": {"$ref": "#/$defs/normalized_value"}
-      }
-    },
-    "normalized_value": {
-      "oneOf": [
-        {"type": "string", "minLength": 1},
-        {"type": "boolean"},
-        {"type": "integer"},
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "unevaluatedProperties": false,
-          "properties": {},
-          "required": []
-        }
-      ]
-    },
-    "semantic_digest_input": {
-      "type": "object",
-      "additionalProperties": false,
-      "unevaluatedProperties": false,
-      "required": ["field_path", "value_handle"],
-      "properties": {
-        "field_path": {"type": "string", "minLength": 1},
-        "value_handle": {"type": "string", "minLength": 1}
-      }
-    },
-    "digest_participation_policy": {
-      "type": "object",
-      "additionalProperties": false,
-      "unevaluatedProperties": false,
-      "required": ["semantic_digest_fields", "source_binding_digest_fields", "excluded_digest_fields"],
-      "properties": {
-        "semantic_digest_fields": {
-          "type": "array",
-          "items": {"type": "string", "minLength": 1},
-          "uniqueItems": true
-        },
-        "source_binding_digest_fields": {
-          "type": "array",
-          "items": {"type": "string", "minLength": 1},
-          "uniqueItems": true
-        },
-        "excluded_digest_fields": {
-          "type": "array",
-          "items": {"type": "string", "minLength": 1},
-          "uniqueItems": true
-        }
-      }
-    }
-  },
+  "title": "S1 FIN sidecar projection object v010",
+  "type": "object",
+  "unevaluatedProperties": false,
   "x-discriminator": "projection_object",
-  "x-source": "Addendum010 section 5; minimal closed projection payload"
+  "x-source": "Addendum010 section 5; closed projection payload with canonical digest inputs."
 }
