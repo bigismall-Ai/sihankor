@@ -7,10 +7,19 @@ provider evidence.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+import base64
+import json
+import os
+import sqlite3
+import threading
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Any, Callable, Mapping, Protocol, runtime_checkable
+from pathlib import Path
+from typing import Any, Callable, Iterator, Mapping, Protocol, runtime_checkable
+
+from governance_ledger import Ledger
 
 
 class AuthorizationError(ValueError):
@@ -391,6 +400,540 @@ class AuthorizationRequest:
     @property
     def id(self) -> str:
         return self.work_order_id
+
+
+def _json_value(value: Any) -> Any:
+    """Return a deterministic JSON-compatible representation."""
+
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, datetime):
+        return as_utc(value).isoformat()
+    if isinstance(value, bytes):
+        return {"__bytes__": base64.b64encode(value).decode("ascii")}
+    if is_dataclass(value) and not isinstance(value, type):
+        data = asdict(value)
+        return _json_value(
+            {
+                key: item
+                for key, item in data.items()
+                if not key.startswith("_")
+                and key not in {"manual_consume", "manual_rollback"}
+            }
+        )
+    if isinstance(value, Mapping):
+        return {str(key): _json_value(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_json_value(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if hasattr(value, "__dict__"):
+        return _json_value(
+            {
+                key: item
+                for key, item in vars(value).items()
+                if not key.startswith("_") and not callable(item)
+            }
+        )
+    raise TypeError(f"unsupported persistent grant value: {type(value).__name__}")
+
+
+def _canonical_bytes(value: Any) -> bytes:
+    return json.dumps(
+        _json_value(value),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+def _field_value(value: Any, name: str, default: Any = None) -> Any:
+    if isinstance(value, Mapping):
+        return value.get(name, default)
+    return getattr(value, name, default)
+
+
+def _record_bytes(value: Any) -> bytes:
+    canonical = getattr(value, "canonical_bytes", None)
+    if isinstance(canonical, bytes):
+        return canonical
+    return _canonical_bytes(value)
+
+
+class PersistentGrantStore:
+    """Durable exactly-once grant consumption and Z4 control records.
+
+    When a :class:`governance_ledger.Ledger` is supplied, consumption and all
+    intent/result/compensation controls use that ledger's database, writer lock,
+    and transaction context.  A path-only store remains available for the
+    consumption table, but Z4 control writes fail closed because they require
+    the shared I1 ledger transaction.  Replaying the same consumption key
+    returns the first persisted result only when both the complete request and
+    complete grant bytes match; otherwise it fails closed.
+    """
+
+    AUTHORITY = "i1.ledger_control"
+    _SCHEMA = """
+        CREATE TABLE IF NOT EXISTS grant_consumptions (
+            consumption_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            grant_ref TEXT NOT NULL CHECK (length(trim(grant_ref)) > 0),
+            work_order_id TEXT NOT NULL CHECK (length(trim(work_order_id)) > 0),
+            operation_id TEXT NOT NULL CHECK (length(trim(operation_id)) > 0),
+            attempt INTEGER NOT NULL CHECK (attempt >= 1),
+            request_bytes BLOB NOT NULL CHECK (length(request_bytes) > 0),
+            grant_bytes BLOB NOT NULL CHECK (length(grant_bytes) > 0),
+            consumed INTEGER NOT NULL CHECK (consumed IN (0, 1)),
+            status TEXT NOT NULL CHECK (status IN ('CONSUMED', 'REPLAY', 'REJECTED')),
+            reason TEXT NOT NULL,
+            rolled_back INTEGER NOT NULL DEFAULT 0 CHECK (rolled_back IN (0, 1)),
+            created_at TEXT NOT NULL,
+            rolled_back_at TEXT,
+            UNIQUE (grant_ref, work_order_id, operation_id, attempt)
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_grant_consumptions_grant_attempt
+            ON grant_consumptions(grant_ref, attempt);
+        CREATE INDEX IF NOT EXISTS idx_grant_consumptions_grant
+            ON grant_consumptions(grant_ref, consumption_id);
+    """
+
+    def __init__(
+        self,
+        path: str | os.PathLike[str] | Ledger | None = None,
+        *,
+        ledger: Ledger | None = None,
+        clock: Callable[[], datetime] = utc_now,
+        timeout: float = 5.0,
+    ) -> None:
+        if isinstance(path, Ledger):
+            if ledger is not None:
+                raise TypeError("pass a Ledger either positionally or as ledger=, not both")
+            ledger = path
+            path = None
+        if ledger is not None and not isinstance(ledger, Ledger):
+            raise TypeError("ledger must be a governance_ledger.Ledger")
+        if ledger is not None:
+            ledger_path = ledger.path.expanduser().resolve()
+            if path is None:
+                path = ledger_path
+            elif Path(path).expanduser().resolve() != ledger_path:
+                raise AuthorizationError("grant store path does not match the shared Ledger")
+        if path is None:
+            configured = os.environ.get("SIH_LEDGER_DB", "").strip()
+            if configured:
+                path = configured
+            else:
+                home = os.environ.get("SIH_LEDGER_HOME", "").strip()
+                if not home:
+                    raise AuthorizationError(
+                        "persistent grant store requires an explicit path or SIH_LEDGER_DB/SIH_LEDGER_HOME"
+                    )
+                path = Path(home) / "grant-consumer.sqlite"
+        raw_path = str(path)
+        if raw_path == ":memory:":
+            raise AuthorizationError("persistent grant store cannot use :memory:")
+        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
+            raise ValueError("timeout must be a positive number")
+        self.path = Path(raw_path).expanduser().resolve()
+        self._clock = clock
+        self._timeout = float(timeout)
+        self._mutex = threading.RLock()
+        self._closed = False
+        self._transaction_conn: sqlite3.Connection | None = None
+        self._ledger = ledger
+        self._control_ledger: Any | None = None
+        if self._ledger is not None:
+            from governance_replica.freeze import LedgerControlLedger
+
+            self._control_ledger = LedgerControlLedger(self._ledger)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        conn = self._connect()
+        conn.close()
+
+    @property
+    def connection(self) -> sqlite3.Connection:
+        if self._closed:
+            raise AuthorizationError("persistent grant store is closed")
+        if self._transaction_conn is not None:
+            return self._transaction_conn
+        if self._ledger is not None:
+            active = getattr(self._ledger, "_transaction_conn", None)
+            if active is not None:
+                return active
+        return self._connect()
+
+    @property
+    def closed(self) -> bool:
+        return self._closed
+
+    @property
+    def authority(self) -> str:
+        return self.AUTHORITY
+
+    @property
+    def control_count(self) -> int:
+        if self._ledger is None:
+            raise AuthorizationError("Z4 control records require a shared Ledger")
+        conn = self.connect_readonly()
+        try:
+            return int(
+                conn.execute(
+                    "SELECT COUNT(*) FROM ledger_control WHERE action IN ("
+                    "'authorization.consume.intent', "
+                    "'authorization.consume.result', "
+                    "'authorization.consume.compensation')"
+                ).fetchone()[0]
+            )
+        finally:
+            conn.close()
+
+    def close(self) -> None:
+        with self._mutex:
+            self._closed = True
+
+    def __enter__(self) -> "PersistentGrantStore":
+        return self
+
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
+
+    def _connect(self) -> sqlite3.Connection:
+        if self._closed:
+            raise AuthorizationError("persistent grant store is closed")
+        if self._ledger is not None:
+            conn = self._ledger.connect()
+        else:
+            conn = sqlite3.connect(
+                self.path,
+                timeout=self._timeout,
+                isolation_level=None,
+            )
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        conn.execute("PRAGMA synchronous = FULL")
+        conn.execute("PRAGMA busy_timeout = %d" % int(self._timeout * 1000))
+        if self._ledger is not None:
+            for statement in self._SCHEMA.split(";"):
+                if statement.strip():
+                    conn.execute(statement)
+        else:
+            conn.executescript(self._SCHEMA)
+        return conn
+
+    def connect_readonly(self) -> sqlite3.Connection:
+        if self._closed:
+            raise AuthorizationError("persistent grant store is closed")
+        if self._ledger is not None:
+            conn = self._ledger.connect_readonly()
+        else:
+            conn = sqlite3.connect(
+                self.path.as_uri() + "?mode=ro",
+                uri=True,
+                timeout=self._timeout,
+                isolation_level=None,
+            )
+        conn.row_factory = sqlite3.Row
+        return conn
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        """Yield the shared connection for one atomic local transaction."""
+
+        if self._closed:
+            raise AuthorizationError("persistent grant store is closed")
+        if self._ledger is not None:
+            with self._ledger.transaction() as conn:
+                yield conn
+            return
+        with self._mutex:
+            active = self._transaction_conn
+            if active is not None:
+                active.execute("SAVEPOINT persistent_grant_store_transaction")
+                try:
+                    yield active
+                except BaseException:
+                    active.execute("ROLLBACK TO SAVEPOINT persistent_grant_store_transaction")
+                    active.execute("RELEASE SAVEPOINT persistent_grant_store_transaction")
+                    raise
+                else:
+                    active.execute("RELEASE SAVEPOINT persistent_grant_store_transaction")
+                return
+
+            conn = self._connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+            except BaseException:
+                conn.close()
+                raise
+            self._transaction_conn = conn
+            try:
+                yield conn
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                self._transaction_conn = None
+                conn.close()
+
+    @contextmanager
+    def _write_transaction(self) -> Iterator[sqlite3.Connection]:
+        if self._closed:
+            raise AuthorizationError("persistent grant store is closed")
+        if self._ledger is not None:
+            with self._ledger.transaction() as conn:
+                yield conn
+            return
+        with self._mutex:
+            if self._transaction_conn is not None:
+                yield self._transaction_conn
+                return
+            conn = self._connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                yield conn
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+    def _binding(self, grant: Grant, request: AuthorizationRequest) -> dict[str, Any]:
+        if grant is None or request is None:
+            raise AuthorizationError("grant and request are required")
+        checks = (
+            ("work_order_id", "work_order_id"),
+            ("version", "version"),
+            ("target", "target"),
+            ("operation", "operation"),
+            ("scope", "scope"),
+            ("expected_state_version", "expected_state_version"),
+            ("requester", "requester"),
+        )
+        normalized: dict[str, Any] = {}
+        for grant_name, request_name in checks:
+            grant_value = _field_value(grant, grant_name)
+            request_value = _field_value(request, request_name)
+            if grant_name == "requester":
+                grant_value = _text(grant_value, grant_name)
+                request_value = _text(request_value, request_name)
+            if grant_value != request_value:
+                raise AuthorizationError(f"grant/request {grant_name} mismatch")
+            normalized[grant_name] = grant_value
+
+        grant_risk = _field_value(grant, "risk")
+        request_risk = _field_value(request, "risk")
+        if isinstance(grant_risk, Enum):
+            grant_risk = grant_risk.value
+        if isinstance(request_risk, Enum):
+            request_risk = request_risk.value
+        if str(grant_risk).strip().lower() != str(request_risk).strip().lower():
+            raise AuthorizationError("grant/request risk mismatch")
+        normalized["risk"] = str(grant_risk).strip().lower()
+
+        grant_expires = as_utc(_field_value(grant, "expires_at"), field_name="grant.expires_at")
+        request_expires = as_utc(_field_value(request, "expires_at"), field_name="request.expires_at")
+        if grant_expires > request_expires:
+            raise AuthorizationError("grant outlives the request")
+        normalized["grant_expires_at"] = grant_expires
+        normalized["request_expires_at"] = request_expires
+
+        grant_ref = _text(_field_value(grant, "grant_ref"), "grant_ref")
+        operation_id = _text(_field_value(request, "operation_id"), "operation_id")
+        attempt = _field_value(grant, "attempt")
+        if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
+            raise AuthorizationError("grant.attempt must be a positive integer")
+        if _field_value(grant, "consumed", False) is not False:
+            raise AuthorizationError("grant is already consumed")
+        bound_operation = _field_value(grant, "operation_id")
+        if bound_operation is not None and bound_operation != operation_id:
+            raise AuthorizationError("grant/request operation_id mismatch")
+        normalized.update(
+            grant_ref=grant_ref,
+            work_order_id=_text(_field_value(grant, "work_order_id"), "work_order_id"),
+            operation_id=operation_id,
+            attempt=attempt,
+        )
+        return normalized
+
+    @staticmethod
+    def _result_from_row(row: sqlite3.Row, *, replay: bool = False) -> ConsumeResult:
+        return ConsumeResult(
+            consumed=False if replay else bool(row["consumed"]),
+            grant_ref=str(row["grant_ref"]),
+            work_order_id=str(row["work_order_id"]),
+            operation_id=str(row["operation_id"]),
+            attempt=int(row["attempt"]),
+            status=ConsumeStatus.REPLAY if replay else ConsumeStatus(row["status"]),
+            reason="ROLLED_BACK" if replay else str(row["reason"]),
+        )
+
+    def _consume(self, conn: sqlite3.Connection, grant: Grant, request: AuthorizationRequest) -> ConsumeResult:
+        binding = self._binding(grant, request)
+        request_bytes = _record_bytes(request)
+        grant_bytes = _record_bytes(grant)
+        key = (
+            binding["grant_ref"],
+            binding["work_order_id"],
+            binding["operation_id"],
+            binding["attempt"],
+        )
+        existing = conn.execute(
+            "SELECT * FROM grant_consumptions WHERE grant_ref = ? AND work_order_id = ? "
+            "AND operation_id = ? AND attempt = ?",
+            key,
+        ).fetchone()
+        if existing is not None:
+            if (
+                bytes(existing["request_bytes"]) != request_bytes
+                or bytes(existing["grant_bytes"]) != grant_bytes
+            ):
+                raise AuthorizationError("grant consumption key conflict")
+            if existing["rolled_back"]:
+                return self._result_from_row(existing, replay=True)
+            return self._result_from_row(existing)
+
+        active = conn.execute(
+            "SELECT * FROM grant_consumptions WHERE grant_ref = ? AND rolled_back = 0 "
+            "ORDER BY consumption_id DESC LIMIT 1",
+            (binding["grant_ref"],),
+        ).fetchone()
+        if active is not None:
+            return ConsumeResult(
+                False,
+                binding["grant_ref"],
+                binding["work_order_id"],
+                binding["operation_id"],
+                binding["attempt"],
+                ConsumeStatus.REPLAY,
+                "ALREADY_CONSUMED",
+            )
+
+        now = as_utc(self._clock(), field_name="clock result")
+        expired = binding["grant_expires_at"] <= now or binding["request_expires_at"] <= now
+        status = ConsumeStatus.REJECTED if expired else ConsumeStatus.CONSUMED
+        reason = "EXPIRED" if expired else ""
+        conn.execute(
+            "INSERT INTO grant_consumptions "
+            "(grant_ref, work_order_id, operation_id, attempt, request_bytes, grant_bytes, "
+            " consumed, status, reason, rolled_back, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)",
+            (
+                binding["grant_ref"],
+                binding["work_order_id"],
+                binding["operation_id"],
+                binding["attempt"],
+                request_bytes,
+                grant_bytes,
+                int(status is ConsumeStatus.CONSUMED),
+                status.value,
+                reason,
+                now.isoformat(),
+            ),
+        )
+        return ConsumeResult(
+            status is ConsumeStatus.CONSUMED,
+            binding["grant_ref"],
+            binding["work_order_id"],
+            binding["operation_id"],
+            binding["attempt"],
+            status,
+            reason,
+        )
+
+    def consume(self, grant: Grant, request: AuthorizationRequest) -> ConsumeResult:
+        """Persist one consumption, or return the first result for an exact replay."""
+
+        with self._write_transaction() as conn:
+            return self._consume(conn, grant, request)
+
+    def rollback(self, grant: Grant, request: AuthorizationRequest, *, attempt: int) -> bool:
+        """Durably and idempotently compensate one exact persisted consumption."""
+
+        binding = self._binding(grant, request)
+        if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt != binding["attempt"]:
+            raise AuthorizationError("rollback attempt does not match grant")
+        if self._transaction_conn is not None or (
+            self._ledger is not None
+            and getattr(self._ledger, "_transaction_conn", None) is not None
+        ):
+            raise AuthorizationError("rollback requires its own durable transaction")
+        request_bytes = _record_bytes(request)
+        grant_bytes = _record_bytes(grant)
+        with self._write_transaction() as conn:
+            row = conn.execute(
+                "SELECT * FROM grant_consumptions WHERE grant_ref = ? AND work_order_id = ? "
+                "AND operation_id = ? AND attempt = ?",
+                (
+                    binding["grant_ref"],
+                    binding["work_order_id"],
+                    binding["operation_id"],
+                    binding["attempt"],
+                ),
+            ).fetchone()
+            if row is None:
+                return False
+            if (
+                bytes(row["request_bytes"]) != request_bytes
+                or bytes(row["grant_bytes"]) != grant_bytes
+            ):
+                raise AuthorizationError("grant consumption key conflict")
+            if row["rolled_back"]:
+                return True
+            if row["status"] != ConsumeStatus.CONSUMED.value or not row["consumed"]:
+                return False
+            conn.execute(
+                "UPDATE grant_consumptions SET rolled_back = 1, rolled_back_at = ? "
+                "WHERE consumption_id = ? AND rolled_back = 0",
+                (as_utc(self._clock(), field_name="clock result").isoformat(), row["consumption_id"]),
+            )
+            return True
+
+    def _append_control(self, action: str, record: Any) -> dict[str, Any]:
+        if action not in {
+            "authorization.consume.intent",
+            "authorization.consume.result",
+            "authorization.consume.compensation",
+        }:
+            raise AuthorizationError("unsupported Z4 control action")
+        control_ref = _field_value(record, "control_ref")
+        control_id = _text(
+            _field_value(control_ref, "local_id"), "control_ref.local_id"
+        )
+        _text(_field_value(record, "device_id"), "device_id")
+        _text(_field_value(record, "operation_id"), "operation_id")
+        attempt = _field_value(record, "attempt")
+        if isinstance(attempt, bool) or not isinstance(attempt, int) or attempt < 1:
+            raise AuthorizationError("control attempt must be a positive integer")
+        if self._control_ledger is None:
+            raise AuthorizationError("Z4 control records require a shared Ledger")
+        record_bytes = _record_bytes(record)
+        created_at = as_utc(self._clock(), field_name="clock result").isoformat()
+        from governance_replica.freeze import ControlLedgerError
+
+        try:
+            return self._control_ledger.append_authorization_control(
+                action,
+                record,
+                request_bytes=record_bytes,
+                created_at=created_at,
+            )
+        except ControlLedgerError as exc:
+            raise AuthorizationError(str(exc)) from exc
+
+    def append_intent(self, intent: Any) -> dict[str, Any]:
+        return self._append_control("authorization.consume.intent", intent)
+
+    def append_result(self, result: Any) -> dict[str, Any]:
+        return self._append_control("authorization.consume.result", result)
+
+    def append_compensation(self, compensation: Any) -> dict[str, Any]:
+        return self._append_control("authorization.consume.compensation", compensation)
+
+
+# The shorter name is kept as a convenience for core callers; the B33 protocol
+# name remains ``PersistentGrantStore``.
+GrantStore = PersistentGrantStore
 
 
 @dataclass(frozen=True)

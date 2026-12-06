@@ -320,6 +320,8 @@ class TestPageIndex(unittest.TestCase):
         self.assertEqual(
             self.index.children(self.genesis["page_id"]), [self.gate_a["page_id"]]
         )
+        # 换父重插前把新父页一并入索引，供 children 的父存在性校验查询。
+        self.index.upsert(self.gate_b, str(self.store.path_for(self.gate_b["page_id"])))
         # 同一 page_id 换父重插（索引面机制）：旧边必须清掉，不留死边。
         dispatch_like = gate_page("ccc", (self.gate_a["page_id"],))
         self.index.upsert(dispatch_like, str(self.store.path_for(dispatch_like["page_id"])))
@@ -447,17 +449,20 @@ class TestVerifyPagesCli(_CliCase):
         self.assertEqual(payload["status"], "red")
         self.assertTrue(payload["detail"]["problems"])
         self.assertTrue(
-            any("缺父" in problem for problem in payload["detail"]["problems"]),
+            any("父页不存在" in problem for problem in payload["detail"]["problems"]),
             payload["detail"]["problems"],
         )
 
     def test_missing_parent_reference_turns_red(self):
         orphan = gate_page("orphan", (MISSING_PARENT,))
-        self.store.write(orphan)  # store 只验页形，父存在性归 verify-pages 判
+        # 孤儿页绕过 store 的父存在性校验，直接落 canonical 字节；verify-pages 负责报红。
+        (self.root / "pages" / page_file_name(orphan)).write_bytes(
+            canonical_json(orphan).encode("utf-8")
+        )
         code, payload = self.run_cli(["verify-pages", "--root", str(self.root)])
         self.assertEqual(code, 1)
         self.assertTrue(
-            any("缺父" in problem for problem in payload["detail"]["problems"]),
+            any("父页不存在" in problem for problem in payload["detail"]["problems"]),
             payload["detail"]["problems"],
         )
 

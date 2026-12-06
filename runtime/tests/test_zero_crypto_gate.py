@@ -28,9 +28,10 @@ EXTERNAL_ARTIFACTS = (
     / "redesign-2026-12-05"
     / "contract-rounds"
     / "artifacts"
+    / "v0.4-candidate-r6"
 )
-DECISION_CLAIM_SCHEMA = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.schema.json"
-DECISION_CLAIM_GOLDEN = REPO_ROOT / "py" / "governance_replica" / "decision_claim_v2.golden.json"
+DECISION_CLAIM_SCHEMA = EXTERNAL_ARTIFACTS / "schemas" / "decision_claim_v2.schema.json"
+DECISION_CLAIM_GOLDEN = EXTERNAL_ARTIFACTS / "decision_claim_v2.golden.json"
 PROVIDER_V4_SCHEMA = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.schema.json"
 PROVIDER_V4_GOLDEN = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.golden.json"
 if str(TOOLS) not in sys.path:
@@ -224,6 +225,10 @@ class GateLayerTests(unittest.TestCase):
         )
         result = run_layered_gate(config)
         self.assertTrue(result.ok, result.findings)
+        self.assertEqual(result.reason_code, "Z7_GATE_OK")
+        self.assertEqual([layer.name for layer in result.layers], list(LAYER_ORDER))
+        self.assertTrue(all(layer.ok for layer in result.layers))
+        self.assertEqual(result.findings, ())
         self.assertEqual(result.counts["external_imports"], 0)
         self.assertEqual(result.counts["dependency_manifests"], 0)
 
@@ -361,7 +366,7 @@ class GateLayerTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertEqual(self.layer(result, "ref_scope").reason_code, "REF_SCOPE_VIOLATION")
 
-    def test_default_manifest_covers_all_frozen_schema_and_golden_files(self) -> None:
+    def test_default_manifest_covers_all_candidate_schema_and_golden_files(self) -> None:
         config = load_gate_config(
             TOOLS / "zero_crypto_targets.json",
             TOOLS / "zero_crypto_dependencies.json",
@@ -376,6 +381,43 @@ class GateLayerTests(unittest.TestCase):
         }
         self.assertEqual(set(config.schema_files), expected_schemas)
         self.assertEqual(set(config.golden_files), expected_goldens)
+
+    def test_default_manifest_scans_all_governance_modules_and_candidate_root(self) -> None:
+        config = load_gate_config(
+            TOOLS / "zero_crypto_targets.json",
+            TOOLS / "zero_crypto_dependencies.json",
+            ARTIFACT_INVENTORY,
+        )
+        expected_targets = {
+            path.resolve()
+            for path in (REPO_ROOT / "py").glob("governance_*")
+            if path.is_dir()
+        }
+        actual_targets = {
+            (REPO_ROOT / target.path).resolve() for target in config.targets
+        }
+        self.assertEqual(actual_targets, expected_targets)
+        expected_python_files = {
+            path.resolve()
+            for target in expected_targets
+            for path in target.rglob("*.py")
+            if path.is_file()
+        }
+        result = run_layered_gate(config)
+        self.assertTrue(result.ok, result.findings)
+        self.assertEqual(result.counts["files_scanned"], len(expected_python_files))
+
+        provider_artifacts = {
+            (REPO_ROOT / "py" / "governance_provider_adapter" / name).resolve()
+            for name in ("provider-v4.schema.json", "provider-v4.golden.json")
+        }
+        candidate_artifacts = set(config.schema_files) | set(config.golden_files)
+        self.assertTrue(candidate_artifacts - provider_artifacts)
+        for path in candidate_artifacts - provider_artifacts:
+            self.assertTrue(
+                path.is_relative_to(EXTERNAL_ARTIFACTS.resolve()),
+                f"artifact is not bound to the R6 candidate root: {path}",
+            )
 
     def test_default_manifest_provider_v4_omission_is_red(self) -> None:
         target_text = (TOOLS / "zero_crypto_targets.json").read_text(encoding="utf-8")

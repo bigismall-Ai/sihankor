@@ -104,6 +104,7 @@ from .readiness import (
     assess_resume_authorization,
     required_artifacts,
     require_ready,
+    resolve_artifact_root,
 )
 from .unfreeze import UnfreezeCoordinator
 from .verify_readiness import (
@@ -225,6 +226,7 @@ __all__ = [
     "project_committed",
     "required_artifacts",
     "require_ready",
+    "resolve_artifact_root",
     "run_callable_probe",
     "verify_readiness",
 ]

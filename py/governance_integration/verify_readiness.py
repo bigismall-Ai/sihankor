@@ -34,6 +34,7 @@ from .readiness import (
     V04Signoff,
     assess_readiness,
     assess_resume_authorization,
+    resolve_artifact_root,
 )
 
 VERIFY_READINESS_SCHEMA = "governance-integration-readiness/v1"
@@ -723,6 +724,27 @@ def _unique_roots(paths: Iterable[Path | str | None]) -> list[Path]:
     return roots
 
 
+def _scratch_base(
+    scratch_root: Path | str | None,
+    roots: Iterable[Path],
+) -> tuple[Path | None, str | None]:
+    """Validate an optional persistent scratch base outside protected roots."""
+    if scratch_root is None:
+        return None, None
+    try:
+        candidate = Path(scratch_root).expanduser().resolve()
+    except (TypeError, ValueError, OSError) as exc:
+        return None, f"scratch_root:{type(exc).__name__}"
+    for root in roots:
+        if candidate == root or root in candidate.parents:
+            return None, "scratch_root:inside_protected_root"
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        return None, f"scratch_root:{type(exc).__name__}"
+    return candidate, None
+
+
 def verify_readiness(
     artifact_root: Path | str | None,
     *,
@@ -732,14 +754,24 @@ def verify_readiness(
     resume_error: str | None = None,
     repo_root: Path | str | None = None,
     protected_roots: Iterable[Path | str] = (),
+    scratch_root: Path | str | None = None,
 ) -> dict[str, object]:
     """Return a machine-readable readiness verdict; never raise for a red gate."""
 
     repo = Path(repo_root or Path.cwd()).resolve()
     artifact = Path(artifact_root).resolve() if artifact_root is not None else None
     roots = _unique_roots([repo, artifact, *protected_roots])
-    baseline_temp = tempfile.TemporaryDirectory(prefix="governance-readiness-")
-    scratch = Path(baseline_temp.name)
+    scratch_base, scratch_error = _scratch_base(scratch_root, roots)
+    if scratch_base is None:
+        baseline_temp = tempfile.TemporaryDirectory(prefix="governance-readiness-")
+        scratch = Path(baseline_temp.name)
+        cleanup_scratch = baseline_temp.cleanup
+    else:
+        scratch = Path(tempfile.mkdtemp(prefix="governance-readiness-", dir=scratch_base))
+
+        def cleanup_scratch() -> None:
+            shutil.rmtree(scratch, ignore_errors=True)
+
     baseline_roots, baseline_errors = _capture_baseline(roots, scratch / "baseline")
     head_before = _git_head(repo)
     git_status_before = _git_status(repo)
@@ -749,6 +781,8 @@ def verify_readiness(
     invalid = list(readiness.invalid)
     if signoff_error:
         invalid.append(f"signoff:{signoff_error}")
+    if scratch_error:
+        invalid.append(scratch_error)
 
     harness: dict[str, object] = {"status": "blocked", "command_count": 0}
     specs: list[dict[str, object]] = []
@@ -815,7 +849,7 @@ def verify_readiness(
         git_status_before=git_status_before,
         git_status_after=git_status_after,
     )
-    baseline_temp.cleanup()
+    cleanup_scratch()
 
     resume_requested = resume_evidence is not None or resume_error is not None
     resume_report = assess_resume_authorization(resume_evidence, error=resume_error)
@@ -963,6 +997,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--resume-evidence", type=Path)
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())
     parser.add_argument("--protected-root", type=Path, action="append", default=[])
+    parser.add_argument(
+        "--scratch-root",
+        type=Path,
+        default=None,
+        help="optional persistent scratch base outside repo/artifact/protected roots",
+    )
     return parser
 
 
@@ -983,13 +1023,14 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:  # noqa: BLE001 - CLI reports invalid resume evidence as JSON
             resume_error = f"{type(exc).__name__}: {exc}"
     report = verify_readiness(
-        args.artifact_root,
+        resolve_artifact_root(args.artifact_root),
         signoff=signoff,
         signoff_error=signoff_error,
         resume_evidence=resume_evidence,
         resume_error=resume_error,
         repo_root=args.repo_root,
         protected_roots=args.protected_root,
+        scratch_root=args.scratch_root,
     )
     print(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if report["ready"] else 1

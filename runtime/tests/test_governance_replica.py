@@ -58,7 +58,7 @@ class GovernanceReplicaTest(unittest.TestCase):
     def make_ledger(self, name: str, *, stream: str = "governance") -> Ledger:
         ledger = Ledger(
             self.root / f"{name}.sqlite",
-            writer_id=name,
+            writer_id="replica-device",
             stream_id=stream,
         )
         self.addCleanup(ledger.close)
@@ -74,7 +74,7 @@ class GovernanceReplicaTest(unittest.TestCase):
         request = {
             "op_id": op_id,
             "actor": "actor-A",
-            "device": "replica-device",
+            "device": ledger.writer_id,
             "stream": ledger.stream_id,
             "time": "2026-12-05T00:00:00+00:00",
             "content": content,

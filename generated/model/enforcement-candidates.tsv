@@ -155,7 +155,7 @@ INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
 LSE-01	lease.toml	13	0	py/lease.py:14
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
-LSE-03	lease.toml	7	0	py/lease.py:1263
+LSE-03	lease.toml	7	0	py/lease.py:1274
 LSE-04	lease.toml	7	0	py/lease.py:30
 LSE-05	lease.toml	6	0	py/lease.py:29
 LSE-06	lease.toml	13	0	py/lease.py:692

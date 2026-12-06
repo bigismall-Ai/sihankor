@@ -25,11 +25,13 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
@@ -102,6 +104,23 @@ class MigrateBase(unittest.TestCase):
         finally:
             conn.close()
 
+    def authorized_migrate(self, **kwargs) -> dict:
+        """合法迁移夹具显式授权；授权只覆盖本次调用。"""
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            return migrate(**kwargs)
+
+    def authorized_freeze(self, **kwargs) -> dict:
+        """合法冻结夹具显式授权；授权只覆盖本次调用。"""
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            return freeze(**kwargs)
+
+    @contextlib.contextmanager
+    def cutover_unauthorized(self):
+        """负例显式移除切换授权，同时保留其余隔离环境变量。"""
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("SIH_LEDGER_CUTOVER_AUTHORIZED", None)
+            yield
+
     def _expected_archive_bytes(self) -> bytes:
         """按 (stream, seq) 排序的规范 JSONL（与 migrate 同算式独立复算）。"""
         pol = ledgerdb.load_policy()
@@ -123,8 +142,8 @@ class MigrateFlow(MigrateBase):
         before = self.old_db.read_bytes()
         legacy_before = LEGACY_GATE_NDJSON.read_bytes()
 
-        result = migrate(db_path=self.old_db, root=self.root,
-                         archive_path=self.archive)
+        result = self.authorized_migrate(db_path=self.old_db, root=self.root,
+                                         archive_path=self.archive)
 
         # 档案字节＝独立复算的规范 JSONL；archive_root＝ar:+sha256(字节)。
         expected = self._expected_archive_bytes()
@@ -160,10 +179,11 @@ class MigrateFlow(MigrateBase):
                          "旧 ndjson 被碰了（迁移只读旧库，不碰 ndjson）")
 
     def test_11_genesis_passes_cli_verify(self) -> None:
-        migrate(db_path=self.old_db, root=self.root, archive_path=self.archive)
+        self.authorized_migrate(db_path=self.old_db, root=self.root,
+                                archive_path=self.archive)
         # 诚实门（W3）：无 cutover 即红（字面判据）。先冻结切正（旧库→档案→cutover
         # 页＋收口＋贴封条），再验全账绿。冻结前只有 genesis，故水位＝全库、活动面零行。
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(db_path=self.old_db, root=self.root, by="moc")
         code, detail = run_cli(["verify", "--root", str(self.root)])
         self.assertEqual(code, 0, detail)
         code, detail = run_cli(["reconcile", "--root", str(self.root)])
@@ -174,8 +194,9 @@ class MigrateRefusals(MigrateBase):
     """型三/五/六：拒迁面（页账非空／档案异字节／旧库缺件）。"""
 
     def test_20_nonempty_page_ledger_refuses(self) -> None:
-        migrate(db_path=self.old_db, root=self.root, archive_path=self.archive)
-        with self.assertRaises(PageLedgerError) as caught:
+        self.authorized_migrate(db_path=self.old_db, root=self.root,
+                                archive_path=self.archive)
+        with self.cutover_unauthorized(), self.assertRaises(PageLedgerError) as caught:
             migrate(db_path=self.old_db, root=self.root,
                     archive_path=self.tmp / "another.ndjson")
         self.assertIn("页账非空", str(caught.exception))
@@ -189,8 +210,9 @@ class MigrateRefusals(MigrateBase):
         finally:
             conn.close()
         root2 = self.tmp / "pageroot-empty"
-        result = migrate(db_path=empty_db, root=root2,
-                         archive_path=self.tmp / "empty-archive.ndjson")
+        result = self.authorized_migrate(
+            db_path=empty_db, root=root2,
+            archive_path=self.tmp / "empty-archive.ndjson")
         self.assertEqual(result["rows"], 0)
         self.assertEqual(self.tmp.joinpath("empty-archive.ndjson").read_bytes(), b"")
         self.assertEqual(result["archive_root"],
@@ -198,25 +220,27 @@ class MigrateRefusals(MigrateBase):
         self.assertEqual(result["genesis"]["public"]["archive_page_count"], 0)
 
     def test_31_same_archive_bytes_reused_on_new_root(self) -> None:
-        migrate(db_path=self.old_db, root=self.root, archive_path=self.archive)
+        self.authorized_migrate(db_path=self.old_db, root=self.root,
+                                archive_path=self.archive)
         before = self.archive.read_bytes()
         root2 = self.tmp / "pageroot-2"
-        result = migrate(db_path=self.old_db, root=root2,
-                         archive_path=self.archive)  # 同字节档案＝幂等复用
+        result = self.authorized_migrate(
+            db_path=self.old_db, root=root2,
+            archive_path=self.archive)  # 同字节档案＝幂等复用
         self.assertEqual(self.archive.read_bytes(), before)
         self.assertEqual(result["genesis"]["parents"], [])
 
     def test_32_conflicting_archive_bytes_refused(self) -> None:
         self.archive.parent.mkdir(parents=True, exist_ok=True)
         self.archive.write_text("不是本库的档案\n", encoding="utf-8")
-        with self.assertRaises(PageLedgerError) as caught:
+        with self.cutover_unauthorized(), self.assertRaises(PageLedgerError) as caught:
             migrate(db_path=self.old_db, root=self.root,
                     archive_path=self.archive)
         self.assertIn("档案已存在且字节不同", str(caught.exception))
         self.assertFalse(self.root.joinpath("pages").exists(), "拒迁不落页")
 
     def test_40_missing_old_db_refused(self) -> None:
-        with self.assertRaises(PageLedgerError) as caught:
+        with self.cutover_unauthorized(), self.assertRaises(PageLedgerError) as caught:
             migrate(db_path=self.tmp / "nope.sqlite", root=self.root,
                     archive_path=self.archive)
         self.assertIn("旧库缺件", str(caught.exception))
@@ -225,6 +249,7 @@ class MigrateRefusals(MigrateBase):
 class MigrateCli(MigrateBase):
     """型七：CLI 面（绿 0／拒迁红 1／缺参 2）。"""
 
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_50_cli_migrate_ok_then_nonempty_red(self) -> None:
         code, detail = run_cli(["migrate", "--db", str(self.old_db),
                                 "--root", str(self.root),

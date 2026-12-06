@@ -46,6 +46,13 @@ from sihruntime.exec_audit import (  # noqa: E402
 #: 目录级排除：构建产物与依赖，不是源码。
 #: `generated` 在列：生成物面（题库批的下载缓存与靶场落在 generated/bench/）不入
 #: git、不是本仓源码——扫它等于把几十个上游仓的源码也扫进来（慢且不是本仓责任）。
+#: 结构识别不了时的极小兜底：Ledger 由组合根注入，文件顶部没有
+#: `governance_ledger` import，无法用 import 结构证明它是治理账本。
+GOVERNANCE_LEDGER_FALLBACK_FILES = {
+    "py/governance_integration/ledger_appender.py":
+        "Ledger is injected by the composition root; no top-level import",
+}
+
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "target",
              "dist", "build", ".mypy_cache", ".pytest_cache", ".oqc",
              "generated",
@@ -81,6 +88,42 @@ def _receiver_is_ledger(node: ast.AST, text: str) -> bool:
     """
     seg = ast.get_source_segment(text, node) or ""
     return "ledger" in seg
+
+
+def _imports(tree: ast.AST) -> tuple[set[str], set[str]]:
+    """Return imported modules and imported symbols for structural classification."""
+    modules: set[str] = set()
+    symbols: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                modules.add(alias.name)
+                symbols.add(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                modules.add(node.module)
+            for alias in node.names:
+                symbols.add(f"{node.module}.{alias.name}" if node.module else alias.name)
+    return modules, symbols
+
+
+def _is_governance_only(tree: ast.AST) -> bool:
+    """Skip only files proven to use I1 governance Ledger and no runtime ledger.
+
+    Deliberately fail closed: mixed governance/runtime files are scanned in full.
+    """
+    modules, symbols = _imports(tree)
+    governance = any(module == "governance_ledger" or module.startswith("governance_ledger.")
+                     for module in modules)
+    governance_ledger = any(symbol == "Ledger" or symbol.endswith(".Ledger")
+                            for symbol in symbols)
+    runtime_ledger = any(
+        name in {"sihruntime.exec_audit", "sihruntime.ledger"}
+        or name.startswith("sihruntime.exec_audit.")
+        or name.startswith("sihruntime.ledger.")
+        for name in modules | symbols
+    )
+    return governance and governance_ledger and not runtime_ledger
 
 
 class _AppendVisitor(ast.NodeVisitor):
@@ -129,10 +172,18 @@ def scan_repository(root: Path | str = REPO) -> dict:
         rel = path.relative_to(root).as_posix()
         if any(part in SKIP_DIRS for part in Path(rel).parts):
             continue
+        # I1 governance_ledger.Ledger.append 接收 AppendRequest/字典，不是
+        # runtime 事件账本的 append(event_type, payload)；同名 receiver 不该
+        # 被误报成未登记动态事件点。优先按 import 结构证明；结构认不出时
+        # 只走上面写清原因的极小兜底名单。
+        if rel in GOVERNANCE_LEDGER_FALLBACK_FILES:
+            continue
         try:
             text = path.read_text(encoding="utf-8")
             tree = ast.parse(text)
         except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        if _is_governance_only(tree):
             continue
         files += 1
         _AppendVisitor(rel, text, literals, dynamic).visit(tree)
@@ -338,6 +389,31 @@ class EventClosureL1(unittest.TestCase):
         parsed = _constant_from_text(source, "EXEC2_EVENT_TYPES")
         self.assertEqual(parsed, set(EXEC2_EVENT_TYPES))
         self.assertTrue(check(whitelist=parsed)["ok"])
+
+    def test_governance_structure_skip_but_mixed_scan_stays_red(self):
+        """I1-only files skip structurally; mixed I1/runtime files still scan."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            (root / "governance_only.py").write_text(
+                "from governance_ledger import Ledger\n"
+                "def f(ledger, request):\n"
+                "    ledger.append(request)\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(scan_repository(root)["dynamic"], [])
+            self.assertTrue(check(root, dynamic_sites={})["ok"])
+
+            (root / "mixed.py").write_text(
+                "from governance_ledger import Ledger\n"
+                "from sihruntime import exec_audit\n"
+                "def f(ledger, request, event):\n"
+                "    ledger.append(request)\n"
+                "    ledger.append(event)\n",
+                encoding="utf-8",
+            )
+            result = check(root, dynamic_sites={})
+            self.assertFalse(result["ok"])
+            self.assertIn("mixed.py::f", " ".join(result["problems"]))
 
     def test_worktree_fixture_captures_three_dynamic_names(self):
         """真调 worktree 三件，捕获 3 名，且 3 名都在动态允许表内。"""

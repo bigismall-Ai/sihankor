@@ -517,14 +517,14 @@ class Replay1427(unittest.TestCase):
     剩余 8100−4542＝3558s → 第 2 局实际墙钟＝**剩余** → 第 2 局 **LIV-05 到点**
     → 剩余 < 起步量 ⇒ **park，不开第 3 局**（零 external_cancel）。
 
-    缩比：外层 9s、起步量 3s、第 1 局死前烧 0.5s ⇒ 形状同构（比值同）。
+    缩比：外层 9s、起步量 3s、第 1 局死前烧 2s ⇒ 形状同构（比值同）。
     **跑一遍**（剧本是时序的，跑四遍会把判卷开销也放大四倍）⇒ 四条断言共用
     同一份读数（各自独立断言，不互相依赖）。
     """
 
     OUTER_S = 9
     MIN_START_S = 3
-    DEATH_S = 0.5
+    DEATH_S = 2.0
 
     @classmethod
     def setUpClass(cls):

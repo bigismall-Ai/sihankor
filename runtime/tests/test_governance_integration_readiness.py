@@ -1884,7 +1884,7 @@ class VerifyReadinessCliTests(unittest.TestCase):
             self.assertTrue(report["commands"][0]["passed"])
             self.assertFalse(report["independent_zero_write"]["zero_write"])
             self.assertIn(
-                f"{sentinel}",
+                str(sentinel.resolve()),
                 report["independent_zero_write"]["created_files"],
             )
             self.assertEqual(report["actual_reason"], "independent_zero_write_failed")
@@ -1928,7 +1928,7 @@ class VerifyReadinessCliTests(unittest.TestCase):
             self.assertTrue(report["commands"][0]["passed"])
             self.assertFalse(report["independent_zero_write"]["zero_write"])
             self.assertIn(
-                str(sentinel),
+                str(sentinel.resolve()),
                 report["independent_zero_write"]["changed_files"],
             )
             self.assertEqual(report["actual_reason"], "independent_zero_write_failed")

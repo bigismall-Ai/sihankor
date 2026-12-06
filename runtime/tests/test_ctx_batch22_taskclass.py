@@ -230,6 +230,9 @@ class DefaultUnchanged(unittest.TestCase):
                                                    "require_sign_for_effects",
                                                    "artifact_deadline_turn",
                                                    "max_turns_override",
+                                                   # 审批凭据随 session.opened 冻结。
+                                                   "approval_auth",
+                                                   "approval_nonce",
                                                    # 批 81：本单用到哪些能力面。
                                                    "capabilities_used",
                                                    # B3：真单／夹具单标记。

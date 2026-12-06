@@ -1,28 +1,43 @@
 # DecisionClaim／CCR v0.4 独立解码器（第二实现验证）
 
-- 日期：2026-12-05
+- 日期：2026-12-06
 - 性质：**v0.4 第二实现独立验证**，不是生产编解码器。
 - 边界：**不替代 Team A／Team B／ZCode 三方签核**，不证明生产数据库、迁移或真实 writer 已实现契约。
-- 改动范围：本说明、`tools/decision_claim_golden_decode.py`、`runtime/tests/test_decision_claim_golden_decode.py`；集成组装另修改 Team B 的 `governance_replica/claims.py` 与相关测试，不改 Team A 三包或生产路径。
+- 消费者版本：`v5-v3-decoder-16/v1`
+- 改动范围：本说明、`tools/decision_claim_golden_decode.py`、`runtime/tests/test_decision_claim_golden_decode.py`；不改 Team A 三包、候选根、冻结根或生产路径。
+
+## 0. R6 绑定记录
+
+| 字段 | 记录 |
+|---|---|
+| 当前权威 golden 根 | `contract-rounds/artifacts/v0.4-candidate-r6/` |
+| R6 根 hash | `3957363c85942d660b71381980f1aca4fd7e7baf5054d5ad20e72a335cb4834c` |
+| R6 manifest SHA-256 | `d203542838acaa0d7d81299450b544d9595208d4873060cd0ac8ceac9504fa14` |
+| R6 签署记录 SHA-256 | `ed64e78cf6f335a240faa6ba4d3ce11d786ca5c884eab2bb833c0be3558c2a55` |
+| 旧 decoder SHA-256 | `33655f1a4091b28be2d0d711a577cccf5bd8acfc3a189e802b70c0d49614f8a9` |
+| 新 decoder SHA-256 | `882970191077f6673f71ba16bd1148691f8fd55f760b25b7eb8d504e3dbe658a` |
+| claims-root | `/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/py/governance_replica` |
+
+旧 R5 根 `21158fb9…`／manifest `fc46ed05…` 仅保留为历史引用，不作为本轮 golden 输入。候选根、冻结根和外部 schema／golden 均未修改。
 
 ## 1. 为什么做这件事
 
-ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解码，不能只靠第一实现自己编码后再自己解码。补充裁定 001 的机械缺陷第 6 项进一步要求：第二实现必须覆盖全部 golden 值对象、11 个契约样例、FreezeReceipt、control-request、DecisionClaim 与真实 control binding。
+ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解码，不能只靠第一实现自己编码后再自己解码。补充裁定 001 的机械缺陷第 6 项进一步要求：第二实现必须覆盖全部 golden 值对象、16 个契约样例、FreezeReceipt、control-request、DecisionClaim 与真实 control binding。
 
 本解码器因此独立读取 schema 和 golden，自己校验字段、自己重建规范字节，再与 golden 逐项对表。
 
 ## 2. 覆盖范围
 
-目标覆盖 **49 项**：
+目标覆盖 **57 项**：
 
 | 组 | 数量 | 内容 |
 |---|---:|---|
-| 主 golden v4 | 15 | event-type registry、legacy mapping、legacy AppendEnvelope，以及 bytes/text/json 三组的 AppendEnvelope、page、Checkpoint、EventPackage |
-| 契约样例 | 11 | control-request；Z4 intent/result/compensation；I4 ALLOW/DENY/UNKNOWN binding；I4 ALLOW/non-ALLOW request/conclusion |
+| 主 golden v4 | 18 | event-type registry、legacy mapping、legacy AppendEnvelope，以及 bytes/text/json 三组的 AppendEnvelope、page、Checkpoint、CheckpointReceipt、EventPackage |
+| 契约样例 | 16 | control-request；Z4 intent/result/compensation；I4 ALLOW/DENY/UNKNOWN binding；I4 ALLOW/non-ALLOW request/conclusion；4 个 DecisionClaim；1 个 accepted FreezeReceipt |
 | Z2 控制 golden v2 | 19 | freeze/unfreeze request 与 receipt、replay、独立 rejection receipt、Checkpoint request/receipt/replay/rejection、冻结期 Checkpoint 控制行、I5 ref、I2 read request/result、opaque DecisionSlot transport、控制表权威违规拒绝 |
 | DecisionClaim v2 | 4 | bytes/text/json 结论与 v2 `DeviceEventRef.supersedes` |
 
-通过时，49 项都重建规范字节，并逐项比对 golden 的 `canonical_base64`／`page_base64`／`independent_decode`。
+通过时，57 项都重建规范字节，并逐项比对 golden 的 `canonical_base64`／`page_base64`／`independent_decode`。
 
 ## 3. 独立性
 
@@ -40,7 +55,7 @@ ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解�
 4. 未知字段、缺字段、错误 schema version、v1 `stream/seq` supersedes 别名一律拒绝。
 5. page 按 `page_schema` 选择 magic 和 header schema，核对 uint64-be header 长度、payload、`content_length` 与整页重序列化字节。
 6. projected page 独立核对 source anchor、resolution 的 device/stream/seq/events_id/time/op_id/state/content 绑定；resolution 不冒充业务页。
-7. EventPackage 核对 Inventory 连续覆盖、record/page/entry 一致、业务身份与 op_id 唯一、 projected 锚点唯一、父引用闭合、总页字节数。
+7. EventPackage 核对 Inventory 连续覆盖、record/page/entry 一致、业务身份与 op_id 唯一、projected 锚点唯一、父引用闭合、总页字节数。
 8. 包内 Checkpoint control ref 必须解析到真实 I1 Checkpoint 记录；Z4 control ref 必须解析到真实 intent/result/compensation 记录，并逐字段核对 binding。
 9. Z4 核对 intent 引用、consumer 绑定、CONSUMED 与 consumed 一致性、补偿只有 `rollback_outcome=true` 才算确认。
 10. I4 核对 request/binding/conclusion 对应关系；非 ALLOW 不得出现 Grant、execution、evidence-face、check、command 或 reconciliation 字段。
@@ -60,37 +75,59 @@ ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解�
 
 - DecisionClaim schema／golden 缺失、不可读、重复键或身份错误。
 - CCR schema、主 golden、控制 golden 缺失或损坏。
-- golden 数量、11 个契约样例、19 个控制向量或 ref scope 标记不完整。
+- golden 数量、exact 16 个契约样例、19 个控制向量或 ref scope 标记不完整。
 - canonical base64 与重建字节不一致。
 - `independent_decode` 任一字段不一致。
 - 加载后 schema／golden 被修改或删除。
+
+契约样例少一个、多一个或改名均失败关闭；命名 DecisionClaim 案例缺失、`checkpoint_receipt` 缺失也失败关闭。
 
 ## 7. 运行
 
 全量自测：
 
 ```bash
-python3 tools/decision_claim_golden_decode.py
+env PYTHONPATH=py:runtime/tests python3.12 -B tools/decision_claim_golden_decode.py \
+  --artifacts /Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6 \
+  --claims-root /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/py/governance_replica
 ```
 
-输出单行 JSON 报告，包含 49 项计数、ref scope、逐项 canonical base64 与 `matches_golden=true`。
+输出单行 JSON 报告，包含 57 项计数、ref scope、逐项 canonical base64 与 `matches_golden=true`。
 
 输出某个向量的规范字节：
 
 ```bash
-python3 tools/decision_claim_golden_decode.py --case claim:text-with-supersedes
+env PYTHONPATH=py:runtime/tests python3.12 -B tools/decision_claim_golden_decode.py \
+  --artifacts /Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6 \
+  --claims-root /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/py/governance_replica \
+  --case claim:text-with-supersedes
 ```
 
 OS 围栏测试：
 
 ```bash
-python3 /Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py \
-  --start /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration/runtime/tests \
-  --pattern test_decision_claim_golden_decode.py \
-  --timeout 300
+env PYTHONPATH=py:runtime/tests python3.12 -B - <<'PY'
+import importlib.util
+import sys
+from pathlib import Path
+
+runner = Path("/Users/moc/workspaces/SiAgent/sihankor-wt-arch-prep/experiments/rigs/architecture-prep/run_adr005_fenced_tests.py")
+spec = importlib.util.spec_from_file_location("r5_step1_fenced_runner", runner)
+mod = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+mod.CODE = Path("/Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3").resolve()
+sys.argv = [str(runner), "--pattern", "test_decision_claim_golden_decode.py", "--start", "runtime/tests", "--timeout", "300"]
+raise SystemExit(mod.main())
+PY
 ```
 
-当前集成结果：**18 tests，OK；child_process_count=1；returncode=0；timed_out=false**。权威引用为外部 `contract-rounds/artifacts/` 当前文件；实测 `golden-vectors.json` SHA-256=`e29e3cdda6a0fd85a72365580524b5f7a7f37c0a02755e483b0310c38f795a82`，`i4-acceptance-conclusion-v2.schema.json` SHA-256=`beb67490f43a362b416c1dd36152532a40139b38e76f8d8cb4d3e1b588cc7588`。未修改外部 schema／golden，未放宽解码器。
+本轮结果：
+
+- decoder：`exit=0`，`status=pass`，`total=57`，`main_vectors=18`，`contract_examples=16`，`control_vectors=19`，`decision_claim_cases=4`；57 个向量全部 `matches_golden=true`。
+- 来源独立性：`governance_imports=[]`、`cryptography_imports=[]`、`digest_calls=[]`。
+- OS 围栏：**19 tests，OK**；`child_process_count=1`、`returncode=0`、`timed_out=false`。
 
 ## 8. 与第一实现的一致性证明
 

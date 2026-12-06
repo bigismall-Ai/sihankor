@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import ast
+import io
+import json
+import logging
 import time
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,11 +26,13 @@ from governance_auth import (
     Lights,
     ManualProvider,
     ProviderDescription,
+    ProviderFailure,
     RiskLevel,
     WorkOrder,
     append_with_authorization,
     authorize_with_provider,
 )
+from governance_auth.provider import _call_with_timeout
 
 
 class Clock:
@@ -289,6 +294,103 @@ class ExternalProviderTests(unittest.TestCase):
         self.assertEqual(decision.status, DecisionStatus.UNKNOWN)
         self.assertIn("PROVIDER_FAILURE", decision.reason)
 
+    def test_provider_failure_string_does_not_echo_secret_placeholder(self):
+        secret = "test-only-secret-placeholder"
+
+        def fail():
+            raise RuntimeError(f"credential rejected: {secret}")
+
+        for timeout in (None, 5.0):
+            with self.subTest(timeout=timeout):
+                with self.assertRaises(ProviderFailure) as caught:
+                    _call_with_timeout(fail, timeout, "authorize")
+                self.assertNotIn(secret, str(caught.exception))
+                self.assertIn("authorize failed", str(caught.exception))
+                self.assertIn("RuntimeError", str(caught.exception))
+
+    def test_router_describe_without_timeout_does_not_echo_secret(self):
+        secret = "test-only-secret-placeholder"
+
+        class FailingExternal(FakeExternal):
+            def describe(self):
+                raise RuntimeError(f"credential rejected: {secret}")
+
+        router = AuthorizationRouter(
+            self.manual,
+            FailingExternal(error=RuntimeError(f"credential rejected: {secret}")),
+            timeout=None,
+            clock=self.clock,
+        )
+        with self.assertRaises(ProviderFailure) as caught:
+            router.describe()
+        self.assertNotIn(secret, str(caught.exception))
+        self.assertIn("describe failed", str(caught.exception))
+        self.assertIn("RuntimeError", str(caught.exception))
+
+    def test_provider_exception_does_not_echo_secret_into_decision_or_logs(self):
+        secret = "test-only-secret-placeholder"
+        for stage in ("describe", "authorize"):
+            with self.subTest(stage=stage):
+                class FailingExternal(FakeExternal):
+                    def describe(self):
+                        if stage == "describe":
+                            raise RuntimeError(f"credential rejected: {secret}")
+                        return super().describe()
+
+                provider = FailingExternal(error=RuntimeError(f"credential rejected: {secret}"))
+                stream = io.StringIO()
+                handler = logging.StreamHandler(stream)
+                logger = logging.getLogger("governance_auth")
+                logger.addHandler(handler)
+                try:
+                    decision = authorize_with_provider(provider, self.request, clock=self.clock)
+                finally:
+                    logger.removeHandler(handler)
+                self.assertEqual(decision.status, DecisionStatus.UNKNOWN)
+                self.assertIn("PROVIDER_FAILURE", decision.reason)
+                surfaces = {
+                    "reason": decision.reason,
+                    "repr": repr(decision),
+                    "serialized": json.dumps(asdict(decision), default=str),
+                    "logs": stream.getvalue(),
+                }
+                for surface, text in surfaces.items():
+                    self.assertNotIn(secret, text, f"{stage}: {surface} leaked secret")
+
+    def test_router_external_failure_does_not_echo_secret_or_fall_back_to_manual(self):
+        secret = "test-only-secret-placeholder"
+
+        class FailingExternal(FakeExternal):
+            def describe(self):
+                raise RuntimeError(f"credential rejected: {secret}")
+
+        router = AuthorizationRouter(
+            self.manual, FailingExternal(error=RuntimeError(f"credential rejected: {secret}")),
+            clock=self.clock,
+        )
+        stream = io.StringIO()
+        handler = logging.StreamHandler(stream)
+        logger = logging.getLogger("governance_auth")
+        logger.addHandler(handler)
+        try:
+            with self.assertRaises(ProviderFailure) as caught:
+                router.describe()
+            decision = router.authorize(self.request)
+        finally:
+            logger.removeHandler(handler)
+        self.assertEqual(decision.status, DecisionStatus.UNKNOWN)
+        self.assertIn("PROVIDER_FAILURE", decision.reason)
+        surfaces = {
+            "failure": str(caught.exception),
+            "reason": decision.reason,
+            "repr": repr(decision),
+            "serialized": json.dumps(asdict(decision), default=str),
+            "logs": stream.getvalue(),
+        }
+        for surface, text in surfaces.items():
+            self.assertNotIn(secret, text, f"{surface} leaked secret")
+        self.assertFalse(decision.allowed)
+
     def test_timeout_fails_closed(self):
         provider = FakeExternal(decision=self.allow_decision(), delay=0.05)
         decision = authorize_with_provider(provider, self.request, timeout=0.005, clock=self.clock)
@@ -310,7 +412,7 @@ class ExternalProviderTests(unittest.TestCase):
         provider = FakeExternal(decision=self.allow_decision(approved_scope="file:other"))
         decision = authorize_with_provider(provider, self.request, clock=self.clock)
         self.assertEqual(decision.status, DecisionStatus.UNKNOWN)
-        self.assertIn("scope", decision.reason)
+        self.assertIn("PROVIDER_FAILURE: scope_mismatch", decision.reason)
 
     def test_malformed_description_fails_closed(self):
         provider = FakeExternal(decision=self.allow_decision(), description={"provider_id": "fake-idp"})

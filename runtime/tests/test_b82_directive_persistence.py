@@ -1001,11 +1001,12 @@ class ZeroRegressionExams(_Rig):
         self.assertNotIn("directive_persist", reg)
 
     def test_66_closed_sets_budget_abort_kind_unchanged(self):
-        """五类闭集／budget／abort_kind 零动（批82 不许越界改判据）。"""
+        """六类闭集／budget／abort_kind 零动（批82 不许越界改判据）。"""
         spec = tomllib.loads((REPO / "runtime" / "bench" / "failure-class.toml")
                               .read_text(encoding="utf-8"))
         names = list(spec["classes"]["names"])
-        self.assertEqual(names, ["env", "collect", "judged", "not_found", "machine"],
+        self.assertEqual(names, ["env", "collect", "judged", "not_found", "machine",
+                                 "patch_error"],
                          "失败分类闭集被动了（名字或顺序变了）")
         kinds = tomllib.loads((REPO_LAW / "context-kinds.toml")
                                .read_text(encoding="utf-8"))

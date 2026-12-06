@@ -6,6 +6,7 @@ manual provider after an external provider has been configured.
 """
 from __future__ import annotations
 
+import logging
 import queue
 import threading
 from datetime import datetime
@@ -26,6 +27,9 @@ from .contracts import (
 from .manual import ManualProvider
 
 
+logger = logging.getLogger(__name__)
+
+
 class ProviderTimeout(TimeoutError):
     pass
 
@@ -34,9 +38,19 @@ class ProviderFailure(RuntimeError):
     pass
 
 
+class _ScopeMismatch(ProviderFailure):
+    """Internal validation failure with a fixed, non-sensitive reason code."""
+
+    reason_code = "PROVIDER_FAILURE: scope_mismatch"
+
+
 def _call_with_timeout(function: Callable[[], Any], timeout: float | None, label: str) -> Any:
     if timeout is None:
-        return function()
+        try:
+            return function()
+        except BaseException as exc:  # provider failures are data at this boundary
+            # Never copy the provider's exception message: it may contain secrets.
+            raise ProviderFailure(f"{label} failed: {type(exc).__name__}") from None
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0:
         raise ValueError("timeout must be a positive number or None")
     result_queue: queue.Queue[tuple[bool, Any]] = queue.Queue(maxsize=1)
@@ -54,7 +68,8 @@ def _call_with_timeout(function: Callable[[], Any], timeout: float | None, label
     except queue.Empty as exc:
         raise ProviderTimeout(f"{label} timed out after {timeout} seconds") from exc
     if not ok:
-        raise ProviderFailure(f"{label} failed: {value}")
+        # Never copy the provider's exception message: it may contain secrets.
+        raise ProviderFailure(f"{label} failed: {type(value).__name__}") from None
     return value
 
 
@@ -79,7 +94,7 @@ def _grant_from_decision(decision: Decision, request: AuthorizationRequest, now:
     if not decision.authorization_ref:
         raise ProviderFailure("ALLOW decision is missing authorization_ref")
     if decision.approved_scope != request.scope:
-        raise ProviderFailure("ALLOW decision scope does not match request")
+        raise _ScopeMismatch("ALLOW decision scope does not match request")
     if decision.expires_at is None:
         raise ProviderFailure("ALLOW decision is missing expires_at")
     if decision.expires_at <= now:
@@ -125,6 +140,8 @@ def _validate_allow(decision: Decision, request: AuthorizationRequest, descripti
     )
     for name, expected, actual in checks:
         if expected != actual:
+            if name == "scope":
+                raise _ScopeMismatch("ALLOW grant scope does not match request/provider")
             raise ProviderFailure(f"ALLOW grant {name} does not match request/provider")
     if grant.expires_at <= now:
         raise ProviderFailure("ALLOW grant is already expired")
@@ -133,7 +150,7 @@ def _validate_allow(decision: Decision, request: AuthorizationRequest, descripti
     if decision.authorization_ref is not None and decision.authorization_ref != grant.grant_ref:
         raise ProviderFailure("decision authorization_ref does not match grant_ref")
     if decision.approved_scope is not None and decision.approved_scope != request.scope:
-        raise ProviderFailure("decision approved_scope does not match request")
+        raise _ScopeMismatch("decision approved_scope does not match request")
     if decision.expires_at is not None and decision.expires_at != grant.expires_at:
         raise ProviderFailure("decision expires_at does not match grant")
     return Decision(
@@ -182,11 +199,17 @@ def authorize_with_provider(
         now = as_utc(clock(), field_name="clock result")
         return _validate_allow(raw, req, description, now)
     except ProviderTimeout as exc:
-        return _unknown(description, f"PROVIDER_TIMEOUT: {exc}")
+        logger.warning("provider authorization failed: PROVIDER_TIMEOUT (%s)", type(exc).__name__)
+        return _unknown(description, "PROVIDER_TIMEOUT")
+    except _ScopeMismatch as exc:
+        logger.warning("provider authorization failed: %s (%s)", _ScopeMismatch.reason_code, type(exc).__name__)
+        return _unknown(description, _ScopeMismatch.reason_code)
     except (ProviderFailure, AuthorizationError, TypeError, ValueError) as exc:
-        return _unknown(description, f"PROVIDER_FAILURE: {exc}")
+        logger.warning("provider authorization failed: PROVIDER_FAILURE (%s)", type(exc).__name__)
+        return _unknown(description, "PROVIDER_FAILURE")
     except BaseException as exc:  # no abnormal provider path may become an allow
-        return _unknown(description, f"PROVIDER_FAILURE: {type(exc).__name__}: {exc}")
+        logger.warning("provider authorization failed: PROVIDER_FAILURE (%s)", type(exc).__name__)
+        return _unknown(description, "PROVIDER_FAILURE")
 
 
 class AuthorizationRouter:

@@ -291,9 +291,13 @@ class BackgroundJobDevice(unittest.TestCase):
         job_id = started["job_id"]
         pid = started["pid"]
         self.assertEqual(started["applied_timeout_s"], 1)
-        time.sleep(1.4)
-        out = background_job(self.work, "output", job_id=job_id,
-                             session_dir=self.sess)
+        out = {}
+        for _ in range(50):
+            out = background_job(self.work, "output", job_id=job_id,
+                                 session_dir=self.sess)
+            if out["timed_out"]:
+                break
+            time.sleep(0.1)
         self.assertFalse(out["running"])
         self.assertTrue(out["timed_out"])
         self.assertIsNotNone(out["exit_code"])

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,7 @@ ACCEPTOR_IDENTITY = "mcode CLI"
 INDEPENDENT_ACCEPTANCE_MODEL = "minimax-m3.1-flash"
 RESUME_EVIDENCE_SCHEMA = "production-resume-evidence/v1"
 SECOND_HUMAN_APPROVAL_REQUIRED = False
+ARTIFACT_ROOT_ENV = "SIH_GOVERNANCE_V04_ARTIFACT_ROOT"
 
 _REQUIRED_ARTIFACTS = (
     "CCR-ZCODE-SUPPLEMENTAL-RULING-001.md",
@@ -286,6 +288,26 @@ def required_artifacts() -> tuple[str, ...]:
     return _REQUIRED_ARTIFACTS
 
 
+def resolve_artifact_root(
+    explicit: Path | str | None = None,
+    *,
+    environ=None,
+) -> Path | None:
+    """Resolve the optional v0.4 artifact root without changing readiness.
+
+    An explicit argument always wins.  The environment fallback is opt-in and
+    defaults to off; it only selects an input path and never authorizes cutover,
+    production writes, or final wiring.
+    """
+    if explicit is not None:
+        return Path(explicit).expanduser() if isinstance(explicit, (str, Path)) else explicit
+    env = os.environ if environ is None else environ
+    raw = env.get(ARTIFACT_ROOT_ENV)
+    if isinstance(raw, str) and raw.strip():
+        return Path(raw.strip()).expanduser()
+    return None
+
+
 def _validate_artifact(path: Path) -> str | None:
     try:
         if not path.is_file():
@@ -383,4 +405,5 @@ __all__ = [
     "assess_resume_authorization",
     "required_artifacts",
     "require_ready",
+    "resolve_artifact_root",
 ]

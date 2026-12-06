@@ -132,9 +132,9 @@ class LedgerSetSerializeTest(unittest.TestCase):
 
     def test_thm03_hashes_serialized_ledgers(self) -> None:
         expr = formula("tide-transaction", "THM-03")
-        self.assertIn("hash(serialize(L1))", expr)
-        self.assertIn("hash(serialize(L0))", expr)
-        self.assertNotIn("hash(L0)", expr, "hash(L0) 必须改 hash(serialize(L0))")
+        self.assertIn("hash(serialize(L_after(x)))", expr)
+        self.assertIn("hash(serialize(L_before(x)))", expr)
+        self.assertNotIn("hash(L0)", expr, "hash(L0) 必须改 hash(serialize(L_before(x)))")
 
     def test_serialize_has_term(self) -> None:
         terms = load(LAW / "terms.toml")["term"]

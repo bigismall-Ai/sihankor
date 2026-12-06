@@ -396,7 +396,9 @@ def _head_hint(store: PageStore, file_count: int,
         return None
     if _dir_signature(pages_dir) != hint[0]:
         return None
-    if index is not None and hint[2] is not None and not index.is_head(hint[2]):
+    # 热路径只做“在册且无子页”的精确 SQL 复核；可达子图校验仍由公开
+    # is_head／get／children 承担。索引异常沿 _fast_head 捕获并回退全扫。
+    if index is not None and hint[2] is not None and not index._is_head_exact(hint[2]):
         return None                     # 提示页已被他笔接上子页：提示作废
     return hint[2]
 

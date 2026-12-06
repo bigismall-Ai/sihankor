@@ -6,12 +6,16 @@ import json
 import os
 import sqlite3
 import threading
+from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any, Iterator, Mapping
 
 from .contracts import (
+    DEFAULT_EVENT_TYPE,
     EVENT_CLASSES,
+    EXTERNAL_RESOLUTION_EVENT_TYPE,
     AppendRequest,
     AppendResult,
     Event,
@@ -20,13 +24,12 @@ from .contracts import (
     coerce_request,
 )
 from .invariants import external_transition_allowed
+from .migrate_v3 import initialize_empty_v3
 from .store import (
     connect,
     decode_content,
     encode_content,
-    initialize,
     integrity_problems,
-    read_events,
     row_to_event,
 )
 
@@ -69,6 +72,21 @@ def _normalize_parents(parents: Any) -> tuple[str, ...]:
         raise LedgerError("parents 必须是引用序列") from exc
 
 
+def _event_from_row(row: sqlite3.Row) -> Event:
+    """Add the device-stable fields while retaining the v1 row decoder."""
+
+    event = row_to_event(row)
+    return replace(
+        event,
+        event_type=row["event_type"] or DEFAULT_EVENT_TYPE,
+        content_type=row["content_type"],
+        events_id=int(row["id"]),
+        # Rows written before local_seq existed keep their immutable SQLite id
+        # as the stable device-local position; no old row is rewritten.
+        local_seq=int(row["local_seq"] or row["id"]),
+    )
+
+
 class Ledger:
     """A device-local, append-only governance ledger.
 
@@ -93,6 +111,7 @@ class Ledger:
         self._closed = False
         self._lock_fd: int | None = None
         self._conn: sqlite3.Connection | None = None
+        self._transaction_conn: sqlite3.Connection | None = None
 
         self.path.parent.mkdir(parents=True, exist_ok=True)
         lock_path = Path(str(self.path) + ".writer.lock")
@@ -109,10 +128,41 @@ class Ledger:
         self._lock_fd = fd
 
         try:
-            self._conn = connect(self.path)
-            initialize(self._conn)
-            os.chmod(self.path, 0o640)
-            self._recover_unknown_external_operations()
+            previous_version, tables = self._read_startup_state()
+            if tables:
+                if previous_version == 0:
+                    error = LedgerError("ABNORMAL_VERSION_ZERO: existing tables with user_version=0")
+                    error.code = "ABNORMAL_VERSION_ZERO"
+                    raise error
+                if previous_version < 3:
+                    error = LedgerError("schema_upgrade_required: explicit migration required")
+                    error.code = "schema_upgrade_required"
+                    raise error
+                if previous_version != 3:
+                    error = LedgerError(f"unsupported_user_version: {previous_version}")
+                    error.code = "unsupported_user_version"
+                    raise error
+                self._conn = connect(self.path)
+                self._verify_v3_device_binding()
+                os.chmod(self.path, 0o640)
+                self._recover_unknown_external_operations()
+            else:
+                if previous_version > 3:
+                    error = LedgerError(f"unsupported_user_version: {previous_version}")
+                    error.code = "unsupported_user_version"
+                    raise error
+                self._conn = connect(self.path)
+                self._conn.execute("BEGIN IMMEDIATE")
+                try:
+                    if previous_version != 0:
+                        self._conn.execute("PRAGMA user_version = 0")
+                    initialize_empty_v3(self._conn, writer_id=self.writer_id)
+                    self._conn.commit()
+                except BaseException:
+                    self._conn.rollback()
+                    raise
+                os.chmod(self.path, 0o640)
+                self._recover_unknown_external_operations()
         except BaseException:
             self.close()
             raise
@@ -126,6 +176,43 @@ class Ledger:
     @property
     def closed(self) -> bool:
         return self._closed
+
+    def _read_startup_state(self) -> tuple[int, set[str]]:
+        """Inspect an existing ledger without opening a writable connection."""
+
+        if not self.path.exists():
+            return 0, set()
+        conn = sqlite3.connect(
+            self.path.as_uri() + "?mode=ro", uri=True, isolation_level=None
+        )
+        try:
+            version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+            tables = {
+                str(row[0])
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master "
+                    "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                )
+            }
+            return version, tables
+        finally:
+            conn.close()
+
+    def _verify_v3_device_binding(self) -> None:
+        """Refuse a mismatched writer before startup recovery can write."""
+
+        row = self._conn.execute(
+            "SELECT action, device_id FROM ledger_control "
+            "ORDER BY control_seq LIMIT 1"
+        ).fetchone()
+        if row is None or row["action"] != "device_bind":
+            error = LedgerError("device binding unavailable")
+            error.code = "device_binding_unavailable"
+            raise error
+        if row["device_id"] != self.writer_id:
+            error = LedgerError("writer_id 与绑定设备不一致")
+            error.code = "writer_id_mismatch"
+            raise error
 
     def close(self) -> None:
         with self._mutex:
@@ -168,10 +255,56 @@ class Ledger:
 
         return connect(self.path, readonly=True)
 
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        """Yield the connection for one real, atomic ledger transaction.
+
+        ``append`` calls made inside the context use this same connection, so
+        business events and caller-owned authorization/control rows commit or
+        roll back together.  Nested contexts use savepoints.
+        """
+
+        with self._mutex:
+            if self._closed:
+                raise LedgerError("账本已关闭")
+            active = self._transaction_conn
+            if active is not None:
+                active.execute("SAVEPOINT governance_ledger_transaction")
+                try:
+                    yield active
+                except BaseException:
+                    active.execute("ROLLBACK TO SAVEPOINT governance_ledger_transaction")
+                    active.execute("RELEASE SAVEPOINT governance_ledger_transaction")
+                    raise
+                else:
+                    active.execute("RELEASE SAVEPOINT governance_ledger_transaction")
+                return
+
+            conn = self.connect()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+            except BaseException:
+                conn.close()
+                raise
+            self._transaction_conn = conn
+            try:
+                yield conn
+                conn.commit()
+            except BaseException:
+                conn.rollback()
+                raise
+            finally:
+                self._transaction_conn = None
+                conn.close()
+
     def append(self, request: AppendRequest | Mapping[str, Any], *, auth_ref: str | None = None) -> AppendResult:
         """Append in one transaction, or return the first result on replay."""
 
         with self._mutex:
+            if self._transaction_conn is not None:
+                return self.append_in_transaction(
+                    self._transaction_conn, request, auth_ref=auth_ref
+                )
             conn = self.connect()
             try:
                 conn.execute("BEGIN IMMEDIATE")
@@ -222,20 +355,23 @@ class Ledger:
         try:
             req = coerce_request(request)
             content_bytes, content_type = encode_content(req.content)
+            prepared = self._prepare(req, auth_ref=auth_ref)
         except (LedgerError, TypeError, ValueError) as exc:
-            return _reject("invalid_request")
+            return _reject(exc.code if hasattr(exc, "code") else "invalid_request")
 
         existing = conn.execute(
             "SELECT * FROM events WHERE op_id = ?", (req.op_id,)
         ).fetchone()
         if existing is not None:
-            same_content = (
-                bytes(existing["content"]) == content_bytes
-                and existing["content_type"] == content_type
-            )
-            if not same_content:
+            if not self._request_matches_row(
+                req,
+                prepared,
+                existing,
+                content_bytes=content_bytes,
+                content_type=content_type,
+            ):
                 return _reject("op_id_reuse")
-            event = row_to_event(existing)
+            event = _event_from_row(existing)
             state = event.state
             reason = "idempotent_replay"
             if event.external:
@@ -244,10 +380,8 @@ class Ledger:
                     reason = "unknown_requires_manual_resolution"
             return AppendResult(event=event, created=False, state=state, reason_code=reason)
 
-        try:
-            prepared = self._prepare(req, auth_ref=auth_ref)
-        except LedgerError as exc:
-            return _reject(exc.code if hasattr(exc, "code") else "invalid_request")
+        if self._ledger_frozen_on_conn(conn):
+            return _reject("ledger_frozen")
 
         if prepared["event_class"] == "production" and self._has_unresolved_unknown(conn):
             return _reject("external_unknown")
@@ -265,6 +399,7 @@ class Ledger:
 
         stream = prepared["stream"]
         seq = self._next_seq(conn, stream)
+        local_seq = self._next_local_seq(conn)
         parents_json = json.dumps(
             list(prepared["parents"]), ensure_ascii=False, separators=(",", ":")
         )
@@ -273,8 +408,8 @@ class Ledger:
             INSERT INTO events (
                 stream, seq, op_id, actor, device, auth_ref, expected_version,
                 content, content_type, parents, class, time, object_key, state,
-                external, target_op_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                external, target_op_id, event_type, local_seq
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 stream,
@@ -293,8 +428,11 @@ class Ledger:
                 prepared["state"],
                 1 if prepared["external"] else 0,
                 None,
+                prepared["event_type"],
+                local_seq,
             ),
         )
+        events_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
         if object_key is not None:
             conn.execute(
                 """
@@ -320,8 +458,57 @@ class Ledger:
             state=prepared["state"],
             external=prepared["external"],
             target_op_id=None,
+            event_type=prepared["event_type"],
+            content_type=content_type,
+            events_id=events_id,
+            local_seq=local_seq,
         )
         return AppendResult(event=event, created=True, state=event.state, reason_code="ok")
+
+    def _request_matches_row(
+        self,
+        req: AppendRequest,
+        prepared: Mapping[str, Any],
+        existing: sqlite3.Row,
+        *,
+        content_bytes: bytes,
+        content_type: str,
+    ) -> bool:
+        """Compare the complete normalized append envelope with its first row."""
+
+        return (
+            existing["actor"] == req.actor
+            and bytes(existing["content"]) == content_bytes
+            and existing["content_type"] == content_type
+            and (existing["event_type"] or DEFAULT_EVENT_TYPE) == req.event_type
+            and existing["device"] == prepared["device"]
+            and existing["stream"] == prepared["stream"]
+            and existing["object_key"] == prepared["object_key"]
+            and existing["expected_version"] == prepared["expected_version"]
+            and tuple(json.loads(existing["parents"])) == prepared["parents"]
+            and existing["class"] == prepared["event_class"]
+            and (req.time is None or existing["time"] == prepared["time"])
+            and existing["state"] == prepared["state"]
+            and bool(existing["external"]) == prepared["external"]
+            and existing["auth_ref"] == prepared["auth_ref"]
+            and existing["target_op_id"] is None
+        )
+
+    @staticmethod
+    def _ledger_frozen_on_conn(conn: sqlite3.Connection) -> bool:
+        """Read the authoritative control state without importing its owner."""
+
+        table = conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'ledger_control'"
+        ).fetchone()
+        if table is None:
+            return False
+        row = conn.execute(
+            "SELECT state_after FROM ledger_control ORDER BY control_seq DESC LIMIT 1"
+        ).fetchone()
+        if row is None or row["state_after"] not in ("active", "frozen"):
+            raise LedgerError("ledger_control state is missing or invalid")
+        return row["state_after"] == "frozen"
 
     def _prepare(self, req: AppendRequest, *, auth_ref: str | None) -> dict[str, Any]:
         if not isinstance(req.op_id, str) or not req.op_id.strip():
@@ -334,8 +521,14 @@ class Ledger:
             raise LedgerError("stream 必须是非空字符串")
         if not isinstance(device, str) or not device.strip():
             raise LedgerError("device 必须是非空字符串")
+        if req.device is not None and req.device != self.writer_id:
+            error = LedgerError("request.device 必须等于 writer_id")
+            error.code = "device_mismatch"
+            raise error
         if req.event_class not in EVENT_CLASSES:
             raise LedgerError(f"非法事件类别：{req.event_class!r}")
+        if not isinstance(req.event_type, str) or not req.event_type.strip():
+            raise LedgerError("event_type 必须是非空字符串")
 
         requested_state = req.state
         external = bool(req.external or requested_state == "APPLYING")
@@ -379,6 +572,7 @@ class Ledger:
             "stream": stream,
             "device": device,
             "event_class": req.event_class,
+            "event_type": req.event_type,
             "state": state,
             "external": external,
             "object_key": object_key,
@@ -396,12 +590,60 @@ class Ledger:
         ).fetchone()
         return int(row["next_seq"])
 
+    @staticmethod
+    def _next_local_seq(conn: sqlite3.Connection) -> int:
+        row = conn.execute(
+            "SELECT COALESCE(MAX(local_seq), 0) AS local_seq, "
+            "COALESCE(MAX(id), 0) AS events_id FROM events"
+        ).fetchone()
+        return max(int(row["local_seq"]), int(row["events_id"])) + 1
+
+    def _read_on_conn(
+        self, conn: sqlite3.Connection, *, stream: str | None, after_seq: int
+    ) -> list[Event]:
+        if not isinstance(after_seq, int) or isinstance(after_seq, bool) or after_seq < 0:
+            raise ValueError("after_seq 必须是非负整数")
+        if stream is None:
+            rows = conn.execute(
+                "SELECT * FROM events WHERE seq > ? ORDER BY stream, seq, id",
+                (after_seq,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM events WHERE stream = ? AND seq > ? ORDER BY seq, id",
+                (stream, after_seq),
+            ).fetchall()
+        return [_event_from_row(row) for row in rows]
+
     def read(self, *, stream: str | None = None, after_seq: int = 0) -> list[Event]:
+        with self._mutex:
+            if self._transaction_conn is not None:
+                return self._read_on_conn(
+                    self._transaction_conn, stream=stream, after_seq=after_seq
+                )
         conn = self.connect_readonly()
         try:
-            return read_events(conn, stream=stream, after_seq=after_seq)
+            return self._read_on_conn(conn, stream=stream, after_seq=after_seq)
         finally:
             conn.close()
+
+    def preview_next_ref(self, stream: str, *, offset: int = 0) -> dict[str, Any]:
+        """Return the next stable device-local reference without reserving it."""
+
+        if not isinstance(stream, str) or not stream.strip():
+            raise LedgerError("stream 必须是非空字符串")
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise LedgerError("offset 必须是非负整数")
+        with self._mutex:
+            if self._transaction_conn is not None:
+                local_seq = self._next_local_seq(self._transaction_conn)
+            else:
+                conn = self.connect_readonly()
+                try:
+                    local_seq = self._next_local_seq(conn)
+                finally:
+                    conn.close()
+        return {"device_id": self.writer_id, "local_seq": local_seq + offset}
 
     def integrity(self) -> list[str]:
         conn = self.connect_readonly()
@@ -459,12 +701,16 @@ class Ledger:
         method never repeats the external side effect.
         """
 
-        if state not in ("UNKNOWN", "COMMITTED", "ABORTED"):
-            return _reject("invalid_external_state")
         with self._mutex:
             conn = self.connect()
             try:
                 conn.execute("BEGIN IMMEDIATE")
+                if self._ledger_frozen_on_conn(conn):
+                    conn.commit()
+                    return _reject("ledger_frozen")
+                if state not in ("UNKNOWN", "COMMITTED", "ABORTED"):
+                    conn.commit()
+                    return _reject("invalid_external_state")
                 original = conn.execute(
                     "SELECT * FROM events WHERE op_id = ?", (op_id,)
                 ).fetchone()
@@ -481,7 +727,7 @@ class Ledger:
                     if existing is None:
                         return _reject("invalid_external_transition")
                     return AppendResult(
-                        event=row_to_event(existing),
+                        event=_event_from_row(existing),
                         created=False,
                         state=state,
                         reason_code="idempotent_replay",
@@ -545,7 +791,7 @@ class Ledger:
             "SELECT * FROM events WHERE op_id = ?", (resolution_op_id,)
         ).fetchone()
         if existing is not None:
-            return row_to_event(existing)
+            return _event_from_row(existing)
 
         latest = conn.execute(
             "SELECT stream, seq FROM events WHERE target_op_id = ? ORDER BY id DESC LIMIT 1",
@@ -561,14 +807,15 @@ class Ledger:
         content_bytes, content_type = encode_content(content)
         stream = original["stream"]
         seq = self._next_seq(conn, stream)
+        local_seq = self._next_local_seq(conn)
         event_time = time or _utc_now()
         conn.execute(
             """
             INSERT INTO events (
                 stream, seq, op_id, actor, device, auth_ref, expected_version,
                 content, content_type, parents, class, time, object_key, state,
-                external, target_op_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                external, target_op_id, event_type, local_seq
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 stream,
@@ -587,8 +834,11 @@ class Ledger:
                 state,
                 0,
                 op_id,
+                EXTERNAL_RESOLUTION_EVENT_TYPE,
+                local_seq,
             ),
         )
+        events_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
         return Event(
             stream=stream,
             seq=seq,
@@ -605,23 +855,49 @@ class Ledger:
             state=state,
             external=False,
             target_op_id=op_id,
+            event_type=EXTERNAL_RESOLUTION_EVENT_TYPE,
+            content_type=content_type,
+            events_id=events_id,
+            local_seq=local_seq,
         )
 
     def _recover_unknown_external_operations(self) -> None:
         """Turn unresolved APPLYING rows into UNKNOWN once, at writer startup.
 
         This records uncertainty only.  It never retries an external effect.
+        A frozen ledger cannot accept the recovery marker, so startup fails
+        before opening a write transaction and leaves the rows inspectable.
         """
 
         conn = self.connection
+        frozen = self._ledger_frozen_on_conn(conn)
+        rows = conn.execute(
+            "SELECT * FROM events WHERE external = 1 AND target_op_id IS NULL ORDER BY id"
+        ).fetchall()
+        pending: list[sqlite3.Row] = []
+        for row in rows:
+            if row["state"] != "APPLYING":
+                continue
+            has_resolution = conn.execute(
+                "SELECT 1 FROM events WHERE target_op_id = ? LIMIT 1",
+                (row["op_id"],),
+            ).fetchone()
+            if has_resolution is None:
+                pending.append(row)
+        if not pending:
+            return
+        if frozen:
+            error = LedgerError("ledger_frozen: startup recovery cannot append UNKNOWN")
+            error.code = "ledger_frozen"
+            raise error
+
         conn.execute("BEGIN IMMEDIATE")
         try:
-            rows = conn.execute(
-                "SELECT * FROM events WHERE external = 1 AND target_op_id IS NULL ORDER BY id"
-            ).fetchall()
-            for row in rows:
-                if row["state"] != "APPLYING":
-                    continue
+            if self._ledger_frozen_on_conn(conn):
+                error = LedgerError("ledger_frozen: startup recovery cannot append UNKNOWN")
+                error.code = "ledger_frozen"
+                raise error
+            for row in pending:
                 has_resolution = conn.execute(
                     "SELECT 1 FROM events WHERE target_op_id = ? LIMIT 1",
                     (row["op_id"],),

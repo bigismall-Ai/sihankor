@@ -849,14 +849,25 @@ RUNS_STREAM = "taskbook-runs"
 
 
 def _runs_db_dispatched(run_id: str) -> list[dict]:
-    """读台账库流 taskbook-runs 里该 run 的 dispatched 行（seq 升序；末行＝最新）。
+    """读该 run 的 dispatched 行（读旗开＝合并读投影；否则旧库 seq 升序）。
 
-    返回空列表＝「库面没有可判的行」（流未声明／库不在盘／流无行／无该 run 的行）
+    返回空列表＝「读面没有可判的行」（流未声明／库不在盘／流无行／无该 run 的行）
     ⇒ 调用方回退旧文件读法（迁移期兼容）。
     库面出错 ⇒ 抛 LeaseError（失败关闭，不静默降级成「已停」）。
     """
     if not run_id:
         return []
+    from page_ledger import read as page_read  # noqa: PLC0415
+    if page_read.read_enabled():
+        rows = _page_read_rows_or_red(RUNS_STREAM)
+        if rows is not None:
+            return [row for row in rows if isinstance(row, dict)
+                    and str(row.get("event") or "") == "dispatched"
+                    and str(row.get("run_id") or "") == str(run_id)]
+        if _old_db_retired_or_false():
+            raise LeaseError(
+                "旧库已退役且页账缺席/空——取消判定不回退读源，退人"
+                "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
     ldb = _db_module()
     try:
         pol = ldb.load_policy()

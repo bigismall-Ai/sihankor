@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RUNTIME))
@@ -149,18 +150,21 @@ class ExpandBudget(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             gw, _ledger, artifacts = _gateway(tmp)
-            lines = ["z" * 200 for _ in range(200)]     # 约 40000 字
+            lines = ["z" * 200 for _ in range(ctxmod.LONG_TEXT // 200 + 1)]
             h = artifacts.put({"text": "\n".join(lines)})
             got = gw.invoke("writer", "expand", {"ref": f"artifact:{h}.json", "start": 1})
             self.assertTrue(got["truncated"])
-            self.assertGreater(len(got["text"]), ctxmod.LONG_TEXT)
+            self.assertGreater(len(got["text"]), 1000)
 
             out_hash = artifacts.put(got)
             history = [{"tool": "expand", "args": {"ref": f"artifact:{h}.json"},
                         "result": got, "out_hash": out_hash}]
-            built = ctxmod.assemble_for_turn(
-                agent=AGENT, task="继续读", history=history, session="s", turn=2,
-                step="investigate", artifacts_dir=tmp / "artifacts", budget=4000)
+            # expand 上限 20k 低于现行 LONG_TEXT 48k；把阈值临时压低，
+            # 仍然钉住「一旦超单元预算就必须转指针」这条不变契约。
+            with mock.patch.object(ctxmod, "LONG_TEXT", 1000):
+                built = ctxmod.assemble_for_turn(
+                    agent=AGENT, task="继续读", history=history, session="s", turn=2,
+                    step="investigate", artifacts_dir=tmp / "artifacts", budget=4000)
             ptrs = [s for s in built["blob"]["sections"] if s["mode"] == "pointer"]
             self.assertTrue(ptrs, built["blob"]["sections"])
             payload = built["request"]["history"][0]["result"]

@@ -5,6 +5,8 @@ only enforces the future protocol seam and records explicit uncertainty.
 """
 from __future__ import annotations
 
+import json
+
 from .canonical import canonical_json_bytes
 from .contracts import (
     AppendEnvelope,
@@ -127,7 +129,35 @@ def _rollback(
     return grant.manual_rollback(request.operation_id)  # type: ignore[misc]
 
 
-def _authorization_envelope(business: AppendEnvelope) -> AppendEnvelope:
+def _ledger_canonical_json_bytes(value: object) -> bytes:
+    """Match the real Ledger's sorted, compact JSON content encoding."""
+
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+def _append_event(appender: LedgerEventAppender, envelope: AppendEnvelope) -> object:
+    """Use the full-envelope compatibility hook when the adapter exposes it."""
+
+    append_envelope = getattr(appender, "_append_envelope", None)
+    if callable(append_envelope):
+        return append_envelope(envelope)
+    return appender.append(envelope)
+
+
+def _authorization_envelope(
+    business: AppendEnvelope,
+    *,
+    operation_id: str | None = None,
+) -> AppendEnvelope:
+    authorization_op_id = business.op_id if operation_id is None else operation_id
+    if not isinstance(authorization_op_id, str) or not authorization_op_id.strip():
+        raise ConsumptionError("invalid_authorization_operation_id")
     payload = {
         "kind": "authorization.consumed",
         "business_op_id": business.op_id,
@@ -136,7 +166,7 @@ def _authorization_envelope(business: AppendEnvelope) -> AppendEnvelope:
         "stream": business.stream,
     }
     return AppendEnvelope(
-        op_id=f"{business.op_id}::authorization.consumed",
+        op_id=f"{authorization_op_id}::authorization.consumed",
         actor=business.actor,
         event_type="authorization.consumed",
         event_class=business.event_class,
@@ -150,7 +180,7 @@ def _authorization_envelope(business: AppendEnvelope) -> AppendEnvelope:
         auth_ref=business.auth_ref,
         time=business.time,
         content_type="json",
-        content=canonical_json_bytes(payload),
+        content=_ledger_canonical_json_bytes(payload),
     )
 
 
@@ -336,7 +366,10 @@ class ConsumptionCoordinator:
                 return FlowResult(state="UNCERTAIN", reason_code="commit_uncertain", intent=intent)
             return FlowResult(state="REJECTED", reason_code="consume_rejected", intent=intent, result=record)
 
-        authorization = _authorization_envelope(business_envelope)
+        authorization = _authorization_envelope(
+            business_envelope,
+            operation_id=request.operation_id,
+        )
         auth_ref = self.appender.preview_next_ref(authorization.stream)
         business_ref = self.appender.preview_next_ref(business_envelope.stream, offset=1)
         record = ConsumeResultRecord(
@@ -359,8 +392,8 @@ class ConsumptionCoordinator:
         try:
             with self.appender.transaction():
                 self.control_store.append_result(record)
-                auth_receipt = self.appender.append(authorization)
-                business_receipt = self.appender.append(business_envelope)
+                auth_receipt = _append_event(self.appender, authorization)
+                business_receipt = _append_event(self.appender, business_envelope)
                 if auth_receipt.event_ref != auth_ref or business_receipt.event_ref != business_ref:
                     raise AppendError("event_ref_preview_mismatch")
         except CommitUncertain:
@@ -407,6 +440,12 @@ class ConsumptionCoordinator:
             return FlowResult(state="HALTED", reason_code="switch_commit_uncertain")
         if type(switch) is not SwitchReceipt:
             return FlowResult(state="HALTED", reason_code="switch_commit_uncertain")
+        if getattr(self.recovery_switch, "halted_after_commit", False) is True:
+            return FlowResult(
+                state="HALTED",
+                reason_code="switch_commit_halted",
+                switch=switch,
+            )
         if not switch.committed or switch.uncertain:
             return FlowResult(
                 state="SWITCH_UNCERTAIN" if switch.uncertain else "HALTED",

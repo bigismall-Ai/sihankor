@@ -22,7 +22,9 @@ from pathlib import Path
 RUNTIME = Path(__file__).resolve().parents[1]
 import sys  # noqa: E402
 sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.policy import (  # noqa: E402
     PolicyError, canonical_capability, load_capabilities, load_capability_set,

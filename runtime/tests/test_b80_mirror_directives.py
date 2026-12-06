@@ -592,7 +592,7 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(cands, [], "旧格式会话在期限前就投了指令（造数）")
 
     def test_52_closed_sets_and_budget_unchanged(self):
-        """五类闭集／budget／abort_kind 零动（批80 不许越界改判据）。"""
+        """六类闭集／budget／abort_kind 零动（批80 不许越界改判据）。"""
         kinds = tomllib.loads((REPO_LAW / "context-kinds.toml")
                               .read_text(encoding="utf-8"))
         self.assertEqual(kinds["reason_codes"]["closed"],
@@ -610,7 +610,8 @@ class ZeroRegressionExams(_Rig):
         failure_class = tomllib.loads((REPO / "runtime" / "bench" / "failure-class.toml")
                                       .read_text(encoding="utf-8"))
         self.assertEqual(failure_class["classes"]["names"],
-                         ["env", "collect", "judged", "not_found", "machine"])
+                         ["env", "collect", "judged", "not_found", "machine",
+                          "patch_error"])
         budget = tomllib.loads((REPO_LAW / "budget-policy.toml")
                                .read_text(encoding="utf-8"))
         self.assertIn("scene", budget)

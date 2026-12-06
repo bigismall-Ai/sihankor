@@ -111,11 +111,11 @@ class DumpDevice(unittest.TestCase):
 
 class DumpPointerFlow(unittest.TestCase):
     def test_big_dump_becomes_pointer(self):
-        """>阈值（LONG_TEXT＝16000 字／unit 4000 token）→ 装配后真是指针卡。"""
+        """>当前 LONG_TEXT 阈值 → 装配后真是指针卡。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             gw, _ledger, _artifacts = _gateway(tmp)
-            lines = _long_lines(200, 80)                 # 约 19000 字，必超阈值
+            lines = _long_lines(ctxmod.LONG_TEXT // 80 + 1, 80)
             text = "\n".join(lines)
             (tmp / "work" / "big.txt").write_text(text, encoding="utf-8")
 
@@ -129,7 +129,7 @@ class DumpPointerFlow(unittest.TestCase):
             self.assertEqual(ptrs[0]["kind"], "tool-result")
             payload = built["request"]["history"][0]["result"]
             self.assertTrue(payload["pointer"].startswith("artifact:"), payload)
-            self.assertEqual(payload["total_lines"], 200)
+            self.assertEqual(payload["total_lines"], len(lines))
             self.assertEqual(payload["expand_tool"], "expand")
             self.assertGreater(payload["size_bytes"], ctxmod.LONG_TEXT)
 
@@ -161,7 +161,7 @@ class DumpPointerFlow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             gw, _ledger, _artifacts = _gateway(tmp)
-            lines = _long_lines(300, 100)                # 约 31500 字
+            lines = _long_lines(ctxmod.LONG_TEXT // 100 + 1, 100)
             (tmp / "work" / "huge.txt").write_text("\n".join(lines), encoding="utf-8")
             got = gw.invoke("writer", "dump", {"path": "huge.txt"})
 
@@ -177,9 +177,9 @@ class DumpPointerFlow(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             artifacts = Artifacts(tmp / "artifacts")
-            lines = _long_lines(200, 80)
+            lines = _long_lines(ctxmod.LONG_TEXT // 80 + 1, 80)
             result = {"path": "big.txt", "text": "\n".join(lines),
-                      "lines": 200, "sha": sha16("\n".join(lines))}
+                      "lines": len(lines), "sha": sha16("\n".join(lines))}
             out_hash = artifacts.put(result)
             sec = ctxmod._tool_section({"tool": "dump", "args": {"path": "big.txt"},
                                         "result": result, "out_hash": out_hash})

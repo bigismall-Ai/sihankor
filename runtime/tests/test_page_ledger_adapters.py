@@ -31,9 +31,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
+TEST_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / "py"))
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
+
+from _shared_lock import shared_test_lock  # noqa: E402
 
 import enforcement_registry as er  # noqa: E402
 import lease  # noqa: E402
@@ -62,8 +68,18 @@ ENV_KEYS = ("SIH_LEDGER_DB", "SIH_PAGE_LEDGER", "SIH_LEDGER_HOME", "SIH_BATCH_ID
 class AdapterBase(unittest.TestCase):
     """共用夹具：临时库/页根/抽屉根，全部经环境指路；收尾逐键还原环境。"""
 
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._lock_ctx = shared_test_lock()
+        cls._lock_ctx.__enter__()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._lock_ctx.__exit__(None, None, None)
+
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="page-ledger-adapt-"))
+        # macOS 的 /var 是符号链接；迁移输入护栏要求父链全为真实目录。
+        self.tmp = Path(tempfile.mkdtemp(prefix="page-ledger-adapt-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.db = self.tmp / "ledger.sqlite"
         self.page_root = self.tmp / "pageroot"
@@ -144,7 +160,8 @@ class AdapterBase(unittest.TestCase):
         er.load_ledger(er.LEDGER)                                  # gate legacy 导入
         lease.load_ledger(DEFAULT_LEDGER_LEASE, self.lease_policy)  # lease legacy 导入
         taskbook.load_runs(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
-        return freeze_old_ledger(db_path=self.db, root=self.page_root, by="moc")
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            return freeze_old_ledger(db_path=self.db, root=self.page_root, by="moc")
 
     # ── 旧账草稿 ──────────────────────────────────────────────────────────
     def lease_draft(self, lease_id: str, event: str = "sealed", *,

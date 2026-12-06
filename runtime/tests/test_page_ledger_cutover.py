@@ -37,11 +37,13 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
@@ -150,6 +152,11 @@ class CutoverBase(unittest.TestCase):
         return migrate(db_path=self.old_db, root=self.root,
                        archive_path=self.archive)
 
+    def authorized_freeze(self, **kwargs) -> dict:
+        """只在合法临时 freeze/refreeze 窗口显式授权；窗口外不继承授权。"""
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            return freeze(db_path=self.old_db, root=self.root, **kwargs)
+
     def pages(self) -> list[dict]:
         return list(PageStore(self.root, policy=POLICY).iter_pages())
 
@@ -171,7 +178,7 @@ class FreezeGreen(CutoverBase):
 
     def test_10_freeze_green_pre_freeze_rows_not_red(self) -> None:
         self.seed_genesis()
-        result = freeze(db_path=self.old_db, root=self.root, by="moc")
+        result = self.authorized_freeze(by="moc")
         self.assertFalse(result["reused"])
         self.assertTrue(result["frozen_at"])  # 冻结时刻必在
         # 档案字节＝独立复算；archive_root＝ar:+sha256(字节)。
@@ -180,9 +187,9 @@ class FreezeGreen(CutoverBase):
         self.assertEqual(result["archive_root"],
                          "ar:" + hashlib.sha256(expected).hexdigest())
         self.assertEqual(result["archive_page_count"], len(expected.splitlines()))
-        # 档案默认落旧库同目录 archive/ 之外？——显式 archive_path 时按给定落位（仓外）。
-        self.assertTrue(str(result["archive"]).startswith(str(self.tmp)))
-        self.assertFalse(str(result["archive"]).startswith(str(REPO)))
+        # 档案必须落在本用例的隔离临时目录；验收命令可把 TMPDIR 指到仓内 fix-tmp，
+        # 因此只核隔离边界，不再把「路径字面不在仓内」当生产不变量。
+        self.assertTrue(Path(result["archive"]).resolve().is_relative_to(self.tmp.resolve()))
 
         # cutover 页形状：kind／parents 非空／三流水位齐／batch 用自己的批。
         cutover = latest_cutover(self.pages(), POLICY)
@@ -218,7 +225,7 @@ class FreezeGreen(CutoverBase):
     def test_11_frozen_face_reconcile_green(self) -> None:
         """冻结前的行没页：档案面只核条数与 last_hash——reconcile --db 绿。"""
         self.seed_genesis()
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(by="moc")
         code, detail = run_cli(["reconcile", "--root", str(self.root),
                                 "--db", str(self.old_db)])
         self.assertEqual(code, 0, detail)
@@ -235,7 +242,7 @@ class FreezeGreen(CutoverBase):
 
     def test_12_archive_check_present(self) -> None:
         self.seed_genesis()
-        result = freeze(db_path=self.old_db, root=self.root, by="moc",
+        result = self.authorized_freeze(by="moc",
                         archive_path=self.tmp / "arc" / "e1.ndjson")
         face = archive_check(self.root, [result["archive"]], policy=POLICY)
         self.assertEqual(face["state"], "ok", face)
@@ -250,7 +257,7 @@ class PostFreezeLive(CutoverBase):
 
     def _freeze(self) -> dict:
         self.seed_genesis()
-        return freeze(db_path=self.old_db, root=self.root, by="moc")
+        return self.authorized_freeze(by="moc")
 
     def test_20_post_freeze_row_without_page_red_then_page_green(self) -> None:
         self._freeze()
@@ -282,22 +289,30 @@ class PostFreezeLive(CutoverBase):
         writer.emit(root=self.root, **draft)
         writer.close_batch(root=self.root, batch_id=draft["batch_id"],
                            replay=[draft], by="gate", via="gates.py")
-        before = self.old_db.read_bytes()
-        code, detail = run_cli(["retire-old", "--root", str(self.root),
-                                "--db", str(self.old_db)])
-        self.assertEqual(code, 0, detail)
         marker = Path(str(self.old_db) + ".retired")
-        self.assertTrue(marker.is_file())
-        self.assertEqual(self.old_db.read_bytes(), before, "退役不写旧库本体一字")
-        self.assertEqual(detail["detail"]["frozen_face"],
-                         {"gate": 4, "lease": 3, "taskbook-runs": 3})
-        self.assertEqual(detail["detail"]["active_face"],
-                         {"gate": 1, "lease": 0, "taskbook-runs": 0})
-        # 幂等：再退一次仍旧绿。
-        code, detail = run_cli(["retire-old", "--root", str(self.root),
-                                "--db", str(self.old_db)])
-        self.assertEqual(code, 0, detail)
-        self.assertTrue(detail["detail"]["already_retired"])
+        # 无切换授权：退役被拒且不落标记。
+        with mock.patch.dict(os.environ, {}, clear=True):
+            code, detail = run_cli(["retire-old", "--root", str(self.root),
+                                    "--db", str(self.old_db)])
+        self.assertEqual(code, 1, detail)
+        self.assertFalse(marker.exists())
+
+        before = self.old_db.read_bytes()
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            code, detail = run_cli(["retire-old", "--root", str(self.root),
+                                    "--db", str(self.old_db)])
+            self.assertEqual(code, 0, detail)
+            self.assertTrue(marker.is_file())
+            self.assertEqual(self.old_db.read_bytes(), before, "退役不写旧库本体一字")
+            self.assertEqual(detail["detail"]["frozen_face"],
+                             {"gate": 4, "lease": 3, "taskbook-runs": 3})
+            self.assertEqual(detail["detail"]["active_face"],
+                             {"gate": 1, "lease": 0, "taskbook-runs": 0})
+            # 幂等：再退一次仍旧绿。
+            code, detail = run_cli(["retire-old", "--root", str(self.root),
+                                    "--db", str(self.old_db)])
+            self.assertEqual(code, 0, detail)
+            self.assertTrue(detail["detail"]["already_retired"])
 
 
 class Negatives(CutoverBase):
@@ -305,13 +320,13 @@ class Negatives(CutoverBase):
 
     def test_30_watermark_drift_no_refreeze_refused(self) -> None:
         self.seed_genesis()
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(by="moc")
         self.append_gate("drift1", ts="2026-12-05T00:00:00Z")
         with self.assertRaises(PageLedgerError) as caught:
-            freeze(db_path=self.old_db, root=self.root, by="moc")
+            self.authorized_freeze(by="moc")
         self.assertIn("水位已变", str(caught.exception))
         # 显式 refreeze 才落新页（旧 cutover 留史）。
-        result = freeze(db_path=self.old_db, root=self.root, by="moc", refreeze=True)
+        result = self.authorized_freeze(by="moc", refreeze=True)
         cutovers = [p for p in self.pages() if p["kind"] == "cutover"]
         self.assertEqual(len(cutovers), 2, "refreeze 留旧 cutover，加新一张")
         self.assertTrue(result["reused"] is False)
@@ -319,7 +334,7 @@ class Negatives(CutoverBase):
     def test_31_archive_byte_mismatch_red(self) -> None:
         """档案被改字节 ⇒ cutover 锚 root_mismatch 红（过时/异字节不许冒充）。"""
         self.seed_genesis()
-        result = freeze(db_path=self.old_db, root=self.root, by="moc")
+        result = self.authorized_freeze(by="moc")
         archive = Path(result["archive"])
         archive.write_bytes(archive.read_bytes() + b"tampered\n")
         face = archive_check(self.root, [str(archive)], policy=POLICY)
@@ -331,7 +346,7 @@ class Negatives(CutoverBase):
     def test_32_archive_missing_red(self) -> None:
         """档案缺席 ⇒ cutover 锚悬空红（活锚无档案＝对表无底稿）。"""
         self.seed_genesis()
-        result = freeze(db_path=self.old_db, root=self.root, by="moc")
+        result = self.authorized_freeze(by="moc")
         Path(result["archive"]).unlink()
         face = archive_check(self.root, [], policy=POLICY)
         self.assertEqual(face["state"], "red", face)
@@ -352,7 +367,7 @@ class Negatives(CutoverBase):
     def test_34_cutover_page_bad_shape_rejected(self) -> None:
         """cutover 页缺字段/越闭集 ⇒ 水位形状不合（口径无从取）。"""
         self.seed_genesis()
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(by="moc")
         cutover = latest_cutover(self.pages(), POLICY)
         # 缺 last_hash 的水位条目。
         bad = dict(cutover)
@@ -381,10 +396,10 @@ class Idempotent(CutoverBase):
 
     def test_40_freeze_twice_same_bytes_no_double_entry(self) -> None:
         self.seed_genesis()
-        first = freeze(db_path=self.old_db, root=self.root, by="moc")
+        first = self.authorized_freeze(by="moc")
         page_count = len(self.pages())
         archive_bytes = Path(first["archive"]).read_bytes()
-        second = freeze(db_path=self.old_db, root=self.root, by="moc")
+        second = self.authorized_freeze(by="moc")
         self.assertTrue(second["reused"], "同水位＝复用不叠账")
         self.assertEqual(second["cutover"], first["cutover"])
         self.assertEqual(len(self.pages()), page_count, "复用不落新页")
@@ -392,9 +407,9 @@ class Idempotent(CutoverBase):
 
     def test_41_refreeze_when_no_change_refused(self) -> None:
         self.seed_genesis()
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(by="moc")
         with self.assertRaises(PageLedgerError) as caught:
-            freeze(db_path=self.old_db, root=self.root, by="moc", refreeze=True)
+            self.authorized_freeze(by="moc", refreeze=True)
         self.assertIn("无事可做", str(caught.exception))
 
 
@@ -406,7 +421,7 @@ class HistoryAnchor(CutoverBase):
         # 旧库冻结前又长了行 ⇒ 冻结档案与 genesis 档案字节不同（hash 不同），
         # 才复刻生产形：genesis 锚指向一份不在盘的旧档案、cutover 锚指向在盘新档案。
         self.append_gate("grown-1", ts="2026-12-04T00:00:09Z")
-        result = freeze(db_path=self.old_db, root=self.root, by="moc",
+        result = self.authorized_freeze(by="moc",
                         archive_path=self.tmp / "cut" / "e1.ndjson")
         self.assertNotEqual(result["archive_root"],
                             next(p for p in self.pages()
@@ -431,7 +446,7 @@ class HistoryAnchor(CutoverBase):
     def test_51_require_archive_escalates_history(self) -> None:
         self.seed_genesis()
         self.append_gate("grown-2", ts="2026-12-04T00:00:09Z")
-        result = freeze(db_path=self.old_db, root=self.root, by="moc",
+        result = self.authorized_freeze(by="moc",
                         archive_path=self.tmp / "cut" / "e1.ndjson")
         self.archive.unlink()
         code, detail = run_cli(["verify", "--root", str(self.root),
@@ -450,13 +465,14 @@ class HistoryAnchor(CutoverBase):
         genesis = next(p for p in self.pages() if p["kind"] == "genesis")
         path = PageStore(self.root, policy=POLICY).path_for(genesis["page_id"])
         before = path.read_bytes()
-        freeze(db_path=self.old_db, root=self.root, by="moc")
+        self.authorized_freeze(by="moc")
         self.assertEqual(path.read_bytes(), before, "冻结不碰 genesis 页一个字节")
 
 
 class CliFace(CutoverBase):
     """型七：CLI 面（绿 0／拒冻红 1／缺参 2）。"""
 
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_60_cli_freeze_ok_then_refuse(self) -> None:
         self.seed_genesis()
         code, detail = run_cli(["freeze", "--db", str(self.old_db),

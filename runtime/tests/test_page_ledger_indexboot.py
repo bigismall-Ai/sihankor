@@ -49,9 +49,15 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
+TEST_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / "py"))
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
+
+from _shared_lock import shared_test_lock  # noqa: E402
 
 import ledgerdb  # noqa: E402
 from page_ledger import cli, writer  # noqa: E402
@@ -144,8 +150,18 @@ def gate_emit(root: Path, commit: str, *, batch: str = "batch:run:boot",
 
 
 class IndexBootBase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._lock_ctx = shared_test_lock()
+        cls._lock_ctx.__enter__()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._lock_ctx.__exit__(None, None, None)
+
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="page-ledger-indexboot-"))
+        # macOS 的 /var 是符号链接；迁移输入护栏要求父链全为真实目录。
+        self.tmp = Path(tempfile.mkdtemp(prefix="page-ledger-indexboot-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.root = self.tmp / "ledger"
         init_root(self.root)
@@ -200,9 +216,10 @@ class ReconcileClean(IndexBootBase):
         old_db = self.tmp / "old" / "old.sqlite"
         old_db.parent.mkdir(parents=True, exist_ok=True)
         self._seed_old_db(old_db)
-        migrate(db_path=old_db, root=self.root,
-                archive_path=self.tmp / "arc" / "e0.ndjson")
-        freeze(db_path=old_db, root=self.root, by="moc")
+        with mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"}):
+            migrate(db_path=old_db, root=self.root,
+                    archive_path=self.tmp / "arc" / "e0.ndjson")
+            freeze(db_path=old_db, root=self.root, by="moc")
         # 冻结后新增一行 live 数据并补页（正常双写流）。
         conn = ledgerdb.connect(old_db, ledgerdb.load_policy())
         try:

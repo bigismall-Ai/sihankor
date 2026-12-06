@@ -100,6 +100,11 @@ value = true
 
 # ---- RT-05/06：过期判断与对齐 ----
 [[fn]]
+name = "mat_of"
+args = ["f1"]
+value = "mat1"
+
+[[fn]]
 name = "stale.test"
 args = ["f1"]
 value = false

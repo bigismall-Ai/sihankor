@@ -512,8 +512,8 @@ class RecreateBudgetUpgrade(unittest.TestCase):
         caps, _notice = load_capability_set(DEFAULT_CAPABILITIES.parent)
         for name in ("writer", "writer_self", "applier", "verifier", "preflight"):
             self.assertEqual(caps[name]["budget"]["tokens"], 0)
-        # builder 其它预算键不动。
-        self.assertEqual(caps["builder"]["budget"]["calls"], 80)
+        # builder 其它预算键照后续裁定：calls 也归零（0＝不设）。
+        self.assertEqual(caps["builder"]["budget"]["calls"], 0)
         self.assertEqual(caps["builder"]["budget"]["context_tokens"], 12_000)
         # 2026-11-25 用户裁定：外部调用两档**默认 0＝不设**（引擎不替用户定钱数；
         # 此前是观测值 150k／270k，撤）。

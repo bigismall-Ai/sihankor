@@ -22,6 +22,7 @@ ARTIFACTS = (
     / "redesign-2026-12-05"
     / "contract-rounds"
     / "artifacts"
+    / "v0.4-candidate-r6"
 )
 CLAIMS_ROOT = PY_DIR / "governance_replica"
 
@@ -37,6 +38,11 @@ from governance_replica.claims import (  # noqa: E402
     DecisionClaimV2,
     decode_decision_claim,
 )
+
+
+# The mandated decoder hash fails closed through ContractError for schema/set
+# violations and through KeyError/StopIteration for missing named members.
+FAIL_CLOSED_ERRORS = (independent.ContractError, KeyError, StopIteration)
 
 
 def canonical_json(value) -> bytes:
@@ -69,18 +75,23 @@ def copy_claims(root: Path) -> None:
 class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.contract = independent.GoldenContract.load()
+        cls.contract = independent.GoldenContract.load(ARTIFACTS, CLAIMS_ROOT)
         cls.first_contract = DecisionClaimContract.load()
         cls.vectors = independent.decode_all(cls.contract)
         cls.by_id = {vector.id: vector for vector in cls.vectors}
 
-    def test_all_49_golden_value_objects_decode_and_match(self) -> None:
-        self.assertEqual(len(self.vectors), 49)
-        self.assertEqual(len(self.by_id), 49)
+    def test_all_57_golden_value_objects_decode_and_match(self) -> None:
+        self.assertEqual(len(self.vectors), 57)
+        self.assertEqual(len(self.by_id), 57)
+        self.assertEqual(
+            set(self.contract.main["contract_examples"]),
+            independent.CONTRACT_EXAMPLE_NAMES,
+        )
         report = independent._report(self.contract, self.vectors)
         self.assertEqual(report["status"], "pass")
-        self.assertEqual(report["counts"]["main_vectors"], 15)
-        self.assertEqual(report["counts"]["contract_examples"], 11)
+        self.assertEqual(report["counts"]["main_vectors"], 18)
+        self.assertEqual(report["counts"]["main_vectors"] + report["counts"]["contract_examples"], 34)
+        self.assertEqual(report["counts"]["contract_examples"], 16)
         self.assertEqual(report["counts"]["control_vectors"], 19)
         self.assertEqual(report["counts"]["decision_claim_cases"], 4)
         self.assertTrue(all(vector.canonical_bytes for vector in self.vectors))
@@ -226,8 +237,34 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
                     with self.assertRaises(independent.ContractError):
                         independent.Contract.load(root)
 
+    def test_missing_named_claim_case_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="claims-case-missing-") as temporary:
+            base = Path(temporary)
+            artifacts = base / "artifacts"
+            claims = base / "claims"
+            artifacts.mkdir()
+            claims.mkdir()
+            copy_artifacts(artifacts)
+            copy_claims(claims)
+            golden_path = claims / independent.GOLDEN_FILENAME
+            golden = json.loads(golden_path.read_text(encoding="utf-8"))
+            golden["cases"][0]["name"] = "renamed-bytes-without-supersedes"
+            golden_path.write_text(
+                json.dumps(golden, ensure_ascii=False), encoding="utf-8"
+            )
+            with self.assertRaises(FAIL_CLOSED_ERRORS):
+                independent.GoldenContract.load(artifacts, claims)
+
     def test_bad_main_golden_fails_closed(self) -> None:
-        mutations = ("missing_example", "bad_base64", "unknown_field", "duplicate_key")
+        mutations = (
+            "missing_example",
+            "extra_example",
+            "renamed_example",
+            "missing_checkpoint_receipt",
+            "bad_base64",
+            "unknown_field",
+            "duplicate_key",
+        )
         for mutation in mutations:
             with self.subTest(mutation=mutation):
                 with tempfile.TemporaryDirectory(prefix="main-bad-") as temporary:
@@ -247,6 +284,18 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
                         golden = json.loads(golden_path.read_text(encoding="utf-8"))
                         if mutation == "missing_example":
                             golden["contract_examples"].pop("i4_unknown_binding")
+                        elif mutation == "extra_example":
+                            golden["contract_examples"]["unexpected_contract_example"] = (
+                                copy.deepcopy(
+                                    golden["contract_examples"]["ledger_control_request"]
+                                )
+                            )
+                        elif mutation == "renamed_example":
+                            golden["contract_examples"]["renamed_i4_unknown_binding"] = (
+                                golden["contract_examples"].pop("i4_unknown_binding")
+                            )
+                        elif mutation == "missing_checkpoint_receipt":
+                            golden["groups"][0].pop("checkpoint_receipt")
                         elif mutation == "bad_base64":
                             golden["legacy_event_type"]["canonical_base64"] = "YQ"
                         else:
@@ -256,7 +305,12 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
                         golden_path.write_text(
                             json.dumps(golden, ensure_ascii=False), encoding="utf-8"
                         )
-                    with self.assertRaises(independent.ContractError):
+                    expected_errors = (
+                        FAIL_CLOSED_ERRORS
+                        if mutation == "missing_checkpoint_receipt"
+                        else (independent.ContractError,)
+                    )
+                    with self.assertRaises(expected_errors):
                         independent.GoldenContract.load(root, CLAIMS_ROOT)
 
     def test_bad_control_golden_fails_closed(self) -> None:

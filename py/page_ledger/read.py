@@ -21,8 +21,10 @@
         gate 流按 canonical 行去重（与旧读法同口径）。工作台缺必需 ops 键
         ⇒ PageLedgerError（按公开引用点名——不静默读旧库，spec v2 §2「报红/退人」）。
     rows_if_available(root, stream, *, policy=None) -> list[dict] | None
-        有页→行投影（ops 缺项照旧红）；页根缺席／该流零页→None（调用方回退旧库，
-        仅影子期；旧库已退役则调用方须红，见 is_retired）。
+        有 cutover→档案行（该流 seq ≤ 最近 cutover 水位 max_seq）＋页行；档案缺席／
+        不可解析即红，不静默丢历史。无 cutover＝影子期，仅页行；页根缺席或既无
+        cutover 又该流零页→None（调用方回退旧库，仅影子期；旧库已退役则调用方须红，
+        见 is_retired）。有 cutover 时该流零活动页仍须返回档案行。
     is_retired(db_path) -> bool / retire_marker_path(db_path) -> Path
         旧库退役标记＝<db>.retired 旁挂文件（cli retire-old 写；页账缺席时禁止回退读旧库）。
 
@@ -218,13 +220,31 @@ def read_rows_for_stream(root, stream: str, *, policy=None) -> list[dict]:
 
 
 def rows_if_available(root, stream: str, *, policy=None) -> list[dict] | None:
-    """有页→行投影；页根缺席／该流零页→None（调用方回退旧库——仅影子期）。
+    """有 cutover→水位内档案行＋页行；无 cutover 且零页→None（仅影子期回退）。
 
-    ops 缺项照旧抛 PageLedgerError（「页账在场但工作台残缺」是红，不是回退理由）。
+    有 cutover 时档案是历史承重面：缺席／不可解析一律抛 PageLedgerError，
+    不得静默只返回页；即使该流没有冻结后的活动页，也必须返回档案行。ops 缺项
+    照旧红；无 cutover 的影子期仍只返回页行。
     """
+    policy = policy if policy is not None else load_policy()
     if not stream_has_pages(root, stream, policy=policy):
-        return None
-    return read_rows_for_stream(root, stream, policy=policy)
+        try:
+            root_path = Path(root)
+        except (TypeError, ValueError, OSError):
+            return None
+        if not root_path.is_dir() or not (root_path / "pages").is_dir():
+            return None
+        from .migrate import latest_cutover  # noqa: PLC0415  避免模块期循环
+
+        if latest_cutover(list(PageStore(root_path, policy=policy).iter_pages()), policy) is None:
+            return None
+    from .archive_read import archive_rows_for_stream  # noqa: PLC0415  避免模块期循环
+
+    rows = archive_rows_for_stream(root, stream, policy=policy)
+    rows += read_rows_for_stream(root, stream, policy=policy)
+    if normalize_stream(stream) == "gate":
+        rows = _dedup_rows(rows)
+    return rows
 
 
 # ── 旧库退役标记（<db>.retired 旁挂文件；cli retire-old 写、读面查） ────────

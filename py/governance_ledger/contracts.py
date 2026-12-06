@@ -10,6 +10,11 @@ from typing import Any, Mapping
 
 EVENT_CLASSES = ("production", "synthetic", "quarantine")
 EVENT_STATES = ("COMMITTED", "APPLYING", "ABORTED", "UNKNOWN")
+# Legacy callers did not provide an explicit type.  Keeping one stable,
+# explicit default preserves their behaviour without inferring a type from
+# content (which would make the stored type depend on payload spelling).
+DEFAULT_EVENT_TYPE = "legacy.append"
+EXTERNAL_RESOLUTION_EVENT_TYPE = "external.resolution"
 
 
 class LedgerError(RuntimeError):
@@ -42,6 +47,7 @@ class AppendRequest:
     state: str | None
     external: bool
     auth_ref: str | None
+    event_type: str
 
     def __init__(
         self,
@@ -60,6 +66,7 @@ class AppendRequest:
         state: str | None = None,
         external: bool = False,
         auth_ref: str | None = None,
+        event_type: str | None = None,
     ) -> None:
         if event_class is not None and class_ is not None and event_class != class_:
             raise LedgerError("event_class 与 class_ 同传但不一致")
@@ -85,6 +92,9 @@ class AppendRequest:
         object.__setattr__(self, "state", state)
         object.__setattr__(self, "external", bool(external))
         object.__setattr__(self, "auth_ref", auth_ref)
+        object.__setattr__(
+            self, "event_type", DEFAULT_EVENT_TYPE if event_type is None else event_type
+        )
 
     @property
     def class_(self) -> str:
@@ -114,6 +124,10 @@ class Event:
     state: str = "COMMITTED"
     external: bool = False
     target_op_id: str | None = None
+    event_type: str = DEFAULT_EVENT_TYPE
+    content_type: str | None = None
+    events_id: int | None = None
+    local_seq: int | None = None
 
     @property
     def class_(self) -> str:
@@ -167,7 +181,7 @@ def coerce_request(request: AppendRequest | Mapping[str, Any]) -> AppendRequest:
     allowed = {
         "op_id", "actor", "content", "device", "stream", "object_key",
         "expected_version", "parents", "event_class", "class", "class_",
-        "time", "state", "external", "auth_ref",
+        "time", "state", "external", "auth_ref", "event_type",
     }
     unknown = sorted(set(request) - allowed)
     if unknown:
@@ -198,4 +212,5 @@ def coerce_request(request: AppendRequest | Mapping[str, Any]) -> AppendRequest:
         state=request.get("state"),
         external=bool(request.get("external", False)),
         auth_ref=request.get("auth_ref"),
+        event_type=request.get("event_type"),
     )

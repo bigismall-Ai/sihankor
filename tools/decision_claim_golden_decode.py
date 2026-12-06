@@ -5,7 +5,7 @@ This is a second-implementation contract check, not a production codec and not
 a substitute for Team A/B/ZCode signoff.  It deliberately imports no
 ``governance_*`` module and no cryptographic or digest library.
 
-The default run covers all golden value objects: the 15 main v4 vectors, the 11
+The default run covers all golden value objects: the 15 main v4 vectors, the 16
 contract examples, the 19 Z2 control vectors, and the Team B DecisionClaim v2
 golden.  It rebuilds canonical bytes, compares every declared
 ``independent_decode`` field, and checks real control bindings.
@@ -72,6 +72,11 @@ CONTRACT_EXAMPLE_NAMES = frozenset(
         "i4_nonallow_request",
         "i4_allow_conclusion",
         "i4_nonallow_conclusion",
+        "decision_claim_bytes_without_supersedes",
+        "decision_claim_text_with_supersedes",
+        "decision_claim_json_with_supersedes",
+        "decision_claim_bytes_with_supersedes",
+        "freeze_receipt_accepted",
     }
 )
 LEDGER_CONTROL_ROW_ORDER = [
@@ -1039,7 +1044,7 @@ class GoldenContract:
             raise ContractError("main golden must contain bytes/text/json groups in order")
         examples = main.get("contract_examples")
         if not isinstance(examples, dict) or set(examples) != CONTRACT_EXAMPLE_NAMES:
-            raise ContractError("main golden must contain exactly the 11 contract examples")
+            raise ContractError("main golden must contain exactly the 16 contract examples")
         if control.get("schema_version") != CONTROL_SCHEMA_VERSION:
             raise ContractError("unsupported control golden schema")
         if control.get("checkpoint_ref_scope") != "single_i1_device_database":
@@ -1567,20 +1572,42 @@ def _decode_contract_examples(contract: GoldenContract) -> dict[str, DecodedVect
         "i4_nonallow_request": "urn:sihankor:i4-acceptance-request-v2",
         "i4_allow_conclusion": "urn:sihankor:i4-acceptance-conclusion-v2",
         "i4_nonallow_conclusion": "urn:sihankor:i4-acceptance-conclusion-v2",
+        "decision_claim_bytes_without_supersedes": "urn:sihankor:i2-decision-claim-v2",
+        "decision_claim_text_with_supersedes": "urn:sihankor:i2-decision-claim-v2",
+        "decision_claim_json_with_supersedes": "urn:sihankor:i2-decision-claim-v2",
+        "decision_claim_bytes_with_supersedes": "urn:sihankor:i2-decision-claim-v2",
+        "freeze_receipt_accepted": "urn:sihankor:freeze-receipt-v1",
     }
     result: dict[str, DecodedVector] = {}
     for name in sorted(CONTRACT_EXAMPLE_NAMES):
         item = contract.main["contract_examples"][name]
-        vector = _generic_vector(
-            f"contract:{name}",
-            "contract_example",
-            item["value"],
-            item["canonical_base64"],
-            item["independent_decode"],
-            _schema_by_id(contract, schema_ids[name]),
-            contract,
-        )
-        result[name] = vector
+        if name.startswith("decision_claim_"):
+            case_name = name.removeprefix("decision_claim_").replace("_", "-")
+            case = next(case for case in contract.claims.golden["cases"] if case["name"] == case_name)
+            if item["value"] != case["claim"]:
+                raise ContractError(f"contract:{name}: value differs from DecisionClaim golden")
+            claim = _decode_claim_value(item["value"], contract.claims)
+            canonical = claim.to_bytes()
+            expected = _decode_base64(item["canonical_base64"], f"contract:{name} canonical_base64")
+            if canonical != expected:
+                raise ContractError(f"contract:{name}: canonical bytes do not match golden")
+            if decode_claim(expected, contract.claims).to_dict() != claim.to_dict():
+                raise ContractError(f"contract:{name}: DecisionClaim round-trip differs")
+            actual = {key: item["value"][key] for key in item["independent_decode"] if key in item["value"]}
+            actual["canonical_base64"] = _encode_base64(canonical)
+            _compare_independent(f"contract:{name}", item["independent_decode"], actual)
+            result[name] = DecodedVector(f"contract:{name}", "contract_example", item["value"], canonical, actual)
+        else:
+            vector = _generic_vector(
+                f"contract:{name}",
+                "contract_example",
+                item["value"],
+                item["canonical_base64"],
+                item["independent_decode"],
+                _schema_by_id(contract, schema_ids[name]),
+                contract,
+            )
+            result[name] = vector
     examples = {name: vector.value for name, vector in result.items()}
     _validate_control_request(
         examples["ledger_control_request"],
@@ -1599,6 +1626,7 @@ def _decode_main(contract: GoldenContract) -> tuple[DecodedVector, ...]:
     page_schema = _schema_by_filename(contract, "i2-event-page-v2.schema.json")
     projected_schema = _schema_by_filename(contract, "i2-projected-event-page-v2.schema.json")
     checkpoint_schema = _schema_by_id(contract, "urn:sihankor:i1-checkpoint-control-v1")
+    checkpoint_receipt_schema = _schema_by_id(contract, "urn:sihankor:checkpoint-receipt-v1")
     package_schema = _schema_by_id(contract, "urn:sihankor:i2-event-package-v2")
 
     registry_vector = contract.main["event_type_registry"]
@@ -1685,6 +1713,19 @@ def _decode_main(contract: GoldenContract) -> tuple[DecodedVector, ...]:
                 checkpoint["canonical_base64"],
                 checkpoint["independent_decode"],
                 checkpoint_schema,
+                contract,
+            )
+        )
+
+        checkpoint_receipt = group["checkpoint_receipt"]
+        result.append(
+            _generic_vector(
+                f"{name}:checkpoint_receipt",
+                "checkpoint_receipt",
+                checkpoint_receipt["value"],
+                checkpoint_receipt["canonical_base64"],
+                checkpoint_receipt["independent_decode"],
+                checkpoint_receipt_schema,
                 contract,
             )
         )
@@ -1922,8 +1963,8 @@ def _report(contract: GoldenContract, vectors: tuple[DecodedVector, ...]) -> dic
         "counts": {
             "total": len(vectors),
             "by_kind": counts,
-            "main_vectors": 15,
-            "contract_examples": 11,
+            "main_vectors": 18,
+            "contract_examples": 16,
             "control_vectors": 19,
             "decision_claim_cases": len(contract.claims.golden["cases"]),
         },

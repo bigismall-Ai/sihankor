@@ -7,7 +7,7 @@
   三、冲突（PGL-09）：同租约并发落两终局事件 → 「未裁冲突」即红；
   四、缺清单（PGL-13）：已收口批（含终局事件）无清单 → 「缺清单」即红；
   五、未覆盖（PGL-14）：非控制页失去检查点覆盖 → require-checkpoint 即红；
-  六、引用指空（PGL-03）：父引用指向不在册页 → 「缺父」即红。
+  六、引用指空（PGL-03）：父引用指向不在册页 → 「父页不存在」即红。
 诚实门（W3；用户裁定 2026-12-04「先修检查，再按检查搬账」——检查必须诚实）：
   七、无 cutover 的生产形页根（genesis 声明旧档＋checkpoint）→ 门红、文案点名
       「尚未切正」（**本次核心负例**：修前绿＝假绿）；
@@ -237,7 +237,7 @@ class SixNegatives(GateFixture):
                         detail["detail"]["problems"])
 
     def test_02_tail_truncation_red(self):
-        """负例二（PGL-13）：抽掉批内最后一页 → 清单根/条数按实有页重算不符。"""
+        """负例二（PGL-13）：抽掉批内最后一页 → 「父页不存在」红。"""
         seed_closed(self.root, checkpoint=False)
         pages = [p for p in PageStore(self.root, policy=POLICY).iter_pages()]
         returned = next(p for p in pages if p["kind"] == "lease_event"
@@ -246,8 +246,8 @@ class SixNegatives(GateFixture):
         code, detail = run_cli(["verify", "--root", str(self.root)])
         self.assertEqual(code, 1, detail)
         problems = detail["detail"]["problems"]
-        self.assertTrue(any("根不符" in p for p in problems), problems)
-        self.assertTrue(any("条数不符" in p for p in problems), problems)
+        self.assertTrue(any("父页不存在" in p and returned["page_id"] in p
+                            for p in problems), problems)
 
     def test_03_conflict_red(self):
         """负例三（PGL-09）：同租约并发落两终局事件（returned＋cancelled）→ 未裁冲突。"""
@@ -298,7 +298,7 @@ class SixNegatives(GateFixture):
                         "已收口批的页照旧页页须覆盖（在途豁免不罩已收口）")
 
     def test_06_dangling_reference_red(self):
-        """负例六（PGL-03）：父引用指向不在册页 → 缺父红。"""
+        """负例六（PGL-03）：父引用指向不在册页 → 「父页不存在」红。"""
         seed_closed(self.root, checkpoint=False)
         g_id = next(p["page_id"] for p in
                     PageStore(self.root, policy=POLICY).iter_pages()
@@ -306,7 +306,7 @@ class SixNegatives(GateFixture):
         PageStore(self.root, policy=POLICY).path_for(g_id).unlink()
         code, detail = run_cli(["verify", "--root", str(self.root)])
         self.assertEqual(code, 1, detail)
-        self.assertTrue(any("缺父" in p and g_id in p
+        self.assertTrue(any("父页不存在" in p and g_id in p
                             for p in detail["detail"]["problems"]),
                         detail["detail"]["problems"])
 
@@ -357,8 +357,10 @@ class HonestGate(GateFixture):
         g = genesis(self.root, ts_now())
         result = cutover_emit(self.root, g, b'{"stream":"gate","seq":1}\n')
         Path(result["archive"]).unlink()
+        # --db 只用于定位候选目录；指向本用例临时位，避免扫到默认生产档案。
+        isolated_db = self.tmp / "isolated.sqlite"
         code, detail = run_cli(["verify", "--root", str(self.root),
-                                "--require-checkpoint"])
+                                "--require-checkpoint", "--db", str(isolated_db)])
         self.assertEqual(code, 1, detail)
         self.assertTrue(any("档案缺席" in p and "cutover" in p
                             for p in detail["detail"]["problems"]),

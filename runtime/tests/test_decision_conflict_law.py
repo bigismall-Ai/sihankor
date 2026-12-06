@@ -25,7 +25,7 @@ WITNESS_DIR = ROOT / "py" / "witness"
 
 EXPECT = {
     "AGT-42": {
-        "expression": "decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effect(d1) ≠ effect(d2)",
+        "expression": "decision.conflict(d1,d2) ⟺ same_scope(d1,d2) ∧ same_precondition(d1,d2) ∧ effects(d1) ≠ effects(d2)",
         "axiom_context": ["AX-CANON-SUBSET", "AX-HASH"],
     },
     "AGT-43": {
@@ -33,7 +33,7 @@ EXPECT = {
         "axiom_context": ["AX-CANON-SUBSET"],
     },
     "AGT-44": {
-        "expression": "decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effect(d1) ⊆ effect(d2)",
+        "expression": "decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)",
         "axiom_context": ["AX-CANON-SUBSET"],
     },
 }

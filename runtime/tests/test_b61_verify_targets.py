@@ -211,6 +211,7 @@ class JudgeConsistency(unittest.TestCase):
     INST_B = ("test/cli/commands_test.py::test__cli__command_fix_stdin_error_exit_code"
               "[create TABLE a.t (a int)-0--]")
     P2P_INSTANCE = "test/cli/commands_test.py::test__cli__command_lint_parse_with_retcode[command0-1]"
+    F2P_GROUP_PASS = "test/cli/commands_test.py::test__cli__command_fix_stdin[select]"
 
     def _console(self, failed: list[str], passed: list[str]) -> str:
         lines = [f"FAILED {x} - AssertionError: boom" for x in failed]
@@ -226,7 +227,7 @@ class JudgeConsistency(unittest.TestCase):
             output, [self.F2P_TRUNC], [self.P2P_INSTANCE], match="prefix")
         return str(res.get("verdict"))
 
-    def _registry_path(self, output: str) -> str:
+    def _registry_path(self, output: str, *, p2p: list[str] | None = None) -> str:
         """注册表路：F 求值 → 声明目标（F2P 组全过才过＋P2P 一败即败）→ verdict。
 
         判读语义与判卷器同形（判读一致的全部内容）：
@@ -238,55 +239,55 @@ class JudgeConsistency(unittest.TestCase):
         doc = tomllib.loads(Q1389.read_text(encoding="utf-8"))
         judge = doc["question"]["judge"]
         f = fs.failure_set_console(output, ADAPTERS)
+        failed_ids = {
+            ln[len("FAILED "):].split(" - ", 1)[0].strip()
+            for ln in output.splitlines() if ln.startswith("FAILED ")}
         passed_ids = {
             ln[len("PASSED "):].strip() for ln in output.splitlines()
             if ln.startswith("PASSED ")}
 
-        def group_state(group: str, exact: bool) -> str:
-            """组判定：red／green／none（无证据）。exact=True 另查逐字成员。"""
+        def group_state(group: str) -> str:
+            """组判定：red／green／none（无证据）。"""
             members = [x for x in (f | passed_ids)
                        if vtm.function_group_of(x) == group]
-            if exact and any(x in f for x in (group,)):
-                return "red"
             if not members:
                 return "none"
             failing_here = [x for x in members if x in f]
             return "red" if failing_here else "green"
 
-        # F2P：截断 id → 组（注册表登记的 target_id）；组红／无证据＝fail。
-        for tid in (judge.get("fail_to_pass") or []):
-            if vtm.is_truncated_id(tid):
-                st = group_state(vtm.function_group_of(tid), exact=False)
-                if st in ("red", "none"):
-                    return "fail"
-            elif tid in f:
+        # F2P：注册表登记的每个目标组都必须有绿证据；红或零证据都 fail。
+        for target in (judge.get("verify_targets") or []):
+            if group_state(target["id"]) in ("red", "none"):
                 return "fail"
-        # P2P：截断组同组判定；平衡 id 逐字抽验（一败即败）。
-        for tid in (judge.get("pass_to_pass") or []):
+        # P2P：与判卷器路同一份显式回归节点；一败即败。
+        for tid in (p2p or []):
             if vtm.is_truncated_id(tid):
-                if group_state(vtm.function_group_of(tid), exact=False) == "red":
+                if group_state(vtm.function_group_of(tid)) == "red":
                     return "fail"
-            elif tid in f:
+            elif tid in failed_ids:
                 return "fail"
         return "pass"
 
     def test_20_all_green_same_verdict(self):
         """全绿：两路同判 pass。"""
-        out = self._console([], [self.INST_A, self.INST_B, self.P2P_INSTANCE])
+        out = self._console([], [self.INST_A, self.INST_B, self.P2P_INSTANCE,
+                                 self.F2P_GROUP_PASS])
         self.assertEqual(self._judge_path(out), "pass")
         self.assertEqual(self._registry_path(out), "pass")
 
     def test_21_f2p_red_same_verdict(self):
         """F2P 一例红（组内另一例绿）：两路同判 fail（组判定全过才过）。"""
-        out = self._console([self.INST_A], [self.INST_B, self.P2P_INSTANCE])
+        out = self._console([self.INST_A], [self.INST_B, self.P2P_INSTANCE,
+                                            self.F2P_GROUP_PASS])
         self.assertEqual(self._judge_path(out), "fail")
         self.assertEqual(self._registry_path(out), "fail")
 
     def test_22_only_p2p_red_same_verdict(self):
         """仅 P2P 红：两路同判 fail（P2P 一败即败——补丁弄坏了存量绿，官方语义）。"""
-        out = self._console([self.P2P_INSTANCE], [self.INST_A, self.INST_B])
+        out = self._console([self.P2P_INSTANCE], [self.INST_A, self.INST_B,
+                                                 self.F2P_GROUP_PASS])
         self.assertEqual(self._judge_path(out), "fail")
-        self.assertEqual(self._registry_path(out), "fail")
+        self.assertEqual(self._registry_path(out, p2p=[self.P2P_INSTANCE]), "fail")
 
     def test_23_no_match_same_verdict(self):
         """零命中（输出没有该组任何身份）：两路同判 fail（not_found 不冒充过）。"""

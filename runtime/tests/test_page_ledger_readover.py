@@ -25,6 +25,7 @@ import os
 import sqlite3
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.test_page_ledger_adapters import (  # noqa: E402  夹具与env还原复用适配器基座
     DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase,
@@ -299,6 +300,7 @@ class RetireOld(ReadoverBase):
     def seed_closed(self) -> None:
         ReconcileCli.seed_closed(self)
 
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_30_retire_writes_marker_and_is_idempotent(self) -> None:
         self.seed_closed()
         before = self.db.read_bytes()
@@ -314,6 +316,7 @@ class RetireOld(ReadoverBase):
         self.assertEqual(code, 0, detail)
         self.assertTrue(detail["detail"]["already_retired"])
 
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_31_retire_refused_when_divergent(self) -> None:
         self.seed_closed()
         self.setenv("SIH_PAGE_LEDGER", None)
@@ -324,6 +327,7 @@ class RetireOld(ReadoverBase):
         self.assertEqual(code, 1, "两本未零差——不许退役")
         self.assertFalse(page_read.is_retired(self.db), "拒退不落标记")
 
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_32_after_retire_reads_pages_and_never_falls_back(self) -> None:
         self.seed_closed()
         code, _ = run_cli(["retire-old", "--root", str(self.page_root),

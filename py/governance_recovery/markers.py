@@ -12,6 +12,12 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
+from .checkpoint_refs import (
+    CheckpointAuthorityViolation,
+    validate_marker_checkpoint_details,
+)
+from .errors import MarkerError
+
 
 IDLE = "IDLE"
 BACKUP_INTENT = "BACKUP_INTENT"
@@ -54,10 +60,6 @@ TRANSITIONS: dict[str, tuple[str, ...]] = {
 }
 
 _ROUND_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
-
-
-class MarkerError(RuntimeError):
-    """The marker log is absent in an invalid way, residual, or divergent."""
 
 
 def validate_round_id(round_id: str) -> str:
@@ -147,6 +149,12 @@ def load_markers(
             errors.append(f"marker line {line_no} has wrong round_id")
         if not isinstance(item.get("actor"), str) or not item.get("actor"):
             errors.append(f"marker line {line_no} has no actor")
+        details = item.get("details")
+        if isinstance(details, Mapping):
+            try:
+                validate_marker_checkpoint_details(details)
+            except CheckpointAuthorityViolation as exc:
+                errors.append(f"marker line {line_no} {exc}")
         markers.append(item)
 
     previous = IDLE
@@ -191,6 +199,9 @@ def append_marker(
         raise MarkerError(f"unknown marker state: {state!r}")
     if not isinstance(actor, str) or not actor:
         raise MarkerError("marker actor is required")
+    normalized_details = dict(details) if details is not None else None
+    if normalized_details:
+        validate_marker_checkpoint_details(normalized_details)
 
     markers, errors = load_markers(root, round_id)
     if errors:
@@ -212,8 +223,8 @@ def append_marker(
         "state": state,
         "actor": actor,
     }
-    if details:
-        marker["details"] = dict(details)
+    if normalized_details:
+        marker["details"] = normalized_details
     payload = (
         json.dumps(marker, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         + "\n"

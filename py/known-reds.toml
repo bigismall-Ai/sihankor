@@ -43,36 +43,6 @@ note_retire = "retire_after_batches＝手册条目退役批数（现算连续覆
 # ── 回归家族（全量 runtime 套件）预存在红 ─────────────────────────────────
 
 [[red]]
-test = "tests/test_ctx_batch5_expand.py::ExpandBudget::test_expanded_result_still_becomes_pointer"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；同形复现于主树全量回放——归因候查，非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_big_dump_becomes_pointer"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_forced_inline_big_dump_rejected"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_ctx_batch6_dump.py::DumpPointerFlow::test_unit_budget_not_bypassed_by_big_total_budget"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
-test = "tests/test_live3_wrapup_nudge.py::RecreateBudgetUpgrade::test_other_capabilities_unchanged"
-surface = "regression-family"
-reason = "4941f1d 干树预存在（批61 基线拍照，clean worktree 同形）；非批61 引入"
-since = "b61-baseline"
-
-[[red]]
 test = "tests/test_seat_parity.py::SeatParityTest::test_live_access_matches_providers"
 surface = "regression-family"
 reason = "环境形态红（live 席位面依赖端点在场；本机端点缺席形态）——批61 基线拍照在案"

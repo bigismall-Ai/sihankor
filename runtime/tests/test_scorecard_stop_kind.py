@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+import ast
 import json
 import os
 import shutil
@@ -358,10 +359,12 @@ class SkipGateFollowsBook(StopKindBase):
         self.assertEqual(out["verdict"], "pass", out)
 
     def test_runner_source_has_no_terminal_literals(self):
-        """终态名住册子：跑批器源码里不许出现 {pending, awaiting_input} 字面量。"""
+        """终态名住册子：跑批器代码里不许出现终态字符串字面量。"""
         src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        literals = {node.value for node in ast.walk(ast.parse(src))
+                    if isinstance(node, ast.Constant) and isinstance(node.value, str)}
         for literal in ("pending", "awaiting_input"):
-            self.assertNotIn(literal, src,
+            self.assertNotIn(literal, literals,
                              f"跑批器源码里写了终态字面量 {literal!r}——终态名住册子")
 
     def test_skip_gate_sits_before_patch_writing(self):

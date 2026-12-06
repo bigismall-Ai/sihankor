@@ -275,15 +275,20 @@ class SessionSeesPreworkMemory(_Base):
 
 
 class SharedStoreWithModelTool(_Base):
-    def test_cli_and_model_tool_append_to_same_file(self):
+    def test_cli_and_model_tool_share_project_store(self):
         self.add("--scope", "project", "--text", "CLI 写的约定。")
         written = devices.memory(self.workspace, "append", "project",
                                  text="模型工具写的经验。", kind="lesson",
                                  confidence=0.7, actor="writer", step="work")
-        self.assertEqual(written["action"], "append")
-        rows = self.rows()
-        self.assertEqual(len(rows), 2)
-        self.assertEqual({row["text"] for row in rows},
+        # MEM-13：非空 actor 的模型写入先进隔离账，不污染活跃召回。
+        self.assertEqual(written["action"], "quarantine")
+        self.assertEqual([row["text"] for row in self.rows()], ["CLI 写的约定。"])
+        quarantined = devices.memory(self.workspace, "quarantine_list", "project")
+        self.assertIn("模型工具写的经验。",
+                      {row["text"] for row in quarantined["results"]})
+        # 可信调用方（空 actor）显式转正后，CLI 与模型侧写进同一 project 存储。
+        devices.memory(self.workspace, "promote", "project", id=written["id"])
+        self.assertEqual({row["text"] for row in self.rows()},
                          {"CLI 写的约定。", "模型工具写的经验。"})
         stats = devices.memory(self.workspace, "stats")
         self.assertEqual(stats["scopes"]["project"]["entries"], 2)

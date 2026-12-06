@@ -9,16 +9,34 @@ from __future__ import annotations
 
 import json
 import struct
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from governance_ledger.contracts import Event
 
 from .contracts import EventCategory, EventRef
 
 
+if TYPE_CHECKING:
+    from governance_integration.contracts import CommittedPage
+
+
 EVENT_PAGE_SCHEMA = "i2-event-page/v1"
 EVENT_PAGE_MAGIC = b"sihankor-event-page/v1\x00"
 _HEADER_LENGTH = struct.Struct(">Q")
+_LEGACY_EVENT_ATTRIBUTES = (
+    "stream",
+    "seq",
+    "op_id",
+    "actor",
+    "device",
+    "auth_ref",
+    "expected_version",
+    "content",
+    "parents",
+    "event_class",
+    "time",
+)
+_TRUSTED_CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 
 
 def canonical_json_bytes(value: Any) -> bytes:
@@ -33,8 +51,22 @@ def canonical_json_bytes(value: Any) -> bytes:
     ).encode("utf-8")
 
 
-def event_payload(event: Event) -> tuple[bytes, str]:
-    """Reproduce the I1 content encoding as exact payload bytes plus its type."""
+def _looks_like_legacy_event(value: Any) -> bool:
+    return all(hasattr(value, name) for name in _LEGACY_EVENT_ATTRIBUTES)
+
+
+def _trusted_page_values(page: Any) -> tuple[bytes, str, bytes] | None:
+    """Return persisted payload/type/frame bytes for the trusted v2 page type."""
+
+    from governance_integration.contracts import CommittedPage
+
+    if type(page) is not CommittedPage:
+        return None
+    return page.content, page.content_type, page.page_bytes
+
+
+def _legacy_event_payload(event: Event) -> tuple[bytes, str]:
+    """Reproduce the retained v1 I1 content encoding."""
 
     content = event.content
     if isinstance(content, bytes):
@@ -44,6 +76,27 @@ def event_payload(event: Event) -> tuple[bytes, str]:
     if isinstance(content, str):
         return content.encode("utf-8"), "text"
     return canonical_json_bytes(content), "json"
+
+
+def event_payload(page: Event | CommittedPage) -> tuple[bytes, str]:
+    """Return exact payload bytes and type from a trusted page or legacy Event.
+
+    The trusted ``CommittedPage`` path reads only its persisted ``content`` and
+    declared ``content_type``.  It never re-encodes mutable ``Event.content``.
+    The legacy Event path remains available for retained v1 callers.
+    """
+
+    if _looks_like_legacy_event(page):
+        return _legacy_event_payload(page)
+    trusted = _trusted_page_values(page)
+    if trusted is None:
+        raise TypeError("page must be a trusted CommittedPage or legacy Event")
+    payload, content_type, _page_bytes = trusted
+    if not isinstance(payload, bytes):
+        raise TypeError("trusted page content must be immutable bytes")
+    if content_type not in _TRUSTED_CONTENT_TYPES:
+        raise ValueError(f"invalid trusted page content_type: {content_type!r}")
+    return payload, content_type
 
 
 def _parent_refs(event: Event) -> tuple[EventRef, ...]:
@@ -56,16 +109,12 @@ def _parent_refs(event: Event) -> tuple[EventRef, ...]:
     return tuple(refs)
 
 
-def serialize_event_page(event: Event) -> bytes:
-    """Serialize one real ``Ledger.read`` event deterministically.
-
-    The payload is appended raw after the metadata frame, so arbitrary bytes
-    (including NUL and non-UTF-8 data) remain present byte-for-byte.
-    """
+def _serialize_v1_event_page(event: Event) -> bytes:
+    """Serialize one legacy ``Ledger.read`` event deterministically."""
 
     if event.event_class not in {category.value for category in EventCategory}:
         raise ValueError(f"invalid I1 event class: {event.event_class!r}")
-    payload, payload_type = event_payload(event)
+    payload, payload_type = _legacy_event_payload(event)
     header = {
         "schema_version": EVENT_PAGE_SCHEMA,
         "stream": event.stream,
@@ -94,6 +143,29 @@ def serialize_event_page(event: Event) -> bytes:
         + header_bytes
         + payload
     )
+
+
+def serialize_event_page(page: Event | CommittedPage) -> bytes:
+    """Serialize a trusted exported page or the retained legacy v1 Event.
+
+    Trusted pages return their already-materialized v2 frame, whose payload is
+    the persisted immutable byte string.  Legacy Events keep the original v1
+    frame and encoding behavior for compatibility.
+    """
+
+    if _looks_like_legacy_event(page):
+        return _serialize_v1_event_page(page)
+    trusted = _trusted_page_values(page)
+    if trusted is None:
+        raise TypeError("page must be a trusted CommittedPage or legacy Event")
+    payload, content_type, page_bytes = trusted
+    if not isinstance(payload, bytes):
+        raise TypeError("trusted page content must be immutable bytes")
+    if not isinstance(page_bytes, bytes):
+        raise TypeError("trusted page bytes must be immutable bytes")
+    if content_type not in _TRUSTED_CONTENT_TYPES:
+        raise ValueError(f"invalid trusted page content_type: {content_type!r}")
+    return page_bytes
 
 
 def decode_event_page(page_bytes: bytes) -> dict[str, Any]:

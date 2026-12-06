@@ -15,6 +15,7 @@ REPO = Path(__file__).resolve().parents[2]
 PY_DIR = REPO / "py"
 sys.path.insert(0, str(PY_DIR))
 
+from _shared_lock import shared_test_lock  # noqa: E402
 from governance_ledger import (  # noqa: E402
     AppendRequest,
     Ledger,
@@ -31,7 +32,7 @@ import os
 import sys
 sys.path.insert(0, sys.argv[1])
 from governance_ledger import Ledger
-ledger = Ledger(sys.argv[2], writer_id="child-writer", stream_id="governance")
+ledger = Ledger(sys.argv[2], writer_id="device-A", stream_id="governance")
 result = ledger.append(
     {
         "op_id": "external-crash",
@@ -57,18 +58,24 @@ import time
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
 from governance_ledger import Ledger
-ledger = Ledger(sys.argv[2], writer_id="child-writer", stream_id="governance")
+ledger = Ledger(sys.argv[2], writer_id="device-A", stream_id="governance")
 Path(sys.argv[3]).write_text("ready", encoding="utf-8")
 time.sleep(30)
 """
 
 
 class GovernanceLedgerCoreTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls._lock_cm = shared_test_lock()
+        cls._lock_cm.__enter__()
+        cls.addClassCleanup(cls._lock_cm.__exit__, None, None, None)
+
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory(prefix="governance-ledger-i1-")
         self.addCleanup(self.tmp.cleanup)
         self.db = Path(self.tmp.name) / "ledger.sqlite"
-        self.ledger = Ledger(self.db, writer_id="writer-A", stream_id="governance")
+        self.ledger = Ledger(self.db, writer_id="device-A", stream_id="governance")
         self.addCleanup(self.ledger.close)
 
     def request(self, op_id: str, content=None, **extra):
@@ -93,7 +100,7 @@ class GovernanceLedgerCoreTest(unittest.TestCase):
         self.assertEqual(first.reason_code, "ok")
         self.assertEqual((first.event.stream, first.event.seq), ("governance", 1))
         self.assertEqual((second.event.stream, second.event.seq), ("governance", 2))
-        self.assertEqual(first.event.device, "writer-A")
+        self.assertEqual(first.event.device, "device-A")
         self.assertEqual(first.event.actor, "actor-A")
         self.assertEqual(first.event.parents, ())
 
@@ -241,7 +248,7 @@ class GovernanceLedgerCoreTest(unittest.TestCase):
             proc.kill()
             proc.communicate(timeout=10)
 
-        reopened = Ledger(self.db, writer_id="writer-D", stream_id="governance")
+        reopened = Ledger(self.db, writer_id="device-A", stream_id="governance")
         self.addCleanup(reopened.close)
         self.assertTrue(reopened.append(self.request("after-death")).created)
 
@@ -354,13 +361,14 @@ class GovernanceLedgerCoreTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.ledger.close()
 
-        recovered = Ledger(self.db, writer_id="recovery-writer", stream_id="governance")
+        recovered = Ledger(self.db, writer_id="device-A", stream_id="governance")
         self.addCleanup(recovered.close)
         self.assertEqual(recovered.external_state("external-crash"), "UNKNOWN")
         replay = recovered.append(
             self.request(
                 "external-crash",
                 {"action": "write-production"},
+                actor="executor",
                 **{"class": "production"},
                 device="device-A",
                 object_key="production-object",
@@ -404,6 +412,7 @@ class GovernanceLedgerCoreTest(unittest.TestCase):
             self.request(
                 "external-crash",
                 {"action": "write-production"},
+                actor="executor",
                 **{"class": "production"},
                 device="device-A",
                 object_key="production-object",

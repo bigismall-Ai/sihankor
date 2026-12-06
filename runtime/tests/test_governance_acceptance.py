@@ -257,7 +257,7 @@ class GovernanceAcceptanceTests(unittest.TestCase):
         )
         # The exact request and all conclusions survive a fresh I1 writer.
         self.ledger.close()
-        self.ledger = Ledger(self.db, writer_id="acceptance-device-2", stream_id="governance")
+        self.ledger = Ledger(self.db, writer_id="acceptance-device", stream_id="governance")
         self.addCleanup(self.ledger.close)
         reopened = AcceptanceWorkflow(self.ledger, self.view)
         self.assertEqual(reopened.get_request(request.request_id), request)

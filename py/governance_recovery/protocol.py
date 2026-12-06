@@ -425,15 +425,58 @@ class RecoveryProtocol:
             return self._authorization_failure(round_id, exc)
 
     def switch(self, round_id: str) -> SwitchResult:
+        """Run the authorized switch through the single ACTIVE commit point."""
+
+        return self._switch(round_id)
+
+    def commit_active(
+        self,
+        *,
+        round_id: str,
+        gen_id: str,
+        source_active: str,
+        target_active: str,
+    ) -> SwitchResult:
+        """Atomically compare-and-swap ACTIVE and return the B33 result shape.
+
+        This is the same operation used by :meth:`switch`; the explicit binding
+        lets the integration adapter prove that the committed generation is the
+        one it authorized.  A failed or uncertain commit is never retried here,
+        and a committed ACTIVE pointer is never rolled back.
+        """
+
+        return self._switch(
+            round_id,
+            expected={
+                "gen_id": gen_id,
+                "source_active": source_active,
+                "target_active": target_active,
+            },
+        )
+
+    def _switch(
+        self,
+        round_id: str,
+        *,
+        expected: Mapping[str, str] | None = None,
+    ) -> SwitchResult:
         try:
             with self._operation(
                 round_id, "switch", SWITCH_AUTHORIZED, "switcher"
             ) as op:
-                actors = self._actors_from_details(op.details)
                 authorization = op.markers[-1].get("details", {})
                 gen_id = candidate_gen_id(round_id)
                 source_ref = str(op.details["source_active"])
                 target_ref = f"generations/{gen_id}"
+                if expected is not None:
+                    bindings = {
+                        "gen_id": gen_id,
+                        "source_active": source_ref,
+                        "target_active": target_ref,
+                    }
+                    for name, value in bindings.items():
+                        if expected.get(name) != value:
+                            raise RecoveryError(f"commit_active {name} mismatch")
                 if authorization.get("source_active") != source_ref:
                     raise RecoveryError("authorization source drift")
                 if authorization.get("gen_id") != gen_id:
@@ -472,34 +515,46 @@ class RecoveryProtocol:
                         "independent process review failed: "
                         + "; ".join(str(item) for item in probe["errors"])
                     )
-                if read_active(self.root) != source_ref:
-                    raise SwitchUncertain("ACTIVE changed before the commit point")
 
-                try:
-                    self._atomic_replace_active(round_id, target_ref)
-                except Exception as exc:
-                    if self._active_or_none() == target_ref:
+                with self._active_guard():
+                    if read_active(self.root) != source_ref:
+                        raise SwitchUncertain("ACTIVE changed before the commit point")
+                    try:
+                        self._atomic_replace_active(round_id, target_ref)
+                    except Exception as exc:
+                        if self._active_or_none() == target_ref:
+                            raise SwitchUncertain(
+                                "ACTIVE replacement outcome is uncertain"
+                            ) from exc
+                        raise
+                    if read_active(self.root) != target_ref:
+                        raise SwitchUncertain("ACTIVE does not name the authorized target")
+                    try:
+                        append_marker(
+                            self.root,
+                            round_id,
+                            SWITCH_COMMITTED,
+                            actor=op.actor,
+                            expected_head=intent_head,
+                            details={
+                                "source_active": source_ref,
+                                "target": target_ref,
+                                "gen_id": gen_id,
+                                "commit_point": "ACTIVE",
+                            },
+                        )
+                    except Exception as exc:
+                        markers, errors = load_markers(self.root, round_id)
+                        if not errors and any(
+                            item.get("state") == SWITCH_COMMITTED for item in markers
+                        ):
+                            raise
                         raise SwitchUncertain(
-                            "ACTIVE replacement outcome is uncertain"
+                            "ACTIVE committed but SWITCH_COMMITTED marker is uncertain"
                         ) from exc
-                    raise
-                if read_active(self.root) != target_ref:
-                    raise SwitchUncertain("ACTIVE does not name the authorized target")
-
-                append_marker(
-                    self.root,
-                    round_id,
-                    SWITCH_COMMITTED,
-                    actor=op.actor,
-                    expected_head=intent_head,
-                    details={
-                        "source_active": source_ref,
-                        "target": target_ref,
-                        "gen_id": gen_id,
-                        "commit_point": "ACTIVE",
-                    },
+                self._write_session(
+                    round_id, "ready", "switch", op.actor, best_effort=True
                 )
-                self._write_session(round_id, "ready", "switch", op.actor)
                 return SwitchResult(
                     round_id=round_id,
                     state=SWITCH_COMMITTED,
@@ -975,6 +1030,22 @@ class RecoveryProtocol:
             return read_active(self.root)
         except (OSError, ValueError):
             return None
+
+    @contextmanager
+    def _active_guard(self) -> Iterator[None]:
+        """Serialize the source check and ACTIVE replacement across rounds."""
+
+        lock_dir = self.root / ".recovery-locks"
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        fd = os.open(lock_dir / "ACTIVE.lock", os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
 
     def _atomic_replace_active(self, round_id: str, target_ref: str) -> None:
         active = self.root / "ACTIVE"
