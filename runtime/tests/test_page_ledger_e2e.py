@@ -29,6 +29,7 @@ import sys
 import hashlib
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -53,7 +54,16 @@ from page_ledger.store import PageStore  # noqa: E402
 from page_ledger.work import work_key as compute_work_key  # noqa: E402
 
 POLICY = load_policy()
-TS = "2026-12-03T00:00:00Z"
+# 测试时钟：以当前 UTC 为基准并留 10 分钟余量，页时间全部落在过去，
+# 避免固定夹具日期随真实时间推移触发 48h pending 过期规则。
+TEST_NOW = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=10)
+
+
+def fixture_ts(offset_seconds: int = 0) -> str:
+    return (TEST_NOW + timedelta(seconds=offset_seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+TS = fixture_ts()
 BATCH = "batch:e2e-1"
 KEY = bytes.fromhex("ab" * 32)
 
@@ -229,18 +239,18 @@ class FullFlow(E2eBase):
         # ①b 诚实门（W3）：无 cutover 即红——先落冻结水位线页（不 close，避免预置封条；
         #    该批留作在途，末张检查点会一并覆盖它）。
         anchor = emit_cutover(root, genesis, parents=[genesis["page_id"]],
-                              close=False, ts="2026-12-03T00:00:30Z")
+                              close=False, ts=fixture_ts(30))
 
         # ② 业务页五张（gate／lease／taskbook／work_dispatch／work_result），
         #    parents=None 自动链到唯一头（cutover 页）；v2 脱敏后页面零承诺
         #    （原文留原系统）。
-        gate_page = self.gate(root, "c-e2e", ts="2026-12-03T00:01:00Z")
+        gate_page = self.gate(root, "c-e2e", ts=fixture_ts(60))
         self.assertEqual(gate_page["parents"], [anchor["cutover"]["page_id"]])
-        lease_page = self.lease(root, "ls-e2e", ts="2026-12-03T00:02:00Z")
+        lease_page = self.lease(root, "ls-e2e", ts=fixture_ts(120))
         self.assertEqual(lease_page["parents"], [gate_page["page_id"]])
-        taskbook_page = self.taskbook(root, "run-e2e", ts="2026-12-03T00:03:00Z")
+        taskbook_page = self.taskbook(root, "run-e2e", ts=fixture_ts(180))
         dispatch, result_page = self.work_pages(
-            root, ts1="2026-12-03T00:04:00Z", ts2="2026-12-03T00:05:00Z")
+            root, ts1=fixture_ts(240), ts2=fixture_ts(300))
         self.assertEqual(dispatch["parents"], [taskbook_page["page_id"]])
         self.assertEqual(result_page["parents"], [dispatch["page_id"]])
         for page in (gate_page, lease_page, taskbook_page, dispatch, result_page):
@@ -256,7 +266,7 @@ class FullFlow(E2eBase):
         manifest = build_manifest(
             batch_id=BATCH, pages_in_batch=batch_pages,
             parents=[dag.heads(pages)[0]], by="integrator",
-            via="page_ledger e2e", ts="2026-12-03T00:06:00Z", policy=POLICY)
+            via="page_ledger e2e", ts=fixture_ts(360), policy=POLICY)
         write_page(root, manifest)
 
         code, detail = run_cli(["checkpoint", "--root", str(root),
@@ -302,7 +312,7 @@ class TwoLedgerUnion(E2eBase):
         # 诚实门（W3）：先落 cutover 冻结水位线页（不 close；合并检查点会覆盖两侧）。
         emit_cutover(root, genesis, parents=[genesis["page_id"]], close=False,
                      name=f"epoch-side-{name}.ndjson",
-                     ts="2026-12-03T00:00:30Z")
+                     ts=fixture_ts(30))
         gate_page = self.gate(root, "c-shared", gates=gates_value,
                               batch=f"batch:side-{name}")
         store = PageStore(root, policy=POLICY)
@@ -310,12 +320,12 @@ class TwoLedgerUnion(E2eBase):
         manifest = build_manifest(
             batch_id=f"batch:side-{name}", pages_in_batch=[gate_page],
             parents=[gate_page["page_id"]], by="integrator",
-            via="page_ledger e2e", ts="2026-12-03T00:01:00Z", policy=POLICY)
+            via="page_ledger e2e", ts=fixture_ts(60), policy=POLICY)
         write_page(root, manifest)
         pages = list(store.iter_pages())
         checkpoint = build_checkpoint(
             pages=pages, heads=dag.heads(pages), by="integrator",
-            via="page_ledger e2e", ts="2026-12-03T00:02:00Z", policy=POLICY)
+            via="page_ledger e2e", ts=fixture_ts(120), policy=POLICY)
         write_page(root, checkpoint)
         return root, gate_page, list(PageStore(root, policy=POLICY).iter_pages())
 
@@ -341,7 +351,7 @@ class TwoLedgerUnion(E2eBase):
             conflict_key=entries[0]["key"],
             resolved_pages=[gate_a["page_id"], gate_b["page_id"]],
             chosen=gate_a["page_id"], by="moc", via="page_ledger e2e",
-            ts="2026-12-03T00:03:00Z", batch_id="batch:merge",
+            ts=fixture_ts(180), batch_id="batch:merge",
             parents=[cp_a["page_id"], cp_b["page_id"]], policy=POLICY)
         self.assertEqual(conflict.unresolved(union + [resolution], POLICY), [])
 
@@ -349,21 +359,32 @@ class TwoLedgerUnion(E2eBase):
         manifest_merge = build_manifest(
             batch_id="batch:merge", pages_in_batch=[resolution],
             parents=[resolution["page_id"]], by="integrator",
-            via="page_ledger e2e", ts="2026-12-03T00:04:00Z", policy=POLICY)
+            via="page_ledger e2e", ts=fixture_ts(240), policy=POLICY)
         staged = union + [resolution, manifest_merge]
         self.assertTrue(verify_monotonic(staged, POLICY),
                         "合并检查点之前仍是分叉检查点（红）")
         merge_cp = build_checkpoint(pages=staged, heads=dag.heads(staged),
                                     by="integrator", via="page_ledger e2e",
-                                    ts="2026-12-03T00:05:00Z", policy=POLICY)
+                                    ts=fixture_ts(300), policy=POLICY)
         final = staged + [merge_cp]
         self.assertEqual(verify_monotonic(final, POLICY), [])
         self.assertEqual(uncovered(final, POLICY), [])
         self.assertEqual(dag.validate(final), [])
 
         root_m = self.tmp / "merged"
-        for page in final:
-            write_page(root_m, page)
+        # union 按 page_id 字典序返回，不等于父先子后的落盘序；store.write 现在
+        # 要求父页先在位，因此这里显式按拓扑序写，避免把合法并集误落成悬空父图。
+        pending = list(final)
+        written: set[str] = set()
+        while pending:
+            for index, page in enumerate(pending):
+                if all(parent in written for parent in page["parents"]):
+                    write_page(root_m, page)
+                    written.add(page["page_id"])
+                    pending.pop(index)
+                    break
+            else:
+                self.fail("合并页图不是可按父先子后写入的 DAG")
         code, detail = run_cli(["verify", "--root", str(root_m),
                                 "--require-checkpoint"])
         self.assertEqual(code, 0, detail)
@@ -446,12 +467,12 @@ class VerifyRedWiring(E2eBase):
         genesis = self.genesis(root)
         # 诚实门（W3）：先落并收口 cutover（基线绿的前提；本考验证的是删检查点后的红面）。
         emit_cutover(root, genesis, parents=[genesis["page_id"]],
-                     ts="2026-12-03T00:00:30Z")
+                     ts=fixture_ts(30))
         gate_page = self.gate(root, "c-red")
         manifest = build_manifest(
             batch_id=BATCH, pages_in_batch=[gate_page],
             parents=[gate_page["page_id"]], by="integrator",
-            via="page_ledger e2e", ts="2026-12-03T00:01:00Z", policy=POLICY)
+            via="page_ledger e2e", ts=fixture_ts(60), policy=POLICY)
         write_page(root, manifest)
         code, detail = run_cli(["checkpoint", "--root", str(root),
                                 "--by", "integrator", "--via", "page_ledger-e2e"])

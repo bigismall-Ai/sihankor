@@ -25,6 +25,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
@@ -70,6 +71,10 @@ class LedgerBase(unittest.TestCase):
     """共用夹具：tmp 库路＋可改动的政策件（政策件副本落 tmp，改它不碰仓内件）。"""
 
     def setUp(self) -> None:
+        # 本件 policy 的 default_path 就是临时 self.db：显式授权既有写路径，不放宽生产闸。
+        auth_patch = patch.dict(os.environ, {"SIH_LEDGER_WRITE_AUTHORIZED": "1"})
+        auth_patch.start()
+        self.addCleanup(auth_patch.stop)
         self.tmp = Path(tempfile.mkdtemp(prefix="ledgerdb-test-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.db = self.tmp / "ledger.sqlite"

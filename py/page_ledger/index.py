@@ -35,11 +35,15 @@ journal_mode=WAL（写写不互斥，双进程并发 emit 的底座）；锁竞�
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import stat
 import time
+from collections import deque
 from collections.abc import Iterator
 from pathlib import Path
 
+from . import dag
 from .canon import canonical_json
 from .errors import PageLedgerError
 from .page import PAGE_ID_FIELD
@@ -109,6 +113,101 @@ CREATE INDEX IF NOT EXISTS edges_parent_idx ON edges (parent);
 """
 
 
+def _prepare_index_path(db_path: Path) -> None:
+    """确保索引库只落在真实普通目录下，且目标只能是普通文件或缺席。
+
+    父目录逐级以 ``O_DIRECTORY｜O_NOFOLLOW`` 打开；缺级只建普通目录，任何一级
+    符号链接、普通文件或其它非目录都在 SQLite 打开前拒绝。目标用不跟随符号链接的
+    ``stat`` 定类型，目录、FIFO、socket、设备等一律拒绝。``:memory:`` 保持 SQLite
+    原有内存库语义，不经文件路径检查。
+    """
+    raw = os.fspath(db_path)
+    if raw == ":memory:":
+        return
+    if not raw or "\x00" in raw:
+        raise PageLedgerError(f"索引库路径非法：{db_path!r}")
+    parts = raw.split(os.path.sep)
+    if parts[-1] in ("", ".", ".."):
+        raise PageLedgerError(f"索引库路径不是普通文件路径：{db_path}")
+
+    directory_flag = getattr(os, "O_DIRECTORY", 0)
+    nofollow_flag = getattr(os, "O_NOFOLLOW", 0)
+    if not directory_flag or not nofollow_flag:
+        raise PageLedgerError("当前平台不支持索引库安全路径遍历")
+    flags = os.O_RDONLY | directory_flag | nofollow_flag
+    try:
+        dir_fd = os.open(os.path.sep if os.path.isabs(raw) else ".", flags)
+    except OSError as exc:
+        raise PageLedgerError(f"索引库起始目录不可安全打开：{db_path}（{exc}）") from exc
+
+    try:
+        for part in parts[:-1]:
+            if part in ("", "."):
+                continue
+            try:
+                next_fd = os.open(part, flags, dir_fd=dir_fd)
+            except FileNotFoundError:
+                try:
+                    os.mkdir(part, dir_fd=dir_fd)
+                except FileExistsError:
+                    pass
+                except OSError as exc:
+                    raise PageLedgerError(
+                        f"索引库父目录不可建：{db_path}（{exc}）"
+                    ) from exc
+                try:
+                    next_fd = os.open(part, flags, dir_fd=dir_fd)
+                except OSError as exc:
+                    raise PageLedgerError(
+                        f"索引库父目录不是真实普通目录：{db_path}（{exc}）"
+                    ) from exc
+            except OSError as exc:
+                raise PageLedgerError(
+                    f"索引库父目录含符号链接或非普通目录：{db_path}（{exc}）"
+                ) from exc
+            os.close(dir_fd)
+            dir_fd = next_fd
+
+        try:
+            target_stat = os.stat(parts[-1], dir_fd=dir_fd, follow_symlinks=False)
+        except FileNotFoundError:
+            return
+        except OSError as exc:
+            raise PageLedgerError(f"索引库路径不可判定：{db_path}（{exc}）") from exc
+        if stat.S_ISLNK(target_stat.st_mode):
+            raise PageLedgerError(f"索引库路径是符号链接，拒绝打开：{db_path}")
+        if not stat.S_ISREG(target_stat.st_mode):
+            raise PageLedgerError(f"索引库路径不是普通文件，拒绝打开：{db_path}")
+    finally:
+        os.close(dir_fd)
+
+
+def _check_index_sidecars(db_path: Path) -> None:
+    """拒绝索引库的非普通 SQLite 侧车，不做删除、截断或改写。
+
+    SQLite 会自行管理 ``-wal``／``-shm``／``-journal``；这里只在连接前后核验
+    路径类型。符号链接（含悬空链接）、目录、FIFO、socket、设备等一律拒绝，
+    已存在的合法普通文件放行，缺席则放行由 SQLite 正常创建。``:memory:`` 不碰文件。
+    """
+    raw = os.fspath(db_path)
+    if raw == ":memory:":
+        return
+    for suffix in ("-wal", "-shm", "-journal"):
+        sidecar = raw + suffix
+        try:
+            sidecar_stat = os.stat(sidecar, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise PageLedgerError(
+                f"索引库侧车路径不可判定：{sidecar}（{exc}）"
+            ) from exc
+        if stat.S_ISLNK(sidecar_stat.st_mode):
+            raise PageLedgerError(f"索引库侧车路径是符号链接，拒绝打开：{sidecar}")
+        if not stat.S_ISREG(sidecar_stat.st_mode):
+            raise PageLedgerError(f"索引库侧车路径不是普通文件，拒绝打开：{sidecar}")
+
+
 def _index_parts(page: dict) -> dict:
     """从页体取索引所需字段并做浅校验（深校验归 store 写前 validate_page）。
 
@@ -149,6 +248,19 @@ def _index_parts(page: dict) -> dict:
     return fields
 
 
+def _reject_reference_cycles(pages: list[dict]) -> None:
+    """复用 dag.validate 的环检测，拒自环、两页环及祖先环。
+
+    索引历史上只做浅字段校验，不代行父缺失／空父等页账规则；因此这里只继承
+    dag.validate 的「环：」红单，不把其它结构问题变成索引写入的新增门槛。
+    """
+    cycle_problems = [
+        problem for problem in dag.validate(pages) if problem.startswith("环：")
+    ]
+    if cycle_problems:
+        raise PageLedgerError("页引用成环，拒入索引：" + "；".join(cycle_problems))
+
+
 # ── 本机工作台 ops（v2：操作字段只本机、不共享、不导出；spec v2 §2） ─────────
 def _write_ops(conn: sqlite3.Connection, page_id: str, ops: dict) -> None:
     """（事务内）整组替换某页操作字段：键闭集＝非空字符串，值 JSON 化落 TEXT。"""
@@ -174,14 +286,24 @@ class PageIndex:
 
     def __init__(self, db_path: Path):
         self.db_path = Path(db_path)
-        try:
-            self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError as exc:
-            raise PageLedgerError(f"索引库目录不可建：{self.db_path.parent}（{exc}）") from exc
+        _prepare_index_path(self.db_path)
+        _check_index_sidecars(self.db_path)
         try:
             self._conn: sqlite3.Connection | None = sqlite3.connect(str(self.db_path))
         except sqlite3.Error as exc:
             raise PageLedgerError(f"索引库不可打开：{self.db_path}（{exc}）") from exc
+        # 连接期间路径可能被换名；在任何 PRAGMA／建表写入前再核一次侧车。
+        try:
+            _check_index_sidecars(self.db_path)
+        except PageLedgerError:
+            conn = self._conn
+            self._conn = None
+            if conn is not None:
+                try:
+                    conn.close()
+                except sqlite3.Error:
+                    pass  # 保留原始路径拒绝原因，不因关库次生错误改报。
+            raise
         self._setup_pragmas()
         self._ensure_schema()
 
@@ -234,11 +356,12 @@ class PageIndex:
         return self._conn
 
     # ── 单页落库 ──────────────────────────────────────────────────────────
-    def _write_row(self, page: dict, path: str) -> None:
+    def _write_row(self, page: dict, path: str, parts: dict | None = None) -> None:
         """（事务内）删该页旧行/旧边/旧 refs 后重插——upsert 语义。"""
         if not isinstance(path, str) or not path:
             raise PageLedgerError(f"页文件路径必须是非空字符串（page_id={page.get(PAGE_ID_FIELD)!r}）")
-        parts = _index_parts(page)
+        if parts is None:
+            parts = _index_parts(page)
         conn = self._db()
         page_id = parts["page_id"]
         conn.execute("DELETE FROM pages WHERE page_id = ?", (page_id,))
@@ -263,14 +386,55 @@ class PageIndex:
             [(page_id, ref) for ref in parts["refs"]],
         )
 
+    def _validate_replacements(self, replacements: list[dict]) -> None:
+        """只展开待写页可达的现有页，验最终引用图后再允许事务写入。
+
+        新环必然经过至少一张待写页，故无需每次 upsert 都全表 JSON 反序列化；
+        未可达的旧页不回扫。rebuild 仍对整页集做全量环校验。
+        """
+        candidate: dict[str, dict] = {
+            page[PAGE_ID_FIELD]: page for page in replacements
+        }
+        queue = deque(candidate.values())
+        conn = self._db()
+        while queue:
+            page = queue.popleft()
+            # dag._out_refs 是 dag.validate 同一套出边口径（parents＋五个页引用字段）。
+            for ref in dag._out_refs(page):
+                if ref in candidate:
+                    continue
+                row = conn.execute(
+                    "SELECT body FROM pages WHERE page_id = ?", (ref,)
+                ).fetchone()
+                if row is None:
+                    continue
+                try:
+                    target = json.loads(row[0])
+                except json.JSONDecodeError as exc:
+                    raise PageLedgerError(
+                        f"索引 body 不是合法 JSON（page_id={ref}）：{exc}"
+                    ) from exc
+                if not isinstance(target, dict) or target.get(PAGE_ID_FIELD) != ref:
+                    raise PageLedgerError(
+                        f"索引 body 与页行主键不符（page_id={ref}）"
+                    )
+                candidate[ref] = target
+                queue.append(target)
+        _reject_reference_cycles(list(candidate.values()))
+
     def upsert(self, page: dict, path: str, ops: dict | None = None) -> None:
         """单页 upsert：同名页_id 旧行、旧边、旧 refs 先删后插（整事务）。
 
         ops 不为 None 时同事务整组替换该页操作字段（None＝不动 ops——重放同页
-        不误清既有工作台字段；显式清空传 {}）。
+        不误清既有工作台字段；显式清空传 {}）。写入前先把本页叠到当前索引页集，
+        复用 dag.validate 拒绝自环、两页环及祖先环；坏页不落索引。
         """
+        parts = _index_parts(page)
         with self._db() as conn:
-            self._write_row(page, path)
+            # 先取写锁再验最终页图，避免两个并发 upsert 各自读到旧图后交叠成环。
+            conn.execute("BEGIN IMMEDIATE")
+            self._validate_replacements([page])
+            self._write_row(page, path, parts)
             if ops is not None:
                 _write_ops(conn, page[PAGE_ID_FIELD], ops)
 
@@ -278,13 +442,23 @@ class PageIndex:
         """批量单事务落索引（emit_many／close_batch 用；spec v2 §3.3）。
 
         items 每项＝(page, path, ops)；ops 为 None 不动该页操作字段。任一项坏形
-        即整体拒（事务回滚，不留半批）。
+        即整体拒（事务回滚，不留半批）；整批叠到当前索引页集后先验引用图，批内
+        自环／两页环／祖先环同样在零写入时拒绝。
         """
         if not isinstance(items, list):
             raise PageLedgerError("upsert_many 的 items 必须是列表")
+        prepared: list[tuple[dict, str, dict | None, dict]] = []
+        for page, path, ops in items:
+            parts = _index_parts(page)
+            prepared.append((page, path, ops, parts))
         with self._db() as conn:
-            for page, path, ops in items:
-                self._write_row(page, path)
+            # 与单页 upsert 同口径：写锁内做整批最终页图校验，杜绝并发交叠成环。
+            conn.execute("BEGIN IMMEDIATE")
+            self._validate_replacements(
+                [page for page, _path, _ops, _parts in prepared]
+            )
+            for page, path, ops, parts in prepared:
+                self._write_row(page, path, parts)
                 if ops is not None:
                     _write_ops(conn, page[PAGE_ID_FIELD], ops)
 
@@ -296,6 +470,8 @@ class PageIndex:
         再在一个事务内清库重插。返回 {"pages","edges","refs"} 计数。
         只清派生面（pages/edges/refs/meta）；ops 本机工作台不是页的派生物，原样保留。
         """
+        # 开库后路径也可能被换名；重建前重新过同一路径护栏，拒改路径不碰旧索引。
+        _prepare_index_path(self.db_path)
         pages = list(store.iter_pages())
         edge_count = 0
         ref_count = 0
@@ -307,6 +483,8 @@ class PageIndex:
             rows.append((page, path))
             edge_count += len(page.get("parents") or [])
             ref_count += len(page.get("refs") or [])
+        # 装载（rebuild）同样先验整页引用图：坏页不入库，旧索引原样保留。
+        _reject_reference_cycles(pages)
         with self._db() as conn:
             conn.execute("DELETE FROM pages")
             conn.execute("DELETE FROM edges")
@@ -327,8 +505,244 @@ class PageIndex:
         return {"pages": len(pages), "edges": edge_count, "refs": ref_count}
 
     # ── 查询 ──────────────────────────────────────────────────────────────
+    def _validate_point_read_graph(
+        self, page_id: str, *, include_children: bool = False
+    ) -> None:
+        """只验点读目标沿页引用／边表可达的子图。
+
+        `get`／`is_head` 的答案只由目标及其出边可达页决定；`children` 还要跟
+        目标的反向父边（子页），否则目标下游的坏环或悬空父会漏验。遍历同时跟
+        页体引用和 `edges`，因此边表单独接出的坏环、悬空父或页体／边表分叉仍会
+        在可达范围内失败关闭。全图查询继续走 `_validate_read_graph`，不复用这
+        条窄闸。
+        """
+        conn = self._db()
+        try:
+            target_row = conn.execute(
+                "SELECT body FROM pages WHERE page_id = ?", (page_id,)
+            ).fetchone()
+        except sqlite3.Error as exc:
+            raise PageLedgerError(f"索引页表不可读，拒绝查询：{exc}") from exc
+
+        if target_row is None:
+            # 缺页本身仍是查询语义；但若有边表断言该父存在，就是与本点读直接
+            # 相关的悬空父，不能把坏图静默读成「不存在」。
+            try:
+                inbound = conn.execute(
+                    "SELECT child FROM edges WHERE parent = ? LIMIT 1", (page_id,)
+                ).fetchone()
+            except sqlite3.Error as exc:
+                raise PageLedgerError(f"索引边表不可读，拒绝查询：{exc}") from exc
+            if inbound is not None:
+                raise PageLedgerError(
+                    f"父缺失：索引边 {inbound[0]} 引用不存在的父 {page_id}，拒绝查询"
+                )
+            return
+
+        pages: dict[str, dict] = {}
+        edge_rows: dict[str, list[str]] = {}
+        child_reached: set[str] = set()
+        seen: set[str] = set()
+        queue = deque([page_id])
+        while queue:
+            current_id = queue.popleft()
+            if current_id in seen:
+                continue
+            seen.add(current_id)
+            row = target_row if current_id == page_id else None
+            if row is None:
+                try:
+                    row = conn.execute(
+                        "SELECT body FROM pages WHERE page_id = ?", (current_id,)
+                    ).fetchone()
+                except sqlite3.Error as exc:
+                    raise PageLedgerError(f"索引页表不可读，拒绝查询：{exc}") from exc
+            if row is None:
+                if current_id in child_reached:
+                    raise PageLedgerError(
+                        "索引边表悬空，拒绝查询："
+                        f"child {current_id} 不在 pages"
+                    )
+                # 页体父缺失由 dag.validate 统一点名；五类非父引用缺失沿用旧口径，
+                # 不新增点读门槛。
+                continue
+            try:
+                page = json.loads(row[0])
+            except (json.JSONDecodeError, TypeError) as exc:
+                raise PageLedgerError(
+                    f"索引 body 不是合法 JSON（page_id={current_id}）：{exc}"
+                ) from exc
+            if not isinstance(page, dict) or page.get(PAGE_ID_FIELD) != current_id:
+                raise PageLedgerError(
+                    f"索引 body 与页行主键不符（page_id={current_id}），拒绝查询"
+                )
+            pages[current_id] = page
+            raw_parents = page.get("parents", [])
+            if not isinstance(raw_parents, (list, tuple)):
+                raise PageLedgerError(
+                    "索引页引用图不可信，拒绝查询："
+                    f"parents 不是列表：{current_id}"
+                )
+            try:
+                refs = dag._out_refs(page)
+            except PageLedgerError as exc:
+                raise PageLedgerError(
+                    f"索引页引用图不可信，拒绝查询：{exc}"
+                ) from exc
+            try:
+                parents = [
+                    parent for (parent,) in conn.execute(
+                        "SELECT parent FROM edges WHERE child = ? ORDER BY parent",
+                        (current_id,),
+                    )
+                ]
+                children = [
+                    child for (child,) in conn.execute(
+                        "SELECT child FROM edges WHERE parent = ? ORDER BY child",
+                        (current_id,),
+                    )
+                ] if include_children else []
+            except sqlite3.Error as exc:
+                raise PageLedgerError(f"索引边表不可读，拒绝查询：{exc}") from exc
+            edge_rows[current_id] = parents
+            queue.extend(refs)
+            queue.extend(parents)
+            if include_children:
+                child_reached.update(children)
+                queue.extend(children)
+
+        problems = [
+            problem for problem in dag.validate(list(pages.values()))
+            if problem.startswith(("父缺失：", "环：", "parents 不是列表："))
+        ]
+        if problems:
+            raise PageLedgerError(
+                "索引页引用图不可信，拒绝查询：" + "；".join(problems)
+            )
+        try:
+            body_edges = {
+                (current_id, parent)
+                for current_id, page in pages.items()
+                for parent in dag.parents(page)
+            }
+        except PageLedgerError as exc:
+            raise PageLedgerError(
+                f"索引页引用图不可信，拒绝查询：{exc}"
+            ) from exc
+
+        graph: dict[str, set[str]] = {current_id: set() for current_id in pages}
+        edge_set: set[tuple[str, str]] = set()
+        for child, parents in edge_rows.items():
+            for parent in parents:
+                if parent not in pages:
+                    raise PageLedgerError(
+                        f"父缺失：索引边 {child} 引用不存在的父 {parent}，拒绝查询"
+                    )
+                edge_set.add((child, parent))
+                graph[child].add(parent)
+
+        cyclic = dag._nodes_in_cycles(graph)
+        if cyclic:
+            raise PageLedgerError(
+                "索引边表成环，拒绝查询：环：" + "、".join(cyclic)
+            )
+        if edge_set != body_edges:
+            missing = sorted(body_edges - edge_set)
+            extra = sorted(edge_set - body_edges)
+            raise PageLedgerError(
+                "索引边表与页体父指针不一致，拒绝查询："
+                f"缺边={missing}；多边={extra}"
+            )
+
+    def _validate_read_graph(self) -> None:
+        """读前验整张索引父图：坏环、悬空父或页体／边表分叉即拒绝。
+
+        `pages.body` 是查询页的来源，`edges` 是 children／heads 的来源；二者都是
+        派生面，手改或半写都可能让其中一边单独变坏。因此读路径同时验两边，并
+        要求父指针逐边一致。`count` 不调用本闸，保留索引缺口检测与 rebuild 自愈。
+        """
+        conn = self._db()
+        try:
+            rows = conn.execute(
+                "SELECT page_id, body FROM pages ORDER BY page_id"
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise PageLedgerError(f"索引页表不可读，拒绝查询：{exc}") from exc
+
+        pages: list[dict] = []
+        page_ids: set[str] = set()
+        for page_id, body in rows:
+            try:
+                page = json.loads(body)
+            except (json.JSONDecodeError, TypeError) as exc:
+                raise PageLedgerError(
+                    f"索引 body 不是合法 JSON（page_id={page_id}）：{exc}"
+                ) from exc
+            if not isinstance(page, dict) or page.get(PAGE_ID_FIELD) != page_id:
+                raise PageLedgerError(
+                    f"索引 body 与页行主键不符（page_id={page_id}），拒绝查询"
+                )
+            pages.append(page)
+            page_ids.add(page_id)
+
+        # 只继承父图结构红单；索引历史上允许非 genesis 空父，也不把五个引用字段的
+        # 缺失存在性规则新增成读门槛。环检测仍覆盖 dag.validate 的全部页引用边。
+        problems = [
+            problem for problem in dag.validate(pages)
+            if problem.startswith(("父缺失：", "环：", "parents 不是列表："))
+        ]
+        if problems:
+            raise PageLedgerError(
+                "索引页引用图不可信，拒绝查询：" + "；".join(problems)
+            )
+        try:
+            body_edges = {
+                (page[PAGE_ID_FIELD], parent)
+                for page in pages
+                for parent in dag.parents(page)
+            }
+        except PageLedgerError as exc:
+            raise PageLedgerError(
+                f"索引页引用图不可信，拒绝查询：{exc}"
+            ) from exc
+
+        try:
+            edge_rows = conn.execute(
+                "SELECT child, parent FROM edges ORDER BY child, parent"
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise PageLedgerError(f"索引边表不可读，拒绝查询：{exc}") from exc
+
+        graph: dict[str, set[str]] = {page_id: set() for page_id in page_ids}
+        edge_set: set[tuple[str, str]] = set()
+        for child, parent in edge_rows:
+            if child not in page_ids:
+                raise PageLedgerError(
+                    f"索引边表悬空，拒绝查询：child {child} 不在 pages"
+                )
+            if parent not in page_ids:
+                raise PageLedgerError(
+                    f"父缺失：索引边 {child} 引用不存在的父 {parent}，拒绝查询"
+                )
+            edge_set.add((child, parent))
+            graph[child].add(parent)
+
+        cyclic = dag._nodes_in_cycles(graph)
+        if cyclic:
+            raise PageLedgerError(
+                "索引边表成环，拒绝查询：环：" + "、".join(cyclic)
+            )
+        if edge_set != body_edges:
+            missing = sorted(body_edges - edge_set)
+            extra = sorted(edge_set - body_edges)
+            raise PageLedgerError(
+                "索引边表与页体父指针不一致，拒绝查询："
+                f"缺边={missing}；多边={extra}"
+            )
+
     def get(self, page_id: str) -> dict | None:
-        """按页 ID 取回页体（body 反序列化）；不存在返回 None（查询语义，不是红）。"""
+        """按页 ID 取回页体；先只验目标可达子图，不存在返回 None。"""
+        self._validate_point_read_graph(page_id)
         row = self._db().execute(
             "SELECT body FROM pages WHERE page_id = ?", (page_id,)
         ).fetchone()
@@ -341,6 +755,7 @@ class PageIndex:
 
     def iter(self, kind=None, entity_key=None, batch_id=None) -> Iterator[dict]:
         """按 kind／entity_key／batch_id 过滤逐页产出（page_id 字典序）。"""
+        self._validate_read_graph()
         clauses: list[str] = []
         params: list[str] = []
         for name, value in (("kind", kind), ("entity_key", entity_key), ("batch_id", batch_id)):
@@ -364,6 +779,7 @@ class PageIndex:
         """直接子页（以该页为 parent 的页），按 page_id 字典序。"""
         if not isinstance(page_id, str) or not page_id:
             raise PageLedgerError(f"page_id 必须是非空字符串，实得 {page_id!r}")
+        self._validate_point_read_graph(page_id, include_children=True)
         rows = self._db().execute(
             "SELECT child FROM edges WHERE parent = ? ORDER BY child", (page_id,)
         ).fetchall()
@@ -371,6 +787,7 @@ class PageIndex:
 
     def heads(self) -> list[str]:
         """当前头页＝未被任何页的 parents 引用者，按 page_id 字典序。"""
+        self._validate_read_graph()
         rows = self._db().execute(
             "SELECT page_id FROM pages"
             " WHERE page_id NOT IN (SELECT parent FROM edges)"
@@ -388,10 +805,11 @@ class PageIndex:
 
         头提示只信「目录签名＋页数」两层，再加这一层索引级必查：提示页若已被
         他笔接上子页（父引用在 edges），就不再是头——提示作废、调用方真查 heads()。
-        走 edges_parent_idx（O(log n)），远比全扫便宜。
+        查询本身走 edges_parent_idx；调用前只验目标可达子图，不做全图扫描。
         """
         if not isinstance(page_id, str) or not page_id:
             raise PageLedgerError(f"page_id 必须是非空字符串，实得 {page_id!r}")
+        self._validate_point_read_graph(page_id)
         row = self._db().execute(
             "SELECT 1 FROM pages WHERE page_id = ?"
             " AND NOT EXISTS (SELECT 1 FROM edges WHERE parent = pages.page_id)",

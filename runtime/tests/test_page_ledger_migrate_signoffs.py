@@ -299,7 +299,11 @@ class MigrateSyntheticTest(unittest.TestCase):
         self.assertEqual(total, 8)
 
     def test_partial_import_refused(self):
-        """部分已导（叠账）拒迁：删一页文件后重跑——宁可拒也不补半本。"""
+        """部分已导（叠账）拒迁：删一页文件后重跑——宁可拒也不补半本。
+
+        store 现在会在交付任何页前先验整图父存在；因此删页可能先报“父页不存在”，
+        也可能走到迁移器的“部分导入”分支。两者都必须是失败关闭，不得补写半本。
+        """
         store = PageStore(self.root, policy=POLICY)
         pages = [p for p in store.iter_pages() if p["kind"] in SP.PAGE_KINDS]
         victim = pages[-1]["page_id"]
@@ -307,7 +311,8 @@ class MigrateSyntheticTest(unittest.TestCase):
         with self.assertRaises(PageLedgerError) as ctx:
             MS.migrate(ledger_path=self.ledger, root=self.root, policy=POLICY,
                        approval_scope_path=self.scope)
-        self.assertIn("部分导入", str(ctx.exception))
+        message = str(ctx.exception)
+        self.assertTrue("部分导入" in message or "父页不存在" in message, message)
 
 
 class MigrateFailClosedTest(unittest.TestCase):

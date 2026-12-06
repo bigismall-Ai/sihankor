@@ -65,8 +65,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
+import stat
 import sys
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -93,7 +96,7 @@ from .migrate import (
 )
 from .page import validate_page
 from .policy import load_policy, public_fields
-from .store import PAGE_FILE_RE, PageStore
+from .store import PAGE_FILE_RE, PageStore, sweep_atomic_temps
 from .work import work_status
 
 TOOL = "page-ledger"
@@ -157,7 +160,7 @@ def _build_parser() -> argparse.ArgumentParser:
     freeze.add_argument("--db", required=True, help="旧 SQLite 库路径（只读）")
     freeze.add_argument("--root", required=True, help="活页账根（须已有 genesis 锚）")
     freeze.add_argument("--archive", default=None,
-                        help="规范 JSONL 档案路径（缺省落旧库同目录 archive/epoch-<ts>.ndjson）")
+                        help="规范 JSONL 档案路径（缺省落旧库同目录 archive/epoch-<ts>-<内容哈希前12位>.ndjson）")
     freeze.add_argument("--by", default="moc", help="落页人（须在政策件 by_names／human_names）")
     freeze.add_argument("--via", default="page_ledger freeze", help="落页工具名")
     freeze.add_argument("--refreeze", action="store_true",
@@ -212,20 +215,107 @@ def _run_init(args) -> int:
 
 # ── reindex ───────────────────────────────────────────────────────────────
 def _reindex(args) -> int:
+    import os
+    from urllib.parse import unquote, urlsplit
+
+    from .fence import AUTH_ENV
+
     root = _require_root(args.root)
     if root is None:
         return _usage(f"--root 不是现存目录：{args.root!r}")
-    store = PageStore(root)
-    index = PageIndex(Path(args.db))
+
+    raw_db = os.fspath(args.db)
+    db_path = Path(raw_db)
+    target = Path(raw_db).expanduser()
+    is_file_uri = False
     try:
-        summary = index.rebuild(store)
-    finally:
-        index.close()
+        parsed = urlsplit(raw_db)
+        if parsed.scheme.lower() == "file" and (
+                not parsed.netloc or parsed.netloc.lower() == "localhost"):
+            target = Path(unquote(parsed.path)).expanduser()
+            is_file_uri = True
+        policy = load_policy()
+        default_db = Path(str(policy["db"]["default_path"])).expanduser().resolve(strict=False)
+        target = target.resolve(strict=False)
+        is_default_db = target == default_db
+        if not is_default_db:
+            try:
+                # 硬链接与软链指向同一 inode；只比规范路径会漏掉这类别名。
+                is_default_db = os.path.samefile(target, default_db)
+            except FileNotFoundError:
+                pass
+    except (KeyError, TypeError, ValueError, OSError, RuntimeError) as exc:
+        _emit("red", {
+            "root": str(root),
+            "db": raw_db,
+            "problems": [f"reindex 库路判定失败（fail-closed）：{exc}"],
+        })
+        return 1
+
+    import ledgerdb  # noqa: PLC0415  晚加载：复用其缺省库同一性判定与异常类型
+
+    if is_default_db:
+        if os.environ.get(AUTH_ENV) != "1":
+            _emit("red", {
+                "root": str(root),
+                "db": raw_db,
+                "default_db": str(default_db),
+                "problems": [
+                    f"--db 指向缺省生产库（reindex 写入护栏）：{default_db}；"
+                    f"未授权，须设置 {AUTH_ENV}=1 后才允许重建派生索引"
+                ],
+            })
+            return 1
+        try:
+            ledgerdb_write_fence = ledgerdb._is_policy_default_path(str(default_db))
+        except ledgerdb.LedgerError as exc:
+            _emit("red", {
+                "root": str(root),
+                "db": raw_db,
+                "default_db": str(default_db),
+                "problems": [str(exc)],
+            })
+            return 1
+        # ledgerdb 的真实写闸若适用，必须在原生 SQLite 开库前拒绝；否则空库场景
+        # 会先被 sqlite3.connect 建出 0 字节文件，再因写授权缺失抛 LedgerError。
+        if ledgerdb_write_fence and os.environ.get("SIH_LEDGER_WRITE_AUTHORIZED") != "1":
+            _emit("red", {
+                "root": str(root),
+                "db": raw_db,
+                "default_db": str(default_db),
+                "problems": [
+                    f"--db 指向缺省生产库（reindex 写入护栏）：{default_db}；"
+                    "未授权，须设置 SIH_LEDGER_WRITE_AUTHORIZED=1 后才允许重建派生索引"
+                ],
+            })
+            return 1
+        db_path = default_db
+    elif is_file_uri:
+        # 非缺省 file: URI 也必须落到 URI 指向的文件，不能建成字面 ``file:...`` 路径。
+        db_path = target
+
+    store = PageStore(root)
+    try:
+        index = PageIndex(db_path)
+        try:
+            summary = index.rebuild(store)
+        finally:
+            index.close()
+    except (PageLedgerError, ledgerdb.LedgerError) as exc:
+        # 页内容／图结构红仍走既有工具异常面；这里只收索引库授权与路径拒绝。
+        if isinstance(exc, PageLedgerError) and not str(exc).startswith("索引库"):
+            raise
+        _emit("red", {
+            "root": str(root),
+            "db": str(db_path),
+            "problems": [str(exc)],
+        })
+        return 1
     _emit(
         "ok",
         {
             "root": str(root),
-            "db": str(Path(args.db)),
+            "db": str(db_path),
             "pages": summary["pages"],
             "edges": summary["edges"],
             "refs": summary["refs"],
@@ -635,6 +725,115 @@ def _stream_face_keys(policy: dict, stream: str) -> list[str]:
     return keys + list(required) + list(optional)
 
 
+_LEGACY_DB_DIR_FLAGS = (os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                        | getattr(os, "O_NOFOLLOW", 0))
+_LEGACY_DB_READ_FLAGS = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                         | getattr(os, "O_NONBLOCK", 0))
+
+
+class _LegacyDbMissing(PageLedgerError):
+    """旧库路径不存在；CLI 保留既有缺件用法码，直接读面仍失败关闭。"""
+
+
+@contextmanager
+def _legacy_db_input(db_path):
+    """安全打开旧库输入并持有其只读句柄，直到调用方读完。
+
+    父目录逐级 ``O_DIRECTORY｜O_NOFOLLOW``，目标先 ``lstat`` 再以
+    ``O_RDONLY｜O_NOFOLLOW｜O_NONBLOCK`` 打开，随后 ``fstat`` 复核普通文件与
+    同一 inode。符号链接、目录、特殊文件及检查后被换目标一律拒绝；不创建库或表。
+    """
+    display = Path(db_path).expanduser()
+    raw = os.fspath(display)
+    if "\x00" in raw:
+        raise PageLedgerError(f"旧库路径含 NUL，拒绝读取：{display}")
+    try:
+        # 不做 abspath 的 ``..`` 折叠：``link/../db`` 的真实语义必须先逐级
+        # no-follow 走完再判定，否则校验路径可能与 SQLite 实际路径不是同一个。
+        absolute = display if display.is_absolute() else Path.cwd() / display
+    except (OSError, RuntimeError) as exc:
+        raise PageLedgerError(f"旧库路径不可判定（fail-closed）：{display}（{exc}）") from exc
+    if not absolute.name:
+        raise PageLedgerError(f"旧库路径不是普通文件路径，拒绝读取：{display}")
+    if not getattr(os, "O_DIRECTORY", 0) or not getattr(os, "O_NOFOLLOW", 0):
+        raise PageLedgerError(f"当前平台不支持旧库安全路径遍历，拒绝读取：{display}")
+
+    dir_fd = -1
+    file_fd = -1
+    try:
+        try:
+            dir_fd = os.open(absolute.anchor, _LEGACY_DB_DIR_FLAGS)
+        except OSError as exc:
+            raise PageLedgerError(
+                f"旧库根目录不可安全打开：{display}（{exc}）") from exc
+        for part in absolute.parent.parts[1:]:
+            try:
+                next_fd = os.open(part, _LEGACY_DB_DIR_FLAGS, dir_fd=dir_fd)
+            except FileNotFoundError as exc:
+                raise _LegacyDbMissing(
+                    f"旧库缺件（fail-closed 拒读）：{display}") from exc
+            except OSError as exc:
+                raise PageLedgerError(
+                    f"旧库父目录含符号链接或不是真实目录，拒绝读取："
+                    f"{display}（{exc}）") from exc
+            os.close(dir_fd)
+            dir_fd = next_fd
+
+        try:
+            before = os.stat(absolute.name, dir_fd=dir_fd, follow_symlinks=False)
+        except FileNotFoundError as exc:
+            raise _LegacyDbMissing(f"旧库缺件（fail-closed 拒读）：{display}") from exc
+        except OSError as exc:
+            raise PageLedgerError(
+                f"旧库路径不可判定（fail-closed）：{display}（{exc}）") from exc
+        if stat.S_ISLNK(before.st_mode):
+            raise PageLedgerError(f"旧库路径是符号链接，拒绝读取：{display}")
+        if not stat.S_ISREG(before.st_mode):
+            raise PageLedgerError(f"旧库路径不是普通文件，拒绝读取：{display}")
+
+        try:
+            file_fd = os.open(absolute.name, _LEGACY_DB_READ_FLAGS, dir_fd=dir_fd)
+        except FileNotFoundError as exc:
+            raise _LegacyDbMissing(f"旧库缺件（fail-closed 拒读）：{display}") from exc
+        except OSError as exc:
+            raise PageLedgerError(
+                f"旧库不可安全只读打开：{display}（{exc}）") from exc
+        try:
+            opened = os.fstat(file_fd)
+        except OSError as exc:
+            raise PageLedgerError(
+                f"旧库只读打开后不可复核（fail-closed）：{display}（{exc}）") from exc
+        if not stat.S_ISREG(opened.st_mode) or (
+                opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+            raise PageLedgerError(
+                f"旧库只读打开后不是同一普通文件，拒绝读取：{display}")
+
+        def verify_current() -> None:
+            """SQLite 只读连接前后复核路径仍指向刚打开的同一普通文件。"""
+            try:
+                current = os.stat(absolute.name, dir_fd=dir_fd, follow_symlinks=False)
+            except OSError as exc:
+                raise PageLedgerError(
+                    f"旧库读取期间路径不可复核（fail-closed）：{display}（{exc}）") from exc
+            if not stat.S_ISREG(current.st_mode) or (
+                    current.st_dev, current.st_ino) != (opened.st_dev, opened.st_ino):
+                raise PageLedgerError(
+                    f"旧库读取期间被替换或不再是普通文件，拒绝读取：{display}")
+
+        yield display, verify_current
+    finally:
+        if file_fd >= 0:
+            os.close(file_fd)
+        if dir_fd >= 0:
+            os.close(dir_fd)
+
+
+def _validate_legacy_db_input(db_path) -> None:
+    """入口预检；真正读取时 _db_stream_rows 或迁移／冻结调用会再持有句柄复核。"""
+    with _legacy_db_input(db_path):
+        pass
+
+
 def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str], *,
                     with_chain: bool = False):
     """旧库某流的行面（face 投影＋origin＋entity_key）；流未声明＝None。库红＝抛。
@@ -646,12 +845,20 @@ def _db_stream_rows(db_path: Path, stream: str, face_keys: list[str], *,
     pol = ledgerdb.load_policy()
     if stream not in (pol.get("streams") or {}):
         return None
-    conn = ledgerdb.connect(Path(db_path).expanduser(), pol)
     try:
-        ledgerdb.init_db(conn)
-        records = list(ledgerdb.iter_events(conn, stream))
-    finally:
-        conn.close()
+        with _legacy_db_input(db_path) as (safe_db, verify_current):
+            conn = ledgerdb.connect(safe_db, pol, read_only=True)
+            try:
+                verify_current()
+                records = list(ledgerdb.iter_events(conn, stream))
+            except sqlite3.Error as exc:
+                raise ledgerdb.LedgerError(
+                    f"旧库只读对表失败（缺表或坏库，拒绝建表）：{db_path}（{exc}）") from exc
+            finally:
+                conn.close()
+            verify_current()
+    except _LegacyDbMissing as exc:
+        raise ledgerdb.LedgerError(str(exc)) from exc
     rows: list[dict] = []
     for record in records:
         payload = record.get("payload")
@@ -956,8 +1163,14 @@ def _run_reconcile(args) -> int:
             return _usage(f"--streams 越三流闭集 {sorted(writer.STREAM_KINDS)}"
                           f"（taskbook 可作缩写）：{args.streams!r}")
         db_path = Path(args.db).expanduser()
-        if not db_path.is_file():
+        try:
+            _validate_legacy_db_input(db_path)
+        except _LegacyDbMissing:
             return _usage(f"--db 不是现存旧库文件（对表不凭空建库）：{args.db!r}")
+        except PageLedgerError as exc:
+            _emit("red", {"db": str(db_path), "root": str(root),
+                          "problems": [str(exc)]})
+            return 1
     policy = load_policy()
     pages, scan_problems = _scan_pages(PageStore(root), policy)
     db_path = (Path(args.db).expanduser() if getattr(args, "db", None) else None)
@@ -1004,7 +1217,171 @@ def _run_reconcile(args) -> int:
 
 
 # ── retire-old（A2：影子零差后退役旧库——写 <db>.retired 旁挂标记） ─────────
+_RETIRE_MARKER_DIR_FLAGS = (os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                            | getattr(os, "O_NOFOLLOW", 0))
+_RETIRE_MARKER_READ_FLAGS = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                             | getattr(os, "O_NONBLOCK", 0))
+_RETIRE_MARKER_TEMP_FLAGS = (os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                             | getattr(os, "O_NOFOLLOW", 0))
+
+
+def _open_retire_marker_parent(marker: Path) -> tuple[int, str]:
+    """逐级 no-follow 打开标记父目录；返回目录句柄与目标名。"""
+    display = Path(marker).expanduser()
+    if "\x00" in os.fspath(display):
+        raise PageLedgerError(f"退役标记路径含 NUL，拒绝写入：{display}")
+    try:
+        # 与旧库输入同口径：先逐级走完 ``..``，不在校验前折叠路径。
+        absolute = display if display.is_absolute() else Path.cwd() / display
+    except (OSError, RuntimeError) as exc:
+        raise PageLedgerError(f"退役标记路径不可判定：{display}（{exc}）") from exc
+    if not absolute.name or absolute.name in (".", ".."):
+        raise PageLedgerError(f"退役标记路径不是文件名，拒绝写入：{display}")
+    if not getattr(os, "O_DIRECTORY", 0) or not getattr(os, "O_NOFOLLOW", 0):
+        raise PageLedgerError(f"当前平台不支持退役标记安全路径遍历，拒绝写入：{display}")
+
+    dir_fd = -1
+    try:
+        dir_fd = os.open(absolute.anchor, _RETIRE_MARKER_DIR_FLAGS)
+        for part in absolute.parent.parts[1:]:
+            next_fd = os.open(part, _RETIRE_MARKER_DIR_FLAGS, dir_fd=dir_fd)
+            old_fd = dir_fd
+            dir_fd = next_fd
+            os.close(old_fd)
+        return dir_fd, absolute.name
+    except OSError as exc:
+        if dir_fd >= 0:
+            os.close(dir_fd)
+        raise PageLedgerError(
+            f"退役标记父目录含符号链接或不是真实目录，拒绝写入："
+            f"{display}（{exc}）") from exc
+
+
+def _read_retire_marker_at(dir_fd: int, name: str, marker: Path, *,
+                           missing_ok: bool = True) -> bytes | None:
+    """在已安全打开的父目录内只读普通标记；符号链接／特殊文件一律拒绝。"""
+    try:
+        before = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        if missing_ok:
+            return None
+        raise PageLedgerError(f"退役标记不存在：{marker}")
+    except OSError as exc:
+        raise PageLedgerError(f"退役标记路径不可判定：{marker}（{exc}）") from exc
+    if stat.S_ISLNK(before.st_mode):
+        raise PageLedgerError(f"退役标记是符号链接，拒绝读写：{marker}")
+    if not stat.S_ISREG(before.st_mode):
+        raise PageLedgerError(f"退役标记不是普通文件，拒绝读写：{marker}")
+
+    file_fd = -1
+    try:
+        file_fd = os.open(name, _RETIRE_MARKER_READ_FLAGS, dir_fd=dir_fd)
+        opened = os.fstat(file_fd)
+        if not stat.S_ISREG(opened.st_mode) or (
+                opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+            raise PageLedgerError(f"退役标记在检查后发生变化，拒绝读写：{marker}")
+        chunks: list[bytes] = []
+        while True:
+            chunk = os.read(file_fd, 1024 * 1024)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        read_back = os.fstat(file_fd)
+        if not stat.S_ISREG(read_back.st_mode) or (
+                read_back.st_dev, read_back.st_ino,
+                read_back.st_size, read_back.st_mtime_ns
+        ) != (opened.st_dev, opened.st_ino,
+              opened.st_size, opened.st_mtime_ns):
+            raise PageLedgerError(f"退役标记在读取期间发生变化，拒绝读写：{marker}")
+    except OSError as exc:
+        raise PageLedgerError(f"退役标记不可安全读取：{marker}（{exc}）") from exc
+    finally:
+        if file_fd >= 0:
+            os.close(file_fd)
+
+    try:
+        after = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+    except OSError as exc:
+        raise PageLedgerError(f"退役标记读后不可复判定：{marker}（{exc}）") from exc
+    if not stat.S_ISREG(after.st_mode) or (
+            after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns
+    ) != (read_back.st_dev, read_back.st_ino,
+          read_back.st_size, read_back.st_mtime_ns):
+        raise PageLedgerError(f"退役标记在读取期间发生变化，拒绝读写：{marker}")
+    return b"".join(chunks)
+
+
+def _read_retire_marker(marker: Path) -> bytes | None:
+    """安全读标记；不存在返回 None，任何非普通文件或逃逸路径即红。"""
+    dir_fd, name = _open_retire_marker_parent(marker)
+    try:
+        return _read_retire_marker_at(dir_fd, name, marker)
+    finally:
+        os.close(dir_fd)
+
+
+def _write_retire_marker(marker: Path, body: bytes) -> None:
+    """原子写普通标记，并在落位后重新打开核对普通文件与完整字节。"""
+    dir_fd, name = _open_retire_marker_parent(marker)
+    tmp_name: str | None = None
+    tmp_fd = -1
+    try:
+        # 已有符号链接／目录／FIFO 在造临时件之前即拒，绝不跟随或打开特殊文件。
+        _read_retire_marker_at(dir_fd, name, marker)
+        for _ in range(16):
+            candidate = f".{name}.{os.urandom(8).hex()}.tmp"
+            try:
+                tmp_fd = os.open(candidate, _RETIRE_MARKER_TEMP_FLAGS, 0o666,
+                                 dir_fd=dir_fd)
+                tmp_name = candidate
+                break
+            except FileExistsError:
+                continue
+        if tmp_fd < 0 or tmp_name is None:
+            raise PageLedgerError(f"退役标记临时文件不可创建：{marker}")
+
+        opened = os.fstat(tmp_fd)
+        linked = os.stat(tmp_name, dir_fd=dir_fd, follow_symlinks=False)
+        if not stat.S_ISREG(opened.st_mode) or not stat.S_ISREG(linked.st_mode) or (
+                opened.st_dev, opened.st_ino) != (linked.st_dev, linked.st_ino):
+            raise PageLedgerError(f"退役标记临时文件不是普通文件或已变化：{marker}")
+        try:
+            view = memoryview(body)
+            while view:
+                written = os.write(tmp_fd, view)
+                if written <= 0:
+                    raise OSError("短写")
+                view = view[written:]
+            os.fsync(tmp_fd)
+        except OSError as exc:
+            raise PageLedgerError(f"退役标记写不了：{marker}（{exc}）") from exc
+        finally:
+            os.close(tmp_fd)
+            tmp_fd = -1
+
+        # 落位前再查一次；若期间出现非普通文件，拒绝替换并清理临时件。
+        _read_retire_marker_at(dir_fd, name, marker)
+        os.replace(tmp_name, name, src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+        tmp_name = None
+        read_back = _read_retire_marker_at(dir_fd, name, marker, missing_ok=False)
+        if read_back != body:
+            raise PageLedgerError(f"退役标记原子写后读回字节不一致，拒绝交付：{marker}")
+    except OSError as exc:
+        raise PageLedgerError(f"退役标记写不了：{marker}（{exc}）") from exc
+    finally:
+        if tmp_fd >= 0:
+            os.close(tmp_fd)
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name, dir_fd=dir_fd)
+            except FileNotFoundError:
+                pass
+        os.close(dir_fd)
+
+
 def _run_retire_old(args) -> int:
+    import ledgerdb  # noqa: PLC0415  晚加载：归一化旧底座预期拒绝
+
     root = _require_root(args.root)
     if root is None:
         return _usage(f"--root 不是现存目录：{args.root!r}")
@@ -1013,19 +1390,58 @@ def _run_retire_old(args) -> int:
         return _usage(f"--streams 越三流闭集 {sorted(writer.STREAM_KINDS)}"
                       f"（taskbook 可作缩写）：{args.streams!r}")
     db_path = Path(args.db).expanduser()
-    if not db_path.is_file():
+    try:
+        _validate_legacy_db_input(db_path)
+    except _LegacyDbMissing:
         return _usage(f"--db 不是现存文件：{args.db!r}")
+    except PageLedgerError as exc:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "problems": [str(exc)]})
+        return 1
     by = str(args.by).strip()
     if not by:
         return _usage("--by 不得为空")
+    try:
+        policy = load_policy()
+    except PageLedgerError as exc:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "problems": [str(exc)]})
+        return 1
+    try:
+        from .fence import authorization_problems  # noqa: PLC0415  退役入口与 freeze 同口径
+
+        problems = authorization_problems(db_path=db_path, root=root, policy=policy)
+    except (PageLedgerError, ledgerdb.LedgerError) as exc:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "problems": [str(exc)]})
+        return 1
+    if problems:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "problems": problems})
+        return 1
     marker = page_read.retire_marker_path(db_path)
-    if page_read.is_retired(db_path):
-        _emit("ok", {"db": str(db_path), "marker": str(marker),
-                     "already_retired": True,
-                     "marker_detail": page_read.read_retire_marker(db_path)})
-        return 0
-    policy = load_policy()
-    compare = _streams_compare(root, db_path, streams, policy)
+    try:
+        marker_bytes = _read_retire_marker(marker)
+    except (OSError, PageLedgerError) as exc:
+        _emit("red", {"db": str(db_path), "marker": str(marker),
+                      "problems": [str(exc)]})
+        return 1
+    if marker_bytes is not None:
+        try:
+            marker_detail = json.loads(marker_bytes.decode("utf-8"))
+        except (TypeError, ValueError):
+            marker_detail = None
+        if isinstance(marker_detail, dict) and marker_detail.get("retired") is True:
+            _emit("ok", {"db": str(db_path), "marker": str(marker),
+                         "already_retired": True,
+                         "marker_detail": marker_detail})
+            return 0
+    try:
+        compare = _streams_compare(root, db_path, streams, policy)
+    except (PageLedgerError, ledgerdb.LedgerError) as exc:
+        _emit("red", {"db": str(db_path), "root": str(root),
+                      "problems": [str(exc)]})
+        return 1
     if compare["problems"]:
         _emit("red", {"db": str(db_path), "marker": str(marker),
                       "problems": compare["problems"],
@@ -1051,12 +1467,13 @@ def _run_retire_old(args) -> int:
         "watermark": compare.get("watermark"),
         "compare": compare["streams"],
     }
+    body = (json.dumps(detail, ensure_ascii=False, sort_keys=True,
+                       separators=(",", ":")) + "\n").encode("utf-8")
     try:
-        marker.write_text(json.dumps(detail, ensure_ascii=False, sort_keys=True,
-                                     separators=(",", ":")) + "\n", encoding="utf-8")
-    except OSError as exc:
+        _write_retire_marker(marker, body)
+    except (OSError, PageLedgerError) as exc:
         _emit("red", {"db": str(db_path), "marker": str(marker),
-                      "problems": [f"退役标记写不了：{exc}"]})
+                      "problems": [str(exc)]})
         return 1
     _emit("ok", {"db": str(db_path), "marker": str(marker),
                  "already_retired": False, "streams": streams, "by": by,
@@ -1066,26 +1483,86 @@ def _run_retire_old(args) -> int:
 
 
 # ── freeze（W2：冻结＋水位线——档案锚页＋三流水位＋立即收口检查点） ──────────
+def _freeze_recovery_expected_pages(root: Path, *, by: str, via: str) -> dict[str, bytes]:
+    """算出本次 freeze 续做可能要新写的清单／检查点页（不落盘）。
+
+    只用于原子临时件清理的预期字节对表：候选临时件必须内嵌其中某页 page_id，且
+    字节是该页 canonical 字节的前缀，才准许删除。这样同名用户文件不会被误删；
+    普通 verify／reconcile 的严格拒写语义完全不变。
+    """
+    policy = load_policy()
+    store = PageStore(root, policy=policy)
+    pages = list(store.iter_pages())
+    previous = latest_cutover(pages, policy)
+    if previous is None:
+        return {}
+    manifest_kind = _pointer(policy, "manifest_kind", "batch_manifest")
+    batch_pages = [page for page in pages if page.get("batch_id") == previous.get("batch_id")]
+    manifests = [page for page in batch_pages if page.get("kind") == manifest_kind]
+    if len(manifests) > 1:
+        return {}  # 多清单本身即红；不猜该删哪一份临时件，交 freeze 原闸拒绝。
+    ts = previous["public"].get("frozen_at") or previous.get("ts")
+    expected: dict[str, bytes] = {}
+    if manifests:
+        manifest = manifests[0]
+    else:
+        from .manifest import build_manifest  # noqa: PLC0415
+
+        manifest = build_manifest(
+            batch_id=previous["batch_id"], pages_in_batch=batch_pages,
+            parents=sorted(page["page_id"] for page in batch_pages),
+            by=by, via=via, ts=ts, policy=policy)
+        expected[manifest["page_id"]] = canonical_json(manifest).encode("utf-8")
+        pages.append(manifest)
+    if uncovered(pages, policy):
+        checkpoint = build_checkpoint(
+            pages=pages, heads=dag.heads(pages), by=by, via=via, ts=ts, policy=policy)
+        expected[checkpoint["page_id"]] = canonical_json(checkpoint).encode("utf-8")
+    return expected
+
+
 def _run_freeze(args) -> int:
+    import ledgerdb  # noqa: PLC0415  晚加载：归一化旧底座预期拒绝
     from .migrate import freeze as freeze_old_ledger  # noqa: PLC0415
     db_path = Path(args.db).expanduser()
-    if not db_path.is_file():
+    try:
+        _validate_legacy_db_input(db_path)
+    except _LegacyDbMissing:
         return _usage(f"--db 不是现存旧库文件（冻结不凭空建库）：{args.db!r}")
+    except PageLedgerError as exc:
+        _emit("red", {"db": str(db_path), "root": str(args.root),
+                      "problems": [str(exc)]})
+        return 1
     root = Path(args.root).expanduser()
     if not root.is_dir():
         return _usage(f"--root 不是现存页根：{args.root!r}")
     by = str(args.by).strip()
     if not by:
         return _usage("--by 不得为空")
+    temp_cleanup = {"state": "not_run", "removed": [], "skipped": []}
     try:
-        result = freeze_old_ledger(
-            db_path=db_path, root=root,
-            archive_path=(Path(args.archive).expanduser()
-                          if args.archive else None),
-            by=by, via=str(args.via), refreeze=bool(args.refreeze))
-    except PageLedgerError as exc:
+        from .fence import authorization_problems  # noqa: PLC0415  仅冻结入口接线
+
+        archive_path = Path(args.archive).expanduser() if args.archive else None
+        problems = authorization_problems(
+            db_path=db_path, root=root, archive_path=archive_path)
+        if problems:
+            _emit("red", {"db": str(db_path), "root": str(root),
+                          "archive": str(archive_path) if archive_path else None,
+                          "problems": problems})
+            return 1
+        expected_pages = _freeze_recovery_expected_pages(
+            root, by=by, via=str(args.via))
+        temp_cleanup = sweep_atomic_temps(root, expected_pages=expected_pages)
+        with _legacy_db_input(db_path) as (safe_db, verify_current):
+            result = freeze_old_ledger(
+                db_path=safe_db, root=root, archive_path=archive_path,
+                by=by, via=str(args.via), refreeze=bool(args.refreeze))
+            verify_current()
+    except (PageLedgerError, ledgerdb.LedgerError) as exc:
         _emit("red", {"db": str(db_path), "root": str(root),
                       "archive": str(args.archive) if args.archive else None,
+                      "temp_cleanup": temp_cleanup,
                       "problems": [str(exc)]})
         return 1
     detail = {
@@ -1102,6 +1579,7 @@ def _run_freeze(args) -> int:
         "manifest": result.get("manifest"),
         "checkpoint": result.get("checkpoint"),
         "supersedes": result.get("supersedes"),
+        "temp_cleanup": temp_cleanup,
     }
     _emit("ok", detail)
     return 0
@@ -1180,11 +1658,30 @@ def _run_export_ext(args) -> int:
 
 # ── migrate（F；拒迁＝红 1） ───────────────────────────────────────────────
 def _run_migrate(args) -> int:
+    import ledgerdb  # noqa: PLC0415  晚加载：归一化旧底座预期拒绝
+
+    db_path = Path(args.db).expanduser()
+    root = Path(args.root).expanduser()
+    archive_path = Path(args.archive).expanduser()
     try:
-        result = migrate_old_ledger(db_path=args.db, root=Path(args.root).expanduser(),
-                                    archive_path=Path(args.archive).expanduser())
-    except PageLedgerError as exc:
-        _emit("red", {"db": str(args.db), "root": str(args.root),
+        with _legacy_db_input(db_path) as (safe_db, verify_current):
+            from .fence import authorization_problems  # noqa: PLC0415  仅迁移入口接线
+
+            problems = authorization_problems(
+                db_path=safe_db, root=root, archive_path=archive_path)
+            if problems:
+                _emit("red", {"db": str(db_path), "root": str(args.root),
+                              "archive": str(args.archive), "problems": problems})
+                return 1
+            result = migrate_old_ledger(db_path=safe_db, root=root,
+                                        archive_path=archive_path)
+            verify_current()
+    except _LegacyDbMissing as exc:
+        _emit("red", {"db": str(db_path), "root": str(args.root),
+                      "archive": str(args.archive), "problems": [str(exc)]})
+        return 1
+    except (PageLedgerError, ledgerdb.LedgerError) as exc:
+        _emit("red", {"db": str(db_path), "root": str(args.root),
                       "archive": str(args.archive), "problems": [str(exc)]})
         return 1
     _emit("ok", {
