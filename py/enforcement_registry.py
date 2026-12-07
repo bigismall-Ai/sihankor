@@ -853,13 +853,18 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
     时，DB 落行后再 emit 一张 gate_run 页（页根＝SIH_LEDGER_HOME）；开关缺省 off 时
     旧行为一字不变。页发射失败即抛（不静默吞）——此时 DB 行已落，属于双写的
     fail-closed 语义（宁可调用方看到红，也不许账面两本悄悄分叉）。
+
+    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
+    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
     from datetime import datetime, timezone  # noqa: PLC0415
+    from page_ledger import pairing  # noqa: PLC0415 晚加载：包装 off 时零导入成本
     row = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "commit": git_head(root), "dirty": git_dirty(root),
            "gates": dict(results), "gates_sha": gates_sha()}
     path = Path(ledger_path) if ledger_path is not None else Path(LEDGER)
     if _is_default_ledger(path):
+        pairing.guard_ledger_write()
         conn = _gate_conn()
         try:
             ledgerdb.append_event(conn, GATE_STREAM, GATE_KIND, row["commit"], row,

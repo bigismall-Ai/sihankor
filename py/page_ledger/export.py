@@ -41,7 +41,9 @@ EXPORT_RECORD_KEYS = PAGE_FIELDS + ("page_id",)
 # 快照禁带面（spec-page-ledger-v2 §7：只写公开面）：
 #   [page.drawer]（抽屉根与钥来源）与 [page.export]（导出禁词表）不外出；
 #   每 kind 的 sensitive_fields（敏感字段声明）不外出。
-_SNAPSHOT_DROP_PAGE_KEYS = ("drawer", "export")
+#   2c 批另加 [page.production]（生产对的绝对路径）——它既是本机拓扑、又撞导出禁词
+#   （"/Users/"、".sih"），外验只需判据面，不需要知道本机生产在哪。
+_SNAPSHOT_DROP_PAGE_KEYS = ("drawer", "export", "production")
 _SNAPSHOT_DROP_KIND_KEYS = ("sensitive_fields",)
 
 

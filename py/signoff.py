@@ -3036,7 +3036,13 @@ def _append_event(ledger_path: Path, ev: dict) -> dict:
 
     v2 双写（旗 SIH_SIGNOFF_PAGE_LEDGER on 才走，缺省 off 旧路径一字不变）：落行后
     同事件发一张签收页（page_ledger.signoff_pages 映射；红即抛——影子期绝不静默掉页）。
+
+    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在落行之前就拒。
     """
+    # 配对护栏（2c）：双写旗 on 且页根已设时，先核「库↔页根同属一对」再落任何一行
+    # （2026-12-07T10:22Z 根因：副本库＋生产页根的半对会把页污染进生产页账）。
+    from page_ledger import pairing as _pairing  # noqa: PLC0415 旗 off 时零导入成本
+    _pairing.guard_ledger_write(double_write=signoff_page_enabled())
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")
     if signoff_page_enabled():

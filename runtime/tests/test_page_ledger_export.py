@@ -358,8 +358,11 @@ class ExportSnapshotTest(unittest.TestCase):
         self.assertEqual(snap["version"], POLICY["page"]["version"])
         self.assertNotIn("drawer", snap)
         self.assertNotIn("export", snap)
-        # 键面恰为 [page] 段去 drawer/export。
-        expected_keys = set(POLICY["page"]) - {"drawer", "export"}
+        # 2c 批（配对护栏）：[page.production] 也不外出——它是本机拓扑且带绝对路径
+        # （撞导出禁词 "/Users/"、".sih"），外验只需判据面、不需要知道本机生产在哪。
+        self.assertNotIn("production", snap)
+        # 键面恰为 [page] 段去 drawer/export/production。
+        expected_keys = set(POLICY["page"]) - {"drawer", "export", "production"}
         self.assertEqual(set(snap), expected_keys)
         # 每 kind 规则去 sensitive_fields，其余逐键相等。
         self.assertEqual(set(snap["kinds"]), set(POLICY["page"]["kinds"]))

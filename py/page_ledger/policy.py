@@ -23,8 +23,11 @@ policy 参数既接受 load_policy 返回的全文（含 "page" 键），也接�
 """
 from __future__ import annotations
 
+import os
+import pwd
 import tomllib
 from pathlib import Path
+
 
 try:  # errors 件由 A1 席并行交付；未落地时用同名替身承接（落地后自动改用真类）。
     from .errors import PageLedgerError
@@ -57,12 +60,13 @@ REF_PREFIXES: tuple[str, ...] = (
 # 事件型 kind：另带 terminal_events（终局事件闭集）与 conflict_pairs（冲突对）。
 EVENT_KINDS: tuple[str, ...] = ("lease_event", "taskbook_run")
 
-# [page] 段键闭集：14 个标量 + 3 个子表（W2 冻结批新增 cutover_kind 指针）。
+# [page] 段键闭集：14 个标量 + 3 个子表（W2 冻结批新增 cutover_kind 指针）＋
+# production 子表（2c 批配对护栏：生产对唯一出处；见 runtime/tests/test_page_ledger_pairing.py）。
 PAGE_KEYS: tuple[str, ...] = (
     "version", "canon", "hash", "batch_control", "genesis_kind", "manifest_kind",
     "checkpoint_kind", "conflict_kind", "cutover_kind", "normalization_version",
     "checkpoint_every_batches", "by_names", "human_names", "agent_names",
-    "drawer", "export", "kinds",
+    "drawer", "export", "kinds", "production",
 )
 # 每 kind 必带键闭集（事件型 kind 另加 terminal_events/conflict_pairs）。
 KIND_KEYS: tuple[str, ...] = (
@@ -72,6 +76,9 @@ KIND_KEYS: tuple[str, ...] = (
 EVENT_KIND_KEYS: tuple[str, ...] = ("terminal_events", "conflict_pairs")
 DRAWER_KEYS: tuple[str, ...] = ("root_env", "key_env", "key_file_env", "default_root")
 EXPORT_KEYS: tuple[str, ...] = ("forbidden_patterns",)
+# [page.production] 键闭集（2c 批配对护栏）：生产对的**唯一出处**——页根与旧库各一。
+# 代码与包装脚本都不许再写一份常量（重复常量就是下一次「两个真相」的种子）。
+PRODUCTION_KEYS: tuple[str, ...] = ("page_root", "db_path")
 
 # 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
 PAGE_VERSIONS: tuple[str, ...] = ("page-v1",)
@@ -100,7 +107,7 @@ def load_policy(path=None) -> dict:
     page = doc.get("page")
     if not isinstance(page, dict):
         raise PageLedgerError(f"政策件装载红（fail-closed）：缺 [page] 段（{p}）")
-    problems = _page_problems(page)
+    problems = _page_problems(page, doc)
     if problems:
         raise PageLedgerError("政策件装载红（fail-closed）：" + "；".join(problems))
     return doc
@@ -191,7 +198,84 @@ def _closed_constant(page: dict, key: str, allowed: tuple[str, ...],
         problems.append(f"[page].{key} 越闭集 {list(allowed)}：{value!r}")
 
 
-def _page_problems(page: dict) -> list[str]:
+def _account_home() -> Path:
+    """账号真实家目录（不走 HOME 环境变量）。
+
+    为什么不用 ``Path.expanduser()``：``~`` 在 POSIX 上按 ``HOME`` 展开，而演练根正是把
+    ``HOME`` 指向演练目录的（``mkrig.sh`` 就是这么铺的）。若「生产对同源」用运行时 HOME
+    展开，演练里 ``[db].default_path`` 就变成演练副本库，与政策件写死的生产库路径必然
+    不等——真政策件在演练里装载即红，等于把仓库自己锁死。所以本处一律按账号家目录展开：
+    判的是「政策件里声明的那一对是不是同一路径」，与运行时在哪跑无关。
+    """
+    try:
+        import pwd  # noqa: PLC0415  POSIX 专用；非 POSIX 回退 Path.home()
+        import os  # noqa: PLC0415
+        return Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except Exception:  # noqa: BLE001  无 pwd／取不到账号信息＝退回 Path.home()
+        return Path.home()
+
+
+def _expand_pathable(value, where: str, problems: list[str]) -> Path | None:
+    """展开 ~（按账号家目录）并判可解析；坏形返回 None（下游不再猜）。"""
+    if not isinstance(value, str) or not value.strip():
+        problems.append(f"{where} 须为非空字符串：{value!r}")
+        return None
+    try:
+        home = _account_home()
+        if value == "~":
+            expanded = home
+        elif value.startswith("~/"):
+            expanded = home / value[2:]
+        else:
+            expanded = Path(value)
+    except (RuntimeError, OSError) as exc:
+        problems.append(f"{where} 不可解析（~ 展开失败：{exc}）：{value!r}")
+        return None
+    if "~" in str(expanded):
+        problems.append(f"{where} 不可解析（~ 展开失败）：{value!r}")
+        return None
+    return expanded
+
+
+def _production_problems(page: dict, doc: dict) -> list[str]:
+    """验 [page.production] 子表：键闭集＋路径可解析＋与 [db].default_path 同路径。
+
+    同源约束（2c 批）：`[page.production].db_path` 与 `[db].default_path` 展开后必须是
+    同一路径——两处若漂移，「配对护栏」与「写闸」就会各认一个生产库，护栏等于没装。
+    """
+    problems: list[str] = []
+    production = page.get("production")
+    if not isinstance(production, dict):
+        return ["[page.production] 缺段或不是表"]
+    missing = [k for k in PRODUCTION_KEYS if k not in production]
+    extra = sorted(set(production) - set(PRODUCTION_KEYS))
+    if missing:
+        problems.append(f"[page.production] 缺键 {missing}")
+    if extra:
+        problems.append(f"[page.production] 多键 {extra}（键闭集）")
+
+    page_root = _expand_pathable(production.get("page_root"),
+                                 "[page.production].page_root", problems) \
+        if "page_root" in production else None
+    db_path = _expand_pathable(production.get("db_path"),
+                               "[page.production].db_path", problems) \
+        if "db_path" in production else None
+
+    db = doc.get("db")
+    default_raw = db.get("default_path") if isinstance(db, dict) else None
+    default = _expand_pathable(default_raw, "[db].default_path", problems) \
+        if default_raw is not None else None
+    if db_path is not None and default is not None and db_path != default:
+        problems.append(
+            "[page.production].db_path 与 [db].default_path 不是同一路径"
+            f"（两处会漂：{db_path} / {default}）")
+    if page_root is not None and db_path is not None and page_root == db_path:
+        problems.append(
+            f"[page.production] page_root 与 db_path 是同一路径（页根不能是库）：{page_root}")
+    return problems
+
+
+def _page_problems(page: dict, doc: dict | None = None) -> list[str]:
     problems: list[str] = []
     missing = [k for k in PAGE_KEYS if k not in page]
     extra = sorted(set(page) - set(PAGE_KEYS))
@@ -279,6 +363,7 @@ def _page_problems(page: dict) -> list[str]:
         if extra:
             problems.append(f"[page.export] 多键 {extra}（键闭集）")
         _name_list(export, "forbidden_patterns", "[page.export]", problems)
+    problems.extend(_production_problems(page, doc if isinstance(doc, dict) else {}))
     return problems
 
 

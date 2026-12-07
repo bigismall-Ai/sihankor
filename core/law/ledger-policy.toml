@@ -106,6 +106,18 @@ by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator","
 human_names = ["moc"]
 agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 
+[page.production]
+# 生产对（2c 批，2026-12-07）：活页账「行要写进的库」与「页要落进的页根」的**唯一出处**。
+# 判据住本件，代码与包装脚本只求值（`py/page_ledger/pairing.py` 与
+#   `tools/ledger_writer.sh` 均从这里取，不许各写一份常量）。
+# 同源约束（装载即验）：db_path 与 [db].default_path 展开后必须是同一路径，否则拒载——
+#   两处漂移＝配对护栏与写闸各认一个生产库，护栏等于没装。
+# 配对护栏口径：页根与库必须同属一对（生产↔生产 同真同假）；错配在**任何行写入之前、
+#   任何页落盘之前**拒绝。事故根因见 2026-12-07T10:22Z（26 页写进生产页根、库毫无异常）：
+#   双写把「行写进副本库」和「页落进生产页根」拆成了两半，账面看不出任何异常。
+page_root = "/Users/moc/workspaces/SiAgent/sihankor/ledger"
+db_path   = "/Users/moc/.sih/sihankor/ledger.sqlite"
+
 [page.drawer]
 # 抽屉（敏感原文加密存放）的根与主钥来源；缺钥／坏钥一律 fail-closed（spec §10）。
 root_env = "SIH_DRAWER_ROOT"

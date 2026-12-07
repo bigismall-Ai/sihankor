@@ -2538,7 +2538,12 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
 
     默认账 ⇒ 追加进 SQLite 流 taskbook-runs（事务排队，并行派工/收稿不撞文件）；
     显式临时路径 ⇒ 旧文件追加（既有考题零改）。旧账文件本身一字不改（只读史）。
+
+    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
+    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
+    from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
+    pairing.guard_ledger_write()
     runs = policy["runs"]
     fields = list(runs["fields"])
     allowed = set(fields) | set(_runs_optional_fields(policy))

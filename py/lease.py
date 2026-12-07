@@ -573,7 +573,13 @@ def ledger_problems(path: Path, rows: list[dict], policy: dict) -> list[str]:
 
 
 def append_event(draft: dict, path: Path, policy: dict) -> dict:
-    """追加一行租约账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。"""
+    """追加一行租约账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。
+
+    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
+    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    """
+    from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
+    pairing.guard_ledger_write()
     fields = body_fields(policy)
     extra = sorted(set(draft) - set(fields))
     missing = sorted(set(fields) - set(draft))
