@@ -5,6 +5,11 @@ drafts/
 
 eye-onnx.local.toml
 chat-session.ndjson
+# S4（ZCode R72.3）：Web 会话导出与管理面快照已迁 records/chat-history/；
+# 以下根锚定规则防「从仓根启动又长回来」——只锚仓根，不放行子目录同名件。
+# （chat-session.ndjson 已有未锚定规则，效力覆盖仓根，不重复加。）
+/web-*.ndjson
+/web-projects.json
 .chat-work/
 .sia/
 .sih/
