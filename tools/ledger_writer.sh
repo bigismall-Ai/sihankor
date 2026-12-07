@@ -88,22 +88,27 @@ read_production_pair() {
     command -v "$py" >/dev/null 2>&1 || [ -x "$py" ] || continue
     # 每个候选真跑一次：拿到两行才算可用（读不出＝解释器缺 tomllib，换下一个，
     # 不把「装载失败」当成生产对读空）。
+    # 生产对按**政策件声明的 home** 展开（[page.production].home）——绝不读进程 HOME：
+    # HOME 可被重定向（演练根就是这么铺的），包装判「哪个是生产库」不许随环境摆动。
     out="$("$py" - "$policy_path" <<'PY' 2>/dev/null
-import os
-import pwd
 import sys
 import tomllib
+from pathlib import Path
 
 with open(sys.argv[1], "rb") as handle:
     doc = tomllib.load(handle)
 production = doc["page"]["production"]
-db = str(production["db_path"])
-if db == "~":
-    db = pwd.getpwuid(os.getuid()).pw_dir
-elif db.startswith("~/"):
-    db = pwd.getpwuid(os.getuid()).pw_dir + db[1:]
-print(production["page_root"])
-print(db)
+home = str(production["home"])
+if not Path(home).is_absolute():
+    raise SystemExit(2)
+def expand(value):
+    if value == "~":
+        return home
+    if value.startswith("~/"):
+        return str(Path(home) / value[2:])
+    return str(value)
+print(expand(str(production["page_root"])))
+print(expand(str(production["db_path"])))
 PY
 )" || continue
     if [ -n "$out" ]; then

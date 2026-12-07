@@ -110,13 +110,19 @@ agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 # 生产对（2c 批，2026-12-07）：活页账「行要写进的库」与「页要落进的页根」的**唯一出处**。
 # 判据住本件，代码与包装脚本只求值（`py/page_ledger/pairing.py` 与
 #   `tools/ledger_writer.sh` 均从这里取，不许各写一份常量）。
-# 同源约束（装载即验）：db_path 与 [db].default_path 展开后必须是同一路径，否则拒载——
-#   两处漂移＝配对护栏与写闸各认一个生产库，护栏等于没装。
+# 【home＝生产对所属的家】生产对的一切路径**只按这个声明的家展开，绝不按进程 HOME**：
+#   HOME 是可被重定向的环境变量（演练根就是这么铺的），护栏若随它摆动，"哪个是生产库"
+#   就会跟着漂——护栏的全部意义正是不许被环境摆动。符号链接解析仍走真实文件系统。
+#   （Lead 复审 2026-12-07 抓的真缺陷：原实现让 db_path 与 [db].default_path 在不同 HOME 下
+#     一致性结论不同。）
+# 同源约束（装载即验）：db_path 与 [db].default_path **按本件声明的 home** 展开后必须是
+#   同一路径，否则拒载——两处漂移＝配对护栏与写闸各认一个生产库，护栏等于没装。
 # 配对护栏口径：页根与库必须同属一对（生产↔生产 同真同假）；错配在**任何行写入之前、
 #   任何页落盘之前**拒绝。事故根因见 2026-12-07T10:22Z（26 页写进生产页根、库毫无异常）：
 #   双写把「行写进副本库」和「页落进生产页根」拆成了两半，账面看不出任何异常。
+home      = "/Users/moc"
 page_root = "/Users/moc/workspaces/SiAgent/sihankor/ledger"
-db_path   = "/Users/moc/.sih/sihankor/ledger.sqlite"
+db_path   = "~/.sih/sihankor/ledger.sqlite"
 
 [page.drawer]
 # 抽屉（敏感原文加密存放）的根与主钥来源；缺钥／坏钥一律 fail-closed（spec §10）。

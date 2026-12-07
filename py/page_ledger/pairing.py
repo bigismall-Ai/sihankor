@@ -31,8 +31,43 @@ from .policy import _page_section
 
 
 def _identity(path) -> Path:
-    """路径同一性口径：展开 ~、相对转绝对、解析符号链接（目标可不存在）。"""
+    """**被检路径**的同一性口径：展开 ~、相对转绝对、解析符号链接（目标可不存在）。
+
+    只用于「调用方给的这个库／页根是哪个物理路径」；生产对本身**不走这里**的下半段
+    （``expanduser``）——见 ``_expand_under_declared_home``。
+    """
     return Path(path).expanduser().resolve()
+
+
+def _declared_home(production: dict) -> Path:
+    """生产对所属的家（政策件声明；绝不用进程 HOME）。"""
+    raw = production.get("home")
+    if not isinstance(raw, str) or not raw.strip():
+        raise PageLedgerError(
+            "配对护栏判据缺口（fail-closed）：[page.production].home 缺键或为空"
+            f"：{raw!r}")
+    if not Path(raw).is_absolute():
+        raise PageLedgerError(
+            "配对护栏判据缺口（fail-closed）：[page.production].home 不是绝对路径"
+            f"：{raw!r}")
+    return Path(raw)
+
+
+def _expand_under_declared_home(value: str, home: Path, where: str) -> Path:
+    """按声明的 home 展开 ``~``；**不读** ``os.environ['HOME']``、不用 ``expanduser()``。"""
+    if value == "~":
+        expanded = home
+    elif value.startswith("~/"):
+        expanded = home / value[2:]
+    elif value.startswith("~"):
+        raise PageLedgerError(
+            f"配对护栏判据缺口（fail-closed）：{where} 只认 ~ 与 ~/ 开头：{value!r}")
+    else:
+        expanded = Path(value)
+    if not expanded.is_absolute():
+        raise PageLedgerError(
+            f"配对护栏判据缺口（fail-closed）：{where} 展开后不是绝对路径：{value!r}")
+    return expanded
 
 
 def production_pair(policy: dict) -> tuple[Path, Path]:
@@ -48,6 +83,7 @@ def production_pair(policy: dict) -> tuple[Path, Path]:
         raise PageLedgerError(
             "配对护栏判据缺口（fail-closed）：政策件缺 [page.production] 段"
             "——生产对没有出处，无从判配对")
+    home = _declared_home(production)
     values: list[str] = []
     for key in ("page_root", "db_path"):
         value = production.get(key)
@@ -57,7 +93,11 @@ def production_pair(policy: dict) -> tuple[Path, Path]:
                 f"：{value!r}")
         values.append(value)
     try:
-        root, db = _identity(values[0]), _identity(values[1])
+        # 生产对＝按**声明的 home** 展开 → 再解析符号链接（真实文件系统才是对的）。
+        root = _expand_under_declared_home(values[0], home,
+                                           "[page.production].page_root").resolve()
+        db = _expand_under_declared_home(values[1], home,
+                                         "[page.production].db_path").resolve()
     except (OSError, RuntimeError) as exc:
         raise PageLedgerError(
             f"配对护栏判据不可解析（fail-closed）：{exc}") from exc

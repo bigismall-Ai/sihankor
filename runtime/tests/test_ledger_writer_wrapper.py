@@ -44,15 +44,23 @@ REHEARSAL_FLAG = "SIH_LEDGER_WRITER_REHEARSAL"
 
 
 def _production_pair() -> tuple[str, str]:
-    """生产对（页根, 库）——从政策件现读，本件零真实路径字面量。"""
+    """生产对（页根, 库）——从政策件现读并按**声明的 home** 展开，本件零真实路径字面量。
+
+    刻意**不用** ``Path.home()``／``expanduser()``：那会随进程 HOME 漂（Lead 复审缺陷的
+    形态），考题自己也就不许依赖环境。
+    """
     doc = tomllib.loads(POLICY.read_text(encoding="utf-8"))
     production = doc["page"]["production"]
-    db = production["db_path"]
-    if db == "~":
-        db = str(Path.home())
-    elif db.startswith("~/"):
-        db = str(Path.home() / db[2:])
-    return production["page_root"], db
+    home = production["home"]
+
+    def expand(value: str) -> str:
+        if value == "~":
+            return home
+        if value.startswith("~/"):
+            return str(Path(home) / value[2:])
+        return value
+
+    return expand(production["page_root"]), expand(production["db_path"])
 
 
 def _rig_root() -> str:
@@ -150,6 +158,16 @@ class WrapperBase(unittest.TestCase):
                           "SIH_CUTOVER_EXECUTE=1"):
             self.assertNotIn(forbidden, source,
                              f"tools/ledger_writer.sh 源码里出现了 {forbidden}")
+
+    # ── ④-a 生产对不随进程 HOME 漂（Lead 复审缺陷的包装侧考题） ──
+    def test_production_pair_is_home_independent(self) -> None:
+        """把 HOME 指到任意别处，`--plan` 报的生产对必须一字不变（按声明 home 展开）。"""
+        for bogus in (str(self.tmp / "bogus-home"), "/totally/not/a/home"):
+            with self.subTest(HOME=bogus):
+                result = self._run(["--plan"], extra_env={"HOME": bogus})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout)
+                self.assertIn(f"SIH_LEDGER_DB(expected)={self.prod_db}", result.stdout)
 
     # ── ④-b 生产对唯一出处：包装源码里零生产路径字面量 ──
     def test_wrapper_source_holds_no_production_path_literal(self) -> None:

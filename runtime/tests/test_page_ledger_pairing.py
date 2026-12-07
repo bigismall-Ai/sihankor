@@ -7,7 +7,7 @@
 
 判据住政策件 [page.production]（唯一出处）；**本考题零真实生产路径字面量**：
 四条负例全部用可注入的哨兵生产对（临时政策件把生产对换成 tmp 下的哨兵路径），
-散落的真实路径一律由政策件现读（见 `_real_pair()`）。
+散落的真实路径一律由政策件现读（见 `_declared()`）。
 
 覆盖：
   一、政策件装载即验：page.production 缺段／缺键／多键／页根＝库／db_path 与
@@ -49,11 +49,30 @@ POLICY_TEXT = POLICY_PATH.read_text(encoding="utf-8")
 TS = "2026-12-07T00:00:00Z"
 
 
-def _real_pair() -> tuple[str, str, str]:
-    """真实生产对（从政策件现读——本件不写字面量）：(页根, production.db_path, [db].default_path)。"""
-    doc = tomllib.loads(POLICY_TEXT)
+def _expand_under(text: str, home: str) -> str:
+    """按**声明的 home**展开路径串（本件判据同口径；不用 expanduser／不读进程 HOME）。"""
+    if text == "~":
+        return home
+    if text.startswith("~/"):
+        return str(Path(home) / text[2:])
+    return text
+
+
+def _raw(doc: dict) -> tuple[str, str, str, str]:
+    """政策件生产对的四个**原文**值（改字用的锚点）：(home, page_root, db_path, default_path)。"""
     production = doc["page"]["production"]
-    return production["page_root"], production["db_path"], doc["db"]["default_path"]
+    return (production["home"], production["page_root"], production["db_path"],
+            doc["db"]["default_path"])
+
+
+def _declared(doc: dict) -> tuple[str, str, str, str]:
+    """政策件生产对的四个**展开**值（按声明的 home）：(home, page_root, db_path, default)。"""
+    production = doc["page"]["production"]
+    home = production["home"]
+    return (home,
+            _expand_under(production["page_root"], home),
+            _expand_under(production["db_path"], home),
+            _expand_under(doc["db"]["default_path"], home))
 
 
 def _mutate(text: str, old: str, new: str) -> str:
@@ -75,13 +94,16 @@ class PairingBase(unittest.TestCase):
         self.copy_root = self.tmp / "copy" / "pages"
         for path in (self.sentinel_db.parent, self.copy_db.parent, self.copy_root):
             path.mkdir(parents=True, exist_ok=True)
-        real_root, real_db, real_default = _real_pair()
+        real_home, real_root, real_db, real_default = _raw(tomllib.loads(POLICY_TEXT))
         self.policy_text = POLICY_TEXT
+        # 哨兵政策件＝把「家、页根、库」三处一起换成临时哨兵（home 必须是**存在的绝对目录**，
+        #   否则装载即验会先红在 home 上——那是另一条负例，不该混进哨兵对）。
+        self.policy_text = _mutate(
+            self.policy_text, f'home      = "{real_home}"', f'home      = "{self.tmp}"')
         self.policy_text = _mutate(self.policy_text, real_root, str(self.sentinel_root))
         self.policy_text = _mutate(self.policy_text, real_db, str(self.sentinel_db))
-        # 只改 db_path 会让「同源约束」先红；哨兵政策件必须把两处都换成同一哨兵库。
-        if real_default != real_db:
-            self.policy_text = _mutate(self.policy_text, real_default, str(self.sentinel_db))
+        # 只改 db_path 会让「同源约束」先红；[db].default_path 也换成同一哨兵库。
+        self.policy_text = _mutate(self.policy_text, real_default, str(self.sentinel_db))
         self.policy_path = self.tmp / "ledger-policy.toml"
         self.policy_path.write_text(self.policy_text, encoding="utf-8")
         self.policy = load_policy(self.policy_path)
@@ -109,14 +131,36 @@ class ProductionSectionTest(PairingBase):
     """一：政策件装载即验（子表键闭集 + 与 [db].default_path 同源）。"""
 
     def test_repo_policy_has_production_pair_consistent_with_db(self):
+        """按**声明的 home** 展开两边再比——**不许**依赖进程 HOME（Lead 复审缺陷的考题钉）。
+
+        （若这里用 ``expanduser()``，把 HOME 指到演练根就会假红：这是真缺陷的形态，
+          不是考题脆。护栏不许被环境摆动，考题也不许。）
+        """
         doc = load_policy(POLICY_PATH)
         production = doc["page"]["production"]
-        self.assertEqual(sorted(production), ["db_path", "page_root"])
-        expanded = Path(production["db_path"]).expanduser()
-        self.assertEqual(expanded, Path(doc["db"]["default_path"]).expanduser(),
-                         "page.production.db_path 必须与 [db].default_path 同路径")
-        self.assertNotEqual(Path(production["page_root"]).expanduser(), expanded,
-                            "页根不能是库")
+        self.assertEqual(sorted(production), ["db_path", "home", "page_root"])
+        home, page_root, db_path, default_path = _declared(doc)
+        self.assertTrue(Path(home).is_absolute(), "声明的 home 须是绝对路径")
+        self.assertTrue(Path(home).is_dir(), "声明的 home 须真实存在")
+        self.assertEqual(db_path, default_path,
+                         "page.production.db_path 必须与 [db].default_path 按声明的 home "
+                         "展开后同路径")
+        self.assertNotEqual(page_root, db_path, "页根不能是库")
+
+    def test_repo_policy_loads_under_isolated_and_real_home(self):
+        """同一条政策件在**真实 HOME** 与**隔离 HOME** 下都必须装载绿（环境无关）。"""
+        real = os.environ.get("HOME")
+        try:
+            for home in (real, str(self.tmp)):
+                with self.subTest(HOME=home), mock.patch.dict(os.environ, {"HOME": home}):
+                    doc = load_policy(POLICY_PATH)
+                    _home, _root, db_path, default_path = _declared(doc)
+                    self.assertEqual(db_path, default_path)
+        finally:
+            if real is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = real
 
     def test_policy_variants_rejected(self):
         cases = [
@@ -138,6 +182,15 @@ class ProductionSectionTest(PairingBase):
                 f'db_path   = "{self.sentinel_db}"')),
             ("路径空串", lambda t: _mutate(
                 t, f'page_root = "{self.sentinel_root}"', 'page_root = ""')),
+            # Lead 复审（2026-12-07）：home 是生产对展开的唯一依据，坏形一律拒载。
+            ("home 缺键", lambda t: _mutate(t, f'home      = "{self.tmp}"\n', "")),
+            ("home 非绝对路径", lambda t: _mutate(
+                t, f'home      = "{self.tmp}"', 'home      = "relative-home"')),
+            ("home 不在盘", lambda t: _mutate(
+                t, f'home      = "{self.tmp}"',
+                f'home      = "{self.tmp / "no-such-home"}"')),
+            # 同一份文件的「按声明 home 展开」判据：home 换成哨兵、default_path 仍是 ~/… ⇒ 拒。
+            ("home 换成哨兵而 default_path 仍 ~/…", lambda t: t),
         ]
         for label, mutate in cases:
             with self.subTest(label=label):
@@ -146,6 +199,11 @@ class ProductionSectionTest(PairingBase):
                     # 只改一处：[db].default_path 指到别处，[page.production].db_path 不动。
                     text = _mutate(text, f'default_path = "{self.sentinel_db}"',
                                    f'default_path = "{self.tmp / "other.sqlite"}"')
+                elif label == "home 换成哨兵而 default_path 仍 ~/…":
+                    # 声明 home 换到哨兵目录，[db].default_path 保持 ~/.sih/…（按哨兵 home 展开
+                    #   ≠ 哨兵的 db_path）⇒ 拒载。这条钉的就是「按声明 home 展开」不是空话。
+                    text = _mutate(text, f'default_path = "{self.sentinel_db}"',
+                                   'default_path = "~/.sih/sihankor/ledger.sqlite"')
                 path = self._write_policy(text)
                 with self.assertRaises(PageLedgerError) as ctx:
                     load_policy(path)

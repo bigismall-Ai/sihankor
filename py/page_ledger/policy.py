@@ -76,9 +76,10 @@ KIND_KEYS: tuple[str, ...] = (
 EVENT_KIND_KEYS: tuple[str, ...] = ("terminal_events", "conflict_pairs")
 DRAWER_KEYS: tuple[str, ...] = ("root_env", "key_env", "key_file_env", "default_root")
 EXPORT_KEYS: tuple[str, ...] = ("forbidden_patterns",)
-# [page.production] 键闭集（2c 批配对护栏）：生产对的**唯一出处**——页根与旧库各一。
+# [page.production] 键闭集（2c 批配对护栏）：生产对的**唯一出处**——所属的家、页根、旧库。
 # 代码与包装脚本都不许再写一份常量（重复常量就是下一次「两个真相」的种子）。
-PRODUCTION_KEYS: tuple[str, ...] = ("page_root", "db_path")
+# home＝生产对**按哪个家展开**（绝不按进程 HOME：HOME 可被重定向，护栏不许被环境摆动）。
+PRODUCTION_KEYS: tuple[str, ...] = ("home", "page_root", "db_path")
 
 # 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
 PAGE_VERSIONS: tuple[str, ...] = ("page-v1",)
@@ -198,50 +199,36 @@ def _closed_constant(page: dict, key: str, allowed: tuple[str, ...],
         problems.append(f"[page].{key} 越闭集 {list(allowed)}：{value!r}")
 
 
-def _account_home() -> Path:
-    """账号真实家目录（不走 HOME 环境变量）。
-
-    为什么不用 ``Path.expanduser()``：``~`` 在 POSIX 上按 ``HOME`` 展开，而演练根正是把
-    ``HOME`` 指向演练目录的（``mkrig.sh`` 就是这么铺的）。若「生产对同源」用运行时 HOME
-    展开，演练里 ``[db].default_path`` 就变成演练副本库，与政策件写死的生产库路径必然
-    不等——真政策件在演练里装载即红，等于把仓库自己锁死。所以本处一律按账号家目录展开：
-    判的是「政策件里声明的那一对是不是同一路径」，与运行时在哪跑无关。
-    """
-    try:
-        import pwd  # noqa: PLC0415  POSIX 专用；非 POSIX 回退 Path.home()
-        import os  # noqa: PLC0415
-        return Path(pwd.getpwuid(os.getuid()).pw_dir)
-    except Exception:  # noqa: BLE001  无 pwd／取不到账号信息＝退回 Path.home()
-        return Path.home()
-
-
-def _expand_pathable(value, where: str, problems: list[str]) -> Path | None:
-    """展开 ~（按账号家目录）并判可解析；坏形返回 None（下游不再猜）。"""
+def _expand_under_home(value: str, home: Path, where: str,
+                       problems: list[str]) -> Path | None:
+    """路径按**声明的 home**展开（绝不用进程 HOME／expanduser）。"""
     if not isinstance(value, str) or not value.strip():
         problems.append(f"{where} 须为非空字符串：{value!r}")
         return None
-    try:
-        home = _account_home()
-        if value == "~":
-            expanded = home
-        elif value.startswith("~/"):
-            expanded = home / value[2:]
-        else:
-            expanded = Path(value)
-    except (RuntimeError, OSError) as exc:
-        problems.append(f"{where} 不可解析（~ 展开失败：{exc}）：{value!r}")
+    if value == "~":
+        expanded = home
+    elif value.startswith("~/"):
+        expanded = home / value[2:]
+    elif value.startswith("~"):
+        problems.append(f"{where} 只认 ~ 与 ~/ 开头（不支持 ~user 形）：{value!r}")
         return None
-    if "~" in str(expanded):
-        problems.append(f"{where} 不可解析（~ 展开失败）：{value!r}")
+    else:
+        expanded = Path(value)
+    if not expanded.is_absolute():
+        problems.append(f"{where} 展开后不是绝对路径：{value!r} → {expanded}")
         return None
     return expanded
 
 
 def _production_problems(page: dict, doc: dict) -> list[str]:
-    """验 [page.production] 子表：键闭集＋路径可解析＋与 [db].default_path 同路径。
+    """验 [page.production] 子表：键闭集＋声明 home＋路径＋与 [db].default_path 同源。
 
-    同源约束（2c 批）：`[page.production].db_path` 与 `[db].default_path` 展开后必须是
-    同一路径——两处若漂移，「配对护栏」与「写闸」就会各认一个生产库，护栏等于没装。
+    **HOME 敏感性（Lead 复审 2026-12-07 抓的真缺陷）**：`[db].default_path` 是
+    ``~/.sih/sihankor/ledger.sqlite``（HOME 敏感），`[page.production].db_path` 若是绝对
+    字面量，则同一份政策件在不同 HOME 下「一致性」结论不同——只要把 HOME 重定向，配对
+    护栏对「哪个是生产库」的判断就可能偏移，而护栏的全部意义正是不许被环境摆动。
+    故生产对**自带「所属的家」**（``[page.production].home``）：本件的一切展开只按这个
+    声明的 home，**绝不读进程 HOME**；符号链接解析仍走真实文件系统（那才是对的）。
     """
     problems: list[str] = []
     production = page.get("production")
@@ -254,21 +241,40 @@ def _production_problems(page: dict, doc: dict) -> list[str]:
     if extra:
         problems.append(f"[page.production] 多键 {extra}（键闭集）")
 
-    page_root = _expand_pathable(production.get("page_root"),
-                                 "[page.production].page_root", problems) \
+    home: Path | None = None
+    if "home" in production:
+        raw_home = production.get("home")
+        if not isinstance(raw_home, str) or not raw_home.strip():
+            problems.append(f"[page.production].home 须为非空字符串：{raw_home!r}")
+        elif not Path(raw_home).is_absolute():
+            problems.append(
+                f"[page.production].home 须为绝对路径（不按进程 HOME 展开）：{raw_home!r}")
+        else:
+            candidate = Path(raw_home)
+            if not candidate.is_dir():
+                problems.append(
+                    f"[page.production].home 不在盘（须是真实存在的目录）：{raw_home!r}")
+            else:
+                home = candidate
+
+    if home is None:
+        return problems  # 家不可用：其余路径无从按它展开，不再猜
+
+    page_root = _expand_under_home(production.get("page_root"),
+                                   home, "[page.production].page_root", problems) \
         if "page_root" in production else None
-    db_path = _expand_pathable(production.get("db_path"),
-                               "[page.production].db_path", problems) \
+    db_path = _expand_under_home(production.get("db_path"),
+                                 home, "[page.production].db_path", problems) \
         if "db_path" in production else None
 
     db = doc.get("db")
     default_raw = db.get("default_path") if isinstance(db, dict) else None
-    default = _expand_pathable(default_raw, "[db].default_path", problems) \
+    default = _expand_under_home(default_raw, home, "[db].default_path", problems) \
         if default_raw is not None else None
     if db_path is not None and default is not None and db_path != default:
         problems.append(
-            "[page.production].db_path 与 [db].default_path 不是同一路径"
-            f"（两处会漂：{db_path} / {default}）")
+            "[page.production].db_path 与 [db].default_path 按 [page.production].home "
+            f"展开后不是同一路径（两处会漂：{db_path} / {default}）")
     if page_root is not None and db_path is not None and page_root == db_path:
         problems.append(
             f"[page.production] page_root 与 db_path 是同一路径（页根不能是库）：{page_root}")
