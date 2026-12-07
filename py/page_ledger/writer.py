@@ -91,6 +91,11 @@ SESSION_ENV = "SIH_SESSION_ID"
 _RUN_KEY_RE = re.compile(r"batch:run:\S+$")
 _LEASE_KEY_RE = re.compile(r"batch:lease:\S+$")
 _GATE_KEY_RE = re.compile(r"batch:gate:\S+-\S+$")
+# 每行一批形（F5 修，2026-12-07）：batch:gate:<ts>-<gates_sha8>-<行指纹8>。
+# 时间只到秒，同秒内不同的行必须各自一批，否则多行共用一个批号（见 batch_key_gate）。
+_GATE_ROW_KEY_RE = re.compile(r"batch:gate:\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"
+                              r"-[0-9a-zA-Z_-]{8}-[0-9a-f]{8}$")
+_ROW8_RE = re.compile(r"[0-9a-f]{8}")
 _SHA8_RE = re.compile(r"(?:gs:|sha256:)?([0-9a-zA-Z_-]{8,})")
 # 签收页批键闭集（W5 批）：一次签收事件一批（单页批）；批名＝事件行指纹去 ev: 前缀
 # （旧面 event_digest＝"ev:"+sha16；批键不许无界（batch:shadow:<会话/pid> 永不收口）。
@@ -736,11 +741,19 @@ def batch_key_lease(lease_id: str) -> str:
     return key
 
 
-def batch_key_gate(ts: str, gates_sha: str) -> str:
-    """gate 批键：batch:gate:<ts>-<gates_sha8>（一次门跑一批，先求稳）。
+def batch_key_gate(ts: str, gates_sha: str, row_digest: str | None = None) -> str:
+    """gate 批键：batch:gate:<ts>-<gates_sha8>[-<行指纹8>]（F5 修，2026-12-07）。
 
     gates_sha8＝gates_sha 前 8 字符（容忍 gs:/sha256: 前缀）；ts 须合页模型
     UTC 形（与页 ts 同口径）。
+
+    row_digest（可选，推荐）＝本门禁行的行指纹（sha256(canon(行)) 前 8 hex）。
+    为什么要有它：ts 精度只到**秒**、gates_sha 又是门表指纹（同一次提交／同一进程内
+    恒定），故「同秒多行」必然撞成同一批号——实测 3 个写者同秒各写 5 行 ⇒ 15 张页
+    全落进一个批 `batch:gate:<ts>-<sha8>`，批内 15 页而收口人只看到 3 页，
+    清单根/条数/后代汇合三红（experiments/rigs/…/BATCH2C/line-b/ROOT-CAUSE.md）。
+    加行指纹即「每行一批」：批号与行一一对应，同秒并发各行互不干扰。
+    不给 row_digest 时退回旧形（兼容既有调用面与历史页号；新写径一律给）。
     """
     if not isinstance(ts, str) or TS_RE.fullmatch(ts) is None:
         raise PageLedgerError(
@@ -751,9 +764,17 @@ def batch_key_gate(ts: str, gates_sha: str) -> str:
     if matched is None:
         raise PageLedgerError(f"gates_sha 须至少 8 位字符（可带 gs:/sha256: 前缀），实得 {gates_sha!r}")
     sha8 = matched.group(1)[:8]
-    key = f"batch:gate:{ts}-{sha8}"
-    if _GATE_KEY_RE.fullmatch(key) is None:
-        raise PageLedgerError(f"批键形不合（batch:gate:<ts>-<gates_sha8>）：{key!r}")
+    if row_digest is None:
+        key = f"batch:gate:{ts}-{sha8}"
+        if _GATE_KEY_RE.fullmatch(key) is None:
+            raise PageLedgerError(f"批键形不合（batch:gate:<ts>-<gates_sha8>）：{key!r}")
+        return key
+    if not isinstance(row_digest, str) or _ROW8_RE.fullmatch(row_digest) is None:
+        raise PageLedgerError(f"row_digest 须为 8 位小写 hex（行指纹首 8 位），实得 {row_digest!r}")
+    key = f"batch:gate:{ts}-{sha8}-{row_digest}"
+    if _GATE_ROW_KEY_RE.fullmatch(key) is None:
+        raise PageLedgerError(
+            f"批键形不合（batch:gate:<ts>-<gates_sha8>-<行指纹8>）：{key!r}")
     return key
 
 

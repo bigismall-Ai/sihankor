@@ -880,10 +880,32 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
 
 
 # ── 活页账双写（v2 A2 脱敏口径；spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
+def _gate_row_digest(row: dict) -> str:
+    """门禁行指纹首 8 位（批号唯一性键；F5 修 2026-12-07）。
+
+    取整行（ts/commit/dirty/gates/gates_sha）的 canonical JSON 的 sha256 前 8 位：
+    同一行重放＝同批（幂等），不同行（哪怕同秒同门表）＝不同批。
+    """
+    return sha16(ledgerdb.canonical_json(row))[:8]
+
+
+def gate_batch_key(row: dict) -> str:
+    """门禁行的页批键（**每行一批**；F5 修 2026-12-07）。
+
+    公开面：测试与修复入口（page-ledger repair-batch）据此机械复算批号，
+    不必抄批键拼法（拼法只有一个源＝writer.batch_key_gate）。
+    """
+    from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    return writer.batch_key_gate(str(row["ts"]), str(row["gates_sha"]),
+                                 _gate_row_digest(row))
+
+
 def _gate_page_draft(row: dict) -> dict:
     """门禁行 → gate_run 页草稿（emit 与 close_batch replay 共用；公开四键闭集）。
 
-    batch＝单行批 batch:gate:<ts>-<gates_sha8>（writer.batch_key_gate）；
+    batch＝单行批 batch:gate:<ts>-<gates_sha8>-<行指纹8>（writer.batch_key_gate）：
+    每行一批，同秒并发多行互不撞批（F5 修；旧形无行指纹只剩 ts 秒级＋门表指纹，
+    同秒多行并批 ⇒ 清单只盖先到几页，其余页判 grown 永不收口）。
     gate 无操作字段（work_key 是公开哈希、gates 是判定面——都不进本机工作台）。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
@@ -899,7 +921,8 @@ def _gate_page_draft(row: dict) -> dict:
         "refs": [f"commit:{commit}", f"gates_sha:{gates_sha}"],
         "by": "gate",
         "via": "gates.py",
-        "batch_id": writer.batch_key_gate(str(row["ts"]), gates_sha),
+        "batch_id": writer.batch_key_gate(str(row["ts"]), gates_sha,
+                                          _gate_row_digest(row)),
         "ts": str(row["ts"]),
     }
 

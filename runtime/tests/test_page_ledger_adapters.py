@@ -253,8 +253,8 @@ class FlagOn(AdapterBase):
         self.assertEqual(page["public"]["commit"], row["commit"])
         self.assertEqual(page["public"]["gates_sha"], row["gates_sha"])
         self.assertEqual(page["public"]["gates"], {"自检": "ok", "覆盖": "ok"})
-        self.assertEqual(page["batch_id"],
-                         writer.batch_key_gate(row["ts"], row["gates_sha"]))
+        self.assertEqual(page["batch_id"], er.gate_batch_key(row),
+                         "gate 页批键＝每行一批（ts＋门表指纹＋行指纹）")
         self.assertEqual(page["by"], "gate")
         self.assertEqual(page["via"], "gates.py")
         self.assertEqual(sorted(page["refs"]),
@@ -393,14 +393,14 @@ class FlagOn(AdapterBase):
                         detail["detail"]["problems"])
 
     def test_25_gate_batch_key_is_business_batch(self) -> None:
-        """v2 批键＝业务批（单行批 batch:gate:<ts>-<sha8>）；SIH_BATCH_ID 阴影批
+        """v2 批键＝业务批（每行一批 batch:gate:<ts>-<sha8>-<行指纹8>）；SIH_BATCH_ID 阴影批
         （batch:shadow:*）自 v2 起只作 writer 兜底面保留，适配器不再使用。"""
         self.flag_on()
         self.seed_genesis()
         row = er.append_ledger_row({"自检": "ok"})
         batches = {p["batch_id"] for p in self.all_pages()
                    if p["kind"] == "gate_run"}
-        self.assertEqual(batches, {writer.batch_key_gate(row["ts"], row["gates_sha"])})
+        self.assertEqual(batches, {er.gate_batch_key(row)})
         # shadow_batch_id 兜底面本体仍在（writer 保留；负例照旧）。
         with self.assertRaises(PageLedgerError):
             writer.shadow_batch_id({"SIH_BATCH_ID": "not-batch-prefixed"})
@@ -447,6 +447,51 @@ class FlagOn(AdapterBase):
         self.assertNotIn("content_ref", page)
         self.assertEqual(writer.read_ops(self.page_root, page["page_id"]),
                          {"worktree": "", "sealed_at": "2026-12-03T00:00:00Z"})
+
+
+class SameSecondBatchUniqueness(AdapterBase):
+    """F5 回归（2026-07 并发真缺陷）：同秒多行必须各自一批。
+
+    缺陷实锤（experiments/rigs/…/BATCH2C/line-b/ROOT-CAUSE.md）：批号原为
+    `batch:gate:<ts秒>-<门表指纹8>`，同秒多行必然撞批 ⇒ 15 页挤进一个批，
+    先到者收口出清单只盖 3 页，其余 12 页判 grown 永不收口 ⇒ verify 三红。
+    """
+
+    def test_29_same_second_rows_get_distinct_batches(self) -> None:
+        self.flag_on()
+        self.seed_genesis()
+        rows = [er.append_ledger_row({f"same-sec-{i}": "ok"}) for i in range(3)]
+        page_batches = [p["batch_id"] for p in self.all_pages()
+                        if p["kind"] == "gate_run"]
+        self.assertEqual(len(page_batches), 3, "三行三页")
+        self.assertEqual(len(set(page_batches)), 3, "同秒三行不得并批")
+        for row in rows:
+            self.assertIn(er.gate_batch_key(row), page_batches)
+        manifests = [p for p in self.all_pages() if p["kind"] == "batch_manifest"
+                     and p["batch_id"].startswith("batch:gate:")]
+        self.assertEqual(len(manifests), 3, "每批一份清单")
+        for manifest in manifests:
+            self.assertEqual(manifest["public"]["page_count"], 1,
+                             "每行一批：清单只盖自己那一页")
+        from page_ledger.manifest import verify_manifest
+        from page_ledger.policy import load_policy
+        policy = load_policy()
+        pages = self.all_pages()
+        for manifest in manifests:
+            # 全账普查会点名 genesis 未切正（诚实门）——本考题只判批清单面。
+            self.assertEqual(
+                [p for p in verify_manifest(manifest, pages, policy)
+                 if manifest["batch_id"] in p], [])
+
+    def test_30_old_batch_key_shape_still_accepted(self) -> None:
+        """兼容面：不给 row_digest 时旧形（ts＋门表指纹）仍合法（历史页号可复算）。"""
+        self.assertEqual(writer.batch_key_gate("2026-12-07T11:10:57Z", "abcd1234ef99"),
+                         "batch:gate:2026-12-07T11:10:57Z-abcd1234")
+        # 行指纹形坏即拒（8 位小写 hex，不多不少）。
+        for bad in ("ABCD1234", "abcd123", "abcd12345", "", None.__class__.__name__):
+            with self.subTest(bad=bad):
+                with self.assertRaises(PageLedgerError):
+                    writer.batch_key_gate("2026-12-07T11:10:57Z", "abcd1234ef99", bad)
 
 
 if __name__ == "__main__":
