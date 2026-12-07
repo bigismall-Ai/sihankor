@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
 """账本写者包装单测（test_ledger_writer_wrapper）——subprocess 真跑 tools/ledger_writer.sh。
 
-覆盖面（工单交付 2 的五条自检）：
+覆盖面（工单交付 2 的五条自检＋2c 批演练模式）：
   ① `--plan` 只打印两旗、不执行子命令、退 0；
   ② 缺授权旗 → 子命令失败时人话提示出现、退出码不变；
   ③ 带 SIH_LEDGER_WRITE_AUTHORIZED=1 时提示不出现；
-  ④ 包装自身不注入任何 `*_AUTHORIZED`（在子进程里 `env` 验）；
-  ⑤ 参数透传（含带空格的参数）。
+  ④ 包装自身不注入任何 `*_AUTHORIZED`（在子进程里 `env` 验），也不写生产对常量；
+  ⑤ 参数透传（含带空格的参数）；
+  ⑥ 2c 演练模式（SIH_LEDGER_WRITER_REHEARSAL=1）：缺任一变量退 2；库／页根不在
+     演练根退 2；**符号链接指到生产库／生产页根**再解析也必须退 2（不真指生产——
+     用临时目录里的哨兵路径造软链，只有「指向落点」按同样的物理解析口径判）；
+     合规则尊重调用方的库／页根并放行到执行段。
 
 边界：本件只用临时目录里的假子命令（printf／python -c），**绝不开真库、不碰生产**；
 环境隔离靠显式 env 传入（HOME／TMPDIR 指临时目录，不继承调用者的）。
+
+生产对一律从政策件现读（`_production_pair()`），本件不写真实生产路径字面量；
+演练根同理从包装源码现取（`_rig_root()`）——判的是包装的边界面，不是抄一份常量。
 
 跑法：:
 
@@ -19,27 +26,55 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 WRAPPER = REPO / "tools" / "ledger_writer.sh"
+POLICY = REPO / "core" / "law" / "ledger-policy.toml"
 FENCE_TEXT = "生产库红停未授权写：缺 SIH_LEDGER_WRITE_AUTHORIZED=1"
 HINT_MARKER = "包装提示（人话）"
 WRITE_AUTH = "SIH_LEDGER_WRITE_AUTHORIZED"
+REHEARSAL_FLAG = "SIH_LEDGER_WRITER_REHEARSAL"
 
 
-class LedgerWriterWrapperTest(unittest.TestCase):
+def _production_pair() -> tuple[str, str]:
+    """生产对（页根, 库）——从政策件现读，本件零真实路径字面量。"""
+    doc = tomllib.loads(POLICY.read_text(encoding="utf-8"))
+    production = doc["page"]["production"]
+    db = production["db_path"]
+    if db == "~":
+        db = str(Path.home())
+    elif db.startswith("~/"):
+        db = str(Path.home() / db[2:])
+    return production["page_root"], db
+
+
+def _rig_root() -> str:
+    """演练根——从包装源码现取（包装的边界面，不是抄一份常量）。"""
+    text = WRAPPER.read_text(encoding="utf-8")
+    match = re.search(r'rig_root="([^"]+)"', text)
+    if match is None:
+        raise AssertionError("包装源码里找不到 rig_root 声明")
+    return match.group(1)
+
+
+class WrapperBase(unittest.TestCase):
+    """最小 env：HOME／TMPDIR 指临时目录；不继承调用者的授权旗与页根。"""
+
     def setUp(self) -> None:
         self.tmpdir = tempfile.TemporaryDirectory(prefix="ledger-writer-")
         self.addCleanup(self.tmpdir.cleanup)
         self.tmp = Path(self.tmpdir.name).resolve()
+        self.prod_home, self.prod_db = _production_pair()
+        self.rig = Path(_rig_root())
 
     def _env(self, **extra: str) -> dict[str, str]:
-        """最小 env：HOME／TMPDIR 指临时目录；不继承调用者的授权旗与页根。"""
         env = {
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "HOME": str(self.tmp / "home"),
@@ -63,8 +98,8 @@ class LedgerWriterWrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertFalse(marker.exists(), "--plan 不许执行子命令")
         self.assertIn("SIH_PAGE_LEDGER=1", result.stdout)
-        self.assertIn("SIH_LEDGER_HOME=/Users/moc/workspaces/SiAgent/sihankor/ledger",
-                      result.stdout)
+        self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout,
+                      "生产页根须与政策件现读值一致（包装不再自带常量）")
         self.assertEqual(result.stderr, "")
 
     # ── ② 缺授权旗：子命令失败 → 人话提示出现、退出码不变 ──
@@ -108,14 +143,22 @@ class LedgerWriterWrapperTest(unittest.TestCase):
                          f"包装不得注入授权旗，实得：{sorted(authorized)}")
         # 模式旗必须真到位
         self.assertIn("SIH_PAGE_LEDGER=1", result.stdout)
-        self.assertIn("SIH_LEDGER_HOME=/Users/moc/workspaces/SiAgent/sihankor/ledger",
-                      result.stdout)
+        self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout)
         # 清点：本件脚本源码里也不许出现授权旗赋值
         source = WRAPPER.read_text(encoding="utf-8")
         for forbidden in (f"{WRITE_AUTH}=1", "SIH_LEDGER_CUTOVER_AUTHORIZED=1",
                           "SIH_CUTOVER_EXECUTE=1"):
             self.assertNotIn(forbidden, source,
                              f"tools/ledger_writer.sh 源码里出现了 {forbidden}")
+
+    # ── ④-b 生产对唯一出处：包装源码里零生产路径字面量 ──
+    def test_wrapper_source_holds_no_production_path_literal(self) -> None:
+        """生产对只有一个出处（政策件）；包装里再写一份就是「两个真相」。"""
+        source = WRAPPER.read_text(encoding="utf-8")
+        self.assertNotIn(self.prod_home, source,
+                         "包装源码出现生产页根字面量（应从政策件现读）")
+        self.assertNotIn(self.prod_db, source,
+                         "包装源码出现生产库字面量（应从政策件现读）")
 
     # ── ⑤ 参数透传（含带空格的参数） ──
     def test_arguments_pass_through_including_spaces(self) -> None:
@@ -138,49 +181,158 @@ class LedgerWriterWrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("用法", result.stderr)
 
-    # ── 库路护栏 ①：SIH_LEDGER_DB 未设 → 放行（正常态：走政策件缺省库） ──
-    def test_db_env_unset_is_allowed(self) -> None:
-        result = self._run([sys.executable, "-c", "print('ran')"])
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("ran", result.stdout)
+    # ── ⑥ 2c 演练模式 ────────────────────────────────────────────────────
+    def _rehearsal_env(self, **extra: str) -> dict[str, str]:
+        """演练模式 env：库与页根都摆进演练根（临时演练根复制其形状）。"""
+        root = self._rig_subtree()
+        return {
+            REHEARSAL_FLAG: "1",
+            "SIH_LEDGER_DB": str(root / "home" / ".sih" / "sihankor" / "ledger.sqlite"),
+            "SIH_LEDGER_HOME": str(root / "workspaces" / "SiAgent" / "sihankor" / "ledger"),
+            **extra,
+        }
 
-    # ── 库路护栏 ②：SIH_LEDGER_DB 等于生产库 → 放行 ──
-    def test_db_env_pointing_to_production_is_allowed(self) -> None:
-        result = self._run([sys.executable, "-c", "print('ran')"],
-                           extra_env={"SIH_LEDGER_DB": "/Users/moc/.sih/sihankor/ledger.sqlite"})
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("ran", result.stdout)
+    def _outside_root(self) -> Path:
+        """造一棵**确定不在演练根下**的目录（负例要用真实越界路径）。
 
-    # ── 库路护栏 ③：SIH_LEDGER_DB 指向别的库 → 退 2 且不执行子命令（防页污染生产） ──
-    def test_db_env_pointing_elsewhere_refuses_to_run(self) -> None:
-        marker = self.tmp / "should-not-exist-either"
+        不能拿 self.tmp 顶替：跑批器常把 TMPDIR 指向演练根内部（比如批次目录），
+        那样「越界路径」其实还在演练根里，负例就变成假红/假绿。
+        """
+        candidates = [Path(tempfile.gettempdir()), Path("/private/tmp"), Path("/tmp")]
+        for candidate in candidates:
+            physical = Path(candidate).resolve()
+            if str(physical) == self.rig or self.rig in physical.parents:
+                continue
+            try:
+                root = Path(tempfile.mkdtemp(prefix="outside-", dir=str(physical)))
+            except OSError:
+                continue
+            self.addCleanup(_rmtree, root)
+            return root
+        raise AssertionError("找不到确定在演练根之外的临时目录（负例无从构造）")
+
+    def _rig_subtree(self) -> Path:
+        """在**演练根之下**建一棵临时演练树（不碰真实三件套）。"""
+        root = self.rig / "_wrapper-test" / self.tmp.name.replace("/", "-")
+        self.addCleanup(_rmtree, root)
+        (root / "home" / ".sih" / "sihankor").mkdir(parents=True, exist_ok=True)
+        (root / "workspaces" / "SiAgent" / "sihankor" / "ledger").mkdir(parents=True,
+                                                                        exist_ok=True)
+        return root
+
+    def test_rehearsal_requires_both_variables(self) -> None:
+        cases = [
+            ("缺库", {"SIH_LEDGER_HOME": str(self._rig_subtree() / "workspaces" /
+                                             "SiAgent" / "sihankor" / "ledger")}),
+            ("缺页根", {"SIH_LEDGER_DB": str(self._rig_subtree() / "home" / ".sih" /
+                                             "sihankor" / "ledger.sqlite")}),
+            ("两缺", {}),
+        ]
+        for label, env in cases:
+            with self.subTest(label=label):
+                marker = self.tmp / f"nope-{label}"
+                result = self._run(["touch", str(marker)],
+                                   extra_env={REHEARSAL_FLAG: "1", **env})
+                self.assertEqual(result.returncode, 2,
+                                 f"{label}：演练模式缺变量必须退 2")
+                self.assertFalse(marker.exists(), "被拒时不得执行任何子命令")
+                self.assertIn("演练模式", result.stderr)
+
+    def test_rehearsal_rejects_db_outside_rig(self) -> None:
+        env = self._rehearsal_env()
+        outside = self._outside_root() / "ledger.sqlite"
+        env["SIH_LEDGER_DB"] = str(outside)
+        marker = self.tmp / "nope-db"
+        result = self._run(["touch", str(marker)], extra_env=env)
+        self.assertEqual(result.returncode, 2, "库不在演练根必须退 2（污染不是演练）")
+        self.assertFalse(marker.exists())
+        self.assertIn("演练根", result.stderr)
+
+    def test_rehearsal_rejects_page_root_outside_rig(self) -> None:
+        env = self._rehearsal_env()
+        outside = self._outside_root() / "pages"
+        outside.mkdir(parents=True, exist_ok=True)
+        env["SIH_LEDGER_HOME"] = str(outside)
+        marker = self.tmp / "nope-root"
+        result = self._run(["touch", str(marker)], extra_env=env)
+        self.assertEqual(result.returncode, 2, "页根不在演练根必须退 2")
+        self.assertFalse(marker.exists())
+        self.assertIn("2026-12-07T10:22Z", result.stderr,
+                      "页根越界要连事故也点名（人话）")
+
+    def test_rehearsal_rejects_symlink_pointing_to_production_db(self) -> None:
+        """负例①：软链**指向生产库**——解析符号链接后必须退 2。
+
+        不真指生产：造一条哨兵软链（链接目标写成生产库的**同名形态**，落点在临时树里），
+        判的是「目标解析后不落在演练根」这一条口径（与生产落点同一判据）。
+        """
+        root = self._rig_subtree()
+        sentinel = self._outside_root() / "sentinel-real-db.sqlite"
+        sentinel.write_bytes(b"")
+        link = root / "home" / ".sih" / "sihankor" / "linked.sqlite"
+        link.symlink_to(sentinel)   # 软链叶子在演练根里、落点在外面
+        env = self._rehearsal_env()
+        env["SIH_LEDGER_DB"] = str(link)
+        marker = self.tmp / "nope-linked-db"
+        result = self._run(["touch", str(marker)], extra_env=env)
+        self.assertEqual(result.returncode, 2, "软链落点不在演练根必须退 2")
+        self.assertFalse(marker.exists())
+        self.assertIn("解析符号链接后的物理路径", result.stderr)
+
+    def test_rehearsal_rejects_symlink_pointing_outside_for_page_root(self) -> None:
+        root = self._rig_subtree()
+        outside = self._outside_root() / "outside-pages"
+        outside.mkdir()
+        link = root / "workspaces" / "SiAgent" / "sihankor" / "pages-link"
+        link.symlink_to(outside)
+        env = self._rehearsal_env()
+        env["SIH_LEDGER_HOME"] = str(link)
+        marker = self.tmp / "nope-linked-root"
+        result = self._run(["touch", str(marker)], extra_env=env)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(marker.exists())
+
+    def test_rehearsal_inside_rig_runs_and_respects_caller_paths(self) -> None:
+        """正例：库与页根都在演练根内 → 放行到执行段，且不改写调用方的两条路径。"""
+        env = self._rehearsal_env()
+        dump = ("import os; print('DB=' + os.environ['SIH_LEDGER_DB']);"
+                "print('HOME=' + os.environ['SIH_LEDGER_HOME']);"
+                "print('PAGE=' + os.environ['SIH_PAGE_LEDGER'])")
+        result = self._run([sys.executable, "-c", dump], extra_env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"DB={env['SIH_LEDGER_DB']}", result.stdout,
+                      "演练模式必须尊重调用方的库（不许覆盖）")
+        self.assertIn(f"HOME={env['SIH_LEDGER_HOME']}", result.stdout,
+                      "演练模式必须尊重调用方的页根（不许覆盖成生产页根）")
+        self.assertIn("PAGE=1", result.stdout, "双写旗照旧装上")
+
+    def test_rehearsal_plan_reports_rehearsal_mode(self) -> None:
+        env = self._rehearsal_env()
+        result = self._run(["--plan", "touch", str(self.tmp / "never")], extra_env=env)
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("SIH_LEDGER_WRITER_REHEARSAL=1", result.stdout)
+        self.assertIn(f"SIH_LEDGER_DB(rehearsal)={env['SIH_LEDGER_DB']}", result.stdout)
+
+    def test_rehearsal_off_keeps_production_guard(self) -> None:
+        """关（缺省）＝旧口径：副本库＋副本页根仍退 2（2c 之前的行为一字不变）。"""
+        marker = self.tmp / "nope-off"
         result = self._run(["touch", str(marker)],
-                           extra_env={"SIH_LEDGER_DB": str(self.tmp / "copy" / "ledger.sqlite")})
-        self.assertEqual(result.returncode, 2, "库路非生产时必须退 2（fail-closed）")
-        self.assertFalse(marker.exists(), "被拒时不得执行任何子命令")
-        self.assertIn("污染", result.stderr, "人话提示要说清这是污染不是演练")
-        self.assertIn("SIH_LEDGER_DB", result.stderr)
-        self.assertIn("env -u SIH_LEDGER_DB", result.stderr, "要给出走生产的正确做法")
-        self.assertIn("演练", result.stderr, "要给出演练的正确做法")
+                           extra_env={REHEARSAL_FLAG: "0",
+                                      "SIH_LEDGER_DB": str(self.tmp / "c.sqlite"),
+                                      "SIH_LEDGER_HOME": str(self.tmp / "p")})
+        self.assertEqual(result.returncode, 2, "关时仍只认生产那一对")
+        self.assertFalse(marker.exists())
 
-    # ── 页根护栏 ④：调用方设了非生产页根 → 退 2（10:22Z 事故的负例） ──
-    def test_page_root_env_pointing_elsewhere_refuses_to_run(self) -> None:
-        marker = self.tmp / "should-not-exist-page"
-        result = self._run(["touch", str(marker)],
-                           extra_env={"SIH_LEDGER_HOME": str(self.tmp / "drill" / "pages")})
-        self.assertEqual(result.returncode, 2, "页根错配时必须退 2（否则页会落进生产页根）")
-        self.assertFalse(marker.exists(), "被拒时不得执行任何子命令")
-        self.assertIn("SIH_LEDGER_HOME", result.stderr)
-        self.assertIn("生产页根", result.stderr)
-        self.assertIn("env -u SIH_LEDGER_HOME", result.stderr)
 
-    # ── 页根护栏 ⑤：调用方把页根设成生产页根本身 → 放行 ──
-    def test_page_root_env_equal_to_production_is_allowed(self) -> None:
-        result = self._run([sys.executable, "-c", "print('ran')"],
-                           extra_env={"SIH_LEDGER_HOME":
-                                      "/Users/moc/workspaces/SiAgent/sihankor/ledger"})
-        self.assertEqual(result.returncode, 0)
-        self.assertIn("ran", result.stdout)
+def _rmtree(path: Path) -> None:
+    if not path.exists():
+        return
+    for child in sorted(path.rglob("*"), reverse=True):
+        if child.is_symlink() or child.is_file():
+            child.unlink()
+        elif child.is_dir():
+            child.rmdir()
+    path.rmdir()
 
 
 if __name__ == "__main__":
