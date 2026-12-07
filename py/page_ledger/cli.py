@@ -179,6 +179,16 @@ def _build_parser() -> argparse.ArgumentParser:
     migrate.add_argument("--db", required=True, help="旧 SQLite 库路径（只读）")
     migrate.add_argument("--root", required=True, help="活页账根（页账非空即拒迁）")
     migrate.add_argument("--archive", required=True, help="规范 JSONL 档案路径")
+    repair = sub.add_parser("repair-batch",
+                            help="双写补偿：库行已落而页缺／未收口时按库行补页并收口（幂等）")
+    repair.add_argument("--root", required=True, help="活页账根（含 pages/）")
+    repair.add_argument("--db", required=True, help="库路径（只读；页按其行重建）")
+    repair.add_argument("--batch", required=True,
+                        help="批号（batch:gate:<ts>-<sha8>-<行指纹8>／batch:lease:<id>／batch:run:<id>）")
+    repair.add_argument("--stream", default="gate",
+                        help="流闭集 gate／lease／taskbook-runs（taskbook 可缩写）")
+    repair.add_argument("--by", default="moc", help="补页人（须在政策件 by_names）")
+    repair.add_argument("--via", default="page-ledger repair-batch", help="补页工具名")
     return parser
 
 
@@ -1623,6 +1633,28 @@ def _run_checkpoint(args) -> int:
     return 0
 
 
+# ── repair-batch（双写补偿面；F5 第 4 条） ────────────────────────────────
+def _run_repair_batch(args) -> int:
+    root = _require_root(args.root)
+    if root is None:
+        return _usage(f"--root 不是现存目录：{args.root!r}")
+    db_path = Path(args.db).expanduser()
+    if not db_path.is_file():
+        return _usage(f"--db 不是现存库文件（不凭空补页）：{args.db!r}")
+    from .repair import repair_batch  # noqa: PLC0415  仅本入口装载
+    policy = load_policy()
+    try:
+        result = repair_batch(root=root, db_path=db_path, batch_id=str(args.batch),
+                              stream=str(args.stream), by=str(args.by),
+                              via=str(args.via), policy=policy)
+    except PageLedgerError as exc:
+        _emit("red", {"root": str(root), "batch": str(args.batch),
+                      "stream": str(args.stream), "problems": [str(exc)]})
+        return 1
+    _emit("ok", {"root": str(root), **result})
+    return 0
+
+
 # ── work-status（F） ──────────────────────────────────────────────────────
 def _run_work_status(args) -> int:
     root = _require_root(args.root)
@@ -1725,6 +1757,8 @@ def main(argv=None) -> int:
             return _run_freeze(args)
         if args.command == "checkpoint":
             return _run_checkpoint(args)
+        if args.command == "repair-batch":
+            return _run_repair_batch(args)
         if args.command == "work-status":
             return _run_work_status(args)
         if args.command == "export-ext":
