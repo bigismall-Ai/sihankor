@@ -37,12 +37,59 @@ export SIH_LEDGER_HOME="/Users/moc/workspaces/SiAgent/sihankor/ledger"
 if [ "${1:-}" = "--plan" ]; then
   printf 'SIH_PAGE_LEDGER=%s\n' "$SIH_PAGE_LEDGER"
   printf 'SIH_LEDGER_HOME=%s\n' "$SIH_LEDGER_HOME"
+  printf 'SIH_LEDGER_DB(expected)=%s\n' "/Users/moc/.sih/sihankor/ledger.sqlite"
   exit 0
 fi
 
 if [ "$#" -eq 0 ]; then
   echo "用法：tools/ledger_writer.sh <命令> [参数…]（先跑 tools/ledger_writer.sh --plan 看两旗）" >&2
   exit 2
+fi
+
+# ── 库路护栏（fail-closed）：页根是硬编码生产页根，故库路也必须是生产库 ──────────
+# 真实风险：调用方 env 里残留演练用的 SIH_LEDGER_DB=<副本路径> 时，经本包装跑真写者会
+# 「行写进副本库、页双双落进生产页根」——生产页账被污染，而库看不出异常。故此处三态判：
+#   未设／空 → 放行（正常态：走政策件缺省库＝生产库）
+#   等于生产库路径 → 放行
+#   别的路径 → 立刻退 2（不 exec，不落任何写入），给人话说明与两条正确做法
+prod_db="/Users/moc/.sih/sihankor/ledger.sqlite"
+
+# 路径归整：展开 ~、相对路径补 pwd、解析所在目录的物理路径（文件可不存在，故解析目录）。
+resolve_path() {
+  local p="$1" dir base resolved
+  case "$p" in
+    "~") p="$HOME" ;;
+    "~/"*) p="$HOME/${p#\~/}" ;;
+  esac
+  case "$p" in
+    /*) ;;
+    *) p="$(pwd)/$p" ;;
+  esac
+  dir="$(dirname "$p")"
+  base="$(basename "$p")"
+  if resolved="$(cd "$dir" 2>/dev/null && pwd -P)"; then
+    printf '%s/%s' "${resolved%/}" "$base"
+  else
+    printf '%s' "$p"
+  fi
+}
+
+if [ -n "${SIH_LEDGER_DB:-}" ]; then
+  if [ "$(resolve_path "$SIH_LEDGER_DB")" != "$(resolve_path "$prod_db")" ]; then
+    {
+      echo "包装拒跑（退 2）：SIH_LEDGER_DB 指向的不是生产库——这是污染，不是演练。" >&2
+      echo "  本包装的页根是硬编码生产页根（SIH_LEDGER_HOME=${SIH_LEDGER_HOME}），" >&2
+      echo "  而 SIH_LEDGER_DB=${SIH_LEDGER_DB} 是另一个库。" >&2
+      echo "  这样跑的结果是：行写进那个库、双写页却落进生产页根——生产页账被污染，" >&2
+      echo "  库本身看不出任何异常，事后对账也难还原。" >&2
+      echo "  两条正确做法：" >&2
+      echo "    ① 演练／单测：别用本包装——直接用等价 env 前缀或假子命令：" >&2
+      echo "       SIH_PAGE_LEDGER=1 SIH_LEDGER_HOME=<你的演练页根> SIH_LEDGER_DB=<你的演练库> <命令…>" >&2
+      echo "    ② 确要走生产：先清掉残留的库路变量再跑：" >&2
+      echo "       env -u SIH_LEDGER_DB tools/ledger_writer.sh <命令…>" >&2
+    } >&2
+    exit 2
+  fi
 fi
 
 # ── 捕获输出到临时文件再原样回放：既要能判「被写闸拒」，又不许吞掉流式输出 ──

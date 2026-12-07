@@ -138,6 +138,31 @@ class LedgerWriterWrapperTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("用法", result.stderr)
 
+    # ── 库路护栏 ①：SIH_LEDGER_DB 未设 → 放行（正常态：走政策件缺省库） ──
+    def test_db_env_unset_is_allowed(self) -> None:
+        result = self._run([sys.executable, "-c", "print('ran')"])
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("ran", result.stdout)
+
+    # ── 库路护栏 ②：SIH_LEDGER_DB 等于生产库 → 放行 ──
+    def test_db_env_pointing_to_production_is_allowed(self) -> None:
+        result = self._run([sys.executable, "-c", "print('ran')"],
+                           extra_env={"SIH_LEDGER_DB": "/Users/moc/.sih/sihankor/ledger.sqlite"})
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("ran", result.stdout)
+
+    # ── 库路护栏 ③：SIH_LEDGER_DB 指向别的库 → 退 2 且不执行子命令（防页污染生产） ──
+    def test_db_env_pointing_elsewhere_refuses_to_run(self) -> None:
+        marker = self.tmp / "should-not-exist-either"
+        result = self._run(["touch", str(marker)],
+                           extra_env={"SIH_LEDGER_DB": str(self.tmp / "copy" / "ledger.sqlite")})
+        self.assertEqual(result.returncode, 2, "库路非生产时必须退 2（fail-closed）")
+        self.assertFalse(marker.exists(), "被拒时不得执行任何子命令")
+        self.assertIn("污染", result.stderr, "人话提示要说清这是污染不是演练")
+        self.assertIn("SIH_LEDGER_DB", result.stderr)
+        self.assertIn("env -u SIH_LEDGER_DB", result.stderr, "要给出走生产的正确做法")
+        self.assertIn("演练", result.stderr, "要给出演练的正确做法")
+
 
 if __name__ == "__main__":
     unittest.main()

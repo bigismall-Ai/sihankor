@@ -49,6 +49,23 @@ SIH_LEDGER_WRITE_AUTHORIZED=1 tools/ledger_writer.sh python3 py/gates.py
 
 已带授权旗时（`=1`）提示**不出现**：不是「挡住你」的场景，没必要再教一遍怎么放行。
 
+## 演练与测试禁令（必读）
+
+**本包装只用于 2b 之后的生产写**。页根是硬编码生产页根
+（`SIH_LEDGER_HOME=/Users/moc/workspaces/SiAgent/sihankor/ledger`）——这是刻意的「不可误指」，
+但反过来说：**拿本包装在演练／单测里跑真写者，双写会直接落进生产页根**。
+
+- 演练／单测**禁止**用本包装跑真 `py/gates.py`／`py/lease.py`／`py/taskbook.py`／`py/signoff.py`；
+  一律走**等价 env 前缀＋自己的演练页根／演练库**，或用假子命令。
+- **库路护栏（包装自带，fail-closed，退 2）**：包装会检查 `SIH_LEDGER_DB`——
+  未设／空＝放行（正常态，走政策件缺省库＝生产库）；等于
+  `/Users/moc/.sih/sihankor/ledger.sqlite`＝放行；**指向别的库即立刻退 2、不执行任何子命令**。
+  原因：页根是生产页根而库是副本时，结果是「行写进副本、页双写落进生产页根」——
+  生产页账被污染，库本身看不出任何异常，事后对账也难还原。这是污染，不是演练。
+- 被拦时的两条正确做法：
+  - 演练：别用包装，直接 `SIH_PAGE_LEDGER=1 SIH_LEDGER_HOME=<演练页根> SIH_LEDGER_DB=<演练库> <命令…>`；
+  - 确要走生产：先清残留再跑 `env -u SIH_LEDGER_DB tools/ledger_writer.sh <命令…>`。
+
 ## 回滚
 
 - 不用包装＝**直接跑原命令**即回旧行为（旧路一字不变，页不增长）。
