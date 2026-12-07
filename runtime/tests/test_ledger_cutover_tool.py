@@ -269,6 +269,60 @@ class CutoverToolTest(unittest.TestCase):
                 self.assertTrue(step.assertion_text.strip())
                 self.assertTrue(step.argv)
 
+    # ── 9: --production-plan 零执行退 2，且输出里不含「测试行」字样 ──
+    def test_production_plan_prints_no_synthetic_row(self) -> None:
+        runner = FakeRunner()
+        code, text = self._run_main(["--production-plan"], env=self._env(), runner=runner)
+        self.assertEqual(code, 2, "生产计划模式必须退出 2（只打印、不执行）")
+        self.assertEqual(runner.calls, [], "生产计划模式不许叫任何子进程")
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "production-plan")
+        self.assertIs(payload["detail"]["synthetic_rows"], False)
+        self.assertEqual(
+            payload["detail"]["steps"],
+            ["P0-preflight", "P1-main-switch", "P2-writer-wrapper",
+             "P3-optional-upgrade", "P4-first-real-write", "P5-post-write-check",
+             "P6-read-flag-deferred"],
+        )
+        # 生产面不得出现合成行／测试行（裁定：合成行不许进生产）
+        for banned in ("测试行", "合成行"):
+            self.assertNotIn(banned, text, f"生产计划里出现「{banned}」——违反生产零合成行")
+        for label in ("前置断言：", "命令原文：", "读数断言：", "回滚动作："):
+            self.assertGreaterEqual(text.count(label), 7, f"生产计划缺 {label}")
+
+    # ── 10: SIH_CUTOVER_PRODUCTION=1 时第 2 步拒执行（红单、退 1、不叫子进程） ──
+    def test_production_mode_refuses_synthetic_row_step(self) -> None:
+        runner = FakeRunner()
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1",
+                           lc.PRODUCTION_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 1, "生产模式下第 2 步必须红（退 1）")
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "red")
+        self.assertEqual(payload["detail"]["stopped_at"], "2-test-row")
+        joined = " ".join(payload["detail"]["problems"])
+        self.assertIn("生产模式禁止合成行", joined)
+        # 只有第 1 步（开旗探针）跑过；第 2 步的子进程一次都没起
+        self.assertEqual(len(runner.calls), 1, "第 2 步不得启动任何子进程")
+        self.assertTrue(any("cutover-flags" in " ".join(argv)
+                            for argv, _env in runner.calls))
+
+    # ── 11: 不设 SIH_CUTOVER_PRODUCTION 时七步行为不变（第 2 步照常执行） ──
+    def test_without_production_mode_test_row_step_still_runs(self) -> None:
+        runner = FakeRunner()
+        Path(str(self.db) + ".retired").write_text('{"retired":true}\n', encoding="utf-8")
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 0, text)
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual([r["step"] for r in payload["detail"]["steps"]], [
+            "1-flags-on", "2-test-row", "3-page-gen", "4-reconcile",
+            "5-retire", "6-read-projection", "7-flags-off"])
+        self.assertEqual(len(runner.calls), 7, "非生产模式仍是完整七步")
+        self.assertTrue(any("cutover-test-row" in " ".join(argv)
+                            for argv, _env in runner.calls), "第 2 步应照旧真跑")
+
 
 if __name__ == "__main__":
     unittest.main()

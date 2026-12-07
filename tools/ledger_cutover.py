@@ -4,11 +4,15 @@
 用法：
     python3 tools/ledger_cutover.py --plan
         # 只打印计划：每步前置断言／命令原文／读数断言／回滚动作——不执行任何东西，退出码 2。
+    python3 tools/ledger_cutover.py --production-plan
+        # 只打印**生产计划** P0–P6（同样四件／每步），零执行、退 2；打印面不含任何合成行。
     SIH_CUTOVER_EXECUTE=1 \
     SIH_LEDGER_HOME=<活页根> SIH_LEDGER_DB=<旧库> \
     SIH_LEDGER_CUTOVER_AUTHORIZED=1 \
     python3 tools/ledger_cutover.py [--by <人名>] [--via <工具名>]
         # 逐步执行；任一步红即停（fail-closed），打印该步回滚动作，退出码 1。
+        # 带 SIH_CUTOVER_PRODUCTION=1 时，第 2 步（写测试行）拒执行并退 1——
+        # 生产上不许出现合成行；生产请走 --production-plan 的 P4 用户第一条真实写入。
 
 七步（顺序固定，对表 spec 的「开双写→测试行→页生成→对账→退役→读投影对数→关旗」）：
 
@@ -51,6 +55,19 @@ DB_ENV = "SIH_LEDGER_DB"
 AUTH_ENV = "SIH_LEDGER_CUTOVER_AUTHORIZED"
 READ_ENV = "SIH_PAGE_LEDGER_READ"
 STREAMS = ("gate", "lease", "taskbook-runs")
+
+# 生产模式（2a 追加项）：七步里第 2 步「写测试行」在生产上＝往生产库写合成行，
+# 直接违反 ZCode 裁定「切换组不向生产库写任何一行——合成行不许进生产」。
+# 两个机关：① `--production-plan` 打印不含合成行的 P0–P6；② `SIH_CUTOVER_PRODUCTION=1`
+# 时七步的第 2 步拒执行（红单退 1），即便有人误用七步也不至于落到生产。
+PRODUCTION_ENV = "SIH_CUTOVER_PRODUCTION"
+PRODUCTION_BRANCH = "law/main-aligned-20261207"
+PRODUCTION_BASE_BRANCH = "master"
+PRODUCTION_ROLLBACK_BRANCH = "fix/best-snapshot-smoke15"
+WRITER_WRAPPER = "tools/ledger_writer.sh"
+PREFLIGHT_TOOL = "tools/ledger_production_preflight.py"
+WRITE_AUTH_ENV = "SIH_LEDGER_WRITE_AUTHORIZED"
+SIGNOFF_READ_ENV = "SIH_SIGNOFF_PAGE_READ"
 
 
 class CutoverError(Exception):
@@ -339,6 +356,75 @@ def _archive_flag(ctx: Context) -> list[str]:
     return args
 
 
+def _cutover_anchor(root: Path) -> str | None:
+    """页根里最近一张 cutover 页的 archive_root（无 cutover＝None，影子期）。"""
+    pages_dir = root / "pages"
+    if not pages_dir.is_dir():
+        return None
+    newest: tuple[str, str] | None = None
+    chosen: dict[str, Any] | None = None
+    for entry in pages_dir.iterdir():
+        if not (entry.is_file() and entry.name.endswith(".json")):
+            continue
+        try:
+            page = json.loads(entry.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(page, dict) or page.get("kind") != "cutover":
+            continue
+        key = (str(page.get("ts") or ""), str(page.get("page_id") or ""))
+        if newest is None or key > newest:
+            newest = key
+            chosen = page
+    if chosen is None:
+        return None
+    public = chosen.get("public")
+    if not isinstance(public, dict):
+        return None
+    anchor = public.get("archive_root")
+    return anchor if isinstance(anchor, str) else None
+
+
+def _sha256_of(path: Path) -> str | None:
+    digest = hashlib.sha256()
+    try:
+        with path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    except OSError:
+        return None
+    return digest.hexdigest()
+
+
+def _check_read_archive_available(ctx: Context) -> list[str]:
+    """第 6 步前置：读投影只扫 <旧库目录>/archive 与 <页根>.parent/archive 两处。
+
+    档案是内容寻址的（页上只写 sha 锚、不写路径），故按锚算 sha 找件；两处都找不到
+    即报红并给出可操作的安置办法——不静默、不猜、不「大概对」。
+    """
+    anchor = _cutover_anchor(ctx.root)
+    if anchor is None:
+        return []  # 影子期：无 cutover 页，读投影不需要档案
+    if not anchor.startswith("ar:"):
+        return [f"cutover 页的 archive_root 形不合（须为 ar:<sha256>）：{anchor!r}"]
+    want = anchor[3:]
+    for directory in (ctx.db.parent / "archive", ctx.root.parent / "archive"):
+        if not directory.is_dir():
+            continue
+        for entry in sorted(directory.iterdir(), key=lambda item: item.name):
+            if not (entry.is_file() and entry.suffix == ".ndjson"):
+                continue
+            if _sha256_of(entry) == want:
+                ctx.observations["read_archive"] = str(entry)
+                return []
+    searched = [str(ctx.db.parent / "archive"), str(ctx.root.parent / "archive")]
+    return [
+        f"读投影找不到 cutover 锚定的档案 {anchor}（读面只扫这四处之外的这两处：{searched}）"
+        f"——把该档案按字节放到 {ctx.db.parent / 'archive'} 后再跑，或等产品侧对齐候选面"
+        "（读投影没有 --archive 入口）"
+    ]
+
+
 def _no_precondition(_ctx: Context) -> list[str]:
     return []
 
@@ -399,12 +485,13 @@ def build_steps(ctx: Context) -> list[Step]:
         ),
         Step(
             "6-read-projection", "读投影行数对表",
-            "前置：第 5 步绿；旧库仍只读可开。",
+            "前置：第 5 步绿；旧库仍只读可开；cutover 锚定的档案在 <旧库目录>/archive "
+            "或 <页根>.parent/archive 里（读面只扫这两处，无 --archive 入口）。",
             f"{READ_ENV}=1 {ROOT_ENV}={root} {DB_ENV}={db} {py} -c '<三流合并读投影 vs 旧库行数>'",
             "读数：status=ok、all_equal=true（gate 含测试行增量，逐流比）。",
             "回滚：本步纯只读，无落盘改动——无需回滚。",
             (py, "-c", _PROJECTION), {**read_env},
-            _no_precondition, _check_projection,
+            _check_read_archive_available, _check_projection,
         ),
         Step(
             "7-flags-off", "关旗复原（读回旧路）",
@@ -422,6 +509,102 @@ def _flags_env_off(base_env: Mapping[str, str]) -> dict[str, str]:
     env = {k: v for k, v in base_env.items()
            if k not in (FLAG_ENV, ROOT_ENV, READ_ENV)}
     return env
+
+
+# ── 生产计划（P0–P6，零执行）─────────────────────────────────────────────
+@dataclass(frozen=True)
+class ProductionStep:
+    """生产步骤：同样四件（前置断言／命令原文／读数断言／回滚动作），但不可执行。
+
+    生产面一律由人按步手跑、每步四件照抄；本工具只打印计划，绝不自己执行——
+    生产动作（含不可逆的首次真实写入）由用户本人触发，代理不代跑。
+    """
+    step_id: str
+    title: str
+    precondition_text: str
+    command_text: str
+    assertion_text: str
+    rollback: str
+
+
+def build_production_steps(ctx: Context) -> list[ProductionStep]:
+    """生产七步（P0–P6）：与副本七步并列，不是它的子集；零合成行、零测试行。"""
+    root = str(ctx.root)
+    db = str(ctx.db)
+    return [
+        ProductionStep(
+            "P0-preflight", "只读预检五项（纯读）",
+            f"前置：停写窗口已开；四类写者命令（py/gates.py／py/taskbook.py／py/lease.py／"
+            f"py/signoff.py）在 ps 里为零。",
+            f"{sys.executable} {PREFLIGHT_TOOL}",
+            "读数：五项（哨兵 sha／写者锁／DB holder／页账／master 三档锚）逐项 ok，"
+            "任一 fail 即不得开工；本步零写。",
+            "回滚：本步纯读，无落盘改动——无需回滚；有 fail 即停在 P0。",
+        ),
+        ProductionStep(
+            "P1-main-switch", "主检出切到新代码面",
+            "前置：P0 五项全绿；主检出已跟踪 0 脏、未跟踪 312、与 master 跟踪树交集 0。",
+            f"git switch -c {PRODUCTION_BRANCH} {PRODUCTION_BASE_BRANCH}",
+            "读数：HEAD=48fecb8d、已跟踪 0 脏、未跟踪仍 312、ledger/ 四件 sha 不变、"
+            "py/ledgerdb.py 里有 SIH_LEDGER_WRITE_AUTHORIZED 写闸。",
+            f"回滚：git switch {PRODUCTION_ROLLBACK_BRANCH}（新建的分支留着不删，"
+            "切换不动 master 引用、不改写历史）。",
+        ),
+        ProductionStep(
+            "P2-writer-wrapper", "写者统一走包装脚本（只含模式旗）",
+            "前置：P1 核对全过；包装脚本在盘且 grep 无任何 *_AUTHORIZED。",
+            f"{WRITER_WRAPPER} {sys.executable} py/gates.py   # 其余三件同形："
+            f"lease／taskbook／signoff",
+            f"读数：子进程 env 有 {FLAG_ENV}=1 与 {ROOT_ENV}={root}，无任何 *_AUTHORIZED；"
+            "授权旗由请求方逐条命令前缀，不进 shell profile。",
+            "回滚：不用包装＝直接跑原命令即回旧行为（旧路一字不变）。",
+        ),
+        ProductionStep(
+            "P3-optional-upgrade", "（可选，须 ZCode 明确点头）受控升级",
+            "前置：P2 就位；已对旧库做字节备份并记下备份 sha；ZCode 在 2b 明确点头本步。",
+            f"{WRITER_WRAPPER} {sys.executable} -c '<connect＋ensure_schema＋"
+            "wal_checkpoint(TRUNCATE)>'",
+            "读数：库 sha bea06cd3…fdafd、1650688 字节、events 12 列、"
+            "ledger_state=[1,0,1442,2]；旧 1442 行零差。",
+            "回滚：从字节备份恢复整个库（sha 回到 e157ccb4…948c9）；同一文件上不可就地降级。",
+        ),
+        ProductionStep(
+            "P4-first-real-write", "用户第一条真实写入（不可逆那一步在这里触发）",
+            "前置：P3 若做则其读数全对；若不做则直接接本步（首写自带同一升级）；"
+            f"用户本人在场并给 {WRITE_AUTH_ENV}=1。",
+            f"{WRITE_AUTH_ENV}=1 {WRITER_WRAPPER} {sys.executable} py/gates.py",
+            "读数：exit 0、末行 JSON status=ok；库行数 1442→1443、"
+            "ledger_state 高水位 1443；页账整批 3 页（gate_run＋清单＋检查点）。",
+            "回滚：字节备份恢复整个库（含升级前的 11 列与 1442 行）；此后旧代码不得再写该库。",
+        ),
+        ProductionStep(
+            "P5-post-write-check", "写后立刻核对（六项）",
+            "前置：P4 exit 0；库与页账同水位。",
+            f"{sys.executable} tools/ledger_baseline_snapshot.py   # ＋ "
+            "page-ledger verify-pages／reconcile --db／ledgerdb.verify_chain",
+            "读数：库 sha／字节／列数／ledger_state／integrity 五项与预期逐项相符；"
+            "verify_chain 红单为空；verify-pages problems=[]；reconcile 三流零差。",
+            "回滚：任一红即停在 P5、保现场；按 P4 回滚动作恢复字节备份。",
+        ),
+        ProductionStep(
+            "P6-read-flag-deferred", "读旗留到第三批（本批不开）",
+            f"前置：P5 全绿；本批不设 {READ_ENV}／{SIGNOFF_READ_ENV}。",
+            f"（本批不执行任何命令：{READ_ENV}／{SIGNOFF_READ_ENV} 一律不设）",
+            "读数：读面仍走旧路（read_enabled=false）；开读旗是第三批的事。",
+            "回滚：本步即是「不做」，无状态可回。",
+        ),
+    ]
+
+
+def _production_plan_text(ctx: Context, steps: Sequence[ProductionStep]) -> list[str]:
+    lines: list[str] = []
+    for step in steps:
+        lines.append(f"=== {step.step_id}  {step.title}")
+        lines.append(f"  前置断言：{step.precondition_text}")
+        lines.append(f"  命令原文：{step.command_text}")
+        lines.append(f"  读数断言：{step.assertion_text}")
+        lines.append(f"  回滚动作：{step.rollback}")
+    return lines
 
 
 # ── 输出 ──────────────────────────────────────────────────────────────────
@@ -471,12 +654,24 @@ def main(argv: Sequence[str] | None = None, *,
          environ: Mapping[str, str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="旧账退役／活页账接管七步操作单")
     parser.add_argument("--plan", action="store_true", help="只打印计划（不执行任何东西）")
+    parser.add_argument("--production-plan", action="store_true",
+                        help="只打印生产计划 P0–P6（七步含合成行，不用于生产；零执行）")
     parser.add_argument("--by", default="moc", help="退役落名（写进 .retired 标记）")
     parser.add_argument("--via", default="ledger_cutover.py", help="退役工具名")
     args = parser.parse_args(list(sys.argv[1:] if argv is None else argv))
     env = dict(os.environ if environ is None else environ)
 
     execute_mode = env.get(EXECUTE_ENV) == "1"
+
+    # 生产计划模式：零执行、零开库、零写盘，退出码 2；打印面不含任何合成行。
+    if args.production_plan:
+        ctx = _build_context(args, env)
+        print(f"{TOOL}：生产计划模式——不执行任何东西；生产动作由人按步手跑，本工具绝不代跑")
+        for line in _production_plan_text(ctx, build_production_steps(ctx)):
+            print(line)
+        _emit("production-plan", {"execute": False, "synthetic_rows": False,
+                                  "steps": [s.step_id for s in build_production_steps(ctx)]})
+        return 2
 
     # 计划模式：零执行、零开库、零写盘，退出码 2。
     if not execute_mode:
@@ -506,10 +701,20 @@ def main(argv: Sequence[str] | None = None, *,
     base.pop(READ_ENV, None)  # 第 6 步显式带读旗，其余步骤读旗关着
 
     records: list[dict[str, Any]] = []
+    production_mode = env.get(PRODUCTION_ENV) == "1"
     for step in build_steps(ctx):
         pre_problems = step.check_precondition(ctx)
         if pre_problems:
             return _halt(ctx, step, records, pre_problems, note="前置断言红")
+        # 生产模式硬闸：第 2 步是「往旧库写一条合成测试行」，生产上＝往生产库写合成行，
+        # 直接违反「切换组不向生产库写任何一行」（ZCode 裁定）。拒执行、不动子进程。
+        if production_mode and step.step_id.startswith("2-"):
+            return _halt(ctx, step, records, [
+                f"生产模式禁止合成行：{PRODUCTION_ENV}=1 时第 2 步（写测试行）不许执行——"
+                "本步会往旧库插一条合成行，违反「切换组不向生产库写任何一行」；"
+                f"请走 --production-plan 的 P4 用户第一条真实写入（经包装＋{WRITE_AUTH_ENV}=1）。",
+                "未启动任何子进程，库与页账一字未动。",
+            ], note="生产模式禁止合成行")
         if step.step_id.startswith("7-"):
             child_env = _flags_env_off({**base, **step.env_overrides})
         else:
