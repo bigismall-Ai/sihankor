@@ -30,6 +30,22 @@ tools/ledger_writer.sh --plan
 
 参数**原样透传**（含带空格的参数），退出码原样保留，stdout／stderr 不混流。
 
+## 只想落一行账（不跑门、不派工）
+
+「用户第一条真实写入」以及日常留痕，用 `tools/ledger_first_write.py` 这一条：
+
+```
+SIH_LEDGER_WRITE_AUTHORIZED=1 env -u SIH_LEDGER_DB -u SIH_LEDGER_HOME \
+  tools/ledger_writer.sh python3 tools/ledger_first_write.py
+```
+
+- **别用 `python3 -c 'import enforcement_registry …'`**：`-c` 的导入路径第一位是当前目录，
+  从仓根照抄会 `ModuleNotFoundError`。本入口把导入路径绑到**它自己的位置**，cwd 无关。
+- **别绕过包装**：不经 `tools/ledger_writer.sh` 直接跑本入口，它退 2、一行不落——因为双写开关
+  （`SIH_PAGE_LEDGER`）没开时只会写库、不发页，留下「库有行、页没有」的半截。
+- 它只落 1 行 + 3 页（gate_run／批清单／检查点）；`py/gates.py` 会跑满 33 门、其中「真机运行时」
+  门真派工，多落 4 张 `work_dispatch` 页——**想留痕就用本入口，想跑门才用 gates**。
+
 ## 授权旗怎么给（逐条，不长期 export）
 
 ```
