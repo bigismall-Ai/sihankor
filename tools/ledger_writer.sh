@@ -67,11 +67,28 @@ policy_path="${SIH_LEDGER_POLICY:-$repo_root/core/law/ledger-policy.toml}"
 # ── 生产对：从政策件现读（唯一出处；本件零字面量）────────────────────────────
 # 输出两行：生产页根 / 生产库（后者的 ~ 按账号家目录展开，与旧口径同一字面量）。
 read_production_pair() {
-  local py
-  for py in "${SIH_PYTHON:-}" python3 /usr/bin/python3; do
+  local py out
+  # 候选解释器：环境里点名的 → PATH 上的 → 本机 pyenv 的（3.11+ 才有 tomllib）。
+  # 为什么要这么宽：包装的调用方常用 `env -i` 的最小环境（演练与 CI 都这么跑），
+  # PATH 里可能只有 macOS 自带的 3.9（无 tomllib）——那不是「政策件装载失败」。
+  local candidates
+  candidates="${SIH_PYTHON:-} python3 python3.14 python3.13 python3.12 python3.11"
+  for py in $candidates; do
     [ -n "$py" ] || continue
     command -v "$py" >/dev/null 2>&1 || continue
-    "$py" - "$policy_path" <<'PY'
+    candidates="$candidates $(command -v "$py")"
+  done
+  for py in /Users/moc/.pyenv/versions/*/bin/python3 "$repo_root/.venv/bin/python3" \
+            /usr/bin/python3; do
+    [ -x "$py" ] || continue
+    candidates="$candidates $py"
+  done
+  for py in $candidates; do
+    [ -n "$py" ] || continue
+    command -v "$py" >/dev/null 2>&1 || [ -x "$py" ] || continue
+    # 每个候选真跑一次：拿到两行才算可用（读不出＝解释器缺 tomllib，换下一个，
+    # 不把「装载失败」当成生产对读空）。
+    out="$("$py" - "$policy_path" <<'PY' 2>/dev/null
 import os
 import pwd
 import sys
@@ -88,7 +105,11 @@ elif db.startswith("~/"):
 print(production["page_root"])
 print(db)
 PY
-    return $?
+)" || continue
+    if [ -n "$out" ]; then
+      printf '%s\n' "$out"
+      return 0
+    fi
   done
   return 1
 }
