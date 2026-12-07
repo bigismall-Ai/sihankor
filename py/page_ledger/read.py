@@ -322,12 +322,24 @@ def compare_rows(db_rows: list[dict], page_rows: list[dict]) -> list[str]:
 
 def final_state_diffs(db_rows: list[dict], page_rows: list[dict],
                       *, entity_of) -> list[str]:
-    """终态对表：每实体最后一行 canonical 相等；返回不符实体名单（确定性排序）。"""
+    """终态对表：每实体**最后一行** canonical 相等；返回不符实体名单（确定性排序）。
+
+    「最后一行」的定序必须两边同口径（F4b 修，2026-12-07）：旧库侧的行按 seq 递增
+    给出，页侧的行却按 **page_id 字典序**给出（page_id 是内容哈希，与时间无关）。
+    原先直接「取列表末项」⇒ 两边的「最后」根本不是同一行：同一实体多行时结果随
+    哈希顺序漂移（实测：同一演练根改变写者顺序即红绿互换，见
+    experiments/rigs/…/BATCH2C/line-b/F4B-FINDING.md）。本件改为**两边都按
+    (ts, canonical_json) 定序**再取末项：时间即因果序，canonical 作同 ts 的确定性
+    决胜，与输入顺序彻底解耦。
+    """
+    def _order(row: dict) -> tuple[str, str]:
+        return (str(row.get("ts") or ""), canonical_json(row))
+
     final_db: dict[str, str] = {}
-    for row in db_rows:
+    for row in sorted(db_rows, key=_order):
         final_db[str(entity_of(row))] = canonical_json(row)
     final_pg: dict[str, str] = {}
-    for row in page_rows:
+    for row in sorted(page_rows, key=_order):
         final_pg[str(entity_of(row))] = canonical_json(row)
     diffs = [entity for entity in sorted(set(final_db) | set(final_pg))
              if final_db.get(entity) != final_pg.get(entity)]
