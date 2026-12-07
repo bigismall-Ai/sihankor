@@ -39,8 +39,38 @@ SIH_LEDGER_WRITE_AUTHORIZED=1 tools/ledger_writer.sh python3 py/gates.py
 - 只有**这一条命令**带旗；下一条命令默认又回到「被写闸拒」的状态。
 - **不要**写进 `~/.zshrc`／`~/.profile`／常驻 env，也不要 `export` 到会话级：那等于把红停闸
   长期失效。纪律来源见授权单 §一（窗口与范围）与 `docs/runbooks/ledger-cutover-authorization-draft.md` §二。
-- 切换动作里另有一枚独立授权旗（`SIH_LEDGER_CUTOVER_AUTHORIZED=1`，只给 `page_ledger retire-old`），
-  同样逐条前缀，不长期 export。
+- 切换动作里另有一枚独立授权旗（`SIH_LEDGER_CUTOVER_AUTHORIZED=1`，给 `page_ledger retire-old`／
+  `migrate`／`freeze`／`repair-batch --execute`），同样逐条前缀，不长期 export。
+
+## repair-batch（双写补偿）怎么跑
+
+`page-ledger repair-batch` 按旧库的行补页并收口（库行已落、页发射失败时用）。**缺省只报告**：
+不带 `--execute` 时它只算出「该补几张、要不要收口」并把计划打成 JSON，**零写盘、不查授权旗、
+不做配对判定**——先看计划再放行，是它的正常用法。
+
+写盘要两件齐备（缺一即拒，退出码 1）：
+
+```
+# 演练：库与页根都在演练根内的一对
+SIH_LEDGER_CUTOVER_AUTHORIZED=1 python3 -m page_ledger.cli repair-batch \
+  --root <演练根>/workspaces/SiAgent/sihankor/ledger \
+  --db   <演练根>/home/.sih/sihankor/ledger.sqlite \
+  --batch batch:gate:<ts>-<sha8>-<行指纹8> --execute
+
+# 生产页根上唯一的合法写径（须在授权单白名单内单列，见 §窗口与白名单）
+SIH_LEDGER_CUTOVER_AUTHORIZED=1 python3 -m page_ledger.cli repair-batch \
+  --root /Users/moc/workspaces/SiAgent/sihankor/ledger \
+  --db   ~/.sih/sihankor/ledger.sqlite --batch <批号> --execute
+```
+
+两道闸的顺序与口径：
+
+- **配对**（`page_ledger.pairing`，判据住 `[page.production]`）：库与页根必须同属一对；
+  副本库＋生产页根＝拒（点名两条路径），这就是 2026-12-07T10:22Z 事故的形态。
+- **授权围栏**（`page_ledger.fence`，与 `migrate`／`freeze` 同口径）：repair 的页根几乎
+  恒为非空，所以它事实上要求**每次写盘**都显式带 `SIH_LEDGER_CUTOVER_AUTHORIZED=1`。
+- 直接 Python API 同口径：`repair_batch(..., execute=False)` 缺省只报告；`execute=True`
+  先过同样两闸——没有「调 API 就绕过去」的洞。
 
 ## 被写闸拒了怎么办（包装给的人话提示）
 

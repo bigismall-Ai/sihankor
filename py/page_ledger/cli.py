@@ -48,6 +48,10 @@
         读页 → export.export_ext 写 <out>/pages.jsonl（命中禁词整批拒）。（F）
     python3 -m page_ledger.cli migrate --db <old.sqlite> --root <dir> --archive <file>
         旧库三流 → 规范 JSONL 档案 → genesis 锚页；页账非空即拒迁。（F）
+    python3 -m page_ledger.cli repair-batch --root <dir> --db <old.sqlite> --batch <批号> [--execute]
+        双写补偿：按库行补页并收口（幂等）。**缺省只报告**（打印补页计划，零写盘）；
+        写盘须显式 --execute，且先过配对护栏（库↔页根同属一对）＋授权围栏
+        （SIH_LEDGER_CUTOVER_AUTHORIZED=1；与 migrate／freeze 同口径）。（2d B-02）
 
 退出码：0 绿／1 红／2 用法错或工具异常；stdout 末行单行 JSON
 {"tool":"page-ledger","status":"ok|red|usage|error","detail":...}。
