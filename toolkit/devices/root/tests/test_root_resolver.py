@@ -18,7 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 REPO = next(p for p in (HERE, *HERE.parents) if (p / "lean-toolchain").is_file()
             and (p / "py/sih.py").is_file())
-RESOLVER = REPO / "toolkit/_pilot/root/src/root_resolver.py"
+DEVICE = HERE.parent.parent
+DEVICE_REL = DEVICE.relative_to(REPO)
+RESOLVER = DEVICE / "src/root_resolver.py"
 
 
 def _env() -> dict[str, str]:
@@ -52,7 +54,7 @@ def _write_markers(root: Path, layout: str) -> None:
 
 
 def _install_resolver(root: Path) -> Path:
-    dest = root / "toolkit/_pilot/root/src/root_resolver.py"
+    dest = root / DEVICE_REL / "src/root_resolver.py"
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(RESOLVER, dest)
     return dest

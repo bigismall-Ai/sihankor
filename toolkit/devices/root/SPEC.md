@@ -5,7 +5,7 @@
 
 ## 1. 身份与边界
 
-- 设备：`root`；所有者上下文：`foundation`；阶段：`pilot`。
+- 设备：`root`；所有者上下文：`foundation`；阶段：`pilot`（R71.3 已按新设备条款毕业，落 `toolkit/devices/root/`）。
 - 职责：仓根发现与布局判定；输出诊断字段供设备与测试消费。
 - 非目标：不拥有 CLI 路由；不解析 `core/paths.toml` 全表；不创建/修复软链；不写账；不打开
   SQLite 或模型资产；不把 `SIH_MODELS_ROOT`／`SIH_BENCH_ROOT`／`SIH_LEDGER_HOME`／
@@ -35,12 +35,13 @@ marker 组合：
 
 ## 4. 入口与依赖
 
-- 入口：`toolkit/_pilot/root/src/root_resolver.py resolve|doctor`。
+- 入口：`toolkit/devices/root/src/root_resolver.py resolve|doctor`。
 - 依赖：无设备依赖。设备若需根解析，只经本设备 CLI 或 root-context，不 import 本设备。
 
 ## 5. 兼容与到期
 
 - 旧入口 `py/sih.py` 与各设备 `py/*.py` 在本批不改一字；root 不发射 alias、不建软链。
+- root 是新设备、无旧入口：`cli_parity` 记「不适用」，以毕业记录里的显式 `no_old_entry` 检索证据为证（R71.3）。
 - 兼容到期批次沿用设计草案 `P6`；在 P5 对拍与 P6 生产切换前，旧入口仍为 canonical。
 - `toolkit/shared/pathreg` 是设计指定的共享解析库，但不在 P2-04 写面内；本件是 pilot-local
   实现，待主编排另批授权后迁移到共享层。

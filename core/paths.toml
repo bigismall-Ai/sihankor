@@ -1,16 +1,14 @@
-# core/paths.toml —— 仓内唯一逻辑路径源（PATH-1 / ZCode R70.5 落真件）。
+# core/paths.toml —— 仓内唯一逻辑路径源（PATH-1 / ZCode R70.5 落真件；R71.3 去草案态）。
 # 只登记逻辑路径与消费者语义；不搬目录、不切账本、不改判卷路。
-# 机器元数据仍保留 draft 锚（draft@78005f88 / baseline_unfrozen=true /
-# baseline_ref）：这是 experiments/rigs/architecture-prep/verify_paths.py
-# 的闭键契约硬编码要求（该校验器不在本批写面内）；基线冻结与另单批准前
-# 本件仍不得接生产消费者（production_consumer 照实为 false）。
+# 基线已冻结：master@d5483f0b536c81cec8b2204f1d1898d275b8487c（R68.2），
+# baseline_unfrozen=false、不再保留 draft 键；production_consumer 照实为 false
+# （本件仍不接生产消费者，生产切换另单）。
 
 schema = "architecture-prep/paths@2"
-draft = "draft@78005f88"
-baseline_unfrozen = true
+baseline_unfrozen = false
 production_consumer = false
-baseline_ref = "master@78005f88452e1cfdde2f4a10003aeea54671dbe3"
-baseline_note = "任务设计锚点，不是已放行基线；ADR-001 拒绝放行该状态，活跃 C2 未并入。"
+baseline_ref = "master@d5483f0b536c81cec8b2204f1d1898d275b8487c"
+baseline_note = "冻结基线（R68.2，master 顶点 d5483f0b）；本件不是生产切换放行单，生产消费者仍为 false。"
 plan_ref = "experiments/rigs/architecture-prep/PLAN.md"
 inputs = [
   "experiments/rigs/architecture-prep/REVIEW-initial.md",

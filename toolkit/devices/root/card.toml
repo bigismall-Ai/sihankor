@@ -1,15 +1,15 @@
-# ARCH-PREP P2-04 pilot device card (draft@78005f88).
-# production_consumer=false; pilot root resolver only. No production consumer,
+# ARCH-PREP P2-04 root device card（draft@78005f88 起草；R71.3 毕业迁入 toolkit/devices）。
+# production_consumer=false; graduated root resolver. No production consumer,
 # no path-table authority and no alias creation is claimed.
 schema = "architecture-prep/device-card@1"
 draft = "draft@78005f88"
-baseline = "d455d919bf61b85813222eab54efdc29d0dd9f6d"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
 closed_keys = true
 
 device_id = "root"
 owner_context = "foundation"
-stage = "pilot"
+stage = "graduated"
 responsibility = "统一仓根发现与布局判定：explicit > env > cwd/module marker > fail-closed；不接管 CLI 路由、不写账、不建软链。"
 
 inputs = [
@@ -28,20 +28,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/_pilot/root/src python3 -m unittest discover -s toolkit/_pilot/root/tests -p test_root_resolver.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/root/src python3 -m unittest discover -s toolkit/devices/root/tests -p test_root_resolver.py -v"
 
 sources = [
-  { path = "toolkit/_pilot/root/src/root_resolver.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/root/src/root_resolver.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "root", kind = "cli", path = "toolkit/_pilot/root/src/root_resolver.py", invocation = "script" },
+  { name = "root", kind = "cli", path = "toolkit/devices/root/src/root_resolver.py", invocation = "script" },
 ]
 
-card = "toolkit/_pilot/root/card.toml"
-spec = "toolkit/_pilot/root/SPEC.md"
-src = "toolkit/_pilot/root/src"
-tests = "toolkit/_pilot/root/tests"
+card = "toolkit/devices/root/card.toml"
+spec = "toolkit/devices/root/SPEC.md"
+src = "toolkit/devices/root/src"
+tests = "toolkit/devices/root/tests"
 
 depends_on = []
 
@@ -53,5 +53,5 @@ notes = [
   "toolkit/shared/pathreg 不在 P2-04 允许写面内，本件为 pilot-local 解析器；共享件待主编排另批授权。",
   "结果字段：repo_root／requested_root／source／layout／marker_evidence／pathreg_version。",
   "不创建或修复软链、不写生产账本、不打开任何 SQLite。",
-  "baseline 字段沿用 P2-02 模板；本批执行时分支 HEAD 见报告 deviations。",
+  "baseline 已随 R68.2 冻结到 master@d5483f0b；R71.3 按新设备条款毕业并迁入 toolkit/devices/root（见同目录 GRADUATION-RECORD.md）。",
 ]
