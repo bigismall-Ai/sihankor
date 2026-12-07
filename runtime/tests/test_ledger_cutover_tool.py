@@ -323,17 +323,55 @@ class CutoverToolTest(unittest.TestCase):
         (root / "pages" / "pg-cut.json").write_text(
             json.dumps(page, ensure_ascii=False), encoding="utf-8")
         ctx = lc.Context(root=root, db=self.tmp / "x.sqlite", by="moc", via="test")
-        # 档案在页根的父目录 archive/ 里找不到、但在页根自己的 archive/ 里也没有——
-        # 本前置只扫 <旧库目录>/archive 与 <页根>.parent/archive 两处；故此处应报红。
+        # 2d 起：本前置与读投影共用同一候选面（旧库旁 → **页根自己的 archive/** → 页根上级）。
+        # 档案正住在页根自己的 archive/ 里 ⇒ 必须找到（B-01 前这里是假红的主现场）。
+        self.assertEqual(lc._check_read_archive_available(ctx), [],
+                         "档案在页根自己的 archive/ 里时必须找到（与读投影同口径）")
+        self.assertEqual(ctx.observations.get("read_archive"), str(archive))
+
+    def test_read_archive_precondition_production_layout(self) -> None:
+        """生产真实摆法：库位只有旧档案、现行档案在页根里、库与页根不同父。"""
+        home = self.tmp / "home"
+        root = self.tmp / "ws" / "ledger"
+        (root / "pages").mkdir(parents=True)
+        (root / "archive").mkdir()
+        (home / "archive").mkdir(parents=True)
+        old_body = b'{"seq":0}\n'
+        (home / "archive" / "old.ndjson").write_bytes(old_body)
+        new_body = b'{"seq":1}\n'
+        (root / "archive" / "new.ndjson").write_bytes(new_body)
+        digest = __import__("hashlib").sha256(new_body).hexdigest()
+        page = {
+            "kind": "cutover", "ts": "2026-12-07T00:00:00Z", "page_id": "pg-cut",
+            "public": {"archive_root": f"ar:{digest}"},
+        }
+        (root / "pages" / "pg-cut.json").write_text(
+            json.dumps(page, ensure_ascii=False), encoding="utf-8")
+        db = home / "ledger.sqlite"
+        db.write_bytes(b"")
+        ctx = lc.Context(root=root, db=db, by="moc", via="test")
+        self.assertEqual(lc._check_read_archive_available(ctx), [],
+                         "生产摆法下第 6 步前置不得假红")
+        self.assertEqual(ctx.observations.get("read_archive"),
+                         str(root / "archive" / "new.ndjson"),
+                         "必须选中页根里的现行档案（不是库位里的旧档案）")
+
+    def test_read_archive_precondition_still_red_when_absent(self) -> None:
+        """三个候选面都没有该档案 ⇒ 仍必须报红（且提示指向页根自己的 archive/）。"""
+        root = self.tmp / "pages-absent"
+        (root / "pages").mkdir(parents=True)
+        page = {
+            "kind": "cutover", "ts": "2026-12-07T00:00:00Z", "page_id": "pg-cut",
+            "public": {"archive_root": "ar:" + "0" * 64},
+        }
+        (root / "pages" / "pg-cut.json").write_text(
+            json.dumps(page, ensure_ascii=False), encoding="utf-8")
+        ctx = lc.Context(root=root, db=self.tmp / "x.sqlite", by="moc", via="test")
         problems = lc._check_read_archive_available(ctx)
-        self.assertTrue(problems, "两处都找不到档案时必须报红（不静默放行）")
+        self.assertTrue(problems, "候选面全找不到档案时必须报红（不静默放行）")
         self.assertTrue(any("找不到" in p for p in problems))
-        # 按报红指示把档案放到 <旧库目录>/archive 后必须转绿（且走 _sha256_of 真算）
-        (self.tmp / "archive").mkdir(exist_ok=True)
-        target = self.tmp / "archive" / "a.ndjson"
-        target.write_bytes(body)
-        self.assertEqual(lc._check_read_archive_available(ctx), [])
-        self.assertEqual(ctx.observations.get("read_archive"), str(target))
+        self.assertTrue(any(str(root / "archive") in p for p in problems),
+                        "报红提示必须指向页根自己的 archive/（不是「挪到旧库旁」）")
 
     # ── 13: 第 6 步「关旗读面」只比 gate 流（不比三流总数，防假红） ──
     def test_flags_off_compares_gate_stream_only(self) -> None:

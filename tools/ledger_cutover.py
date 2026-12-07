@@ -422,10 +422,26 @@ def _sha256_of(path: Path) -> str | None:
     return digest.hexdigest()
 
 
-def _check_read_archive_available(ctx: Context) -> list[str]:
-    """第 6 步前置：读投影只扫 <旧库目录>/archive 与 <页根>.parent/archive 两处。
+def _read_archive_candidate_dirs(ctx: Context) -> list[Path]:
+    """第 6 步前置与读投影**共用同一份**候选目录规则（唯一出处）。
 
-    档案是内容寻址的（页上只写 sha 锚、不写路径），故按锚算 sha 找件；两处都找不到
+    候选顺序＝旧库同目录 ``archive/`` → 页根自己的 ``archive/`` → 页根上一级 ``archive/``
+    （字符串去重、先到先得），直接复用 ``page_ledger.archive_read._candidate_directories``。
+    从前本件自写「只扫前两处」——读投影补了「页根自己的 archive/」以后，这里就成了
+    第二份规则，生产摆法（旧档案在库位、现行档案在页根里）下第 6 步必假红。
+    """
+    sys.path.insert(0, str(PY_DIR))
+    try:
+        from page_ledger.archive_read import _candidate_directories  # noqa: PLC0415
+    finally:
+        sys.path.pop(0)
+    return list(_candidate_directories(ctx.root, ctx.db))
+
+
+def _check_read_archive_available(ctx: Context) -> list[str]:
+    """第 6 步前置：按读投影的同一份候选面找 cutover 锚定的档案。
+
+    档案是内容寻址的（页上只写 sha 锚、不写路径），故按锚算 sha 找件；候选面全找不到
     即报红并给出可操作的安置办法——不静默、不猜、不「大概对」。
     """
     anchor = _cutover_anchor(ctx.root)
@@ -434,7 +450,8 @@ def _check_read_archive_available(ctx: Context) -> list[str]:
     if not anchor.startswith("ar:"):
         return [f"cutover 页的 archive_root 形不合（须为 ar:<sha256>）：{anchor!r}"]
     want = anchor[3:]
-    for directory in (ctx.db.parent / "archive", ctx.root.parent / "archive"):
+    directories = _read_archive_candidate_dirs(ctx)
+    for directory in directories:
         if not directory.is_dir():
             continue
         for entry in sorted(directory.iterdir(), key=lambda item: item.name):
@@ -443,11 +460,12 @@ def _check_read_archive_available(ctx: Context) -> list[str]:
             if _sha256_of(entry) == want:
                 ctx.observations["read_archive"] = str(entry)
                 return []
-    searched = [str(ctx.db.parent / "archive"), str(ctx.root.parent / "archive")]
+    searched = [str(d) for d in directories]
+    page_archive = ctx.root / "archive"
     return [
-        f"读投影找不到 cutover 锚定的档案 {anchor}（读面只扫这四处之外的这两处：{searched}）"
-        f"——把该档案按字节放到 {ctx.db.parent / 'archive'} 后再跑，或等产品侧对齐候选面"
-        "（读投影没有 --archive 入口）"
+        f"读投影找不到 cutover 锚定的档案 {anchor}（候选面共 {len(searched)} 处：{searched}）"
+        f"——把该档案按字节放到页根自己的 archive 目录 {page_archive} 下再跑"
+        "（读投影与本前置共用同一候选规则，无 --archive 入口）"
     ]
 
 
