@@ -53,6 +53,9 @@
 - 打开／读取／列出 `/Users/moc/.sih/` 以外任何非本单范围目标；`reindex` 打到生产（属写，
   不进只读预检）。
 - 第二个人类批准要求（`SECOND_HUMAN_APPROVAL_REQUIRED=False`）——独立验收不是第二次批准。
+- **升级完成后不得再用旧检出代码（S1 版 `9d7c1a0d`）写生产库**：旧代码再写一行会把
+  `ledger_state` 高水位写落后，新代码随即整体红停且**代码内无修复口**。要么开工前先停旧写者，
+  要么切正后把旧检出对齐主干。证据指针：`RIG/line-d/DONE.md` §4E、`line-d/logs/act4-poison.json`。
 
 ## 四、人员分离（机械可核）
 
@@ -84,9 +87,16 @@
 
 ## 六、前置动作已做（事实记录，非新增结论）
 
-- **2026-12-07T08:46Z**：旧记账进程 PID 18562（`chat_tower_runner.py`，12-02 15:32 起跑、跑的是主检出旧代码）
-  已正常退出；生产库 sha 仍为基线 `e157ccb492bec4f361d81a2cbde797d1c1b10676e7a561c60975a262464948c9`。
-  （即：旧写者已停，旧库字节未变——停写窗口前的现场已锚定。）
+- **2026-12-07T08:46Z**：PID 18562（`chat_tower_runner.py`，判同塔打分桥）已正常退出；
+  **它不写四流账本**（全仓 grep 对 gate／lease／taskbook-runs／signoffs 四流零引用），
+  停它不构成「停写」。
+- 账本四流的写者是人为起的命令，不是常驻进程——`py/gates.py`／`py/taskbook.py dispatch|collect`／
+  `py/lease.py`／`py/signoff.py sign`；`sih` 运行时（`runtime/sihruntime`）不调它们，也没有
+  launchd／cron 常驻写四流。**本单开工前须由执行者现场核这四类进程为零**，并把命令与输出贴进
+  证据目录：
+  `ps -axo pid,command | grep -E 'py/gates|py/taskbook|py/lease|py/signoff'`。
+- 生产库 sha 仍为基线 `e157ccb492bec4f361d81a2cbde797d1c1b10676e7a561c60975a262464948c9`
+  （这条事实照旧成立）。
 
 ## 七、签署栏（待填）
 
@@ -104,6 +114,9 @@
 2. 按 `tools/ledger_cutover.py --plan` 复核七步计划，再 `SIH_CUTOVER_EXECUTE=1` 执行。
 3. mcode 独立验收＋独立收工全过后，`ProductionWriteRecoveryPrecheck` 九项全真才恢复写，
    任一为假 `HALTED` 保持红停。
+4. 升级完成后旧检出代码（S1 版 `9d7c1a0d`）不得再写生产库（见 §三红线；证据指针
+   `RIG/line-d/DONE.md` §4E、`line-d/logs/act4-poison.json`）——开工前停旧写者，或切正后
+   把旧检出对齐主干。
 
 > 本件是**草案**：窗口、有效期、签署栏与「加列不可逆」的明确认可均待用户本人落笔。
 > 在用户签署前，生产写入保持关闭（`production_writes_authorized=false`）。
