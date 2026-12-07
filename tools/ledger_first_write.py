@@ -28,16 +28,47 @@
 边界：本件不设任何授权旗、不改页根；写闸与配对护栏照旧由 `ledgerdb`／`page_ledger` 判
 （缺 `SIH_LEDGER_WRITE_AUTHORIZED=1` 即被写闸拒；库与页根错配即被配对护栏拒）。
 stdout 末行单行 JSON；退出码 0＝落行成功，1＝被拒（红），2＝用法错。
+
+**必须经包装（2d 后补第二闸）**：本件先看 `SIH_PAGE_LEDGER` 是否已开（包装会 export 成 `1`）。
+未开时直接退 2、一行不落一页不发——不经包装直接跑会**只写库不发页**，留下「库有行、
+页没有」的半截（今天最怕的状态）。
 """
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
 # 导入路径绑到本文件位置（不依赖 cwd、不依赖调用方设 PYTHONPATH）。
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "py"))
+
+PAGE_LEDGER_ENV = "SIH_PAGE_LEDGER"
+
+
+def _require_wrapper(argv: list[str]) -> int | None:
+    """不经包装（双写未开）即拒：退 2，零写盘。返回 None＝放行。"""
+    if os.environ.get(PAGE_LEDGER_ENV) == "1":
+        return None
+    print(json.dumps({
+        "tool": "ledger-first-write",
+        "status": "usage",
+        "detail": {
+            "reason": "必须经 tools/ledger_writer.sh 跑（双写未开）",
+            "hint": (
+                "本件只该在包装里跑：包装会 export SIH_PAGE_LEDGER=1，"
+                "库与页才会一起落。直接跑会只写库、不发页，留下「库有行、页没有」的半截。"
+            ),
+            "correct_form": (
+                "SIH_LEDGER_WRITE_AUTHORIZED=1 env -u SIH_LEDGER_DB -u SIH_LEDGER_HOME "
+                "<仓根>/tools/ledger_writer.sh python3 <仓根>/tools/ledger_first_write.py"
+            ),
+            "argv": argv[1:],
+            PAGE_LEDGER_ENV: os.environ.get(PAGE_LEDGER_ENV),
+        },
+    }, ensure_ascii=False))
+    return 2
 
 LABEL = "first-write"
 
@@ -51,6 +82,9 @@ def main(argv: list[str]) -> int:
                           "detail": {"reason": "本件只接受可选的 <标签> 一个参数",
                                      "argv": argv[1:]}}, ensure_ascii=False))
         return 2
+    refused = _require_wrapper(argv)
+    if refused is not None:
+        return refused
     label = argv[1] if len(argv) == 2 else LABEL
 
     import enforcement_registry as er  # noqa: PLC0415  导入路径已在上方绑好
