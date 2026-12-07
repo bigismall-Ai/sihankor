@@ -57,14 +57,19 @@ SIH_LEDGER_WRITE_AUTHORIZED=1 tools/ledger_writer.sh python3 py/gates.py
 
 - 演练／单测**禁止**用本包装跑真 `py/gates.py`／`py/lease.py`／`py/taskbook.py`／`py/signoff.py`；
   一律走**等价 env 前缀＋自己的演练页根／演练库**，或用假子命令。
-- **库路护栏（包装自带，fail-closed，退 2）**：包装会检查 `SIH_LEDGER_DB`——
-  未设／空＝放行（正常态，走政策件缺省库＝生产库）；等于
-  `/Users/moc/.sih/sihankor/ledger.sqlite`＝放行；**指向别的库即立刻退 2、不执行任何子命令**。
-  原因：页根是生产页根而库是副本时，结果是「行写进副本、页双写落进生产页根」——
-  生产页账被污染，库本身看不出任何异常，事后对账也难还原。这是污染，不是演练。
+- **库路／页根双护栏（包装自带，fail-closed，退 2）**：
+  - `SIH_LEDGER_DB`：未设／空＝放行（正常态，走政策件缺省库＝生产库）；等于
+    `/Users/moc/.sih/sihankor/ledger.sqlite`＝放行；**指向别的库即退 2**。
+  - `SIH_LEDGER_HOME`：未设／空＝放行；等于生产页根＝放行；**指向别处即退 2**。
+  为什么两枚都要挡：页根是生产页根而库是副本（或反过来）时，结果是「行写进副本、页双写落进
+    生产页根」——生产页账被污染，库本身看不出任何异常，事后对账也难还原。这是污染，不是演练。
+  **实锤**：2026-12-07T10:22Z B 线演练经旧版包装跑写者，包装的 `export SIH_LEDGER_HOME`
+    静默覆盖了调用方的副本页根，**26 页写进了生产活页根**（290→316），生产库未被写。
+    这就是本护栏要挡的那件事，负例已进单测。
 - 被拦时的两条正确做法：
   - 演练：别用包装，直接 `SIH_PAGE_LEDGER=1 SIH_LEDGER_HOME=<演练页根> SIH_LEDGER_DB=<演练库> <命令…>`；
-  - 确要走生产：先清残留再跑 `env -u SIH_LEDGER_DB tools/ledger_writer.sh <命令…>`。
+  - 确要走生产：先清残留再跑 `env -u SIH_LEDGER_DB tools/ledger_writer.sh <命令…>`
+    （页根同理：`env -u SIH_LEDGER_HOME tools/ledger_writer.sh <命令…>`）。
 
 ## 回滚
 

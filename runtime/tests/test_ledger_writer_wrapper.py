@@ -163,6 +163,25 @@ class LedgerWriterWrapperTest(unittest.TestCase):
         self.assertIn("env -u SIH_LEDGER_DB", result.stderr, "要给出走生产的正确做法")
         self.assertIn("演练", result.stderr, "要给出演练的正确做法")
 
+    # ── 页根护栏 ④：调用方设了非生产页根 → 退 2（10:22Z 事故的负例） ──
+    def test_page_root_env_pointing_elsewhere_refuses_to_run(self) -> None:
+        marker = self.tmp / "should-not-exist-page"
+        result = self._run(["touch", str(marker)],
+                           extra_env={"SIH_LEDGER_HOME": str(self.tmp / "drill" / "pages")})
+        self.assertEqual(result.returncode, 2, "页根错配时必须退 2（否则页会落进生产页根）")
+        self.assertFalse(marker.exists(), "被拒时不得执行任何子命令")
+        self.assertIn("SIH_LEDGER_HOME", result.stderr)
+        self.assertIn("生产页根", result.stderr)
+        self.assertIn("env -u SIH_LEDGER_HOME", result.stderr)
+
+    # ── 页根护栏 ⑤：调用方把页根设成生产页根本身 → 放行 ──
+    def test_page_root_env_equal_to_production_is_allowed(self) -> None:
+        result = self._run([sys.executable, "-c", "print('ran')"],
+                           extra_env={"SIH_LEDGER_HOME":
+                                      "/Users/moc/workspaces/SiAgent/sihankor/ledger"})
+        self.assertEqual(result.returncode, 0)
+        self.assertIn("ran", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
