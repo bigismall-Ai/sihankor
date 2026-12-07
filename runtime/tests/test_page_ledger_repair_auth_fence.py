@@ -185,18 +185,19 @@ class RepairBatchAuthFence(unittest.TestCase):
     def test_05_cli_default_report_and_execute_without_flag_red(self) -> None:
         before = self.snapshot()
         os.environ.pop(AUTH_ENV, None)
-        rc = cli_main(["repair-batch", "--root", str(self.root),
-                       "--db", str(self.db), "--batch", self.batch,
-                       "--stream", "gate"])
-        self.assertEqual(rc, 0, "缺省＝报告模式绿")
-        self.assertEqual(self.snapshot(), before, "CLI 报告模式也零写盘")
-        # 真政策件下哨兵页根＝非空页根 ⇒ 围栏命中；无旗即红 1。
-        init_root(self.sentinel_root)
-        seed_genesis(self.sentinel_root, self.policy)
-        shutil.copy2(self.db, self.sentinel_db)
-        rc = cli_main(["repair-batch", "--root", str(self.sentinel_root),
-                       "--db", str(self.sentinel_db), "--batch", self.batch,
-                       "--stream", "gate", "--execute"])
+        # CLI 没有政策件路径开关 ⇒ 用哨兵政策件替掉装载面（零真实生产路径解析）。
+        with mock.patch("page_ledger.cli.load_policy", return_value=self.policy):
+            rc = cli_main(["repair-batch", "--root", str(self.root),
+                           "--db", str(self.db), "--batch", self.batch,
+                           "--stream", "gate"])
+            self.assertEqual(rc, 0, "缺省＝报告模式绿")
+            self.assertEqual(self.snapshot(), before, "CLI 报告模式也零写盘")
+            init_root(self.sentinel_root)
+            seed_genesis(self.sentinel_root, self.policy)
+            shutil.copy2(self.db, self.sentinel_db)
+            rc = cli_main(["repair-batch", "--root", str(self.sentinel_root),
+                           "--db", str(self.sentinel_db), "--batch", self.batch,
+                           "--stream", "gate", "--execute"])
         self.assertEqual(rc, 1, "带 --execute 缺授权旗＝红 1")
 
 
