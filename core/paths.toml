@@ -1,0 +1,740 @@
+# core/paths.toml —— 仓内唯一逻辑路径源（PATH-1 / ZCode R70.5 落真件）。
+# 只登记逻辑路径与消费者语义；不搬目录、不切账本、不改判卷路。
+# 机器元数据仍保留 draft 锚（draft@78005f88 / baseline_unfrozen=true /
+# baseline_ref）：这是 experiments/rigs/architecture-prep/verify_paths.py
+# 的闭键契约硬编码要求（该校验器不在本批写面内）；基线冻结与另单批准前
+# 本件仍不得接生产消费者（production_consumer 照实为 false）。
+
+schema = "architecture-prep/paths@2"
+draft = "draft@78005f88"
+baseline_unfrozen = true
+production_consumer = false
+baseline_ref = "master@78005f88452e1cfdde2f4a10003aeea54671dbe3"
+baseline_note = "任务设计锚点，不是已放行基线；ADR-001 拒绝放行该状态，活跃 C2 未并入。"
+plan_ref = "experiments/rigs/architecture-prep/PLAN.md"
+inputs = [
+  "experiments/rigs/architecture-prep/REVIEW-initial.md",
+  "experiments/rigs/architecture-prep/path-map.csv",
+  "experiments/rigs/architecture-prep/verify_path_map.py",
+  "experiments/rigs/architecture-prep/lifecycle.csv",
+  "experiments/rigs/architecture-prep/root-design.md",
+  "experiments/rigs/architecture-prep/drafts/root-compat.toml",
+  "experiments/rigs/architecture-prep/hardcoding-inventory.csv",
+]
+
+[policy]
+closed_keys = true
+path_style = "repo_relative_posix"
+dotdot = "forbidden"
+glob = "forbidden"
+layout_selection = "explicit_then_unique_marker_else_fail"
+env_blank = "unset"
+new_env_relative_base = "repo"
+existing_env_relative_base = "per_entry_base"
+on_conflict = "fail"
+compat_default = "P6"
+
+[[plan_roots]]
+root = "engine"
+owner = "engine"
+lifecycle = "source"
+evidence = "PLAN.md:25-28; ownership.csv:4"
+
+[[plan_roots]]
+root = "toolkit"
+owner = "toolkit"
+lifecycle = "source"
+evidence = "PLAN.md:29; ownership.csv:5"
+
+[[plan_roots]]
+root = "core"
+owner = "core"
+lifecycle = "authoritative"
+evidence = "PLAN.md:30; ownership.csv:3"
+
+[[plan_roots]]
+root = "records"
+owner = "records"
+lifecycle = "append-only"
+evidence = "PLAN.md:31; ownership.csv:6"
+
+[[plan_roots]]
+root = "state"
+owner = "state"
+lifecycle = "mutable"
+evidence = "PLAN.md:32; ownership.csv:7"
+
+[[plan_roots]]
+root = "cache"
+owner = "cache"
+lifecycle = "disposable"
+evidence = "PLAN.md:33; ownership.csv:8"
+
+[[plan_roots]]
+root = "generated"
+owner = "generated"
+lifecycle = "deterministic"
+evidence = "PLAN.md:34; ownership.csv:9"
+
+[[plan_roots]]
+root = "docs"
+owner = "docs"
+lifecycle = "living-doc"
+evidence = "PLAN.md:35; ownership.csv:13"
+
+[[plan_roots]]
+root = "experiments"
+owner = "experiments"
+lifecycle = "experiment"
+evidence = "PLAN.md:36; ownership.csv:14"
+
+[[plan_roots]]
+root = "tests"
+owner = "tests"
+lifecycle = "test"
+evidence = "PLAN.md:37; ownership.csv:12"
+
+[[plan_roots]]
+root = "datasets"
+owner = "datasets"
+lifecycle = "immutable-input"
+evidence = "PLAN.md:36; ownership.csv:10"
+
+[[plan_roots]]
+root = "model-store"
+owner = "model-store"
+lifecycle = "immutable-blob"
+evidence = "PLAN.md:28; ownership.csv:11"
+
+[[paths]]
+id = "repo_root"
+current = "."
+target = "."
+layout = "both"
+base = "cwd"
+env = "SIH_REPO_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/root"
+lifecycle = "authoritative"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:53-73; drafts/root-compat.toml:170-178"
+notes = "仓根选择器；显式 --repo-root 优先，env 相对调用时 cwd，非法高层来源不回退。"
+
+[[paths]]
+id = "core_law"
+current = "core/law"
+target = "core/law"
+layout = "both"
+base = "repo"
+env = "SIH_CORE_LAW"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core"
+lifecycle = "authoritative"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:15; root-design.md:69-71"
+notes = "静态政策、注册表、裁定与模板；内嵌追加账和 chat-memory 另按 lifecycle 分流。"
+
+[[paths]]
+id = "core_specs"
+current = "core/specs"
+target = "core/specs"
+layout = "target"
+base = "repo"
+env = "SIH_CORE_SPECS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/specs"
+lifecycle = "authoritative"
+source_state = "target-only"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:8; path-map.csv:82"
+notes = "目标布局规格根；当前草案未冻结前不把 docs 或实验 SPEC 自动升级为权威。"
+
+[[paths]]
+id = "core_formal"
+current = "core/formal"
+target = "core/formal"
+layout = "both"
+base = "repo"
+env = "SIH_FORMAL_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/formal"
+lifecycle = "authoritative"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:23-27; REVIEW-initial.md:123"
+notes = "TLA/cfg/权威说明留 core/formal；TLC 运行副本与日志归 records。"
+
+[[paths]]
+id = "core_mathematical_model"
+current = "core/mathematical-model"
+target = "core/mathematical-model"
+layout = "both"
+base = "repo"
+env = "SIH_MATHEMATICAL_MODEL_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/mathematical-model"
+lifecycle = "authoritative"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:22"
+notes = "模型书与材料断言权威源。"
+
+[[paths]]
+id = "engine_runtime"
+current = "runtime"
+target = "engine/runtime"
+layout = "both"
+base = "repo"
+env = "SIH_RUNTIME_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/runtime"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "blocked"
+evidence = "lifecycle.csv:71-75; REVIEW-initial.md:122"
+notes = "runtime 仍是另一作用域；本行只登记目标归属，不批准收编。"
+
+[[paths]]
+id = "engine_kernel"
+current = "rust/sihankor-core"
+target = "engine/kernel"
+layout = "both"
+base = "repo"
+env = "SIH_KERNEL_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/kernel"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:104-107"
+notes = "Rust 确定性内核源码、包配置与随Owner测试；target 缓存另归 cache/cargo。"
+
+[[paths]]
+id = "models_anchor"
+current = "."
+target = "."
+layout = "both"
+base = "cwd"
+env = "SIH_MODELS_ROOT"
+legacy_env = []
+required = true
+allow_external = true
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/models"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+policy_default = "."
+default_base = "repo"
+evidence = "py/model_assets.py:187-216; core/law/model-assets.toml:19-21"
+notes = "保留现行语义：模型资产相对值的锚根，env 优先、缺省仓根、可指外部主检出；不得改指 model-store。"
+
+[[paths]]
+id = "engine_models"
+current = "models"
+target = "engine/models"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/models"
+lifecycle = "source"
+source_state = "present"
+action = "split"
+group = "models_mixed"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:116-122"
+notes = "只承接加载器、接线代码、配置与小资产；大权重字节由 model_store 登记。"
+
+[[paths]]
+id = "model_store"
+current = "models"
+target = "model-store/blobs"
+layout = "both"
+base = "repo"
+env = "SIH_MODEL_STORE_ROOT"
+legacy_env = []
+required = true
+allow_external = true
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "model-store"
+lifecycle = "immutable-blob"
+source_state = "present"
+action = "split"
+group = "models_mixed"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:123-127; root-design.md:97"
+notes = "新增大权重不可变字节根；与 SIH_MODELS_ROOT 严格分开，不借用、不覆盖旧变量。"
+
+[[paths]]
+id = "toolkit_devices"
+current = "py"
+target = "toolkit/devices"
+layout = "both"
+base = "repo"
+env = "SIH_TOOLKIT_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:66-67; PLAN.md:29"
+notes = "设备源码层；逐件拆 Owner，不把 py 整目录当成单一设备。"
+
+[[paths]]
+id = "toolkit_shared"
+current = "toolkit/shared"
+target = "toolkit/shared"
+layout = "target"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/shared"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "纯基础库层；不 import 设备、不写账、不判政策。"
+
+[[paths]]
+id = "records_ledger"
+current = "ledger"
+target = "records/ledger"
+layout = "both"
+base = "cwd"
+env = "SIH_LEDGER_HOME"
+legacy_env = []
+required = true
+allow_external = true
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "records/ledger"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "lifecycle.csv:43-50; root-design.md:94"
+notes = "活页账正式页根；既有 SIH_LEDGER_HOME 缺/空白由页设备 fail-closed，不自动补默认。"
+
+[[paths]]
+id = "ledger_sqlite_db"
+current = "records/ledger/sqlite/ledger.sqlite"
+target = "records/ledger/sqlite/ledger.sqlite"
+layout = "both"
+base = "cwd"
+env = "SIH_LEDGER_DB"
+legacy_env = []
+required = false
+allow_external = true
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/sqlite"
+lifecycle = "append-only"
+source_state = "external-policy"
+action = "leave"
+role = "leaf"
+status = "draft"
+policy_default = "~/.sih/sihankor/ledger.sqlite"
+default_base = "home"
+evidence = "core/law/ledger-policy.toml:16-26; py/ledgerdb.py:237-245; lifecycle.csv:50-51"
+notes = "SQLite 单文件路径，不是目录；env 相对 cwd，政策缺省在家目录；不得因 root/layout 切换而换库。"
+
+[[paths]]
+id = "records_runs"
+current = "generated/taskbook"
+target = "records/runs"
+layout = "both"
+base = "repo"
+env = "SIH_RECORDS_RUNS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "records/runs"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "lifecycle.csv:155; path-map.csv:274"
+notes = "任务书录音、stdout/stderr、diagnostics 等正式运行证据；不按 generated 删除。"
+
+[[paths]]
+id = "state_sessions"
+current = "runtime/.sessions"
+target = "state/sessions/runtime"
+layout = "both"
+base = "repo"
+env = "SIH_SESSIONS_ROOT"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "state/sessions"
+lifecycle = "mutable"
+source_state = "snapshot"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:100-102"
+notes = "只对应会话 work 热状态；ledger 与 artifacts 正式证据另归 records。"
+
+[[paths]]
+id = "state_bench"
+current = "generated/bench/sessions"
+target = "state/sessions/bench"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "state/sessions/bench"
+lifecycle = "mutable"
+source_state = "snapshot"
+action = "split"
+group = "bench_generated"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:165-168; root-design.md:93"
+notes = "bench 会话 work 与 park 队列归 state；不承接成绩账或工件证据。"
+
+[[paths]]
+id = "records_bench"
+current = "generated/bench"
+target = "records/runs/bench"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "records/runs/bench"
+lifecycle = "append-only"
+source_state = "snapshot"
+action = "split"
+group = "bench_generated"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:158-166"
+notes = "bench 成绩、覆盖、补丁、会话账与工件归 records；不得当缓存清。"
+
+[[paths]]
+id = "cache_bench"
+current = "generated/bench/cache"
+target = "cache/bench"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = true
+on_missing = "empty"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "cache/bench"
+lifecycle = "disposable"
+source_state = "snapshot"
+action = "split"
+group = "bench_generated"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:169-170"
+notes = "bench 下载缓存与可重建靶场；在制判卷现场须先冻结。"
+
+[[paths]]
+id = "bench_generated_compat"
+current = "generated/bench"
+target = "generated/bench"
+layout = "both"
+base = "cwd"
+env = "SIH_BENCH_ROOT"
+legacy_env = []
+required = false
+allow_external = true
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "state/sessions/bench"
+lifecycle = "mutable"
+source_state = "snapshot"
+action = "alias"
+group = "bench_generated"
+role = "alias"
+status = "compat"
+policy_default = "generated/bench"
+default_base = "repo"
+evidence = "runtime/bench/runner.py:89-121; lifecycle.csv:158-170; root-design.md:93"
+notes = "显式兼容别名：保留 SIH_BENCH_ROOT 现行聚合根语义；新消费者改用 state/records/cache 拆分键。"
+
+[[paths]]
+id = "cache_cargo"
+current = "rust/sihankor-core/target"
+target = "cache/cargo"
+layout = "both"
+base = "cwd"
+env = "CARGO_TARGET_DIR"
+legacy_env = []
+required = false
+allow_external = true
+on_missing = "empty"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "cache/cargo"
+lifecycle = "disposable"
+source_state = "snapshot"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:108"
+notes = "Cargo 构建缓存，可删；不得承载源码或正式证据。"
+
+[[paths]]
+id = "cache_lean"
+current = "lean/analysis/.lake"
+target = "cache/lean"
+layout = "both"
+base = "cwd"
+env = "SIH_LEAN_CACHE"
+legacy_env = []
+required = false
+allow_external = true
+on_missing = "empty"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "cache/lean"
+lifecycle = "disposable"
+source_state = "snapshot"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:115"
+notes = "Lake 构建与依赖缓存，可删；权威 Lean 配置留 core/formal/lean。"
+
+[[paths]]
+id = "generated"
+current = "generated"
+target = "generated"
+layout = "both"
+base = "repo"
+env = "SIH_GENERATED_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "generated"
+lifecycle = "deterministic"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "lifecycle.csv:128-134; drafts/root-compat.toml:305-313"
+notes = "只承接确定性投影；内嵌 records/state/cache 子树由独立键分流，不被本根吞并。"
+
+[[paths]]
+id = "datasets_bench"
+current = "runtime/bench/questions"
+target = "datasets/bench/questions"
+layout = "both"
+base = "repo"
+env = "SIH_BENCH_DATA"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "datasets/bench"
+lifecycle = "immutable-input"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "blocked"
+evidence = "lifecycle.csv:79-92; REVIEW-initial.md:125"
+notes = "只放不可变题面/金标/材料；runtime/bench 代码、配置、rig 与在制准备批不得整包迁入。"
+
+[[paths]]
+id = "tests"
+current = "runtime/tests"
+target = "tests/runtime"
+layout = "both"
+base = "repo"
+env = "SIH_TESTS_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "tests/runtime"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:93-95; PLAN.md:37"
+notes = "跨上下文验收归 tests；单元与单上下文契约测试随 Owner。"
+
+[[paths]]
+id = "docs"
+current = "docs"
+target = "docs"
+layout = "both"
+base = "repo"
+env = "SIH_DOCS_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "docs"
+lifecycle = "living-doc"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:173; PLAN.md:35"
+notes = "人写说明与 runbook；不承载规范权威，Handbook 等机械投影另归 generated。"
+
+[[paths]]
+id = "experiments"
+current = "experiments"
+target = "experiments"
+layout = "both"
+base = "repo"
+env = "SIH_EXPERIMENTS_ROOT"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "experiments"
+lifecycle = "experiment"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "lifecycle.csv:174-175; PLAN.md:36"
+notes = "在制实验、探针、rig 与退役材料；不得整体当不可变 datasets。"

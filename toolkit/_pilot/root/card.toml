@@ -1,0 +1,57 @@
+# ARCH-PREP P2-04 pilot device card (draft@78005f88).
+# production_consumer=false; pilot root resolver only. No production consumer,
+# no path-table authority and no alias creation is claimed.
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d455d919bf61b85813222eab54efdc29d0dd9f6d"
+production_consumer = false
+closed_keys = true
+
+device_id = "root"
+owner_context = "foundation"
+stage = "pilot"
+responsibility = "统一仓根发现与布局判定：explicit > env > cwd/module marker > fail-closed；不接管 CLI 路由、不写账、不建软链。"
+
+inputs = [
+  { name = "repo-root-flag", kind = "cli-flag", required = false, contract = "pilot-root-cli@1" },
+  { name = "sih-repo-root", kind = "env", required = false },
+]
+
+outputs = [
+  { name = "resolution", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "resolution violation（fail-closed）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/_pilot/root/src python3 -m unittest discover -s toolkit/_pilot/root/tests -p test_root_resolver.py -v"
+
+sources = [
+  { path = "toolkit/_pilot/root/src/root_resolver.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "root", kind = "cli", path = "toolkit/_pilot/root/src/root_resolver.py", invocation = "script" },
+]
+
+card = "toolkit/_pilot/root/card.toml"
+spec = "toolkit/_pilot/root/SPEC.md"
+src = "toolkit/_pilot/root/src"
+tests = "toolkit/_pilot/root/tests"
+
+depends_on = []
+
+spec_id = "SIH-SPEC-foundation-root@draft"
+lifecycle = "source"
+compat_until = "P5"
+notes = [
+  "P2-04 先落地的 root 子集：四级发现、current/target marker 组合、布局声明冲突、fail-closed 与只读 doctor。",
+  "toolkit/shared/pathreg 不在 P2-04 允许写面内，本件为 pilot-local 解析器；共享件待主编排另批授权。",
+  "结果字段：repo_root／requested_root／source／layout／marker_evidence／pathreg_version。",
+  "不创建或修复软链、不写生产账本、不打开任何 SQLite。",
+  "baseline 字段沿用 P2-02 模板；本批执行时分支 HEAD 见报告 deviations。",
+]
