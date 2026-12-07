@@ -21,8 +21,8 @@ from pathlib import Path
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
 TOOL = REPO / "py" / "render_philosophy_patch.py"
-DRAFT = REPO / "philosophy-feedback" / "R2-assay-support.draft.md"
-TEMPLATE = REPO / "philosophy-feedback" / "TEMPLATE.md"
+DRAFT = REPO / "experiments" / "philosophy-feedback" / "R2-assay-support.draft.md"
+TEMPLATE = REPO / "experiments" / "philosophy-feedback" / "TEMPLATE.md"
 DOCS_COPY = REPO / "docs" / "PHILOSOPHY-FEEDBACK-TEMPLATE.md"
 REAL_TARGET = Path("/Users/moc/workspaces/SiHankor/sih-philosophy/emanation/proodos/07-on-assay.md")
 PY = sys.executable
