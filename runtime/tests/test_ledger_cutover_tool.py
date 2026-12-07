@@ -307,7 +307,61 @@ class CutoverToolTest(unittest.TestCase):
         self.assertTrue(any("cutover-flags" in " ".join(argv)
                             for argv, _env in runner.calls))
 
-    # ── 11: 不设 SIH_CUTOVER_PRODUCTION 时七步行为不变（第 2 步照常执行） ──
+    # ── 12: 第 6 步前置「读投影档案在不在」真跑（防 hashlib 漏 import 一类回归） ──
+    def test_read_archive_precondition_finds_and_reports(self) -> None:
+        root = self.tmp / "pages-with-cutover"
+        (root / "pages").mkdir(parents=True)
+        (root / "archive").mkdir()
+        body = b'{"seq":1}\n'
+        archive = root / "archive" / "a.ndjson"
+        archive.write_bytes(body)
+        digest = __import__("hashlib").sha256(body).hexdigest()
+        page = {
+            "kind": "cutover", "ts": "2026-12-07T00:00:00Z", "page_id": "pg-cut",
+            "public": {"archive_root": f"ar:{digest}"},
+        }
+        (root / "pages" / "pg-cut.json").write_text(
+            json.dumps(page, ensure_ascii=False), encoding="utf-8")
+        ctx = lc.Context(root=root, db=self.tmp / "x.sqlite", by="moc", via="test")
+        # 档案在页根的父目录 archive/ 里找不到、但在页根自己的 archive/ 里也没有——
+        # 本前置只扫 <旧库目录>/archive 与 <页根>.parent/archive 两处；故此处应报红。
+        problems = lc._check_read_archive_available(ctx)
+        self.assertTrue(problems, "两处都找不到档案时必须报红（不静默放行）")
+        self.assertTrue(any("找不到" in p for p in problems))
+        # 按报红指示把档案放到 <旧库目录>/archive 后必须转绿（且走 _sha256_of 真算）
+        (self.tmp / "archive").mkdir(exist_ok=True)
+        target = self.tmp / "archive" / "a.ndjson"
+        target.write_bytes(body)
+        self.assertEqual(lc._check_read_archive_available(ctx), [])
+        self.assertEqual(ctx.observations.get("read_archive"), str(target))
+
+    # ── 13: 第 6 步「关旗读面」只比 gate 流（不比三流总数，防假红） ──
+    def test_flags_off_compares_gate_stream_only(self) -> None:
+        good = lc.StepResult(0, {"tool": "cutover-flags-off", "status": "ok", "detail": {
+            "read_enabled": False, "rows": 917, "db_rows": 917, "db_total": 1442}},
+            _json_line({"tool": "cutover-flags-off", "status": "ok", "detail": {}}))
+        ctx = lc.Context(root=self.root, db=self.db, by="moc", via="test")
+        self.assertEqual(lc._check_flags_off(good, ctx), [],
+                         "gate 流行数相等即绿——拿三流总数比必假红")
+
+    # ── 14: 退役读数以 .retired 标记内容为准（首次 already_retired=false 也须判绿） ──
+    def test_retire_accepts_first_run_and_checks_marker_body(self) -> None:
+        path = Path(str(self.db) + ".retired")
+        path.write_text(json.dumps({"retired": True, "by": "moc"}), encoding="utf-8")
+        ctx = lc.Context(root=self.root, db=self.db, by="moc", via="test")
+        first = lc.StepResult(0, {"tool": "page-ledger", "status": "ok",
+                                  "detail": {"retired": True, "already_retired": False}},
+                              _json_line({"status": "ok"}))
+        self.assertEqual(lc._check_retire(first, ctx), [],
+                         "首次退役 retired=true、already_retired=false 必须判绿")
+        replay = lc.StepResult(0, {"tool": "page-ledger", "status": "ok",
+                                   "detail": {"already_retired": True}},
+                               _json_line({"status": "ok"}))
+        self.assertEqual(lc._check_retire(replay, ctx), [])
+        # 标记内容不合（retired 非 true）→ 红，即便 payload 说 ok
+        path.write_text(json.dumps({"retired": False}), encoding="utf-8")
+        self.assertTrue(lc._check_retire(first, ctx), "标记内容说假话时必须报红")
+
     def test_without_production_mode_test_row_step_still_runs(self) -> None:
         runner = FakeRunner()
         Path(str(self.db) + ".retired").write_text('{"retired":true}\n', encoding="utf-8")

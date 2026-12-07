@@ -36,6 +36,7 @@ stdout 末行单行 JSON（tool/status/detail），status ∈ ok|plan|usage|red�
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -192,15 +193,19 @@ _FLAGS_OFF = (
     "db=Path(os.environ['SIH_LEDGER_DB'])\n"
     "conn=sqlite3.connect(db.resolve().as_uri()+'?mode=ro&immutable=1',uri=True)\n"
     "try:\n"
+    "  gate_db=sum(1 for r in conn.execute('select stream from events')"
+    " if r[0]=='gate')\n"
     "  db_total=int(conn.execute('select count(*) from events').fetchone()[0])\n"
     "finally:\n"
     "  conn.close()\n"
     "rows=er._load_rows_default()\n"
     "read_off=not page_read.read_enabled()\n"
-    "ok=read_off and len(rows)==db_total\n"
+    # 关旗口径：读旗确实关、门禁读面（gate）回旧路且行数与旧库 gate 流一致。
+    # 不比「全部三流总行数」——默认读面只管 gate 一流，拿它比总行数必假红。
+    "ok=read_off and len(rows)==gate_db\n"
     "print(json.dumps({'tool':'cutover-flags-off','status':'ok' if ok else 'red',"
-    "'detail':{'read_enabled':not read_off,'rows':len(rows),'db_rows':db_total}},"
-    "ensure_ascii=False,sort_keys=True))"
+    "'detail':{'read_enabled':not read_off,'rows':len(rows),'db_rows':gate_db,"
+    "'db_total':db_total}},ensure_ascii=False,sort_keys=True))"
 )
 
 
@@ -291,15 +296,33 @@ def _check_reconcile(result: StepResult, ctx: Context) -> list[str]:
 
 
 def _check_retire(result: StepResult, ctx: Context) -> list[str]:
+    """退役读数：CLI 首次退役报 `already_retired=false`、重放报 `true`（两者都绿）。
+
+    真在盘证据是 <db>.retired 里的 `"retired": true`——比 payload 字段更能证「已退役」，
+    故以标记内容为准，payload 只核 status=ok 且 `already_retired` 是布尔。
+    """
     problems = _ok_status(result)
     if problems:
         return problems
     detail = result.payload.get("detail") or {}
-    if detail.get("retired") is not True and detail.get("already_retired") is not True:
-        problems.append(f"退役读数不合（retired/already_retired 均非 true）：{detail}")
+    if detail.get("retired") is not True and not isinstance(
+            detail.get("already_retired"), bool):
+        problems.append(
+            f"退役读数不合（retired 须为 true 或 already_retired 须为布尔）：{detail}")
     marker = Path(str(ctx.db) + ".retired")
     if not marker.is_file():
         problems.append(f"退役标记不在盘：{marker}")
+        return problems
+    try:
+        body = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        problems.append(f"退役标记不可解析：{marker}（{exc}）")
+        return problems
+    if not isinstance(body, dict) or body.get("retired") is not True:
+        problems.append(f"退役标记内容不合（retired 须为 true）：{body!r}")
+        return problems
+    ctx.observations["retired_by"] = body.get("by")
+    ctx.observations["already_retired"] = detail.get("already_retired")
     return problems
 
 
@@ -320,9 +343,10 @@ def _check_flags_off(result: StepResult, ctx: Context) -> list[str]:
     detail = result.payload.get("detail") or {}
     if detail.get("read_enabled") is not False:
         problems.append(f"读旗未复原：read_enabled={detail.get('read_enabled')!r}")
+    # 默认读面只承 gate 一流：比「门禁读面行数 vs 旧库 gate 流行数」，不比三流总数。
     if detail.get("rows") != detail.get("db_rows"):
         problems.append(
-            f"关旗后读面行数不符：{detail.get('rows')!r} != {detail.get('db_rows')!r}")
+            f"关旗后门禁读面行数不符：{detail.get('rows')!r} != {detail.get('db_rows')!r}")
     return problems
 
 
@@ -497,7 +521,7 @@ def build_steps(ctx: Context) -> list[Step]:
             "7-flags-off", "关旗复原（读回旧路）",
             f"前置：第 6 步绿；读旗 {READ_ENV} 不传给本步。",
             f"{DB_ENV}={db} {py} -c '<核读旗关、_load_rows_default 行数==旧库>'",
-            "读数：status=ok、read_enabled=false、rows == db_rows。",
+            "读数：status=ok、read_enabled=false、门禁读面行数 == 旧库 gate 流行数（不比三流总行数）。",
             "回滚：本步即复原动作本身；若要重开双写/读，重新执行第 1 步即可。",
             (py, "-c", _FLAGS_OFF), {DB_ENV: db}, _no_precondition, _check_flags_off,
         ),
@@ -530,12 +554,11 @@ class ProductionStep:
 def build_production_steps(ctx: Context) -> list[ProductionStep]:
     """生产七步（P0–P6）：与副本七步并列，不是它的子集；零合成行、零测试行。"""
     root = str(ctx.root)
-    db = str(ctx.db)
     return [
         ProductionStep(
             "P0-preflight", "只读预检五项（纯读）",
-            f"前置：停写窗口已开；四类写者命令（py/gates.py／py/taskbook.py／py/lease.py／"
-            f"py/signoff.py）在 ps 里为零。",
+            "前置：停写窗口已开；四类写者命令（py/gates.py／py/taskbook.py／py/lease.py／"
+            "py/signoff.py）在 ps 里为零。",
             f"{sys.executable} {PREFLIGHT_TOOL}",
             "读数：五项（哨兵 sha／写者锁／DB holder／页账／master 三档锚）逐项 ok，"
             "任一 fail 即不得开工；本步零写。",
