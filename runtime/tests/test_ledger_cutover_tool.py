@@ -158,11 +158,14 @@ class CutoverToolTest(unittest.TestCase):
         self.assertEqual(runner.calls, [])
         self.assertIn("SIH_LEDGER_HOME", json.dumps(self._last_json(text), ensure_ascii=False))
 
-    # ── 4: 断言不满足即失败（页数不对 → 停在该步、给回滚） ──
-    def test_page_count_mismatch_fails_the_step(self) -> None:
+    # ── 4: 断言不满足即失败（页数没有增加 → 停在该步、给回滚） ──
+    #   契约是「严格大于原页数」而不是「原 + 1」：一次双写可能落 gate_run 页，同笔
+    #   还会落批清单页与检查点页（政策件 checkpoint_every_batches=1），故多落几张是
+    #   正常；一张不多才是红。
+    def test_page_count_not_increased_fails_the_step(self) -> None:
         bad_pages = lc.StepResult(
             0, {"tool": "page-ledger", "status": "ok",
-                "detail": {"root": str(self.root), "pages": 5, "problems": []}},
+                "detail": {"root": str(self.root), "pages": 0, "problems": []}},
             _json_line({"tool": "page-ledger", "status": "ok", "detail": {}}))
         runner = FakeRunner({"verify-pages": bad_pages})
         env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
@@ -172,7 +175,20 @@ class CutoverToolTest(unittest.TestCase):
         self.assertEqual(payload["status"], "red")
         self.assertEqual(payload["detail"]["stopped_at"], "3-page-gen")
         self.assertTrue(payload["detail"]["problems"])
+        self.assertTrue(any("未增加" in p for p in payload["detail"]["problems"]))
         self.assertIn("回滚", payload["detail"]["rollback"])
+
+    # ── 4b: 一次双写多落几张页（批清单／检查点）不算红，必须放行 ──
+    def test_page_count_grows_by_more_than_one_is_green(self) -> None:
+        runner = FakeRunner(page_count=3)  # 原 0 页 → 现 3 页（gate_run＋清单＋检查点）
+        Path(str(self.db) + ".retired").write_text('{"retired":true}\n', encoding="utf-8")
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 0, text)
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual(payload["detail"]["pages_after"], 3)
+        self.assertEqual(payload["detail"]["pages_before"], 0)
 
     # ── 5: 对账 missing_entities 非 0 即失败（不靠 exit 0 假绿） ──
     def test_reconcile_missing_entities_nonzero_fails(self) -> None:

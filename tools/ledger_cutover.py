@@ -227,15 +227,21 @@ def _check_pages(result: StepResult, ctx: Context) -> list[str]:
     if problems:
         return problems
     detail = result.payload.get("detail") or {}
+    # 页只增不删：一行门禁行的双写会落 gate_run 页，并可能同笔落批清单页、触发周期
+    # 检查点页（政策件 [page].checkpoint_every_batches）——故「原 + 1」不是真契约；
+    # 真契约是「页数严格增加」＋「problems=[]」。增量如实记进 detail。
     pages = detail.get("pages")
-    expected = None if ctx.pages_before is None else ctx.pages_before + 1
     if not isinstance(pages, int):
         problems.append(f"pages 读数缺失：{pages!r}")
-    elif expected is not None and pages != expected:
-        problems.append(f"页数不符：期望 {expected}（原 {ctx.pages_before} + 1），实得 {pages}")
+    else:
+        if ctx.pages_before is not None and pages <= ctx.pages_before:
+            problems.append(
+                f"页数未增加：原 {ctx.pages_before}，现 {pages}（测试行未双写成页）")
+        ctx.observations["pages_delta"] = (None if ctx.pages_before is None
+                                          else pages - ctx.pages_before)
+        ctx.observations["pages_after"] = pages
     if detail.get("problems"):
         problems.append(f"verify-pages 报告问题：{detail.get('problems')}")
-    ctx.observations["pages_after"] = pages
     return problems
 
 
@@ -303,6 +309,36 @@ def _check_flags_off(result: StepResult, ctx: Context) -> list[str]:
     return problems
 
 
+def _archive_candidates(root: Path, db: Path) -> list[str]:
+    """reconcile 的档案候选：<页根>/archive/*.ndjson ＋ <旧库目录>/archive/*.ndjson。
+
+    CLI 的缺省候选面只扫「页根的父目录」与「旧库目录」，不扫页根自己的 archive/——
+    生产活页根的 cutover 档案正住在 <页根>/archive/，故本工具显式补齐，避免假红。
+    只列目录（零写、零开库）；目录不在＝跳过。
+    """
+    out: list[str] = []
+    for directory in (root / "archive", db.parent / "archive"):
+        try:
+            if not directory.is_dir():
+                continue
+            for entry in sorted(directory.iterdir(), key=lambda item: item.name):
+                if entry.is_file() and entry.suffix == ".ndjson":
+                    text = str(entry)
+                    if text not in out:
+                        out.append(text)
+        except OSError:
+            continue
+    return out
+
+
+def _archive_flag(ctx: Context) -> list[str]:
+    """把档案候选展开成 CLI 的 `--archive <path>` 参数组。"""
+    args: list[str] = []
+    for path in _archive_candidates(ctx.root, ctx.db):
+        args.extend(["--archive", path])
+    return args
+
+
 def _no_precondition(_ctx: Context) -> list[str]:
     return []
 
@@ -335,7 +371,7 @@ def build_steps(ctx: Context) -> list[Step]:
             "3-page-gen", "页生成（测试行双写成页）",
             "前置：第 2 步绿（测试行已落）；页根页数记下原值。",
             f"{py} -m page_ledger.cli verify-pages --root {root}",
-            "读数：status=ok、pages = 原页数 + 1、problems=[]。",
+            "读数：status=ok、pages 严格大于原页数（双写落 gate_run 页；同笔还可能落批清单页与检查点页）、problems=[]。",
             "回滚：页只追加不可删——新页作为双写证据保留；复原＝关旗并回退读源。",
             (py, "-m", "page_ledger.cli", "verify-pages", "--root", root),
             {}, _no_precondition, _check_pages,
@@ -347,7 +383,7 @@ def build_steps(ctx: Context) -> list[Step]:
             "读数：status=ok、problems=[]、三流 post_freeze.missing_entities=0。",
             "回滚：本步纯只读（含索引副本读取），无落盘改动——无需回滚。",
             (py, "-m", "page_ledger.cli", "reconcile", "--root", root,
-             "--db", db, "--require-checkpoint"),
+             "--db", db, "--require-checkpoint", *_archive_flag(ctx)),
             {}, _no_precondition, _check_reconcile,
         ),
         Step(
@@ -436,7 +472,7 @@ def main(argv: Sequence[str] | None = None, *,
     parser = argparse.ArgumentParser(description="旧账退役／活页账接管七步操作单")
     parser.add_argument("--plan", action="store_true", help="只打印计划（不执行任何东西）")
     parser.add_argument("--by", default="moc", help="退役落名（写进 .retired 标记）")
-    parser.add_argument("--via", default="layout_cutover.py", help="退役工具名")
+    parser.add_argument("--via", default="ledger_cutover.py", help="退役工具名")
     args = parser.parse_args(list(sys.argv[1:] if argv is None else argv))
     env = dict(os.environ if environ is None else environ)
 
@@ -474,7 +510,6 @@ def main(argv: Sequence[str] | None = None, *,
         pre_problems = step.check_precondition(ctx)
         if pre_problems:
             return _halt(ctx, step, records, pre_problems, note="前置断言红")
-        child_env = {**base, **step.env_overrides}
         if step.step_id.startswith("7-"):
             child_env = _flags_env_off({**base, **step.env_overrides})
         else:
