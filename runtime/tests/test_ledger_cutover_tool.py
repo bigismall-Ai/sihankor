@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""切换操作单工具单测（test_ledger_cutover_tool）——计划零执行／缺 env 即拒／
+断言不满足即失败／回滚动作表齐全／七步顺序固定。
+
+只测工具面本身：所有子进程用注入的假执行器（不真开库、不碰生产、零写盘）。
+真跑的端到端在 B 线副本上演；本件守「工具判断红绿」这一层。
+
+跑法：:
+
+    cd runtime && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:../tools python3 -B -m unittest \
+      tests.test_ledger_cutover_tool -v
+"""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools"))
+
+import ledger_cutover as lc  # noqa: E402
+
+
+def _json_line(payload: dict) -> str:
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+
+
+class FakeRunner:
+    """假执行器：给定每步退出码与末行 payload；记录真被叫到的 argv/env。
+
+    缺省按命令特征回「全绿读数」（页数由调用方注入），使未显式打桩的步骤也能过。
+    """
+
+    def __init__(self, responses: dict[str, lc.StepResult] | None = None,
+                 page_count: int = 1) -> None:
+        self.responses = responses or {}
+        self.page_count = page_count
+        self.calls: list[tuple[tuple[str, ...], dict[str, str]]] = []
+
+    def _default_ok(self, argv, environ, root: str, db: str) -> lc.StepResult:
+        text = " ".join(argv)
+        if "cutover-flags-off" in text:
+            detail = {"read_enabled": False, "rows": 3, "db_rows": 3}
+            status = "ok"
+        elif "cutover-flags" in text:
+            detail = {"write_enabled": True, "read_enabled": False,
+                      "root": root}
+            status = "ok"
+        elif "cutover-test-row" in text:
+            detail = {"row": {"ts": "2026-12-07T00:00:00Z", "commit": "deadbeef"}}
+            status = "ok"
+        elif "cutover-projection" in text:
+            detail = {"streams": {s: {"projection": 0, "db": 0} for s in lc.STREAMS},
+                      "all_equal": True}
+            status = "ok"
+        elif "verify-pages" in text:
+            detail = {"root": root, "pages": self.page_count, "problems": []}
+            status = "ok"
+        elif "reconcile" in text:
+            detail = {"problems": [],
+                      "streams": {s: {"problems": [],
+                                      "post_freeze": {"rows": 0, "missing_entities": 0}}
+                                  for s in lc.STREAMS}}
+            status = "ok"
+        elif "retire-old" in text:
+            detail = {"retired": True}
+            status = "ok"
+        else:
+            detail = {}
+            status = "ok"
+        payload = {"tool": "fake", "status": status, "detail": detail}
+        return lc.StepResult(0, payload, _json_line(payload))
+
+    def __call__(self, argv, environ) -> lc.StepResult:
+        self.calls.append((tuple(argv), dict(environ)))
+        joined = " ".join(argv)
+        for marker, result in self.responses.items():
+            if marker in joined:
+                return result
+        return self._default_ok(argv, environ,
+                                environ.get(lc.ROOT_ENV, ""),
+                                environ.get(lc.DB_ENV, ""))
+
+
+class CutoverToolTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp_ctx = tempfile.TemporaryDirectory(prefix="cutover-tool-")
+        self.addCleanup(self.tmp_ctx.cleanup)
+        self.tmp = Path(self.tmp_ctx.name).resolve()
+        self.root = self.tmp / "pages"
+        (self.root / "pages").mkdir(parents=True)
+        self.db = self.tmp / "ledger.sqlite"
+        self.db.write_bytes(b"")  # 只需「在盘且是文件」，工具不读库内容
+
+    def _run_main(self, argv, *, env=None, runner=None) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = lc.main(list(argv), runner=runner, environ=env or {})
+        return code, out.getvalue()
+
+    def _last_json(self, text: str) -> dict:
+        lines = [line for line in text.splitlines() if line.strip()]
+        return json.loads(lines[-1])
+
+    def _env(self, **extra) -> dict[str, str]:
+        env = {lc.ROOT_ENV: str(self.root), lc.DB_ENV: str(self.db)}
+        env.update(extra)
+        return env
+
+    # ── 1: 计划模式零执行、退出码 2 ──
+    def test_plan_mode_executes_nothing(self) -> None:
+        runner = FakeRunner()
+        code, text = self._run_main(["--plan"], env=self._env(), runner=runner)
+        self.assertEqual(code, 2)
+        self.assertEqual(runner.calls, [], "计划模式不许叫任何子进程")
+        payload = self._last_json(text)
+        self.assertEqual(payload["tool"], lc.TOOL)
+        self.assertEqual(payload["status"], "plan")
+        self.assertEqual(
+            payload["detail"]["steps"],
+            ["1-flags-on", "2-test-row", "3-page-gen", "4-reconcile",
+             "5-retire", "6-read-projection", "7-flags-off"],
+        )
+        # 每步四件齐全（计划文本里逐项出现）
+        for label in ("前置断言：", "命令原文：", "读数断言：", "回滚动作："):
+            self.assertGreaterEqual(text.count(label), 7, f"计划缺 {label}")
+
+    # ── 2: 缺 SIH_CUTOVER_EXECUTE=1 即拒（即便 env 齐也绝不执行） ──
+    def test_missing_execute_env_is_refused(self) -> None:
+        runner = FakeRunner()
+        code, text = self._run_main([], env=self._env(), runner=runner)
+        self.assertEqual(code, 2, "非执行模式必须退出 2")
+        self.assertEqual(runner.calls, [])
+        self.assertEqual(self._last_json(text)["status"], "plan")
+        # SIH_CUTOVER_EXECUTE 非字面量 1 也一样拒
+        code, text = self._run_main(
+            [], env=self._env(**{lc.EXECUTE_ENV: "true"}), runner=runner)
+        self.assertEqual(code, 2)
+        self.assertEqual(runner.calls, [])
+
+    # ── 3: 执行模式缺授权／缺路径即拒 ──
+    def test_execute_requires_authorization_and_paths(self) -> None:
+        runner = FakeRunner()
+        env = self._env(**{lc.EXECUTE_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 2)
+        self.assertEqual(runner.calls, [])
+        self.assertEqual(self._last_json(text)["tool"], lc.TOOL)
+        # 有授权但缺 SIH_LEDGER_HOME
+        env_missing_root = {lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1", lc.DB_ENV: str(self.db)}
+        code, text = self._run_main([], env=env_missing_root, runner=runner)
+        self.assertEqual(code, 2)
+        self.assertEqual(runner.calls, [])
+        self.assertIn("SIH_LEDGER_HOME", json.dumps(self._last_json(text), ensure_ascii=False))
+
+    # ── 4: 断言不满足即失败（页数不对 → 停在该步、给回滚） ──
+    def test_page_count_mismatch_fails_the_step(self) -> None:
+        bad_pages = lc.StepResult(
+            0, {"tool": "page-ledger", "status": "ok",
+                "detail": {"root": str(self.root), "pages": 5, "problems": []}},
+            _json_line({"tool": "page-ledger", "status": "ok", "detail": {}}))
+        runner = FakeRunner({"verify-pages": bad_pages})
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 1)
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "red")
+        self.assertEqual(payload["detail"]["stopped_at"], "3-page-gen")
+        self.assertTrue(payload["detail"]["problems"])
+        self.assertIn("回滚", payload["detail"]["rollback"])
+
+    # ── 5: 对账 missing_entities 非 0 即失败（不靠 exit 0 假绿） ──
+    def test_reconcile_missing_entities_nonzero_fails(self) -> None:
+        bad = lc.StepResult(
+            0,
+            {"tool": "page-ledger", "status": "ok", "detail": {
+                "problems": [],
+                "streams": {
+                    "gate": {"problems": [],
+                             "post_freeze": {"rows": 2, "missing_entities": 1}},
+                    "lease": {"problems": [],
+                              "post_freeze": {"rows": 0, "missing_entities": 0}},
+                    "taskbook-runs": {"problems": [],
+                                      "post_freeze": {"rows": 0, "missing_entities": 0}},
+                },
+            }},
+            _json_line({"tool": "page-ledger", "status": "ok", "detail": {}}),
+        )
+        runner = FakeRunner({"reconcile": bad})
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 1)
+        payload = self._last_json(text)
+        self.assertEqual(payload["detail"]["stopped_at"], "4-reconcile")
+        self.assertTrue(any("missing_entities" in p for p in payload["detail"]["problems"]))
+
+    # ── 6: 末行不是 JSON ＝判红（fail-closed，不「大概对」） ──
+    def test_unparseable_output_is_red(self) -> None:
+        garbage = lc.StepResult(0, None, "not-json", "")
+        runner = FakeRunner({"verify-pages": garbage})
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 1)
+        payload = self._last_json(text)
+        self.assertEqual(payload["detail"]["stopped_at"], "3-page-gen")
+        self.assertTrue(any("末行不是 JSON" in p for p in payload["detail"]["problems"]))
+
+    # ── 7: 七步全绿 → exit 0、步骤表齐全 ──
+    def test_full_green_run_all_steps(self) -> None:
+        pages_ok = lc.StepResult(0, {"tool": "page-ledger", "status": "ok", "detail": {
+            "root": str(self.root), "pages": 1, "problems": []}},
+            _json_line({"tool": "page-ledger", "status": "ok", "detail": {}}))
+        reconcile_ok = lc.StepResult(
+            0,
+            {"tool": "page-ledger", "status": "ok", "detail": {
+                "problems": [],
+                "streams": {s: {"problems": [],
+                                "post_freeze": {"rows": 0, "missing_entities": 0}}
+                            for s in lc.STREAMS}},
+            },
+            _json_line({"tool": "page-ledger", "status": "ok", "detail": {}}),
+        )
+        runner = FakeRunner({
+            "verify-pages": pages_ok,
+            "reconcile": reconcile_ok,
+        })
+        # retire 步的真执行器会写 <db>.retired；假执行器不写盘，按契约等价造出该标记。
+        Path(str(self.db) + ".retired").write_text('{"retired":true}\n', encoding="utf-8")
+        env = self._env(**{lc.EXECUTE_ENV: "1", lc.AUTH_ENV: "1"})
+        code, text = self._run_main([], env=env, runner=runner)
+        self.assertEqual(code, 0, text)
+        payload = self._last_json(text)
+        self.assertEqual(payload["status"], "ok")
+        self.assertEqual([r["step"] for r in payload["detail"]["steps"]],
+                         ["1-flags-on", "2-test-row", "3-page-gen", "4-reconcile",
+                          "5-retire", "6-read-projection", "7-flags-off"])
+
+    # ── 8: 回滚动作表齐全（每步一条，非空） ──
+    def test_every_step_declares_rollback(self) -> None:
+        ctx = lc.Context(root=self.root, db=self.db, by="moc", via="test")
+        steps = lc.build_steps(ctx)
+        self.assertEqual(len(steps), 7)
+        for step in steps:
+            with self.subTest(step=step.step_id):
+                self.assertTrue(step.rollback.strip(), f"{step.step_id} 缺回滚动作")
+                self.assertTrue(step.precondition_text.strip())
+                self.assertTrue(step.command_text.strip())
+                self.assertTrue(step.assertion_text.strip())
+                self.assertTrue(step.argv)
+
+
+if __name__ == "__main__":
+    unittest.main()
