@@ -40,13 +40,14 @@
 
 | 序 | 动作 | 判据（读数） | 红线 |
 |---|---|---|---|
-| ① | 主检出切到新代码面 `git switch law/main-aligned-20261207`（本地分支已指向顶点 `b1d99083`，2c 收尾建好；**不**用 `switch -c … master`——那切到的 `48fecb8d` 不含本批修复） | 分支=`law/main-aligned-20261207`、HEAD=`b1d99083`、已跟踪 0 脏、`ledger/` 四件 sha 不变、`py/ledgerdb.py` 内有写闸、`py/page_ledger/pairing.py` 在场 | 不动 `master` 引用（仍 `48fecb8d`）、不改写历史；回滚＝`git switch fix/best-snapshot-smoke15` |
+| ① | 主检出切到新代码面 `git switch law/main-aligned-20261207`（本地分支已指向顶点 `84b25c07`，2d 收尾填；**不**用 `switch -c … master`——那切到的 `48fecb8d` 不含本批修复） | 分支=`law/main-aligned-20261207`、HEAD=`84b25c07`、已跟踪 0 脏、`ledger/` 四件 sha 不变、`py/ledgerdb.py` 内有写闸、`py/page_ledger/pairing.py` 在场 | 不动 `master` 引用（仍 `48fecb8d`）、不改写历史；回滚＝`git switch fix/best-snapshot-smoke15` |
 | ② | 写者统一走包装 `tools/ledger_writer.sh`（只含模式旗） | 子进程 env 有 `SIH_PAGE_LEDGER=1`＋`SIH_LEDGER_HOME`，zero `*_AUTHORIZED` | 包装绝不装授权旗；授权旗逐条前缀 |
 | ③ | 跑五项只读预检 `tools/ledger_production_preflight.py` | 五项（哨兵 sha／写者锁／DB holder／页账／master 三档锚）逐项 ok | 纯读；任一 fail 即不得开工 |
 | ④ | **（可选，候 ZCode 明确点头）**受控升级 `ensure_schema(conn)` | 不插行；库 sha `bea06cd3…fdafd`／1650688／12 列／`[1,0,1442,2]` | 它**不插行但仍改文件字节、需授权旗**；见 §六 |
 | ⑤ | **用户第一条真实写入**（经包装＋`SIH_LEDGER_WRITE_AUTHORIZED=1`） | exit 0、末行 `status=ok`；行数 1443；高水位 1443 | **不可逆那一步在这里触发**；须用户本人在场 |
 | ⑥ | 对账零差 `page_ledger reconcile --db` ＋ `verify-pages` ＋ `verify_chain`（**reconcile 须显式传新旧两份 `--archive`**：`<页根>/archive/epoch-20261206T064040Z.ndjson`＋`<页根>/archive/signoffs-legacy.ndjson`；2d 起候选面已同口径，不传也绿，显式传作双保险） | `status=ok`、三流 `post_freeze.missing_entities=0`、链红单为空 | 只读；红即停 |
 | ⑦ | **（第三批才做）**开读旗 `SIH_PAGE_LEDGER_READ`／`SIH_SIGNOFF_PAGE_READ` | 读面切页投影、行数一致 | **2b 本批一律不开读旗** |
+| ⑧ | **（仅事故补救场景）**`page_ledger repair-batch --execute` 补页收口 | 须 `--execute`＋`SIH_LEDGER_CUTOVER_AUTHORIZED=1`＋**过配对**（页根与库同属一对）；缺省无 `--execute`＝只报告、零写盘 | **生产页根写盘只此一条，且必须显式三件齐**（2d 批 B-02 加护栏）；`grown` 批拒修、归人裁 |
 
 ## 三、明确禁止（见即拒）
 
@@ -131,7 +132,7 @@
 | 批准签（唯一人类） | 用户本人 | `2026-12-07 12:37Z 在原话中点头（见 §五）` | 用户本人 12:37Z 在 ZCode 会话原话点头「同意清理，认可不可逆」（sha256 `c6971150…71d6`），对不可逆段的认可已在该句中；**§八本栏签署仍待用户本人落笔**（机构签署栏不由代理代填） |
 | 独立验收（acceptor） | mcode CLI（`minimax-m3.1-flash`） | `<待填>` | 验收报告引用（须 `acceptor != approver`） |
 | 独立收工（closer） | mcode CLI | `<待填>` | 收工回执引用 |
-| **切换包提交哈希** | — | — | **`b1d99083ca1f066d04f010e8260a13fecf157e0a`**（分支 `law/ledger-cutover-r1` 顶点，含 A 轨 F1/F2/F3（含 CLI 候选面补漏）＋B 轨 F5/repair/定序；2c 收尾填） |
+| **切换包提交哈希** | — | — | **`84b25c0744230b45bce066515f1dd7cf58867e2d`**（分支 `law/ledger-cutover-r1` 顶点，含 2c 全部（F1/F2/F3/F5/repair/定序）＋2d 的 B-01／B-02／N-04；2d 收尾填） |
 
 ## 九、前置事实（照旧成立，非新增结论）
 
