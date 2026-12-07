@@ -125,10 +125,22 @@ def _reject_non_regular_candidate(path: Path, mode: int) -> None:
 
 
 def _candidate_directories(root: Path, db_path: Path) -> list[Path]:
-    """保持 CLI 候选面顺序：旧库同目录 archive/，然后页根旁 archive/。"""
+    """档案候选目录面，顺序即优先级（字符串去重，先到先得）：
+
+    1. 旧库同目录 ``archive/``——冻结前档案（导入源，历史承重面）；
+    2. **页根自己的** ``archive/``——生产现行档案正住这里（``<页根>/archive/``）；
+    3. 页根上一级 ``archive/``——旧摆法／演练根旁挂的历史候选面。
+
+    第 2 条是 2c 批（B-02）补的：生产摆法是「库位只有旧档案、现行档案在页根里、
+    库与页根不同父」，从前只扫 1、3 两条会漏掉现行档案 ⇒ 读投影报「档案缺席」。
+    第 3 条保留不删：演练与历史摆法里确有档案放页根上一级的情形，删了就是另一种漏。
+    与 ``tools/ledger_production_preflight.py`` 的 master 项同口径（它把
+    ``<root>/archive/*.ndjson`` 显式补进候选面）。
+    """
     directories: list[Path] = []
     seen: set[str] = set()
     for directory in (db_path.expanduser().parent / "archive",
+                      root.expanduser() / "archive",
                       root.expanduser().parent / "archive"):
         raw = str(directory)
         if raw not in seen:
