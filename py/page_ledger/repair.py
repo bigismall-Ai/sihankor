@@ -19,6 +19,21 @@
          处置归人工裁定（重建批或立裁决页），本件不猜、不静默「修绿」。
 
 边界：本件只读库（旧库只读打开）＋只写页根；不碰生产路径、不改政策件。
+
+**写盘护栏（2d 批 B-02，2026-12-07）**：
+  · 缺省 `execute=False`＝**只报告不写盘**（算出「该补什么」并返回计划，零写页／零改索引）；
+    写盘必须调用方**显式** `execute=True`（CLI 面＝`--execute`）。
+  · `execute=True` 时先过两道写闸，两者缺一即拒（`PageLedgerError`，CLI 退 1）：
+      ① 配对护栏（`page_ledger.pairing.require_pairing`，判据住政策件 `[page.production]`）——
+         库与页根必须同属一对；副本库＋生产页根＝拒（10:22Z 事故同形）；
+      ② 授权围栏（`page_ledger.fence.authorization_problems`，与 migrate／freeze 同口径）——
+         页根非空／档案落缺省目录／库＝缺省生产库时须 `SIH_LEDGER_CUTOVER_AUTHORIZED=1`。
+        repair 的页根几乎恒非空，故本围栏事实上要求每次写盘都显式带授权旗。
+  · 报告模式（`execute=False`）不做配对判定、不查授权旗：只读扫页与库，本身无写盘风险；
+    这也是「先看计划再授权」的正常用法。
+  · **生产页根上唯一合法的写径＝（生产页根, 生产库）＋`--execute`＋授权旗**，且须在
+    迁移授权单 `docs/runbooks/ledger-cutover-authorization-20261207.md` 白名单内单列
+    （Lead 在授权单里登记；本文件不另立授权，只说明这条路径）。
 """
 from __future__ import annotations
 
@@ -113,10 +128,45 @@ def _drafts_from_db(db_path: Path, stream: str, batch_id: str) -> tuple[list[dic
     return drafts, 0
 
 
+def _write_guards(*, root, db_path, policy: dict) -> None:
+    """写盘前双闸（配对＋授权围栏）：任一红即拒；两闸都在任何页／行落地之前求值。"""
+    from .fence import authorization_problems  # noqa: PLC0415  仅写径接线
+    from .pairing import require_pairing  # noqa: PLC0415
+
+    # 配对先判：错配的人话原因要点名两条路径（这是 10:22Z 事故的形态）。
+    require_pairing(policy, Path(db_path), Path(root), double_write=True)
+    fence_policy = policy if isinstance(policy.get("db"), dict) else None
+    problems = authorization_problems(db_path=db_path, root=root, policy=fence_policy)
+    if problems:
+        raise PageLedgerError(
+            "repair-batch 写盘缺授权（与 migrate／freeze 同口径，须设置 "
+            "SIH_LEDGER_CUTOVER_AUTHORIZED=1 后才放行）：" + "；".join(problems))
+
+
+def _plan(*, root, batch_id: str, drafts: list[dict], policy: dict) -> dict:
+    """报告模式（零写盘）的补页计划：只读扫页，列「要补哪几张、要不要收口」。"""
+    manifest_kind = str((policy.get("page") or policy)
+                        .get("manifest_kind", "batch_manifest"))
+    store = PageStore(Path(root), policy=policy)
+    batch_sids = {p.get("semantic_id") for p in store.iter_pages()
+                  if p.get("batch_id") == batch_id and p.get("kind") != manifest_kind}
+    missing = [draft for draft in drafts if writer._draft_sid(draft) not in batch_sids]
+    every = (policy.get("page") or policy).get("checkpoint_every_batches")
+    return {"emit_pages": len(missing),
+            "emit_sids": [writer._draft_sid(draft) for draft in missing],
+            "close_manifest": True,
+            "checkpoint": bool(every),
+            "writes": 0}
+
+
 def repair_batch(*, root, db_path, batch_id: str, stream: str,
                  by: str = "moc", via: str = "page-ledger repair-batch",
-                 policy: dict | None = None) -> dict:
-    """按库行补页并收口（幂等）；返回读数。grown 即拒（不造第二份清单）。"""
+                 policy: dict | None = None, execute: bool = False) -> dict:
+    """按库行补页并收口（幂等）；返回读数。grown 即拒（不造第二份清单）。
+
+    ``execute=False``（缺省）＝只报告：返回补页计划，零写盘；``execute=True`` 方写盘，
+    且先过配对＋授权围栏（见模块头注：生产页根上唯一合法写径）。
+    """
     policy = policy if policy is not None else load_policy()
     stream = "taskbook-runs" if stream == "taskbook" else stream
     if stream not in _STREAM_BATCH_PREFIX:
@@ -124,6 +174,8 @@ def repair_batch(*, root, db_path, batch_id: str, stream: str,
             f"流越闭集 {sorted(_STREAM_BATCH_PREFIX)}（taskbook 可作缩写）：{stream!r}")
     if stream == "signoffs":  # 签收流不在本批三流面（另有 migrate-signoffs 专口）
         raise PageLedgerError("签收流补页走 signoff 专口，本命令只补 gate／lease／taskbook")
+    if execute:  # 写闸先过（在任何页／行落地之前）；报告模式不受此限（它不写盘）。
+        _write_guards(root=root, db_path=db_path, policy=policy)
 
     drafts, skipped = _drafts_from_db(Path(db_path), stream, str(batch_id))
     if not drafts:
@@ -133,7 +185,8 @@ def repair_batch(*, root, db_path, batch_id: str, stream: str,
     state = writer.batch_settlement_state(root=root, batch_id=str(batch_id),
                                           policy=policy)
     detail = {"batch_id": str(batch_id), "stream": stream, "state_before": state,
-              "db_rows": len(drafts), "unkeyable_rows_skipped": skipped}
+              "db_rows": len(drafts), "unkeyable_rows_skipped": skipped,
+              "execute": bool(execute)}
     if state == "settled":
         detail.update({"state_after": "settled", "emitted": [], "manifest": None,
                        "action": "none"})
@@ -149,6 +202,12 @@ def repair_batch(*, root, db_path, batch_id: str, stream: str,
             f"拒绝补页。已存在的清单 {len(manifests)} 份："
             f"{[p['page_id'] for p in manifests]}；"
             "处置归人工裁定（F5 批号撞批的存量面：按批重建或立裁决页）")
+
+    if not execute:  # 报告模式：零写盘（不 emit、不收口、不动 index.sqlite）
+        plan = _plan(root=root, batch_id=str(batch_id), drafts=drafts, policy=policy)
+        detail.update({"state_after": state, "action": "plan",
+                       "plan": plan, "emitted": [], "manifest": None})
+        return detail
 
     result = writer.close_batch(root=root, batch_id=str(batch_id), replay=drafts,
                                 by=by, via=via, policy=policy)

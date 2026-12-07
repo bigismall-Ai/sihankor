@@ -189,6 +189,9 @@ def _build_parser() -> argparse.ArgumentParser:
                         help="流闭集 gate／lease／taskbook-runs（taskbook 可缩写）")
     repair.add_argument("--by", default="moc", help="补页人（须在政策件 by_names）")
     repair.add_argument("--via", default="page-ledger repair-batch", help="补页工具名")
+    repair.add_argument("--execute", action="store_true",
+                        help="真写盘（缺省只报告：算出该补什么并打印计划，零写盘）。"
+                             "写盘另须过配对护栏＋授权围栏（SIH_LEDGER_CUTOVER_AUTHORIZED=1）")
     return parser
 
 
@@ -1650,15 +1653,20 @@ def _run_repair_batch(args) -> int:
         return _usage(f"--db 不是现存库文件（不凭空补页）：{args.db!r}")
     from .repair import repair_batch  # noqa: PLC0415  仅本入口装载
     policy = load_policy()
+    execute = bool(getattr(args, "execute", False))
     try:
         result = repair_batch(root=root, db_path=db_path, batch_id=str(args.batch),
                               stream=str(args.stream), by=str(args.by),
-                              via=str(args.via), policy=policy)
+                              via=str(args.via), policy=policy, execute=execute)
     except PageLedgerError as exc:
         _emit("red", {"root": str(root), "batch": str(args.batch),
-                      "stream": str(args.stream), "problems": [str(exc)]})
+                      "stream": str(args.stream), "execute": execute,
+                      "problems": [str(exc)]})
         return 1
-    _emit("ok", {"root": str(root), **result})
+    _emit("ok", {"root": str(root), **result,
+                 **({} if execute else {
+                     "report_only": True,
+                     "note": "缺省只报告（零写盘）；写盘须显式 --execute 且过配对＋授权围栏"})})
     return 0
 
 

@@ -12,11 +12,13 @@
 """
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
@@ -24,6 +26,7 @@ sys.path.insert(0, str(REPO / "py"))
 import ledgerdb  # noqa: E402
 import enforcement_registry as er  # noqa: E402
 from page_ledger import repair, writer  # noqa: E402
+from page_ledger.fence import AUTH_ENV  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
@@ -63,6 +66,11 @@ class RepairBatch(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="repair-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
+        # 2d B-02：写盘须显式 execute=True 且过授权围栏（页根非空即命中）。
+        # 临时页根演练在配对上是「副本↔副本」照旧放行；围栏只需一枚授权旗。
+        env = mock.patch.dict(os.environ, {AUTH_ENV: "1"})
+        env.start()
+        self.addCleanup(env.stop)
         self.root = self.tmp / "pageroot"
         init_root(self.root)
         seed_genesis(self.root)
@@ -81,7 +89,7 @@ class RepairBatch(unittest.TestCase):
         self.assertEqual(writer.batch_settlement_state(
             root=self.root, batch_id=batch, policy=POLICY), "empty")
         result = repair.repair_batch(root=self.root, db_path=self.db,
-                                     batch_id=batch, stream="gate", policy=POLICY)
+                                     batch_id=batch, stream="gate", policy=POLICY, execute=True)
         self.assertEqual(result["state_before"], "empty")
         self.assertEqual(result["state_after"], "settled")
         self.assertEqual(len(result["emitted"]), 1)
@@ -98,7 +106,7 @@ class RepairBatch(unittest.TestCase):
             root=self.root, batch_id=batch, policy=POLICY), "open")
         before = len(self.pages())
         result = repair.repair_batch(root=self.root, db_path=self.db,
-                                     batch_id=batch, stream="gate", policy=POLICY)
+                                     batch_id=batch, stream="gate", policy=POLICY, execute=True)
         self.assertEqual(result["state_before"], "open")
         self.assertEqual(result["emitted"], [], "页已在账，不重复补")
         self.assertEqual(len(self.pages()), before + 2,
@@ -109,10 +117,10 @@ class RepairBatch(unittest.TestCase):
         row = append_db_row(self.db, {"probe": "ok"})
         batch = er.gate_batch_key(row)
         first = repair.repair_batch(root=self.root, db_path=self.db,
-                                    batch_id=batch, stream="gate", policy=POLICY)
+                                    batch_id=batch, stream="gate", policy=POLICY, execute=True)
         pages_after_first = len(self.pages())
         again = repair.repair_batch(root=self.root, db_path=self.db,
-                                    batch_id=batch, stream="gate", policy=POLICY)
+                                    batch_id=batch, stream="gate", policy=POLICY, execute=True)
         self.assertEqual(again["action"], "none")
         self.assertEqual(again["state_before"], "settled")
         self.assertEqual(len(self.pages()), pages_after_first, "重跑零写")
@@ -122,7 +130,7 @@ class RepairBatch(unittest.TestCase):
         row = append_db_row(self.db, {"probe": "ok"})
         batch = er.gate_batch_key(row)
         repair.repair_batch(root=self.root, db_path=self.db,
-                            batch_id=batch, stream="gate", policy=POLICY)
+                            batch_id=batch, stream="gate", policy=POLICY, execute=True)
         # 收口后硬塞一张同批页（人为误用／存量撞批）：直接给 batch_id 塞，
         # 不走 _gate_page_draft（后者按行指纹算批，天然不会撞）。
         writer.emit(
@@ -139,7 +147,7 @@ class RepairBatch(unittest.TestCase):
             root=self.root, batch_id=batch, policy=POLICY), "grown")
         with self.assertRaises(PageLedgerError) as caught:
             repair.repair_batch(root=self.root, db_path=self.db,
-                                batch_id=batch, stream="gate", policy=POLICY)
+                                batch_id=batch, stream="gate", policy=POLICY, execute=True)
         self.assertIn("第二份清单", str(caught.exception))
         self.assertEqual(len(self.manifests(batch)), 1, "拒补后清单仍恰一份")
 
@@ -148,7 +156,7 @@ class RepairBatch(unittest.TestCase):
         with self.assertRaises(PageLedgerError) as caught:
             repair.repair_batch(root=self.root, db_path=self.db,
                                 batch_id="batch:gate:2026-12-03T00:00:99Z-x-00000000",
-                                stream="gate", policy=POLICY)
+                                stream="gate", policy=POLICY, execute=True)
         self.assertIn("拒绝凭空补页", str(caught.exception))
 
 
