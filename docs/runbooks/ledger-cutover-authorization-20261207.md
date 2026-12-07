@@ -40,7 +40,7 @@
 
 | 序 | 动作 | 判据（读数） | 红线 |
 |---|---|---|---|
-| ① | 主检出切到新代码面 `git switch law/main-aligned-20261207`（本地分支已指向顶点 `84b25c07`，2d 收尾填；**不**用 `switch -c … master`——那切到的 `48fecb8d` 不含本批修复） | 分支=`law/main-aligned-20261207`、HEAD=`84b25c07`、已跟踪 0 脏、`ledger/` 四件 sha 不变、`py/ledgerdb.py` 内有写闸、`py/page_ledger/pairing.py` 在场 | 不动 `master` 引用（仍 `48fecb8d`）、不改写历史；回滚＝`git switch fix/best-snapshot-smoke15` |
+| ① | 主检出切到新代码面 `git switch law/main-aligned-20261207`（本地分支已指向 `9c9c960c`，2d 收尾填；**不**用 `switch -c … master`——那切到的 `48fecb8d` 不含本批修复） | 分支=`law/main-aligned-20261207`、HEAD=`9c9c960c`、已跟踪 0 脏、`ledger/` 四件 sha 不变、`py/ledgerdb.py` 内有写闸、`py/page_ledger/pairing.py` 在场 | 不动 `master` 引用（仍 `48fecb8d`）、不改写历史；回滚＝`git switch fix/best-snapshot-smoke15` |
 | ② | 写者统一走包装 `tools/ledger_writer.sh`（只含模式旗） | 子进程 env 有 `SIH_PAGE_LEDGER=1`＋`SIH_LEDGER_HOME`，zero `*_AUTHORIZED` | 包装绝不装授权旗；授权旗逐条前缀 |
 | ③ | 跑五项只读预检 `tools/ledger_production_preflight.py` | 五项（哨兵 sha／写者锁／DB holder／页账／master 三档锚）逐项 ok | 纯读；任一 fail 即不得开工 |
 | ④ | **（可选，候 ZCode 明确点头）**受控升级 `ensure_schema(conn)` | 不插行；库 sha `bea06cd3…fdafd`／1650688／12 列／`[1,0,1442,2]` | 它**不插行但仍改文件字节、需授权旗**；见 §六 |
@@ -132,7 +132,7 @@
 | 批准签（唯一人类） | 用户本人 | `2026-12-07 12:37Z 在原话中点头（见 §五）` | 用户本人 12:37Z 在 ZCode 会话原话点头「同意清理，认可不可逆」（sha256 `c6971150…71d6`），对不可逆段的认可已在该句中；**§八本栏签署仍待用户本人落笔**（机构签署栏不由代理代填） |
 | 独立验收（acceptor） | mcode CLI（`minimax-m3.1-flash`） | `<待填>` | 验收报告引用（须 `acceptor != approver`） |
 | 独立收工（closer） | mcode CLI | `<待填>` | 收工回执引用 |
-| **切换包提交哈希** | — | — | **`84b25c0744230b45bce066515f1dd7cf58867e2d`**（分支 `law/ledger-cutover-r1` 顶点，含 2c 全部（F1/F2/F3/F5/repair/定序）＋2d 的 B-01／B-02／N-04；2d 收尾填） |
+| **切换包提交哈希** | — | — | **`9c9c960c3cda7b81d812a741711c03ff4fdbe35b`**（分支 `law/ledger-cutover-r1` 的**代码面顶点**，含 2c 全部（F1/F2/F3/F5/repair/定序）＋2d 的 B-01／B-02／N-04＋首写入口 `tools/ledger_first_write.py` 与其第二闸；其后的 `7238ea79` 及本次填哈希之笔**只改文档、不改代码**） |
 
 ## 九、前置事实（照旧成立，非新增结论）
 
