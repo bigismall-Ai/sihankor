@@ -84,6 +84,15 @@ from .decision_claim import (
     encode_decision_claim,
 )
 from .projection import project_committed
+from .recovery_policy import (
+    CONDITION_NAMES,
+    CONDITIONS,
+    HALTED,
+    RESTORE_PRODUCTION_WRITES,
+    ProductionWriteRecoveryPrecheck,
+    RecoveryPolicyError,
+    RecoveryVerdict,
+)
 from .readiness import (
     ACCEPTOR_IDENTITY,
     APPROVER_IDENTITY,
@@ -122,6 +131,13 @@ from .verify_readiness import (
 
 __all__ = [
     "ACCEPTOR_IDENTITY",
+    "CONDITION_NAMES",
+    "CONDITIONS",
+    "HALTED",
+    "RESTORE_PRODUCTION_WRITES",
+    "ProductionWriteRecoveryPrecheck",
+    "RecoveryPolicyError",
+    "RecoveryVerdict",
     "APPEND_ENVELOPE_SCHEMA",
     "APPROVER_IDENTITY",
     "CHECKPOINT_RECEIPT_SCHEMA",
