@@ -1091,30 +1091,37 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
 
 def _archive_candidates(root: Path, db_path: Path | None,
                         explicit: list[str]) -> list[str]:
-    """档案候选面：（1）显式 --archive；（2）旧库同目录 archive/；（3）旧库缺省位
-    （政策件 [db].default_path 或 SIH_LEDGER_DB 解析出的路径）同目录 archive/；
-    （4）页根旁 archive/。
+    """档案候选面：（1）显式 --archive；（2..4）目录面**与读投影同口径**。
+
+    目录顺序＝旧库同目录 ``archive/`` → **页根自己的``archive/``** → 页根上一级
+    ``archive/``（字符串去重、先到先得）——**直接复用** ``archive_read``
+    的 ``_candidate_directories``（唯一出处，本处不另写一套规则；2c 批 F3 的
+    B-02 根因正是「两份候选面各写一套」，读投影修好了 CLI 还漏着）。
 
     页上不写档案路径（路径会泄绝对路径、撞导出禁词），所以可解析性靠「候选文件
-    算 sha256 与页上 archive_root 对表」——候选面即这四处，宁宽不含糊。第（3）条
+    算 sha256 与页上 archive_root 对表」——候选面宁宽不含糊。旧库缺省位
+    （政策件 [db].default_path 或 SIH_LEDGER_DB 解析出的路径）由同一函数解析，
     让 `verify --root ledger` 不带参也能找到生产档案（~/.sih/sihankor/archive/）。
     """
+    from .archive_read import _candidate_directories, _policy_db_path  # noqa: PLC0415
+
     seen: list[str] = []
     for raw in explicit:
         path = str(Path(raw).expanduser())
         if path not in seen:
             seen.append(path)
-    dirs: list[Path] = []
     if db_path is not None:
-        dirs.append(Path(db_path).expanduser().parent / "archive")
+        resolved_db = Path(db_path).expanduser()
     else:
         try:
             import ledgerdb  # noqa: PLC0415
-            dirs.append(ledgerdb.resolve_db_path(ledgerdb.load_policy())
-                        .expanduser().parent / "archive")
-        except Exception:  # noqa: BLE001  旧底座政策件坏＝该候选面缺席（不装假候选）
-            pass
-    dirs.append(Path(root).expanduser().parent / "archive")
+            policy = ledgerdb.load_policy()
+        except Exception:  # noqa: BLE001  旧底座政策件坏＝候选面退到「只按页根推」
+            policy = None
+        resolved_db = _policy_db_path(policy) if policy is not None else None
+        if resolved_db is None:
+            resolved_db = Path(root).expanduser()
+    dirs: list[Path] = _candidate_directories(Path(root), resolved_db)
     for directory in dirs:
         if not directory.is_dir():
             continue

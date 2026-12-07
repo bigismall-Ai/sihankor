@@ -636,7 +636,8 @@ def archive_check(root, candidates=(), *, policy=None,
     撞导出禁词）。本函数以「候选档案文件」做匹配：
 
         candidates  显式候选档案路径（CLI 的 --archive、旧库同目录 archive/、
-                    页根旁 archive/，见 cli._archive_candidates）；每个算 sha256
+                    页根旁 archive/，见 cli._archive_candidates——2c 批后与 archive_read._candidate_directories
+    同口径）；每个算 sha256
                     后按 root 建索引。
 
     每锚页状态（detail.archive_check.anchors[]）：

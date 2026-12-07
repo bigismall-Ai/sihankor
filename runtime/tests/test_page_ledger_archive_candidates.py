@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""B-02 根因考题面（test_page_ledger_archive_candidates）——读投影的档案候选面补全。
+"""B-02 根因考题面（test_page_ledger_archive_candidates）——**两份**档案候选面补全。
 
 B-02（2c 批）：`archive_read._candidate_directories` 从前只扫两处——「旧库同目录
 archive/」与「页根**上一级** archive/」。生产真实摆法是：
@@ -14,9 +14,15 @@ archive/」与「页根**上一级** archive/」。生产真实摆法是：
 「档案缺席」。本考题按这个真实摆法铺夹具：库位只放旧档案、现行档案放页根里、
 库与页根不同父。
 
+**两份候选面（2c 批 Lead 复审抓的遗漏）**：B-02 的第一修只补了读投影
+（`archive_read._candidate_directories`）；CLI 里还住着**第二份**独立实现
+（`cli._archive_candidates`），它只扫「显式 --archive／旧库同目录／页根**上一级**」——
+于是 `reconcile`／`verify` 不带 `--archive` 时仍找不到页根里的现行档案。本件第五组
+（`CliReconcileTest`）**真跑 CLI 子进程**钉这一条：真摆法＋不传 `--archive` → 必须绿。
+两份候选面现在同一出处（CLI 直接复用 `archive_read._candidate_directories`）。
+
 **双向留证**：本件在旧代码（`git show d5f30c89:py/page_ledger/archive_read.py`）上
-必红、在新代码上必绿——读数两次都留（见 line-a/DONE.md 的 F3 段）。所以本件不做
-「新代码自己跟自己比」的自证，而是钉「按真实摆法能不能读通」。
+必红、在新代码上必绿——读数两次都留（见 line-a/DONE.md 的 F3 段）。
 
 跑法（从 runtime 目录）：
     env PYTHONPATH=.:../py python3 -m unittest tests.test_page_ledger_archive_candidates -v
@@ -25,9 +31,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
-import importlib.util
+import json
 import os
 import shutil
+import subprocess
+import sys
 import sys
 import tempfile
 import unittest
@@ -103,6 +111,39 @@ class ProductionLayoutBase(unittest.TestCase):
             else:
                 os.environ[key] = value
 
+    def _write_minimal_old_db(self, legacy_records: list[dict]) -> None:
+        """铺旧库：行内容与档案里的**冻结前**行逐条同字节（reconcile 要对表）。
+
+        为什么必须同字节：cutover 水位是「冻结那一刻旧库长什么样」的承诺——旧库缺行或
+        改行，reconcile 必报「档案面条数不符」。本考题要对的是候选面，不是水位，所以旧库
+        按水位真铺。
+        """
+        import sqlite3
+        self.db.parent.mkdir(parents=True, exist_ok=True)
+        if self.db.exists():
+            self.db.unlink()
+        conn = sqlite3.connect(str(self.db))
+        try:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS events (seq INTEGER PRIMARY KEY AUTOINCREMENT,"
+                " ts TEXT NOT NULL, stream TEXT NOT NULL, kind TEXT NOT NULL,"
+                " entity_key TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL,"
+                " prev_hash TEXT NOT NULL, hash TEXT NOT NULL,"
+                " origin TEXT NOT NULL DEFAULT 'live', legacy_line INTEGER,"
+                " dedup_key TEXT, recovery_generation INTEGER NOT NULL DEFAULT 0)")
+            for record in sorted(legacy_records, key=lambda r: (r["stream"], r["seq"])):
+                conn.execute(
+                    "INSERT INTO events (ts, stream, kind, entity_key, payload, prev_hash,"
+                    " hash, origin, legacy_line) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (record["ts"], record["stream"], record["kind"],
+                     record["entity_key"],
+                     json.dumps(record["payload"], ensure_ascii=False, sort_keys=True),
+                     str(record.get("prev_hash") or ""), record["hash"],
+                     record["origin"], record["seq"]))
+            conn.commit()
+        finally:
+            conn.close()
+
     def _assert_layout_is_production_shaped(self, *, seeded: bool = False) -> None:
         """夹具自检：库位只有旧档案、现行档案在页根里、两者不同父。
 
@@ -120,9 +161,25 @@ class ProductionLayoutBase(unittest.TestCase):
                          "页根上一级不放 archive/（生产就是这样）")
 
     def _seed(self) -> dict:
-        """旧档案放库位（冻结前 2 行／流），现行档案放页根（冻结时那 1 行）。"""
-        legacy_records = [_record(stream, 1, "legacy") for stream in STREAMS]
-        frozen_records = [_record(stream, 2, "legacy") for stream in STREAMS]
+        """旧档案放库位（冻结前每流 1 行），现行档案放页根（冻结时每流 2 行）。
+
+        **seq 口径按真库**：旧库的 seq 是全库单调（`ledger_state.seq_high_water`），
+        不是每流从 1 起——cutover 水位的 `max_seq` 是**全库**序号，档案面按
+        「seq ≤ max_seq 且属本流」切。若数据按每流从 1 起造，水位线会把别的流的行
+        切进来（本考题第一版就这么错过：lease／taskbook 报「条数不符」）。
+        故这里按流顺序发全局序号：gate 1,2／lease 3,4／taskbook 5,6。
+        """
+        legacy_records = []
+        frozen_records = []
+        next_seq = 1
+        for stream in STREAMS:
+            legacy_records.append(_record(stream, next_seq, "legacy"))
+            next_seq += 1
+            frozen_records.append(_record(stream, next_seq, "legacy"))
+            next_seq += 1
+        # 旧库本体（CLI 的 --db 面要求「现存旧库文件」，不凭空建库）——按**冻结水位**真铺：
+        #   水位是「冻结那一刻旧库含 seq ≤ max_seq 的全部行」的承诺，缺行必报「条数不符」。
+        self._write_minimal_old_db(legacy_records + frozen_records)
         self.old_archive.write_bytes(
             "".join(canonical_json(row) + "\n" for row in legacy_records).encode("utf-8"))
         # 现行档案（在页根 archive/ 里）＝冻结那一刻的完整快照（含两条力）
@@ -287,6 +344,86 @@ class ArchiveReadPropertyRegression(ProductionLayoutBase):
         rows = archive_read.archive_rows_for_stream(self.root, "gate",
                                                     policy=self.policy)
         self.assertEqual(len(rows), 2)
+
+
+class CliReconcileTest(ProductionLayoutBase):
+    """五：**CLI 的 reconcile／verify**（真子进程，不传 `--archive`）按生产摆法必须绿。
+
+    这是 Lead 复审抓的遗漏的钉面：B-02 第一修只补了读函数，CLI 那份独立候选面还缺
+    「页根自己的 archive/」——于是 `reconcile` 不带 `--archive` 时报「档案哈希不符
+    （候选里只有旧库同级 archive）」。
+    """
+
+    def _run_cli(self, argv: list[str]) -> tuple[int, dict]:
+        env = {
+            "PATH": "/usr/bin:/bin",
+            "HOME": str(self.tmp / "home"),
+            "TMPDIR": str(self.tmp / "tmp"),
+            "PYTHONPATH": str(REPO / "py"),
+            "PYTHONDONTWRITEBYTECODE": "1",
+            # 库路走显式旧库；写授权照旧给（reconcile 是读，但底座开库策略要求齐备）
+            "SIH_LEDGER_DB": str(self.db),
+            "SIH_LEDGER_WRITE_AUTHORIZED": "1",
+        }
+        for name in ("home", "tmp"):
+            (self.tmp / name).mkdir(parents=True, exist_ok=True)
+        proc = subprocess.run(
+            [sys.executable, "-B", "-m", "page_ledger.cli", *argv],
+            capture_output=True, text=True, env=env, cwd=str(REPO))
+        lines = [line for line in proc.stdout.splitlines() if line.strip()]
+        try:
+            payload = json.loads(lines[-1])
+        except (IndexError, json.JSONDecodeError):
+            self.fail(f"CLI 输出末行不是 JSON：stdout={proc.stdout[-500:]!r}\n"
+                      f"stderr={proc.stderr[-500:]!r}")
+        return proc.returncode, payload
+
+    def test_reconcile_without_archive_is_green_in_production_layout(self):
+        self._seed()
+        # 不传 --require-checkpoint：本夹具刻意只有 cutover 页（无检查点页），本考题钉的是
+        #   **候选面**（不带 --archive 能不能找到页根里的现行档案），不是检查点覆盖。
+        code, payload = self._run_cli([
+            "reconcile", "--root", str(self.root), "--db", str(self.db),
+            "--streams", "gate,lease,taskbook",
+        ])
+        detail = payload["detail"]
+        self.assertEqual(payload["status"], "ok",
+                         f"reconcile 不带 --archive 必须绿：{json.dumps(detail, ensure_ascii=False)[:600]}")
+        self.assertEqual(detail["problems"], [], "problems 必须为空")
+        self.assertEqual(detail["archive_check"]["state"], "ok",
+                         "档案锚必须 resolved（页根里的现行档案被候选面看见）")
+
+    def test_reconcile_with_archive_still_green(self):
+        """显式传候选面也不许反向坏（旧口径照旧可用）。"""
+        fixture = self._seed()
+        code, payload = self._run_cli([
+            "reconcile", "--root", str(self.root), "--db", str(self.db),
+            "--archive", str(fixture["current_path"]),
+        ])
+        self.assertEqual(payload["status"], "ok")
+
+    def test_verify_without_archive_is_green_in_production_layout(self):
+        self._seed()
+        code, payload = self._run_cli(["verify", "--root", str(self.root)])
+        self.assertEqual(payload["status"], "ok",
+                         f"verify 不带 --archive 必须绿：{json.dumps(payload['detail'], ensure_ascii=False)[:600]}")
+
+    def test_cli_candidates_match_read_projection_order(self):
+        """两份候选面同一出处：CLI 的目录序必须与 archive_read 的口径一致。"""
+        from page_ledger import cli as cli_mod
+        self._seed()
+        candidates = cli_mod._archive_candidates(self.root, self.db, [])
+        expected_dirs = archive_read._candidate_directories(self.root, self.db)
+        seen_dirs = [Path(item).parent for item in candidates]
+        # CLI 只扫**在盘**的候选目录（不在盘的不装假候选）；本夹具「页根上一级」刻意不放
+        #   archive/，故比的是「在盘候选」与同口径的前缀。
+        expected_existing = [d for d in expected_dirs if d.is_dir()]
+        self.assertEqual(sorted(set(seen_dirs)), sorted(set(expected_existing)),
+                         "CLI 候选目录集必须与 archive_read 同口径（在盘的那些）")
+        self.assertEqual(seen_dirs[:len(expected_existing)], expected_existing,
+                         "CLI 候选目录序必须与 archive_read 同口径")
+        self.assertIn(str(self.current_archive_dir / "frozen.ndjson"), candidates,
+                      "CLI 候选面必须看见页根自己的 archive/")
 
 
 if __name__ == "__main__":

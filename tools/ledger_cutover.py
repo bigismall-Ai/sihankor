@@ -353,8 +353,10 @@ def _check_flags_off(result: StepResult, ctx: Context) -> list[str]:
 def _archive_candidates(root: Path, db: Path) -> list[str]:
     """reconcile 的档案候选：<页根>/archive/*.ndjson ＋ <旧库目录>/archive/*.ndjson。
 
-    CLI 的缺省候选面只扫「页根的父目录」与「旧库目录」，不扫页根自己的 archive/——
-    生产活页根的 cutover 档案正住在 <页根>/archive/，故本工具显式补齐，避免假红。
+    2c 批 F3／B-02 之后 CLI 自己的候选面（``py/page_ledger/cli._archive_candidates``）
+    已含「页根自己的 archive/」——即 ``archive_read._candidate_directories`` 那三处同口径。
+    本工具这里**照旧显式传**（`--archive` 是显式面、优先级最高），作双保险＋让切换日志里
+    看见到底读了哪几份档案；不再是「补 CLI 的缺口」。
     只列目录（零写、零开库）；目录不在＝跳过。
     """
     out: list[str] = []
