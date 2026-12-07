@@ -230,8 +230,15 @@ class WrapperBase(unittest.TestCase):
         raise AssertionError("找不到确定在演练根之外的临时目录（负例无从构造）")
 
     def _rig_subtree(self) -> Path:
-        """在**演练根之下**建一棵临时演练树（不碰真实三件套）。"""
-        root = self.rig / "_wrapper-test" / self.tmp.name.replace("/", "-")
+        """在**演练根之下**建一棵临时演练树（不碰真实三件套）。
+
+        N-04 修（2d）：唯一目录名由 ``mkdtemp`` 生成，不再用 ``self.tmp.name`` 派生——
+        后者在同一批测试里必然相同，并发跑同套测试会互删彼此的子���。
+        目录名仍落在 `<演练根>/_wrapper-test/` 之下（演练模式的边界面不变）。
+        """
+        base = self.rig / "_wrapper-test"
+        base.mkdir(parents=True, exist_ok=True)
+        root = Path(tempfile.mkdtemp(prefix="rig-", dir=str(base)))
         self.addCleanup(_rmtree, root)
         (root / "home" / ".sih" / "sihankor").mkdir(parents=True, exist_ok=True)
         (root / "workspaces" / "SiAgent" / "sihankor" / "ledger").mkdir(parents=True,
