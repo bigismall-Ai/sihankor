@@ -99,6 +99,63 @@ def paths(root=None, registry_path=None):
     return pathreg.Registry(repo)
 
 
+def assemble_import_surface(root=None) -> list[str]:
+    """按**登记面**装配导入面（R114.2）：各设备 src 目录逐台装进 ``sys.path``。
+
+    清单＝设备登记面（``toolkit/registry.toml``；只写「有哪几台、各自的 src 键」）；
+    **位置一律按键表取**（经 pathreg）——本件不存任何仓内位置串，也不存第二本位置书。
+    装配后**模块名不变**（``import lease`` 照旧可用）。
+
+    登记面不在盘（现布局：设备都还在 py 面，已在 ``sys.path`` 上）⇒ 装配件为空，
+    不红、不猜。登记面在盘但某台的键不在册 ⇒ **红**（不静默少装）。
+    """
+    device = _root_device()
+    repo = Path(root).resolve() if root is not None else repo_root()
+    registry = device.device_registry_path(repo)
+    if registry is None:
+        return []
+    import tomllib  # noqa: PLC0415  延迟导入：登记面不在盘时连它都不必装
+    doc = tomllib.loads(registry.read_text(encoding="utf-8"))
+    devices = doc.get("devices")
+    if not isinstance(devices, dict):
+        raise SystemExit(f"device_registry_malformed：登记面无 [devices] 段：{registry}")
+    reg = paths(repo)
+    added: list[str] = []
+    for name, key in sorted(devices.items()):
+        key_id = str(key)
+        try:
+            target = reg.get(key_id)
+        except Exception as exc:  # 键不在册 ⇒ 这台装不了 ⇒ 红（不静默少装）
+            raise SystemExit(
+                f"import_surface_key_missing：登记面里的 {name!r} 用键 {key_id!r} 不在键表"
+                f"（{exc}）——不许猜位置") from exc
+        src_dir = target.parent if target.is_file() else target
+        rel = str(src_dir)
+        if rel not in sys.path:
+            sys.path.append(rel)
+            added.append(rel)
+    return added
+
+
+def device_registry_path(root=None) -> Path | None:
+    """设备登记面（``toolkit/registry.toml``）的绝对路径；不在盘即 ``None``。
+
+    位置由 root 设备的 marker 组给出（唯一出处）；本件不存位置串。
+    """
+    device = _root_device()
+    repo = Path(root).resolve() if root is not None else repo_root()
+    return device.device_registry_path(repo)
+
+
+def entry_file(key: str, root=None) -> Path:
+    """按登记键取**入口件**的文件路径（位置一律按键表取，经 pathreg）。
+
+    入口件的两处启动位（老位转发壳／顶层 ``sih``）都经本函数取同一把钥匙。
+    """
+    reg = paths(root)
+    return reg.get(key)
+
+
 def tool(name: str, root=None) -> dict:
     """按名字取命令句柄 ``{name, rel, path, interpreter}``；转发 ``cli_registry.locate``。"""
     import cli_registry  # noqa: PLC0415  py 家族同目录设备，延迟导入免环

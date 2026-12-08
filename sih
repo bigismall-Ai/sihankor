@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""顶层启动位（sih）——薄壳：只转发，不含逻辑（R119(a)）。
+
+定位：目标布局的**稳定入口**。迁移后设备在 ``toolkit/devices/<dev>/src/``；老位
+``py/sih.py`` 变成两行转发，本件给「习惯用法」一个顶层稳定位。**两处都指向同一个
+入口实现**（经登记键 ``sih_src`` 取位，经键表／pathreg），不两套逻辑。
+
+纪律：壳里零私设规则——不解析参数、不拦不译、不包 stdout（承 RUL cli-registry 薄壳）。
+"""
+from __future__ import annotations
+
+import importlib.util  # noqa: E402  按登记键取到的入口件按文件位置装载（不靠模块名）
+import sys
+from pathlib import Path
+
+#: 引导件所在目录（本件是顶层件，仓根即本件所在目录）——引导件是「永不搬」的那一件
+#: （R119(d)），故这一行在两种布局下都成立。
+_BOOT_DIR = Path(__file__).resolve().parent / "py"
+sys.path.insert(0, str(_BOOT_DIR))
+
+from boot import entry_file  # noqa: E402  唯一 bootstrap（按登记键取入口件）
+
+ENTRY_KEY = "sih_src"
+
+if __name__ == "__main__":
+    _spec = importlib.util.spec_from_file_location("sih_entry", entry_file(ENTRY_KEY))
+    _module = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_module)
+    raise SystemExit(_module.main(sys.argv[1:]))

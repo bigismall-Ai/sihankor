@@ -54,6 +54,19 @@ def emit(status: str, detail, code: int) -> int:
     return code
 
 
+#: 设备登记面（目标布局的根标记件）的仓内相对位——登记在 marker 组里，本件是唯一出处。
+DEVICE_REGISTRY_REL = "toolkit/registry.toml"
+
+
+def device_registry_path(root: Path) -> Path | None:
+    """设备登记面（``toolkit/registry.toml``）的绝对路径；不在盘即 ``None``。
+
+    本件是登记面位置的唯一出处（引导件按它读「有哪几台」；位置本身仍按键表取）。
+    """
+    probe = Path(root) / DEVICE_REGISTRY_REL
+    return probe if probe.is_file() else None
+
+
 def complete_layouts(root: Path) -> dict[str, list[str]]:
     """Return {layout: tuple-of-required-markers} for layouts fully present."""
     found: dict[str, list[str]] = {}
@@ -83,14 +96,21 @@ def _select(root: Path, layouts: dict[str, list[str]], requested_root, source: s
             layouts=sorted(layouts),
         )
     if declared is None:
-        if len(layouts) != 1:
+        if len(layouts) == 1:
+            chosen = next(iter(layouts))
+        elif "current" in layouts:
+            # 两组闭集齐时不红（R114.1／R119(e)）：设备登记面（toolkit/registry.toml）
+            # 落地后，现布局与目标布局的标记件会同时在盘——这不是冲突，是「两把钥匙
+            # 都在」；布局的判定归**键表的现位/目标位**（pathreg 逐键取），不在本件。
+            # 显式声明（SIH_LAYOUT／--layout）仍然优先。
+            chosen = "current"
+        else:
             raise ResolveError(
                 "layout_conflict",
                 f"both layouts complete at {root}; declare SIH_LAYOUT or --layout",
                 requested_root=requested_root, source=source,
                 layouts=sorted(layouts),
             )
-        chosen = next(iter(layouts))
     else:
         chosen = declared
     evidence = sorted({f"{layout}:{rel}" for layout, req in layouts.items() for rel in req})

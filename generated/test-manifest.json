@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "a8ed222ae9d53f32af031bd7f8b44f8c69122b1f9ff41af35c9a1751ca888714",
-  "count": 299,
+  "owner_table_sha256": "c98914a8fe86aab470e2fb3ba435405b3fb2ccc165a402b75ccf9b7d501cc49d",
+  "count": 301,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -303,7 +303,9 @@
     "runtime/tests/test_enforcement_registry_openings.py",
     "runtime/tests/test_intake_openings.py",
     "runtime/tests/test_lesion_openings.py",
-    "runtime/tests/test_derive_check_openings.py"
+    "runtime/tests/test_derive_check_openings.py",
+    "runtime/tests/test_ownership_dispatch_consistency.py",
+    "runtime/tests/test_entry_positions.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -2106,6 +2108,18 @@
     },
     "runtime/tests/test_derive_check_openings.py": {
       "owner": "py/derive_check.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_ownership_dispatch_consistency.py": {
+      "owner": "runtime/tests",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_entry_positions.py": {
+      "owner": "runtime/tests",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"

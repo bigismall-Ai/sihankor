@@ -117,7 +117,7 @@ def _legacy_guide_exempt(lines: dict[str, str], used: set[str]) -> set[int]:
 EXEMPTIONS: tuple[dict, ...] = (
     {"file": "py/boot.py", "lines": [23],
      "reason": "引导件唯一锚：root 设备入口（登记位，全仓唯一）"},
-    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32],
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32, 58],
      "reason": "root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位）"},
     {"file": "toolkit/shared/pathreg/src/pathreg/__init__.py", "lines": [30],
      "reason": "共享库 pathreg 本体：路径源件登记位（登记位）"},

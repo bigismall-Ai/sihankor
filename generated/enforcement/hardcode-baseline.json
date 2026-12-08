@@ -20,16 +20,16 @@
     "key_rel_composed": 0,
     "law_command": 38,
     "law_position": 9,
-    "level_count": 485,
+    "level_count": 483,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 482,
+    "position_literal": 480,
     "resolve_rel_pin": 2,
     "root_var_concat": 59,
-    "segment_rebuild": 737,
+    "segment_rebuild": 736,
     "unregistered_cli": 0
   },
-  "digest": "sha256:61c60f57e9b81cc0c45ae3f3c1d7f3f0d709be02b25b1f3e127c5097c7949aea",
+  "digest": "sha256:9858e028b45812791637dc4a0c19b14e24dbbe3a911a9f4afce8f867f2a950e5",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -300,11 +300,6 @@
       "level_count": 2,
       "root_var_concat": 1,
       "segment_rebuild": 10
-    },
-    "py/hookgate.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "segment_rebuild": 1
     },
     "py/ironbird/crosscheck.py": {
       "level_count": 2,
@@ -1723,7 +1718,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "第十二批甲段2(b)：code_probe 沙箱布局行逐行豁免（ZCode 批准·理由=测试沙箱内的微缩仓布局，非本仓位置）——重生成底数，类合计只降不升",
-  "rev": "dfbf99ebd8c15f8e91228b4acc9fa279e336fe6d",
+  "reason": "第十二批乙段③：设备登记面落地＋根设备登记锚＋hookgate 期望位按键取——底数重生成（逐类只降不升）",
+  "rev": "0757bb4f4b84c60105b78aeafdf213581db71b23",
   "schema": "sihankor/hardcode-baseline@1"
 }

@@ -1,0 +1,18 @@
+# toolkit/registry.toml —— 设备登记面（目标布局的根标记件；R114.1／R119(c)(e)）
+#
+# 只放「有哪几台、各自的 src 键」；**位置一律按键表取**（经 pathreg）——本件不含
+# 任何仓内位置串，也不含判据。两种布局读同一把钥匙（现位/目标位由键表说）。
+#
+# 谁读它：引导件按本清单把各设备 src 目录装进 sys.path（R114.2：模块名不变）。
+# 键名取键表里**该设备入口件**的登记键；装配时取该键现位的**父目录**＝该设备的 src 目录。
+
+schema = "architecture-prep/device-registry@1"
+layout = "both"
+
+[devices]
+# 总台入口（cli 设备）：键＝sih_src（现位 py/sih.py；目标位 toolkit/devices/cli/src/sih.py）
+cli = "sih_src"
+# 四台已开口设备（第一批）：键＝各自入口件的文件级键
+lease = "file_py_lease_py"
+ledgerdb = "file_py_ledgerdb_py"
+# 其余 K-P2 单文件设备随迁移批次逐台补（本轮只登已在册的键；不登没有键的设备）
