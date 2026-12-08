@@ -39,6 +39,10 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
    ② 造包入仓：`python3 -c` 调 `signoff.build_window_packet(before, after, 每笔变更项, 政策)`
       ＋ `signoff.check_packet_file`（四查须无红）＋ `signoff.write_packet_file(…)`；
    ③ 签：`python3 py/signoff.py sign <包哈希> --by moc --reason "…"`。
+   四查逐项对齐条的边界（如实写明）：changes 与 change_detail **一起整体替换**、
+   其余各节照旧的包，四查是过得去的——防线不在四查，而在**造包只走公开函数面**
+   （build_packet／build_window_packet 同一条装配路径，各节与清单同源现算）＋签名人
+   看到的逐笔摘要来自**同一个包文件**（从包文件机械导出，不手抄）。
    签完跑 `python3 py/lawcov.py check`——**直接起即可**，页根经注入件取（R130.3(2)）。
 4. 主检出 `git checkout <主干尖>`。
 5. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——

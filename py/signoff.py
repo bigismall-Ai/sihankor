@@ -1559,10 +1559,12 @@ def build_window_packet(before: dict, after: dict, per_commit_changes: list[dict
     """
     pol = policy if policy is not None else load_policy()
     c = classify(before, after, pol)
-    window_changes: list[dict] = []
-    for ch in per_commit_changes:
-        window_changes.append(ch)
-    window_changes.sort(key=lambda x: (x["fact_id"], x["kinds"]))
+    # 保持**逐笔、逐项的文档顺序**（compute_signals 产出序：facts → axioms →
+    # symbols → sorts → terms → policy）——不排序：按 fact_id 字符串排序会把
+    # policy: 排到 sorts:/symbols:/terms: 前面（大写在前），单笔同时改政策件与
+    # 词册／符号的提交就不再与 build_packet 逐字节相同（R130.3(8) 复审）。
+    # 多笔窗口的顺序对覆盖门无影响（索引按 fact_id＋kind 取候选）。
+    window_changes: list[dict] = list(per_commit_changes)
     return _assemble_signoff_packet(pol, c, window_changes, before, after)
 
 

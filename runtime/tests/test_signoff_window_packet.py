@@ -28,11 +28,13 @@ import signoff  # noqa: E402
 POLICY_REL = "core/law/ledger-policy.toml"
 
 
-def _snap(policies: dict) -> dict:
-    return {"facts": {}, "axioms": {}, "symbols": {}, "sorts": {},
+def _snap(policies: dict, **extra) -> dict:
+    snap = {"facts": {}, "axioms": {}, "symbols": {}, "sorts": {},
             "term_table": {}, "policies": policies, "claims": [],
             "materials": {}, "rules": [], "identities": {}, "terms": {},
             "kinds": {}, "plates": {}, "seats": {}}
+    snap.update(extra)
+    return snap
 
 
 def _canon(obj) -> str:
@@ -53,6 +55,31 @@ class WindowPacketTests(unittest.TestCase):
         via_window = signoff.build_window_packet(before, after, changes, self.pol)
         self.assertEqual(_canon(via_build), _canon(via_window),
                          "单笔窗口必须与 build_packet 逐字节相同")
+
+    def test_single_commit_mixed_policy_and_terms_matches_build_packet(self) -> None:
+        """单笔同时改政策件＋词册 ⇒ 仍与 build_packet 逐字节相同（不排序：保文档序）。
+
+        compute_signals 产出序＝facts→axioms→symbols→sorts→terms→policy（政策项在
+        最后）；按 fact_id 字符串排序会把 policy: 排到 sorts:/symbols:/terms: 前面
+        （大写在前）⇒ 这一类单笔的逐字节等价被破坏（R130.3(8) 复审补钉）。
+        """
+        before = _snap({POLICY_REL: "sha-a"})
+        after2 = _snap({POLICY_REL: "sha-b"},
+                       term_table={"t1": {"id": "t1", "cn": "甲", "aliases": [],
+                                          "definition": "新", "status": "proposed",
+                                          "anchor": "a"}},
+                       terms={"甲"})
+        _signals, changes = signoff.compute_signals(before, after2)
+        kinds_seen = {k for ch in changes for k in ch["kinds"]}
+        self.assertIn("terms_changed", kinds_seen, "夹具应同时含词册变更")
+        self.assertIn("policy_changed", kinds_seen, "夹具应同时含政策变更")
+        via_build = signoff.build_packet(before, after2, policy=self.pol)
+        via_window = signoff.build_window_packet(before, after2, changes, self.pol)
+        self.assertEqual(_canon(via_build), _canon(via_window),
+                         "单笔混合窗口必须与 build_packet 逐字节相同（文档序）")
+        # 顺序钉死：changes 顺序与 compute_signals 原序逐项相同（政策项在最后）。
+        self.assertEqual([c["fact_id"] for c in via_window["changes"]],
+                         [c["fact_id"] for c in changes])
 
     def test_multi_commit_window_carries_each_pair_and_passes_checks(self) -> None:
         """两笔链式变更 ⇒ 变更项带两对摘要；包自洽（四查无红）。"""
