@@ -1315,3 +1315,26 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:88"
 notes = "件级键（R77.1-2；更正三第 6 条：键＋相对名对不上 path-map 时按键取）。"
+
+[[paths]]
+id = "sih_src"
+current = "py/sih.py"
+target = "toolkit/devices/cli/src/sih.py"
+layout = "both"
+base = "repo"
+env = "SIH_SIH_SRC"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "toolkit/devices/cli"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:375"
+notes = "cli 设备源件（门面测试造 canonical marker 时按键取）。"
