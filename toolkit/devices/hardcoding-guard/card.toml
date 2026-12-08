@@ -1,0 +1,56 @@
+# 硬编码拦截器设备卡（hardcoding-guard，P3-B11 路甲；先影子态）
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "hardcoding-guard"
+owner_context = "toolkit"
+stage = "pilot"
+responsibility = "查新增硬编码位置串：按类逐件比基线计数，涨即红（先影子态只报不拦，用户点头后转真拦）。不判政策、不写账、不改法源。"
+
+inputs = [
+  { name = "rev", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+  { name = "staged", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+  { name = "baseline-update", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+  { name = "reason", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip（影子态＝只报不拦）" },
+  { code = 1, meaning = "violation（真拦态）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py python3 -m unittest discover -s toolkit/devices/hardcoding-guard/tests -p test_hardcoding_guard.py -v"
+
+sources = [
+  { path = "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "hardcoding-guard", kind = "cli", path = "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py", invocation = "script" },
+]
+
+card = "toolkit/devices/hardcoding-guard/card.toml"
+spec = "toolkit/devices/hardcoding-guard/SPEC.md"
+src = "toolkit/devices/hardcoding-guard/src"
+tests = "toolkit/devices/hardcoding-guard/tests"
+
+depends_on = []
+
+spec_id = "SIH-SPEC-toolkit-hardcoding-guard@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "判法与豁免位住 SPEC.md；基线件为生成物（含内容摘要防手改），落生成面键＋相对名。",
+  "先影子态：默认只打印「[硬编码·影子] 本笔会被拦：…」不改退出码；用户点头后以 SIH_HARDCODING_GUARD_MODE=block 转真拦。",
+  "本设备不写仓内位置字面：根与逻辑键一律经引导件（唯一 bootstrap）取；git 只读（ls-tree／ls-files／cat-file）。",
+  "本批只计存量不拦的三类：跨设备 import、按路径字面起子进程、测试直接 import 设备（归属表 dispatch＋「待开口」注解算已登记存量）。",
+]

@@ -1,0 +1,2078 @@
+{
+  "classes": [
+    "position_literal",
+    "level_count",
+    "key_rel_composed",
+    "segment_rebuild",
+    "resolve_rel_pin",
+    "getattr_fallback",
+    "pathreg_error_swallow",
+    "path_read_required",
+    "root_var_concat",
+    "law_position",
+    "law_command",
+    "env_override",
+    "unregistered_cli"
+  ],
+  "counts": {
+    "env_override": 0,
+    "getattr_fallback": 0,
+    "key_rel_composed": 7,
+    "law_command": 38,
+    "law_position": 9,
+    "level_count": 661,
+    "path_read_required": 0,
+    "pathreg_error_swallow": 1,
+    "position_literal": 517,
+    "resolve_rel_pin": 3,
+    "root_var_concat": 61,
+    "segment_rebuild": 1114,
+    "unregistered_cli": 0
+  },
+  "digest": "sha256:654391e7fd8d0419f504362c77f06f1b1b7a2d0e64981715a10da580f5df0107",
+  "files": {
+    "core/formal/make_run_copy.py": {
+      "level_count": 1
+    },
+    "core/law/axioms/CERTIFICATE-SCHEMA.md": {
+      "law_command": 1
+    },
+    "core/law/roundtable-policy.toml": {
+      "law_position": 1
+    },
+    "core/law/semantic-gate.toml": {
+      "law_position": 2
+    },
+    "core/law/shell-isolation-policy.toml": {
+      "law_position": 1
+    },
+    "core/law/signature.toml": {
+      "law_position": 5
+    },
+    "core/mathematical-model/agent-runtime.toml": {
+      "law_command": 5
+    },
+    "core/mathematical-model/anchor-algebra.toml": {
+      "law_command": 2
+    },
+    "core/mathematical-model/context.toml": {
+      "law_command": 4
+    },
+    "core/mathematical-model/evolution-control.toml": {
+      "law_command": 1
+    },
+    "core/mathematical-model/lease.toml": {
+      "law_command": 1
+    },
+    "core/mathematical-model/ledger.toml": {
+      "law_command": 4
+    },
+    "core/mathematical-model/nameplate-registry.toml": {
+      "law_command": 13
+    },
+    "core/mathematical-model/roundtrip-closure.toml": {
+      "law_command": 2
+    },
+    "core/mathematical-model/session-convergence.toml": {
+      "law_command": 2
+    },
+    "core/mathematical-model/tide-transaction.toml": {
+      "law_command": 3
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/finalize_manifest.py": {
+      "level_count": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/generate_bundle.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py": {
+      "level_count": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/post_apply_identity_receipt.py": {
+      "level_count": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/review/review_candidate_bundle.py": {
+      "level_count": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_lint.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py": {
+      "level_count": 1
+    },
+    "experiments/rigs/context-four-arm/build_tasks.py": {
+      "level_count": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/context-four-arm/run_real.py": {
+      "level_count": 1
+    },
+    "experiments/rigs/context-four-arm/test_build_tasks.py": {
+      "level_count": 2
+    },
+    "experiments/rigs/context-four-arm/test_run_real.py": {
+      "level_count": 2
+    },
+    "experiments/rigs/derive_check/test_derive_check.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "experiments/rigs/gen-signoff-approval-scope.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "experiments/rigs/h1-subtype/check_h1.py": {
+      "level_count": 3,
+      "segment_rebuild": 6
+    },
+    "experiments/rigs/h1-subtype/fixture_check.py": {
+      "level_count": 3,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/h1-subtype/test_h1_subtype.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/i2b-evidence/pack.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/j1-lean-fallback/test_j1_lean_fallback.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/l1-minigen/negatives.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/l1-minigen/test_l1_minigen.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/lawcov-backfill/backfill.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/mathlib_cache/test_shared_cache.py": {
+      "level_count": 1,
+      "segment_rebuild": 12
+    },
+    "experiments/rigs/p06_evidence_debt/test_evidence_debt.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "experiments/rigs/p07-sign-mandate/test_p07_sign_mandate.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/p1a-proof-ledger/test_certificates_ledger.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "experiments/rigs/theorem-line/test_v1_lease_evo.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/z1-ctxslots/pack.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/z1-ctxslots/probe_ctx23.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/rigs/z1-ctxslots/probe_ctx28.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "experiments/s1-propsort/prop_boundary.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "lean/analysis/check_isolation.py": {
+      "level_count": 1
+    },
+    "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py": {
+      "level_count": 1
+    },
+    "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py": {
+      "position_literal": 1
+    },
+    "py/assay_support.py": {
+      "key_rel_composed": 1
+    },
+    "py/budget_policy.py": {
+      "segment_rebuild": 2
+    },
+    "py/chat_entry.py": {
+      "level_count": 4,
+      "position_literal": 17,
+      "segment_rebuild": 12
+    },
+    "py/chat_fill_runner.py": {
+      "level_count": 2
+    },
+    "py/chat_judge_runner.py": {
+      "level_count": 2
+    },
+    "py/chat_proposer.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "py/chat_tower_runner.py": {
+      "level_count": 2
+    },
+    "py/chat_web.py": {
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "py/chat_worker.py": {
+      "position_literal": 2
+    },
+    "py/claim_checks.py": {
+      "level_count": 2,
+      "segment_rebuild": 8
+    },
+    "py/cli_registry.py": {
+      "resolve_rel_pin": 1
+    },
+    "py/derive_check.py": {
+      "level_count": 3
+    },
+    "py/direction.py": {
+      "key_rel_composed": 1
+    },
+    "py/enforcement_registry.py": {
+      "level_count": 2,
+      "position_literal": 9,
+      "segment_rebuild": 5
+    },
+    "py/evolution.py": {
+      "key_rel_composed": 1
+    },
+    "py/eyes/__init__.py": {
+      "level_count": 4,
+      "root_var_concat": 2,
+      "segment_rebuild": 2
+    },
+    "py/eyes/c7tower.py": {
+      "level_count": 3,
+      "segment_rebuild": 1
+    },
+    "py/eyes/scripted.py": {
+      "level_count": 1
+    },
+    "py/failure_set.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "py/four_numbers.py": {
+      "segment_rebuild": 1
+    },
+    "py/gate_wiring.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 3
+    },
+    "py/gates.py": {
+      "level_count": 2,
+      "position_literal": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 3
+    },
+    "py/governance_recovery/protocol.py": {
+      "level_count": 2
+    },
+    "py/governance_replica/claims.py": {
+      "level_count": 1
+    },
+    "py/governance_replica/exporter.py": {
+      "position_literal": 1
+    },
+    "py/governance_replica/page_v2.py": {
+      "level_count": 1
+    },
+    "py/guard.py": {
+      "position_literal": 1,
+      "segment_rebuild": 3
+    },
+    "py/guide.py": {
+      "level_count": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 10
+    },
+    "py/health.py": {
+      "key_rel_composed": 1
+    },
+    "py/hold_check.py": {
+      "level_count": 2
+    },
+    "py/hookgate.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "py/ironbird/crosscheck.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "py/ironbird/devices.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "py/ironbird/evidence.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "py/ironbird/gateway.py": {
+      "level_count": 2
+    },
+    "py/ironbird/pcm.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "py/kernel_check.py": {
+      "key_rel_composed": 1
+    },
+    "py/kernel_vectors.py": {
+      "level_count": 3,
+      "segment_rebuild": 1
+    },
+    "py/lawcov.py": {
+      "level_count": 2,
+      "position_literal": 12,
+      "segment_rebuild": 2
+    },
+    "py/layer_loading.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "py/lean_sketch.py": {
+      "level_count": 3,
+      "segment_rebuild": 5
+    },
+    "py/ledgerdb.py": {
+      "level_count": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "py/lesion.py": {
+      "key_rel_composed": 1
+    },
+    "py/model_assets.py": {
+      "level_count": 2,
+      "segment_rebuild": 4
+    },
+    "py/model_snapshot.py": {
+      "key_rel_composed": 1
+    },
+    "py/models.py": {
+      "level_count": 2,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "py/page_ledger/migrate_signoffs.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "py/page_ledger/policy.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "py/plan_remains.py": {
+      "position_literal": 1
+    },
+    "py/platec.py": {
+      "level_count": 2,
+      "position_literal": 4,
+      "segment_rebuild": 20
+    },
+    "py/prop_tests.py": {
+      "level_count": 1
+    },
+    "py/queue_consume.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "py/render_philosophy_patch.py": {
+      "level_count": 2
+    },
+    "py/roadmap_view.py": {
+      "pathreg_error_swallow": 1,
+      "position_literal": 1
+    },
+    "py/rt_check.py": {
+      "level_count": 3,
+      "segment_rebuild": 3
+    },
+    "py/ruling.py": {
+      "level_count": 2,
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "py/seats.py": {
+      "segment_rebuild": 1
+    },
+    "py/signoff.py": {
+      "level_count": 3,
+      "position_literal": 6,
+      "root_var_concat": 1,
+      "segment_rebuild": 14
+    },
+    "py/sih.py": {
+      "level_count": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "py/symbols.py": {
+      "level_count": 3,
+      "segment_rebuild": 3
+    },
+    "py/taskbook.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "root_var_concat": 3,
+      "segment_rebuild": 16
+    },
+    "py/terms.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "py/type_negatives.py": {
+      "level_count": 3,
+      "segment_rebuild": 1
+    },
+    "py/view.py": {
+      "level_count": 3,
+      "segment_rebuild": 4
+    },
+    "runtime/bench/bank.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/bench/build.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/bench/cli.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/bench/judge.py": {
+      "level_count": 1
+    },
+    "runtime/bench/local_bridges.py": {
+      "level_count": 1,
+      "root_var_concat": 4
+    },
+    "runtime/bench/model_assets.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/bench/netpolicy.py": {
+      "level_count": 1
+    },
+    "runtime/bench/report.py": {
+      "level_count": 1
+    },
+    "runtime/bench/runner.py": {
+      "level_count": 3,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/bench/semantic_gate.py": {
+      "level_count": 1,
+      "root_var_concat": 3,
+      "segment_rebuild": 1
+    },
+    "runtime/bench/supplychain.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/bench/swebench/convert.py": {
+      "level_count": 1
+    },
+    "runtime/bench/swebench/image_map.py": {
+      "level_count": 1
+    },
+    "runtime/bench/swebench/ingest_bank.py": {
+      "level_count": 1
+    },
+    "runtime/bench/swebench/official_grade.py": {
+      "level_count": 1
+    },
+    "runtime/proofs/accept-gate-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/proofs/budget-gate-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/proofs/chain-verify-family-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/proofs/ledger-chain-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/proofs/workorder-open-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/proofs/workorder-seal-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/sihruntime/approval_auth.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/sihruntime/budget_policy.py": {
+      "segment_rebuild": 2
+    },
+    "runtime/sihruntime/cli.py": {
+      "level_count": 4,
+      "position_literal": 4
+    },
+    "runtime/sihruntime/concurrency.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/sihruntime/context.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/sihruntime/convergence.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/sihruntime/devices.py": {
+      "level_count": 2,
+      "position_literal": 3,
+      "segment_rebuild": 4
+    },
+    "runtime/sihruntime/domainpacks.py": {
+      "level_count": 2
+    },
+    "runtime/sihruntime/engine.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/sihruntime/exec_audit.py": {
+      "level_count": 8,
+      "position_literal": 7
+    },
+    "runtime/sihruntime/gateway.py": {
+      "level_count": 1
+    },
+    "runtime/sihruntime/guard.py": {
+      "segment_rebuild": 4
+    },
+    "runtime/sihruntime/handbook.py": {
+      "level_count": 1,
+      "position_literal": 32,
+      "segment_rebuild": 1
+    },
+    "runtime/sihruntime/liveness.py": {
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/sihruntime/merge_reviewer.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "root_var_concat": 2,
+      "segment_rebuild": 4
+    },
+    "runtime/sihruntime/named_deletion.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/sihruntime/providers.py": {
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/sihruntime/renderpolicy.py": {
+      "level_count": 1
+    },
+    "runtime/sihruntime/shell_sandbox.py": {
+      "segment_rebuild": 4
+    },
+    "runtime/sihruntime/workorder.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/_control_env.py": {
+      "level_count": 1
+    },
+    "runtime/tests/_mutation_kit.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "root_var_concat": 4,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/_shared_lock.py": {
+      "position_literal": 1
+    },
+    "runtime/tests/test_accept_env.py": {
+      "level_count": 3,
+      "position_literal": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_accept_retry_loop.py": {
+      "level_count": 2,
+      "position_literal": 4
+    },
+    "runtime/tests/test_anchor_calibration.py": {
+      "level_count": 1,
+      "segment_rebuild": 21
+    },
+    "runtime/tests/test_anchors_ext.py": {
+      "level_count": 1,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_approval_auth.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_audit_bounce_reentry.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_b22_read_projection_diff.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b25_no_production_path_writes.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b26_fix_eyes_budget.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b26_recovery_generation_review.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b26_token_ledger.py": {
+      "level_count": 1,
+      "position_literal": 6,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b34_inner_limits_zero.py": {
+      "level_count": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b42_liveness.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b42_liveness_e2e.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_b46_closure.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_b49_gra_negatives.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b49_law_faces.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b49_layer_loading.py": {
+      "level_count": 1,
+      "root_var_concat": 3,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b51_formal_spec.py": {
+      "level_count": 1,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_b51_wall_starvation.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_b52_layer_predicates.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b57_formal_run_copy.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b57_spec_vs_book.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b59_assay_support.py": {
+      "level_count": 1,
+      "position_literal": 16,
+      "root_var_concat": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b59_philosophy_patch.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b61_convergence_runtime.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b61_debts.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b61_failure_set.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b61_nonconv_probe.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b61_park.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b61_verify_targets.py": {
+      "level_count": 2,
+      "position_literal": 1,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_b67_roadmap_view.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "segment_rebuild": 17
+    },
+    "runtime/tests/test_b75_plan_remains.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b78_progress_mirror.py": {
+      "level_count": 1,
+      "segment_rebuild": 10
+    },
+    "runtime/tests/test_b80_mirror_directives.py": {
+      "level_count": 1,
+      "segment_rebuild": 12
+    },
+    "runtime/tests/test_b81_probe_channel.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 13
+    },
+    "runtime/tests/test_b82_directive_persistence.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 11
+    },
+    "runtime/tests/test_b83_outer_wall.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b84_intent_key_chain.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b84_intent_pre_runner.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_b86_starve_admission.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b87_observation_truth.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_b87b_target_green_close.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b87c_skipped_not_green.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_b87d_selfreport_no_reset.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b87e_repeat_not_interrupted.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_b87f_final_render_keeps_source.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_b88a_intent_workorder_bridge.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_b88b_intent_bench_binding.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_bank.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_batch21_transport_p2p.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_batch23_transport_r1r6.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_bench_batch25_conda_paths.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_batch27_by_repo_scan.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_batch27_failure_class.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_batch27_fix_per_node_class.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_batch30_budget_rounds.py": {
+      "level_count": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_bench_batch31_machine_fault.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_batch31fix_halfway_probe.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_batch33_judge_closeout.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_batch63_judge_prefix_match.py": {
+      "level_count": 1,
+      "position_literal": 5
+    },
+    "runtime/tests/test_bench_engine_fixes_p0.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_bench_engine_fixes_p1p2.py": {
+      "level_count": 2,
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_bench_gate_report.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_judge_prefix_exact_priority.py": {
+      "level_count": 1,
+      "position_literal": 3
+    },
+    "runtime/tests/test_bench_keyring_excerpt.py": {
+      "level_count": 1,
+      "position_literal": 2
+    },
+    "runtime/tests/test_bench_model_label_effective.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_bench_netpolicy.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_patch_error_class.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_prepare_git_base.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_bench_real.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_runner_transport.py": {
+      "position_literal": 1
+    },
+    "runtime/tests/test_bench_score_dataset.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_bench_split.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_best_snapshot_wmin_zero.py": {
+      "level_count": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_budget_actuals.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_budget_manifest.py": {
+      "level_count": 2,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_budget_zero.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_chat_budget.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_chat_memory_canonical.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_chat_offline.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_code_probe.py": {
+      "level_count": 3,
+      "position_literal": 35,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_coldface_precise.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_concurrency_limit.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_construction_class.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_ctx_batch10_twohop.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch12_profiles.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch12_test_evidence.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch13_providers.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch14_dedup.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch14b_delta.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch15_shares.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_batch16_constraints.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch18_task_pointer.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch19_selector.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch20_min_unit.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ctx_batch20b_verify_result.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_ctx_batch20c_bench_retry_evidence.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_batch22_taskclass.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch26_signflag.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch29_toolspecs.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch2b.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_batch32_usage.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch40a_present.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch40b_exec.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch42_net.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch44_gates.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch46_packs.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_ctx_batch48_write.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch49_crawl.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch4a.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch51_paths.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch53_quota.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch57_sources.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_ctx_batch59_blobstore.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch5_expand.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch61_storage.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch62_tbfix.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch63_tools.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch64_memory.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_batch65_memory.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_ctx_batch66_blobinfra.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch68_render.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch6_dump.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch70_fresh.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch72_terms.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch74_vocab.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch75_rank.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_ctx_batch78_batchcalls.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch79_maxcalls.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch7_evidence.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch81_capability.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_batch82_handbook.py": {
+      "level_count": 1,
+      "position_literal": 16,
+      "root_var_concat": 1
+    },
+    "runtime/tests/test_ctx_batch84_memcli.py": {
+      "level_count": 2,
+      "position_literal": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_ctx_batch87_assets.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ctx_batch8b_preflight.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_batch9_locator.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_body_hash.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_cold_hot.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ctx_default.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_loop.py": {
+      "level_count": 2,
+      "position_literal": 2
+    },
+    "runtime/tests/test_ctx_payload_hash.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_replay_check.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_ctx_schema_gate.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_cutover_preflight.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_decision_claim_golden_decode.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_decision_conflict_law.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_decision_registry.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_delivery_nudge.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_derive_book_model.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_derive_book_model_p5d2.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_diff_baseline.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_direction.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_dispatch_contract.py": {
+      "level_count": 1,
+      "segment_rebuild": 17
+    },
+    "runtime/tests/test_enforcement_registry.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "segment_rebuild": 8
+    },
+    "runtime/tests/test_event_closure.py": {
+      "level_count": 1,
+      "position_literal": 3
+    },
+    "runtime/tests/test_evolution_charter.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 9
+    },
+    "runtime/tests/test_evolution_math.py": {
+      "level_count": 1,
+      "position_literal": 5,
+      "root_var_concat": 1,
+      "segment_rebuild": 12
+    },
+    "runtime/tests/test_evolution_trigger.py": {
+      "level_count": 1,
+      "segment_rebuild": 13
+    },
+    "runtime/tests/test_exec_audit.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_feedback.py": {
+      "position_literal": 2
+    },
+    "runtime/tests/test_final_close.py": {
+      "level_count": 4
+    },
+    "runtime/tests/test_finish_rule_matrix.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_fix_r01_r02.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_four_numbers.py": {
+      "level_count": 1,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_fv_phase1.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_gate_ledger_db.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_gate_wiring.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "root_var_concat": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_gate_wiring_laws.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_gateway_diff.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_git_cache_guard.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_governance_acceptance.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_governance_auth.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_integration_readiness.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_integration_readiness_r2_r3.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_ledger_core.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_provider_adapter.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_provider_adapter_rereview.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_recovery.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_replica.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_governance_replica_claims.py": {
+      "level_count": 4,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_governance_replica_page_v2.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_guard_gateway.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_guard_parity.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_handbook_auto_refresh.py": {
+      "level_count": 1,
+      "position_literal": 31,
+      "segment_rebuild": 9
+    },
+    "runtime/tests/test_handbook_freshness.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "runtime/tests/test_health.py": {
+      "level_count": 1,
+      "position_literal": 5,
+      "segment_rebuild": 24
+    },
+    "runtime/tests/test_i1_turn_graph_ledger.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_i2b_evidence_split.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_intent_b3_metering.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_intent_b4_render.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_intent_b6_wiring.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_intent_fill.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_intent_hypothesis_e2e.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_intent_llm_absent_wrap.py": {
+      "level_count": 1,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_intent_m1_pipeline.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_intent_m2_fold.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_intent_m3_metrics.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_intent_m4_independence.py": {
+      "level_count": 2,
+      "position_literal": 1
+    },
+    "runtime/tests/test_intentpipe_contract.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_ansi.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_copy_symlink.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_judge_coverage_gate.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_docker.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_evidence_depth.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_exception_suffix.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_judge_sympy_bin_test.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_law_sentences.py": {
+      "level_count": 1,
+      "segment_rebuild": 5
+    },
+    "runtime/tests/test_leak_screen.py": {
+      "level_count": 1,
+      "position_literal": 12,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_lease.py": {
+      "level_count": 1,
+      "segment_rebuild": 18
+    },
+    "runtime/tests/test_lease_cancel.py": {
+      "level_count": 1,
+      "segment_rebuild": 7
+    },
+    "runtime/tests/test_lease_cancel_db_runs.py": {
+      "level_count": 1,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_lease_ledger_db.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_ledger_baseline_snapshot.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ledger_cutover_tool.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ledger_first_write.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledger_production_preflight.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_ledger_recovery_generation.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledger_state_failclosed.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledger_writer_wrapper.py": {
+      "level_count": 1,
+      "segment_rebuild": 8
+    },
+    "runtime/tests/test_ledgerdb.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_ledgerdb_backup_guard.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_import_archive_atomicity.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_import_archive_order_properties.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_import_archive_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_import_archive_validation.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_import_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_payload_json_properties.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_readonly_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_redstop_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_ledgerdb_writable_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_lesion.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "segment_rebuild": 19
+    },
+    "runtime/tests/test_live2_taskdone_shape.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_live3_envelope_gate.py": {
+      "level_count": 2,
+      "position_literal": 12,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_live3_wrapup_nudge.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_live4_budget_converge.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_loop_survey.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_math_governance_b88.py": {
+      "level_count": 1,
+      "position_literal": 8,
+      "root_var_concat": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_memory_law.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_memory_quarantine.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_merge_review.py": {
+      "level_count": 2,
+      "position_literal": 2
+    },
+    "runtime/tests/test_model_assets.py": {
+      "level_count": 1,
+      "position_literal": 8,
+      "segment_rebuild": 21
+    },
+    "runtime/tests/test_model_coverage.py": {
+      "level_count": 1,
+      "segment_rebuild": 11
+    },
+    "runtime/tests/test_mutation_policy.py": {
+      "level_count": 1,
+      "position_literal": 3
+    },
+    "runtime/tests/test_mvp.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_named_deletion.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_no_proposal_nudge.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_noise_band.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_official_grade.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "runtime/tests/test_p05_signoff_scope.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_p06_judge_supply_chain.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_p0_model_snapshot.py": {
+      "level_count": 2,
+      "segment_rebuild": 19
+    },
+    "runtime/tests/test_p200_resume_patch_carry.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_p200b_park_reopen.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_adapters.py": {
+      "level_count": 2,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_page_ledger_archive_candidates.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_page_ledger_archive_read_properties.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_archive_write_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_cli_auth_matrix.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_page_ledger_cluster.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_conflict.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_cutover.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_dag.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_db_input_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_drawer.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_e2e.py": {
+      "level_count": 1,
+      "segment_rebuild": 7
+    },
+    "runtime/tests/test_page_ledger_export.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_extverify.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_final_state_order.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_gate.py": {
+      "level_count": 1,
+      "position_literal": 9,
+      "root_var_concat": 1,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_page_ledger_graph_properties.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_index_atomicity.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_index_cycle_guard.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_index_rebuild_atomicity.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_indexboot.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_laws_b.py": {
+      "level_count": 1,
+      "position_literal": 9,
+      "root_var_concat": 2,
+      "segment_rebuild": 7
+    },
+    "runtime/tests/test_page_ledger_manifest_checkpoint.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_migrate.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_page_ledger_migrate_api_input_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_migrate_signoffs.py": {
+      "level_count": 1,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_page_ledger_page.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_pairing.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_page_ledger_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_page_ledger_policy.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_read_merge.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_readover.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_page_ledger_reindex_auth.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_page_ledger_repair.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_repair_auth_fence.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_retire_marker_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_page_ledger_signoff_batch.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_signoff_pages.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_store.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_store_graph_properties.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_store_path_fence.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_page_ledger_v2_write.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_page_ledger_work.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_work_gate.py": {
+      "level_count": 1,
+      "segment_rebuild": 8
+    },
+    "runtime/tests/test_pen_restriction.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_prediction_face.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_product_lab_boundary.py": {
+      "level_count": 1,
+      "position_literal": 14,
+      "segment_rebuild": 7
+    },
+    "runtime/tests/test_production_write_recovery_policy.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_projection_delivery.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_proofs.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_propose_patch_rejected_final.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_provider_wire_formats.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_queue_consume.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_recovery_generation_event_uid.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_redblue_tool.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_render_stamp.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_replay_stream_key.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_runner_swebench.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_runtime_tests_gate.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_scorecard_stop_kind.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_seat_parity.py": {
+      "level_count": 1,
+      "position_literal": 4,
+      "root_var_concat": 3,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_secret_boundary.py": {
+      "level_count": 1,
+      "position_literal": 5,
+      "root_var_concat": 1,
+      "segment_rebuild": 8
+    },
+    "runtime/tests/test_selfhost_bridge.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 6
+    },
+    "runtime/tests/test_semantic_gate.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_shell_isolation.py": {
+      "level_count": 1,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_shell_jail.py": {
+      "level_count": 3
+    },
+    "runtime/tests/test_signoff_read_reuse.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_step3b_core_a_r1.py": {
+      "level_count": 3,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_step3b_core_a_r2.py": {
+      "level_count": 3,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_exporter.py": {
+      "level_count": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_step3b_core_exporter_contract.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_i5_ref.py": {
+      "level_count": 3,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_step3b_core_migrate_v3.py": {
+      "level_count": 3,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_recovery_receipt.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_startup_matrix.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_trusted_pages.py": {
+      "level_count": 2,
+      "segment_rebuild": 3
+    },
+    "runtime/tests/test_step3b_core_w1.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_w3.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_core_w4.py": {
+      "level_count": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_step3b_device_controller_adapter.py": {
+      "position_literal": 1
+    },
+    "runtime/tests/test_step3b_wiring_e2e.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_swebench_convert.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_swebench_env_prelude.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_swebench_official_cmd.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_sync_manifest.py": {
+      "level_count": 1,
+      "position_literal": 14,
+      "segment_rebuild": 10
+    },
+    "runtime/tests/test_task_validity.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_taskbook.py": {
+      "level_count": 1,
+      "position_literal": 12,
+      "root_var_concat": 1,
+      "segment_rebuild": 8
+    },
+    "runtime/tests/test_taskbook2.py": {
+      "level_count": 1,
+      "position_literal": 3,
+      "segment_rebuild": 28
+    },
+    "runtime/tests/test_taskbook_close_base.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_taskbook_experiment_exam.py": {
+      "level_count": 1,
+      "position_literal": 14,
+      "segment_rebuild": 9
+    },
+    "runtime/tests/test_taskbook_merge_gate.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 4
+    },
+    "runtime/tests/test_taskbook_profile.py": {
+      "level_count": 1,
+      "position_literal": 9,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_taskbook_runs_db.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_tool_rejection_delivery.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_trace.py": {
+      "level_count": 1
+    },
+    "runtime/tests/test_trace_chain_escape.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_trigger_face_exec.py": {
+      "level_count": 1,
+      "position_literal": 13,
+      "segment_rebuild": 9
+    },
+    "runtime/tests/test_u3_agentrt_formula_proofs.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_work_dedupe.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_workorder.py": {
+      "level_count": 2
+    },
+    "runtime/tests/test_writer_dual_write_contract.py": {
+      "level_count": 1,
+      "segment_rebuild": 14
+    },
+    "runtime/tests/test_y1_scope_cleanup.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_zero_crypto_gate.py": {
+      "level_count": 1,
+      "position_literal": 7,
+      "root_var_concat": 3,
+      "segment_rebuild": 10
+    },
+    "toolkit/devices/root/tests/test_root_resolver.py": {
+      "resolve_rel_pin": 2
+    },
+    "toolkit/shared/pathreg/tests/test_pathreg.py": {
+      "position_literal": 1
+    },
+    "tools/cutover_preflight.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "tools/decision_claim_golden_decode.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "tools/ledger_cutover.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "tools/ledger_first_write.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "tools/ledger_production_preflight.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "tools/run_zero_crypto_gate.py": {
+      "level_count": 1
+    },
+    "tools/zero_crypto_gate.py": {
+      "segment_rebuild": 1
+    }
+  },
+  "reason": "第十一批 路甲 首次建基线：树尖 4cefed49 各类命中现值（影子态只报不拦）",
+  "rev": "4cefed49f3209fd7bd3efa0ccdf8633212e4c626",
+  "schema": "sihankor/hardcode-baseline@1"
+}

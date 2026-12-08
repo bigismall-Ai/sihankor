@@ -1,0 +1,959 @@
+#!/usr/bin/env python3
+"""硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比基线计数，涨即红（先影子态只报不拦）。
+
+用法：
+    python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --rev <rev>
+    python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --staged
+    python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --baseline-update --reason <理由>
+
+退出码：0＝绿（影子态＝只报不拦）；1＝红（真拦态）；2＝用法错。
+stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
+
+判法与豁免位：见同目录 SPEC.md（判法一节）。本件不写仓内位置字面：路径一律经键取
+（引导件 boot → 共享库 pathreg → 键表）；本件自身与本件自测的负例在豁免表逐行登记。
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path, PurePosixPath
+
+TOOL = "hardcoding-guard"
+VERSION = "pilot-hardcoding-guard@2026-12-08"
+
+#: 判据类闭集（计数口径；只增不减＝基线上涨要理由）。
+CLASSES = (
+    "position_literal",      # 一类：位置串字面量（仓内布局段拼路径）
+    "level_count",           # 二类：数层级（parents[N]／.parent 连写／dirname 套层／对 __file__ 往上取）
+    "key_rel_composed",      # 三类：键＋相对名拼完整位置（R96.2② 甲／乙 严判）
+    "segment_rebuild",       # 四类：拆段重拼（字面段拼成位置串）
+    "resolve_rel_pin",       # 五类：rel() 取现名再 resolve_rel() 钉回老位
+    "getattr_fallback",      # 六类：getattr 兜底（兜底值是位置串）
+    "pathreg_error_swallow", # 七类：except PathregError 后换路径或置 None 继续
+    "path_read_required",    # 八类：用 path() 读必需件（只许写入目标／缺件如实报缺）
+    "root_var_concat",       # 九类：仓根变量拼非常量字符串
+    "law_position",          # 十类：法源位置串（要么对上键、要么在例外表，没有第三种）
+    "law_command",           # 十一类：法源命令串带仓内路径（R96.2④ 新登记，只降不升）
+    "env_override",          # 十二类：给没有 env 栏的键设 SIH_*（R96.2③ 零容忍）
+    "unregistered_cli",      # 十三类：册外程序（判据调 guide，不另立）
+)
+
+#: 仓根变量名（判「仓根变量拼非常量字符串」用）。
+ROOT_VARS = ("ROOT", "REPO", "REPO_ROOT", "PROJECT_ROOT")
+#: 法源命令串的键（R96.2④ 登记口径：法源件的 ``check = "…"`` 命令行）。
+COMMAND_KEYS = ("check",)
+#: R96.2④ 登记的仓内路径段（命令行里带这两段的算「法源命令串」；登记读数 38 行＝35＋3）。
+COMMAND_SCOPE_SEGMENTS = ("py", "lean")
+#: 法源 ``check = "…"`` 命令串的行内匹配（R96.2④ 登记口径＝**行首键**赋值；
+#: 行内表（如 ``certificate = { … check = "…" }``）里的同名字段不计入——登记读数 38 行）。
+_CHECK_ASSIGN_RE = re.compile(r'^\s*check\s*=\s*"([^"]*)"')
+#: 法源面逻辑键（判法面按键取，不写位置字面）。
+LAW_KEYS = ("core_law", "core_mathematical_model")
+#: 生成面逻辑键（基线件落位用）。
+GENERATED_KEYS = ("generated",)
+#: 键＋相对名基线件的伴生相对名（键＋相对名：合法读法）。
+BASELINE_PARTS = ("enforcement", "hardcode-baseline.json")
+
+#: 豁免位（逐行豁免＋逐行理由）：合法登记位置与本件自测负例。
+EXEMPTIONS: tuple[dict, ...] = (
+    {"file": "py/boot.py", "lines": [23],
+     "reason": "引导件唯一锚：root 设备入口（登记位，全仓唯一）"},
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32],
+     "reason": "root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位）"},
+    {"file": "toolkit/shared/pathreg/src/pathreg/__init__.py", "lines": [30],
+     "reason": "共享库 pathreg 本体：路径源件登记位（登记位）"},
+    {"file": "core/paths.toml",
+     "reason": "路径源件整件豁免：键表与例外表本体即登记面（登记位）"},
+    {"file": "toolkit/devices/hardcoding-guard/tests/test_hardcoding_guard.py",
+     "reason": "本设备自测负例逐件登记（负例故意含违规写法）"},
+    {"file": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
+     "reason": "本设备本体逐件登记（判据实现含判据字面与示例）"},
+)
+
+
+def emit(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False, sort_keys=True))
+    return code
+
+
+# ─────────────────────── 根与键取（不写仓内位置字面） ───────────────────────
+
+def repo_root() -> Path:
+    """仓根：转发引导件（唯一 bootstrap）；本件不存 marker、不数层级。"""
+    import boot  # noqa: PLC0415  引导件：根解析与逻辑键的唯一通道
+    return Path(boot.repo_root())
+
+
+def paths_handle():
+    """逻辑键句柄：转发引导件（→ root 设备 → 共享库 pathreg）。"""
+    import boot  # noqa: PLC0415
+    return boot.paths()
+
+
+def key_table(root: Path) -> tuple[dict[str, dict], dict[str, dict]]:
+    """键表与例外表：经键取读同一份路径源件（不记其位置）。"""
+    doc = tomllib.loads(Path(paths_handle().registry_path).read_text(encoding="utf-8"))
+    rows = {str(r["id"]): r for r in doc.get("paths") or [] if isinstance(r, dict) and r.get("id")}
+    exceptions = {}
+    for row in doc.get("declared_exception") or []:
+        if isinstance(row, dict):
+            pat = str(row.get("pattern") or "").strip()
+            if pat:
+                exceptions[pat] = row
+    return rows, exceptions
+
+
+def layout_segments(rows: dict[str, dict]) -> tuple[str, ...]:
+    """布局段闭集：从键表 current 的首段现算（不写字面清单）。"""
+    out: set[str] = set()
+    for row in rows.values():
+        current = str(row.get("current") or "")
+        if current and current != ".":
+            out.add(current.split("/", 1)[0])
+    return tuple(sorted(out))
+
+
+def law_prefixes(rows: dict[str, dict]) -> tuple[str, ...]:
+    """法源面前缀：按逻辑键 current 现算。"""
+    out: list[str] = []
+    for key in LAW_KEYS:
+        row = rows.get(key)
+        if row:
+            current = str(row.get("current") or "")
+            if current:
+                out.append(current.rstrip("/") + "/")
+    return tuple(out)
+
+
+def baseline_path(root: Path, rows: dict[str, dict]) -> Path | None:
+    """基线件落位：键＋相对名（生成面键＋伴生相对名），不写字面位置。"""
+    handle = paths_handle()
+    for key in GENERATED_KEYS:
+        if key not in rows:
+            continue
+        try:
+            return handle.join(key, *BASELINE_PARTS)
+        except Exception:  # noqa: BLE001  键缺／缺件即无基线件（不猜）
+            return None
+    return None
+
+
+# ─────────────────────── 树与文件内容（git 只读） ───────────────────────
+
+def git(root: Path, args: list[str], stdin: bytes | None = None) -> bytes:
+    env = dict(os.environ)
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    proc = subprocess.run(["git", "-C", str(root), *args], input=stdin,
+                          capture_output=True, env=env)
+    if proc.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} 失败：{proc.stderr.decode('utf-8', 'replace')[:300]}")
+    return proc.stdout
+
+
+def tree_files(root: Path, rev: str) -> dict[str, str]:
+    """某 rev 的文件表：``{仓根相对路径: blob sha}``。"""
+    raw = git(root, ["ls-tree", "-r", "-z", rev])
+    out: dict[str, str] = {}
+    for rec in raw.split(b"\x00"):
+        if not rec:
+            continue
+        meta, _, path_b = rec.partition(b"\t")
+        parts = meta.split()
+        if len(parts) < 3 or parts[1] != b"blob":
+            continue
+        out[path_b.decode("utf-8", "replace")] = parts[2].decode("ascii")
+    return out
+
+
+def index_files(root: Path) -> dict[str, str]:
+    """暂存区文件表：``{路径: blob sha}``。"""
+    raw = git(root, ["ls-files", "-s", "-z"])
+    out: dict[str, str] = {}
+    for rec in raw.split(b"\x00"):
+        if not rec:
+            continue
+        meta, _, path_b = rec.partition(b"\t")
+        parts = meta.split()
+        if len(parts) < 3:
+            continue
+        out[path_b.decode("utf-8", "replace")] = parts[1].decode("ascii")
+    return out
+
+
+def read_blobs(root: Path, shas: dict[str, str]) -> dict[str, bytes]:
+    """按 sha 批量取内容（一次 ``cat-file --batch``）。"""
+    if not shas:
+        return {}
+    query = "".join(f"{sha}\n" for sha in dict.fromkeys(shas.values())).encode()
+    raw = git(root, ["cat-file", "--batch"], stdin=query)
+    out: dict[str, bytes] = {}
+    pos = 0
+    while pos < len(raw):
+        nl = raw.find(b"\n", pos)
+        if nl < 0:
+            break
+        header = raw[pos:nl].decode("utf-8", "replace").split()
+        if len(header) < 3:
+            pos = nl + 1
+            continue
+        size = int(header[2])
+        sha = header[0]
+        out[sha] = raw[nl + 1: nl + 1 + size]
+        pos = nl + 1 + size + 1
+    return {rel: out[sha] for rel, sha in shas.items() if sha in out}
+
+
+# ─────────────────────── 判据一：各类命中（AST 级） ───────────────────────
+
+class Ctx:
+    """判据上下文：键表、例外表、布局段、法源前缀、搬迁行。"""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.rows, self.exceptions = key_table(root)
+        self.segments = layout_segments(self.rows)
+        self.law_prefixes = law_prefixes(self.rows)
+        self.relocations: list[tuple[str, str]] = []
+        for row in self.rows.values():
+            cur = str(row.get("current") or "")
+            tgt = str(row.get("target") or "")
+            if cur and tgt and cur != tgt:
+                self.relocations.append((cur, tgt))
+
+    def is_law(self, rel: str) -> bool:
+        return any(rel.startswith(prefix) for prefix in self.law_prefixes)
+
+    def has_layout_prefix(self, value: str) -> bool:
+        """字符串是否含仓内布局段（``段/…``）。"""
+        if not value or len(value) > 400:
+            return False
+        for seg in self.segments:
+            if f"/{seg}/" in value or value.startswith(f"{seg}/"):
+                return True
+        return False
+
+    def is_segment_token(self, value: str) -> bool:
+        return value in self.segments
+
+
+def _const_str(node) -> str | None:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    return None
+
+
+def _is_file_name(node) -> bool:
+    return isinstance(node, ast.Name) and node.id == "__file__"
+
+
+def _rooted_at_file(node) -> bool:
+    if _is_file_name(node):
+        return True
+    if isinstance(node, ast.Attribute):
+        return _rooted_at_file(node.value)
+    if isinstance(node, ast.Call):
+        return _rooted_at_file(node.func) or any(_rooted_at_file(a) for a in node.args)
+    return False
+
+
+def _parent_chain(node) -> int:
+    count = 0
+    cur = node
+    while isinstance(cur, ast.Attribute) and cur.attr == "parent":
+        count += 1
+        cur = cur.value
+    return count
+
+
+def _has_nested_dirname(call: ast.Call) -> bool:
+    for arg in list(call.args) + [k.value for k in call.keywords]:
+        for sub in ast.walk(arg):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Attribute) \
+                    and sub.func.attr == "dirname":
+                return True
+    return False
+
+
+def _exception_names(node) -> list[str]:
+    out: list[str] = []
+    if node is None:
+        return out
+    if isinstance(node, ast.Name):
+        out.append(node.id)
+    elif isinstance(node, ast.Attribute):
+        out.append(node.attr)
+    elif isinstance(node, ast.Tuple):
+        for elt in node.elts:
+            out.extend(_exception_names(elt))
+    return out
+
+
+class Aliases:
+    """模块级别名追踪（补 R96.2② 缺口）：``NAME = PATHS.join(...)`` 后的 ``NAME / "x"`` 也算。"""
+
+    def __init__(self) -> None:
+        self.aliases: dict[str, tuple[str, tuple[str, ...]]] = {}
+        self.tuples: dict[str, tuple[str, ...]] = {}
+
+    def collect(self, tree: ast.Module) -> None:
+        for stmt in tree.body:
+            tgt = val = None
+            if isinstance(stmt, ast.Assign) and len(stmt.targets) == 1 \
+                    and isinstance(stmt.targets[0], ast.Name):
+                tgt, val = stmt.targets[0].id, stmt.value
+            elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) \
+                    and stmt.value is not None:
+                tgt, val = stmt.target.id, stmt.value
+            if not tgt or val is None:
+                continue
+            tup = self.literal_tuple(val)
+            if tup is not None:
+                self.tuples[tgt] = tup
+                continue
+            composed = self.composed_call(val)
+            if composed is not None:
+                self.aliases[tgt] = composed
+
+    def literal_tuple(self, node) -> tuple[str, ...] | None:
+        if not isinstance(node, (ast.Tuple, ast.List)):
+            return None
+        out: list[str] = []
+        for elt in node.elts:
+            value = self.value(elt)
+            if value is None:
+                return None
+            out.extend(value)
+        return tuple(out)
+
+    def value(self, node) -> tuple[str, ...] | None:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return (node.value,)
+        if isinstance(node, ast.Name):
+            return self.tuples.get(node.id)
+        if isinstance(node, ast.Starred):
+            return self.value(node.value)
+        if isinstance(node, (ast.Tuple, ast.List)):
+            return self.literal_tuple(node)
+        return None
+
+    def composed_call(self, node) -> tuple[str, tuple[str, ...]] | None:
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            return None
+        if node.func.attr not in ("join", "rel") or not node.args:
+            return None
+        key = _const_str(node.args[0])
+        if key is None:
+            return None
+        parts: list[str] = []
+        for arg in node.args[1:]:
+            value = self.value(arg)
+            if value is None:
+                return None
+            parts.extend(value)
+        return key, tuple(parts)
+
+    def from_alias(self, node) -> tuple[str, tuple[str, ...]] | None:
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            if isinstance(node.left, ast.Name):
+                base = self.aliases.get(node.left.id)
+                part = _const_str(node.right)
+                if base and part is not None:
+                    return base[0], base[1] + (part,)
+            return None
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr == "joinpath" and isinstance(node.func.value, ast.Name):
+            base = self.aliases.get(node.func.value.id)
+            if base and node.args:
+                part = _const_str(node.args[0])
+                if part is not None:
+                    return base[0], base[1] + (part,)
+        return None
+
+
+def composed_sites(tree: ast.Module, aliases: Aliases) -> list[tuple[int, str, tuple[str, ...]]]:
+    """键＋相对名拼完整位置的调用点（认的调用形同 R96.2② 参考实现）。"""
+    out: list[tuple[int, str, tuple[str, ...]]] = []
+    seen: set[tuple[int, str, tuple[str, ...]]] = set()
+
+    def add(line: int, key: str, parts: tuple[str, ...]) -> None:
+        item = (line, key, parts)
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            recv, name, args = node.func.value, node.func.attr, node.args
+            if name in ("join", "rel") and args:
+                key = _const_str(args[0])
+                if key is not None:
+                    parts: list[str] = []
+                    for arg in args[1:]:
+                        value = aliases.value(arg)
+                        if value is None:
+                            parts = []
+                            break
+                        parts.extend(value)
+                    if parts or len(args) == 1:
+                        add(node.lineno, key, tuple(parts))
+                elif len(args) == 1 and isinstance(args[0], ast.Starred):
+                    value = aliases.value(args[0].value)
+                    if value:
+                        add(node.lineno, value[0], value[1:])
+            elif name == "joinpath" and isinstance(recv, ast.Call) \
+                    and isinstance(recv.func, ast.Attribute) and recv.func.attr in ("path", "get") \
+                    and recv.args:
+                key = _const_str(recv.args[0])
+                if key is not None:
+                    parts = []
+                    for arg in args:
+                        value = aliases.value(arg)
+                        if value is None:
+                            parts = []
+                            break
+                        parts.extend(value)
+                    add(node.lineno, key, tuple(parts))
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            left = node.left
+            if isinstance(left, ast.Call) and isinstance(left.func, ast.Attribute) \
+                    and left.func.attr == "get" and left.args:
+                key = _const_str(left.args[0])
+                part = _const_str(node.right)
+                if key is not None and part is not None:
+                    add(node.lineno, key, (part,))
+            composed = aliases.from_alias(node)
+            if composed is not None:
+                add(node.lineno, composed[0], composed[1])
+    return out
+
+
+def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]]]:
+    """扫一个 Python 件：``{类: [(行号, 证据)]}``。"""
+    hits: dict[str, list[tuple[int, str]]] = {}
+
+    def add(cls: str, line: int, evidence: str) -> None:
+        hits.setdefault(cls, []).append((line, evidence))
+
+    try:
+        tree = ast.parse(text, filename=rel)
+    except SyntaxError as exc:
+        add("level_count", 0, f"unparseable: {exc}")
+        return hits
+
+    aliases = Aliases()
+    aliases.collect(tree)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            value = node.value
+            if ctx.has_layout_prefix(value):
+                add("position_literal", node.lineno, f"位置串字面量 {value!r}")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            right = _const_str(node.right)
+            if right is not None and ctx.is_segment_token(right):
+                add("segment_rebuild", node.lineno, f"路径分段表达式 / {right!r}")
+        elif isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute) \
+                and node.value.attr == "parents":
+            add("level_count", node.lineno, "parents[N] 数层级")
+        elif isinstance(node, ast.Attribute) and node.attr == "parent":
+            chain = _parent_chain(node)
+            if chain >= 2:
+                add("level_count", node.lineno, f".parent 连写 {chain} 段")
+            elif _rooted_at_file(node.value):
+                add("level_count", node.lineno, "对 __file__ 取 .parent 再往上找")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+            left = _const_str(node.left)
+            right = _const_str(node.right)
+            if left is not None and right is not None:
+                joined = left + right
+                if ctx.has_layout_prefix(joined):
+                    add("segment_rebuild", node.lineno, f"拆段重拼 {joined!r}")
+        elif isinstance(node, ast.Call):
+            fn = node.func
+            if isinstance(fn, ast.Attribute) and fn.attr == "dirname":
+                if _has_nested_dirname(node):
+                    add("level_count", node.lineno, "dirname 套两层及以上")
+                if any(_is_file_name(a) for a in node.args):
+                    add("level_count", node.lineno, "对 __file__ 取 dirname")
+            if isinstance(fn, ast.Attribute) and fn.attr == "resolve_rel":
+                add("resolve_rel_pin", node.lineno,
+                    "resolve_rel(...) 假按键：先按键取串再按老位置钉回")
+            if isinstance(fn, ast.Name) and fn.id == "getattr" and len(node.args) >= 3:
+                fallback = _const_str(node.args[2])
+                if fallback is not None and ctx.has_layout_prefix(fallback):
+                    add("getattr_fallback", node.lineno, f"getattr 兜底值 {fallback!r}")
+            if isinstance(fn, ast.Attribute) and fn.attr in ("setdefault", "__setitem__"):
+                target = node.func.value
+                if isinstance(target, ast.Attribute) and target.attr == "environ" \
+                        and isinstance(target.value, ast.Name) and target.value.id == "os" \
+                        and node.args:
+                    name = _const_str(node.args[0])
+                    if name and name.startswith("SIH_"):
+                        _check_env_override(ctx, name, node.lineno, add)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Subscript) and isinstance(tgt.value, ast.Attribute) \
+                        and tgt.value.attr == "environ" and isinstance(tgt.value.value, ast.Name) \
+                        and tgt.value.value.id == "os":
+                    name = _const_str(tgt.slice)
+                    if name and name.startswith("SIH_"):
+                        _check_env_override(ctx, name, node.lineno, add)
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler):
+            names = _exception_names(node.type)
+            if not any("PathregError" in n for n in names):
+                continue
+            reassigned = False
+            reraised = False
+            for stmt in ast.walk(node):
+                if isinstance(stmt, ast.Assign):
+                    for tgt in stmt.targets:
+                        if isinstance(tgt, ast.Name):
+                            reassigned = True
+                if isinstance(stmt, ast.Raise):
+                    reraised = True
+            if reassigned and not reraised:
+                add("pathreg_error_swallow", node.lineno, "except PathregError 后换路径/置 None 继续")
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr == "path" and node.args:
+            if _path_result_is_read(tree, node):
+                add("path_read_required", node.lineno,
+                    "path() 结果被拿来读件（只许写入目标／缺件如实报缺）")
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+            left = node.left
+            if isinstance(left, ast.Name) and left.id in ROOT_VARS \
+                    and not isinstance(node.right, ast.Constant):
+                add("root_var_concat", node.lineno, f"仓根变量 {left.id} / 变量（手拼路径）")
+
+    for line, key, parts in composed_sites(tree, aliases):
+        add("key_rel_composed", line, f"{key}+{'/'.join(parts)}")
+    return hits
+
+
+def _check_env_override(ctx: "Ctx", name: str, line: int, add) -> None:
+    """位置覆盖只认登记了的（R96.2③）：给**没有 env 栏**的键设 ``SIH_*``＝违规。
+
+    键的默认环境变量名＝``SIH_<键 id 大写>``；若该键的 ``env`` 栏为空，
+    则该环境变量**未在路径源件登记**——代码去设它＝绕过登记（零容忍）。
+    """
+    key_id = name[len("SIH_"):].lower()
+    row = ctx.rows.get(key_id)
+    if row is None:
+        return
+    if str(row.get("env") or "").strip():
+        return
+    add("env_override", line, f"给没有 env 栏的键 {key_id!r} 设 {name!r}（位置覆盖只认登记了的）")
+
+
+def _path_result_is_read(tree: ast.Module, call: ast.Call) -> bool:
+    """``path()`` 的结果是否被拿来读件（``.read_text()``／``open(...)``）。"""
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
+                and node.func.attr in ("read_text", "read_bytes") and node.func.value is call:
+            return True
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id == "open" and node.args and node.args[0] is call:
+            return True
+    return False
+
+
+# ─────────────────────── 判据二：甲／乙 严判（R96.2②） ───────────────────────
+
+def _seg_prefix(prefix: str, full: str) -> bool:
+    return full == prefix or full.startswith(prefix + "/")
+
+
+def judge_composed(key: str, parts: tuple[str, ...], ctx: Ctx) -> str | None:
+    """键＋相对名位置的甲／乙严判：违规返回证据，否则 ``None``。
+
+    甲（被搬走的前缀）：搬迁表里有一行要搬走这个凑出来位置的一段前缀，而代码的实去处没跟着变。
+    乙（搬完分家）：凑出来的是目录、表上登记在它底下的行全被搬走（底下有「留」的行即合法）。
+    """
+    row = ctx.rows.get(key)
+    if row is None:
+        return None
+    cur = str(row.get("current") or ".")
+    tgt = str(row.get("target") or cur)
+    L = str(PurePosixPath(cur).joinpath(*parts)) if parts else str(PurePosixPath(cur))
+    T = str(PurePosixPath(tgt).joinpath(*parts)) if parts else str(PurePosixPath(tgt))
+
+    best: tuple[str, str] | None = None
+    for old, new in ctx.relocations:
+        if old != new and _seg_prefix(old, L):
+            if best is None or len(old) > len(best[0]):
+                best = (old, new)
+    if best is not None:
+        old, new = best
+        expect = new + L[len(old):]
+        if T != expect:
+            return f"甲 被搬走的前缀：现 {L}／应去 {expect}（搬迁行 {old}→{new}）／实去 {T}"
+
+    under = [(str(r.get("current") or ""), str(r.get("target") or r.get("current") or ""))
+             for r in ctx.rows.values()
+             if str(r.get("current") or "") != L and _seg_prefix(L, str(r.get("current") or ""))]
+    if under and all(not _seg_prefix(L, new) and not _seg_prefix(T, new) for _, new in under):
+        old, new = under[0]
+        return (f"乙 搬完分家：代码目录 {L}／表把其下 {len(under)} 行搬走"
+                f"（如 {old}→{new}）／实去 {T}")
+    return None
+
+
+# ─────────────────────── 判据三：法源位置串与命令串 ───────────────────────
+
+def scan_law(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]]]:
+    """法源件扫描：位置串（十类，按 TOML 值）与命令串（十一类，按行）。
+
+    命令串口径（R96.2④）：法源件里 ``check = …`` 命令行**带仓内路径段**的**行**；
+    计数单位＝**行**（不是 TOML 值），法源面含 ``core/law/**`` 与
+    ``core/mathematical-model/**`` 全部件型（登记读数 38 行＝35 处 ``py/`` ＋ 3 处 ``lean/``）。
+    """
+    hits: dict[str, list[tuple[int, str]]] = {}
+
+    def add(cls: str, line: int, evidence: str) -> None:
+        hits.setdefault(cls, []).append((line, evidence))
+
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        for m in _CHECK_ASSIGN_RE.finditer(raw):
+            if _cmd_has_inrepo_path(m.group(1), ctx):
+                add("law_command", lineno, "法源 check= 命令行带仓内路径")
+                break
+
+    if not rel.endswith(".toml"):
+        return hits
+
+    try:
+        doc = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        return hits
+
+    def walk(node, key: str | None) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, str(k))
+        elif isinstance(node, list):
+            for v in node:
+                walk(v, key)
+        elif isinstance(node, str) and key and key not in COMMAND_KEYS:
+            if ctx.has_layout_prefix(node) and not _is_declared_position(node, ctx):
+                add("law_position", 0, f"位置串 {node!r} 既不对上键也不在例外表")
+
+    walk(doc, None)
+    return hits
+
+
+def _cmd_has_inrepo_path(value: str, ctx: Ctx) -> bool:
+    """法源命令行是否带仓内路径段（R96.2④ 登记口径）。"""
+    for seg in COMMAND_SCOPE_SEGMENTS:
+        if f"{seg}/" in value:
+            return True
+    return False
+
+
+def _is_declared_position(value: str, ctx: Ctx) -> bool:
+    """法源位置串：对上键即合法（等于某键 current 或落在某目录键 current 之下）。
+
+    例外表只做**精确匹配**（去尾斜杠后整串相等，R96.2①）：glob 条目只豁免它自己那个字面。
+    """
+    text = value.strip()
+    if not text or text.startswith("/") or "\\" in text or ".." in PurePosixPath(text).parts:
+        return False
+    posix = PurePosixPath(text)
+    best = -1
+    hit = False
+    for row in ctx.rows.values():
+        current = PurePosixPath(str(row.get("current") or "."))
+        if current == PurePosixPath("."):
+            continue
+        if str(row.get("kind") or "directory") == "file":
+            if posix == current:
+                return True
+            continue
+        if posix == current or current in posix.parents:
+            if len(current.parts) > best:
+                best = len(current.parts)
+                hit = True
+    if hit:
+        return True
+    normalized = text.rstrip("/") if len(text) > 1 else text
+    return normalized in ctx.exceptions
+
+
+# ─────────────────────── 判据四：册外程序（判据调 guide，不另立） ───────────────────────
+
+def unregistered_cli_paths(ctx: Ctx) -> list[str]:
+    """册外程序：调 guide 的判据（不自造一套目录扫描）。"""
+    guide_rel = None
+    for row in ctx.rows.values():
+        if str(row.get("kind") or "") == "file" \
+                and str(row.get("current") or "").endswith("guide.py"):
+            guide_rel = str(row.get("current"))
+            break
+    if guide_rel is None:
+        return []
+    try:
+        proc = subprocess.run([sys.executable, str(ctx.root / guide_rel), "--check"],
+                              cwd=str(ctx.root), capture_output=True, text=True)
+    except OSError:
+        return []
+    out: list[str] = []
+    for line in proc.stdout.splitlines():
+        if "册外有 CLI：" in line:
+            out.append(line.split("册外有 CLI：", 1)[1].split(" ", 1)[0].strip())
+    return out
+
+
+# ─────────────────────── 豁免位 ───────────────────────
+
+def is_exempt(rel: str, line: int, cls: str) -> bool:
+    """命中是否在豁免表内（整件豁免或逐行豁免）。"""
+    for row in EXEMPTIONS:
+        if str(row.get("file")) != rel:
+            continue
+        want = str(row.get("class") or "")
+        if want and want != cls:
+            continue
+        lines = row.get("lines")
+        if lines is None:
+            return True
+        if isinstance(lines, list) and line in [int(x) for x in lines]:
+            return True
+    return False
+
+
+# ─────────────────────── 基线件（生成物；带内容摘要防手改） ───────────────────────
+
+def baseline_digest(payload: dict) -> str:
+    body = {k: v for k, v in payload.items() if k != "digest"}
+    blob = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def read_baseline(ctx: Ctx) -> tuple[dict | None, str | None]:
+    """读基线件：``(内容, 错因)``；摘要不符＝手改即红。"""
+    path = baseline_path(ctx.root, ctx.rows)
+    if path is None:
+        return None, "基线件位置未定（生成面键下无基线件）"
+    if not path.is_file():
+        return None, "基线件缺件"
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return None, f"基线件读不了：{exc}"
+    if not isinstance(payload, dict):
+        return None, "基线件不是对象"
+    if str(payload.get("digest") or "") != baseline_digest(payload):
+        return None, "基线件被手改（内容摘要不符）"
+    return payload, None
+
+
+def write_baseline(ctx: Ctx, payload: dict, reason: str) -> tuple[bool, str]:
+    """写基线件：只许每类都 ≤ 旧基线时写（涨类＝不许写；理由栏作废）。"""
+    path = baseline_path(ctx.root, ctx.rows)
+    if path is None:
+        return False, "基线件位置未定（生成面键下无基线件）"
+    old, err = read_baseline(ctx)
+    if old is None and err != "基线件缺件":
+        return False, err
+    if old is not None:
+        # 棘轮：旧基线在册时，每类计数只许不涨（涨＝不许写基线）。
+        new_counts = payload.get("counts") or {}
+        old_counts = (old or {}).get("counts") or {}
+        for cls, count in sorted(new_counts.items()):
+            limit = int(old_counts.get(cls, 0))
+            if int(count) > limit:
+                return False, f"类 {cls} 计数上涨（{count} > 旧基线 {limit}）——不许写基线"
+    payload = dict(payload)
+    payload["reason"] = reason
+    payload["digest"] = baseline_digest(payload)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+    return True, str(path.relative_to(ctx.root))
+
+
+# ─────────────────────── 计数与比较 ───────────────────────
+
+def file_hits(ctx: Ctx, rel: str, data: bytes) -> dict[str, int]:
+    """单件各类命中数（豁免位不计；键＋相对名按甲／乙严判后才计）。"""
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return {}
+    if rel.endswith(".py"):
+        hits = scan_python(rel, text, ctx)
+    elif ctx.is_law(rel):
+        hits = scan_law(rel, text, ctx)
+    else:
+        return {}
+    counts: dict[str, int] = {}
+    for cls, items in hits.items():
+        for line, evidence in items:
+            if is_exempt(rel, line, cls):
+                continue
+            if cls == "key_rel_composed":
+                key, _, parts = evidence.partition("+")
+                if judge_composed(key, tuple(p for p in parts.split("/") if p), ctx) is None:
+                    continue
+            counts[cls] = counts.get(cls, 0) + 1
+    return counts
+
+
+def tree_counts(ctx: Ctx, files: dict[str, str]) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
+    """逐件扫：``(类合计, 逐件逐类计数)``。"""
+    blobs = read_blobs(ctx.root, files)
+    totals: dict[str, int] = {cls: 0 for cls in CLASSES}
+    per_file: dict[str, dict[str, int]] = {}
+    for rel in sorted(files):
+        counts = file_hits(ctx, rel, blobs.get(rel, b""))
+        if not counts:
+            continue
+        per_file[rel] = counts
+        for cls, count in counts.items():
+            totals[cls] = totals.get(cls, 0) + count
+    return totals, per_file
+
+
+def growth_between(ctx: Ctx, new_files: dict[str, str], old_files: dict[str, str],
+                   old_per_file: dict[str, dict[str, int]]) -> dict[str, list[dict]]:
+    """逐件比：件级各类计数涨即红；新件有命中即红；删行不罚。"""
+    out: dict[str, list[dict]] = {}
+    _, new_per_file = tree_counts(ctx, new_files)
+    for rel in sorted(set(new_per_file) | set(old_per_file)):
+        new_counts = new_per_file.get(rel, {})
+        old_counts = old_per_file.get(rel, {})
+        if rel not in old_files:
+            for cls, count in sorted(new_counts.items()):
+                if count:
+                    out.setdefault("new_file_hits", []).append(
+                        {"file": rel, "class": cls, "hits": count})
+            continue
+        for cls in sorted(set(new_counts) | set(old_counts)):
+            n = int(new_counts.get(cls, 0))
+            o = int(old_counts.get(cls, 0))
+            if n > o:
+                out.setdefault("file_growth", []).append(
+                    {"file": rel, "class": cls, "old": o, "new": n, "delta": n - o})
+    return out
+
+
+def class_growth(new: dict[str, int], old: dict[str, int]) -> dict[str, dict[str, int]]:
+    """逐类比：只列涨的。"""
+    out: dict[str, dict[str, int]] = {}
+    for cls in sorted(set(new) | set(old)):
+        n = int(new.get(cls, 0))
+        o = int(old.get(cls, 0))
+        if n > o:
+            out[cls] = {"new": n, "old": o, "delta": n - o}
+    return out
+
+
+# ─────────────────────── 影子态与真拦态 ───────────────────────
+
+def mode() -> str:
+    """影子态（默认，只报不拦）／真拦态（``SIH_HARDCODING_GUARD_MODE=block``）。"""
+    return "block" if os.environ.get("SIH_HARDCODING_GUARD_MODE") == "block" else "shadow"
+
+
+# ─────────────────────── 入口 ───────────────────────
+
+def usage() -> int:
+    print(__doc__.strip())
+    return emit("usage", "用法见本件头注释", 2)
+
+
+def main(argv: list[str]) -> int:
+    args = argv[1:]
+    rev: str | None = None
+    staged = False
+    update = False
+    reason = ""
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--rev" and i + 1 < len(args):
+            rev = args[i + 1]
+            i += 2
+        elif arg == "--staged":
+            staged = True
+            i += 1
+        elif arg == "--baseline-update":
+            update = True
+            i += 1
+        elif arg == "--reason" and i + 1 < len(args):
+            reason = args[i + 1]
+            i += 2
+        else:
+            return usage()
+    if sum(bool(x) for x in (rev, staged, update)) != 1:
+        return usage()
+
+    root = repo_root()
+    ctx = Ctx(root)
+
+    if update:
+        if not reason.strip():
+            return emit("reject", "--baseline-update 必须带 --reason <理由>", 2)
+        head = git(root, ["rev-parse", "HEAD"]).decode().strip()
+        totals, per_file = tree_counts(ctx, tree_files(root, head))
+        payload = {"schema": "sihankor/hardcode-baseline@1", "rev": head,
+                   "counts": totals, "files": per_file, "classes": list(CLASSES)}
+        ok, detail = write_baseline(ctx, payload, reason)
+        if not ok:
+            return emit("reject", {"baseline_update": detail}, 1)
+        return emit("ok", {"baseline_update": detail, "counts": totals}, 0)
+
+    baseline, err = read_baseline(ctx)
+    if baseline is None:
+        return emit("reject", {"baseline": err}, 1)
+    base_counts = {str(k): int(v) for k, v in (baseline.get("counts") or {}).items()}
+    base_files = {str(k): {str(c): int(n) for c, n in (v or {}).items()}
+                   for k, v in (baseline.get("files") or {}).items()}
+
+    if staged:
+        new_files = index_files(root)
+        old_files = tree_files(root, "HEAD")
+        old_per_file = base_files
+        totals, _ = tree_counts(ctx, new_files)
+    else:
+        new_files = tree_files(root, str(rev))
+        old_files = {}
+        old_per_file = base_files
+        totals, _ = tree_counts(ctx, new_files)
+
+    growth = growth_between(ctx, new_files, old_files, old_per_file)
+    class_up = class_growth(totals, base_counts)
+
+    red = bool(growth or class_up)
+    detail = {"mode": mode(), "rev": rev or ("staged" if staged else None),
+              "counts": totals, "baseline": base_counts, "class_growth": class_up,
+              "growth": growth}
+    if not red:
+        return emit("ok", detail, 0)
+    if mode() == "shadow":
+        for item in growth.get("file_growth", []):
+            print(f"[硬编码·影子] 本笔会被拦：{item['file']} {item['class']} "
+                  f"{item['old']}→{item['new']}")
+        for item in growth.get("new_file_hits", []):
+            print(f"[硬编码·影子] 本笔会被拦：新件 {item['file']} {item['class']} {item['hits']}")
+        for cls, row in class_up.items():
+            print(f"[硬编码·影子] 本笔会被拦：类 {cls} {row['old']}→{row['new']}")
+        return emit("ok", detail, 0)
+    return emit("reject", detail, 1)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

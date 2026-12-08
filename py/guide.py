@@ -317,15 +317,40 @@ def disk_cli_paths() -> set[str]:
 
 
 def registry_disk_problems(rows: list[dict]) -> list[str]:
-    """册盘对表：盘上 CLI 恰好在册（缺行＝册外有 CLI；多行＝册上指空）。"""
+    """册盘对表：盘上 CLI 恰好在册（缺行＝册外有 CLI；多行＝册上指空）。
+
+    「指空」判据（两半都留，不为过而改弱）：
+      1. 登记的 path **在盘上不存在** → 红「注册表指空：在册却不在盘」；
+      2. 登记的 path **在盘上存在、但没有 ``__main__``／``__name__`` 守卫** → 仍红
+         「注册表指空：… 丢了 ``__main__`` 守卫」（照 ``disk_cli_paths()`` 同一个判法
+         读该件文本里找 ``__main__`` 与 ``__name__``）；
+      3. 登记的 path 在盘上存在且带守卫（设备面 ``toolkit/devices/*/src/`` 的行属这一类）→ 不红。
+
+    理由：目标布局的设备源件不在 ``py/`` 面下，旧判据把「不在 py/ 扫描集」一律当
+    指空＝误报；但不因此放松第 1、2 条两处检测。
+    """
     problems: list[str] = []
     on_disk = disk_cli_paths()
     in_book = {r["path"] for r in rows if r["scope"] == "repo"}
     for p in sorted(on_disk - in_book):
         problems.append(f"册外有 CLI：{p} 带 __main__ 却不在注册表（加命令＝加一行＋裁定口径）")
     for p in sorted(in_book - on_disk):
-        problems.append(f"注册表指空：{p} 在册却不在盘（或丢了 __main__ 守卫）")
+        target = ROOT / p
+        if not target.is_file():
+            problems.append(f"注册表指空：{p} 在册却不在盘")
+            continue
+        if not _has_main_guard(target):
+            problems.append(f"注册表指空：{p} 在册却不在盘（或丢了 __main__ 守卫）")
     return problems
+
+
+def _has_main_guard(path: Path) -> bool:
+    """件是否带 ``__main__`` 守卫（照 ``disk_cli_paths()`` 同一个判法读该件文本）。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return "__main__" in text and "__name__" in text
 
 
 def usage_problems(rows: list[dict]) -> list[str]:

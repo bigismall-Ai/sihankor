@@ -1,0 +1,151 @@
+# 硬编码拦截器实现契约（hardcoding-guard，P3-B11 路甲）
+
+> 元数据：`draft@78005f88`；先影子态（默认只报不拦），用户点头后转真拦。
+> 本件不是法源。判据只求值，不私设规则；路径一律经键取（引导件 → 共享库 pathreg → 键表）。
+
+## 1. 身份与边界
+
+- 设备：`hardcoding-guard`；所有者上下文：`toolkit`；阶段：`pilot`。
+- 职责：查**新增**硬编码位置串——按类逐件比基线计数，涨即红。
+- 非目标：不判政策、不改法源、不写账、不动生产、不装钩子、不改 `py/hooks/` 现行行为。
+- 本设备自己全程按键取（根与逻辑键经引导件取，git 只读）；不复刻旧件里的位置硬编码。
+
+## 2. 模式与退出码
+
+| 模式 | 语义 | 退出码 |
+|---|---|---|
+| `--rev <rev>` | 已提交树：逐件比基线件（`generated/enforcement/hardcode-baseline.json`） | 0 绿／1 红／2 用法错 |
+| `--staged` | 暂存区对 HEAD：逐件比各类计数 | 0 绿／1 红／2 用法错 |
+| `--baseline-update --reason <理由>` | 重写基线件；**只许每类都 ≤ 旧基线时写** | 0 绿／1 红／2 用法错 |
+
+影子态（默认）：只打印 `[硬编码·影子] 本笔会被拦：…`，**不改退出码**（仍 0）。
+真拦态：`SIH_HARDCODING_GUARD_MODE=block` 时涨即红（退出码 1）。
+基线件是生成物：带内容摘要（sha256 over 内容），**手改即红**（读时摘要不符即红）。
+`--baseline-update` 必带 `--reason`；缺理由即用法错（退出码 2）。
+
+## 3. 判法一：检查类闭集与逐类判据（每类都有正例与负例）
+
+类闭集（计数口径，只增不减＝基线上涨要理由）：
+
+| 类 | 判据 | 正例 | 负例 |
+|---|---|---|---|
+| `level_count` | 数层级换写法：`parents[N]`／`.parent` 连写 ≥2 段／`dirname` 套两层及以上／对 `__file__` 取 `.parent` 或 `dirname` | `Path(__file__).resolve().parent.parent / "x"`；`os.path.dirname(os.path.dirname(__file__))` | `Path(__file__).resolve()`；`Path("a").parent` |
+| `key_rel_composed` | 键＋相对名拼完整位置（严判见 §4） | `PATHS.get("core_law") / "cli-registry.toml"` | `PATHS.get("core_law")`（纯键） |
+| `segment_rebuild` | 拆段重拼：字面段拼成位置串（`"core" + "/law"`；`X / "段"` 布局段） | `"core" + "/law"`；`root / "core"` | `"core"` 单独一段（裸名不是位置） |
+| `resolve_rel_pin` | `rel()` 取现名再 `resolve_rel()` 钉回老位（假按键） | `PATHS.resolve_rel(PATHS.rel("gates_src"))` | `PATHS.rel("gates_src")`（只取串） |
+| `getattr_fallback` | `getattr` 兜底值是位置串 | `getattr(x, "p", "core/law/a.toml")` | `getattr(x, "p", None)` |
+| `pathreg_error_swallow` | `except PathregError` 后换路径或置 `None` 继续（不重抛） | `except PathregError: p = Path("core/law/x.toml")` | `except PathregError: raise` |
+| `path_read_required` | 用 `path()` 读必需件（`path()` 只许写入目标／缺件如实报缺两用） | `PATHS.path("core_law").read_text()` | `PATHS.path("generated")`（写入目标）；`PATHS.get("core_law").read_text()` |
+| `root_var_concat` | 仓根变量拼非常量字符串 | `ROOT / name` | `ROOT / "core"`（常量段） |
+| `law_position` | 法源位置串：**要么对上键、要么在例外表，没有第三种**（见 §5） | 对不上键也不在例外表的串 | 落在某目录键 current 之下的串 |
+| `law_command` | 法源命令串带仓内路径（`check`/`cmd`/`command`/`repro`/`run`/`script` 键值里带 `py/`…） | `check = "python3 py/foo.py"` | `check = "verify_structural_only"` |
+| `env_override` | 给**没有 `env` 栏**的键设 `SIH_*` 环境变量（零容忍） | 设某无 env 栏键的 `SIH_*` | 设已有 env 栏键的 `SIH_*` |
+| `unregistered_cli` | 册外程序：**判据调 `guide` 的册盘对表，不另立** | `guide --check` 报「册外有 CLI」 | 无册外 CLI 时 |
+
+计数口径：逐件逐类计数（每件每类一个数）；`--staged`/`--rev` 逐件比：
+任一类**涨即红**；**新件有任何命中即红**；**删行不罚**。
+
+## 4. 判法二：键＋相对名的甲／乙严判（R96.2②）
+
+键＋相对名拼出来的**现位** L＝键 `current`＋相对名段；**实去** T＝键 `target`＋相对名段。
+搬迁表＝键表里 `current≠target` 的行（仓内唯一搬迁事实面）。
+
+- **甲（被搬走的前缀）**：搬迁表里有一行要搬走这个凑出来位置的一段前缀（取最长一行 `old≠new`），
+  则应去处 E＝`new`＋L 去掉 `old` 的尾巴；**T≠E 即违规**。
+- **乙（搬完分家）**：凑出来的是目录，且表上登记在它底下的行**全被搬走**（一件不留）；
+  底下有「留」的行即合法（不违规）。
+
+链尖读数（参考实现口径，同语义）：判定 131 处、违规 6 处／2 件。
+
+**补上参考实现没追的缺口**：模块级别名——`GEN = PATHS.join(…)` 之后再 `GEN / "x"`，
+本设备按同语义追（级别名表在扫件时先收模块级赋值，再判续接位置）。
+
+## 5. 判据三：例外表只做精确匹配（R96.2①）
+
+例外表（`[[declared_exception]]`）**只做精确匹配**：去尾斜杠后整串相等才算豁免；
+`kind` 栏说的是「这个字面是什么」（通配式／绝对路径／外部位置／不是路径／模型块），**不是「它盖住什么」**——
+glob 条目只豁免**它自己那个字面**，绝不放大到别的串。
+
+负例：`generated/foo` **不被** `generated/**` 豁免（精确匹配下 `generated/foo` 不在例外表里）。
+
+法源位置串的合法判据只有两条：**对上键**（等于某文件键 `current`，或落在某目录键 `current` 之下）或
+**在例外表**（精确匹配）；没有第三种。例外表的条目数与类别分布随基线件留痕；
+**例外表加一条＝基线上涨**（要 `--reason`）。
+
+## 6. 判据四：法源命令串（R96.2④）
+
+法源件里 `check = "… py/… …"` 这类带仓内路径的**命令行**，作为**新登记的一类**进基线与计数口径：
+现读数 **38 行**（35 处 `py/`、3 处 `lean/`）。**只降不升**——本批只计不改（基线记下现值，
+后续只许不涨）。
+
+## 7. 判据五：位置覆盖只认登记了的（R96.2③）
+
+测试与程序给**没有 `env` 栏**的键设 `SIH_*` 环境变量＝违规（**现 0 处，进零容忍**）。
+判据：键表该键 `env` 栏为空，而代码里设了 `SIH_<该键大写>`。
+
+## 8. 合法登记位（逐行豁免＋每行写理由）
+
+豁免表在本件内（`EXEMPTIONS`），逐条带理由：
+
+| 位置 | 豁免理由 |
+|---|---|
+| `py/boot.py` 单锚一行 | 引导件唯一锚：root 设备入口（登记位，全仓唯一） |
+| `toolkit/devices/root/src/root_resolver.py` 的 `PATHREG_SRC_REL` 一行与它自己的 `MARKER_SETS` | root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位） |
+| `toolkit/shared/pathreg/src/pathreg/__init__.py` 的 `REGISTRY_REL` 一行 | 共享库 pathreg 本体：路径源件登记位（登记位） |
+| `core/paths.toml` 整件 | 路径源件整件豁免：键表与例外表本体即登记面（登记位） |
+| 本设备自测里的负例逐件登记 | 负例故意含违规写法（逐件登记） |
+| 本设备本体逐件登记 | 判据实现含判据字面与示例（逐件登记） |
+
+## 9. 本批只计存量不拦的三类
+
+跨设备 import、按路径字面起子进程、测试直接 import 设备三类**本批只计存量**：
+归属表 `dispatch` 列＋「待开口」注解算已登记存量；本批不因此判红。
+
+## 10. 兼容与到期
+
+- 本批**不装影子钩子段**（等注册表行并主干后再装）；`py/hooks/` 现行行为不动。
+- 影子→真拦的开关＝环境变量 `SIH_HARDCODING_GUARD_MODE=block`（用户点头后才切）。
+- 兼容到期批次沿用 `P6`。
+
+## 11. 现成草稿（注册表行并主干后原样落）
+
+### 11.1 门表行（落 `py/gates.py` 的 `GATES` 表）
+
+```python
+("硬编码拦截", "hardcoding-guard", ["--rev", "HEAD"]),
+```
+
+- 门名「硬编码拦截」；命令名 `hardcoding-guard`（注册表行同名）；固定参数 `--rev HEAD`（扫已提交树）。
+- 与注册表 `in_gates = true` **同批**落（`gates.py` 的双向对齐查：册上 `in_gates=true` 的行必须恰被 `GATES` 引用一次）。
+- 落位顺序：注册表行（`in_gates=true`）＋ `GATES` 行**同批**；只落一边即红。
+
+### 11.2 注册表行（`core/law/cli-registry.toml`，并主干后把 `in_gates` 改 true）
+
+```toml
+[[cli]]
+name = "hardcoding-guard"
+path = "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py"
+usage = "硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比基线计数，涨即红（先影子态只报不拦）。"
+in_gates = true
+note = "硬编码拦截器收编批（2026-12-08）：影子态已跑过读数，用户点头后改 in_gates=true 并随门表行入 GATES"
+```
+
+- 与备签分支那一行**同名同 path 同 usage**；差别只有 `in_gates`（false→true）与 `note`（登记批→收编批）。
+- `usage` 逐字取设备头注释首行（改头注释首行须同批改注册表）。
+
+### 11.3 常驻测试（落 `runtime/tests/test_hardcoding_guard.py`）
+
+```python
+"""硬编码拦截器常驻测试：判据逐类正负例＋基线棘轮＋影子态行为。"""
+```
+
+- 落位照 `runtime/tests/` 既有同类件的落位与命名（`test_*.py`，仓根 `sys.path` 加 `py/`）。
+- 覆盖：
+  1. 每类一正一负（判据一节的表逐行钉住）；
+  2. 甲／乙严判各一例（`key_rel_composed` 判红／判不红）；
+  3. 模块级别名缺口一例（`GEN = PATHS.join(…)` 后 `GEN / "x"` 也要算）；
+  4. 例外表精确匹配一例（`generated/foo` **不**被 `generated/**` 豁免）；
+  5. env 栏零容忍一例（给无 `env` 栏的键设 `SIH_*` ＝红）；
+  6. 基线棘轮一例（计数上涨时 `--baseline-update` 拒写）；
+  7. 影子态一例（涨了只打印、不改退出码）。
+- 跑法：`env PYTHONPATH=py python3 -m unittest discover -s runtime/tests -p test_hardcoding_guard.py -v`。
