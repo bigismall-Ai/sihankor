@@ -18,11 +18,14 @@ from pathlib import Path
 _BOOT_DIR = Path(__file__).resolve().parent / "py"
 sys.path.insert(0, str(_BOOT_DIR))
 
-from boot import entry_file  # noqa: E402  唯一 bootstrap（按登记键取入口件）
+from boot import assemble_import_surface, entry_file  # noqa: E402  唯一 bootstrap（装配导入面＋按登记键取入口件）
 
 ENTRY_KEY = "sih_src"
 
 if __name__ == "__main__":
+    # 装配导入面（R114.2）：设备 src 目录逐台装进 sys.path，模块名不变——
+    # 入口实现自己 import 同目录的兄弟模块（如 cli_registry），不装就断。
+    assemble_import_surface()
     _spec = importlib.util.spec_from_file_location("sih_entry", entry_file(ENTRY_KEY))
     _module = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_module)
