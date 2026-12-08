@@ -75,6 +75,41 @@ def mode_policy_doc(doc: dict):
         page_policy.set_mode_policy_loader(previous)
 
 
+
+def session_pin(read_mode: str = "legacy", write_mode: str = "legacy_only",
+                ticket: str = "test-pin"):
+    """把形态**钉住**（会话级覆盖＝登记过的唯一通道）——旧路面测试件用它写明「我测哪条路」。
+
+    为什么走 env（而不是装载缝）：env 会**被子进程继承** ⇒ 进程内与子进程同形态；
+    装载缝只对当进程有效。R128.1：旧路测试件不许靠「法源缺省碰巧是 legacy」
+    （值支一并，缺省就翻成页账形态 ⇒ 写账被「缺页根」fail-closed 拒掉）。
+
+    用法（类里）：
+        def setUp(self):
+            self._pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+            self._pin.__enter__()
+            self.addCleanup(self._pin.__exit__, None, None, None)
+    """
+    payload = json.dumps({"read_mode": read_mode, "write_mode": write_mode,
+                          "ticket": ticket, "by": "test",
+                          "at": "2026-01-01T00:00:00Z"},
+                         ensure_ascii=False, sort_keys=True)
+
+    @contextlib.contextmanager
+    def _pin():
+        previous = os.environ.get(SESSION_ENV)
+        os.environ[SESSION_ENV] = payload
+        try:
+            yield payload
+        finally:
+            if previous is None:
+                os.environ.pop(SESSION_ENV, None)
+            else:
+                os.environ[SESSION_ENV] = previous
+
+    return _pin()
+
+
 class ModeSwitch:
     """**可开关**的模式面（存量测试件的 `flag_on()`／`flag_off()` 同款用法）。
 

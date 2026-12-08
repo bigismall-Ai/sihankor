@@ -55,6 +55,9 @@ from sihruntime.providers import (  # noqa: E402
     IDENTITY_KEYS, OpenAICompatible, _assemble_openai_sse, _from_anthropic_message,
     _sse_events, response_identity)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）
+
 TASKBOOK_POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
 
 # 夹具：与 test_taskbook2 同源的 lint 正样本（施工型书：十节齐、零唠叨词）。
@@ -451,6 +454,13 @@ class TaskbookRunsIdentityTest(unittest.TestCase):
     """运行账补身份：探过→带 model_snapshot；没探过→只有 model；旧账不回红。"""
 
     def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
         self._tmp = tempfile.TemporaryDirectory()
         self.repo = _tb_sandbox(Path(self._tmp.name))
         self.addCleanup(self._tmp.cleanup)
