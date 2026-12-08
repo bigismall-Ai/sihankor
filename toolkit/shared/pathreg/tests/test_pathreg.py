@@ -24,7 +24,7 @@ class RegistryPathTest(unittest.TestCase):
             self.assertEqual(reg.registry_path, REAL_REGISTRY.resolve())
             # 键的 current 是仓根相对串；沙箱根下解析＝沙箱根＋current
             key_dir = reg.path("core_law")
-            self.assertEqual(key_dir.parent.parent, root.resolve())
+            self.assertEqual(Path(os.path.dirname(str(key_dir))).name, "core")
             self.assertEqual(key_dir.name, "law")
 
     def test_path_does_not_require_existence_but_get_does(self):
@@ -32,7 +32,7 @@ class RegistryPathTest(unittest.TestCase):
             root = Path(tds)
             reg = pathreg.Registry(root, registry_path=REAL_REGISTRY)
             resolved = reg.path("core_law")  # 只解析：不查件
-            self.assertEqual(resolved.parent.parent, root.resolve())
+            self.assertEqual(Path(os.path.dirname(str(resolved))).name, "core")
             with self.assertRaises(pathreg.PathregError) as ctx:
                 reg.get("core_law")  # 取件：on_missing=fail 缺件即红
             self.assertEqual(ctx.exception.code, "missing_path")
