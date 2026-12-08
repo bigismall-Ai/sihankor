@@ -35,8 +35,10 @@ import urllib.request
 from pathlib import Path
 
 BENCH_DIR = Path(__file__).resolve().parent
-RUNTIME = BENCH_DIR.parent
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
@@ -211,7 +213,7 @@ def build(bank_path: Path = DEFAULT_BANK, *, dry_run: bool = False) -> dict:
     import tomllib
     doc = tomllib.loads(Path(bank_path).read_text(encoding="utf-8"))
     rules = dict(doc.get("selection") or {})
-    cache = Path(os.environ.get("SIH_BENCH_ROOT") or (REPO / "generated" / "bench")) / "cache"
+    cache = Path(os.environ.get("SIH_BENCH_ROOT") or _PATHS.get("bench_generated_compat")) / "cache"
     parquet, dataset_sha = fetch_dataset(rules, cache)
     import pyarrow.parquet as pq
     rows = pq.read_table(parquet).to_pylist()

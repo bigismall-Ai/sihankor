@@ -20,6 +20,8 @@ import ast
 import difflib
 import hashlib
 import json
+
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 import re
 import sys
 import tomllib
@@ -86,9 +88,12 @@ class CheckResult:
     diff: str
 
 
+_REPO_ROOT = boot.repo_root(Path(__file__))
+
+
 def repo_root() -> Path:
-    """本仓根：runtime/sihruntime/handbook.py → 上三级。"""
-    return Path(__file__).resolve().parents[2]
+    """本仓根：经引导件取（R143.1 登记形）。"""
+    return _REPO_ROOT
 
 
 # ---------------------------------------------------------------------------

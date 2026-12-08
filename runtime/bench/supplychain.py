@@ -29,16 +29,18 @@ import tomllib
 from datetime import datetime
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 
 #: 供应链判据件（法源侧；缺件＝fail-closed）。
-POLICY_PATH = REPO / "core" / "law" / "judge-supply-chain.toml"
+POLICY_PATH = _PATHS.join("core_law", "judge-supply-chain.toml")
 
 #: 账根环境变量（与 runner.bench_root 同一根纪律：SIH_BENCH_ROOT 优先，
 #: 缺省仓根 generated/bench/——生成物面，不入 git）。
 ROOT_ENV = "SIH_BENCH_ROOT"
-DEFAULT_ROOT = REPO / "generated" / "bench"
+DEFAULT_ROOT = _PATHS.get("bench_generated_compat")
 
 
 class SupplyChainError(Exception):

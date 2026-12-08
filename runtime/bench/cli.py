@@ -22,7 +22,9 @@ import json
 import sys
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
@@ -241,9 +243,9 @@ def _remains_hook(provider: str, phase: str) -> None:
     形态不合＝一行不落（读数面返回 None），跑批不受阻。
     """
     try:
-        repo = Path(__file__).resolve().parents[2]
-        if str(repo / "py") not in sys.path:
-            sys.path.insert(0, str(repo / "py"))
+        for _d in boot.import_surface_dirs():
+            if _d not in sys.path:
+                sys.path.insert(0, _d)
         import plan_remains
         if str(provider) != plan_remains.PROVIDER:
             return                                  # 非 minimax provider＝零行为变化

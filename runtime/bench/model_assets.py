@@ -19,9 +19,11 @@ import sys
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]      # runtime/bench/ → runtime → 仓根
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+REPO = boot.repo_root(Path(__file__))
 #: 法源件落点（缺省；消费桥可经配置指认）。
-DEFAULT_LAW = REPO / "core" / "law" / "model-assets.toml"
+DEFAULT_LAW = _PATHS.join("core_law", "model-assets.toml")
 
 
 class ModelAssetError(Exception):
