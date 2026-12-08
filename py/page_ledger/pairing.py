@@ -198,7 +198,9 @@ def guard_ledger_write(policy: dict | None = None, db_path=None, *,
     if not isinstance(raw_root, str) or not raw_root.strip():
         return
     if policy is None:
-        policy = _writer.load_policy()
+        # 判据文档与模式求值同源（R108.1 邻批）：模式装载缝在场上就用它——
+        # 防止「模式按注入文档、生产对按盘上件」的半对形态。
+        policy = _writer._mode_policy_doc()
     if db_path is None:
         db_path = _policy_db_path(policy)
     require_pairing(policy, db_path, raw_root.strip(), double_write=True)

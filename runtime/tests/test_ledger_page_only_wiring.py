@@ -42,6 +42,7 @@ from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
 from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
 from page_ledger.policy import SESSION_MODE_ENV  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+from page_ledger.writer import _mode_policy_doc  # noqa: E402
 
 LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
@@ -320,6 +321,70 @@ class SignD0PageOnly(PageOnlyBase):
         auto_pages = self._kind_pages("signoff_auto")
         self.assertEqual(len(auto_pages), 1, "只写页应恰落一张 signoff_auto 页")
         self._assert_no_old_ledger_touch(counter, note="sign_d0 只写页")
+
+
+class ProductionRootAuthTests(PageOnlyBase):
+    """R108.1 授权对齐：写「生产页根」与旧路写「生产库」同一枚旗同一语义。
+
+    生产页根用**沙箱替身**（注入政策件文档把 [page.production] 指到沙箱对——
+    写面判据经模式装载缝与本文档同源），绝不写真生产页根：
+      - 沙箱仿制生产页根＋没旗 ⇒ 红停「生产页根红停未授权写」（写前拒，零落笔）；
+      - 带旗 SIH_LEDGER_WRITE_AUTHORIZED=1 ⇒ 放行（gate 流真写一笔验页）；
+      - 非生产沙箱页根＋没旗 ⇒ 不触旗照写（演练/测试口径不变）。
+    """
+
+    def _impersonate_production(self):
+        """注入政策件文档：[page.production] 指到沙箱对（home=沙箱家，须在盘），
+        模式一并写进本文档（读页＋只写页）——写面判据与本文档同源。"""
+        import tomllib
+        home = self.tmp / "declared-home"
+        home.mkdir(exist_ok=True)
+        pages = home / "pages"
+        pages.mkdir(exist_ok=True)
+        doc = tomllib.loads((REPO / "core" / "law" / "ledger-policy.toml").read_text(
+            encoding="utf-8"))
+        doc["page"]["production"]["home"] = str(home)
+        doc["page"]["production"]["page_root"] = str(pages)
+        doc["page"]["production"]["db_path"] = str(self.db)
+        doc["page"]["mode"] = {"read_mode": "page_ledger",
+                               "write_mode": "page_ledger_only",
+                               "session_env": SESSION_MODE_ENV}
+        from page_ledger import policy as page_policy  # noqa: PLC0415
+        previous = page_policy.set_mode_policy_loader(lambda: doc)
+        self.addCleanup(page_policy.set_mode_policy_loader, previous)
+        os.environ["SIH_LEDGER_HOME"] = str(pages)
+        # 仿制页根建锚（空账只允许 genesis）：与种子库同源迁移（探针窗口外）。
+        migrate_old_ledger(db_path=self.db, root=pages,
+                           archive_path=self.tmp / "archive-imp.ndjson")
+        return pages
+
+    def test_production_root_without_flag_is_red_before_any_write(self) -> None:
+        pages = self._impersonate_production()
+        counter = self._probe()
+        with self.assertRaises(Exception) as ctx:
+            er.append_ledger_row({"自检": "授权", "覆盖": "ok"})
+        counter["active"] = False
+        self.assertIn("生产页根红停未授权写", str(ctx.exception))
+        self.assertIn("SIH_LEDGER_WRITE_AUTHORIZED", str(ctx.exception))
+        gate_pages = [page for page in PageStore(pages).iter_pages()
+                      if page.get("kind") == "gate_run"]
+        self.assertEqual(gate_pages, [], "红停前不许落任何业务页")
+        self.assertEqual(_sha256_file(self.db), self.db_sha_before, "旧库一字不动")
+
+    def test_production_root_with_flag_writes(self) -> None:
+        pages = self._impersonate_production()
+        os.environ["SIH_LEDGER_WRITE_AUTHORIZED"] = "1"
+        row = er.append_ledger_row({"自检": "有旗放行", "覆盖": "ok"})
+        gate_pages = [page for page in PageStore(pages).iter_pages()
+                      if page.get("kind") == "gate_run"]
+        self.assertEqual(len(gate_pages), 1, "有旗应放行并落一张 gate_run 页")
+        self.assertEqual(gate_pages[0]["public"]["commit"], row["commit"])
+
+    def test_sandbox_root_without_flag_is_untouched(self) -> None:
+        """非生产页根（普通沙箱）不触旗：没旗照写（演练/测试口径不变）。"""
+        self._mode_set()
+        row = er.append_ledger_row({"自检": "沙箱不触旗", "覆盖": "ok"})
+        self.assertEqual(len(self._kind_pages("gate_run")), 1, "沙箱页根没旗照写")
 
 
 if __name__ == "__main__":

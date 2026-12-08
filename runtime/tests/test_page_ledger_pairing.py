@@ -315,8 +315,14 @@ class WriterWiringTest(PairingBase):
                 os.environ[key] = value
 
     def _mismatched_env(self, **extra: str) -> dict[str, str]:
-        """副本库 ＋ 哨兵「生产」页根（错配正例；哨兵路径就是本件造的生产对）。"""
-        return self._env(**{"SIH_LEDGER_HOME": str(self.sentinel_root), **extra})
+        """副本库 ＋ 哨兵「生产」页根（错配正例；哨兵路径就是本件造的生产对）。
+
+        R108.1 起：写生产页根先过授权旗（没旗＝「生产页根红停未授权写」，在配对
+        判定之前红）——本组钉的是「**错配**在落行前拒」，故带旗越过授权关，
+        让错配到达配对判定（有旗时错配照拒，安全性质不变）。
+        """
+        return self._env(**{"SIH_LEDGER_HOME": str(self.sentinel_root),
+                            "SIH_LEDGER_WRITE_AUTHORIZED": "1", **extra})
 
     def _inject_sentinel_policy(self):
         """把哨兵政策件注入写者的装载面（判据仍只从政策件文档取，零改常量）。

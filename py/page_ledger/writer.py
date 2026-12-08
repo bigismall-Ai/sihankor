@@ -1034,6 +1034,39 @@ def page_only_write_enabled(environ=None) -> bool:
     return resolve_mode(environ=environ)["write_mode"] == "page_ledger_only"
 
 
+# 生产页根写授权（R108.1）：与旧路写「缺省生产库」**同一枚旗、同一语义**——
+# 旗名与判旗都从 ledgerdb 的现役单源取（`SIH_LEDGER_WRITE_AUTHORIZED`＝"1"，见
+# _write_authorized），不在本件再造一份常量。沙箱页根、测试、演练（非生产页根）
+# 不触旗。没旗＝红停（不是悄悄跳过、也不是写到别处）。
+
+
+def _write_authorized(environ=None) -> bool:
+    """页写授权现查——**直用 ledgerdb 的同一判旗函数**（同一枚旗、同一语义、零复制）。
+
+    environ 参数供测试传替身环境（判旗函数本身只读真环境时走 os.environ）。
+    """
+    import ledgerdb  # noqa: PLC0415 晚加载：与 page_ledger.fence 同法（无循环）
+    if environ is None:
+        return ledgerdb._write_authorized()
+    env_name = ledgerdb._WRITE_AUTHORIZATION_ENV
+    return env_name in environ and environ[env_name] == "1"
+
+
+def _mode_policy_doc():
+    """写面判据用的政策件文档：模式装载缝在场上就用它，否则读盘上政策件。
+
+    与 `policy.resolve_mode()` 的判据源**同源**（policy._MODE_POLICY_LOADER 是
+    「模式从哪本政策件来」的唯一接缝）——生产对判读（配对护栏／授权执法）若另读
+    一份文档，演练注入的文档就会出现「模式按这份、生产按那份」的半对形态
+    （2026-12-07T10:22Z 事故的邻类）。测试与演练经 `set_mode_policy_loader`
+    注入文档时，写面的一切判据都跟这份文档走。
+    """
+    from . import policy as _policy  # noqa: PLC0415
+    if _policy._MODE_POLICY_LOADER is not None:
+        return _policy._MODE_POLICY_LOADER()
+    return load_policy()
+
+
 def precheck_page_write(environ=None) -> Path | None:
     """写页前置校验（R97.5①：**在动库之前**）——页写开着（双写或只写页）时页根必须在位可写。
 
@@ -1042,11 +1075,24 @@ def precheck_page_write(environ=None) -> Path | None:
     此刻就红停（库零行；只写页形态则根本不动库）。页写没开 ⇒ 返回 None（走旧路，
     行为一字不变）。
 
+    生产页根写授权（R108.1）：页根＝政策件 [page.production] 声明的生产页根 ⇒ 必须带
+    `SIH_LEDGER_WRITE_AUTHORIZED=1`（与旧路写缺省生产库同一枚旗、同一语义，判旗直用
+    ledgerdb 的现役函数）——没旗即红停「生产页根红停未授权写」；非生产页根
+    （沙箱／测试／演练）不触旗。
+
     返回校验通过的页根（调用方据此发页，不必再问一次）。
     """
     if not page_write_enabled(environ=environ):
         return None
     root = shadow_root(environ)
+    from .pairing import is_production_root  # noqa: PLC0415 晚加载：防循环
+    if is_production_root(_mode_policy_doc(), root) \
+            and not _write_authorized(environ=environ):
+        import ledgerdb  # noqa: PLC0415 旗名单源：ledgerdb 现役声明
+        raise PageLedgerError(
+            f"生产页根红停未授权写（{ledgerdb._WRITE_AUTHORIZATION_ENV} 未设＝1）：{root}"
+            "——与旧路写缺省生产库同一枚旗同一语义（R108.1）；"
+            "沙箱／演练请用非生产页根")
     if not root.exists():
         raise PageLedgerError(
             f"活页账页写缺页根（{ROOT_ENV} 未设或路径不在盘）：{root}"
