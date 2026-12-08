@@ -584,8 +584,13 @@ def _reject_retired_db(conn: sqlite3.Connection, policy: dict) -> None:
     但**本件不导入 page_ledger**（旧底座不硬依赖页账包）——口径只此一份字符串常量，
     两处各自以同名字面写死（跨包零 import 是本仓家法：两处真相须同形，见配对护栏口径）。
     标记坏 JSON 不算退役（fail-closed 不猜：只认 `retired: true`）。
+
+    查的是**连接实际所在的库**（连接记着它开在哪个文件），不是政策件解析出的缺省库路
+    ——否则副本库上的写会拿缺省库（或环境旗指的库）的标记判，判错对象。
     """
-    db_path = resolve_db_path(policy, None)
+    db_path = getattr(conn, "_sih_ledger_db_path", None)
+    if db_path is None:
+        db_path = resolve_db_path(policy, None)
     marker = Path(str(db_path) + ".retired")
     if not marker.is_file():
         return
@@ -899,6 +904,11 @@ def connect(db_path=None, policy: dict | None = None, *,
         conn._sih_ledger_write_authorization_required = True
     if read_only:
         conn._sih_ledger_write_fenced = True
+    # 记下连接实际开在哪个库文件（退役闸查这个，不查政策件解析出的缺省库路）。
+    try:
+        conn._sih_ledger_db_path = str(path)
+    except Exception:  # noqa: BLE001 记路径失败不许影响开库（退役闸退化为查缺省库路）
+        pass
     conn.row_factory = sqlite3.Row
     try:
         _setup_connection(conn, pol["db"], read_only=read_only)
@@ -1117,7 +1127,8 @@ def _verify_schema_present(conn: sqlite3.Connection) -> None:
         columns = {str(row[1]) for row in conn.execute("PRAGMA table_info(events)")}
     except sqlite3.Error as exc:
         raise LedgerError(f"只读连接读 events 列清单失败：{exc}") from exc
-    required = {"id", "stream", "kind", "entity_key", "payload", "ts", "origin", "seq"}
+    # `id` 是 SQLite 的 rowid 别名（PRAGMA table_info 不列它）——不列入必检列。
+    required = {"stream", "kind", "entity_key", "payload", "ts", "origin", "seq"}
     missing_columns = sorted(required - columns)
     if missing_columns:
         raise LedgerError(
