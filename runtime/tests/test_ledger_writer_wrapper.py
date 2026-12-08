@@ -105,7 +105,12 @@ class WrapperBase(unittest.TestCase):
         result = self._run(["--plan", "touch", str(marker)])
         self.assertEqual(result.returncode, 0)
         self.assertFalse(marker.exists(), "--plan 不许执行子命令")
-        self.assertIn("ledger_mode=policy([page.mode].write_mode=legacy_only)", result.stdout)
+        import tomllib
+        _mode = tomllib.loads((REPO / "core" / "law" / "ledger-policy.toml").read_text(
+            encoding="utf-8"))["page"]["mode"]
+        # R98.7：法源值无关——包装回执照政策件现值回显，不钉具体值。
+        self.assertIn("ledger_mode=policy([page.mode].write_mode="
+                      f"{_mode['write_mode']})", result.stdout)
         self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout,
                       "生产页根须与政策件现读值一致（包装不再自带常量）")
         self.assertEqual(result.stderr, "")

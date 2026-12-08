@@ -32,10 +32,26 @@ POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
 STREAM = "taskbook-runs"
 
 
+
+# 模式显式钉死（R97.7 迁移收尾／R98.7 生产值笔前置）：本件全部用例钉 legacy
+# （读旧库、只写旧库）——旧路面机制考题不随法源 [page.mode] 生产值漂移。
+_TEST_DIR = Path(__file__).resolve().parent
+if str(_TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(_TEST_DIR))
+from _ledger_mode import ModeSwitch as _ModeSwitch  # noqa: E402
+
+
+def _pin_legacy_mode(testcase) -> None:
+    switch = _ModeSwitch()
+    testcase.addCleanup(switch.close)
+    switch._install({"read_mode": "legacy", "write_mode": "legacy_only"})
+
+
 class TaskbookRunsDbTest(unittest.TestCase):
     """S3b 考题面：默认账走库流、旧账只读史、显式临时路径仍走文件。"""
 
     def setUp(self):
+        _pin_legacy_mode(self)
         self.policy = taskbook.load_policy(POLICY_PATH)
         self.legacy = REPO_ROOT / str(self.policy["runs"]["path"])
         self.assertTrue(self.legacy.is_file(), "旧账文件不在盘（本批只作导入源与只读史）")

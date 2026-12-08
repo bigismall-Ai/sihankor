@@ -64,6 +64,8 @@ def _session(read_mode: str | None = None, write_mode: str | None = None) -> str
 _SESSION_DUAL_WRITE = _session(write_mode="dual_write")
 _SESSION_READ_PAGES = _session(read_mode="page_ledger")
 _SESSION_LEGACY_ONLY = _session()
+# 显式 legacy 载荷（R98.7 生产值笔后，空载荷＝落法源值＝页-only——钉 legacy 必须写全两键）。
+_SESSION_LEGACY_EXPLICIT = _session(read_mode="legacy", write_mode="legacy_only")
 _SESSION_DUAL_WRITE_READ = _session(read_mode="page_ledger", write_mode="dual_write")
 BATCH = "batch:signoff-test"
 REAL_LEDGER = REPO / "core" / "law" / "signoffs.ndjson"
@@ -780,7 +782,8 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
                    if p["kind"] in SP.PAGE_KINDS)
 
     def test_flag_off_old_path_untouched(self):
-        """旗缺省 off：落行不产页——旧路径一字不变（页根只有 setUp 种的 genesis）。"""
+        """写面 legacy（显式钉死，R98.7）：落行不产页——旧路径一字不变。"""
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_EXPLICIT
         self.assertFalse(S.signoff_page_enabled())
         S._append_event(self.ledger, _human_event("0" * 16, self.ph))
         self.assertEqual(self._page_count(), 0)
@@ -870,8 +873,9 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         self.assertEqual(reds, [])
         self.assertEqual(stats["decisions_effective"], 0)    # 过程事件不进裁决计数
 
-    def test_read_switch_union_refusal(self):
-        """读分流：旗 on 一包一决闸两面取并——页账已决即拒；旗 off 走旧路同判。"""
+    def test_read_switch_page_source_gate(self):
+        """读分流（R102.1 页账单源）：一包一决闸只认页账生效集——已决即拒；
+        撤单落页后重签放行（撤后重签合法）；legacy 读法走旧路同判。"""
         pol = S.load_policy()
         packet = _d1_packet(pol)
         self.ph = packet["packet_hash"]
@@ -889,20 +893,19 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
                           policy=pol, packet_dir=packet_dir)
         self.assertEqual(r["decision"], "REFUSED", r)
         self.assertIn("一包一决", r["reason"])
-        # 撤单只在旧行（关双写时补的行，无撤单页）：**读面仍切页账**（两面取并）⇒ 仍拒。
-        # 旧口径两旗独立：写旗关掉、读旗不动 ⇒ 这里用「读页账、只写库」的会话覆盖。
-        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_READ_PAGES
+        # 撤单落页（双写：行＋撤单页）⇒ 页账生效集已撤 ⇒ 读页账重签放行（撤后重签合法）。
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         digest = S.event_digest(ev)
         S.retract_event(digest, by="moc", reason="误签撤单", ledger_path=self.ledger)
-        r2 = S.sign_packet(self.ph, by="moc", reason="页账还记着应拒", ledger_path=self.ledger,
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_READ_PAGES
+        r2 = S.sign_packet(self.ph, by="moc", reason="撤后重签放行", ledger_path=self.ledger,
                            policy=pol, packet_dir=packet_dir)
-        self.assertEqual(r2["decision"], "REFUSED", r2)
-        self.assertIn("一包一决", r2["reason"])
-        # 旗 off（读分流关）：旧路只看行——已撤即放行（真签，落行不发页）。
+        self.assertEqual(r2["decision"], "SIGNED", r2)
+        # legacy 读法（R98.6 回滚路径）：旧路只看行——行面 sign+retract 都在 ⇒ 拒（一包一决）。
         os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_ONLY
-        r3 = S.sign_packet(self.ph, by="moc", reason="撤后重签放行", ledger_path=self.ledger,
+        r3 = S.sign_packet(self.ph, by="moc", reason="旧路面一包一决应拒", ledger_path=self.ledger,
                            policy=pol, packet_dir=packet_dir)
-        self.assertEqual(r3["decision"], "SIGNED", r3)
+        self.assertEqual(r3["decision"], "REFUSED", r3)
 
 
 class D0HardConditionTest(unittest.TestCase):

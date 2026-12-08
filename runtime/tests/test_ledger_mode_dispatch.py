@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import re
 import os
 import sqlite3
 import sys
@@ -121,9 +122,19 @@ class ResolveModeTests(EnvBase):
     """A 组：唯一求值点。"""
 
     def test_policy_default_is_todays_behaviour(self) -> None:
+        """R98.7 起值无关：求值点回显的就是法源段现写的值（段在→按段走的常驻面）。"""
+        import re
+        import tomllib
+        declared = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
+        mode_section = declared["page"]["mode"]
+        text = POLICY_PATH.read_text(encoding="utf-8")
+        for key in ("read_mode", "write_mode"):
+            match = re.search(rf'^{key}\s+=\s+"([^"]+)"$', text, re.MULTILINE)
+            self.assertIsNotNone(match, f"法源段缺 {key}")
+            self.assertEqual(mode_section[key], match.group(1))
         mode = page_policy.resolve_mode()
-        self.assertEqual(mode["read_mode"], "legacy")
-        self.assertEqual(mode["write_mode"], "legacy_only")
+        self.assertEqual(mode["read_mode"], mode_section["read_mode"])
+        self.assertEqual(mode["write_mode"], mode_section["write_mode"])
         self.assertEqual(mode["source"], "policy")
 
     def _policy_without_mode(self) -> str:
@@ -179,8 +190,10 @@ class ResolveModeTests(EnvBase):
         from page_ledger import read as page_read  # noqa: PLC0415
         from page_ledger import writer as page_writer  # noqa: PLC0415
         body = POLICY_PATH.read_text(encoding="utf-8")
-        body = body.replace('read_mode  = "legacy"', 'read_mode  = "page_ledger"')
-        body = body.replace('write_mode = "legacy_only"', 'write_mode = "dual_write"')
+        body = re.sub(r'^(read_mode)\s+=\s+"[^"]*"$',
+                      'read_mode  = "page_ledger"', body, flags=re.MULTILINE)
+        body = re.sub(r'^(write_mode)\s+=\s+"[^"]*"$',
+                      'write_mode = "dual_write"', body, flags=re.MULTILINE)
         path = self.root / "policy-with-mode.toml"
         path.write_text(body, encoding="utf-8")
         previous = current_policy.set_mode_policy_loader(
@@ -198,9 +211,10 @@ class ResolveModeTests(EnvBase):
 
     def test_mode_section_missing_keys_is_red(self) -> None:
         """段在但缺 read_mode／write_mode ⇒ 同样装载即红（法源写作不全＝没定）。"""
+        import re
         text = POLICY_PATH.read_text(encoding="utf-8")
-        body = text.replace('read_mode  = "legacy"\n', "").replace(
-            'write_mode = "legacy_only"\n', "")
+        body = re.sub(r'^(read_mode|write_mode)\s+=\s+"[^"]*"\n', "", text,
+                      flags=re.MULTILINE)
         path = self.root / "policy-mode-no-keys.toml"
         path.write_text(body, encoding="utf-8")
         with self.assertRaises(PageLedgerError) as ctx:

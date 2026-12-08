@@ -37,10 +37,26 @@ DEFAULT_LEDGER = REPO / "core" / "law" / "lease.ndjson"
 STREAM = "lease"
 
 
+
+# 模式显式钉死（R97.7 迁移收尾／R98.7 生产值笔前置）：本件全部用例钉 legacy
+# （读旧库、只写旧库）——旧路面机制考题不随法源 [page.mode] 生产值漂移。
+_TEST_DIR = Path(__file__).resolve().parent
+if str(_TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(_TEST_DIR))
+from _ledger_mode import ModeSwitch as _ModeSwitch  # noqa: E402
+
+
+def _pin_legacy_mode(testcase) -> None:
+    switch = _ModeSwitch()
+    testcase.addCleanup(switch.close)
+    switch._install({"read_mode": "legacy", "write_mode": "legacy_only"})
+
+
 class LeaseLedgerDbBase(unittest.TestCase):
     """共用夹具：tmp 库路（SIH_LEDGER_DB 指临时库）＋仓内政策件。"""
 
     def setUp(self) -> None:
+        _pin_legacy_mode(self)
         self.tmp = Path(tempfile.mkdtemp(prefix="lease-db-test-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.db = self.tmp / "ledger.sqlite"

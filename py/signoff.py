@@ -5985,11 +5985,26 @@ def cmd_check() -> int:
                   f"= {row.get('current')!r}（{row.get('status')}）")
 
     if pol is not None:
+        # 夹具自检（GRA-14 旧路面）钉 legacy 会话（R98.7 生产值笔配套）：夹具考的是
+        # 旧台账 mechanics（落行/一包一决/撤单……），不随法源 [page.mode] 生产值
+        # 漂移——生产值切页后本自检照旧考旧路面（进程内随进程亡，不写任何盘上件）。
+        _fixture_session = {"SIH_LEDGER_MODE_SESSION": _canon({
+            "read_mode": "legacy", "write_mode": "legacy_only",
+            "ticket": "check-fixtures", "by": "signoff-check",
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})}
+        _saved_session = {k: os.environ.get(k) for k in _fixture_session}
+        os.environ.update(_fixture_session)
         try:
             results += _fixtures(pol)
         except Exception as e:  # noqa: BLE001  夹具崩＝红（眼睛面缺件即拒，不静默跳过）
             results.append((f"夹具可跑完（眼睛面缺件即红，不静默跳过：{type(e).__name__}）",
                             False, str(e)[:200]))
+        finally:
+            for k, old in _saved_session.items():
+                if old is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = old
 
     passed = sum(1 for _, ok, _ in results if ok)
     for name, ok, detail in results:

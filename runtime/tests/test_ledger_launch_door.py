@@ -186,8 +186,11 @@ class ForwardingAndTraceTests(DoorBase):
         child = json.loads(proc.stdout.strip().splitlines()[-1])
         override = child.get("ledger_mode_override") or {}
         self.assertEqual(override.get("read_mode"), "page_ledger")
-        # 只覆盖 read_mode 时，write_mode 沿用法源缺省（legacy_only＝今天的行为）。
-        self.assertEqual(override.get("write_mode"), "legacy_only")
+        # 只覆盖 read_mode 时，write_mode 沿法源现值（R98.7 值无关——不钉具体值）。
+        import tomllib
+        _declared = tomllib.loads((REPO / "core" / "law" / "ledger-policy.toml").read_text(
+            encoding="utf-8"))["page"]["mode"]["write_mode"]
+        self.assertEqual(override.get("write_mode"), _declared)
         self.assertEqual(override.get("ticket"), "T-9")
         # 原样转发参数：子命令收到的是 no-such-subcommand（它的用法错回执如实透出）。
         self.assertIn("enforcement-registry", proc.stdout + proc.stderr)
