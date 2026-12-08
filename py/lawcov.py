@@ -147,7 +147,13 @@ def _gated_changes(before: dict, after: dict) -> list[dict]:
     for ch in changes:
         kinds = [k for k in ch["kinds"] if k not in EXEMPT_ONLY_KINDS]
         if kinds:
-            out.append({"fact_id": ch["fact_id"], "kinds": sorted(kinds)})
+            item = {"fact_id": ch["fact_id"], "kinds": sorted(kinds)}
+            # R130.2(b)：本提交自己的内容摘要（政策项 before/after sha）——
+            # 用来判「签是不是覆盖这一笔内容」（旧包冒充不了新改动）。
+            if "before_sha" in ch or "after_sha" in ch:
+                item["before_sha"] = ch.get("before_sha")
+                item["after_sha"] = ch.get("after_sha")
+            out.append(item)
     return out
 
 
@@ -174,16 +180,17 @@ def _packet_change_index() -> dict[str, list[dict]]:
 
 
 def _signed_events() -> tuple[list[dict], dict[str, str]]:
-    events, bad = signoff.load_events(signoff.DEFAULT_LEDGER)
+    """已签事件——**走签收件同一个读面**（R130.2(a)）：页账形态读页、旧路形态读旧台账。
+
+    读面在签收件那边（`signoff.signed_events_for_coverage`），本门不另写第二个读者。
+    """
+    events, bad = signoff.signed_events_for_coverage()
     if bad:
-        raise LawcovError(f"签核台账有坏行（fail-closed）：{bad[0]}")
-    retracted, _src, failed = signoff._resolve_retractions(events)
-    if failed:
-        raise LawcovError(f"撤单解析有红（fail-closed）：{next(iter(failed.values()))}")
+        raise LawcovError(f"签收已签事件读红（fail-closed）：{bad[0]}")
     packet_changes = _packet_change_index()
     signed = []
-    for i, e in enumerate(events):
-        if i in retracted or e.get("kind") not in SIGNED_KINDS:
+    for e in events:
+        if e.get("kind") not in SIGNED_KINDS:
             continue
         ev = dict(e)
         if not ev.get("changes"):          # 人签事件：变更清单取包内权威面
@@ -241,6 +248,25 @@ def _ancestors(rev: str) -> set[str]:
 # ---------------------------------------------------------------------------
 # 主判据
 # ---------------------------------------------------------------------------
+
+def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, bool]:
+    """这一笔变更是否被已签事件覆盖 ⇒ (覆盖成立, 是不是旧包)。
+
+    口径（R130.2(b)）：
+      1. **原口径**：有签收事件是在本提交**之后**进树（live）⇒ 覆盖成立；
+      2. **按内容**（新增）：签收事件的变更项内容摘要与本提交自己的 before/after
+         对得上 ⇒ 覆盖成立——旧包冒充不了新改动（防重放不降级）；
+      3. 都不成立 ⇒ 不覆盖；若有过候选但都不 live ⇒ 标「旧包」（stale）。
+    """
+    if any(c["commit"] not in before_tree for c in cands):
+        return True, False
+    if ch.get("before_sha") or ch.get("after_sha"):
+        if any(c.get("before_sha") == ch.get("before_sha")
+               and c.get("after_sha") == ch.get("after_sha") for c in cands):
+            return True, False
+    return False, bool(cands)
+
+
 def analyze(base_ref: str) -> dict:
     base = _rev(base_ref)
     head = _rev("HEAD")
@@ -278,7 +304,11 @@ def analyze(base_ref: str) -> dict:
             for kind in ch.get("kinds") or []:
                 index.setdefault((ch.get("fact_id", ""), kind), []).append(
                     {"ph": ev.get("packet_hash", ""), "commit": commit,
-                     "kind": ev.get("kind")})
+                     "kind": ev.get("kind"),
+                     # R130.2(b)：签收事件的变更项带内容摘要（政策项 before/after sha）——
+                     # 用来判「这个签是不是覆盖**这一笔内容**」。
+                     "before_sha": ch.get("before_sha"),
+                     "after_sha": ch.get("after_sha")})
 
     snap_cache: dict[str, dict] = {}
     anc_cache: dict[str, set[str]] = {}
@@ -306,10 +336,10 @@ def analyze(base_ref: str) -> dict:
         for ch in changes:
             for kind in ch["kinds"]:
                 cands = index.get((ch["fact_id"], kind), [])
-                live = [c for c in cands if c["commit"] not in before_tree]
-                if live:
+                covered, is_stale = _covers(ch, cands, before_tree)
+                if covered:
                     continue
-                if cands:
+                if is_stale:
                     stale[(ch["fact_id"], kind)] = sorted(
                         {(c["ph"], c["kind"]) for c in cands})
                 missing.append({"fact_id": ch["fact_id"], "kind": kind})

@@ -3133,6 +3133,52 @@ def signoff_page_only_enabled(environ=None) -> bool:
     return resolve_mode(environ=environ)["write_mode"] == "page_ledger_only"
 
 
+
+def signed_events_for_coverage() -> tuple[list[dict], list[str]]:
+    """签收流里的**已签事件**（按当前读面）——法源覆盖门（py/lawcov.py）读它（R130.2）。
+
+    读面**不另写第二个读者**：页账形态（read_mode=page_ledger）⇒ 读页账生效集；
+    旧路形态 ⇒ 读仓内旧签收台账。两种形态同语义：
+      · 已签三 kind（human_signed／evidence_signed／delegated_signed）；
+      · **撤单照旧不算覆盖**（撤掉的签收页不进生效集）。
+    返回 (事件列表, 红单)。每个事件带 kind／packet_hash／source（页态下 source＝页 source）。
+    """
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    page_face = signoff_page_read_enabled() and _is_default_old_ledger(DEFAULT_LEDGER)
+    out: list[dict] = []
+    if page_face:
+        if not _page_root_configured():
+            # 页账形态却拿不到页根 ⇒ 明报红（**不退旧面**：旧台账已封存）。
+            return [], ["页账形态下无页根可读（SIH_LEDGER_HOME 未设）——不退旧面"]
+        pol = load_policy()
+        root = page_read_page_root(pol)
+        pages = _page_signoff_pages(root, pol)
+        decisions, failed = _sp.effective_decisions(pages, pol)
+        if failed:
+            return [], [f"页账撤单解析有红（fail-closed）：{next(iter(failed.values()))}"]
+        for _ph, group in decisions.items():
+            for page in group:
+                public = _sp._public(page)
+                old_kind = _page_old_kind(page)
+                out.append({"kind": old_kind,
+                            "packet_hash": str(public.get("packet_hash") or ""),
+                            "source": str(public.get("source") or "")})
+        return out, []
+    events, bad = load_events(DEFAULT_LEDGER)
+    if bad:
+        return [], [f"签核台账有坏行（fail-closed）：{bad[0]}"]
+    retracted, _src, failed = _resolve_retractions(events)
+    if failed:
+        return [], [f"撤单解析有红（fail-closed）：{next(iter(failed.values()))}"]
+    for i, ev in enumerate(events):
+        if i in retracted:
+            continue
+        out.append({"kind": str(ev.get("kind") or ""),
+                    "packet_hash": str(ev.get("packet_hash") or ""),
+                    "source": str(ev.get("source") or "")})
+    return out, []
+
+
 def signoff_page_read_enabled(environ=None) -> bool:
     """签收流读面切不切页账——判据走**唯一求值点**（R97.2）。
 
