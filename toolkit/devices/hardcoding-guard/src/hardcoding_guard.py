@@ -4,6 +4,7 @@
 用法：
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --rev <rev>
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --staged
+    python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --rev <rev> --against <提交>
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --baseline-update --reason <理由>
 
 退出码：0＝绿（影子态＝只报不拦）；1＝红（真拦态）；2＝用法错。
