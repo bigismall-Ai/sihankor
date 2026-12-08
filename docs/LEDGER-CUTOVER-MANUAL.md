@@ -10,6 +10,7 @@
 - **双写形态的人签取 prev 会读旧台账**：`read_mode=page_ledger`＋`write_mode=dual_write`
   的过渡形态下，签收新事件的旧台账链头（prev）来自旧台账链——这是向旧台账**追加**的
   写面必需（与 gate 双写开库同类）；切后生产形态（页-only）没有这个开法。
+- **演练「切后形态」用 `law/ledger-cutover-values` 支或会话级覆盖造（R123）**——报明用的哪种；
 - **D0 事件页补齐由对账硬条件把关**：`sign_d0` 双写径不发页（legacy 形只落旧台账）——
   「旧台账有 D0 行、页账无对应页」由对账硬条件机械报差
   （`verify_signoff_pages` 五之二「R108.3 硬条件」），切页-only 前必须补齐，不许靠人记。
@@ -24,8 +25,9 @@
 | 无写者进程 | `pgrep -fl "ledger_writer|enforcement_registry|lease.py|taskbook.py|signoff.py"` | 空（无任何账本写者在场） |
 
 ## 2. 切的动作
-1. `git merge arch/ledger-stage2-zc`（并主干；生产值笔随分支进主干）。
-2. 主检出 `git checkout <生产值笔或主干尖>`。
+1. `git merge arch/ledger-stage2-zc`（并代码线；不含生产值——R123 撤出）。
+2. **（签字后）** `git merge law/ledger-cutover-values`（并生产值支——这两行翻成页账值）。
+3. 主检出 `git checkout <主干尖>`。
 3. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——
    应见 `read_mode = "page_ledger"`、`write_mode = "page_ledger_only"`。
    应得读数：正门起任一只读命令（如 `python3 py/ledger_launch.py --ticket <单号> -- enforcement-registry stats`）
@@ -46,7 +48,7 @@
 - 页账形态下页根缺席（`SIH_LEDGER_HOME` 未设）→ `signoff check` **明报红**（R122.2）——提交钩子在无页根的语境里会拦提交；设 `SIH_LEDGER_HOME` 或改法源回 legacy 才可提交。
 
 ## 4. 一步回滚
-`git revert <生产值笔>`（只翻回两个值；页账与档案一字不动）。回滚后验：
+`git revert <law/ledger-cutover-values 的合并笔>`（只翻回两个值；页账与档案一字不动）。回滚后验：
 1. `grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml` —— 两个值回到
    `legacy`／`legacy_only`；
 2. 读面回旧路：`PY python3 -m unittest runtime.tests.test_ledger_mode_dispatch`
