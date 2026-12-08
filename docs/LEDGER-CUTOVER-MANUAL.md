@@ -25,11 +25,14 @@
 | 退役标记在 | `cat <副本库>.retired` | `"retired": true`（含 watermark；三流 max_seq 即退役序号） |
 | 无写者进程 | `pgrep -fl "ledger_writer|enforcement_registry|lease.py|taskbook.py|signoff.py"` | 空（无任何账本写者在场） |
 
-## 2. 切的动作
+## 2. 切的动作（次序照 R130 机械读数定死）
 1. `git merge arch/ledger-stage2-zc`（并代码线；不含生产值——R123 撤出）。
-2. **（签字后）** `git merge law/ledger-cutover-values`（并生产值支——这两行翻成页账值）。
-3. 主检出 `git checkout <主干尖>`。
-3. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——
+2. `git merge law/ledger-cutover-values`（并生产值支——这两行翻成页账值，生产形态生效）。
+3. **签字**——**按页账形态正常签**（页根经注入件给、写授权旗逐命令显式给）：已签事件落**页账**，
+   法源覆盖门走**页账读面**＋**按内容覆盖**判（R130.2）⇒ 门绿。
+   （**不许**把签收写面钉回旧路签——那等于切完还留着旧路写签收，与「老路直接要关闭」相悖。）
+4. 主检出 `git checkout <主干尖>`。
+5. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——
    应见 `read_mode = "page_ledger"`、`write_mode = "page_ledger_only"`。
    应得读数：正门起任一只读命令（如 `python3 py/ledger_launch.py --ticket <单号> -- enforcement-registry stats`）
    退出码 0、无「未接线」字样。
