@@ -1,0 +1,60 @@
+# ARCH-PREP P4-B12 设备卡：intake（入库通道（intake））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-09（P4-B12 乙路·K-P2 开口）：本卡登记 intake 的开口面（book／check 两面——只读，逐条有名字有契约）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "intake"
+owner_context = "model-book"
+stage = "candidate"
+responsibility = "入库通道：把一条新公式从草稿送到「能不能入册」的判定；**P4-B12 新增归属书表读面与草稿干跑读面（只读·不落盘）**。"
+
+inputs = [
+  { name = "draft-path", kind = "cli-flag", required = false, contract = "intake-draft@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（红单：草稿判读不过）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_intake_openings.py -v"
+
+sources = [
+  { path = "py/intake.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_intake_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "intake", kind = "cli", path = "py/intake.py", invocation = "script", module = "intake", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/intake/card.toml"
+spec = "toolkit/devices/intake/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-model-book-intake@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P4-B12 乙路开口（两面，逐条有名字有契约）：book（只读·归属书表）／check（只读·草稿干跑，不落盘）。",
+  "替身后端＝草稿件本身（--draft 指到临时件即替身）；跨进程不注入 Python 回调（不可能，见开口设计件 D2）。",
+  "既有命令面不受影响：--replay-all／位置参数形草稿干跑／--write 写回＋签核包五件套（原样保留）。",
+  "book／check 为保留子命令名；位置参数形草稿请用别的文件名（SPEC §2.2）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/intake.py（core/paths.toml 键 file_py_intake_py 的 target 是 toolkit/devices/intake/src/intake.py）。",
+]

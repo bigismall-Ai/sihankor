@@ -832,9 +832,159 @@ def selftest() -> list[tuple[str, bool, str]]:
 
 
 # ==========================================================================
+# 六之五、开口面（具名子命令·P4-B12）：只读面，逐条有名字有契约
+# ==========================================================================
+def _load_or_reject():
+    """读模型书＋夹具＋整册模型；读不了即红（fail-closed，不猜默认值）。"""
+    try:
+        books, source = load_books(MODEL_DIR)
+        cases = load_cases(WITNESS_DIR)
+        book_models = load_book_models(BOOK_MODEL_DIR)
+    except (wit.EvalError, OSError, tomllib.TOMLDecodeError) as exc:
+        return None, emit("reject", {"load": f"读不了模型书或夹具：{exc}"}, 1)
+    if not books:
+        return None, emit("reject", {"load": "模型书零条公式（fail-closed）"}, 1)
+    return (books, source, cases, book_models), 0
+
+
+def _cases_by_fact(cases: list[dict]) -> dict[str, list[dict]]:
+    out: dict[str, list[dict]] = {}
+    for case in cases:
+        out.setdefault(case["fact"], []).append(case)
+    return out
+
+
+def _take_option(args: list[str], name: str) -> tuple[str, list[str]]:
+    """取 `--name <值>`（缺值＝空串——由调用方报用法错；不认的键原样留在 rest 里）。"""
+    if name not in args:
+        return "", list(args)
+    i = args.index(name)
+    out = list(args)
+    if i + 1 >= len(out):
+        return "", [a for a in out if a != name]
+    value = out[i + 1]
+    del out[i:i + 2]
+    return value, out
+
+
+def cmd_books() -> int:
+    """读面：模型书清单（册名／每册在册公式数／整册模型在场与否／夹具条数）。"""
+    loaded, code = _load_or_reject()
+    if loaded is None:
+        return code
+    books, source, cases, book_models = loaded
+    names = sorted(set(source.values()))
+    per_book = {n: sum(1 for f, b in source.items() if b == n and f in books)
+                for n in names}
+    return emit("ok", {"books": names, "count": len(names),
+                       "facts": len(books), "cases": len(cases),
+                       "facts_per_book": per_book,
+                       "book_models": sorted(book_models)}, 0)
+
+
+def cmd_edges() -> int:
+    """读面：推导边清单（子←父）＋悬空父指针（父不在册）。"""
+    loaded, code = _load_or_reject()
+    if loaded is None:
+        return code
+    books, source, cases, book_models = loaded
+    edges = sorted((cid, p) for cid, r in books.items()
+                   for p in r.get("derived_from", []))
+    dangling = sorted({p for _cid, p in edges if p not in books})
+    return emit("ok", {"edges": [{"child": c, "parent": p} for c, p in edges],
+                       "count": len(edges), "dangling": dangling}, 0)
+
+
+def cmd_book(book: str) -> int:
+    """读面：整册同书一致性（`check_book`）——判据与门禁面同源，不另立语义。
+
+    `--book <册名>`：模型书名。册名不在册／该册零公式即用法错（退 2）。
+    """
+    loaded, code = _load_or_reject()
+    if loaded is None:
+        return code
+    books, source, cases, book_models = loaded
+    if book not in set(source.values()):
+        return emit("usage", {"reason": f"模型书里没有 {book!r}"}, 2)
+    facts = sorted(f for f, b in source.items() if b == book and f in books)
+    if not facts:
+        return emit("usage", {"reason": f"{book} 没有在册公式"}, 2)
+    by_fact = _cases_by_fact(cases)
+    book_cases = [c for f in facts for c in by_fact.get(f, [])]
+    call_pool, domain_pool = build_pools(book_cases)
+    try:
+        res = check_book(book, facts, books, by_fact, call_pool, domain_pool,
+                         book_models.get(book))
+    except wit.EvalError as exc:
+        return emit("reject", {"book": book, "reason": f"解析失败：{exc}"}, 1)
+    detail = {"book": book, "facts": len(facts),
+              "verdict": res.get("verdict"), "formulas": res.get("formulas"),
+              "rows": res.get("rows"), "truncated": res.get("truncated"),
+              "model": res.get("model"), "model_file": res.get("model_file"),
+              "reason": res.get("reason", ""),
+              "false_formulas": res.get("false_formulas", []),
+              "undecided_formulas": res.get("undecided_formulas", []),
+              "missing": res.get("missing", [])[:8]}
+    # 口径与门禁面一致：同书一致性只出「绿（ok）／黄（有限模型内未找到反例·非证明）」，
+    # 红只来自「同一个声明模型里确定的父真∧子假」——本面不判红，故退 0。
+    return emit("ok", detail, 0)
+
+
+def cmd_case(book: str, fact: str) -> int:
+    """读面：整册模型转成的种子 case（`model_case`）——调用方拿它当判定种子。
+
+    `--book <册名> --fact <公式号>`：整册模型不在场／公式不在册即用法错（退 2）。
+    """
+    loaded, code = _load_or_reject()
+    if loaded is None:
+        return code
+    books, source, cases, book_models = loaded
+    model = book_models.get(book)
+    if model is None:
+        return emit("usage", {"reason": f"整册模型 {book!r} 不在场"}, 2)
+    if fact not in books:
+        return emit("usage", {"reason": f"模型书里没有 {fact!r}"}, 2)
+    seed = model_case(model, fact)
+    return emit("ok", {"book": book, "fact": fact, "case": seed}, 0)
+
+
+def _openings_main(argv: list[str]) -> int:
+    """开口面的子命令派发（逐条有名字有契约；不认的子命令即用法错）。"""
+    cmd, rest = argv[0], list(argv[1:])
+    if cmd == "books":
+        if rest:
+            return emit("usage", {"reason": f"用法错：books 不认参数 {rest}"}, 2)
+        return cmd_books()
+    if cmd == "edges":
+        if rest:
+            return emit("usage", {"reason": f"用法错：edges 不认参数 {rest}"}, 2)
+        return cmd_edges()
+    if cmd == "book":
+        book, rest = _take_option(rest, "--book")
+        if rest:
+            return emit("usage", {"reason": f"用法错：book 不认参数 {rest}"}, 2)
+        if not book:
+            return emit("usage", {"reason": "用法：derive-check book --book <册名>"}, 2)
+        return cmd_book(book)
+    if cmd == "case":
+        book, rest = _take_option(rest, "--book")
+        fact, rest = _take_option(rest, "--fact")
+        if rest:
+            return emit("usage", {"reason": f"用法错：case 不认参数 {rest}"}, 2)
+        if not book or not fact:
+            return emit("usage",
+                        {"reason": "用法：derive-check case --book <册名> --fact <公式号>"}, 2)
+        return cmd_case(book, fact)
+    return emit("usage", {"reason": f"不认得子命令 {cmd!r}"}, 2)
+
+
+# ==========================================================================
 # 七、主流程
 # ==========================================================================
 def main(argv: list[str]) -> int:
+    # 开口面：具名子命令先于旗标面判（旗标面原样保留，行为不变）。
+    if argv and argv[0] in ("books", "edges", "book", "case"):
+        return _openings_main(argv)
     show_list = False
     only = None
     do_selftest = False

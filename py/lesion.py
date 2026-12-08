@@ -5,9 +5,13 @@
     python3 lesion.py report <source> --evidence <ref> [--note <text>]  # 人报一手记录
     python3 lesion.py list [--state <s>]                                # 聚合现势
     python3 lesion.py mark <id> --state <s>                             # 状态转移
+    python3 lesion.py policy                                           # 读面：现读政策件（闭集）
+    python3 lesion.py machine                                          # 读面：机器四路现算（不含人报账）
+    python3 lesion.py human                                            # 读面：人报账派生现势
     python3 lesion.py --selftest                                        # 负例自证
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
+（P4-B12 开口面：policy／machine／human 三条具名子命令——只读面，逐条有契约。）
 
 判据住 lesion-policy.toml（core_law 键；源闭集五值／条目字段闭集／状态机／聚合纪律／接线／账字段闭集）；
 本件只求值，代码零私设规则（闭集、字段、转移、账路、传感器口径全部现读政策件）。
@@ -607,6 +611,43 @@ def _take_option(args: list[str], name: str) -> tuple[str | None, list[str]]:
     return value, out
 
 
+def cmd_policy(root: Path) -> int:
+    """读面：现读政策件（源闭集／条目字段闭集／状态机／账字段闭集）。
+
+    只读：不连库、不落件、不现算病灶。
+    """
+    policy = load_policy(policy_path(root))
+    return emit("ok", {"policy": policy}, 0)
+
+
+def cmd_machine(root: Path) -> int:
+    """读面：机器四路病灶现算（读源件现况，不落账；**不含人报账**）。
+
+    与 `list` 的差别：`list` 是机器四路＋人报账的合并聚合面；本面只给机器路。
+    """
+    policy = load_policy(policy_path(root))
+    rows = machine_lesions(root, policy)
+    return emit("ok", {"count": len(rows), "lesions": rows}, 0)
+
+
+def cmd_human(root: Path) -> int:
+    """读面：人报病灶现势（从事件账单遍推导，不落账）。
+
+    与 `list` 的差别：`list` 是合并聚合面；本面只给人报路（`derive_human` 的现算结果）。
+    病灶账装载有红单即红（不退半截结果）。
+    """
+    policy = load_policy(policy_path(root))
+    ledger = ledger_path(root, policy)
+    lrows, problems = load_ledger(ledger, policy)
+    if problems:
+        return emit("reject", {"ledger": str(ledger), "problems": list(problems)}, 1)
+    chain = chain_problems(lrows, policy)
+    if chain:
+        return emit("reject", {"ledger": str(ledger), "problems": list(chain)}, 1)
+    rows = derive_human(lrows, policy)
+    return emit("ok", {"ledger": str(ledger), "count": len(rows), "lesions": rows}, 0)
+
+
 def main(argv: list[str]) -> int:
     args = list(argv[1:])
     root = ROOT
@@ -620,13 +661,25 @@ def main(argv: list[str]) -> int:
     if not args:
         print(__doc__.splitlines()[0])
         print("用法：report <source> --evidence <ref> [--note <t>]｜list [--state <s>]｜"
-              "mark <id> --state <s>｜--selftest")
+              "mark <id> --state <s>｜policy｜machine｜human｜--selftest")
         return emit("ok", {"policy": POLICY_REL}, 0)
     if args[0] == "--selftest":
         return selftest(root)
 
     cmd, rest = args[0], args[1:]
     try:
+        if cmd == "policy":
+            if rest:
+                return emit("reject", [f"用法错：policy 多余参数 {rest}"], 2)
+            return cmd_policy(root)
+        if cmd == "machine":
+            if rest:
+                return emit("reject", [f"用法错：machine 多余参数 {rest}"], 2)
+            return cmd_machine(root)
+        if cmd == "human":
+            if rest:
+                return emit("reject", [f"用法错：human 多余参数 {rest}"], 2)
+            return cmd_human(root)
         if cmd == "report":
             source_opt, rest = _take_option(rest, "--source")
             evidence, rest = _take_option(rest, "--evidence")

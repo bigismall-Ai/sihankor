@@ -3,10 +3,14 @@
 
 用法：
     python3 intake.py --replay-all        # 回放现有模型：逐条重算身份并对表
+    python3 intake.py book                # 读面：归属书表（前缀 → 书册文件）
+    python3 intake.py check --draft <件>  # 读面：判一条草稿能不能入册（不落盘）
     python3 intake.py <draft.toml>        # 新条目干跑（不改任何文件）
     python3 intake.py <draft.toml> --write  # 过闸则写回模型书＋断言＋夹具
                                               # ＋自动生成签核包五件套（RUL signoff-packet）
 退出码：0＝过；1＝拦；2＝用法错或工具异常。
+（P3-B12 开口面：`book`／`check` 两条具名子命令——只读面，逐条有契约；
+  `book`／`check` 为保留子命令名，位置参数形草稿请用别的文件名。）
 
 草稿格式（TOML）：
     fact_id = "ONT-22"
@@ -330,11 +334,59 @@ def write_draft(draft: dict, info: dict) -> None:
     (PY / "witness" / f"{fid}.toml").write_text("\n".join(witness), encoding="utf-8")
 
 
+def cmd_book() -> int:
+    """读面：归属书表（前缀 → 书册文件）——调用方据此知道新条目该入哪本册。
+
+    只读：不连库、不落件、不回放。
+    """
+    books = {str(k): str(v) for k, v in BOOK.items()}
+    return emit("ok", {"books": books, "count": len(books),
+                       "book_files": sorted(set(books.values()))}, 0)
+
+
+def cmd_check(draft_arg: str) -> int:
+    """读面：判一条草稿能不能入册（干跑，**不落盘**）。
+
+    `--draft <件>`：草稿件路径（TOML）。缺件／坏 TOML 即用法错（退 2）；
+    判读有红单即拦（退 1，`status="reject"`）；全绿即过（退 0）。
+    """
+    path = Path(draft_arg)
+    if not path.is_file():
+        return emit("usage", {"reason": f"草稿缺件：{draft_arg}"}, 2)
+    try:
+        with open(path, "rb") as f:
+            draft = tomllib.load(f)
+    except (tomllib.TOMLDecodeError, OSError) as exc:
+        return emit("usage", {"reason": f"草稿读不了：{exc}"}, 2)
+    problems, info = check_draft(draft)
+    detail = {"draft": str(path), "problems": list(problems), "info": info}
+    if problems:
+        return emit("reject", detail, 1)
+    return emit("ok", detail, 0)
+
+
 def main(argv: list[str]) -> int:
     if not argv:
-        return emit("usage", "intake.py --replay-all | <draft.toml> [--write]", 2)
+        return emit("usage", "intake.py --replay-all | book | "
+                              "check --draft <件> | <draft.toml> [--write]", 2)
     if argv[0] == "--replay-all":
         return replay_all()
+    if argv[0] == "book":
+        if len(argv) > 1:
+            return emit("usage", {"reason": f"用法错：book 不认参数 {argv[1:]}"}, 2)
+        return cmd_book()
+    if argv[0] == "check":
+        rest = list(argv[1:])
+        draft = ""
+        while rest:
+            if rest[0] == "--draft" and len(rest) > 1:
+                draft = rest[1]
+                rest = rest[2:]
+                continue
+            return emit("usage", {"reason": f"用法错：check 不认参数 {rest[0]!r}"}, 2)
+        if not draft:
+            return emit("usage", {"reason": "用法：intake check --draft <草稿件>"}, 2)
+        return cmd_check(draft)
 
     path = Path(argv[0])
     with open(path, "rb") as f:

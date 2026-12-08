@@ -1,0 +1,60 @@
+# ARCH-PREP P4-B12 设备卡：lesion（病灶台账（lesion））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-09（P4-B12 乙路·K-P2 开口）：本卡登记 lesion 的开口面（policy／machine／human 三面——只读，逐条有名字有契约）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "lesion"
+owner_context = "records"
+stage = "candidate"
+responsibility = "病灶台账：病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合；**P4-B12 新增政策读面／机器路读面／人报路读面（三面·只读）**。"
+
+inputs = [
+  { name = "repo-root", kind = "cli-flag", required = false, contract = "lesion-policy@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（红单：账装载／链验／政策件）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_lesion_openings.py -v"
+
+sources = [
+  { path = "py/lesion.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_lesion_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "lesion", kind = "cli", path = "py/lesion.py", invocation = "script", module = "lesion", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/lesion/card.toml"
+spec = "toolkit/devices/lesion/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-records-lesion@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P4-B12 乙路开口（三面，逐条有名字有契约）：policy（只读·政策闭集）／machine（只读·机器四路现算）／human（只读·人报路派生）。",
+  "与既有 list 面的差别：list 是机器路＋人报路的合并聚合；machine／human 是分路读面（调用方只要其中一路时不必吃合并面）。",
+  "替身后端＝仓根本身（--root 指到沙箱仓即替身仓；测试面即如此用：不碰仓内主检出）；跨进程不注入 Python 回调（不可能，见开口设计件 D2）。",
+  "既有命令面不受影响：report（写·人报一手记录）／list／mark（写·状态转移）／--selftest（原样保留）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/lesion.py（core/paths.toml 键 lesion_src 的 target 是 toolkit/devices/lesion/src/lesion.py）。",
+]

@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "df6dbdd88fed482773f30b61369a3fbf192bcd789f2739135b6a88264109cfc2",
-  "count": 296,
+  "owner_table_sha256": "dcc71ba2597764ba2daadf06f7e45df6df703d520adef64d335541d3198f7341",
+  "count": 299,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -300,7 +300,10 @@
     "runtime/tests/test_ledgerdb_openings.py",
     "runtime/tests/test_lease_openings.py",
     "runtime/tests/test_taskbook_openings.py",
-    "runtime/tests/test_enforcement_registry_openings.py"
+    "runtime/tests/test_enforcement_registry_openings.py",
+    "runtime/tests/test_intake_openings.py",
+    "runtime/tests/test_lesion_openings.py",
+    "runtime/tests/test_derive_check_openings.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -1222,7 +1225,7 @@
       "dispatch": "cross"
     },
     "runtime/tests/test_enforcement_registry.py": {
-      "owner": "py/claim_checks.py",
+      "owner": "py/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
@@ -2085,6 +2088,24 @@
     },
     "runtime/tests/test_enforcement_registry_openings.py": {
       "owner": "py/enforcement_registry.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_intake_openings.py": {
+      "owner": "py/intake.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_lesion_openings.py": {
+      "owner": "py/lesion.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_derive_check_openings.py": {
+      "owner": "py/derive_check.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"

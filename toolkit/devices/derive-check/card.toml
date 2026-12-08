@@ -1,0 +1,61 @@
+# ARCH-PREP P4-B12 设备卡：derive-check（推导边反例搜索（derive-check））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-09（P4-B12 乙路·K-P2 开口）：本卡登记 derive-check 的开口面（books／edges／book／case 四面——只读，逐条有名字有契约）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "derive-check"
+owner_context = "model-book"
+stage = "candidate"
+responsibility = "推导边反例搜索：拿见证夹具的有限模型搜「父真∧子假」，另核同书能否同时满足；**P4-B12 新增四张只读面（册清单／边清单／整册一致性／种子 case）**。"
+
+inputs = [
+  { name = "book-name", kind = "cli-flag", required = false, contract = "derive-check-book@1" },
+  { name = "fact-id", kind = "cli-flag", required = false, contract = "derive-check-fact@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip（绿或黄——黄不冒充绿也不冒充红）" },
+  { code = 1, meaning = "violation（红：读不了模型书／夹具；解析失败）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_derive_check_openings.py -v"
+
+sources = [
+  { path = "py/derive_check.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_derive_check_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "derive-check", kind = "cli", path = "py/derive_check.py", invocation = "script", module = "derive_check", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/derive-check/card.toml"
+spec = "toolkit/devices/derive-check/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-model-book-derive-check@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P4-B12 乙路开口（四面，逐条有名字有契约）：books（只读·册清单）／edges（只读·边清单）／book（只读·整册同书一致性）／case（只读·整册模型的种子 case）。",
+  "判据与门禁面同源：book 面走的是既有 check_book，case 面走的是既有 model_case，books／edges 走既有 load_books／load_cases／load_book_models——代码零私设语义。",
+  "既有旗标面不受影响：--list／--edge <id>／--selftest／--loose／--model／无参全量（原样保留）；开口子命令先于旗标面判。",
+  "替身后端＝判读面读的源件本身（模型书／见证夹具／整册模型）；跨进程不注入 Python 回调（不可能，见开口设计件 D2）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/derive_check.py（core/paths.toml 键 file_py_derive_check_py 的 target 是 toolkit/devices/derive-check/src/derive_check.py）。",
+]
