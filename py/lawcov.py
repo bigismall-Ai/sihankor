@@ -295,7 +295,13 @@ def analyze(base_ref: str) -> dict:
     signed_in_range = []
     for ev in signed:
         ph = ev.get("packet_hash", "")
-        for commit in intro.get(ph, []):
+        ev_commits = intro.get(ph, [])
+        if not ev_commits:
+            # R130.2：页账形态下已签事件**不在树里**（落页账，不进 core/law/signoffs.ndjson）
+            # ⇒ 没有「首次进树提交」；这类事件靠**按内容**的覆盖判（见 _covers）。
+            # 记一个空提交号（不属任何祖先集合 ⇒ 原口径的 live 规则对它不适用）。
+            ev_commits = [""]
+        for commit in ev_commits:
             signed_in_range.append((ev, commit))
     # 同一包只留首次进树提交即可；多提交重复出现不影响覆盖判定。
     index: dict[tuple[str, str], list[dict]] = {}
