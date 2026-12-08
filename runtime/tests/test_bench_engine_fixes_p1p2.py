@@ -51,7 +51,10 @@ from sihruntime import context as ctxmod           # noqa: E402
 from bench import runner as runnermod              # noqa: E402
 
 REPO = RUNTIME.parent
-for p in (str(REPO / "py"),):
+sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+for p in (str(PATHS.get("toolkit_devices")),):
     if p not in sys.path:
         sys.path.insert(0, p)
 

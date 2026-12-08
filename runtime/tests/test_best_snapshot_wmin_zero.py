@@ -22,6 +22,7 @@ from pathlib import Path
 from unittest import mock
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
 for p in (str(REPO / "py"), str(REPO / "runtime")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -33,6 +34,8 @@ from bench.runner import (  # noqa: E402
     build_park_legacy,
     session_conv_best_ref,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 FIXTURES = Path(__file__).parent / "fixtures" / "best-snapshot-smoke15"
 TARGET = "test/rules/std_L016_L36_combo.py::test__rules__std_L016_L036_long_line_fix2"
@@ -40,7 +43,7 @@ BASE = "512530b1be31673329a94886cd94f6aa02bbca13"
 
 
 def _policy(enabled: bool = True, w_min: int = 0) -> Path:
-    doc = (REPO / "core" / "law" / "liveness-policy.toml").read_text(
+    doc = (PATHS.get("core_law") / "liveness-policy.toml").read_text(
         encoding="utf-8")
     section = (f"[convergence]\nenabled = {str(enabled).lower()}\n"
                f"w_min = {w_min}\nclose_window_mult = 2\n"

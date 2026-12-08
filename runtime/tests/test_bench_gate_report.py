@@ -23,10 +23,13 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod        # noqa: E402
 from bench import report as reportmod    # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 探针题库（判据闭集与成绩账字段闭集现读；终态映射段供跑批器用）。
 MINI_SCHEMA = """\
@@ -206,7 +209,7 @@ class ClosedSetSingleSource(ReportBase):
     """⑨ 闭集单一事实源：投影件源码零字面量；册子改闭集，计数键随变。"""
 
     def test_report_source_has_no_closed_set_literals(self):
-        src = (RUNTIME / "bench" / "report.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "report.py").read_text(encoding="utf-8")
         for literal in ("verdict", "action"):
             self.assertNotIn(literal, src,
                              f"投影件源码里写了闭集字面量 {literal!r}——闭集现读数据件")

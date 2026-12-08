@@ -43,9 +43,12 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 卷面里的两个 F2P 节点＋一个回归节点（假名——零题目知识）。
 NODES = ["pkg/tests/test_a.py::test_one", "pkg/tests/test_a.py::test_two"]
@@ -620,7 +623,7 @@ class MaxTokensCleanupTest(unittest.TestCase):
 
     def test_fill_runner_has_no_max_tokens(self):
         """⑤-1 `py/chat_fill_runner.py`：**没有**上限常量，作业协议里**没有**该键。"""
-        src = (REPO / "py" / "chat_fill_runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("file_py_chat_fill_runner_py")).read_text(encoding="utf-8")
         self.assertNotIn("DEFAULT_MAX_TOKENS", src)
         self.assertNotIn("max_tokens", src)
 
@@ -633,7 +636,7 @@ class MaxTokensCleanupTest(unittest.TestCase):
 
     def test_local_bridge_request_carries_no_max_tokens(self):
         """⑤-3 本地桥发给子进程的作业**不含**上限键。"""
-        src = (ROOT / "bench" / "local_bridges.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "local_bridges.py").read_text(encoding="utf-8")
         self.assertNotIn("max_tokens", src)
 
     def test_bank_token_ledger_still_works(self):
