@@ -281,12 +281,15 @@ def read_registry(repo: Path) -> dict:
     else:
         face["problems"].append("登记册缺 [schema].statuses 闭集")
     try:
+        # R84.5：键缺即红、不兜底——查不到登记键就把「键缺」记成页面问题（红），
+        # 不拿别的路径或 None 顶上去。负例见 runtime/tests/test_b67_roadmap_view.py。
         script = _paths_for(repo).get("enforcement_registry_src")
-    except pathreg.PathregError:
-        script = None  # 换根缺模块目录（mock 仓）＝stats 面如实报缺，不裸崩
+    except pathreg.PathregError as exc:
+        script = None
+        face["problems"].append("stats 面缺登记键（键缺即红，不兜底）：" + str(exc))
     try:
         if script is None:
-            raise FileNotFoundError("mock 根缺 toolkit_devices 模块目录")
+            raise FileNotFoundError("stats 面缺登记键（键缺即红，不兜底）")
         proc = subprocess.run(
             [sys.executable, str(script), "stats"],
             cwd=str(repo), capture_output=True, text=True, timeout=300)
@@ -503,7 +506,10 @@ def render(state: dict) -> str:
         out.append("- 执法登记册 stats 只读接口回执：" + json.dumps(
             reg["stats"], ensure_ascii=False, sort_keys=True))
     else:
-        out.append("- 执法登记册 stats 只读接口：" + DOT + "（回执不可得）")
+        # 键缺即红：原因照实带上（不兜底、不编回执）。
+        reason = next((pr for pr in reg.get("problems", []) if "键缺即红" in pr), "")
+        out.append("- 执法登记册 stats 只读接口：" + DOT + "（回执不可得）"
+                   + (("｜" + reason) if reason else ""))
     if rep["latest"]:
         out.append("- 最新 REPORT（工作区 experiments 扫描面，按 mtime 新→旧，至多 "
                    + str(state["reports_limit"]) + " 件）：")

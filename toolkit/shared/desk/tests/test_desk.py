@@ -57,12 +57,14 @@ class DeskTest(unittest.TestCase):
         handle = desk.tool("runtime-tests")
         # 外层进程导入面里没有探针模块：证明下面的 import 只来自 runner 构造的环境
         self.assertIsNone(importlib.util.find_spec("desk_import_env_probe"))
+        # 沙箱建在仓根下（dir=仓根）：pathreg 的根解析不许越出仓根，临时树放仓外取不到键。
+        # 退出即删，不在仓里留痕。
         with tempfile.TemporaryDirectory(dir=str(root), prefix=".testkit-dyn-") as tds:
             sandbox = Path(tds)
             nested = sandbox / "nested" / "deeper" / "devices"
             nested.mkdir(parents=True)
-            # 「不在仓根顶层」：设备目录的真实落位就是沙箱三层下的 devices（整路径比，不数层数）
-            self.assertEqual(nested, sandbox / "nested" / "deeper" / "devices")
+            # 「不在仓根顶层」：设备目录的真实落位就是沙箱三层下的 devices。
+            # 这条由上面的构造式保证（不另写同义反复断言）；整路径比在别处做。
             (nested / "desk_import_env_probe.py").write_text(
                 "MARKER = 'sandbox-only'\n", encoding="utf-8")
             test_home = sandbox / "testhome"

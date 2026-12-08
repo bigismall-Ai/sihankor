@@ -51,8 +51,9 @@ REPO_ROOT = boot.repo_root()
 PATHS = boot.paths()
 import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
 # 归属清单 ownership.csv：device=feedback，current_runner=runtime-tests runner。
-# 本件是 feedback 设备的自测：路径全走 boot.paths／PATHS；被测行为有登记命令覆盖的走
-# boot.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待开口」。
+# 本件 owner＝feedback、dispatch＝cross（另直 import enforcement-registry 8 处——该设备
+# 没有覆盖这些行为的登记命令，逐条注「待开口」）：路径全走 boot.paths／PATHS；被测行为有
+# 登记命令覆盖的走 boot.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待开口」。
 import enforcement_registry as ereg  # noqa: E402
 # 待开口：enforcement-registry 的三态归因／锚面读法没有「沙箱根可指＋只读」的命令口
 #（现 scan 写生成物、根写死 ROOT），归因与锚核验的夹具级断言只能直 import 其读函数。

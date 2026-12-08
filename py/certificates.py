@@ -1328,8 +1328,10 @@ def formula_certificate_selftest() -> list[str]:
         problems.append(f"公式级证书夹具③失守：hash 不符应红，实测 {row}")
 
     # 夹具④：proof 不在两档目录内 → 档位判不出 → 红（档位是法源事实，不猜）。
-    stray_proof = ROOT / "README.md"
-    stray = {**base, "proof": "README.md", "hash": "sha256:" + sha256(stray_proof)}
+    # 读一个已登记的件（键 gate_ledger）——不写「仓根＋字符串」的位置拼法；
+    # 该件不在两档证明目录内 → 档位判不出 → 仍应红（夹具语义不变）。
+    stray_proof = PATHS.get("gate_ledger")
+    stray = {**base, "proof": PATHS.rel("gate_ledger"), "hash": "sha256:" + sha256(stray_proof)}
     ok, row, _used = check_formula_one(stray)
     if ok or row.get("tier") != "invalid":
         problems.append(f"公式级证书夹具④失守：档位判不出应红，实测 {row}")

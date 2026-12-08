@@ -331,6 +331,16 @@ class TestB67RoadmapView(unittest.TestCase):
         first = rv.__doc__.strip().splitlines()[0].strip()
         self.assertEqual(row["usage"], first, "usage 必须与头注首行逐字同（自报门对表）")
 
+    # ⑪ 负例（R84.5 键缺即红）：mock 仓没有 enforcement_registry_src 这个登记键
+    #     可取的位置 → stats 面必须如实报「键缺即红」，不许拿别的路径或 None 兜底。
+    def test_11_missing_registry_key_is_red_not_fallback(self):
+        w = self.world()
+        proc = subprocess_run(w)
+        page = proc.stdout.decode("utf-8")
+        self.assertIn("键缺即红", page, "登记键取不到必须报红（键缺即红，不兜底）")
+        self.assertNotIn("mock 根缺 toolkit_devices 模块目录", page,
+                         "不许留旧的兜底措辞（那是为 mock 仓放宽的写法）")
+
     # ⑩ stats 接口确定性：同登记册两调回执全等
     def test_10_registry_stats_deterministic(self):
         r1 = rv.read_registry(REPO)
