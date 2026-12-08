@@ -43,6 +43,12 @@ sys.path.insert(0, str(ROOT))
 from bench import judge as judgemod          # noqa: E402
 from bench import runner as runnermod        # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 # ══════════════════════════════════════════════════════════════════════
 # 夹具：三种官方输出形（pytest `-rA`／unittest verbose／收集崩）
 # ══════════════════════════════════════════════════════════════════════
@@ -420,7 +426,7 @@ class BlockFormGuardTest(unittest.TestCase):
 
     def test_zero_repo_knowledge_in_the_implementation(self):
         """零题目知识：实现里**不许**出现夹具的仓库名／实例名。"""
-        source = (ROOT / "bench" / "judge.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_bench") / "judge.py").read_text(encoding="utf-8")
         for token in ("test_sampled", "test_collect", "missing_symbol",
                       "test_other_values", "test_required_columns"):
             self.assertNotIn(token, source,

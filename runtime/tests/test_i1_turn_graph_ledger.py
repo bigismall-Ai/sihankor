@@ -17,8 +17,13 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-LAW = REPO / "core" / "law"
-MODEL = REPO / "core" / "mathematical-model"
+import sys
+sys.path.insert(0, str(REPO / "py"))
+import sys
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+LAW = PATHS.get("core_law")
+MODEL = PATHS.get("core_mathematical_model")
 
 # 口径①：轮次／轮次位＝count（改前是 time 或 id）
 TURN_COUNT = {
@@ -66,7 +71,7 @@ def load(path: Path) -> dict:
 
 
 def signature() -> dict:
-    doc = load(LAW / "signature.toml")
+    doc = load(PATHS.get("core_law") / "signature.toml")
     return {row["name"]: row for row in doc["symbol"]}
 
 
@@ -137,7 +142,7 @@ class LedgerSetSerializeTest(unittest.TestCase):
         self.assertNotIn("hash(L0)", expr, "hash(L0) 必须改 hash(serialize(L_before(x)))")
 
     def test_serialize_has_term(self) -> None:
-        terms = load(LAW / "terms.toml")["term"]
+        terms = load(PATHS.get("core_law") / "terms.toml")["term"]
         self.assertTrue(any(t["id"] == "serialize" for t in terms),
                         "词册须补 serialize 词条")
 
@@ -147,11 +152,11 @@ class IdentityWaveDeclaredTest(unittest.TestCase):
 
     def test_rebases_declare_content_changes(self) -> None:
         entries = {}
-        for path in (LAW / "rebases").glob("*.toml"):
+        for path in (PATHS.get("core_law") / "rebases").glob("*.toml"):
             for r in load(path).get("rebase", []):
                 entries.setdefault(r["fact_id"], []).append((r["old"], r["new"]))
         ids = {}
-        for line in (REPO / "generated" / "model" / "identities.tsv").read_text(
+        for line in (PATHS.get("generated") / "model" / "identities.tsv").read_text(
                 encoding="utf-8").splitlines()[1:]:
             if line.strip():
                 fid, _tier, ident = line.split("\t")

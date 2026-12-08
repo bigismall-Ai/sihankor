@@ -36,8 +36,14 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 import health  # noqa: E402 健康指标面工具执法面（py/health.py）
 import lesion  # noqa: E402 病灶台账工具执法面（lesion 件）｜待开口：病灶台账的沙箱仓可指读写面（report/load_policy/load_ledger/derive_human；登记命令 lesion 的 report/list 只认仓根，覆盖不了沙箱根）
 
-HEALTH_POLICY_SRC = REPO_ROOT / "core" / "law" / "health-policy.toml"
-LESION_POLICY_SRC = REPO_ROOT / "core" / "law" / "lesion-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+HEALTH_POLICY_SRC = PATHS.get("core_law") / "health-policy.toml"
+LESION_POLICY_SRC = PATHS.get("core_law") / "lesion-policy.toml"
 
 # ==========================================================================
 # 预注册（开考前写死；实现须对上，不得回改本块去迎合实现）

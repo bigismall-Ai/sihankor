@@ -44,7 +44,13 @@ from sihruntime.intentpipe import (compress, fold, metrics, pipeline,  # noqa: E
 from sihruntime.intentpipe import cards  # noqa: E402
 from sihruntime.intentpipe import fill as fill_mod  # noqa: E402
 
-PACKAGE = RUNTIME / "sihruntime" / "intentpipe"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+PACKAGE = PATHS.get("runtime_sihruntime") / "intentpipe"
 ASSETS = PACKAGE / "assets"
 SILVER = ASSETS / "silver"
 

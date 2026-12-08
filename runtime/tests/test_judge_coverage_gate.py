@@ -46,11 +46,14 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import judge as judgemod        # noqa: E402
 from bench import runner as runnermod      # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 
 class CoverageGateBase(unittest.TestCase):
@@ -256,7 +259,7 @@ class MixedRows(CoverageGateBase):
 
     def test_runner_source_has_no_threshold_literal(self):
         """阈值不许硬编在码里（改判据＝改法源册）。"""
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         for literal in ("min_ratio = 1.0", '"min_ratio": 1.0'):
             self.assertNotIn(literal, src,
                              f"跑批器源码里写了阈值字面量 {literal!r}")

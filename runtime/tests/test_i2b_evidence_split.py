@@ -17,9 +17,14 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-LAW = REPO / "core" / "law"
-MODEL = REPO / "core" / "mathematical-model"
-WITNESS = REPO / "py" / "witness"
+import sys
+sys.path.insert(0, str(REPO / "py"))
+import sys
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+LAW = PATHS.get("core_law")
+MODEL = PATHS.get("core_mathematical_model")
+WITNESS = PATHS.get("witness_fixtures")
 
 # 口径①：三分后的类型面（逐条钉死；改回 content 即红）
 TYPED = {
@@ -44,7 +49,7 @@ def load(path: Path) -> dict:
 
 
 def signature() -> dict:
-    doc = load(LAW / "signature.toml")
+    doc = load(PATHS.get("core_law") / "signature.toml")
     return {row["name"]: row for row in doc["symbol"]}
 
 
@@ -138,11 +143,11 @@ class IdentityWaveDeclaredTest(unittest.TestCase):
 
     def test_rebases_declare_content_changes(self) -> None:
         entries: dict[str, list[tuple[str, str]]] = {}
-        for path in (LAW / "rebases").glob("*.toml"):
+        for path in (PATHS.get("core_law") / "rebases").glob("*.toml"):
             for r in load(path).get("rebase", []):
                 entries.setdefault(r["fact_id"], []).append((r["old"], r["new"]))
         ids: dict[str, str] = {}
-        for line in (REPO / "generated" / "model" / "identities.tsv").read_text(
+        for line in (PATHS.get("generated") / "model" / "identities.tsv").read_text(
                 encoding="utf-8").splitlines()[1:]:
             if line.strip():
                 fid, _tier, ident = line.split("\t")

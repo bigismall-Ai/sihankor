@@ -34,11 +34,14 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(REPO / "py"))                    # chat 写侧（chat_entry/chat_proposer）
 
 import chat_entry as ce                                 # noqa: E402
 import chat_proposer                                    # noqa: E402  传输层缺席闭集原件
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 ABSENT_INTENT = "给工具库加一个 slugify 函数并附三个单元测试用例"
 
@@ -136,7 +139,7 @@ class CliExitZero(unittest.TestCase):
             env.pop(k, None)
         ledger = tmp / "chat-session.ndjson"
         proc = subprocess.run(
-            [sys.executable, str(REPO / "py" / "chat_entry.py"),
+            [sys.executable, str(PATHS.get("file_py_chat_entry_py")),
              "--ledger", str(ledger), "--decomposer", "llm",
              "--worker", "scripted", "--plain"],
             input=ABSENT_INTENT + "\n", capture_output=True, text=True,
