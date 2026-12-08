@@ -40,6 +40,11 @@
 | 旧路面自检 | `PYTHONPATH=py python3 py/signoff.py check` | `status: ok`（夹具钉 legacy，151 例照跑） |
 | 生成物新鲜 | `PYTHONPATH=py python3 py/enforcement_registry.py scan` 后 `git status` | 无未提交候选面差（切前重渲过即零差） |
 
+## 3.5 读数差异（切后 check 的注意点）
+- check_assets 页账签线的 `event_line` 报**页序**（拓扑序）非旧台账行号——读数口径变了，数值不可与切前行号对表（R115.2／R122.1）。
+- `signoff check` 的资产漂移归因会读**一次**封存旧台账（R115.2／R122.1 豁免）——旧库文件必须留在位（封存、只读）。
+- 页账形态下页根缺席（`SIH_LEDGER_HOME` 未设）→ `signoff check` **明报红**（R122.2）——提交钩子在无页根的语境里会拦提交；设 `SIH_LEDGER_HOME` 或改法源回 legacy 才可提交。
+
 ## 4. 一步回滚
 `git revert <生产值笔>`（只翻回两个值；页账与档案一字不动）。回滚后验：
 1. `grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml` —— 两个值回到

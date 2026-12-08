@@ -4132,14 +4132,20 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     except PolicyError as e:
         return [f"政策件不可载：{e}"], {"events": 0}
     if (page_face is not False and signoff_page_read_enabled()
-            and _is_default_old_ledger(ledger_path)
-            and _page_root_configured()):
+            and _is_default_old_ledger(ledger_path)):
         # 页账体检（R115.2）：GRA-14 体检对象切到页账——不读旧签收台账。
-        # （只对缺省旧台账收口；显式临时台账＝测试/沙箱本面照旧。页根未配置
-        #   （如 GRA-14 提交钩子的仓内语境）＝审计对象只能是仓内旧台账——回旧面。
+        # （只对缺省旧台账收口；显式临时台账＝测试/沙箱本面照旧。
         #   page_face=False＝对账面显式走旧 check（page_shadow_reconcile 等——
         #   R115.2 豁免：对账/体检面可以读旧账）。
         # 旧台账六红线审计的是已封存的旧账（切前体检已核）；切后体检对象＝页账本。
+        if not _page_root_configured():
+            # R122.2：页账形态下页根缺席＝体检面无页根可审——明报红，不读旧面。
+            # （旧面审计的是封存旧账，页里新签的它永远看不到——「空过」比红更危险。）
+            from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+            raise PageLedgerError(
+                "页账形态下体检面无页根可审（SIH_LEDGER_HOME 未设）——"
+                "read_mode=page_ledger 时 check 只审页账（R102.1：不回退旧库）——"
+                "设 SIH_LEDGER_HOME 指到页根（或改法源回 legacy）")
         return _check_from_pages(
             policy=pol, packet_dir=packet_dir,
             evidence_packet_dir=(evidence_packet_dir if evidence_packet_dir is not None

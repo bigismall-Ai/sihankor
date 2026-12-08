@@ -206,9 +206,17 @@ class PageReadModeProbe(ProbeBase):
                                 "旧路读账没开旧库（探针盲了——查 watched 集）")
 
 
+# 逐场景精确豁免表（R122.1）：体检面的明示豁免——只有 signoff check 这一个场景
+# 只许 1 次开旧库；其余场景照旧 0。多一次照样红；去掉表行照样红。
+AUDIT_EXEMPT = {
+    "signoff.check": {"max_opens": 1,
+                      "reason": "资产漂移归因读封存旧台账（R115.2／R122.1）"},
+}
+
+
 class FullPageModeProbe(ProbeBase):
     """R98.5 接线后的完整常设场景：页账模式（读页＋只写页）下，日常读账＋四条流
-    各写一笔 → 打开旧库文件次数必须是 0。"""
+    各写一笔 → 打开旧库文件次数必须是 0（豁免表登记的场景按登记数放行）。"""
 
     def test_full_page_mode_reads_and_four_writes_open_old_ledger_zero_times(self) -> None:
         self._seed_old_ledger()
@@ -268,9 +276,12 @@ class FullPageModeProbe(ProbeBase):
             policy=self.taskbook_policy, repo=REPO, exclude_wk="")
         self.assertEqual(corpus_note, "")
 
-        self.assertEqual(counter["opens"], 0,
-                         f"页账模式（含撤单/授权签/check/语料）打开了旧账文件："
-                         f"{counter['hits'][:4]}")
+        # 逐场景精确豁免（R122.1）：signoff.check 允许 1 次开旧库（资产漂移归因）；
+        # 其余场景 0。总 opens 恰等于豁免登记总数；多一次照样红。
+        exempt_total = sum(e["max_opens"] for e in AUDIT_EXEMPT.values())
+        self.assertEqual(counter["opens"], exempt_total,
+                         f"页账模式打开了旧账文件（豁免登记 {exempt_total} 次，"
+                         f"实际 {counter['opens']} 次）：{counter['hits'][:4]}")
 
     def test_signoff_read_face_gate_refuses_without_opening_old_ledger(self) -> None:
         """R102.1 签收读面：一包一决闸页账单源——已有决议页 ⇒ 拒，且窗口不开旧台账。
@@ -349,6 +360,35 @@ class ReadFaceAbsentTests(ProbeBase):
                          f"缺席红前打开了旧库文件：{counter['hits'][:4]}")
 
 
+class ExemptTableRegression(ProbeBase):
+    """R122.1 回归：豁免表去掉那行 → signoff.check 的归因读旧账 1 次 → 探针红。"""
+
+    def test_empty_exempt_table_catches_check_attribution_read(self) -> None:
+        global AUDIT_EXEMPT
+        saved = dict(AUDIT_EXEMPT)
+        AUDIT_EXEMPT.clear()
+        try:
+            self._seed_old_ledger()
+            self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+            pol = signoff_mod.load_policy()
+            packet = _spt._d1_packet(pol)
+            ph = packet["packet_hash"]
+            packet_dir = self.tmp / "packets"
+            packet_dir.mkdir(exist_ok=True)
+            (packet_dir / f"{ph}.json").write_text(
+                json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                encoding="utf-8")
+            ledger = self.tmp / "signoffs.ndjson"
+            signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+            counter = self._probe()
+            signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
+                              policy=pol, packet_dir=packet_dir)
+            self.assertGreater(counter["opens"], 0,
+                               "无豁免时 check 的归因读旧账应被探针抓到")
+        finally:
+            AUDIT_EXEMPT.update(saved)
+
+
 class CheckPageModeRegression(ProbeBase):
     """回归（复核必改）：页账形态 check 逐页过页模型、总判 ok——修前恒红。
 
@@ -381,6 +421,40 @@ class CheckPageModeRegression(ProbeBase):
         self.assertEqual(problems, [],
                          f"页账形态 check 应零红（修前每页红「政策件缺 [page] 段」）："
                          f"{[p for p in problems if '页模型' in p][:3]}…")
+
+
+class PageRootRequiredRegression(ProbeBase):
+    """R122.2 回归：页账形态＋无页根→明报红且旧库零打开；配页根→ok；旧路无页根照旧。"""
+
+    def test_page_mode_no_root_red_zero_opens(self) -> None:
+        self._seed_old_ledger()
+        os.environ.pop("SIH_LEDGER_HOME", None)
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        counter = self._probe()
+        with self.assertRaises(Exception) as ctx:
+            signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
+                              policy=signoff_mod.load_policy())
+        counter["active"] = False
+        self.assertIn("无页根可审", str(ctx.exception))
+        self.assertIn("R102.1", str(ctx.exception))
+        self.assertEqual(counter["opens"], 0, "明报红前不许开旧账")
+
+    def test_page_mode_with_root_ok(self) -> None:
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        problems, detail = signoff_mod.check(
+            ledger_path=REPO / "core/law/signoffs.ndjson",
+            policy=signoff_mod.load_policy())
+        self.assertTrue(detail.get("page_mode"), "应在页账体检分支")
+
+    def test_legacy_mode_no_root_unchanged(self) -> None:
+        self._seed_old_ledger()
+        os.environ.pop("SIH_LEDGER_HOME", None)
+        self._mode_set(read_mode="legacy", write_mode="legacy_only")
+        problems, _detail = signoff_mod.check(
+            ledger_path=REPO / "core/law/signoffs.ndjson",
+            policy=signoff_mod.load_policy())
+        self.assertIsInstance(problems, list, "旧路无页根照旧（不红）")
 
 
 if __name__ == "__main__":
