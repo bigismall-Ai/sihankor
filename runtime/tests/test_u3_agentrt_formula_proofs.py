@@ -23,8 +23,10 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import formula_link as fl  # noqa: E402  语句链接闸（本批新增保证的唯一判据）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-BOOK = REPO / "core" / "mathematical-model" / "agent-runtime.toml"
+BOOK = PATHS.get("core_mathematical_model") / "agent-runtime.toml"
 FACTS = ("AGT-25", "AGT-29", "AGT-32", "AGT-38", "AGT-43")
 
 

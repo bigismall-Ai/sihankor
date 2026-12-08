@@ -33,6 +33,12 @@ from sihruntime.canon import canonical_json, sha16  # noqa: E402
 from sihruntime.engine import STALL_NUDGE_MARK  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 #: 设备原话（devices 的 0 命中拒收文案）——逐字照抄，不自造文案。
 REJECT_DETAIL = ("old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；"
                  "引用与文件对不上时，大段修改请改用 write_file 整文件落笔（选笔规则），"
@@ -334,7 +340,7 @@ class ZeroLLMGuard(TraceTestBase):
     """⑨ 零 LLM 守门：本件源码无出网词（判卷器同款）。"""
 
     def test_source_has_no_network_words(self):
-        src = (RUNTIME / "sihruntime" / "trace.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "trace.py").read_text(encoding="utf-8")
         banned = re.compile(
             r"\b(requests|urllib|httpx|aiohttp|socket|http://|https://|openai|"
             r"api_key|base_url|anthropic|chat/completions)\b")
@@ -342,7 +348,7 @@ class ZeroLLMGuard(TraceTestBase):
         self.assertIsNone(hit, f"trace.py 出现出网词：{hit.group(0) if hit else ''}")
 
     def test_no_model_call_in_trace(self):
-        src = (RUNTIME / "sihruntime" / "trace.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "trace.py").read_text(encoding="utf-8")
         for word in ("complete(", "model_call", "provider.complete"):
             self.assertNotIn(word, src)
 

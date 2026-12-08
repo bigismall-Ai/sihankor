@@ -32,7 +32,13 @@ import ledgerdb  # noqa: E402 台账底座（S1·执行根只求值）
 # 「可指定账路的读写命令口」。
 import taskbook  # noqa: E402 任务书闸执法面（py/taskbook.py）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 STREAM = "taskbook-runs"
 
 
