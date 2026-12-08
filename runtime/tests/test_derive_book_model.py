@@ -17,6 +17,10 @@ sys.path.insert(0, str(ROOT / "py"))
 
 import derive_check as dc  # noqa: E402
 import witness as wit  # noqa: E402
+# 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
+# EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
+# --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
+# 「可传单式单案的求值命令口」。
 
 BOOKS = ("agent-runtime", "context", "tide-transaction")
 

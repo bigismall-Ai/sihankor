@@ -32,7 +32,14 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
+# 待开口：tide_poc 的函数级读面（load_records／load_and_register／
+# validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
+# --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 import witness as wit  # noqa: E402  见证设备（唯一一份）
+# 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
+# EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
+# --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
+# 「可传单式单案的求值命令口」。
 
 BOOK = REPO / "core" / "mathematical-model" / "evolution-control.toml"
 TIDE = REPO / "core" / "mathematical-model" / "tide-transaction.toml"

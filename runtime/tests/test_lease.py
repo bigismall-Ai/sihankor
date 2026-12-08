@@ -40,9 +40,21 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "py"))
 
+import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
 import lease  # noqa: E402 租约工具执法面（py/lease.py）
 
 POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
+
+
+def _tb_cli(*argv: str) -> dict:
+    """经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。
+
+    taskbook 的 collect 已有登记命令（CLI 注册表「taskbook」行），
+    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+    """
+    res = boot.call("taskbook", list(argv))
+    payload = res.get("last_json") or {}
+    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -315,6 +327,8 @@ class LeaseWiringTest(unittest.TestCase):
         tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
         spec = repo / "spec.md"
         spec.write_text(_GOOD_SPEC, encoding="utf-8")
+        # 待开口：taskbook dispatch 的命令口无「注入假后端（runner／prober）」参数——
+        # 本考题要的是替身后端（造完工提交），登记命令口给不了（须设备开口一个注入参数）。
         return taskbook.dispatch(spec, policy=tb_policy, backend="mcode-exec", seat="g",
                                   branch="law/lease", repo_dir=repo,
                                   runner=_fake_agent(repo, with_commit),
@@ -354,7 +368,8 @@ class LeaseWiringTest(unittest.TestCase):
             res = self._dispatch(repo)
             self.assertEqual(res["status"], "ok", res.get("detail"))
             tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
-            cres = taskbook.collect(res["detail"]["run_id"], policy=tb_policy, repo_dir=repo)
+            # 已登记命令口：taskbook collect（沙箱仓经 --repo 给）。
+            cres = _tb_cli("collect", res["detail"]["run_id"], "--repo", str(repo))
             self.assertEqual(cres["status"], "ok", cres.get("detail"))
             ledger = repo / policy["ledger"]["path"]
             rows, problems = lease.load_ledger(ledger, policy)
@@ -376,7 +391,8 @@ class LeaseWiringTest(unittest.TestCase):
             res = self._dispatch(repo, with_commit=False)
             self.assertEqual(res["status"], "ok", res.get("detail"))
             tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
-            cres = taskbook.collect(res["detail"]["run_id"], policy=tb_policy, repo_dir=repo)
+            # 已登记命令口：taskbook collect（沙箱仓经 --repo 给；close 有红应拒）。
+            cres = _tb_cli("collect", res["detail"]["run_id"], "--repo", str(repo))
             self.assertEqual(cres["status"], "reject", "close 有红却收了稿")
             ledger = repo / policy["ledger"]["path"]
             rows, _ = lease.load_ledger(ledger, policy)

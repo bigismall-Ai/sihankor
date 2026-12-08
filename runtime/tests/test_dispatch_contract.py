@@ -338,6 +338,8 @@ class DispatchContractTest(unittest.TestCase):
 
             lease_policy = lease.load_policy(LEASE_POLICY_PATH)
             master_tip = _sha(repo, "master")
+            # 待开口：lease renew 的命令口只认本仓（CLI 注册表「lease」行无 --repo 参数），
+            # 沙箱仓续约改经命令口需设备开口一个「账路/仓位」参数（现只能直调函数）。
             renewed = lease.renew(lease_id, policy=lease_policy, repo=repo,
                                   note="测试续约：基线对齐")
             self.assertEqual(str(renewed.get("base_commit", "")), master_tip, renewed)

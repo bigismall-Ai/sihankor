@@ -30,7 +30,11 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import lease  # noqa: E402  租约执法面（py/lease.py）
-import ledgerdb  # noqa: E402  台账底座（ledgerdb 件，S1 基建批）｜待开口：台账底座的临时库可指读写面（connect/init_db/append_event/iter_events/verify_chain/count_events；登记命令 ledgerdb 只覆盖 init/import/verify）
+import ledgerdb  # noqa: E402  台账底座（py/ledgerdb.py，S1 基建批）
+# 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
+# count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
+# 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
+# 「可指定账路的读写命令口」。
 
 POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 RUNS_STREAM = "taskbook-runs"

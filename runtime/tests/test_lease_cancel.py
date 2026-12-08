@@ -17,11 +17,27 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根／路径句柄／按名取命令句柄／按名跑设备）
 import lease  # noqa: E402
-import taskbook  # noqa: E402  # 待开口：任务书闸 cancel/collect/append_run_event/load_runs 的沙箱仓可指读写面（登记命令 taskbook 覆盖不了：账路与仓位由沙箱定）
+import taskbook  # noqa: E402
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
 
 POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TB_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+
+
+def _tb_cli(*argv: str) -> dict:
+    """经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。
+
+    taskbook 的 cancel／collect 已有登记命令（CLI 注册表「taskbook」行），
+    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+    """
+    res = boot.call("taskbook", list(argv))
+    payload = res.get("last_json") or {}
+    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -174,17 +190,19 @@ class TaskbookCancelTest(_DbIsolation):
                    "session_pid": 0, "output_file": "out.txt", "note": "stopped fixture",
                    "steps": []}
             taskbook.append_run_event(run, repo / policy["runs"]["path"], policy)
-            result = taskbook.cancel(row["run_id"], policy=policy, repo_dir=repo,
-                                     reason="zero-commit abandoned")
+            # 已登记命令口：taskbook cancel（沙箱仓经 --repo 给）。
+            result = _tb_cli("cancel", row["run_id"], "--repo", str(repo),
+                             "--reason", "zero-commit abandoned")
             self.assertEqual(result["status"], "ok", result)
             self.assertEqual(_states(repo)[row["lease_id"]], "cancelled")
             rows, problems = taskbook.load_runs(repo / policy["runs"]["path"], policy)
             self.assertEqual(problems, [])
             self.assertEqual(rows[-1]["event"], "cancelled")
-            refused = taskbook.collect(row["run_id"], policy=policy, repo_dir=repo,
-                                       main_dir=repo, wait_seconds=0)
+            # 已登记命令口：taskbook collect（取消后收稿应拒）。
+            refused = _tb_cli("collect", row["run_id"], "--repo", str(repo),
+                              "--main-checkout", str(repo), "--wait", "0")
             self.assertEqual(refused["status"], "reject")
-            self.assertIn("取消", refused["detail"]["reason"])
+            self.assertIn("取消", refused["detail"].get("reason", ""))
 
     def test_partial_cancel_repairs_lease_without_duplicate_run_event(self):
         with tempfile.TemporaryDirectory() as td:
@@ -198,7 +216,9 @@ class TaskbookCancelTest(_DbIsolation):
                     "session_pid": 0, "output_file": "out.txt", "note": "fixture", "steps": []}
             taskbook.append_run_event({**base, "event": "dispatched"}, repo / policy["runs"]["path"], policy)
             taskbook.append_run_event({**base, "event": "cancelled"}, repo / policy["runs"]["path"], policy)
-            result = taskbook.cancel(row["run_id"], policy=policy, repo_dir=repo, reason="repair")
+            # 已登记命令口：taskbook cancel（沙箱仓经 --repo 给）。
+            result = _tb_cli("cancel", row["run_id"], "--repo", str(repo),
+                             "--reason", "repair")
             self.assertEqual(result["status"], "ok", result)
             self.assertEqual(_states(repo)[row["lease_id"]], "cancelled")
             rows, problems = taskbook.load_runs(repo / policy["runs"]["path"], policy)

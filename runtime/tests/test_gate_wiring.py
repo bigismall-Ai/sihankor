@@ -29,6 +29,9 @@ sys.path.insert(0, str(REPO / "py"))
 
 import cli_registry as cr  # noqa: E402 三方共用同一读法（sih／gates／guide），防漂成两本账
 import enforcement_registry as ereg  # noqa: E402 登记册工具同款读法
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import gate_wiring as gw  # noqa: E402
 
 REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
@@ -179,6 +182,9 @@ class GateWiringExam(unittest.TestCase):
         self.assertTrue(any("留红码越闭集" in p for p in problems),
                         "留红码越闭集未被抓住（闭集纪律破了）")
         # ⑤-3 登记册 schema 闭集仍破（多键即红）——执法登记册自身纪律未被本批放宽
+        # 待开口：enforcement-registry 的登记册键闭集（ENTRY_KEYS）无命令口
+        # （CLI 注册表「enforcement-registry」行只有 scan／stats／verify／--staged）——
+        # 键闭集是常量断言，命令口给不出，须设备开口一个「导出键闭集」读口。
         self.assertIn("deadline", ereg.ENTRY_KEYS)
         self.assertIn("upgrade_when", ereg.ENTRY_KEYS)
 

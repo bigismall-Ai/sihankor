@@ -37,6 +37,10 @@ from sihruntime import providers as providers_mod                # noqa: E402
 from sihruntime.engine import Engine                             # noqa: E402
 from sihruntime.intentpipe import fill as fill_mod               # noqa: E402
 from bench import runner as runnermod                            # noqa: E402
+# 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
+# 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
+# scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
+# 「可指定模块与夹具的分命令口」。
 import _control_env  # noqa: E402,F401——旧 str 任务白名单（AGT-17 过渡豁免面）
 
 #: 假密钥（夹具用；真实钥匙永不进仓、绝不进测试）

@@ -40,6 +40,10 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import taskbook  # noqa: E402
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
 from page_ledger import writer  # noqa: E402
 from page_ledger.cluster import (  # noqa: E402
     CLUSTER_PREFIX, applied, build_cluster, clusters, for_work, route, sign_cluster,
@@ -486,6 +490,10 @@ class ClusterDispatchBase(unittest.TestCase):
 
     def lease_rows(self) -> list[dict]:
         import lease  # noqa: PLC0415
+        # 待开口：lease 的函数级读面（load_policy／load_ledger／seal／renew／cancel／
+        # derive／append_event 等）无命令口——CLI 注册表「lease」行只有 status／renew／
+        # cancel／sweep 四口，且都只认本仓（无 --repo 参数）；待设备开口
+        # 「可指定账路/仓位的命令口」。
         lease_policy = lease.load_policy()
         path = self.repo / str(lease_policy["ledger"]["path"])
         rows, problems = lease.load_ledger(path, lease_policy)

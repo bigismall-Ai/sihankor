@@ -23,6 +23,10 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
+# 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
+# count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
+# 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
+# 「可指定账路的读写命令口」。
 from page_ledger.canon import canonical_json, sha256_hex, tagged_hash  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.page import (  # noqa: E402

@@ -42,9 +42,24 @@ if str(TEST_DIR) not in sys.path:
 from _shared_lock import shared_test_lock  # noqa: E402
 
 import enforcement_registry as er  # noqa: E402
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import lease  # noqa: E402
+# 待开口：lease 的函数级读面（load_policy／load_ledger／seal／renew／cancel／
+# derive／append_event 等）无命令口——CLI 注册表「lease」行只有 status／renew／
+# cancel／sweep 四口，且都只认本仓（无 --repo 参数）；待设备开口
+# 「可指定账路/仓位的命令口」。
 import ledgerdb  # noqa: E402
+# 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
+# count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
+# 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
+# 「可指定账路的读写命令口」。
 import taskbook  # noqa: E402
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
 from page_ledger import writer  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402

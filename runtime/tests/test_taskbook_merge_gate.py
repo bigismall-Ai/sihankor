@@ -23,6 +23,10 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import lease  # noqa: E402  租约执法面（derive 等现读政策件）
+# 待开口：lease 的函数级读面（load_policy／load_ledger／seal／renew／cancel／
+# derive／append_event 等）无命令口——CLI 注册表「lease」行只有 status／renew／
+# cancel／sweep 四口，且都只认本仓（无 --repo 参数）；待设备开口
+# 「可指定账路/仓位的命令口」。
 
 POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 LEDGER = REPO / "core" / "law" / "lease.ndjson"

@@ -37,6 +37,10 @@ sys.path.insert(0, str(REPO / "py"))                    # chat 写侧（e2e 对�
 import chat_entry as ce                                # noqa: E402  chat 写侧
 import intent_events as ie                             # noqa: E402  侧账 API（写侧）
 from sihruntime import workorder as womod              # noqa: E402  runtime 读账侧
+# 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
+# devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
+# 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
+# 「可传仓根与账路的分设备命令口」。
 
 INTENT = "给 demo.py 加乘法并补测试"
 

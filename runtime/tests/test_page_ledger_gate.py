@@ -617,6 +617,9 @@ class GateRegistration(unittest.TestCase):
     def test_40_gates_row_and_order(self):
         """GATES「台账」行逐字、序在执法登记前、总门数现算（不抄死数）。"""
         import gates as gates_mod
+        # 待开口：gates 的函数级读面（GATES 表／load_gate_faces／gates_for_face／
+        # alignment_problems／main）无命令口——CLI 注册表「gates」行只有 --face 单参，
+        # 给不出门表读面；待设备开口「导出门表与对齐读面的命令口」。
         row = next((g for g in gates_mod.GATES if g[0] == "台账"), None)
         self.assertIsNotNone(row, "GATES 缺「台账」行")
         self.assertEqual(row[1], "page-ledger")

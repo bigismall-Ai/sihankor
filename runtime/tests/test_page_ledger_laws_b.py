@@ -30,8 +30,18 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er        # noqa: E402  登记册工具面（scan／verify 纯函数）
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import tide_poc as tp                    # noqa: E402  同一解析器（式子解析只此一份）
+# 待开口：tide_poc 的函数级读面（load_records／load_and_register／
+# validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
+# --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 import witness as wit                    # noqa: E402  同一求值器（有限模型口径同源）
+# 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
+# EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
+# --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
+# 「可传单式单案的求值命令口」。
 from derive_check import load_book_models, model_case  # noqa: E402  整册模型装载与转种子
 
 MODEL = REPO / "core" / "mathematical-model"

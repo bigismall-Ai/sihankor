@@ -47,7 +47,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、不私设规则）
+# 待开口：context_assembler 的函数级读面（assemble／load_registry／
+# declare_slots／read_ref）无命令口——CLI 注册表「context-assembler」行只认
+# 装配单文件（--registry／--artifacts／--out），给不出库内函数级调用；
+# 待设备开口「可指定装配单的读命令口」。
 from bench import bank as bankmod  # noqa: E402
+# 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
+# 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
+# scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
+# 「可指定模块与夹具的分命令口」。
 from bench import runner as runnermod  # noqa: E402
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.canon import sha16  # noqa: E402

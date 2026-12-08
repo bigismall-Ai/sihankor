@@ -28,6 +28,9 @@ sys.path.insert(0, str(ROOT / "py"))
 sys.path.insert(0, str(ROOT))
 
 import tide_poc as tp  # noqa: E402  身份计算复用潮汐机械（权威＝Python 法源侧）
+# 待开口：tide_poc 的函数级读面（load_records／load_and_register／
+# validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
+# --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 
 MODEL = ROOT / "core" / "mathematical-model"
 PINNED = ROOT / "generated" / "model" / "identities.tsv"

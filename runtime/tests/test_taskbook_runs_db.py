@@ -26,6 +26,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import ledgerdb  # noqa: E402 台账底座（S1·执行根只求值）
+# 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
+# count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
+# 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
+# 「可指定账路的读写命令口」。
 import taskbook  # noqa: E402 任务书闸执法面（py/taskbook.py）
 
 POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"

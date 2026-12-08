@@ -33,6 +33,15 @@ sys.path.insert(0, str(ROOT / "py"))
 sys.path.insert(0, str(ROOT))
 
 import enforcement_registry as er  # noqa: E402
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
+# 待开口：enforcement-registry 的函数级读面（verify_problems／staged_check／
+# authority_problems／candidates_freshness_problems／ledger_freshness_problems／
+# is_borrow_line／load_ledger／load_formulas／sum_events_like_gateway／
+# gate_names_excluding_self）无命令口——CLI 注册表「enforcement-registry」行只有
+# scan／stats／verify／--staged 四口，且都只认本仓（不能传仓根/账路/模型目录），
+# 故本文件的夹具级断言只能直 import；待设备开口「可传仓根与账路的命令口」。
 
 
 def _real_registry_doc() -> dict:
@@ -503,6 +512,9 @@ class GateWiring(unittest.TestCase):
                       "执法登记门必须进 GATES 表（每批必跑）")
         sys.path.insert(0, str(ROOT / "py"))
         import gates
+        # 待开口：gates 的函数级读面（GATES 表／load_gate_faces／gates_for_face／
+        # alignment_problems／main）无命令口——CLI 注册表「gates」行只有 --face 单参，
+        # 给不出门表读面；待设备开口「导出门表与对齐读面的命令口」。
         names = [name for name, _, _ in gates.GATES]
         self.assertEqual(names.count("执法登记"), 1,
                          "执法登记门在 GATES 恰一次（一门一 CLI）")

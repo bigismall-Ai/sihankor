@@ -33,6 +33,10 @@ sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(REPO / "py"))
 
 import taskbook  # noqa: E402  py 面任务书（派单面）
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
 from sihruntime import guard as rt_guard  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.gateway import Gateway, Reject  # noqa: E402

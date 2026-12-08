@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "69a2f5e9bc72ae33e888b5cfaf6729e2e7287e3bd40a169900b3ae426339a14e",
-  "count": 288,
+  "owner_table_sha256": "ab68f7b012c4265108fd590c81837440df2f2508421829240cb5be8eef639658",
+  "count": 292,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -292,7 +292,11 @@
     "runtime/tests/test_trigger_face_exec.py",
     "runtime/tests/test_u3_agentrt_formula_proofs.py",
     "runtime/tests/test_work_dedupe.py",
-    "runtime/tests/test_workorder.py"
+    "runtime/tests/test_workorder.py",
+    "toolkit/devices/root/tests/test_root_resolver.py",
+    "toolkit/shared/desk/tests/test_desk.py",
+    "toolkit/shared/desk/tests/test_boot_channel.py",
+    "toolkit/shared/pathreg/tests/test_pathreg.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -2020,6 +2024,30 @@
     "runtime/tests/test_workorder.py": {
       "owner": "runtime/sihruntime/workorder.py",
       "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/root/tests/test_root_resolver.py": {
+      "owner": "toolkit/devices/root",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/shared/desk/tests/test_desk.py": {
+      "owner": "toolkit/shared/desk",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/shared/desk/tests/test_boot_channel.py": {
+      "owner": "toolkit/shared/desk",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/shared/pathreg/tests/test_pathreg.py": {
+      "owner": "toolkit/shared/pathreg",
+      "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     }

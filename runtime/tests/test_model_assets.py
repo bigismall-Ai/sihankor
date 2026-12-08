@@ -33,6 +33,10 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(RUNTIME))
 
 from bench import local_bridges as bridges_mod       # noqa: E402
+# 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
+# 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
+# scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
+# 「可指定模块与夹具的分命令口」。
 from bench import model_assets as ma                 # noqa: E402
 
 #: 真法源件落点（判据住数据件——结构／大小界／动作闭集全现读）。

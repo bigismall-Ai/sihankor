@@ -37,7 +37,12 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
+import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
 import taskbook  # noqa: E402
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
 from page_ledger import writer  # noqa: E402
 from page_ledger.dag import heads as dag_heads  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
@@ -51,6 +56,17 @@ from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同�
 
 POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
 PAGE_POLICY = page_load_policy()
+
+
+def _tb_cli(*argv: str) -> dict:
+    """经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。
+
+    taskbook 的 collect／cancel 已有登记命令（CLI 注册表「taskbook」行），
+    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+    """
+    res = boot.call("taskbook", list(argv))
+    payload = res.get("last_json") or {}
+    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
 TS = "2026-12-03T00:00:00Z"
 ENV_KEYS = ("SIH_LEDGER_DB", "SIH_PAGE_LEDGER", "SIH_LEDGER_HOME",
             "SIH_BATCH_ID", "SIH_SESSION_ID")
@@ -174,11 +190,13 @@ class GateBase(unittest.TestCase):
                                  prober=_fake_prober, rerun_of=rerun_of)
 
     def collect(self, run_id: str) -> dict:
-        return taskbook.collect(run_id, policy=self.policy, repo_dir=self.repo,
-                                main_dir=self.repo, wait_seconds=1)
+        # 已登记命令口：taskbook collect（沙箱仓经 --repo／--main-checkout 给）。
+        return _tb_cli("collect", run_id, "--repo", str(self.repo),
+                       "--main-checkout", str(self.repo), "--wait", "1")
 
     def cancel(self, run_id: str) -> dict:
-        return taskbook.cancel(run_id, policy=self.policy, repo_dir=self.repo)
+        # 已登记命令口：taskbook cancel（沙箱仓经 --repo 给）。
+        return _tb_cli("cancel", run_id, "--repo", str(self.repo))
 
     # ── 读数 ─────────────────────────────────────────────────────────────
     def pages(self) -> list[dict]:
@@ -195,6 +213,10 @@ class GateBase(unittest.TestCase):
 
     def lease_rows(self) -> list[dict]:
         import lease  # noqa: PLC0415
+        # 待开口：lease 的函数级读面（load_policy／load_ledger／seal／renew／cancel／
+        # derive／append_event 等）无命令口——CLI 注册表「lease」行只有 status／renew／
+        # cancel／sweep 四口，且都只认本仓（无 --repo 参数）；待设备开口
+        # 「可指定账路/仓位的命令口」。
         lease_policy = lease.load_policy()
         path = self.repo / str(lease_policy["ledger"]["path"])
         rows, problems = lease.load_ledger(path, lease_policy)

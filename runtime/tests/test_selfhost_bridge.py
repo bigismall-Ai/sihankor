@@ -440,6 +440,9 @@ class ExamSessionFace(unittest.TestCase):
     def _main(self, argv, returncodes=None):
         """夹具跑 gates.main：替换 subprocess（不真跑门）与台账写手（不真落行）。"""
         import gates as gatesmod
+        # 待开口：gates 的函数级读面（GATES 表／load_gate_faces／gates_for_face／
+        # alignment_problems／main）无命令口——CLI 注册表「gates」行只有 --face 单参，
+        # 给不出门表读面；待设备开口「导出门表与对齐读面的命令口」。
         fake = _fake_run(returncodes or {})
         ledger_mock = mock.MagicMock()
         out = io.StringIO()

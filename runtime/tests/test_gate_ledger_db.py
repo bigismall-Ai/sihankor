@@ -27,6 +27,9 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er  # noqa: E402
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import ledgerdb  # noqa: E402
 from ledgerdb import LedgerError  # noqa: E402
 

@@ -31,13 +31,36 @@ from tests.test_page_ledger_adapters import (  # noqa: E402  夹具与env还原�
     DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase,
 )
 import enforcement_registry as er  # noqa: E402
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import lease  # noqa: E402
+# 待开口：lease 的函数级读面（load_policy／load_ledger／seal／renew／cancel／
+# derive／append_event 等）无命令口——CLI 注册表「lease」行只有 status／renew／
+# cancel／sweep 四口，且都只认本仓（无 --repo 参数）；待设备开口
+# 「可指定账路/仓位的命令口」。
 import taskbook  # noqa: E402
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
+import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
 from page_ledger import writer  # noqa: E402
 from page_ledger import read as page_read  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
+
+
+def _tb_cli(*argv: str) -> dict:
+    """经总台跑 taskbook 子命令（已登记命令口；默认仓＝本仓）。
+
+    taskbook 的 cancel／collect 已有登记命令（CLI 注册表「taskbook」行），
+    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+    """
+    res = boot.call("taskbook", list(argv))
+    payload = res.get("last_json") or {}
+    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
 
 
 class ReadoverBase(AdapterBase):
@@ -386,7 +409,8 @@ class CloseWiring(ReadoverBase):
         lease.append_event(draft, DEFAULT_LEDGER_LEASE, self.lease_policy)
         taskbook.append_run_event(self.run_draft(rid), DEFAULT_LEDGER_RUNS,
                                   self.taskbook_policy)
-        result = taskbook.cancel(rid, policy=self.taskbook_policy)
+        # 已登记命令口：taskbook cancel（默认仓＝本仓，与直调同面）。
+        result = _tb_cli("cancel", rid)
         self.assertEqual(result["status"], "ok", result)
         pages = self.all_pages()
         for batch in (writer.batch_key_lease(lid), writer.batch_key_run(rid)):
@@ -406,7 +430,7 @@ class CloseWiring(ReadoverBase):
     def test_41_collect_early_reject_closes_empty_batch(self) -> None:
         self.flag_on()
         self.seed_genesis()
-        result = taskbook.collect("no-such-run", policy=self.taskbook_policy)
+        result = _tb_cli("collect", "no-such-run")
         self.assertEqual(result["status"], "reject", result)
         self.assertEqual([p for p in self.all_pages()
                           if p["kind"] == "batch_manifest"], [],

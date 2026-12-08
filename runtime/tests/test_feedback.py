@@ -55,6 +55,9 @@ import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；
 # 没有覆盖这些行为的登记命令，逐条注「待开口」）：路径全走 boot.paths／PATHS；被测行为有
 # 登记命令覆盖的走 boot.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待开口」。
 import enforcement_registry as ereg  # noqa: E402
+# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
+# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
+# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 # 待开口：enforcement-registry 的三态归因／锚面读法没有「沙箱根可指＋只读」的命令口
 #（现 scan 写生成物、根写死 ROOT），归因与锚核验的夹具级断言只能直 import 其读函数。
 # 设备自测：feedback 自身内部函数（Ctx／read_chain／load_policy 等）无命令口，

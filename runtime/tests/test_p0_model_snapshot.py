@@ -44,14 +44,22 @@ sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(RUNTIME / "tests"))
 sys.path.insert(0, str(REPO_ROOT / "py"))
 
-import health  # noqa: E402 健康指标面执法面（漂移判读的真身）｜待开口：健康指标面的沙箱仓可指读写面（refreeze_dry_run/refreeze_signed/status/load_policy；登记命令 health 只认仓根）
+import health  # noqa: E402 健康指标面执法面（漂移判读的真身）
 import model_snapshot  # noqa: E402 模型快照身份面执法面（金丝雀写手）
-import taskbook  # noqa: E402 任务书闸执法面（运行账）｜待开口：任务书闸运行账的沙箱仓可指读写面（登记命令 taskbook 覆盖不了：账位随沙箱仓定）
-import test_health as TH  # noqa: E402 夹具族同源复用（沙箱仓＋预注册预期）｜待开口：同族夹具件的沙箱仓构造面（测试件间的夹具复用，非设备件）
-from sihruntime.gateway import Gateway  # noqa: E402  # 待开口：runtime 侧网关件的可断言读面（sihruntime 无登记命令）
-from sihruntime.artifacts import Artifacts  # noqa: E402  # 待开口：runtime 侧物件库件的可断言读面（sihruntime 无登记命令）
-from sihruntime.ledger import Ledger  # noqa: E402  # 待开口：runtime 侧台账件的可断言读面（sihruntime 无登记命令）
-from sihruntime.providers import (  # noqa: E402  # 待开口：runtime 侧 providers 件的可断言读面（sihruntime 无登记命令）
+import taskbook  # noqa: E402 任务书闸执法面（运行账）
+# 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
+# 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
+# summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
+# 「可注入替身后端／可指定账路的命令口」。
+import test_health as TH  # noqa: E402 夹具族同源复用（沙箱仓＋预注册预期）
+from sihruntime.gateway import Gateway  # noqa: E402
+# 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
+# devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
+# 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
+# 「可传仓根与账路的分设备命令口」。
+from sihruntime.artifacts import Artifacts  # noqa: E402
+from sihruntime.ledger import Ledger  # noqa: E402
+from sihruntime.providers import (  # noqa: E402
     IDENTITY_KEYS, OpenAICompatible, _assemble_openai_sse, _from_anthropic_message,
     _sse_events, response_identity)
 
@@ -418,7 +426,7 @@ class CanaryDriftTest(unittest.TestCase):
 
     def test_10_canary_ledger_closed_set_enforced(self):
         """坏账红：越字段闭集的行 → health 读面红（fail-closed 不静默跳过）。"""
-        import health as h  # 待开口：健康指标面的沙箱仓可指读面
+        import health as h
         _probe(self.root, "ep1", "glm-5.3",
                {"model": "glm-5.3", "system_fingerprint": "fp_A"})
         policy = _policy(self.root)

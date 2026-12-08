@@ -30,6 +30,10 @@ for p in (str(REPO / "py"), str(REPO / "runtime")):
         sys.path.insert(0, p)
 
 from bench import runner as R                          # noqa: E402
+# 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
+# 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
+# scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
+# 「可指定模块与夹具的分命令口」。
 from sihruntime.artifacts import Artifacts             # noqa: E402
 
 

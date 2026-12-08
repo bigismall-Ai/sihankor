@@ -225,6 +225,10 @@ class PresentReconciliation(unittest.TestCase):
 
     def test_present_passes_against_prepared_git_base(self):
         from sihruntime import devices
+        # 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
+        # devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
+        # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
+        # 「可传仓根与账路的分设备命令口」。
         out = runnermod.prepare(self.bank, "probe/one")
         self.assertEqual(out.get("status"), "ok", out)
         base = runnermod._read_state(self.target).get("git_base_commit")
