@@ -4062,9 +4062,13 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None,
     mandate_rows, mandate_problems = _page_mandate_rows(
         root, ledger_policy, mandate_packet_dirs=(str(store_dir),))
     reds += [f"授权状页态：{p}" for p in mandate_problems]
+    # 资产漂移归因（R115.2 豁免）：check_assets 走旧面（ledger_path=缺省旧台账），
+    # 归因逻辑只一份——页账分支不另制资产判定（必改：切后 check 恒 3 条 drift 的根因）。
+    # 旧账在此语境是「对账只读源」（R98.7 切换手册 §3），非活账读面。
     asset_problems, asset_rows = check_assets(
-        declaration_path=assets_path, ledger_path=None,
-        packet_dir=packet_dir, policy=policy, root=asset_root)
+        declaration_path=assets_path, ledger_path=DEFAULT_LEDGER,
+        packet_dir=packet_dir, policy=policy, root=asset_root,
+        page_face=False)
     reds += asset_problems
     detail = {"page_mode": True, "pages": len(pages),
               "signoff_pages": stats.get("pages", 0),
