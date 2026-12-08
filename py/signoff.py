@@ -3001,7 +3001,11 @@ def _page_dual_write(ev: dict, ledger_path: Path) -> dict:
         if target_page_id is not None:
             parents = tuple(sorted(set(_dag_heads(list(store.iter_pages())))
                                    | {target_page_id}))
-        page = emit_signoff_page(root=root, draft=draft, policy=policy, parents=parents)
+        # 原文位（R115.4a）：签收事件原文（去 kind/packet_hash——已在页 kind 与
+        # public）整行进本机工作台 ops；只写页形态下旧台账封存，原文以 ops 为准。
+        ops = _sp.event_to_ops(ev)
+        page = emit_signoff_page(root=root, draft=draft, policy=policy, parents=parents,
+                                 ops=ops)
         # replay：非撤单页的草稿可原样重放（同字节幂等）；撤单草稿带 attests，而
         # close_batch 的 replay 键闭集不收 attests（重放会造出缺 attests 的坏撤单页），
         # 故撤单页 replay=None——页已由 emit 落账，收口只建清单。

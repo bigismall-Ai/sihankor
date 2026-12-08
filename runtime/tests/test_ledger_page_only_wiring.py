@@ -289,7 +289,9 @@ class SignoffPageOnly(PageOnlyBase):
         self._mode_set()
         counter = self._probe()
         ev = {"kind": "evidence_signed", "packet_hash": "ph:" + "a" * 16,
-              "tier": "D1", "reason": "只写页考题"}
+              "tier": "D1", "reason": "只写页考题", "fid": "F-OPS",
+              "policy": {"id": "signoff-policy", "version": "sp:test"},
+              "basis": {"facts": 1}, "changes": [], "prev": "GENESIS"}
         returned = signoff_mod._append_event(self.signoff_ledger, ev)
         counter["active"] = False
         self.assertIs(returned, ev)
@@ -297,6 +299,16 @@ class SignoffPageOnly(PageOnlyBase):
         self.assertEqual(len(evidence_pages), 1, "只写页应恰落一张 signoff_evidence 页")
         source = evidence_pages[0].get("public", {}).get("source", "")
         self.assertTrue(source, "签收页必须带 source（事件规范形指纹）")
+        # 原文位（R115.4a）：事件原文（除 kind/packet_hash）逐键进本机工作台 ops。
+        from page_ledger.index import PageIndex  # noqa: PLC0415
+        index = PageIndex(self.page_root / "index.sqlite")
+        try:
+            ops = index.read_ops(evidence_pages[0]["page_id"])
+        finally:
+            index.close()
+        for key in ("reason", "fid", "policy", "basis", "changes", "prev"):
+            self.assertIn(key, ops, f"原文键 {key} 应在页 ops")
+            self.assertEqual(ops[key], ev[key], f"原文键 {key} 逐值可对")
         self.assertEqual(len(self._manifest_of_batch(evidence_pages[0]["batch_id"])), 1,
                          "单页批应已收口落清单")
         self._assert_no_old_ledger_touch(counter, note="signoff 只写页")

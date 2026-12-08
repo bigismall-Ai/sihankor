@@ -51,6 +51,7 @@ __all__ = [
     "LEGACY_BASIS_UNVERIFIED", "MACHINE_BY", "VIA_SIGNOFF",
     "CHECKER_SIGNER", "CHECKER_VIA",
     "reason_fingerprint", "legacy_line_digest", "event_to_page_draft",
+    "event_to_ops",
     "effective_retractions", "effective_decisions", "one_packet_reds",
     "verify_rows", "verify_signoff_pages",
 ]
@@ -140,6 +141,18 @@ def _iter_pages(pages) -> list[dict]:
 
 
 # ── 一、旧账行 → 页草稿（emit 建页入参；migrate 与双写共用同一张映射表） ─────
+def event_to_ops(row: dict) -> dict:
+    """旧账行（实时事件）→ 本机工作台 ops 原文位（R115.4a）。
+
+    去掉 kind（已映射为页 kind）与 packet_hash（已在页 public）两键，其余整行
+    原样进 ops——reason/basis/changes/policy/fid/mandate/target/signer/prev 等
+    原文逐键可对；只写页形态下旧台账封存后原文以此为准。值须 JSON 化（ops 表约束）。
+    """
+    if not isinstance(row, dict):
+        raise PageLedgerError(f"签收原文 ops 行须为对象，实得 {type(row).__name__}")
+    return {k: v for k, v in row.items() if k not in ("kind", "packet_hash")}
+
+
 def event_to_page_draft(*, row: dict, source: str, by: str, via: str, ts: str,
                         batch_id: str, on_behalf_of: str | None = None,
                         legacy_basis: str = "", target_page_id: str | None = None,
