@@ -40,7 +40,7 @@ import desk  # noqa: E402  总台门面（根／路径句柄／按名命令句�
 REPO_ROOT = desk.root()
 PATHS = desk.paths
 import pathreg  # noqa: E402  共享解析库（desk 导入时 boot.paths 已放入导入面；沙箱根经它取键）
-# 归属清单 test-ownership.csv:161：device=py/feedback.py，current_runner=legacy unittest discover。
+# 归属清单 test-ownership.csv:161：device=feedback，current_runner=legacy unittest discover。
 # 本件是 feedback 设备的自测：路径全走 desk.paths／PATHS；被测行为有登记命令覆盖的走
 # desk.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待设备开口」。
 _FB = desk.tool("feedback")
