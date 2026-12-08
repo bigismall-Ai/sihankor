@@ -44,6 +44,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
@@ -58,9 +59,11 @@ from sihruntime.ledger import Ledger                  # noqa: E402
 from sihruntime.policy import (PolicyError, load_capability_set,  # noqa: E402
                                load_tasks)
 from sihruntime.providers import PROVIDERS            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 生产面件（法源根）。
-REAL_BOOK = REPO / "core" / "law" / "budget-policy.toml"
+REAL_BOOK = PATHS.get("core_law") / "budget-policy.toml"
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_ALIAS = RUNTIME / "agents" / "agents.toml"
 REAL_TASKS = RUNTIME / "agents" / "tasks.toml"
@@ -180,7 +183,7 @@ def _write_caps(root: Path, budget: str, max_turns: str, tag: str) -> Path:
 
 def _load_py_face(name: str, filename: str):
     """按路径装载 py 面模块（测试面跨面装载；代码面不跨面 import）。"""
-    py_dir = str(REPO / "py")
+    py_dir = str(PATHS.get("toolkit_devices"))
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
     spec = importlib.util.spec_from_file_location(

@@ -24,17 +24,20 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 for _p in (str(RUNTIME), str(RUNTIME.parent)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
 #: 棋规件（法源根的 formal 面）。
-SPEC = REPO / "core" / "formal" / "closure-gate.tla"
-CFG_TEETH = REPO / "core" / "formal" / "closure-gate-prefix.cfg"
-CFG_SAFE = REPO / "core" / "formal" / "closure-gate-postfix.cfg"
+SPEC = PATHS.get("core_formal") / "closure-gate.tla"
+CFG_TEETH = PATHS.get("core_formal") / "closure-gate-prefix.cfg"
+CFG_SAFE = PATHS.get("core_formal") / "closure-gate-postfix.cfg"
 #: 码侧（执行根）。
-ENGINE = RUNTIME / "sihruntime" / "engine.py"
-RUNNER = RUNTIME / "bench" / "runner.py"
+ENGINE = PATHS.get("runtime_sihruntime") / "engine.py"
+RUNNER = PATHS.get("runtime_bench") / "runner.py"
 
 #: 棋规侧必须出现的结构件（少了＝spec 改了形状）。
 SPEC_TOKENS = ("VARIABLES", "Init", "Next", "Spec", "TypeOK", "Safety",
@@ -43,7 +46,7 @@ SPEC_TOKENS = ("VARIABLES", "Init", "Next", "Spec", "TypeOK", "Safety",
                "EndStep", "StallGate", "NonconvGate")
 
 #: 棋规目录的 README（口径面的被验件）。
-README = REPO / "core" / "formal" / "README.md"
+README = PATHS.get("core_formal") / "README.md"
 #: **已验标记件**（证据件）——在盘即说明两臂 TLC 真跑过（jar 双哈希／Java 版本／
 #: 所设界／退出码／中途失败尝试，如实留档）。
 EVIDENCE = REPO / "core" / "formal" / "tlc-b51" / "run-manifest.md"
@@ -359,7 +362,7 @@ class TestHonestScope(unittest.TestCase):
 
     def test_no_tlc_result_claimed(self):
         """目录里**不得**有冒充 TLC 产出的反例轨迹件（没跑过就没有）。"""
-        for path in (REPO / "core" / "formal").iterdir():
+        for path in (PATHS.path("core_formal")).iterdir():
             self.assertNotRegex(path.name, r"(counterexample|trace|tlc-out|result)",
                                 "目录里出现了疑似 TLC 产出件——本批没跑 TLC")
 

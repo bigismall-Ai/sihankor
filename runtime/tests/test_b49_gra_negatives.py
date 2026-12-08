@@ -28,6 +28,8 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import tide_poc  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 疑似倒表命名的提示词（模块层存量倒表＝违反 GRA-03）。
 REVERSE_HINTS = ("reverse", "rev_", "inverted", "backward", "upstream_index")
@@ -77,7 +79,7 @@ class GraNegativeExamTest(unittest.TestCase):
     def setUp(self):
         tide_poc.reset_state()
         tide_poc.load_axioms()
-        self.tide_source = (REPO / "py" / "tide_poc.py").read_text(encoding="utf-8")
+        self.tide_source = (PATHS.get("file_py_tide_poc_py")).read_text(encoding="utf-8")
         self.tide = _by_id("tide-transaction.toml")
 
     def tearDown(self):

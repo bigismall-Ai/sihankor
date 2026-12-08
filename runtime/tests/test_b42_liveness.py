@@ -21,6 +21,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for _p in (str(RUNTIME), str(RUNTIME.parent)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -37,8 +38,10 @@ from bench import runner as runnermod                          # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from bench import judge as judgemod                            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-REAL_POLICY = REPO / "core" / "law" / "liveness-policy.toml"
+REAL_POLICY = PATHS.get("core_law") / "liveness-policy.toml"
 
 #: 册子骨架（测试用临时册——判据仍住**数据件**，码里零字面量）。
 POLICY_TMPL = """\
@@ -203,9 +206,9 @@ class TestStallGate(PolicyCase):
 
     def test_no_total_duration_cap_in_code(self):
         """**红线**：执法面代码里**没有**总时长上限式的判据。"""
-        for path in (RUNTIME / "sihruntime" / "liveness.py",
-                     RUNTIME / "sihruntime" / "engine.py",
-                     RUNTIME / "bench" / "runner.py"):
+        for path in (PATHS.get("runtime_sihruntime") / "liveness.py",
+                     PATHS.get("runtime_sihruntime") / "engine.py",
+                     PATHS.get("runtime_bench") / "runner.py"):
             text = path.read_text(encoding="utf-8")
             for needle in ("total_timeout", "max_duration", "hard_deadline",
                            "MAX_WALL_S", "TOTAL_LIMIT"):

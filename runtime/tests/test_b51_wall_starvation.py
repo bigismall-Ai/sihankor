@@ -45,6 +45,7 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for _p in (str(RUNTIME), str(RUNTIME.parent)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -64,6 +65,8 @@ from bench import bank as bankmod                               # noqa: E402
 from bench import runner as runnermod                           # noqa: E402
 
 from test_b42_liveness_e2e import _make_range, _write_mini_bank  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 墙钟余量（秒）：模型轮边界检出到点后，收尾（判卷＋落行）允许的额外耗时。
 SLACK_S = 4.0
@@ -298,7 +301,7 @@ class TestFlagChain(BenchCase):
 
     def test_cli_wires_wall_budget_flag(self):
         """旗链头段：CLI 旗 `--wall-budget` → `run_real_iterative(wall_budget_s=…)`。"""
-        source = (RUNTIME / "bench" / "cli.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_bench") / "cli.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         found = False
         for node in ast.walk(tree):

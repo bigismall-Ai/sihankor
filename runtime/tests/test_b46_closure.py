@@ -20,6 +20,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for _p in (str(RUNTIME), str(RUNTIME.parent)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -40,6 +41,8 @@ from bench import bank as bankmod                              # noqa: E402
 from bench import runner as runnermod                          # noqa: E402
 
 from test_b42_liveness_e2e import _make_range, _write_mini_bank  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 册子骨架（测试用临时册——判据仍住**数据件**，码里零字面量）。
 POLICY_TMPL = """\
@@ -353,8 +356,8 @@ class TestWallBudgetConfig(PolicyCase):
 
     def test_engine_side_has_no_wall_budget(self):
         """**红线**：引擎侧（sihruntime）**没有**墙钟预算这一层。"""
-        for path in (RUNTIME / "sihruntime" / "engine.py",
-                     RUNTIME / "sihruntime" / "liveness.py"):
+        for path in (PATHS.get("runtime_sihruntime") / "engine.py",
+                     PATHS.get("runtime_sihruntime") / "liveness.py"):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("wall_budget", text, path.name)
 
