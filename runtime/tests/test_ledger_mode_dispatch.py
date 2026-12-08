@@ -239,7 +239,8 @@ class ReadWithoutWriteAuthTests(EnvBase):
         # 只读连接（read_only=True）：走只读输入围栏，不建表不升级，只读得到行。
         conn = ledgerdb.connect(self.db, policy, read_only=True)
         try:
-            ledgerdb.init_db(conn)          # 只读连接：只核验结构在位，不建表
+            # 读面语义：只核验结构在位，不建表不升级（R97.5②）。
+            ledgerdb.init_db(conn, for_write=False)
             self.assertEqual(ledgerdb.count_events(conn), 1)
         finally:
             conn.close()
@@ -250,7 +251,7 @@ class ReadWithoutWriteAuthTests(EnvBase):
         conn = ledgerdb.connect(self.db, policy, read_only=True)
         try:
             with self.assertRaises(ledgerdb.LedgerError):
-                ledgerdb.init_db(conn)
+                ledgerdb.init_db(conn, for_write=False)
         finally:
             conn.close()
 

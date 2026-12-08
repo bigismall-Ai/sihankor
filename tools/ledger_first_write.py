@@ -71,7 +71,8 @@ def _require_wrapper(argv: list[str]) -> int | None:
                 "<仓根>/tools/ledger_writer.sh python3 <仓根>/tools/ledger_first_write.py"
             ),
             "argv": argv[1:],
-            PAGE_LEDGER_ENV: os.environ.get(PAGE_LEDGER_ENV),
+            "write_mode": mode["write_mode"],
+            "mode_source": mode["source"],
         },
     }, ensure_ascii=False))
     return 2

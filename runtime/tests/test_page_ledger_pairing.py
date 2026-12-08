@@ -31,7 +31,10 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import contextlib
 from unittest import mock
+
+from page_ledger import policy as page_policy
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
@@ -325,7 +328,14 @@ class WriterWiringTest(PairingBase):
         page = dict(policy.get("page") or {})
         page["mode"] = {"read_mode": "legacy", "write_mode": "dual_write"}
         policy["page"] = page
-        return mock.patch("page_ledger.writer.load_policy", return_value=policy)
+        # 注入**唯一求值点**（page_ledger.policy 的模式装载面接缝）——四条流都从那儿求值，
+        # 故一次注入四流同口径（不再逐模块注入各自的 load_policy）。
+        def _restore():
+            page_policy.set_mode_policy_loader(None)
+
+        self.addCleanup(_restore)
+        page_policy.set_mode_policy_loader(lambda: policy)
+        return contextlib.nullcontext()
 
     def _assert_no_rows(self) -> None:
         for path in (self.lease_file, self.runs_file, self.signoff_file):
@@ -339,27 +349,37 @@ class WriterWiringTest(PairingBase):
         return sum(1 for _ in pages.iterdir() if _.is_file())
 
     def test_lease_writer_refuses_before_row(self):
+        """租约写者走**默认账**（SQLite 流 lease）：错配时库行数不增。
+
+        新口径（R97.1／R97.2）：双写开否由**模式**（法源 [page.mode]／会话覆盖）决定，
+        不再由旧旗决定；页根不在位/不可写 ⇒ 写页前置校验在**动库之前**红停。
+        """
+        db_path = self.copy_db
         with mock.patch.dict(os.environ, self._mismatched_env()), self._inject_sentinel_policy():
-            with self.assertRaises(PageLedgerError) as ctx:
-                lease.append_event(
-                    {"lease_id": "ls-pair", "event": "sealed", "ts": TS,
-                     "branch": "law/pair", "base_commit": "0" * 40, "holder": "moc",
-                     "run_id": "r-pair", "worktree": str(self.tmp / "wt"),
-                     "sealed_at": TS, "note": ""},
-                    self.lease_file, self.lease_policy)
+            with mock.patch.object(lease, "_is_db_ledger", return_value=True):
+                with self.assertRaises(PageLedgerError) as ctx:
+                    lease.append_event(
+                        {"lease_id": "ls-pair", "event": "sealed", "ts": TS,
+                         "branch": "law/pair", "base_commit": "0" * 40, "holder": "moc",
+                         "run_id": "r-pair", "worktree": str(self.tmp / "wt"),
+                         "sealed_at": TS, "note": ""},
+                        db_path, self.lease_policy)
         self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self._assert_no_rows()
 
     def test_taskbook_writer_refuses_before_row(self):
+        """任务书写者走**默认账**（SQLite 流 taskbook-runs）：错配时库行数不增（同上口径）。"""
+        db_path = self.copy_db
         with mock.patch.dict(os.environ, self._mismatched_env()), self._inject_sentinel_policy():
-            with self.assertRaises(PageLedgerError) as ctx:
-                taskbook.append_run_event(
-                    {"run_id": "r-pair", "event": "dispatched", "ts": TS,
-                     "branch": "law/pair", "spec_sha256": "s" * 64,
-                     "backend": "b", "seat": "A", "spec_path": "spec/p.md",
-                     "worktree": str(self.tmp / "wt"),
-                     "output_file": "out/o.md", "session_pid": 4242},
-                    self.runs_file, self.taskbook_policy)
+            with mock.patch.object(taskbook, "_is_default_runs_path", return_value=True):
+                with self.assertRaises(PageLedgerError) as ctx:
+                    taskbook.append_run_event(
+                        {"run_id": "r-pair", "event": "dispatched", "ts": TS,
+                         "branch": "law/pair", "spec_sha256": "s" * 64,
+                         "backend": "b", "seat": "A", "spec_path": "spec/p.md",
+                         "worktree": str(self.tmp / "wt"),
+                         "output_file": "out/o.md", "session_pid": 4242},
+                        db_path, self.taskbook_policy)
         self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self._assert_no_rows()
 

@@ -5,13 +5,13 @@
 
   A. 命令里用 `python3 -c 'import enforcement_registry …'` 时导入路径第一位是**当前目录**，
      从仓根照抄即 `ModuleNotFoundError`。本件把导入路径绑到**本文件位置**，所以任何 cwd 都成立。
-  B. 不经包装直接跑本件，`SIH_PAGE_LEDGER` 没开，只会写库不发页——留下「库有行、页没有」
+  B. 不经包装直接跑本件，双写没开，只会写库不发页——留下「库有行、页没有」
      的半截。本件在双写未开时直接退 2、零写盘。
 
 四条：
-  1. 不经包装（无 SIH_PAGE_LEDGER）、带授权旗、cwd 在仓根之外 → **退 2**，库逐字节零变化。
+  1. 不经包装（双写未开）、带授权旗、cwd 在仓根之外 → **退 2**，库逐字节零变化。
   2. 同上但 cwd＝仓根 → 退 2（cwd 不影响判定）。
-  3. 模拟包装的环境（SIH_PAGE_LEDGER=1）但**不带授权旗** → 走到写闸被拒（exit 1），
+  3. 模拟包装的环境（双写开着：会话覆盖凭票）但**不带授权旗** → 走到写闸被拒（exit 1），
      红单是 LedgerError，**绝不能是 ModuleNotFoundError**；库零变化。
   4. `--help` 从任何目录都成立。
 
@@ -62,6 +62,8 @@ class FirstWriteEntryPoint(unittest.TestCase):
         self.page_root = self.home / "workspaces" / "SiAgent" / "sihankor" / "ledger"
         self.db.parent.mkdir(parents=True, exist_ok=True)
         (self.outside / "tmp").mkdir(parents=True, exist_ok=True)
+        # 页根在盘且可写（写页前置校验要它；旧口径下缺页根是「落库后发页失败」）。
+        self.page_root.mkdir(parents=True, exist_ok=True)
 
         conn = sqlite3.connect(str(self.db))
         conn.execute("create table events(seq integer primary key, ts text)")
@@ -73,6 +75,12 @@ class FirstWriteEntryPoint(unittest.TestCase):
         self.base_env = {"HOME": str(self.home), "TMPDIR": str(self.outside / "tmp"),
                          "SIH_LEDGER_DB": str(self.db),
                          "SIH_LEDGER_HOME": str(self.page_root)}
+
+    def _dual_write_env(self) -> dict:
+        """双写开着的环境（会话覆盖凭票）——旧旗 SIH_PAGE_LEDGER 已作废（R97.1／R97.2）。"""
+        return {"SIH_LEDGER_MODE_SESSION": json.dumps(
+            {"write_mode": "dual_write", "ticket": "test-wrapper",
+             "by": "test", "at": "2026-12-08T00:00:00Z"}, ensure_ascii=False)}
 
     def assert_db_untouched(self) -> None:
         self.assertEqual(hashlib.sha256(self.db.read_bytes()).hexdigest(), self.seed_sha,
@@ -98,7 +106,8 @@ class FirstWriteEntryPoint(unittest.TestCase):
 
     def test_03_wrapper_env_without_auth_hits_write_fence_not_import_error(self) -> None:
         """模拟包装环境（双写已开）但缺授权旗：走到写闸被拒，且不是导入错误。"""
-        env = dict(self.base_env, SIH_PAGE_LEDGER="1")     # 包装会 export 的正是这枚
+        # 包装环境＝双写开着（会话覆盖凭票；旧旗 SIH_PAGE_LEDGER 已作废）。
+        env = dict(self.base_env, **self._dual_write_env())
         proc = _run(self.outside, [], env)
         payload = _last_json(proc)
         self.assertEqual(proc.returncode, 1, f"应被写闸拒（exit 1）：{proc.stdout}{proc.stderr}")
@@ -116,7 +125,7 @@ class FirstWriteEntryPoint(unittest.TestCase):
         self.assertIn("ledger-first-write", proc.stdout)
 
     def test_05_too_many_args_is_usage_error(self) -> None:
-        env = dict(self.base_env, SIH_PAGE_LEDGER="1", SIH_LEDGER_WRITE_AUTHORIZED="1")
+        env = dict(self.base_env, SIH_LEDGER_WRITE_AUTHORIZED="1", **self._dual_write_env())
         proc = _run(self.outside, ["label-a", "label-b"], env)
         self.assertEqual(proc.returncode, 2)
         self.assertEqual(_last_json(proc).get("status"), "usage")

@@ -272,8 +272,9 @@ if [ "${SIH_LEDGER_WRITER_REHEARSAL:-}" = "1" ]; then
       ;;
   esac
   # 尊重调用方：不覆盖 SIH_LEDGER_DB／SIH_LEDGER_HOME。
+else
+  rehearsal=0
 fi
-rehearsal=0
 
 # ── 模式：旧五枚模式旗已作废（R97.1／R97.2）——本包装**不再 export 旧旗**。
 #    双写开否由**法源政策件**的 [page.mode] 段决定；本包装只把「页根／库路」位置旗

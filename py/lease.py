@@ -309,9 +309,6 @@ def _append_event_db(draft: dict, path: Path) -> dict:
     """默认账写面：底座追加（只追加＋事务排队；并发写靠写锁排队）。"""
     ldb = _db_module()
     with _db_conn(path) as (conn, pol):
-        # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写（半截写防护）。
-        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-        _writer.precheck_page_write()
         rec = ldb.append_event(conn, DB_STREAM, str(draft["event"]),
                                str(draft.get("lease_id", "")), dict(draft),
                                ts=str(draft.get("ts") or ""), origin="live", policy=pol)
@@ -584,6 +581,10 @@ def append_event(draft: dict, path: Path, policy: dict) -> dict:
     之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
     from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
+    # 写页前置校验（R97.5①）：**在动库之前**（_db_conn 开库之前）核页根在位可写——
+    # 半截写的老形态是「行先落库、随后发页失败」。
+    from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    _writer.precheck_page_write()
     pairing.guard_ledger_write()
     fields = body_fields(policy)
     extra = sorted(set(draft) - set(fields))
