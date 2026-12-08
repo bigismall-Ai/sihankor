@@ -1181,6 +1181,10 @@ def compute_signals(before: dict, after: dict) -> tuple[dict, list[dict]]:
         if bp.get(rel) != ap.get(rel):
             changes.append({
                 "fact_id": f"policy:{rel}", "kinds": ["policy_changed"],
+                # R130.1：变更项带该件**内容摘要**（before/after sha256，工具算、不手填）
+                # ——并进包哈希（见 build_packet 的 changes 面）⇒ 同一法源件的**第二次**
+                # 变更造出的包与第一次**不同哈希**（「一包一决」不再把真实施工挡在门外）。
+                "before_sha": bp.get(rel), "after_sha": ap.get(rel),
                 "detail": {"policy_changed": {"path": rel,
                                               "before": bp.get(rel),
                                               "after": ap.get(rel)}},
@@ -1453,6 +1457,24 @@ def _neighbors_face_from(snapshot: dict, exclude=frozenset(), term_data=None) ->
     return probe.face_from_snapshot(snapshot, exclude=exclude, term_data=term_data)
 
 
+
+def _hash_bearing_change(ch: dict) -> dict:
+    """变更项的**哈希承载面**（R130.1）：fact_id＋kinds＋内容摘要。
+
+    - 政策类（policy_changed）⇒ 带该件 before/after 内容摘要（sha256，工具算）；
+    - 其余种类 ⇒ 带 detail 摘要（detail 里有该条改动的前后内容）。
+    ⇒ 同一 fact_id 的**不同内容**⇒ 不同包哈希（一包一决不再误挡真实施工）。
+    """
+    out = {"fact_id": ch["fact_id"], "kinds": ch["kinds"]}
+    if "before_sha" in ch or "after_sha" in ch:
+        out["before_sha"] = ch.get("before_sha")
+        out["after_sha"] = ch.get("after_sha")
+    detail = ch.get("detail")
+    if detail:
+        out["detail_digest"] = "dg:" + sha16(_canon(detail))
+    return out
+
+
 def build_packet(before: dict, after: dict, cls: dict | None = None,
                  policy: dict | None = None) -> dict:
     """纯函数：签核包六件套——变更清单／波及闭包／查重比对／人话 lint／RT 四检／近邻节。
@@ -1489,7 +1511,10 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
         "tier_name": c["tier_name"],
         "disposition": c["disposition"],
         "basis": basis,
-        "changes": [{"fact_id": ch["fact_id"], "kinds": ch["kinds"]} for ch in c["changes"]],
+        # R130.1：包哈希面（_hashed_body 绑 changes）**绑变更内容**：政策项带该件
+        # before/after 内容摘要；其余种类带 detail 摘要（symbols／axioms／terms／sorts
+        # 同样有「同 fact_id、同 kinds、不同内容 ⇒ 同哈希」的撞哈希面，一并绑）。
+        "changes": [_hash_bearing_change(ch) for ch in c["changes"]],
         "change_detail": [{"fact_id": ch["fact_id"], "kinds": ch["kinds"],
                            "detail": ch["detail"]} for ch in c["changes"]],
         "identity_table": id_table,   # 身份对比表：fact_id、before、after
