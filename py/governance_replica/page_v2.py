@@ -25,12 +25,19 @@ import json
 import math
 import re
 import struct
+import sys
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from .claims import DEVICE_EVENT_REF_SCHEMA, DecisionClaimDecodeError, DeviceEventRef
+
+# 引导（登记形·R129.1 第二步）：本包的家（设备面）进 sys.path（现布局＝py 面；目标布局＝本设备
+# src 面），根一律经引导件取——**不数父目录、不猜布局**。
+_PKG = Path(__file__).resolve().parent
+sys.path.insert(0, str(_PKG.parent))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 
 
 EVENT_PAGE_V2_SCHEMA = "i2-event-page/v2"
@@ -900,7 +907,7 @@ class EventPageV2Contract:
         golden_path: str | Path | None = None,
     ) -> "EventPageV2Contract":
         if root is None:
-            base = Path(__file__).resolve().parents[2] / "contract-rounds" / "artifacts"
+            base = boot.repo_root(Path(__file__)) / "contract-rounds" / "artifacts"
         else:
             base = Path(root)
         if schema_path is None:
