@@ -56,7 +56,7 @@ AUD-02	tide-transaction.toml	8	0	py/coverage.py:18
 AUD-03	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:844
 AUD-04	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:880
 AUD-05	tide-transaction.toml	7	0	py/coverage.py:18
-AUD-06	tide-transaction.toml	15	0	py/signoff.py:5209
+AUD-06	tide-transaction.toml	15	0	py/signoff.py:5212
 AUD-07	tide-transaction.toml	3	0	py/witness/comp.toml:1165
 AUD-08	tide-transaction.toml	3	0	py/witness/comp.toml:1181
 AUD-10	tide-transaction.toml	4	0	py/witness/comp.toml:643
@@ -155,10 +155,10 @@ INT-26	intent.toml	3	0	py/witness/INT-26.toml:5
 INT-27	intent.toml	3	0	py/witness/INT-27.toml:6
 LSE-01	lease.toml	13	0	py/lease.py:14
 LSE-02	lease.toml	4	0	py/witness/LSE-02.toml:1
-LSE-03	lease.toml	7	0	py/lease.py:1299
+LSE-03	lease.toml	7	0	py/lease.py:1297
 LSE-04	lease.toml	7	0	py/lease.py:30
 LSE-05	lease.toml	6	0	py/lease.py:29
-LSE-06	lease.toml	13	0	py/lease.py:717
+LSE-06	lease.toml	13	0	py/lease.py:715
 LSE-07	lease.toml	11	0	py/queue_consume.py:10
 LSE-08	lease.toml	11	0	py/evolution.py:1076
 LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
@@ -245,8 +245,8 @@ RT-10	roundtrip-closure.toml	3	0	py/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	9	0	py/transcriber.py:19
 RT-12	roundtrip-closure.toml	8	0	py/intent_events.py:9
 THM-01	tide-transaction.toml	5	0	py/witness/tide-transaction.toml:968
-THM-02	tide-transaction.toml	9	0	py/signoff.py:5569
-THM-03	tide-transaction.toml	8	0	py/signoff.py:5576
+THM-02	tide-transaction.toml	9	0	py/signoff.py:5572
+THM-03	tide-transaction.toml	8	0	py/signoff.py:5579
 THM-04	tide-transaction.toml	17	0	py/scaffold.py:17
 TID-01	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:126
 TID-02	tide-transaction.toml	3	0	py/witness/tide-transaction.toml:162
