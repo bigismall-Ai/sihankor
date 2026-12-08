@@ -15,8 +15,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import lawcov  # noqa: E402
+from _ledger_mode import session_pin  # noqa: E402  形态钉住（R128.1／R130.3）
 
 
 def _cand(commit: str, before_sha=None, after_sha=None, ph="ph:1", kind="human_signed"):
@@ -25,7 +27,7 @@ def _cand(commit: str, before_sha=None, after_sha=None, ph="ph:1", kind="human_s
 
 
 class CoversRuleTests(unittest.TestCase):
-    """一、二：覆盖判据。"""
+    """一、二：覆盖判据（纯判据函数，不读形态——两支终态下行为相同）。"""
 
     def test_live_signature_covers(self) -> None:
         """签收事件在本提交之后进树 ⇒ 覆盖成立（live）。"""
@@ -114,31 +116,38 @@ class PageLedgerCoversRuleTests(unittest.TestCase):
 
 
 class ReadFaceTests(unittest.TestCase):
-    """三：已签事件走签收件的同一个读面（撤单照旧不算覆盖）。"""
+    """三：已签事件走签收件的同一个读面（撤单照旧不算覆盖）。
+
+    形态写明（R128.1 同类）：本类第一个例子测**旧路读面**——用 session_pin 钉
+    legacy／legacy_only（值支一并时法源缺省翻页账，不钉就会假红「无页根可读」）；
+    第二个例子测**页账读面**——钉 page_ledger／page_ledger_only 且不给页根。
+    """
 
     def test_signed_events_read_face_legacy(self) -> None:
-        """旧路形态：读仓内旧签收台账（本树里已签事件存在且未被撤）。"""
-        import signoff
-        events, bad = signoff.signed_events_for_coverage()
-        self.assertEqual(bad, [])
-        self.assertTrue(events, "仓内旧签收台账应有已签事件")
-        kinds = {e["kind"] for e in events}
-        self.assertIn("human_signed", kinds, "旧台账里应有人签事件")
+        """旧路形态（本例钉 legacy）：读仓内旧签收台账（已签事件存在且未被撤）。"""
+        pin = session_pin(read_mode="legacy", write_mode="legacy_only",
+                          ticket="lawcov-legacy-read")
+        with pin:
+            import signoff
+            events, bad = signoff.signed_events_for_coverage()
+            self.assertEqual(bad, [])
+            self.assertTrue(events, "仓内旧签收台账应有已签事件")
+            kinds = {e["kind"] for e in events}
+            self.assertIn("human_signed", kinds, "旧台账里应有人签事件")
 
     def test_page_face_without_page_root_is_red(self) -> None:
-        """页账形态却拿不到页根 ⇒ 明报红（不退旧面）。"""
+        """页账形态（本例钉页账）却拿不到页根 ⇒ 明报红（不退旧面）。"""
         import os
-        import signoff
+        pin = session_pin(read_mode="page_ledger", write_mode="page_ledger_only",
+                          ticket="lawcov-page-read")
         saved = os.environ.pop("SIH_LEDGER_HOME", None)
         try:
-            os.environ["SIH_LEDGER_MODE_SESSION"] = (
-                '{"read_mode":"page_ledger","write_mode":"page_ledger_only",'
-                '"ticket":"T-1","by":"tester","at":"2026-12-08T22:00:00Z"}')
-            events, bad = signoff.signed_events_for_coverage()
-            self.assertTrue(bad, "页账形态无页根 ⇒ 应明报红")
-            self.assertEqual(events, [])
+            with pin:
+                import signoff
+                events, bad = signoff.signed_events_for_coverage()
+                self.assertTrue(bad, "页账形态无页根 ⇒ 应明报红")
+                self.assertEqual(events, [])
         finally:
-            os.environ.pop("SIH_LEDGER_MODE_SESSION", None)
             if saved is None:
                 os.environ.pop("SIH_LEDGER_HOME", None)
             else:

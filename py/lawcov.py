@@ -9,6 +9,10 @@
 退出码：0＝绿（全部有覆盖）；1＝红（点名提交／变更／缺包）；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
+页根（R130.3(2)）：页账形态下 check 经**注入件**（py/ledger_page_root.py 同款读法）
+取法源页根再用它读已签事件——环境里的 SIH_LEDGER_HOME 与法源不一致 ⇒ 明报红
+（单行 JSON reject、非零退出）；旧路形态 ⇒ 静默不取（行为与修前逐字相同）。
+
 为什么有这道门（总审计 A3 第 5 项）：git merge 不触发 pre-commit（本仓钩子目录
 只有 pre-commit，没有 pre-merge-commit），因此「在工作树里提交、再合并」可以
 完全绕开签核门——L2（2f14016d）、N1（f6eb892e）两批法源改动就是这样进来的，
@@ -374,6 +378,49 @@ def _emit(status: str, detail, code: int) -> int:
     return code
 
 
+def _wire_page_root() -> None:
+    """lawcov 命令入口经注入件取页根（R130.3(2)）——页根只由法源给，与钩子／正门同款。
+
+    形态用**现行同一个解析器**判（page_ledger.policy.resolve_mode，含会话覆盖），
+    本门不另写判断：
+      · 旧路形态（read=legacy 且 write=legacy_only）⇒ 静默：不取、不注入、不报错，
+        行为与修前逐字相同；
+      · 页账形态 ⇒ 取法源页根（ledger_page_root.resolve_page_root，按声明 home
+        展开）并用它读——环境里没有 SIH_LEDGER_HOME 时注入本进程；有一个与法源
+        **一致**的值 ⇒ 无差别照常；**不一致** ⇒ 明报红（LawcovError → 单行 JSON
+        reject、非零退出），不许静默二选一；
+      · 页账形态下页根取不到（法源缺段／件坏／路径不合形）⇒ 明报红，不退旧面
+        （旧台账已封存）。
+    """
+    import ledger_page_root  # noqa: PLC0415  与钩子同款（py/ 同包直取）
+    from page_ledger import policy as page_policy  # noqa: PLC0415  唯一求值点
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+
+    doc = ledger_page_root.load_law_doc()
+    mode = page_policy.resolve_mode(policy=doc)
+    if not ledger_page_root.mode_touches_pages(mode):
+        return
+    try:
+        root = ledger_page_root.resolve_page_root(doc=doc)
+    except PageLedgerError as exc:
+        raise LawcovError(
+            f"页账形态下页根取不到（经注入件，不退旧面）：{exc}"
+            "——核 core/law/ledger-policy.toml 的 [page.production]"
+            "（home／page_root／db_path 三键在位、page_root 按声明 home 展开）") from exc
+    env_value = str(os.environ.get(ledger_page_root.PAGE_ROOT_ENV, "") or "").strip()
+    if env_value:
+        try:
+            same = ledger_page_root._physical(env_value) == ledger_page_root._physical(root)
+        except OSError:
+            same = False
+        if not same:
+            raise LawcovError(
+                f"环境里的 {ledger_page_root.PAGE_ROOT_ENV} 与法源页根不一致"
+                f"（不许静默二选一）：环境＝{env_value}，法源＝{root}"
+                "——撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致")
+    os.environ[ledger_page_root.PAGE_ROOT_ENV] = str(root)
+
+
 def _print_report(report: dict, json_face: bool = False) -> None:
     red = report["red_commits"]
     print(f"法源覆盖（lawcov）：基线 {report['base'][:8]}..{report['head'][:8]}，"
@@ -425,6 +472,7 @@ def main(argv: list[str]) -> int:
         return _emit("usage", f"不认得子命令 {command!r}", 2)
 
     try:
+        _wire_page_root()          # R130.3(2)：页根只由法源给（页账形态经注入件取）
         report = analyze(base)
     except LawcovError as exc:
         print(f"  [FAIL] 法源覆盖（失败关闭）：{exc}")
