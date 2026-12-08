@@ -69,7 +69,7 @@
 3. 用户 shell 里删掉 `SIH_LEDGER_HOME` 的导出（一次性；退场后行为不变）；
 4. 切值支 → 自证（下三行读数）。
 
-**自证读数（副本演练，2026-12-08T20:2xZ；值支形态＝`1bf17c1f`）**：
+**自证读数（副本演练，2026-12-08T19:57Z–20:05Z；值支形态＝`1bf17c1f`）**：
 - **注入页根后**，钩子 `py/hooks/pre-commit` 在页账形态原样跑：退出码 **0**，七道闸逐道绿
   （`signoff check` 151/151 且 `status: ok`／lean 4.35.0 在位／`lean_sketch --all --semantic` 绿／
   `tide_poc --hook` 58/58 绿／`platec --staged` 绿／`enforcement_registry --staged` 绿／
