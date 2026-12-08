@@ -349,5 +349,39 @@ class ReadFaceAbsentTests(ProbeBase):
                          f"缺席红前打开了旧库文件：{counter['hits'][:4]}")
 
 
+class CheckPageModeRegression(ProbeBase):
+    """回归（复核必改）：页账形态 check 逐页过页模型、总判 ok——修前恒红。
+
+    根因：_check_from_pages 把签收政策件传给页 verifier（页模型校验要的是账本
+    政策件 [page] 段）——每页红「政策件缺 [page] 段」。修法＝传账本政策件
+    （page_ledger.policy.load_policy()）。本用例对非空页根跑 check，断言：
+    page_mode=True、页模型红 0、problems 全空。修前这条红（每页一红）。
+    """
+
+    def test_check_page_mode_pages_pass_model_and_total_ok(self) -> None:
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        pol = signoff_mod.load_policy()
+        ledger = self.tmp / "signoffs.ndjson"
+        packet = _spt._d1_packet(pol)
+        ph = packet["packet_hash"]
+        packet_dir = self.tmp / "packets"
+        packet_dir.mkdir(exist_ok=True)
+        (packet_dir / f"{ph}.json").write_text(
+            json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+        signoff_mod._append_event(ledger, {"kind": "evidence_signed",
+                                           "packet_hash": "ph:" + "c" * 16,
+                                           "tier": "D1", "reason": "回归"})
+        problems, detail = signoff_mod.check(
+            ledger_path=REPO / "core/law/signoffs.ndjson",
+            policy=pol, packet_dir=packet_dir)
+        self.assertTrue(detail.get("page_mode"), "应在页账体检分支")
+        self.assertEqual(problems, [],
+                         f"页账形态 check 应零红（修前每页红「政策件缺 [page] 段」）："
+                         f"{[p for p in problems if '页模型' in p][:3]}…")
+
+
 if __name__ == "__main__":
     unittest.main()

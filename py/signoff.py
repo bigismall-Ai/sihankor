@@ -4047,15 +4047,20 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None,
     - 授权状 delegated 页的 mandate_ledger 核（六之授权状 granted 行）由页态
       _page_mandate_rows 承接（mandate_ledger 旧账不传）。
     """
-    root = page_read_page_root(policy)
-    pages = _page_signoff_pages(root, policy)
+    # 页模型校验要的是**账本政策件**（core/law/ledger-policy.toml 的 [page] 段），
+    # 不是签收政策件——签收政策的 load_policy 载的是 signoff-policy.toml。
+    # （复核必改：切后 check 恒红「政策件缺 [page] 段」的根因。）
+    from page_ledger.policy import load_policy as _page_policy_load  # noqa: PLC0415
+    ledger_policy = _page_policy_load()
+    root = page_read_page_root(ledger_policy)
+    pages = _page_signoff_pages(root, ledger_policy)
     from page_ledger import signoff_pages as _sp  # noqa: PLC0415
     reds, stats = _sp.verify_signoff_pages(
-        pages, policy=policy,
+        pages, policy=ledger_policy,
         packet_dirs=[packet_dir] if packet_dir is not None else [])
     store_dir = packet_dir if packet_dir is not None else DEFAULT_MANDATE_PACKET_STORE
     mandate_rows, mandate_problems = _page_mandate_rows(
-        root, policy, mandate_packet_dirs=(str(store_dir),))
+        root, ledger_policy, mandate_packet_dirs=(str(store_dir),))
     reds += [f"授权状页态：{p}" for p in mandate_problems]
     asset_problems, asset_rows = check_assets(
         declaration_path=assets_path, ledger_path=None,
