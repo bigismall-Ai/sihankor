@@ -33,7 +33,14 @@ REPO = Path(__file__).resolve().parents[2]
 LEDGER_POLICY = REPO / "core" / "law" / "ledger-policy.toml"
 
 # 会话覆盖载荷（与正门同形状）：票据必填非空（没有＝红）。
-SESSION_ENV = "SIH_LEDGER_MODE_SESSION"
+# 变量名引**唯一求值点**的现成常量（page_ledger.policy.SESSION_MODE_ENV），不写死第二份
+# （R130.3：登记名若在政策件里改，这里跟着走）。个别用例先于 sys.path 注入导入本件时
+# 回退字面量（同值，唯一出处仍在政策模块）。
+try:
+    from page_ledger.policy import SESSION_MODE_ENV as _POLICY_SESSION_ENV
+    SESSION_ENV = _POLICY_SESSION_ENV
+except ImportError:  # pragma: no cover - 装载序兜底（同值；出处仍是政策模块常量）
+    SESSION_ENV = "SIH_LEDGER_MODE_SESSION"
 
 
 def _policy_with_mode(mode: dict) -> dict:

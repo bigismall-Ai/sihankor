@@ -58,6 +58,29 @@ class DoorBase(unittest.TestCase):
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         return json.loads(lines[-1]) if lines else {}
 
+    def _capture_child_env(self, args):
+        """跑正门 main() 并**截获它递给子进程的环境**（子进程不再真起）。
+
+        为什么要有环境层断言：只断言 `_plan_page_root` 的返回值够不到「子进程环境」
+        那一层（选项透传在旧路形态也写 env——那是有意裁定，须钉住原值）。
+        """
+        import unittest.mock
+        import ledger_launch
+
+        captured = {}
+
+        def _fake_run(cmd, **kwargs):
+            captured["cmd"] = cmd
+            captured["env"] = dict(kwargs.get("env") or {})
+
+            class _Proc:
+                returncode = 0
+            return _Proc()
+
+        with unittest.mock.patch.object(ledger_launch.subprocess, "run", _fake_run):
+            code = ledger_launch.main(list(args))
+        return code, captured.get("env", {})
+
 
 class InheritedEnvRejectionTests(DoorBase):
     def setUp(self) -> None:
@@ -96,7 +119,14 @@ class InheritedEnvRejectionTests(DoorBase):
                 self.assertNotIn("\"argv\"", proc.stdout)
 
     def test_position_flag_via_door_option_is_accepted(self) -> None:
-        proc = self._run(["--ledger-page-root", str(self.root / "pages"),
+        # R128.1：本例钉**旧路有效形态**（值支一并时法源缺省是页账形态 ⇒ 选项与
+        # 法源页根的一致性检查会红——那是页账形态的口径，不是本例要测的透传裁定）。
+        pin = session_pin(read_mode="legacy", write_mode="legacy_only",
+                          ticket="door-position-passthrough")
+        pin.__enter__()
+        self.addCleanup(pin.__exit__, None, None, None)
+        option_root = str(self.root / "pages")
+        proc = self._run(["--ledger-page-root", option_root,
                           "--ledger-db", str(self.root / "ledger.sqlite"),
                           "--ticket", "T-1", "--", self.child, "no-such-subcommand"])
         # 位置旗经正门选项传给子程序：末行是**子命令自己的**回执（正门放行了它，
@@ -105,6 +135,18 @@ class InheritedEnvRejectionTests(DoorBase):
         self.assertEqual(payload.get("tool"), "enforcement-registry")
         self.assertNotIn("继承环境里有", proc.stdout + proc.stderr)
         self.assertNotEqual(payload.get("status"), "reject")
+        # 环境层（R130.3 补）：裁「显式位置旗带票即放行、原值透传」为有意行为——
+        # 子进程环境里的 SIH_LEDGER_HOME／SIH_LEDGER_DB＝**选项给的值**（不是法源值；
+        # 透传不看形态，法源注入才看形态）。
+        code, child_env = self._capture_child_env(
+            ["--ledger-page-root", option_root,
+             "--ledger-db", str(self.root / "ledger.sqlite"),
+             "--ticket", "T-1", "--", self.child, "no-such-subcommand"])
+        self.assertEqual(code, 0)
+        self.assertEqual(child_env.get("SIH_LEDGER_HOME"), option_root,
+                         "显式位置旗应原值透传进子进程环境")
+        self.assertEqual(child_env.get("SIH_LEDGER_DB"),
+                         str(self.root / "ledger.sqlite"))
 
 
 class TicketAndClosedSetTests(DoorBase):
@@ -230,10 +272,6 @@ class ForwardingAndTraceTests(DoorBase):
         self.assertEqual(last.get("status"), "usage")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class EffectiveFormPageRootTests(DoorBase):
     """R126.4：页根注入按**有效形态**（法源 → 覆盖）判。
 
@@ -260,6 +298,21 @@ class EffectiveFormPageRootTests(DoorBase):
         self.assertIsNone(err)
         self.assertIsNone(root, "旧路形态不得取法源页根（会带生产页根进沙箱会话）")
 
+    def test_legacy_effective_form_child_env_has_no_page_root(self) -> None:
+        """环境层（R130.3 补）：旧路有效形态、不给位置选项 ⇒ 起子程序的环境里
+        **没有 SIH_LEDGER_HOME**（只断言 `_plan_page_root` 返回值够不到这一层）。"""
+        self._clean_env()
+        pin = session_pin(read_mode="legacy", write_mode="legacy_only",
+                          ticket="door-legacy-env")
+        pin.__enter__()
+        self.addCleanup(pin.__exit__, None, None, None)
+        code, child_env = self._capture_child_env(
+            ["--ticket", "T-1", "--", self.child, "no-such-subcommand"])
+        self.assertEqual(code, 0)
+        self.assertNotIn("SIH_LEDGER_HOME", child_env,
+                         "旧路有效形态不得把页根（法源生产页根）写进子进程环境")
+        self.assertNotIn("SIH_LEDGER_DB", child_env)
+
     def test_page_effective_form_resolves_law_page_root(self) -> None:
         """页账形态的有效形态 ⇒ 取法源页根（路径串；只算路径不访问生产）。"""
         self._clean_env()
@@ -268,3 +321,7 @@ class EffectiveFormPageRootTests(DoorBase):
         root, err = ledger_launch._plan_page_root(page, {})
         self.assertIsNone(err)
         self.assertTrue(str(root), "页账形态应取到法源页根")
+
+
+if __name__ == "__main__":
+    unittest.main()
