@@ -215,3 +215,39 @@ class ForwardingAndTraceTests(DoorBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EffectiveFormPageRootTests(DoorBase):
+    """R126.4：页根注入按**有效形态**（法源 → 覆盖）判。
+
+    有效形态碰页 ⇒ 取法源页根（并做一致性检查）；有效形态是旧路 ⇒ **不取不注入**
+    ——否则「旧路会话」会把法源（生产）页根带进子进程。
+    """
+
+    ENV_KEYS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME", "SIH_PAGE_LEDGER",
+                "SIH_PAGE_LEDGER_READ", "SIH_SIGNOFF_PAGE_LEDGER",
+                "SIH_SIGNOFF_PAGE_READ", "SIH_LEDGER_MODE_SESSION")
+
+    def _clean_env(self):
+        saved = {k: os.environ.pop(k, None) for k in self.ENV_KEYS}
+        self.addCleanup(lambda: [os.environ.pop(k, None) if v is None
+                                 else os.environ.__setitem__(k, v)
+                                 for k, v in saved.items()])
+
+    def test_legacy_effective_form_injects_no_law_page_root(self) -> None:
+        """旧路形态的有效形态 ⇒ 页根＝None（子进程环境里不得出现 SIH_LEDGER_HOME）。"""
+        self._clean_env()
+        import ledger_launch
+        legacy = {"read_mode": "legacy", "write_mode": "legacy_only"}
+        root, err = ledger_launch._plan_page_root(legacy, {})
+        self.assertIsNone(err)
+        self.assertIsNone(root, "旧路形态不得取法源页根（会带生产页根进沙箱会话）")
+
+    def test_page_effective_form_resolves_law_page_root(self) -> None:
+        """页账形态的有效形态 ⇒ 取法源页根（路径串；只算路径不访问生产）。"""
+        self._clean_env()
+        import ledger_launch
+        page = {"read_mode": "page_ledger", "write_mode": "page_ledger_only"}
+        root, err = ledger_launch._plan_page_root(page, {})
+        self.assertIsNone(err)
+        self.assertTrue(str(root), "页账形态应取到法源页根")

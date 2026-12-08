@@ -116,6 +116,63 @@ def _parse_args(argv: list[str]) -> tuple[dict, str, list[str]]:
 
 
 
+
+def _plan_page_root(effective: dict, options: dict) -> tuple[str | None, dict | None]:
+    """有效形态下的页根计划（R126.4）：返回 (页根, 拒单)。
+
+    - 有效形态碰页（read=page_ledger 或 write=page_ledger_only）⇒ 取**法源**页根
+      （注入件同一读法），并做一致性检查：环境里另有一个不一致的 `SIH_LEDGER_HOME` ⇒ 拒；
+      `--ledger-page-root` 与法源不一致 ⇒ 拒；一致 ⇒ 无差别。
+    - 有效形态是旧路 ⇒ **不取不注入**（页根＝None）：位置旗照旧路分支处理
+      （继承来的位置旗照旧拒）。
+    """
+    inherited_old = [name for name in OLD_MODE_FLAGS if name in os.environ]
+    if inherited_old:
+        return None, {
+            "reason": "继承环境里有已作废／须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
+            "flags": inherited_old,
+            "fix": ("模式旗已作废：改走法源 core/law/ledger-policy.toml 的 [page.mode] 段"
+                    "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
+        }
+    if not ledger_page_root.mode_touches_pages(effective):
+        inherited_pos = [name for name in POSITION_FLAGS if name in os.environ]
+        if inherited_pos:
+            return None, {
+                "reason": "继承环境里有已作废／须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
+                "flags": inherited_pos,
+                "fix": ("模式旗已作废：改走法源 core/law/ledger-policy.toml 的 [page.mode] 段"
+                        "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
+            }
+        return None, None
+    try:
+        law_root = ledger_page_root.resolve_page_root()
+    except PageLedgerError as exc:
+        return None, {
+            "reason": f"页账形态下页根取不到（不退旧面）：{exc}",
+            "fix": "核 core/law/ledger-policy.toml 的 [page.production]（三键在位）",
+        }
+    env_home = str(os.environ.get("SIH_LEDGER_HOME", "") or "").strip()
+    if env_home and not _same_path(env_home, law_root):
+        return None, {
+            "reason": "环境里的 SIH_LEDGER_HOME 与法源页根不一致（不许静默二选一）",
+            "env_page_root": env_home, "law_page_root": str(law_root),
+            "fix": "撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致",
+        }
+    if "SIH_LEDGER_DB" in os.environ:
+        return None, {
+            "reason": "继承环境里有须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
+            "flags": ["SIH_LEDGER_DB"],
+            "fix": "库位置旗改用 --ledger-db 选项（页根由法源给，不走环境）",
+        }
+    if options.get("page_root") and not _same_path(options["page_root"], law_root):
+        return None, {
+            "reason": "--ledger-page-root 与法源页根不一致（不许静默二选一）",
+            "option_page_root": options["page_root"], "law_page_root": str(law_root),
+            "fix": "演练／测试要换页根就改克隆里的法源（core/law/ledger-policy.toml）",
+        }
+    return str(law_root), None
+
+
 def _same_path(a, b) -> bool:
     """物理同一性（展开 ~ 按进程 HOME——只用于**比对**；注入值来自法源）。"""
     from pathlib import Path
@@ -154,53 +211,6 @@ def main(argv: list[str]) -> int:
                     "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
         }, 2)
 
-    # R126.1：形态与页根用**同一个解析器**（现行 resolve_mode，含会话覆盖）——
-    # 旧路形态下继承的位置旗照旧拒（口径不变）；页账形态下页根由法源给，
-    # 环境里若另有一个不一致的 SIH_LEDGER_HOME ⇒ 明报红（不许静默二选一）。
-    try:
-        page_mode = page_policy.resolve_mode()
-    except PageLedgerError as exc:
-        return emit("reject", {"reason": f"法源模式求值红：{exc}"}, 2)
-    law_root = None
-    if ledger_page_root.mode_touches_pages(page_mode):
-        try:
-            law_root = ledger_page_root.resolve_page_root()
-        except PageLedgerError as exc:
-            return emit("reject", {
-                "reason": f"页账形态下页根取不到（不退旧面）：{exc}",
-                "fix": "核 core/law/ledger-policy.toml 的 [page.production]（三键在位）",
-            }, 2)
-        env_home = str(os.environ.get("SIH_LEDGER_HOME", "") or "").strip()
-        if env_home:
-            if not _same_path(env_home, law_root):
-                return emit("reject", {
-                    "reason": "环境里的 SIH_LEDGER_HOME 与法源页根不一致（不许静默二选一）",
-                    "env_page_root": env_home, "law_page_root": str(law_root),
-                    "fix": "撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致",
-                }, 2)
-            # 一致 ⇒ 无差别（照常继续，页根仍由法源给）。
-        if "SIH_LEDGER_DB" in os.environ:
-            return emit("reject", {
-                "reason": "继承环境里有须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
-                "flags": ["SIH_LEDGER_DB"],
-                "fix": "库位置旗改用 --ledger-db 选项（页根由法源给，不走环境）",
-            }, 2)
-        if options["page_root"] and not _same_path(options["page_root"], law_root):
-            return emit("reject", {
-                "reason": "--ledger-page-root 与法源页根不一致（不许静默二选一）",
-                "option_page_root": options["page_root"], "law_page_root": str(law_root),
-                "fix": "演练／测试要换页根就改克隆里的法源（core/law/ledger-policy.toml）",
-            }, 2)
-    else:
-        inherited_pos = [name for name in POSITION_FLAGS if name in os.environ]
-        if inherited_pos:
-            return emit("reject", {
-                "reason": "继承环境里有已作废／须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
-                "flags": inherited_pos,
-                "fix": ("模式旗已作废：改走法源 core/law/ledger-policy.toml 的 [page.mode] 段"
-                        "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
-            }, 2)
-
     overrides = options["mode"]
     if overrides and not ticket.strip():
         return emit("usage", "给了 --ledger-mode 覆盖就必须给 --ticket <授权单号>（票必填）", 2)
@@ -229,7 +239,15 @@ def main(argv: list[str]) -> int:
             write_mode = value
         else:
             return emit("usage", f"--ledger-mode 不认得键：{key!r}"
-                                  f"（只认 read_mode／write_mode）", 2)
+                                  "（只认 read_mode／write_mode）", 2)
+
+    # R126.4：页根注入按**有效形态**（法源 → 覆盖）判——有效形态碰页才取法源页根、
+    # 做一致性检查、注入；有效形态是旧路 ⇒ **不注入**（位置旗照旧路分支处理：
+    # 继承来的位置旗照旧拒）。否则「旧路会话」会把法源（生产）页根带进子进程。
+    effective = {"read_mode": read_mode, "write_mode": write_mode}
+    law_root, page_error = _plan_page_root(effective, options)
+    if page_error is not None:
+        return emit("reject", page_error, 2)
 
     child_env = dict(os.environ)
     # 位置旗：经正门一律走正门选项（继承来的已拒）——把选项写进子进程 env。
