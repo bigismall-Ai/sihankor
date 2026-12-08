@@ -128,6 +128,43 @@ class TicketAndClosedSetTests(DoorBase):
         self.assertEqual(override.get("ticket"), "T-1")
 
 
+class ShellDelegationContract(unittest.TestCase):
+    """R102.3 静态契约：正门只做「算模式、查旗、留痕」，起子程序交薄壳——
+    正门不读注册表（cli_registry 零 import），薄壳路径在正门侧唯此一处。"""
+
+    def test_door_has_no_registry_access_and_single_shell_pointer(self) -> None:
+        import ast
+        source = LAUNCH.read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        imports = [n for n in ast.walk(tree)
+                   if isinstance(n, (ast.Import, ast.ImportFrom))]
+        for node in imports:
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                     else [node.module or ""])
+            for name in names:
+                self.assertNotIn("cli_registry", name,
+                                 "正门不得读注册表（R102.3：调度只在薄壳一处）")
+        doc_end = tree.body[0].end_lineno or 0   # 模块 docstring 里提到薄壳不算（文档非接线）
+        shell_mentions = [i for i, line in enumerate(source.splitlines(), start=1)
+                          if "sih.py" in line and i > doc_end]
+        self.assertEqual(len(shell_mentions), 1,
+                         f"薄壳路径在正门代码侧只许出现一处：行 {shell_mentions}")
+        def dotted(node):  # noqa: ANN202
+            parts = []
+            while isinstance(node, ast.Attribute):
+                parts.append(node.attr)
+                node = node.value
+            if isinstance(node, ast.Name):
+                parts.append(node.id)
+            return ".".join(reversed(parts))
+
+        spawn_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                       and dotted(n.func) == "subprocess.run"]
+        self.assertEqual(len(spawn_calls), 1, "正门应恰一个起子程序点（经薄壳）")
+        self.assertTrue(source.index("SHELL") < spawn_calls[0].lineno,
+                        "起子程序应引用薄壳常量")
+
+
 class ForwardingAndTraceTests(DoorBase):
     """③ 带票跑通（留痕两处）＋④ 原样转发／透传退出码／不包 stdout。"""
 

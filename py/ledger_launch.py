@@ -16,12 +16,14 @@
      （内容带 read_mode／write_mode／ticket／by／at）；子进程 stderr 首行印一行
      `[账本模式·会话级覆盖] ticket=… 键=值 by=… at=…`，子进程回执 JSON 带
      `ledger_mode_override` 字段。**子程序不用改回执。**
-  4. 按注册表找到目标命令、原样转发参数、透传退出码、不包 stdout。
+  4. **起子程序交给薄壳**（R102.3）：正门只做「算模式、查旗、留痕」，按命令名起
+     `py/sih.py <命令名> [参数…]` 子进程——注册表怎么读、作用域怎么判、路径怎么取
+     只剩薄壳一处；退出码透传、stdout 不包（末行 JSON 归子程序）、stderr 留痕。
 
 位置旗口径：直接起程序（测试、工具）照既有登记读，语义不变；经本正门一律走正门选项
 （`--ledger-page-root`／`--ledger-db`），继承来的拒（R97.4：位置类旗不改语义）。
 
-边界：本件只算模式、查旗、传参、留痕；**不判账**、不落行、不改生产开关。
+边界：本件只算模式、查旗、传参、留痕；**不判账**、不落行、不改生产开关、不读注册表。
 模式值域闭集与「未接线即红」口径住 `py/page_ledger/policy.py` 的唯一求值点。
 """
 from __future__ import annotations
@@ -36,7 +38,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "py"))
 
-import cli_registry as cr  # noqa: E402  三方共用同一读法（sih／gates／本件），防漂成两本账
 from page_ledger import policy as page_policy  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 
@@ -47,6 +48,9 @@ TOOL = "ledger-launch"
 OLD_MODE_FLAGS = page_policy.OLD_MODE_ENV_FLAGS
 # 位置旗：直接起程序照既有登记读；经正门必须走正门选项，继承来的拒。
 POSITION_FLAGS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME")
+# 薄壳（R102.3）：起子程序只经它——注册表读法、作用域判定、目标路径全在薄壳一处；
+# 本件对薄壳的全部认知就是这一条路径（正门侧唯此一处，改薄壳位置只改这里）。
+SHELL = ROOT / "py" / "sih.py"
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -189,21 +193,10 @@ def main(argv: list[str]) -> int:
               file=sys.stderr, flush=True)
 
     name, args = rest[0], rest[1:]
-    rows, problems = cr.load()
-    if problems:
-        return emit("reject", {"reason": "注册表红（失败关闭，不猜）", "problems": problems}, 2)
-    row = cr.find(rows, name)
-    if row is None:
-        return emit("usage", f"注册表里没有这个命令：{name}", 2)
-    if row["scope"] == "runtime":
-        return emit("usage", f"{name} 是 runtime 作用域指针行——不经本仓调用", 2)
-    target = ROOT / row["path"]
-    if not target.is_file():
-        return emit("reject", {"reason": f"注册表 path 指空：{row['path']}"}, 2)
-
-    child_env["PYTHONPATH"] = str(ROOT / "py") + (
-        os.pathsep + child_env["PYTHONPATH"] if child_env.get("PYTHONPATH") else "")
-    proc = subprocess.run([sys.executable, str(target), *args], cwd=str(ROOT), env=child_env)
+    # 起子程序交薄壳（R102.3）：注册表读法／作用域／目标路径只有薄壳一处——
+    # 未知名／runtime 指针行／path 指空的拒与用法错都由薄壳出，正门透传退出码。
+    proc = subprocess.run([sys.executable, str(SHELL), name, *args],
+                          cwd=str(ROOT), env=child_env)
     return proc.returncode
 
 if __name__ == "__main__":
