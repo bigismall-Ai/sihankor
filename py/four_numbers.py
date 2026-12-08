@@ -70,7 +70,7 @@ def emit(status: str, detail, code: int) -> int:
 def _temp_lean_root(prefix: str) -> Path:
     """临时 Lean 根：抄一份 lean-toolchain，免得 elan 每次现找工具链（实测慢十倍）。"""
     tmp = Path(tempfile.mkdtemp(prefix=prefix))
-    toolchain = PATHS.join("repo_root", "lean-toolchain")
+    toolchain = PATHS.get("lean_toolchain")
     if toolchain.is_file():
         (tmp / "lean-toolchain").write_text(toolchain.read_text(encoding="utf-8"),
                                             encoding="utf-8")

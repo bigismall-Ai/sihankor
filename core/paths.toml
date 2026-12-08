@@ -1643,3 +1643,26 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:338"
 notes = "件级键（第十批路F第二片：覆盖门取铁鸟设备面目录）。"
+
+[[paths]]
+id = "lean_toolchain"
+current = "lean-toolchain"
+target = "core/formal/lean-toolchain"
+layout = "both"
+base = "repo"
+env = "SIH_LEAN_TOOLCHAIN"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "core/formal"
+lifecycle = "authoritative"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:276; lifecycle.csv:14"
+notes = "Lean 工具链钉版本（位置随 path-map 迁 core/formal）；件级键取，不按 repo_root 拼相对名。"
