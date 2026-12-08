@@ -33,6 +33,12 @@ from sihruntime import workorder as womod                       # noqa: E402
 from sihruntime.engine import DEFAULT_TASKS, Engine             # noqa: E402
 from sihruntime.providers import PROVIDERS                      # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"
 
@@ -435,7 +441,7 @@ class ExamSessionFace(unittest.TestCase):
     """设计②考题：gates --face session 的跳 4 跑 20、明标、拒载与 reject 照旧。"""
 
     def setUp(self):
-        self.faces_path = REPO_ROOT / "core" / "law" / "gate-faces.toml"
+        self.faces_path = PATHS.get("core_law") / "gate-faces.toml"
 
     def _main(self, argv, returncodes=None):
         """夹具跑 gates.main：替换 subprocess（不真跑门）与台账写手（不真落行）。"""

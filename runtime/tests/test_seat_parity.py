@@ -26,6 +26,13 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+import sys
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 RUNTIME = Path(__file__).resolve().parents[1]
 ROOT = RUNTIME.parent
@@ -159,13 +166,13 @@ class SeatParityTest(unittest.TestCase):
 
     def test_seat_policy_declares_two_lands(self):
         """薄政策住 law 侧：两件落点（派席面 .sih/seats.toml＋接入件 .sih/keys.toml）由政策声明。"""
-        pol = tomllib.loads((ROOT / "core" / "law" / "seat-policy.toml").read_text(encoding="utf-8"))
+        pol = tomllib.loads((PATHS.get("core_law") / "seat-policy.toml").read_text(encoding="utf-8"))
         self.assertEqual(pol["schema"]["registry_rel"], REGISTRY_REL)
         self.assertEqual(pol["schema"]["keys_rel"], KEYS_REL)
 
     def test_seat_policy_declares_segment_and_dispatch_structure(self):
         """终版批：接入段结构（分段必键）与派席表结构（单段映射表）由政策声明。"""
-        pol = tomllib.loads((ROOT / "core" / "law" / "seat-policy.toml").read_text(encoding="utf-8"))
+        pol = tomllib.loads((PATHS.get("core_law") / "seat-policy.toml").read_text(encoding="utf-8"))
         seg = pol["segment"]
         self.assertIn("openai-compatible", seg["required_by_protocol"])
         self.assertIn("local-runner", seg["required_by_protocol"])

@@ -28,6 +28,12 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import redblue  # noqa: E402  编排器执法面（py/redblue.py）
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 
 # —— 夹具：两本已知任务书（红 3 击／蓝 2 击，其中 1 击同题不同判）——
 RED_BOOK = """# 红队攻击书 · 夹具
@@ -160,7 +166,7 @@ class RedblueToolTest(unittest.TestCase):
              对表步，按裁定本就许它看两稿（工具绝不把一稿带进另一会话，不等于不许对表）；
           ② 编排函数里两次起席的调用各只带一本书，且都在对表之前。
         """
-        src = (REPO_ROOT / "py" / "redblue.py").read_text(encoding="utf-8")
+        src = (PATHS.get("file_py_redblue_py")).read_text(encoding="utf-8")
         tree = ast.parse(src)
         both_books = []
         for node in ast.walk(tree):

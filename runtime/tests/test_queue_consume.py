@@ -32,7 +32,13 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import queue_consume as qc  # noqa: E402 排队与消费执法面（py/queue_consume.py）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 
 
 def _toml_dump(doc: dict) -> str:

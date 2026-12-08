@@ -36,14 +36,17 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod            # noqa: E402
 from bench import cli as climod              # noqa: E402
 from bench import runner as runnermod        # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 判据住数据件：真法源件在仓内的落点（装载面另有考题钉着）。
-LAW_PATH = REPO / "core" / "law" / "semantic-gate.toml"
+LAW_PATH = PATHS.get("core_law") / "semantic-gate.toml"
 
 #: 全套桥相关环境变量（缺席组测试要摘干净——机器 env 不得漏进闸）。
 BRIDGE_ENVS = ("SIH_TOWER_PYTHON", "SIH_CHAT_FILL_PYTHON",
@@ -51,8 +54,8 @@ BRIDGE_ENVS = ("SIH_TOWER_PYTHON", "SIH_CHAT_FILL_PYTHON",
                "SIH_CHAT_FILL_WIRING")
 
 #: 闸体＋桥体源码的零远端绊线（动态计数器之外的静态面：源码里不许出现远端 transport 路径）。
-GATE_SOURCES = (RUNTIME / "bench" / "semantic_gate.py",
-                RUNTIME / "bench" / "local_bridges.py")
+GATE_SOURCES = (PATHS.get("runtime_bench") / "semantic_gate.py",
+                PATHS.get("runtime_bench") / "local_bridges.py")
 REMOTE_TOKENS = ("urllib", "requests", "httpx", "aiohttp", "socket",
                  "http://", "https://")
 
@@ -247,8 +250,7 @@ class RealLawFace(unittest.TestCase):
     def test_ruling_draft_exists_for_law_pointer(self):
         law = LAW_PATH.read_text(encoding="utf-8")
         self.assertIn('ruling = "semantic-gate-law"', law)
-        self.assertTrue((REPO / "core" / "law" / "rulings" /
-                         "semantic-gate-law.md").is_file(),
+        self.assertTrue((PATHS.get("core_law") / "rulings" / "semantic-gate-law.md").is_file(),
                         "法源 ruling 指针须对得上待签裁定件")
 
 
@@ -430,7 +432,7 @@ class FormAwareStructure(GateBase):
 
     def test_old_v1_form_wording_is_gone(self):
         """旧文案作废：v1「只面向 nodes_pass 形／local-venv 形」的说法不许留在码里。"""
-        src = (RUNTIME / "bench" / "semantic_gate.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "semantic_gate.py").read_text(encoding="utf-8")
         self.assertNotIn("本闸 v1 面向 nodes_pass 形", src)
         self.assertNotIn("本闸 v1 面向 local-venv 形", src)
 
@@ -777,7 +779,7 @@ class GateCli(GateBase):
         self.assertIn("gate", names)
 
     def test_cli_registry_mentions_gate(self):
-        reg = (REPO / "core" / "law" / "cli-registry.toml").read_text(encoding="utf-8")
+        reg = (PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertIn('name = "bench"', reg)
         self.assertIn("gate", reg, "注册表 bench 行须提 gate 子命令（裁定口径）")
 

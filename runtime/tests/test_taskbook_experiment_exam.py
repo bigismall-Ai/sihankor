@@ -31,16 +31,22 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
-_POLICY = _REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
-_LEASE = _REPO_ROOT / "core" / "mathematical-model" / "lease.toml"
-_REGISTRY = _REPO_ROOT / "core" / "law" / "enforcement-registry.toml"
+_POLICY = PATHS.get("core_law") / "taskbook-policy.toml"
+_LEASE = PATHS.get("core_mathematical_model") / "lease.toml"
+_REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 _PATH = os.environ.get("PATH", "/usr/bin:/bin")
 
 
 def _load_taskbook():
     spec = importlib.util.spec_from_file_location(
-        "sih_taskbook_experiment_exam_under_test", _REPO_ROOT / "py" / "taskbook.py")
+        "sih_taskbook_experiment_exam_under_test", PATHS.get("taskbook_src"))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)

@@ -30,10 +30,13 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod        # noqa: E402
 from bench import runner as runnermod    # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 夹具 provider（剧本演员）——零真模型调用，只验机关。
 FIXTURE_PROVIDER = "scripted-writer"
@@ -360,7 +363,7 @@ class SkipGateFollowsBook(StopKindBase):
 
     def test_runner_source_has_no_terminal_literals(self):
         """终态名住册子：跑批器代码里不许出现终态字符串字面量。"""
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         literals = {node.value for node in ast.walk(ast.parse(src))
                     if isinstance(node, ast.Constant) and isinstance(node.value, str)}
         for literal in ("pending", "awaiting_input"):
@@ -369,7 +372,7 @@ class SkipGateFollowsBook(StopKindBase):
 
     def test_skip_gate_sits_before_patch_writing(self):
         """前置闸钉子：闸口到不了抽补丁那一段（防日后行号漂移把闸挤到写盘之后）。"""
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         gate = src.find("skip_terminals(bank)")
         self.assertGreaterEqual(gate, 0, "跑批器里找不到前置闸")
         # 批⑩⑭后抽补丁按形制分叉（_extract_session_patch，基底 head 口径）——

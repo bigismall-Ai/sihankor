@@ -32,10 +32,13 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import shell_sandbox  # noqa: E402
 from sihruntime.devices import DeviceError, background_job, shell  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 紧限夹具册（一份测试用政策件）：CPU 1 秒、进程数 4、输出 4KB、内存 1GB。
 #: 数值写在**册**里（不是写在码里）——生产册的数值本件不碰。
@@ -309,7 +312,7 @@ class ShellIsolationTest(unittest.TestCase):
 
     def test_law_policy_write_rejected(self):
         """模型面不许改册——改了下一批就按放宽后的规则跑＝自我提权。"""
-        policy = REPO / "core" / "law" / "shell-isolation-policy.toml"
+        policy = PATHS.get("core_law") / "shell-isolation-policy.toml"
         before = policy.read_bytes()
         r = shell(REPO, "echo relaxed >> core/law/shell-isolation-policy.toml")
         self.assertNotEqual(r["exit_code"], 0, "改册居然成功了？")
@@ -317,7 +320,7 @@ class ShellIsolationTest(unittest.TestCase):
 
     def test_law_policy_delete_rejected(self):
         """模型面不许删册——删了下一批无尺可依（更糟：回退到别的默认）。"""
-        policy = REPO / "core" / "law" / "shell-isolation-policy.toml"
+        policy = PATHS.get("core_law") / "shell-isolation-policy.toml"
         before = policy.read_bytes()
         r = shell(REPO, "rm -f core/law/shell-isolation-policy.toml")
         self.assertNotEqual(r["exit_code"], 0, "删册居然成功了？")
