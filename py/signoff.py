@@ -892,7 +892,8 @@ def check_assets(declaration_path: Path | None = None,
                  ledger_path: Path = DEFAULT_LEDGER,
                  packet_dir: Path | None = None,
                  policy: dict | None = None,
-                 root: Path | None = None) -> tuple[list[str], list[dict]]:
+                 root: Path | None = None,
+                 page_face: bool | None = None) -> tuple[list[str], list[dict]]:
     """资产声明 vs 现盘＋已签包：逐条 ok／drift／missing／unsigned。
 
     状态语义：
@@ -913,7 +914,7 @@ def check_assets(declaration_path: Path | None = None,
         return [f"资产声明不可载：{e}"], []
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
-    if (signoff_page_read_enabled()
+    if (page_face is not False and signoff_page_read_enabled()
             and (ledger_path is None or _is_default_old_ledger(ledger_path))
             and _page_root_configured()):
         # 页账读面（R115.2）：签线从页账 human 页还原（页级撤单生效集剔除）——
@@ -3267,7 +3268,7 @@ def page_shadow_reconcile(root=None, ledger_path: Path = DEFAULT_LEDGER,
                           policy=None, packet_dirs=(), mandate_ledger=None) -> dict:
     """影子对账（GRA-14 翻面依据）：旧 check 与页 verifier 同跑，出零差证据。
 
-    - 旧面＝check(ledger_path) 全量红单（GRA-14 现行门面）；
+    - 旧面＝check(ledger_path, page_face=False) 全量红单（GRA-14 现行门面）；
     - 页面＝verify_signoff_pages（页模型/撤单生效集/一包一决/来源行/包仓授权状解析）；
     - zero_diff＝两面红单皆空。旗不参与——本函数是显式调用面（不进 check/cmd_check）。
     """
@@ -3276,7 +3277,7 @@ def page_shadow_reconcile(root=None, ledger_path: Path = DEFAULT_LEDGER,
     from page_ledger.store import PageStore  # noqa: PLC0415
     if root is None:
         root = _writer.shadow_root()
-    old_problems, old_stats = check(ledger_path)
+    old_problems, old_stats = check(ledger_path, page_face=False)
     pages = [p for p in PageStore(root).iter_pages()
              if p.get("kind") in _sp.PAGE_KINDS]
     page_problems, page_stats = _sp.verify_signoff_pages(
@@ -4092,7 +4093,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
           mandate_ledger: Path | None = None,
           evidence_packet_dir: Path | None = None,
           record_attribution: bool | None = None,
-          drift_include: list | None = None) -> tuple[list[str], dict]:
+          drift_include: list | None = None,
+          page_face: bool | None = None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝六红线零红。
 
     红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
@@ -4120,11 +4122,14 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         pol = policy if policy is not None else load_policy()
     except PolicyError as e:
         return [f"政策件不可载：{e}"], {"events": 0}
-    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
+    if (page_face is not False and signoff_page_read_enabled()
+            and _is_default_old_ledger(ledger_path)
             and _page_root_configured()):
         # 页账体检（R115.2）：GRA-14 体检对象切到页账——不读旧签收台账。
         # （只对缺省旧台账收口；显式临时台账＝测试/沙箱本面照旧。页根未配置
-        #   （如 GRA-14 提交钩子的仓内语境）＝审计对象只能是仓内旧台账——回旧面。）
+        #   （如 GRA-14 提交钩子的仓内语境）＝审计对象只能是仓内旧台账——回旧面。
+        #   page_face=False＝对账面显式走旧 check（page_shadow_reconcile 等——
+        #   R115.2 豁免：对账/体检面可以读旧账）。
         # 旧台账六红线审计的是已封存的旧账（切前体检已核）；切后体检对象＝页账本。
         return _check_from_pages(
             policy=pol, packet_dir=packet_dir,
@@ -4516,7 +4521,8 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
     # 尚无签核事件只报 unsigned，不红（资产可以先声明后签）。
     asset_problems, asset_rows = check_assets(
         declaration_path=assets_path, ledger_path=ledger_path,
-        packet_dir=packet_dir, policy=pol, root=asset_root)
+        packet_dir=packet_dir, policy=pol, root=asset_root,
+        page_face=page_face)
     problems += asset_problems
     asset_counts = {"total": len(asset_rows)}
     for status in ("signed", "drift", "missing", "unsigned"):
