@@ -70,8 +70,9 @@ PAGE_KEYS: tuple[str, ...] = (
     "checkpoint_every_batches", "by_names", "human_names", "agent_names",
     "drawer", "export", "kinds", "production",
 )
-# [page] 段**可选**键（缺席＝取缺省；代码先落、法源后签的过渡口径）。
-#   mode＝账本读面／写面模式（R97.1）；值域越闭集＝装载即红，不静默回落。
+# [page] 段**独立校验**键（不并进主键闭集：模式段有自己的验法）。
+#   mode＝账本读面／写面模式（R97.1）——**R98.4 起不许缺席**（缺席即红，见 _mode_problems）；
+#   段在则键闭集＋值域闭集，越界即红，不静默回落。
 PAGE_OPTIONAL_KEYS: tuple[str, ...] = ("mode",)
 # 每 kind 必带键闭集（事件型 kind 另加 terminal_events/conflict_pairs）。
 KIND_KEYS: tuple[str, ...] = (
@@ -106,14 +107,14 @@ MODE_KEYS: tuple[str, ...] = ("read_mode", "write_mode", "session_env")
 # 模式值域闭集。
 READ_MODES: tuple[str, ...] = ("legacy", "page_ledger")
 WRITE_MODES: tuple[str, ...] = ("legacy_only", "dual_write", "page_ledger_only")
-# 缺省值＝今天的行为（读旧库、只写库）；段缺席＝取缺省（代码先落、法源后签的过渡口径）。
+# 字段缺省值（R98.4 之后**段不可缺席**：段在、个别字段缺＝按字段缺省；段缺席＝装载即红）。
 DEFAULT_READ_MODE = "legacy"
 DEFAULT_WRITE_MODE = "legacy_only"
 DEFAULT_SESSION_ENV = SESSION_MODE_ENV
 # 留痕已印标记（同一进程只印一次：stderr 首行留给最要紧的那一行）。
 _TRACE_PRINTED: list[bool] = []
-# 未接线的模式值（本批只立值域）：被选中＝装载即红「未接线」，不许当成别的模式跑、
-# 不许静默回落。接线排在「半途状态怎么收」之前，另立一批。
+# 未接线的模式值：被选中＝装载即红「未接线」，不许当成别的模式跑、不许静默回落。
+# （本批仍未接线；接线随 R98.5 只写页一段落，届时置空。）
 UNWIRED_WRITE_MODES: tuple[str, ...] = ("page_ledger_only",)
 
 # 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
@@ -167,8 +168,9 @@ def resolve_mode(policy=None, *, environ=None, loader=None) -> dict:
     """求值账本读面／写面模式——**唯一求值点**（R97.2）。
 
     判据源（顺序）：
-      1. 法源数据件 `core/law/ledger-policy.toml` 的 `[page.mode]` 段（缺省＝今天的行为：
-         read_mode=legacy／write_mode=legacy_only；段缺席＝取缺省，代码先落、法源后签）。
+      1. 法源数据件 `core/law/ledger-policy.toml` 的 `[page.mode]` 段——**段缺席＝红**
+         （R98.4 缺席即红：法源没写就是没定，不许悄悄按旧路跑）；段在时字段缺＝按字段
+         缺省（read_mode=legacy／write_mode=legacy_only）。
       2. 会话级覆盖：**只认** `SIH_LEDGER_MODE_SESSION` 一个登记过的变量（总台正门
          `ledger-launch` 写入；内容带 read_mode／write_mode／ticket／by／at）。
          覆盖必须带**非空 ticket**（没有＝红）——没有票的覆盖不许生效。
@@ -190,7 +192,9 @@ def resolve_mode(policy=None, *, environ=None, loader=None) -> dict:
     page = _page_section(doc)
     mode = page.get("mode")
     if not isinstance(mode, dict):
-        mode = {}
+        raise PageLedgerError(
+            "账本模式未定：[page.mode] 段缺席（R98.4 缺席即红）——"
+            "法源 core/law/ledger-policy.toml 必须写 read_mode／write_mode，不许按旧路跑")
     read_mode = str(mode.get("read_mode") or DEFAULT_READ_MODE)
     write_mode = str(mode.get("write_mode") or DEFAULT_WRITE_MODE)
     session_env = str(mode.get("session_env") or DEFAULT_SESSION_ENV)
@@ -584,12 +588,13 @@ def _page_problems(page: dict, doc: dict | None = None) -> list[str]:
 
 
 def _mode_problems(page: dict) -> list[str]:
-    """验 [page.mode] 段：键闭集＋值域闭集；**未接线的值域＝装载即红**（不许静默回落）。
+    """验 [page.mode] 段：**段缺席＝装载即红**（R98.4）＋键闭集＋值域闭集。
 
-    段缺席＝取缺省（代码先落、法源后签的过渡口径）——不报错。
+    段缺席不再取缺省：法源没写就是没定，不许悄悄按旧路跑。段在但缺键同样红
+    （read_mode／write_mode 必须写全）。
     """
     if "mode" not in page:
-        return []
+        return ["[page.mode] 段缺席（R98.4 缺席即红：法源没写就是没定）"]
     mode = page.get("mode")
     if not isinstance(mode, dict):
         return ["[page.mode] 不是表"]

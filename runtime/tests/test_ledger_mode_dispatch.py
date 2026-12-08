@@ -2,8 +2,9 @@
 """账本模式正门与两个真缺陷的回归测试（ledger_mode_dispatch）。
 
 覆盖四组（R97.2／R97.3／R97.5）：
-  A. 唯一求值点：法源缺省＝今天的行为；旧模式旗在场＝红（报旗名与改法）；
-     会话覆盖须带非空 ticket；`page_ledger_only` 被选中＝红「未接线」；越闭集＝红。
+  A. 唯一求值点：法源 `[page.mode]` 段**缺席＝装载即红**（R98.4，两道闸各证一次）、
+     段在缺键＝红；旧模式旗在场＝红（报旗名与改法）；会话覆盖须带非空 ticket；
+     `page_ledger_only` 被选中＝红「未接线」；越闭集＝红。
   B. 半截写（R97.5①）：页根缺 ⇒ **动库之前**红停 ⇒ 库零行（四条流各证一次：
      gate／lease／taskbook-runs／signoff）。
   C. 读要写授权旗（R97.5②）：没设写授权旗的会话**读旧库照常读到**（只读连接不建表）。
@@ -23,6 +24,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
 sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as ereg  # noqa: E402
@@ -119,6 +121,56 @@ class ResolveModeTests(EnvBase):
         self.assertEqual(mode["read_mode"], "legacy")
         self.assertEqual(mode["write_mode"], "legacy_only")
         self.assertEqual(mode["source"], "policy")
+
+    def _policy_without_mode(self) -> str:
+        """仓内政策件原文去掉 [page.mode] 段（到下一个段头为止）。"""
+        text = POLICY_PATH.read_text(encoding="utf-8")
+        lines = text.splitlines(keepends=True)
+        out: list[str] = []
+        skipping = False
+        for line in lines:
+            if line.startswith("["):
+                skipping = line.strip() == "[page.mode]"
+                if skipping:
+                    continue
+            if not skipping:
+                out.append(line)
+        body = "".join(out)
+        self.assertNotIn("[page.mode]", body)
+        return body
+
+    def test_absent_mode_section_is_red_at_load(self) -> None:
+        """R98.4：法源缺 [page.mode] 段 ⇒ **装载即红**（不取缺省、不静默回落旧路）。"""
+        path = self.root / "policy-no-mode.toml"
+        path.write_text(self._policy_without_mode(), encoding="utf-8")
+        with self.assertRaises(PageLedgerError) as ctx:
+            page_policy.load_policy(path)
+        self.assertIn("page.mode", str(ctx.exception))
+
+    def test_absent_mode_section_is_red_at_resolve(self) -> None:
+        """R98.4：装载面若绕过装载验，求值点同样红（两道闸各证一次）。"""
+        import tomllib
+
+        doc = tomllib.loads(self._policy_without_mode())
+        self.assertNotIn("mode", doc["page"])
+        previous = page_policy.set_mode_policy_loader(lambda: doc)
+        try:
+            with self.assertRaises(PageLedgerError) as ctx:
+                page_policy.resolve_mode()
+        finally:
+            page_policy.set_mode_policy_loader(previous)
+        self.assertIn("page.mode", str(ctx.exception))
+
+    def test_mode_section_missing_keys_is_red(self) -> None:
+        """段在但缺 read_mode／write_mode ⇒ 同样装载即红（法源写作不全＝没定）。"""
+        text = POLICY_PATH.read_text(encoding="utf-8")
+        body = text.replace('read_mode  = "legacy"\n', "").replace(
+            'write_mode = "legacy_only"\n', "")
+        path = self.root / "policy-mode-no-keys.toml"
+        path.write_text(body, encoding="utf-8")
+        with self.assertRaises(PageLedgerError) as ctx:
+            page_policy.load_policy(path)
+        self.assertIn("缺键", str(ctx.exception))
 
     def test_old_mode_flag_present_is_red(self) -> None:
         for name in ("SIH_PAGE_LEDGER", "SIH_PAGE_LEDGER_READ",

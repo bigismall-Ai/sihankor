@@ -1011,7 +1011,8 @@ def page_ledger_enabled(environ=None) -> bool:
     会话级覆盖只认 `SIH_LEDGER_MODE_SESSION` 一个登记过的变量（总台正门写入）。
     旧旗仍在环境里 ⇒ 求值点红停（有人 export 了旧旗以为双写开着，其实没开——拒比忽略老实）。
 
-    缺省（法源段缺席）＝今天的行为：只写旧库（不双写）。
+    法源 `[page.mode]` 段**不许缺席**（R98.4 缺席即红）；段在而未写 write_mode＝按字段
+    缺省（只写旧库，不双写）。
     """
     from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
     return resolve_mode(environ=environ)["write_mode"] == "dual_write"

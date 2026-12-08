@@ -80,7 +80,8 @@ def read_enabled(environ=None) -> bool:
     """读面切不切页账——判据走**唯一求值点** `policy.resolve_mode()`（R97.2）。
 
     旧口径（读 SIH_PAGE_LEDGER_READ 环境变量）已作废；旧旗仍在环境里 ⇒ 求值点红停。
-    缺省（法源段缺席）＝今天的行为：读旧库（旧面一字不变）。
+    法源 `[page.mode]` 段**不许缺席**（R98.4 缺席即红）；段在而未写 read_mode＝按字段
+    缺省（读旧库，旧面一字不变）。
     """
     from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
     return resolve_mode(environ=environ)["read_mode"] == "page_ledger"
