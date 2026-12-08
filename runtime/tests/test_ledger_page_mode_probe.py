@@ -65,10 +65,7 @@ class ProbeBase(unittest.TestCase):
 
     def setUp(self) -> None:
         # macOS 的 /var 是符号链接；库路径围栏拒软链父链——临时根放仓内 rigs 区。
-        base = REPO.parent / "experiments" / "rigs" / "redesign-2026-12-05" / \
-            "ledger-mode-20261208" / "tmp-tests"
-        base.mkdir(parents=True, exist_ok=True)
-        self.tmp = Path(tempfile.mkdtemp(prefix="page-probe-", dir=str(base))).resolve()
+        self.tmp = Path(tempfile.mkdtemp(prefix="ledger-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.db = self.tmp / "ledger.sqlite"
         self.page_root = self.tmp / "pageroot"
@@ -240,7 +237,7 @@ class FullPageModeProbe(ProbeBase):
         # （查不在册的 run：走「页读＋无该 run 行＝已停」路径；带 pid 的命中路径
         #   pid=0 会判活，另由取消用例覆盖。）
         self.assertTrue(lease_mod._session_stopped(
-            REPO, self.taskbook_policy, "no-such-run"),
+            REPO, self.lease_policy, "no-such-run"),
             "页账无该 run 的 dispatched 行 ⇒ 判已停")
 
         # ── 签收流四路（R115.2／R115.5）：撤单／授权签／signoff.check／语义语料 ──

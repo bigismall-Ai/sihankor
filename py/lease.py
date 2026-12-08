@@ -872,13 +872,25 @@ RUNS_STREAM = "taskbook-runs"
 def _runs_db_dispatched(run_id: str) -> list[dict]:
     """读该 run 的 dispatched 行——**legacy 读法专用**（read_mode=legacy；R112.1）。
 
-    页账读面不进本函数（`_session_stopped` 页账模式只读页，缺席明报红不回退）；
-    本面保留 S3c 原样：旧库 seq 升序，返回空列表＝「读面没有可判的行」（流未声明／
+    页账读面（必改①恢复）：页投影合并（archive＋live ops）——B18 考的就是这条路径。
+    legacy 读法：旧库 seq 升序，返回空列表＝「读面没有可判的行」（流未声明／
     库不在盘／流无行／无该 run 的行）⇒ 调用方回退旧文件读法（迁移期兼容）。
     库面出错 ⇒ 抛 LeaseError（失败关闭，不静默降级成「已停」）。
     """
     if not run_id:
         return []
+    from page_ledger import read as page_read  # noqa: PLC0415 晚加载
+    if page_read.read_enabled():
+        # 页账读面（必改①恢复＋R112.1 收口）：页投影合并（archive＋live ops）；
+        # 缺席/空 ⇒ 明报红（不回退旧库——R112.1 收口后的正确形态）。
+        rows = _page_read_rows_or_red(RUNS_STREAM)
+        if rows is None:
+            raise LeaseError(
+                "页账该流缺席（taskbook-runs 取消判定）：页账读面不回退旧库（R112.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
+        return [row for row in rows if isinstance(row, dict)
+                and str(row.get("event") or "") == "dispatched"
+                and str(row.get("run_id") or "") == str(run_id)]
     ldb = _db_module()
     try:
         pol = ldb.load_policy()
@@ -948,27 +960,16 @@ def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
     S3c（legacy 读法）：判据先读 SQLite 流 taskbook-runs（S3b 起新派单行只进库、
     旧文件不再接新行）；库面没有可判的行 ⇒ 回退旧文件读法；库面出错 ⇒ 抛
     LeaseError（失败关闭，不许当「已停」放行取消）。
-    页账读面（R112.1）：**只读页**——页账该流缺席＝明报红（_page_read_rows_or_red），
-    不回退旧库/旧文件、不看退役标记；页账里查无该 run 的 dispatched 行＝没有在跑
-    会话（页账是唯一账面）；ops 缺项红（PageLedgerError→LeaseError）不许当「已停」。
+    页账读面（R112.1＋必改①）：只读页——缺席由 _runs_db_dispatched 明报红；查无该
+    run 行＝无在跑会话。legacy 读法走 S3c（库→文件回退）。ops 缺项红不许当「已停」。
     """
     if not run_id:
         return True
     from page_ledger import read as page_read  # noqa: PLC0415 晚加载
-    if page_read.read_enabled():
-        page_rows = _page_read_rows_or_red("taskbook-runs")
-        if page_rows is None:
-            raise LeaseError(
-                "页账该流缺席（taskbook-runs 取消判定）：页账读面不回退旧库（R112.1）——"
-                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
-        hit = [row for row in page_rows
-               if str(row.get("run_id", "")) == str(run_id)
-               and str(row.get("event", "")) == "dispatched"]
-        if not hit:
-            return True             # 页账无该 run 的 dispatched 行＝无在跑会话
-        return not _pid_alive(_session_pid(hit[-1]))
+    _page = page_read.read_enabled()
     dispatched = _runs_db_dispatched(run_id)
-    if not dispatched:
+    if not dispatched and not _page:
+        # 页账模式不回退旧文件（R112.1／必改①）；legacy 模式回退旧文件（S3c 原样）。
         dispatched = _runs_file_dispatched(repo, policy, run_id)
     if not dispatched:
         return True

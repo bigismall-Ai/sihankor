@@ -90,6 +90,7 @@ class RepairBatchAuthFence(unittest.TestCase):
         # R115.3 授权关下沉：发射面（含 seed_genesis）写生产页根须带旗——本件考题
         # 考的是 CUTOVER 围栏（repair.py _write_guards），WRITE 旗须在场越过发射关。
         os.environ["SIH_LEDGER_WRITE_AUTHORIZED"] = "1"
+        self.addCleanup(os.environ.pop, "SIH_LEDGER_WRITE_AUTHORIZED", None)
         text = POLICY_TEXT
         for old, new in (
                 ('home      = "/Users/moc"', f'home      = "{self.sentinel_home}"'),
@@ -168,6 +169,7 @@ class RepairBatchAuthFence(unittest.TestCase):
         # R115.3 授权关下沉后：发射面先查 WRITE_AUTHORIZED——CUTOVER 围栏考题
         # 须带 WRITE 旗越过发射关，让 CUTOVER 围栏照旧拒绝（测试意图不变）。
         os.environ["SIH_LEDGER_WRITE_AUTHORIZED"] = "1"
+        self.addCleanup(os.environ.pop, "SIH_LEDGER_WRITE_AUTHORIZED", None)
         try:
             with self.assertRaises(PageLedgerError) as caught:
                 repair.repair_batch(root=self.sentinel_root, db_path=self.sentinel_db,

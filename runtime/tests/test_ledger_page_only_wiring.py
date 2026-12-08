@@ -71,10 +71,7 @@ class PageOnlyBase(unittest.TestCase):
     """沙箱：临时库／页根／家；种子＝三流真行＋migrate＋freeze（切换前状态同构）。"""
 
     def setUp(self) -> None:
-        base = REPO.parent / "experiments" / "rigs" / "redesign-2026-12-05" / \
-            "ledger-mode-20261208" / "tmp-tests"
-        base.mkdir(parents=True, exist_ok=True)
-        self.tmp = Path(tempfile.mkdtemp(prefix="page-only-", dir=str(base))).resolve()
+        self.tmp = Path(tempfile.mkdtemp(prefix="ledger-")).resolve()
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.db = self.tmp / "ledger.sqlite"
         self.page_root = self.tmp / "pageroot"

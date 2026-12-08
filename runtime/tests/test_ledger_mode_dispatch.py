@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import re
 import os
 import sqlite3
@@ -57,12 +58,9 @@ class EnvBase(unittest.TestCase):
     def setUp(self) -> None:
         # 临时根放仓内（非 /var 软链段）：库路径围栏拒「父目录含符号链接」的路径，
         # macOS 的 tempfile 默认落 /var/folders（软链）——故自造仓内临时根。
-        self.tmpdir = REPO.parent / "experiments" / "rigs" / "redesign-2026-12-05" / \
-            "ledger-mode-20261208" / "tmp-tests"
-        self.tmpdir.mkdir(parents=True, exist_ok=True)
-        self.tmp = tempfile.TemporaryDirectory(prefix="ledger-mode-", dir=str(self.tmpdir))
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name).resolve()
+        self.tmp = Path(tempfile.mkdtemp(prefix="ledger-")).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.root = self.tmp
         self.home = self.root / "home"
         self.pages = self.root / "pages"
         self.home.mkdir()
