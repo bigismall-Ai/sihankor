@@ -2,14 +2,15 @@
 
 夹具用假名（``alpha/beta``、``gamma.txt``）作键 current，证明「键表 → 路径」语义；
 真仓键表可读性属 root 设备自测（那边有仓根），本件不碰真盘。
+
+跑法（导入环境由命令给，测试件零 sys.path）::
+
+    env PYTHONPATH=toolkit/shared/pathreg/src python3 -m unittest discover -s toolkit/shared/pathreg/tests
 """
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
 import pathreg  # noqa: E402
 
@@ -82,6 +83,32 @@ class SandboxRegistryTest(unittest.TestCase):
         with self.assertRaises(pathreg.PathregError) as ctx:
             self.reg.resolve_declared("unknown/place.txt")
         self.assertEqual(ctx.exception.code, "declared_unregistered")
+
+    def test_file_key_resolves_without_requiring_existence(self):
+        missing_reg = tempfile.NamedTemporaryFile("w", suffix=".toml", delete=False)
+        try:
+            missing_reg.write('[[paths]]\nid = "late"\nkind = "file"\n'
+                              'current = "late/file.txt"\nenv = "SIH_LATE"\n'
+                              'on_missing = "fail"\n')
+            missing_reg.close()
+            reg = pathreg.Registry(self.root, registry_path=missing_reg.name)
+            resolved = reg.resolve_declared("late/file.txt")
+            self.assertEqual(resolved.name, "file.txt")  # 只解析，不查件
+            self.assertFalse(resolved.exists())
+        finally:
+            os.unlink(missing_reg.name)
+
+    def test_ambiguous_directory_keys_fail_closed(self):
+        amb = self.root / "ambiguous.toml"
+        amb.write_text(
+            '[[paths]]\nid = "one"\nkind = "directory"\ncurrent = "shared/dir"\n'
+            '[[paths]]\nid = "two"\nkind = "directory"\ncurrent = "shared/dir"\n',
+            encoding="utf-8")
+        reg = pathreg.Registry(self.root, registry_path=amb)
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            reg.resolve_declared("shared/dir/file.txt")
+        self.assertEqual(ctx.exception.code, "declared_ambiguous")
+        self.assertEqual(ctx.exception.extra.get("keys"), ["one", "two"])
 
     def test_unknown_key_fails_closed(self):
         with self.assertRaises(pathreg.PathregError) as ctx:

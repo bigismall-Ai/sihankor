@@ -155,17 +155,24 @@ class Registry:
         return joined.as_posix()
 
     def resolve_declared(self, rel: str) -> Path:
-        """把**法源件／注册表里登记的仓根相对串**按键解析（R77.1-2 执行细则）。
+        """把**法源件／注册表里登记的仓根相对串**按键解析（更正二口径）。
 
         命中规则：等于某文件键的 ``current``，或落在某目录键的 ``current`` 之下
         （取最长前缀）→ 用该键解析（环境变量覆盖、布局切换都跟着键走）。
-        对不上任何键 → 失败关闭（未登记位置，逼着加键）。不许再手拼「仓根 / 串」。
+        目录键并列（多个键 current 相同且同为最长前缀）→ ``declared_ambiguous``
+        失败关闭，消息列出并列键（先指明键再消费）。对不上任何键 →
+        ``declared_unregistered`` 失败关闭。
+
+        语义：**只解析不查件**（同 :meth:`path`）——目标可能尚未落盘；调用方自己
+        做存在性判断。这样文件键 ``on_missing=fail`` 不会在这里抢先抛错，调用方
+        能拿到「不存在」这个结果。
         """
         text = str(rel).strip()
         posix = PurePosixPath(text)
         if not text or posix.is_absolute() or "\\" in text or ".." in posix.parts:
             raise PathregError("invalid_input", f"非法仓根相对串 {rel!r}")
-        best: tuple[int, str, str] | None = None  # (匹配长度, 键, 余下相对串)
+        best_size = -1
+        best: list[tuple[str, str]] = []  # [(键, 余下相对串)]
         for key, row in self._rows.items():
             current = PurePosixPath(str(row.get("current") or "."))
             if current == PurePosixPath("."):
@@ -173,20 +180,28 @@ class Registry:
             kind = str(row.get("kind") or "directory")
             if kind == "file":
                 if posix == current:
-                    return self.get(key)
+                    return self.path(key)
                 continue
             if posix == current or current in posix.parents:
                 remainder = "/".join(posix.parts[len(current.parts):])
                 size = len(current.parts)
-                if best is None or size > best[0]:
-                    best = (size, key, remainder)
-        if best is None:
+                if size > best_size:
+                    best_size, best = size, [(key, remainder)]
+                elif size == best_size:
+                    best.append((key, remainder))
+        if not best:
             raise PathregError(
                 "declared_unregistered",
                 f"登记的仓根相对串 {rel!r} 对不上任何逻辑键（先加键再消费）",
             )
-        _, key, remainder = best
-        base = self.get(key)
+        if len(best) > 1:
+            raise PathregError(
+                "declared_ambiguous",
+                f"登记的仓根相对串 {rel!r} 命中并列键 {sorted(k for k, _ in best)}；先指明键",
+                keys=sorted(k for k, _ in best),
+            )
+        key, remainder = best[0]
+        base = self.path(key)
         return base.joinpath(*remainder.split("/")) if remainder else base
 
     def resolve_rel(self, rel: str) -> Path:

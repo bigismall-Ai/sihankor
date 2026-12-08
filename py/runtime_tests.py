@@ -34,8 +34,8 @@ from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（法源登记串按键解析）
 RUNTIME_CODE = PATHS.get("runtime_sihruntime").parent  # 包所在目录＝导入位（按归属推）
-_RUNTIME_PREFIX = PurePosixPath(PATHS.rel("runtime_sihruntime")).parts[0] + "/"
 LAW_PATH = PATHS.join("core_law", "gate-wiring.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
 POLICY_PATH = PATHS.join("core_law", "taskbook-policy.toml")
@@ -144,7 +144,7 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
         if not isinstance(pin, list) or not pin:
             return [], [f"覆盖面册门 {g.get('name')!r} 缺 pin（钉面清单空＝门跑不了任何东西）"]
         for p in pin:
-            if not (ROOT / p).is_file():
+            if not PATHS.resolve_declared(p).is_file():
                 problems.append(f"钉面件不在盘：{p}")
         return [str(p) for p in pin], problems
     return [], [f"覆盖面册无 cli={CLI_NAME} 的门段（本门判据缺位）"]
@@ -218,8 +218,14 @@ def _canon(rel: str) -> str:
     条目是运行时树形 `tests/…`（照 load_known_reds 验盘口径）——文件粒度点名
     前先归一，否则两形永不相交、钉面红一律误报「新增红」
     （ACCEPT-B61-FINAL 项8 实锤：batch82 在册红被报新增红）。
+
+    归一口径（更正二）：先把仓根相对串经键解析成件，再相对 `tests` 键取余段
+    （两种布局都成立；不按现行目录剥前缀）。
     """
-    return rel[len(_RUNTIME_PREFIX):] if rel.startswith(_RUNTIME_PREFIX) else rel
+    try:
+        return PATHS.resolve_declared(rel).relative_to(PATHS.get("tests")).as_posix()
+    except (pathreg.PathregError, ValueError, OSError):
+        return rel
 
 
 def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
