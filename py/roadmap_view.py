@@ -281,7 +281,7 @@ def read_registry(repo: Path) -> dict:
     else:
         face["problems"].append("登记册缺 [schema].statuses 闭集")
     try:
-        script = _paths_for(repo).join("toolkit_devices", "enforcement_registry.py")
+        script = _paths_for(repo).get("enforcement_registry_src")
     except pathreg.PathregError:
         script = None  # 换根缺模块目录（mock 仓）＝stats 面如实报缺，不裸崩
     try:
@@ -350,7 +350,7 @@ def read_head(repo: Path) -> str | None:
 
 def load_domain_rules(repo: Path) -> dict:
     # 域分组册是本件的伴随件（住本设备模块目录——键 toolkit_devices），与 --repo 换根无关。
-    rules_path = PATHS.join("toolkit_devices", DOMAINS_FILE)
+    rules_path = PATHS.get("roadmap_domains")
     with open(rules_path, "rb") as fh:
         doc = tomllib.load(fh)
     domains = [

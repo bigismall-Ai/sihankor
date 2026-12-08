@@ -48,10 +48,7 @@ RECORD_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
 
 def _self_rel() -> str:
     """本件相对串：新键 direction_src 未登记（旧树）时按 toolkit_devices＋direction.py 兜底。"""
-    try:
-        return PATHS.rel("direction_src")
-    except pathreg.PathregError:
-        return PATHS.rel("toolkit_devices", "direction.py")
+    return PATHS.rel("direction_src")
 
 #: 负例夹具的自跑命令前缀（本件落点由模块键给出；值仍是 run:<本件路径>::probe）。
 RUN_PREFIX = "run:" + _self_rel() + "::probe "

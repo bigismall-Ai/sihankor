@@ -156,7 +156,7 @@ def face_registry(root: Path) -> dict:
 # ———————————————— 面②：witness 夹具与负例计数 ————————————————
 def face_witness(root: Path) -> dict:
     hand = _paths_for(root)
-    rel_dir = hand.rel("toolkit_devices", "witness")
+    rel_dir = hand.rel("witness_fixtures")
     base = hand.resolve_rel(rel_dir)
     if not base.is_dir():
         return {"id": "witness", "title": "witness 夹具与负例计数", "source": rel_dir,
@@ -193,7 +193,7 @@ def face_witness(root: Path) -> dict:
 def gates_table(root: Path) -> list[tuple]:
     """门表真身＝gates.py 的 GATES 表（AST 读常量，不执行门）。"""
     hand = _paths_for(root)
-    src = read_text(hand.resolve_rel(hand.rel("toolkit_devices", "gates.py")))
+    src = read_text(hand.resolve_rel(hand.rel("gates_src")))
     if src is None:
         return []
     try:
@@ -212,7 +212,7 @@ def gates_table(root: Path) -> list[tuple]:
 
 def face_gates(root: Path) -> dict:
     hand = _paths_for(root)
-    rel_gates = hand.rel("toolkit_devices", "gates.py")
+    rel_gates = hand.rel("gates_src")
     rel_ledger = hand.rel("gate_ledger")
     gates = gates_table(root)
     rows = read_ndjson(hand.resolve_rel(rel_ledger))
@@ -396,12 +396,12 @@ def source_hashes(root: Path) -> dict[str, str]:
     """批源指纹：每个采集面主源件的十六位内容哈希（缺件不编造）。"""
     hand = _paths_for(root)
     rels = [hand.rel("core_law", "enforcement-registry.toml"),
-            hand.rel("toolkit_devices", "witness"),
-            hand.rel("toolkit_devices", "gates.py"),
+            hand.rel("witness_fixtures"),
+            hand.rel("gates_src"),
             hand.rel("gate_ledger"), hand.rel("selftest_ledger"),
             hand.rel("generated", "selftest", "tide-report.md"), hand.rel("feedback"),
             hand.rel("feedback_queue"), hand.rel("core_law", "feedback-policy.toml"),
-            hand.rel("core_formal", "tlc-b51")]
+            hand.rel("formal_tlc_b51")]
     out: dict[str, str] = {}
     for rel in rels:
         p = hand.resolve_rel(rel)
@@ -621,10 +621,10 @@ def check(root: Path, out_path: Path) -> int:
     problems: list[str] = []
     on_disk = read_text(out_path)
     if on_disk is None:
-        problems.append(f"投影不在盘：{out_path}——python3 {PATHS.rel('toolkit_devices')}/assay_support.py 首渲")
+        problems.append(f"投影不在盘：{out_path}——python3 {PATHS.rel('assay_support_src')} 首渲")
     fresh = render(root, collect(root))
     if on_disk is not None and on_disk != fresh:
-        problems.append(f"投影陈旧或被手改（重渲 diff 非零）——python3 {PATHS.rel('toolkit_devices')}/assay_support.py 重渲；手改即红")
+        problems.append(f"投影陈旧或被手改（重渲 diff 非零）——python3 {PATHS.rel('assay_support_src')} 重渲；手改即红")
     if on_disk is not None:
         disk_h = header_hashes(on_disk)
         want_h = source_hashes(root)

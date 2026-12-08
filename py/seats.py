@@ -66,10 +66,7 @@ def _paths_for(root: Path):
 
 def _self_rel() -> str:
     """本件相对串：新键 seats_src 未登记（旧树）时按 toolkit_devices＋seats.py 兜底。"""
-    try:
-        return PATHS.rel("seats_src")
-    except pathreg.PathregError:
-        return PATHS.rel("toolkit_devices", "seats.py")
+    return PATHS.rel("seats_src")
 
 
 POLICY_FILE = PATHS.join("core_law", "seat-policy.toml")
