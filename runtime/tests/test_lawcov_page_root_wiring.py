@@ -289,6 +289,37 @@ class SandboxE2ETests(WiringBase):
         payload = json.loads(lines[-1]) if lines else {}
         return proc.returncode, payload, proc.stdout
 
+    def test_window_subcommand_lists_per_commit_changes(self) -> None:
+        """R130.3(8)：`lawcov.py window <起点> <终点>` 逐笔列变更项（造包的机械取法）。"""
+        s = self._build_sandbox()
+        proc = self._sh([sys.executable, "py/lawcov.py", "window",
+                         s["base"], s["flip"]], s["repo"])
+        lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+        payload = json.loads(lines[-1])
+        self.assertEqual(payload.get("status"), "ok", payload)
+        commits = payload["detail"]["commits"]
+        self.assertEqual(len(commits), 1, "窗口内应只有 flip 一笔带变更项")
+        self.assertEqual(commits[0]["commit"], s["flip"])
+        items = commits[0]["changes"]
+        policy_items = [x for x in items
+                        if x["fact_id"] == "policy:core/law/ledger-policy.toml"]
+        self.assertEqual(len(policy_items), 1, items)
+        entry = policy_items[0]
+        import hashlib
+        parent_text = self._sh(["git", "show", f"{s['base']}:core/law/ledger-policy.toml"],
+                               s["repo"]).stdout.encode("utf-8")
+        flip_text = self._sh(["git", "show", f"{s['flip']}:core/law/ledger-policy.toml"],
+                             s["repo"]).stdout.encode("utf-8")
+        self.assertEqual(entry.get("before_sha"),
+                         hashlib.sha256(parent_text).hexdigest())
+        self.assertEqual(entry.get("after_sha"),
+                         hashlib.sha256(flip_text).hexdigest())
+        # window 出的是**原始项**（带 detail；经 _hash_bearing_change 才得 detail 摘要
+        # ——摘要在造包面由公开函数算，取数面不越权）。
+        pd = (entry.get("detail") or {}).get("policy_changed") or {}
+        self.assertEqual(pd.get("before"), entry.get("before_sha"))
+        self.assertEqual(pd.get("after"), entry.get("after_sha"))
+
     def test_e2e_page_root_wired_from_law_source(self) -> None:
         s = self._build_sandbox()
         self._pin_law(s["repo"])

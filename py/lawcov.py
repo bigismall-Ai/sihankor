@@ -462,11 +462,51 @@ def _print_report(report: dict, json_face: bool = False) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=1))
 
 
+def _window(args: list[str]) -> int:
+    """列窗口（起点..终点）内每笔法源提交的**原始变更项**（R130.3(8)，JSON）。
+
+    与覆盖门同一套现算口径（lawcov.snapshot＋signoff.compute_signals）；给
+    `signoff.build_window_packet` 造包用（逐笔内容摘要对的机械取法——「造包只走
+    公开面」的那一步）。stdout 末行单行 JSON：{tool, status, detail:{window,
+    commits:[{commit, parent, changes:[…原始项…]}]}, forms_pending}。
+    """
+    if not args:
+        return _emit("usage", "window 用法：lawcov.py window <起点提交> [终点提交＝HEAD]", 2)
+    try:
+        start = _rev(args[0])
+        end = _rev(args[1]) if len(args) > 1 else _rev("HEAD")
+        _git("merge-base", "--is-ancestor", start, end)
+        raw = _git("log", "--full-history", "--reverse", "--format=%H %P",
+                   f"{start}..{end}", "--", *law_face_paths())
+        commits = []
+        cache: dict[str, dict] = {}
+        for line in raw.splitlines():
+            if not line.strip():
+                continue
+            parts = line.split()
+            commit, parent = parts[0], parts[1]
+            if not parent:
+                continue                      # 根提交无第一父（窗口不含基线之前的历史）
+            if parent not in cache:
+                cache[parent] = snapshot(parent)
+            if commit not in cache:
+                cache[commit] = snapshot(commit)
+            _signals, changes = signoff.compute_signals(cache[parent], cache[commit])
+            if changes:
+                commits.append({"commit": commit, "parent": parent, "changes": changes})
+    except LawcovError as exc:
+        print(f"  [FAIL] window（失败关闭）：{exc}")
+        return _emit("reject", {"error": str(exc)}, 1)
+    return _emit("ok", {"window": [start, end], "commits": commits}, 0)
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     command = "check"
     if args and not args[0].startswith("-"):
         command = args.pop(0)
+    if command == "window":
+        return _window(args)          # 位置参数（起点／终点）不走旗解析
     base = os.environ.get("LAWCOV_BASE") or DEFAULT_BASE
     json_face = False
     while args:

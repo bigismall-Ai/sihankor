@@ -1485,14 +1485,25 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
     """
     pol = policy if policy is not None else load_policy()
     c = cls if cls is not None else classify(before, after, pol)
+    return _assemble_signoff_packet(pol, c, c["changes"], before, after)
+
+
+def _assemble_signoff_packet(pol: dict, c: dict, window_changes: list[dict],
+                             before: dict, after: dict) -> dict:
+    """包装配唯一路径（build_packet 与 build_window_packet 共用；无第二个造包灶）。
+
+    变更清单（window_changes，**原始项**：compute_signals 形，带 detail）决定
+    changes／change_detail 与六件套（波及闭包／查重／lint／RT／近邻）——各节都按
+    **这一份清单**现算，两个哈希照同一条路（_hashed_body／_content_hash）走。
+    """
     bf, af = before["facts"], after["facts"]
     survive = sorted(set(bf) & set(af))
     id_table = [[fid, bf[fid]["identity"], af[fid]["identity"]] for fid in survive]
-    blast = _blast_closure(before, after, c["changes"])
-    dedup = _dedup_scan(before, after, c["changes"])
-    lint = _gloss_lint_rows(after, c["changes"])
+    blast = _blast_closure(before, after, window_changes)
+    dedup = _dedup_scan(before, after, window_changes)
+    lint = _gloss_lint_rows(after, window_changes)
     rt = _rt_four_check(after)
-    neighbors = _neighbors_section(before, after, c["changes"], pol)
+    neighbors = _neighbors_section(before, after, window_changes, pol)
     basis = {
         "facts": len(af),
         "identities_stable": sum(1 for fid in survive
@@ -1514,9 +1525,9 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
         # R130.1：包哈希面（_hashed_body 绑 changes）**绑变更内容**：政策项带该件
         # before/after 内容摘要；其余种类带 detail 摘要（symbols／axioms／terms／sorts
         # 同样有「同 fact_id、同 kinds、不同内容 ⇒ 同哈希」的撞哈希面，一并绑）。
-        "changes": [_hash_bearing_change(ch) for ch in c["changes"]],
+        "changes": [_hash_bearing_change(ch) for ch in window_changes],
         "change_detail": [{"fact_id": ch["fact_id"], "kinds": ch["kinds"],
-                           "detail": ch["detail"]} for ch in c["changes"]],
+                           "detail": ch["detail"]} for ch in window_changes],
         "identity_table": id_table,   # 身份对比表：fact_id、before、after
         "signals": {k: v for k, v in c["signals"].items() if v},
         "blast_closure": blast,       # 六件之二：波及闭包（下游点名）
@@ -1529,6 +1540,30 @@ def build_packet(before: dict, after: dict, cls: dict | None = None,
         _hashed_body(policy_meta, c["tier"], c["disposition"], basis, packet["changes"]))
     packet["content_hash"] = _content_hash(packet)
     return packet
+
+
+def build_window_packet(before: dict, after: dict, per_commit_changes: list[dict],
+                        policy: dict | None = None) -> dict:
+    """窗口包（R130.3(8)）——变更清单＝窗口内**每一笔法源提交各一份**的变更项拼接。
+
+    为什么要它：页账形态的覆盖门按**内容**覆盖（R130.3(1)／(5)），一个签要盖住
+    窗口里的每一笔，包的变更项就得带**每一笔**自己的内容摘要——净窗口差只有一份
+    摘要，盖不住链上的每一笔。本函数与 build_packet 走**同一条装配路径**
+    （_assemble_signoff_packet）：波及闭包／查重／lint／RT／近邻与 basis 六摘要都按
+    这份拼接清单现算，两个哈希照同一条路——**没有「先造后换」这回事**；窗口只有
+    一笔时产出与 build_packet **逐字节相同**（考题钉住）。
+
+    per_commit_changes＝每笔提交的原始变更项列表（compute_signals 形、带 detail；
+    照提交序拼接——取法见 `py/lawcov.py window <起点> <终点>`，与覆盖门同一套
+    snapshot 现算口径）。
+    """
+    pol = policy if policy is not None else load_policy()
+    c = classify(before, after, pol)
+    window_changes: list[dict] = []
+    for ch in per_commit_changes:
+        window_changes.append(ch)
+    window_changes.sort(key=lambda x: (x["fact_id"], x["kinds"]))
+    return _assemble_signoff_packet(pol, c, window_changes, before, after)
 
 
 def _build_event(policy_meta: dict, tier: str, disposition: str, basis: dict,
@@ -3665,6 +3700,41 @@ def check_packet_file(doc: dict, tag: str, policy: dict | None = None) -> list[s
     if basis.get("identities_stable") != stable:
         problems.append(f"包 {tag} identities_stable 与身份对比表不符"
                         f"（记 {basis.get('identities_stable')}，表 {stable}）")
+    # R130.3(8)：changes 与 change_detail **逐项对齐**——条数／fact_id／kinds 逐项
+    # 一致；带摘要的项，摘要须与 change_detail 里的 detail 现算相符（政策项的
+    # before/after 亦与 detail 里的前后内容相符）。「先造后换」（造包后整体换掉
+    # changes 再重算两个哈希）在这里必红：换上的清单与包内其余各节（波及闭包／
+    # 查重／lint／RT／近邻——都按原清单算）对不上的形状被逐项对表抓出来。
+    # 范围裁定：只对 change_detail **非空** 的包做逐项对表——生产造包面
+    # （build_packet／build_window_packet 同一条装配路径）恒带逐项 change_detail；
+    # change_detail 缺席／空表＝手造事件夹具（不产出包文件），不在本查范围。
+    cd = doc.get("change_detail")
+    if isinstance(cd, list) and cd:
+        if len(cd) != len(doc["changes"]):
+            problems.append(f"包 {tag} changes 与 change_detail 条数不齐"
+                            f"（{len(doc['changes'])}／{len(cd)}）"
+                            "——疑似换过变更清单")
+        else:
+            for idx, (ch, det) in enumerate(zip(doc["changes"], cd)):
+                if (ch.get("fact_id") != det.get("fact_id")
+                        or ch.get("kinds") != det.get("kinds")):
+                    problems.append(f"包 {tag} 第 {idx} 项 changes 与 change_detail "
+                                    "不对齐（fact_id／kinds）——疑似换过变更清单")
+                    continue
+                detail = det.get("detail")
+                if (("before_sha" in ch or "after_sha" in ch)
+                        and isinstance(detail, dict)):
+                    pd = detail.get("policy_changed")
+                    if (not isinstance(pd, dict)
+                            or pd.get("before") != ch.get("before_sha")
+                            or pd.get("after") != ch.get("after_sha")):
+                        problems.append(f"包 {tag} 第 {idx} 项 before/after 与 "
+                                        "change_detail 内容不符——疑似换过变更清单")
+                dig = ch.get("detail_digest")
+                if dig is not None and isinstance(detail, dict):
+                    if dig != "dg:" + sha16(_canon(detail)):
+                        problems.append(f"包 {tag} 第 {idx} 项 detail 摘要与 change_detail "
+                                        "现算不符——疑似换过变更清单")
     body = _hashed_body(doc["policy"], doc["tier"], doc["disposition"],
                         basis, doc["changes"])
     if doc.get("packet_hash") != _packet_hash(body):
