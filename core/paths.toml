@@ -1154,3 +1154,26 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:431; lifecycle.csv:71"
 notes = "运行时领域源码包；其父目录＝包的导入位（按归属推，不按相邻推）。"
+
+[[paths]]
+id = "runtime_tests_config"
+current = "toolkit/devices/runtime-tests/config"
+target = "toolkit/devices/runtime-tests/config"
+layout = "both"
+base = "repo"
+env = "SIH_RUNTIME_TESTS_CONFIG"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/runtime-tests"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:790; experiments/rigs/architecture-prep/change-orders/P3-testkit.md:1"
+notes = "runtime-tests 设备配置位（归属表／known-reds 未来归这里）；设备目录只落 config，未毕业。"
