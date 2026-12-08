@@ -152,7 +152,9 @@ class ProbeBase(unittest.TestCase):
         watched = {str(self.db)}
         watched |= {str(self.db) + suffix for suffix in LEGACY_SUFFIXES}
         for rel in ("core/law/gate-ledger.ndjson", "core/law/lease.ndjson",
-                    "core/law/taskbook-runs.ndjson"):
+                    "core/law/taskbook-runs.ndjson",
+                    "core/law/signoffs.ndjson",          # R115.5：旧签收台账入 watched
+                    "core/law/sign-mandates.ndjson"):    # R115.5：授权状旧账入 watched
             watched.add(str(REPO / rel))
         counter = {"opens": 0, "hits": []}
 
@@ -240,8 +242,38 @@ class FullPageModeProbe(ProbeBase):
         self.assertTrue(lease_mod._session_stopped(
             REPO, self.taskbook_policy, "no-such-run"),
             "页账无该 run 的 dispatched 行 ⇒ 判已停")
+
+        # ── 签收流四路（R115.2／R115.5）：撤单／授权签／signoff.check／语义语料 ──
+        pol = signoff_mod.load_policy()
+        packet = _spt._d1_packet(pol)
+        ph = packet["packet_hash"]
+        packet_dir = self.tmp / "packets"
+        packet_dir.mkdir(exist_ok=True)
+        (packet_dir / f"{ph}.json").write_text(
+            json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        ledger = self.tmp / "signoffs.ndjson"
+        # 撤单：先落一张 human 决议页（页-only），再撤（目标从页账找）。
+        signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+        from page_ledger.store import PageStore  # noqa: PLC0415
+        human_pages = [p for p in PageStore(self.page_root, policy=pol).iter_pages()
+                       if p.get("kind") == "signoff_human"]
+        digest = str(human_pages[0].get("public", {}).get("source") or "")
+        self.assertTrue(digest, "决议页应带 source")
+        r_retract = signoff_mod.retract_event(
+            digest, by="moc", reason="全场景撤单", ledger_path=ledger, policy=pol)
+        self.assertEqual(r_retract.get("decision"), "RETRACTED", r_retract)
+        # signoff.check：页账体检（R115.2）——只断 0 开库（包面内容红不管）。
+        signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
+                          policy=pol, packet_dir=packet_dir)
+        # 语义候选语料（R112 漏点收口）：dedupe 语料页联查——同窗 0 开库。
+        corpus, corpus_note = taskbook_mod._dedupe_corpus(
+            policy=self.taskbook_policy, repo=REPO, exclude_wk="")
+        self.assertEqual(corpus_note, "")
+
         self.assertEqual(counter["opens"], 0,
-                         f"页账模式（读页＋只写页）打开了旧库文件：{counter['hits'][:4]}")
+                         f"页账模式（含撤单/授权签/check/语料）打开了旧账文件："
+                         f"{counter['hits'][:4]}")
 
     def test_signoff_read_face_gate_refuses_without_opening_old_ledger(self) -> None:
         """R102.1 签收读面：一包一决闸页账单源——已有决议页 ⇒ 拒，且窗口不开旧台账。

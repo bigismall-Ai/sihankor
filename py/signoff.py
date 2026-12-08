@@ -866,9 +866,11 @@ def _is_default_old_ledger(path) -> bool:
     R115.2 的页账分支只对**缺省旧台账**收口——显式路径（测试/沙箱临时台账）照旧
     走 legacy 读法（那不是生产旧账，读写皆属本面）。
     """
+    if path is None:
+        return False
     try:
         return Path(path).expanduser().resolve() == DEFAULT_LEDGER.resolve()
-    except OSError:
+    except (OSError, TypeError):
         return False
 
 
@@ -911,10 +913,12 @@ def check_assets(declaration_path: Path | None = None,
         return [f"资产声明不可载：{e}"], []
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
-    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
+    if (signoff_page_read_enabled()
+            and (ledger_path is None or _is_default_old_ledger(ledger_path))
             and _page_root_configured()):
         # 页账读面（R115.2）：签线从页账 human 页还原（页级撤单生效集剔除）——
-        # 不读旧签收台账；event_line 报页序（拓扑序＝因果序）。只对缺省旧台账收口。
+        # 不读旧签收台账；event_line 报页序（拓扑序＝因果序）。只对缺省旧台账收口
+        # （ledger_path=None＝调用方知道自己在页模式——如 _check_from_pages）。
         from page_ledger import signoff_pages as _sp  # noqa: PLC0415
         pages = _page_signoff_pages(page_read_page_root(), pol)
         retracted_pids, _src, _fail = _sp.effective_retractions(pages, policy=pol)
@@ -2500,8 +2504,8 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
         return {"decision": "REFUSED", "reason": "缺 actor（代签者必须署名）"}
     if not str(reason).strip():
         return {"decision": "REFUSED", "reason": "缺理由（代签也必须写为什么）"}
-    if signoff_page_read_enabled():
-        # 页账读面（R115.4b）：授权状状态从页账＋授权状包还原（不读授权状旧账）。
+    if signoff_page_only_enabled():
+        # 页-only 代签（R115.4b）：授权状状态从页账＋授权状包还原（不读授权状旧账）。
         from page_ledger import read as page_read  # noqa: PLC0415
         store_dir = (packet_dir if packet_dir is not None
                      else DEFAULT_MANDATE_PACKET_STORE)
@@ -2522,7 +2526,8 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
     if str(actor).strip() != g["delegate"]:
         return {"decision": "REFUSED",
                 "reason": f"actor {actor!r} 不是授权状点名 delegate（{g['delegate']}）"}
-    if (signoff_page_read_enabled() and _is_default_mandate_ledger(mandate_ledger)
+    if signoff_page_only_enabled() or (
+            signoff_page_read_enabled() and _is_default_mandate_ledger(mandate_ledger)
             and _is_default_old_ledger(ledger_path) and _page_root_configured()):
         # R115.2：页账单源——一包一决与 used 都从页账行（kind 反查＋packet_hash）。
         from page_ledger import signoff_pages as _sp  # noqa: PLC0415
@@ -2538,6 +2543,7 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
                 events.append({"kind": okind, "packet_hash": ph})
         used = next((row["used"] for row in mandates
                      if row["mandate_id"] == mandate_id), 0)
+        retracted = set()  # 页账行已剔除生效撤单页——一包一决闸不需要再剔
     else:
         events, _bad = load_events(ledger_path)
         retracted, _src, _fail = _resolve_retractions(events)
@@ -3402,11 +3408,10 @@ def retract_event(target_ref: str, by: str, reason: str,
         return {"decision": "REFUSED", "reason": "缺签发人（撤单不得无名）"}
     if not str(reason).strip():
         return {"decision": "REFUSED", "reason": "缺撤因（撤单必须留一句为什么，台账不收空头支票）"}
-    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
-            and _page_root_configured()):
-        # 页账撤单（R115.2）：目标从页账找——public.source＝行指纹、packet_hash/kind
-        # 在页 public；撤单页经双写径落页（撤单页 attests 指向被撤页）。只对缺省旧
-        # 台账收口（显式临时台账照旧）。
+    if signoff_page_only_enabled():
+        # 页-only 撤单（R115.2）：写面是页账 ⇒ 目标从页账找（public.source＝行指纹、
+        # packet_hash/kind 在页 public；撤单页经双写径落页、attests 指向被撤页）——
+        # 沙箱台账与缺省旧台账同法（写面在哪本账，撤单就在哪本账找目标）。
         from page_ledger import read as page_read  # noqa: PLC0415
         from page_ledger import signoff_pages as _sp  # noqa: PLC0415
         pages = _page_signoff_pages(page_read.page_root(), pol)
