@@ -106,23 +106,27 @@ def assemble_import_surface(root=None) -> list[str]:
     **位置一律按键表取**（经 pathreg）——本件不存任何仓内位置串，也不存第二本位置书。
     装配后**模块名不变**（``import lease`` 照旧可用）。
 
-    登记面不在盘（现布局：设备都还在 py 面，已在 ``sys.path`` 上）⇒ 装配件为空，
-    不红、不猜。登记面在盘但某台的键不在册 ⇒ **红**（不静默少装）。
+    装配面**恒含引导件自己的家**（R134.1）：目标布局下设备各归各的 ``src/``，引导件
+    留在原家（R119(d) 永不搬）——登记面里没有任何键指向它，缺了这一条目标布局下
+    ``import boot`` 一律落空（设备经入口／跑测器起也一样）。现布局下设备面**就是**
+    这个目录，去重后输出与改前逐字节相同。家取本件运行时位置（不是字面位置串，
+    不写死目录名）。
+
+    登记面不在盘 ⇒ 装配面只含引导件的家（同上，恒含）。登记面在盘但某台的键
+    不在册 ⇒ **红**（不静默少装）。
     """
     device = _root_device()
     repo = Path(root).resolve() if root is not None else repo_root()
     registry = device.device_registry_path(repo)
-    if registry is None:
-        return []
     import tomllib  # noqa: PLC0415  延迟导入：登记面不在盘时连它都不必装
-    doc = tomllib.loads(registry.read_text(encoding="utf-8"))
+    doc = tomllib.loads(registry.read_text(encoding="utf-8")) if registry is not None else {}
     devices = doc.get("devices")
-    if not isinstance(devices, dict):
+    if registry is not None and not isinstance(devices, dict):
         raise SystemExit(f"device_registry_malformed：登记面无 [devices] 段：{registry}")
-    reg = paths(repo)
+    reg = paths(repo) if registry is not None else None
     added: list[str] = []
     ensured: list[str] = []
-    for name, key in sorted(devices.items()):
+    for name, key in sorted((devices or {}).items()):
         key_id = str(key)
         try:
             target = reg.get(key_id)
@@ -161,6 +165,16 @@ def assemble_import_surface(root=None) -> list[str]:
                     sys.path.append(rel)
                     added.append(rel)
                 ensured.append(rel)
+    # 引导件的家（R134.1，恒含·装在面尾）：本件所在目录（运行时事实，不是字面位置
+    # 串、不写死目录名）。两步取，不在 ``__file__`` 上连写 ``.parent``（拦截器口径）。
+    # 放**面尾** ⇒ 目标布局下真入口实现（cli/src）先于老位薄壳被找到，不发生遮蔽；
+    # 现布局下设备面就是这个目录 ⇒ 去重后输出与改前逐字节相同。
+    here = Path(__file__).resolve()
+    boot_home = str(here.parent)
+    ensured.append(boot_home)
+    if boot_home not in sys.path:
+        sys.path.append(boot_home)
+        added.append(boot_home)
     # 幂等：两次调用装完的面相同（本轮新增的目录只在第一次进 sys.path）。
     # 去重（同一目录多台设备共用时只留一次）＋**祖先已装则跳过**（子目录不重复装）
     # ——装配面是**目录集**，不是逐台清单；现布局下它仍只含设备面那一个目录。

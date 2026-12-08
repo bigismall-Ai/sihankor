@@ -55,6 +55,17 @@ class ImportSurfaceDirsTest(unittest.TestCase):
         face = str(boot.paths(REPO).get(DEVICE_FACE_KEY))
         self.assertTrue(os.pathsep.join(dirs).startswith(face), dirs)
 
+    def test_05_surface_always_contains_the_boot_home(self):
+        # R134.1：装配面**恒含引导件自己的家**——目标布局下设备各归各的 src/，引导件
+        # 留在原家（永不搬），登记面里没有键指向它；缺这条，目标布局下 `import boot`
+        # 一律落空（入口起、跑测器起、直起都一样）。现布局下家＝设备面（去重后同一
+        # 目录），这条钉住的是「设备搬走之后它仍在面上」。
+        here = Path(boot.__file__).resolve()
+        boot_home = str(here.parent)
+        dirs = boot.import_surface_dirs(REPO)
+        self.assertIn(boot_home, dirs,
+                      f"装配面缺引导件自己的家（{boot_home}）：目标布局 import boot 会落空：{dirs}")
+
 
 if __name__ == "__main__":
     unittest.main()
