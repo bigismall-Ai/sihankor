@@ -339,6 +339,54 @@ class RetireOld(ReadoverBase):
         self.assertFalse(page_read.is_retired(self.db), "拒退不落标记")
 
     @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
+    def test_33_reconcile_after_retire_ignores_page_only_facts(self) -> None:
+        """R⑤：退役后对账只核到退役序号——页-only 新事实对旧库不算「缺」。
+
+        改前口径：活动面把「页在账而冻结后旧库缺」报红（退役后页-only 新事实必红
+        ——对账自此永红，等于靠人记）。R98 目标三：退役后旧库封存，新事实只在
+        页账；本用例钉退役态下 reconcile 绿。
+        """
+        self.seed_closed()
+        code, detail = run_cli(["retire-old", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 0, detail)
+        # 退役后页-only 再写一笔（页有旧库无——R⑤ 的「不算缺」形态）。
+        # 写面必须真页-only：退役库 legacy 写＝红停（R97.6 退役库不许写）。
+        # 事件取终局（returned）⇒ 租约生命周期批即收口，不留给 pending 面红。
+        self._mode_switch._install({"read_mode": "page_ledger",
+                                    "write_mode": "page_ledger_only"})
+        lid = "ls-post-retire"
+        lease.append_event(self.lease_draft(lid, event="returned"),
+                           DEFAULT_LEDGER_LEASE, self.lease_policy)
+        code, detail = run_cli(["reconcile", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 0,
+                         f"退役态对账不该把页-only 新事实当缺：{detail}")
+        streams = detail["detail"]["streams"]
+        self.assertEqual(streams["lease"]["problems"], [])
+
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
+    def test_34_before_retire_page_only_facts_still_count_as_missing(self) -> None:
+        """对照：同一形态（页有旧库无）在**非退役态**照红、退役被拒——证明 R⑤ 的
+        豁免确实由退役标记驱动，不是把「页有旧库缺」检查整个摘掉。"""
+        self.seed_closed()
+        self._mode_switch._install({"read_mode": "page_ledger",
+                                    "write_mode": "page_ledger_only"})
+        lease.append_event(self.lease_draft("ls-pre-retire"), DEFAULT_LEDGER_LEASE,
+                           self.lease_policy)
+        code, detail = run_cli(["reconcile", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 1, "非退役态：页有旧库无照红")
+        self.assertTrue(any("页在账" in p and "旧库缺" in p
+                            for p in detail["detail"]["streams"]["lease"]["problems"]),
+                        detail["detail"]["streams"]["lease"]["problems"])
+        # 活动面未零差 ⇒ 不许退役（边界由退役动作自己守）。
+        code, detail = run_cli(["retire-old", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 1, "未对平不许退役")
+        self.assertFalse(page_read.is_retired(self.db))
+
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_32_after_retire_reads_pages_and_never_falls_back(self) -> None:
         self.seed_closed()
         code, _ = run_cli(["retire-old", "--root", str(self.page_root),

@@ -647,6 +647,23 @@ def verify_signoff_pages(pages, *, policy: dict | None = None,
         for row in rows:
             live_rows[legacy_line_digest(row)] = row
         reds.extend(verify_rows(rows, label="现台账"))
+        # 五之二（R108.3 硬条件）：旧台账有签收行、页账无对应页 ⇒ 报差——不许靠人记。
+        # 「切页-only 前 D0 事件页补齐」由此机械执法（auto_signed 行无页即红）。
+        # 边界（R⑤）：对账只核到退役序号——签收旧台账自退役起自然封存（页-only
+        # 不写它），本面拿到的即退役前全量；「页多行」那向不在此核（DB 三流由
+        # reconcile 的退役口径管，见 cli._streams_compare）。
+        if live_rows:
+            page_sources = set()
+            for page in signoff_pages_all:
+                source = _public(page).get("source")
+                if isinstance(source, str):
+                    page_sources.add(source)
+            missing = sorted(set(live_rows) - page_sources)
+            if missing:
+                kinds = sorted({str(live_rows[s].get("kind")) for s in missing})
+                reds.append(
+                    f"旧台账有 {len(missing)} 行在页账无对应页（R108.3 硬条件，"
+                    f"kind={kinds[:6]}）——切页-only 前必须补齐（migrate/补页）")
     if archive_rows or live_rows:
         for page in signoff_pages_all:
             public = _public(page)

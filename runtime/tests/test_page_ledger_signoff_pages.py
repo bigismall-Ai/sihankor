@@ -905,6 +905,73 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         self.assertEqual(r3["decision"], "SIGNED", r3)
 
 
+class D0HardConditionTest(unittest.TestCase):
+    """R108.3 硬条件：旧台账有 D0（auto_signed）行、页账无对应页 ⇒ 对账面报差。
+
+    sign_d0 双写径不动（R98.6）：legacy 形落行不发页——「切页-only 前 D0 页补齐」
+    由对账机械执法（verify_signoff_pages 五之二反向核），不许靠人记。补发页后红消。
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="v2e-d0-hard-"))
+        self.addCleanup(self._rm(self.tmp))
+        self.ledger = self.tmp / "signoffs.ndjson"
+        self.root = self.tmp / "pages"
+        self._env = {k: os.environ.pop(k, None)
+                     for k in ("SIH_LEDGER_MODE_SESSION", "SIH_LEDGER_HOME",
+                               "SIH_BATCH_ID")}
+        _seed_genesis(self.root)
+
+    def _rm(self, tmp: Path):
+        def _clean():
+            for child in sorted(tmp.rglob("*"), reverse=True):
+                if child.is_file():
+                    child.unlink()
+                elif child.is_dir():
+                    child.rmdir()
+            tmp.rmdir()
+        return _clean
+
+    def tearDown(self):
+        for key, old in self._env.items():
+            if old is not None:
+                os.environ[key] = old
+            else:
+                os.environ.pop(key, None)
+
+    @staticmethod
+    def _d0_event(packet_hash: str) -> dict:
+        """auto_signed 行（sign_d0 legacy 形的同构事件体；packet_hash 指事件体哈希）。"""
+        return {"kind": "auto_signed", "policy": dict(POLICY_META),
+                "packet_hash": packet_hash, "tier": "D0",
+                "disposition": "auto",
+                "basis": {"facts": 1}, "changes": [], "prev": "GENESIS"}
+
+    def test_old_d0_row_without_page_is_red_and_page_cures_it(self):
+        ev = self._d0_event("ph:" + "3" * 16)
+        _write_ledger(self.ledger, [ev])           # 旧行在、页没有（sign_d0 legacy 形态）
+        reds, _stats = SP.verify_signoff_pages(
+            [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+             if p["kind"] in SP.PAGE_KINDS],
+            policy=POLICY, ledger_path=self.ledger)
+        self.assertTrue(any("R108.3" in r for r in reds), reds)
+        self.assertTrue(any("auto_signed" in r for r in reds), reds)
+        # 对账面同读数（page_shadow_reconcile 的页 verifier 同源）。
+        r = S.page_shadow_reconcile(self.root, self.ledger, policy=POLICY)
+        self.assertFalse(r["zero_diff"])
+        self.assertTrue(any("R108.3" in p for p in r["page_problems"]), r["page_problems"])
+        # 补发页（双写同径直发，不重复落行）⇒ 红消。
+        os.environ["SIH_LEDGER_HOME"] = str(self.root)
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _session(write_mode="dual_write")
+        S._page_dual_write(ev, self.ledger)
+        pages = [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+                 if p["kind"] in SP.PAGE_KINDS]
+        reds2, stats2 = SP.verify_signoff_pages(pages, policy=POLICY,
+                                                ledger_path=self.ledger)
+        self.assertFalse(any("R108.3" in r for r in reds2), reds2)
+        self.assertEqual(stats2["by_kind"].get("signoff_auto"), 1)
+
+
 class Gra14UntouchedTest(unittest.TestCase):
     """GRA-14 旧 check 不受旗影响：旗全 on 时旧 check 对真实台账仍是旧读数（行数现算）。
 
