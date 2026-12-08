@@ -59,7 +59,7 @@
 ## 6. 验收契约
 
 - 验收命令（`card.toml` 的 `acceptance_cmd` 唯一执行入口）：`runtime/tests/test_enforcement-registry_openings.py`（八例：判读面回执带出判在哪／登记册缺件即红／与既有 verify 结论一致；账路读回追行／账路缺件即红；写面行形／坏 JSON 即红／缺参数即用法错）。
-- 设备既有考题面不在本卡验收面内。
+- 设备既有用例面不在本卡验收面内。
 
 ## 7. 兼容与变更
 

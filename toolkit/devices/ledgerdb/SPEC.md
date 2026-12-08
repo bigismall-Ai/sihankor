@@ -54,7 +54,7 @@
 ## 6. 验收契约
 
 - 验收命令（`card.toml` 的 `acceptance_cmd` 唯一执行入口）：`runtime/tests/test_ledgerdb_openings.py`（十一例：读面行形／流过滤／缺库即红不建空库／流越闭集即红；写面行形／链相接／流越闭集即红／坏 payload 即红／缺参数即红；政策面流声明＋链参数／不落盘）。
-- 底座本身的七型考题在 `runtime/tests/test_ledgerdb.py`（不在本卡验收面内）。
+- 底座本身的七型用例在 `runtime/tests/test_ledgerdb.py`（不在本卡验收面内）。
 
 ## 7. 兼容与变更
 
