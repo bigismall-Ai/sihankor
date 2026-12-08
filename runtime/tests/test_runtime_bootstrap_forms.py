@@ -39,7 +39,7 @@ def _load_kit():
     return _mutation_kit
 
 
-class SandboxCarriesRootDevice(unittest.TestCase):
+class SandboxCarriesRootDevice(unittest.TestCase):  # noqa: E305  绊线第二段在文件尾
     """R143.2①：布景里根设备与标记组在场（plain 布景逐件点）。"""
 
     def test_plain_stage_has_root_device_and_markers(self):
@@ -79,5 +79,93 @@ class SandboxRootIsSandboxRoot(unittest.TestCase):
                              "沙箱内根解析不等于沙箱根（指向真仓＝变异门假绿；解析落空＝总台没进沙箱）")
 
 
+#: ── 绊线第二段（R143.1）：非测试程序件不再数父目录找仓根、不再手写 "py" 段喂路径 ──
+#:
+#: 机械扫（逐行正则，判据闭集见下）；白名单逐件带理由，且**白名单必须仍命中**
+#: （不命中＝例外已消失，应从册删——绊线不许空转）。登记前言（R143.1 逐字段那两行）
+#: 按行文豁免（每件各至多一次，照拦截器 LEGACY_GUIDE 同款口径）。
+import re  # noqa: E402
+
+_PATTERNS = (
+    # parents[N]，N≥2（runtime 树内深度 1–2 的件，N≥2 必然探出树外＝找仓根/他树）
+    (re.compile(r"parents\[\s*[2-9]\s*\]"), "数父目录（parents[N≥2]）"),
+    # 连写两级及以上 .parent（parent.parent／更多）
+    (re.compile(r"(\.parent\s*){2,}"), "连写 .parent"),
+    # 两步找仓根：TREEVAR = parents[1]/parent 后再 .parent（REPO = RUNTIME.parent 一族）
+    (re.compile(r"\b(REPO|ROOT)\s*=\s*[A-Za-z_][A-Za-z0-9_]*\.parent\b\s*(#.*)?$"),
+     "两步找仓根（VAR = VAR.parent）"),
+    # 手写 "py" 段喂搜索路径/拼位置（X / "py"）
+    (re.compile(r"/\s*[\"']py[\"']"), "手写 \"py\" 位置段"),
+)
+
+#: 登记前言的行文（R143.1 逐字段）：整行.strip() 相等才豁免，每件各至多一次。
+_PREAMBLE_LINES = (
+    'if (_cand / "py" / "boot.py").is_file():',
+    'if str(_cand / "py") not in _sys.path:',
+    '_sys.path.insert(0, str(_cand / "py"))',
+)
+
+#: 白名单：文件（runtime 树内相对路径）→ 仍允许命中的模式名与理由（绊线验证：仍命中才有效）。
+_WHITELIST = {
+    "bin/sih": {
+        "连写 .parent": "树锚（runtime 树内一级，非找仓根）：bin/sih 的树面插入，非本批 C1/C2 找根对象",
+    },
+    "sihruntime/engine.py": {
+        "连写 .parent": "树锚（＝runtime 树根，非找仓根）：本件非 C1（树内相对），转写候统一批",
+    },
+    "sihruntime/exec_audit.py": {
+        "连写 .parent": "树锚（＝runtime 树根）：agents/roster/reports 数据位在树内，非找仓根",
+    },
+    "sihruntime/domainpacks.py": {
+        "连写 .parent": "树锚（＝runtime 树根）：tasks.toml 数据位在树内，非找仓根",
+    },
+    "bench/swebench/official_grade.py": {
+        "两步找仓根（VAR = VAR.parent）": "树内一级（bench 目录→runtime 树，非找仓根）",
+    },
+    "proofs/chain-verify-family-faithful.py": {
+        "两步找仓根（VAR = VAR.parent）": "proofs 搬迁表逐件行受阻（验证器祖先/子行重叠红）——R143.4 先补行再转，转写顺延下一批",
+        "手写 \"py\" 位置段": "同上：proofs 簇整簇顺延（ironbird/py 面），行落即转",
+    },
+}
+
+
+class NoParentCountingInRuntimeSources(unittest.TestCase):
+    """runtime 非测试程序件：不数父目录找仓根、不手写 "py" 段（白名单逐件带理由）。"""
+
+    def test_scan(self):
+        violations: list[str] = []
+        wl_hits: dict[str, set] = {f: set() for f in _WHITELIST}
+        for path in sorted(RUNTIME_TREE.rglob("*.py")):
+            rel = path.relative_to(RUNTIME_TREE).as_posix()
+            if rel.startswith("tests/") or rel.startswith(".playground/") \
+                    or rel.startswith(".sessions/") or rel == "__init__.py":
+                continue
+            allowed = _WHITELIST.get(rel, {})
+            preamble_used: set[str] = set()
+            text = path.read_text(encoding="utf-8", errors="replace")
+            for lineno, raw in enumerate(text.splitlines(), 1):
+                stripped = raw.strip()
+                if stripped in _PREAMBLE_LINES:
+                    if stripped in preamble_used:
+                        violations.append(f"{rel}:{lineno} 登记前言行重复（每件各至多一段）")
+                    preamble_used.add(stripped)
+                    continue
+                for pattern, label in _PATTERNS:
+                    if pattern.search(raw):
+                        if label in allowed:
+                            wl_hits[rel].add(label)
+                            break
+                        violations.append(
+                            f"{rel}:{lineno} {label}：{stripped[:100]}")
+            unused = [lbl for lbl in allowed if lbl not in wl_hits[rel]]
+            if unused:
+                violations.append(f"{rel} 白名单空转（例外已消失，请从册删）：{unused}")
+        self.assertEqual(violations, [],
+                         "runtime 非测试件仍有数父目录找仓根／手写 \"py\" 段（改登记形/树锚形，"
+                         "确属例外进白名单并带理由）：\n" + "\n".join(violations[:40]))
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
