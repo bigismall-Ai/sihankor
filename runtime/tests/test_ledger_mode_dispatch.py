@@ -67,6 +67,7 @@ class EnvBase(unittest.TestCase):
         self.pages.mkdir()
         self.db = self.root / "ledger.sqlite"
         self._saved = {key: os.environ.get(key) for key in MODE_ENV_KEYS}
+        self._saved["HOME"] = os.environ.get("HOME")   # HOME 也在还原范围（必改② env 泄漏）
         for key in MODE_ENV_KEYS:
             os.environ.pop(key, None)
         os.environ["HOME"] = str(self.home)
