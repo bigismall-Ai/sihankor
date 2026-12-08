@@ -18,17 +18,23 @@ role=nominator／determinism=deterministic／cost=free；落点 py/eyes/c7tower.
 from __future__ import annotations
 
 import os
+import sys
 import tomllib
 from pathlib import Path
 
 from . import Eye, EyeAbsent
+
+# 引导（登记形·R129.1 第二步）：本包的家（设备面）进 sys.path（现布局＝py 面；目标布局＝本设备
+# src 面），根一律经引导件取——**不数父目录、不猜布局**。
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 
 MAXLEN = 128
 BATCH = 16
 SPEC = ("v2:c7-negABC-static-int8:s20261019:emb-dot:maxlen=128:"
         "corpus=claims+label+gloss:join=·")
 
-LOCAL = Path(__file__).resolve().parent.parent.parent / "eye-onnx.local.toml"
+LOCAL = boot.repo_root(Path(__file__)) / "eye-onnx.local.toml"
 
 
 def _resolve(policy_c7: dict) -> tuple[str, str]:
