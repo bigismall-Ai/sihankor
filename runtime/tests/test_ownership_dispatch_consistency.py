@@ -34,10 +34,16 @@ BASE_OWNER = {"boot", "pathreg", "desk", "root_resolver"}
 OWNER_TABLE_KEY = "runtime_tests_config"
 OWNER_TABLE_NAME = "ownership.csv"
 
-#: owner 列首段的逻辑根名——从键表现算（不写目录字面；键表 current 面即盘上现位）。
-DEVICE_ROOT = PATHS.rel("toolkit_devices").split("/")[0]
-RUNTIME_ROOT = PATHS.rel("engine_runtime").split("/")[0]
-SHARED_PARTS = tuple(PATHS.rel("toolkit_shared").split("/"))
+#: owner 列族属判据——按键的**整串现位**对号（不取第一段猜布局：键搬了这里跟着走，
+#: 例如 engine_runtime 搬后第一段会从 runtime 变 engine，取第一段即错位）。
+DEVICE_ROOT = PATHS.rel("toolkit_devices")
+RUNTIME_ROOT = PATHS.rel("engine_runtime")
+SHARED_ROOT = PATHS.rel("toolkit_shared")
+
+
+def _seg_prefix(prefix: str, value: str) -> bool:
+    """整键对号：相等或以「前缀/」起头（比较整键现位，不按名字第一段猜布局）。"""
+    return value == prefix or value.startswith(prefix + "/")
 
 
 def _device_modules() -> set[str]:
@@ -71,33 +77,38 @@ def _import_roots(path: Path) -> set[str]:
 
 
 def _owner_devices(owner: str) -> set[str]:
-    """owner 列 → owner 设备名集合（空集＝该件无设备 owner）。"""
+    """owner 列 → owner 设备名集合（空集＝该件无设备 owner）。
+
+    族属按**整键现位**对号（SHARED_ROOT／DEVICE_ROOT／RUNTIME_ROOT 全串前缀，
+    复用 pathreg 的 ``rel`` 取位面），不按 owner 串第一段猜布局。
+    """
     text = owner.strip()
     if not text:
         return set()
     if text.startswith("cross-context:"):
         return {("sihruntime" if n.strip() == "runtime" else n.strip())
                 for n in text.split(":", 1)[1].split("+")}
-    parts = tuple(text.split("/"))
-    if parts[0] == SHARED_PARTS[0]:
-        # toolkit 两族（shared／devices）都无「单一 owner 设备」；shared 由
-        # _owner_shared_modules 管，devices 是设备本体、其自测归设备自己。
+    if _seg_prefix(SHARED_ROOT, text):
+        # toolkit 共享库族无「单一 owner 设备」；由 _owner_shared_modules 管。
         return set()
-    if parts[0] == DEVICE_ROOT:
-        return {parts[1].split(".", 1)[0]} if len(parts) > 1 else set()
-    if parts[0] == RUNTIME_ROOT:
+    if _seg_prefix(DEVICE_ROOT, text):
+        rest = text[len(DEVICE_ROOT):].strip("/")
+        return {rest.split("/", 1)[0].split(".", 1)[0]} if rest else set()
+    if _seg_prefix(RUNTIME_ROOT, text):
         # 只有 runtime 两包是设备；tests 之类是夹具目录（无设备 owner）。
-        head = parts[1] if len(parts) > 1 else ""
+        head = text[len(RUNTIME_ROOT):].strip("/").split("/", 1)[0]
         return {head} if head in ("sihruntime", "bench") else set()
     return set()
 
 
 def _owner_shared_modules(owner: str) -> set[str]:
     """owner 列 → owner 侧共享库模块名（共享库自测件的 owner 模块）。"""
-    parts = tuple(owner.strip().split("/"))
-    if parts[: len(SHARED_PARTS)] == SHARED_PARTS and len(parts) > len(SHARED_PARTS):
-        return {parts[-1]}
-    if parts[0] == SHARED_PARTS[0] and len(parts) >= 3 and parts[2] == "root":
+    text = owner.strip()
+    if _seg_prefix(SHARED_ROOT, text):
+        rest = text[len(SHARED_ROOT):].strip("/")
+        return {rest.rsplit("/", 1)[-1]} if rest else set()
+    if _seg_prefix(text, PATHS.rel("root_src")) or _seg_prefix(text, PATHS.rel("root_tests")):
+        # owner 目录盖住登记的 root 设备源码面／自测面 → owner 侧模块＝root_resolver。
         return {"root_resolver"}
     return set()
 
@@ -137,7 +148,7 @@ class OwnershipDispatchConsistencyTest(unittest.TestCase):
             declared = (row.get("dispatch") or "").strip()
             if not rel or not declared:
                 continue
-            target = REPO.joinpath(*rel.split("/"))
+            target = PATHS.resolve_declared(rel)
             if not target.is_file():
                 continue
             checked += 1
