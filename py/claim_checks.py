@@ -24,7 +24,8 @@ from typing import Callable
 
 import context_assembler as ca
 
-from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+import boot  # noqa: E402  唯一 bootstrap（子进程前言要喂引导件的家：R143.2②）
+from boot import repo_root, paths as _paths  # noqa: E402
 
 TOOL = "claim-checks"
 ROOT = repo_root(Path(__file__))
@@ -270,6 +271,7 @@ def reason_code_literals_in_closed_set() -> tuple[bool, str]:
 _SPEND_CHILD = (
     "import json, sys\n"
     "from types import SimpleNamespace\n"
+    "sys.path.insert(0, {boot_home!r})\n"
     "sys.path.insert(0, {runtime!r})\n"
     "from sihruntime.gateway import Gateway\n"
     "events = json.loads(sys.argv[1])\n"
@@ -310,7 +312,8 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
         return (False, "py 侧口径镜与自报面不可分辨（负例失效＝假门）")
     proc = subprocess.run(
         [sys.executable, "-I", "-c",
-         _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(ereg.ROOT / "runtime")),
+         _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(ereg.ROOT / "runtime"),
+                             boot_home=str(Path(boot.__file__).resolve().parent)),
          json.dumps(events)],
         capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
     if proc.returncode != 0:
