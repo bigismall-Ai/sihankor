@@ -32,9 +32,11 @@ sys.path.insert(0, str(REPO / "py"))
 
 from sihruntime import devices  # noqa: E402
 from sihruntime.devices import DeviceError, memory  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 T0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
-POLICY = REPO / "core" / "law" / "memory-policy.toml"
+POLICY = PATHS.get("core_law") / "memory-policy.toml"
 
 
 class _Base(unittest.TestCase):
@@ -212,7 +214,7 @@ class ParamMigration(_Base):
         self.assertIn("closed_set", str(ctx.exception))
 
     def test_no_tau_k_theta_literals_in_code(self):
-        src = (RUNTIME / "sihruntime" / "devices.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "devices.py").read_text(encoding="utf-8")
         for name in ("MEMORY_CAPACITY", "MEMORY_DEDUP_JACCARD",
                      "MEMORY_INJECT_LIMIT", "MEMORY_INJECT_CHARS"):
             self.assertIsNone(

@@ -31,6 +31,8 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er        # noqa: E402  执法登记扫描器（机械读数用）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 当前模型书公式总数（主仓 255＋活页账规矩册批 PGL-01..03/04/06/09/13/14 七条）。
 FORMULA_TOTAL = 262
@@ -65,7 +67,7 @@ EXISTING_SUITES = ("test_judge_coverage_gate.py", "test_b88a_intent_workorder_br
 def load_formulas() -> dict[str, dict]:
     """两册公式按 fact_id 收集（真读 TOML，不抄快照）。"""
     out: dict[str, dict] = {}
-    model = REPO / "core" / "mathematical-model"
+    model = PATHS.path("core_mathematical_model")
     for book in sorted(model.glob("*.toml")):
         doc = tomllib.loads(book.read_text(encoding="utf-8"))
         for f in doc.get("formula", []):
@@ -74,7 +76,7 @@ def load_formulas() -> dict[str, dict]:
 
 
 def registry_entries() -> list[dict]:
-    doc = tomllib.loads((REPO / "core" / "law" / "enforcement-registry.toml").read_text(encoding="utf-8"))
+    doc = tomllib.loads((PATHS.get("core_law") / "enforcement-registry.toml").read_text(encoding="utf-8"))
     return list(doc.get("entry", []))
 
 
