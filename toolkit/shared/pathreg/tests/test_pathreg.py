@@ -60,6 +60,8 @@ class SandboxRegistryTest(unittest.TestCase):
 
     def test_file_key_and_join_rel(self):
         gamma = self.reg.join("alpha_dir", "gamma.txt")
+        # 比完整路径（不只比文件名）：join 拼出的位与文件键的位必须逐字同
+        self.assertEqual(gamma, self.reg.root / "alpha" / "beta" / "gamma.txt")
         self.assertEqual(gamma, self.reg.path("gamma"))
         self.assertEqual(self.reg.rel("alpha_dir", "gamma.txt"), "alpha/beta/gamma.txt")
 
@@ -115,6 +117,32 @@ class SandboxRegistryTest(unittest.TestCase):
         with self.assertRaises(pathreg.PathregError) as ctx:
             self.reg.path("no_such_key")
         self.assertEqual(ctx.exception.code, "unknown_key")
+
+    def test_key_without_env_column_does_not_read_environment(self):
+        """负例（R96.1⑥）：没登记 ``env`` 栏的键不许读环境变量。
+
+        夹具键 ``no_env_dir`` **不登记** ``env`` 栏——即便进程里摆着同名环境变量
+        （旧口径会由键名派生 ``SIH_<键名>`` 读它），本键也只按登记的 ``current`` 解析。
+        """
+        no_env = self.root / "no_env.toml"
+        no_env.write_text(
+            '[[paths]]\nid = "no_env_dir"\nkind = "directory"\n'
+            'current = "alpha/beta/noenv"\n'
+            '[[paths]]\nid = "with_env_dir"\nkind = "directory"\n'
+            'current = "alpha/beta/withenv"\nenv = "SIH_WITH_ENV_DIR"\n',
+            encoding="utf-8")
+        reg = pathreg.Registry(self.root, registry_path=no_env)
+        os.environ["SIH_NO_ENV_DIR"] = "alpha/beta/elsewhere"
+        os.environ["SIH_WITH_ENV_DIR"] = "alpha/beta/elsewhere"
+        try:
+            # 没登记 env 栏 → 环境变量一律不看（键位＝登记的 current）
+            self.assertEqual(reg.path("no_env_dir"), reg.root / "alpha" / "beta" / "noenv")
+            # 登记了 env 栏 → 照旧认覆盖
+            self.assertEqual(reg.path("with_env_dir"),
+                             reg.root / "alpha" / "beta" / "elsewhere")
+        finally:
+            os.environ.pop("SIH_NO_ENV_DIR", None)
+            os.environ.pop("SIH_WITH_ENV_DIR", None)
 
 
 EXCEPTION_FIXTURE_TOML = """
@@ -210,6 +238,22 @@ class ExceptionTableTest(unittest.TestCase):
         reg = pathreg.Registry(self.root, registry_path=plain)
         self.assertEqual(reg.exceptions(), {})
         self.assertFalse(reg.is_exception("a"))
+
+    def test_duplicate_exception_pattern_fails_closed(self):
+        """负例：例外表同一 pattern 出现两次即红（后一条不许悄悄盖掉前一条）。"""
+        dup = self.root / "dup.toml"
+        dup.write_text(
+            '[[paths]]\nid = "a"\nkind = "directory"\ncurrent = "a"\n'
+            'env = "SIH_A"\non_missing = "fail"\n'
+            '[[declared_exception]]\npattern = "x/y"\nkind = "glob"\n'
+            'reason = "r1"\nowner = "o1"\n'
+            '[[declared_exception]]\npattern = "x/y"\nkind = "glob"\n'
+            'reason = "r2"\nowner = "o2"\n',
+            encoding="utf-8")
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            pathreg.Registry(self.root, registry_path=dup)
+        self.assertEqual(ctx.exception.code, "registry_read")
+        self.assertIn("pattern 重复", str(ctx.exception))
 
 
 if __name__ == "__main__":

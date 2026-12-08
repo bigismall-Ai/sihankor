@@ -25,8 +25,18 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-RULINGS = ROOT / "core" / "law" / "rulings"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享库（路径源件相对位由它给出；导入位由 boot.paths 装好）
+RULINGS = PATHS.join("core_law", "rulings")
+#: 法源面扫查范围：core/ 下的两棵现存子树（core_law／core_mathematical_model
+#: 两键各一根——core/ 无单一目录键；core_specs／core_formal 两键只存在于目标
+#: 布局（当前布局缺件，取键即红），故不列入当前扫描面）＋路径源件本身
+#: （其相对位由共享库 pathreg 给出，本件不手拼）。
+CORE_TREES = tuple(PATHS.get(k) for k in ("core_law", "core_mathematical_model")) \
+    + (PATHS.root / pathreg.REGISTRY_REL,)
 
 TOOL = "ruling"
 CN = "一二三四五六七八九十"
@@ -102,11 +112,12 @@ def check_refs() -> list[tuple[str, str]]:
     """法源里的 ruling = "<slug>" 必须指得到同名裁定。"""
     out: list[tuple[str, str]] = []
     slugs = {p.stem for p in RULINGS.glob("*.md")} if RULINGS.exists() else set()
-    for path in sorted((ROOT / "core").rglob("*.toml")):
-        text = path.read_text(encoding="utf-8")
-        for slug in RULING_REF_RE.findall(text):
-            if slug not in slugs:
-                out.append((str(path.relative_to(ROOT)), f"引用不存在的裁定 {slug!r}"))
+    for tree in CORE_TREES:
+        for path in sorted(tree.rglob("*.toml")):
+            text = path.read_text(encoding="utf-8")
+            for slug in RULING_REF_RE.findall(text):
+                if slug not in slugs:
+                    out.append((str(path.relative_to(ROOT)), f"引用不存在的裁定 {slug!r}"))
     return out
 
 

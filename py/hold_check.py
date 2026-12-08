@@ -24,8 +24,11 @@ import hashlib
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-AGENTS = ROOT / "AGENTS.md"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+AGENTS = PATHS.root / "AGENTS.md"
 
 TOOL = "hold-check"
 PROBE_LEN = 12

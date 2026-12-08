@@ -30,8 +30,11 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / "core" / "law" / "lease-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+POLICY = PATHS.join("core_law", "lease-policy.toml")
 TOOL = "queue-consume"
 
 REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring",

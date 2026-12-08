@@ -26,14 +26,17 @@ import sys
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent      # py/ → 仓根
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+REPO = repo_root(Path(__file__))               # 仓根（唯一 bootstrap 给，不数层级）
+PATHS = _paths(REPO)
 #: 法源件落点（缺省）。
-DEFAULT_LAW = REPO / "core" / "law" / "model-assets.toml"
+DEFAULT_LAW = PATHS.join("core_law", "model-assets.toml")
 #: 接入件与本机暗格（chat 链三级解析的中两级；机器本地件，缺件＝空册不猜）。
-KEYS_PATH = REPO / ".sih" / "keys.toml"
-DARK_PATH = REPO / "eye-onnx.local.toml"
-#: 参数件缺省级（core/law/chat-memory.toml [chat-models]——runner 原链末位，缺省空）。
-PARAMS_PATH = REPO / "core" / "law" / "chat-memory.toml"
+KEYS_PATH = PATHS.path("state_config_secrets")
+DARK_PATH = PATHS.path("eye_local_darkroom")
+#: 参数件缺省级（core_law 键下的 chat-memory.toml [chat-models]——runner 原链末位，缺省空）。
+PARAMS_PATH = PATHS.join("core_law", "chat-memory.toml")
 
 #: chat 链消费面接线表（env 名／接入段——接线住代码，判据值住法源件）。
 #: legacy_c7＝塔席换装批 2026-10-28 前的 [c7] 共席位兜底（暗格级，chat 先例保留）。

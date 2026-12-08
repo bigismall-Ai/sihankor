@@ -41,12 +41,15 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / "core" / "mathematical-model"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+PY = PATHS.get("toolkit_devices")
+MODEL = PATHS.get("core_mathematical_model")
 CLAIMS = MODEL / "_material" / "claims.toml"
-TERMS = ROOT / "core" / "law" / "terms.toml"
-INDEX = ROOT / "generated" / "model" / "model-index.md"
+TERMS = PATHS.join("core_law", "terms.toml")
+INDEX = PATHS.join("generated", "model", "model-index.md")
 
 TOOL = "rt_check"
 LINE_HEAD_RE = re.compile(r"^- ([^｜]+)｜")

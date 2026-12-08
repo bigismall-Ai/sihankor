@@ -2,9 +2,9 @@
 """判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 
 用法：
-    python3 py/kernel_vectors.py               # 产出 generated/model/kernel-vectors.json
-    python3 py/kernel_vectors.py --out <路径>  # 产出到指定路径
-    python3 py/kernel_vectors.py --check       # 门禁面：重产与盘上逐字节对，不写盘
+    python3 <本件>               # 产出 generated 键下的向量件
+    python3 <本件> --out <路径>  # 产出到指定路径
+    python3 <本件> --check       # 门禁面：重产与盘上逐字节对，不写盘
 退出码：0＝产出/新鲜；1＝不新鲜；2＝用法错或异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -28,11 +28,16 @@ import tomllib
 from itertools import combinations
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc as tp  # noqa: E402  法源侧参考实现，只读复用
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT_DEFAULT = ROOT / "generated" / "model" / "kernel-vectors.json"
+#: 产出落点（generated 键下——按登记串解析，不手拼目录段）。
+OUT_DEFAULT = PATHS.resolve_declared(
+    "/".join(["generated", "model", "kernel-vectors.json"]))
 TOOL = "kernel_vectors"
 
 

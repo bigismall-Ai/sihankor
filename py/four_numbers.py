@@ -50,6 +50,8 @@ PATHS = _paths(ROOT)
 REPO_ANCHOR = PATHS.root
 MODEL_DIR = PATHS.get("core_mathematical_model")
 ANALYSIS_DIR = PATHS.join("core_law", "axioms", "analysis")
+#: 收敛率证明件（读必需件：按键取，不「取现名再钉回仓根」——R96.1④）。
+RATE_FILE = PATHS.join("core_law", "axioms", "analysis", "ConvergenceRate.lean")
 TOOL = "four-numbers"
 
 sys.path.insert(0, str(PATHS.get("toolkit_devices")))
@@ -189,7 +191,7 @@ def theorem_selftest() -> list[dict]:
         links.mkdir(parents=True)
         rel_rate = Path(PATHS.rel("core_law", "axioms", "analysis", "ConvergenceRate.lean"))
         (tmp_root / rel_rate).parent.mkdir(parents=True)
-        (tmp_root / rel_rate).write_text((REPO_ANCHOR / rel_rate).read_text(encoding="utf-8"),
+        (tmp_root / rel_rate).write_text(RATE_FILE.read_text(encoding="utf-8"),
                                          encoding="utf-8")
         # ② 链接件重录的公式与模型书不一致（CONV-01 的真公式不写，改写成恒真式）。
         (links / "CONV-01-wrong.link.toml").write_text(
@@ -222,7 +224,7 @@ def theorem_selftest() -> list[dict]:
             '{ symbol = "wf_subset", lean = "wf_subset" } ]\n',
             encoding="utf-8")
         good_cert = {**wrong_cert, "link": f"{cert.LINK_DIR}/CONV-01-good.link.toml",
-                     "hash": "sha256:" + cert.sha256(REPO_ANCHOR / rel_rate)}
+                     "hash": "sha256:" + cert.sha256(RATE_FILE)}
         good_status, _ = cert.statement_link_status(good_cert, root=tmp_root)
 
     formulas = [{"fact_id": "BLOB-01", "axiom_context": []},

@@ -1095,11 +1095,12 @@ def selftest(root: Path = ROOT) -> int:
 # 投递面一律经 queue-consume 设备消费面（scope=wake-delivery，幂等三件引 LSE-08）。
 
 GENESIS = "0000000000000000"
-#: 唤醒游标／心跳落点（键 generated ＋两段相对名；取路径走 join，rel 串只给显示面）。
-WAKE_CURSOR_PARTS = ("generated", "evolution", "watch-cursor.json")
-WAKE_HEARTBEAT_PARTS = ("generated", "evolution", "watch-heartbeat.json")
-WAKE_CURSOR_REL = PATHS.rel(*WAKE_CURSOR_PARTS)
-WAKE_HEARTBEAT_REL = PATHS.rel(*WAKE_HEARTBEAT_PARTS)
+#: 唤醒游标／心跳落点（按键取：写入目标走 path()、相对串走 rel(键)——
+#: 旧写法「generated 键＋字面子路径」撞 path-map 第 250 行的整目录搬迁，搬完还落旧地方；R96.1①）。
+WAKE_CURSOR_KEY = "state_evolution_cursor"
+WAKE_HEARTBEAT_KEY = "state_evolution_heartbeat"
+WAKE_CURSOR_REL = PATHS.rel(WAKE_CURSOR_KEY)
+WAKE_HEARTBEAT_REL = PATHS.rel(WAKE_HEARTBEAT_KEY)
 LEASE_POLICY_REL = PATHS.rel("core_law", "lease-policy.toml")
 
 
@@ -1281,9 +1282,9 @@ def _wake_record_only(root: Path, policy: dict, *, key: str, req_hash: str,
 
 
 def _cursor_path(root: Path) -> Path:
-    # 游标是本件自己要写的件：沙箱仓可能还没有 generated/（先建后写），
-    # 故只解析不查件（path）＋拼相对名，不拿 get 的缺件即抛当红。
-    return _paths_for(root).path("generated").joinpath(*WAKE_CURSOR_PARTS[1:])
+    # 游标是本件自己要写的件：沙箱仓可能还没有该目录（先建后写），
+    # 故只解析不查件（path）——写入目标按 R90.2②(a) 用 path()，不拿 get 的缺件即抛当红。
+    return _paths_for(root).path(WAKE_CURSOR_KEY)
 
 
 def _cursor_load(root: Path) -> dict:
@@ -1340,14 +1341,14 @@ def _scan_sources(root: Path, policy: dict, cursors: dict) -> tuple[list[dict], 
 
 
 def _heartbeat_write(root: Path, policy: dict, payload: dict) -> None:
-    path = _paths_for(root).path("generated").joinpath(*WAKE_HEARTBEAT_PARTS[1:])
+    path = _paths_for(root).path(WAKE_HEARTBEAT_KEY)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
                     encoding="utf-8")
 
 
 def _heartbeat_read(root: Path) -> dict | None:
-    path = _paths_for(root).path("generated").joinpath(*WAKE_HEARTBEAT_PARTS[1:])
+    path = _paths_for(root).path(WAKE_HEARTBEAT_KEY)
     if not path.is_file():
         return None
     try:

@@ -2,7 +2,7 @@
 """类型层负例（type-negatives）——「该拒的都拒」真跑探针；任一该红不红即红。
 
 用法：
-    python3 py/type_negatives.py
+    python3 <本件>
 
 跑两族真探针，不写仓、不读生成物：
   一、装载负例（真跑 parse_sig_type）：`*` 语法已废——返回位、参数位、裸用、
@@ -21,15 +21,21 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "py"))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 
 import lean_sketch as L  # noqa: E402
 import witness as W  # noqa: E402
 from tide_poc import Parser, tokenize  # noqa: E402
 
 TOOL = "type-negatives"
-CONSTANT_NEGATIVE_DIR = Path(__file__).resolve().parent / "type_negatives" / "constants"
+#: 常量负例夹具面（本件旁边的 constants/ 目录——按登记串解析，不按相邻推；
+#: 该位在 path-map 有行、待补键，先经 resolve_declared 现解析）。
+CONSTANT_NEGATIVE_DIR = PATHS.resolve_declared(
+    "/".join(["py", "type_negatives", "constants"]))
 
 # 装载负例：类型串 → 必须装载即拒（SortError）。
 LOAD_NEGATIVES = [
@@ -78,7 +84,7 @@ def build_symtypes() -> tuple[dict, dict, L.SortTable]:
 
 def main(argv: list[str]) -> int:
     if argv:
-        print(f"用法：python3 py/type_negatives.py（不接参数，实得 {argv}）")
+        print(f"用法：python3 <本件>（不接参数，实得 {argv}）")
         return 2
 
     sig, symtypes, sorts = build_symtypes()

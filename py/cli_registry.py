@@ -105,9 +105,14 @@ def locate(name: str, root=None) -> dict:
 
     注册表路径与仓根经引导件（``boot.paths`` → root 设备 → 共享 pathreg）取，
     布局段零手拼；解释器暂为当前进程解释器（``sys.executable``）。
+
+    ``path`` 栏按**登记串**解析（``resolve_declared``）——不许写运行期兜底：
+    注册表串对不上任何逻辑键即红（``declared_unregistered``／``declared_ambiguous``），
+    不许静默回退到「按仓根相对串直接拼」那种旧办法（R90.2②；R94.5⑤／路丙①）。
     """
     import boot  # noqa: PLC0415  同目录引导件，延迟导入免环
     paths = boot.paths(root)
+    import pathreg  # noqa: PLC0415  共享库（boot.paths 已把它放进导入面）
     registry = paths.join("core_law", REGISTRY_NAME)
     rows, problems = load(registry)
     if problems:
@@ -117,7 +122,13 @@ def locate(name: str, root=None) -> dict:
         where = paths.rel("core_law", REGISTRY_NAME)
         raise SystemExit(f"cli_registry.locate：未登记命令 {name!r}（{where} 无此行）")
     rel = str(row["path"])
-    target = paths.resolve_rel(rel)
+    try:
+        target = paths.resolve_declared(rel)
+    except pathreg.PathregError as exc:  # 失败关闭：登记串对不上键／并列即红
+        raise SystemExit(
+            f"cli_registry.locate：注册表 path 栏 {rel!r} 对不上逻辑键：{exc.message}"
+            f"（{exc.code}）"
+        ) from exc
     if not target.is_file():
         raise SystemExit(f"cli_registry.locate：命令件缺件 {rel}（解析位 {target}）")
     return {"name": name, "rel": rel, "path": target,

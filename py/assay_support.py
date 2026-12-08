@@ -2,11 +2,11 @@
 """鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。
 
 用法：
-    sih assay-support                 # 渲 assay-support/report.md
+    sih assay-support                 # 渲缺省落点（按键取）
     sih assay-support --check         # 查：投影新鲜度＋头部源哈希对表（篡改即红）
     sih assay-support --json          # 机器读数（JSON 清单）
     sih assay-support --root <dir>    # 换仓根（离线 mock 用；源件相对仓根读）
-    sih assay-support --out <file>    # 换落点（默认 assay-support/report.md）
+    sih assay-support --out <file>    # 换落点（缺省落点按键取）
 退出码：0＝绿；1＝有红；2＝用法错。
 
 采集面六件（只读；源件相对仓根读，一个字不回写）：
@@ -19,7 +19,7 @@
 
 D 三规矩（全款）：
   · 确定：读数全由源件算出，无时刻戳无随机数；同一源态两次渲必字节同。
-  · 不回流：只以读模式打开源件，唯一写面是落点（默认 assay-support/report.md）。
+  · 不回流：只以读模式打开源件，唯一写面是落点（缺省落点按键取）。
   · 不编造：源件缺即缺格（如实写缺与源路径），绝不补数、绝不猜。
 """
 from __future__ import annotations

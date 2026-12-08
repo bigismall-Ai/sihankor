@@ -2,12 +2,12 @@
 """推导边反例搜索（derive-check）——拿见证夹具的有限模型搜「父真∧子假」，另核同书能否同时满足。
 
 用法：
-    python3 py/derive_check.py              # 全量：195 条推导边＋14 本模型书同书一致性
-    python3 py/derive_check.py --list       # 只列边与夹具覆盖，不求值
-    python3 py/derive_check.py --edge ANC-02 # 只搜一条子公式出边
-    python3 py/derive_check.py --selftest   # 负例自证（内存坏料：假边父真子假必红）
-    python3 py/derive_check.py --loose      # 诊断口径：跨案补全出的反例也判红（不作门禁默认）
-    python3 py/derive_check.py --model      # 只列整册模型与逐条公式的真值（诊断）
+    python3 <本件>              # 全量：195 条推导边＋14 本模型书同书一致性
+    python3 <本件> --list       # 只列边与夹具覆盖，不求值
+    python3 <本件> --edge ANC-02 # 只搜一条子公式出边
+    python3 <本件> --selftest   # 负例自证（内存坏料：假边父真子假必红）
+    python3 <本件> --loose      # 诊断口径：跨案补全出的反例也判红（不作门禁默认）
+    python3 <本件> --model      # 只列整册模型与逐条公式的真值（诊断）
 退出码：0＝绿或黄；1＝红；2＝用法错。
 stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
 
@@ -44,7 +44,6 @@ import tide_poc as tp  # noqa: E402  同一套 tokenizer／Parser／canonical
 import witness as wit  # noqa: E402  同一套有限模型求值原语（key／as_rat／eval_num）
 
 TOOL = "derive-check"
-ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = wit.MODEL_DIR
 WITNESS_DIR = wit.WITNESS_DIR
 BOOK_MODEL_DIR = WITNESS_DIR / "book-model"   # 整册单一有限模型（非单条场景）

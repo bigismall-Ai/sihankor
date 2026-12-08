@@ -238,9 +238,9 @@ lifecycle = "source"
 source_state = "present"
 action = "move"
 role = "leaf"
-status = "blocked"
+status = "draft"
 evidence = "lifecycle.csv:71-75; REVIEW-initial.md:122"
-notes = "runtime 仍是另一作用域；本行只登记目标归属，不批准收编。"
+notes = "runtime 作用域未代裁（R-P0-09 在案）；本键只许按键取位（导入位／cwd 锚），不许当搬迁依据——搬 runtime 下的件仍以 path-map 逐行为准。"
 
 [[paths]]
 id = "runtime_bench"
@@ -4728,8 +4728,8 @@ owner = "state/config"
 [[declared_exception]]
 pattern = "/Users/moc/workspaces/SiAgent/sihankor/ledger"
 kind = "absolute"
-reason = "绝对路径／家目录路径：仓外位置，不作仓根相对键"
-owner = "state/config"
+reason = "绝对路径写法：本仓 ledger 目录（键 records_ledger）的绝对形式，不是仓外位置"
+owner = "records/ledger"
 [[declared_exception]]
 pattern = "SIH_MODELS_ROOT"
 kind = "non_path"
@@ -5088,3 +5088,79 @@ role = "root"
 status = "draft"
 evidence = "root-design.md:153-170"
 notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+# ==== 手写登记块（R96.1①：键＋手拼子路径撞搬迁表——三枚手写键，勿手改生成块）====
+# 「generated 键＋字面子路径」凑位置，撞上 path-map 的搬迁行：path-map 第 250 行
+# 要把 generated/evolution 整体搬到 state/evolution、第 269 行要把
+# generated/model/transcribe-drafts/dictation.toml 搬到 state/transcribe-drafts/。
+# 照旧写法搬完还落在旧地方 → 三处改为按键取（写入目标走 path()、相对串走 rel(键)）。
+# 这三枚是**手写登记**（不是 Route C 生成块产出的文件级键——生成块只认法源串）。
+
+[[paths]]
+id = "state_evolution_cursor"
+current = "generated/evolution/watch-cursor.json"
+target = "state/evolution/watch-cursor.json"
+layout = "both"
+base = "repo"
+env = "SIH_STATE_EVOLUTION_CURSOR"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "state/evolution"
+lifecycle = "mutable"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:250"
+notes = "巡检游标件（热状态；path-map 第 250 行 generated/evolution→state/evolution 整目录搬迁）；owner 照 path-map 行（state/evolution）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
+[[paths]]
+id = "state_evolution_heartbeat"
+current = "generated/evolution/watch-heartbeat.json"
+target = "state/evolution/watch-heartbeat.json"
+layout = "both"
+base = "repo"
+env = "SIH_STATE_EVOLUTION_HEARTBEAT"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "state/evolution"
+lifecycle = "mutable"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:250"
+notes = "巡检心跳件（热状态；path-map 第 250 行 generated/evolution→state/evolution 整目录搬迁）；owner 照 path-map 行（state/evolution）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
+[[paths]]
+id = "state_transcribe_drafts"
+current = "generated/model/transcribe-drafts"
+target = "state/transcribe-drafts"
+layout = "both"
+base = "repo"
+env = "SIH_STATE_TRANSCRIBE_DRAFTS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "state/transcribe-drafts"
+lifecycle = "mutable"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:269"
+notes = "誊写草稿目录（热状态；path-map 第 269 行 generated/model/transcribe-drafts/dictation.toml→state/transcribe-drafts/dictation.toml）；owner 照 path-map 行（state/transcribe-drafts）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"

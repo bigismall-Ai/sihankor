@@ -100,6 +100,12 @@ class Registry:
                     f"例外表类别不在闭集内：{kind!r}（闭集＝{sorted(EXCEPTION_KINDS)}）",
                 )
             pattern = str(row["pattern"]).strip()
+            if pattern in out:
+                raise PathregError(
+                    "registry_read",
+                    f"例外表 pattern 重复：{pattern!r}（同串两条＝后一条悄悄盖掉前一条，"
+                    f"失败关闭）",
+                )
             out[pattern] = row
         return out
 
@@ -112,7 +118,14 @@ class Registry:
 
     @staticmethod
     def _env_name(row: dict) -> str:
-        return str(row.get("env") or "").strip() or ("SIH_" + str(row["id"]).upper())
+        """环境覆盖名：**只认登记的 ``env`` 栏**——没登记就没有环境变量名。
+
+        不再由键名派生隐式缺省名 ``SIH_<键名>``（R96.1⑥）：环境变量是**登记面**，
+        不是键名的机械投影；没登记 ``env`` 栏的键**不许读环境变量**（否则用户
+        自己的 zshrc 就能把库位悄悄挪走——环境要走总台调度，不绑个人配置）。
+        登记了 ``env`` 栏的键照旧认覆盖（211 键本批不动，等账本开关设计一并裁）。
+        """
+        return str(row.get("env") or "").strip()
 
     def _base_dir(self, row: dict) -> Path:
         # 进程内锚一律落回本 Registry 的仓根：repo/cwd/config 三基同根。
@@ -131,7 +144,7 @@ class Registry:
                 "blocked_key",
                 f"逻辑键 {row.get('id')} 状态 blocked：{row.get('notes', '')}",
             )
-        raw_env = os.environ.get(self._env_name(row))
+        raw_env = os.environ.get(self._env_name(row)) if self._env_name(row) else None
         if raw_env is not None and str(raw_env).strip():
             value = str(raw_env).strip()
             if "\x00" in value or "\\" in value:
@@ -178,6 +191,16 @@ class Registry:
 
     def path(self, key: str) -> Path:
         """只解析不查件（构建／诊断用；取件一律走 :meth:`get`／:meth:`require`）。
+
+        **用法边界（R90.2②）**——``path()``／``resolve_declared()`` 只许两种用法：
+
+        (a) **写入目标**：先取位、再在取到的位下建目录写件（目标此刻可以不存在）；
+        (b) **调用方契约本身就是「缺件如实报缺」**：调用方自己拿存在性判断做
+            分支（缺件即当「没有」处理，不崩栈、不当红）。
+
+        **读必需件不许走这里**——读取必需件仍走 ``get()``／``join()``（键上的
+        ``on_missing=fail`` 照旧生效）；用 ``path()`` 绕开它＝把「缺件即红」的
+        判据偷换成「缺件也不管」。
 
         沙箱树的拼法（R77.1-3）：先 ``paths().path(key)`` 拿目标位，再建目录／写件。
         """

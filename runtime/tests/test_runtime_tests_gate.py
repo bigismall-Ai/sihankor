@@ -18,6 +18,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -103,3 +104,43 @@ class RunOnePathPin(unittest.TestCase):
             env=seen["env"], capture_output=True, text=True, timeout=120)
         self.assertEqual(probe.returncode, 0, probe.stdout + probe.stderr)
         self.assertEqual(probe.stdout.strip(), sys.version.split()[0])
+
+
+class OwnerTableColumnAlignment(unittest.TestCase):
+    """装表硬校验：行字段数 ≠ 表头字段数即红（列与列错位不许悄悄读过）。"""
+
+    def _table(self, tmp: Path, body: str) -> Path:
+        table = tmp / "ownership.csv"
+        table.write_text(
+            "path,owner,kind,current_runner,target_owner,evidence,notes,"
+            "classification_status,import_keys,dispatch\n" + body,
+            encoding="utf-8")
+        return table
+
+    def test_misaligned_row_is_rejected(self):
+        """负例：`import_keys` 里的逗号没加引号 → 整行右移一格 → 装表即红。"""
+        with tempfile.TemporaryDirectory() as tds:
+            tmp = Path(tds)
+            table = self._table(tmp, "alpha/beta.py,zeta/eta.py,unit,,,,e,m,desk_src,pathreg_src,selftest\n")
+            out = tmp / "m.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = rt.gen_manifest(owner_table=table, out=out)
+            self.assertEqual(code, 1)
+            self.assertFalse(out.exists())
+            self.assertIn("字段数", buf.getvalue())
+
+    def test_aligned_row_is_accepted(self):
+        """正例：同一行加引号 → 字段数对上 → 装表绿。"""
+        with tempfile.TemporaryDirectory() as tds:
+            tmp = Path(tds)
+            table = self._table(
+                tmp, 'alpha/beta.py,zeta/eta.py,unit,,,,e,m,"desk_src,pathreg_src",selftest\n')
+            out = tmp / "m.json"
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = rt.gen_manifest(owner_table=table, out=out)
+            self.assertEqual(code, 0, buf.getvalue())
+            doc = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(doc["entries"]["alpha/beta.py"]["import_keys"],
+                             ["desk_src", "pathreg_src"])

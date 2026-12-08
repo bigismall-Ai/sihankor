@@ -22,9 +22,12 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-TERMS = ROOT / "core" / "law" / "terms.toml"
-CLAIMS = ROOT / "core" / "mathematical-model" / "_material" / "claims.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+TERMS = PATHS.join("core_law", "terms.toml")
+CLAIMS = PATHS.join("core_mathematical_model", "_material", "claims.toml")
 
 TOOL = "terms"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")

@@ -24,11 +24,14 @@ from typing import Callable
 
 import context_assembler as ca
 
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
 TOOL = "claim-checks"
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
 #: 运行时源面（grep 的对象）：py 不 import runtime（零 import 家规），
 #: 只用 subprocess 跑 grep 读源码——照 py/intent_events.py 的先例。
-RUNTIME_SRC = ROOT / "runtime" / "sihruntime"
+RUNTIME_SRC = PATHS.get("runtime_sihruntime")
 #: reason_code 字面量形：`"reason_code": "real"` ／ `reason_code="real"`。
 #: 值不限定 ASCII——非 ASCII 的写法同样要被抓出来（越闭集即红）。
 REASON_CODE_LITERAL_RE = r"""reason_code["']?\s*[:=]\s*["']([^"']+)["']"""

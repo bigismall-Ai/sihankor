@@ -38,10 +38,13 @@ import re
 import tomllib
 from pathlib import Path
 
-#: 注册表路径（现读 core/law/judge-adapters.toml；环境变量可覆盖——测试用）。
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+#: 注册表路径（现读 core_law 键下的 judge-adapters.toml；环境变量可覆盖——测试用）。
 ADAPTERS_ENV = "SIH_JUDGE_ADAPTERS"
-ROOT = Path(__file__).resolve().parent.parent
-ADAPTERS = ROOT / "core" / "law" / "judge-adapters.toml"
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+ADAPTERS = PATHS.join("core_law", "judge-adapters.toml")
 
 _TOOL = "failure_set"
 

@@ -52,7 +52,11 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc  # noqa: E402  复用其 canonical/tokenize/Parser，不改它
 import transcriber  # noqa: E402  复用其机械切词器 cut_terms（同一把尺子量词册）
 

@@ -16,6 +16,7 @@ from pathlib import Path
 
 import desk
 import cli_registry  # noqa: E402  注册表装载器（负例：缺 ruling 只报问题、不崩栈）
+import pathreg  # noqa: E402  共享库（登记表相对位由它给出）
 
 
 class DeskTest(unittest.TestCase):
@@ -24,6 +25,8 @@ class DeskTest(unittest.TestCase):
         self.assertEqual(str(desk.root()), str(desk.paths.get("repo_root")))
 
     def test_paths_handle_resolves_key(self):
+        # 比完整路径（不只判「是个目录」）：键位＝仓根＋键登记的现名
+        self.assertEqual(desk.paths.get("tests"), desk.paths.root / desk.paths.rel("tests"))
         self.assertTrue(desk.paths.get("tests").is_dir())
         # 句柄自带注册表位（不拼路径字面）
         self.assertTrue(desk.paths.registry_path.is_file())
@@ -115,6 +118,53 @@ class CliRegistryLoadTest(unittest.TestCase):
             rows, problems = cli_registry.load(path)
             self.assertEqual(len(rows), 1)
             self.assertTrue(any("[registry].ruling 缺" in p for p in problems), problems)
+
+
+class CliRegistryLocateTest(unittest.TestCase):
+    """``locate`` 按登记串解析（``resolve_declared``）：对不上任何键即红，不许静默回退。
+
+    负例（路丙①）：注册表里写一个对不上任何键的 ``path`` → ``locate`` 报红
+    （不是悄悄退回「按仓根相对串直接拼」那种旧办法）。
+    """
+
+    def _sandbox(self, tds: str, registry_path: str) -> Path:
+        """搭一间带自定义注册表的沙箱仓（注册表 path 栏＝待验的那一串）。
+
+        登记表相对位由 pathreg 库给出（它自己认这个位）——本件不手拼路径字面。
+        """
+        root = Path(tds)
+        (root / "alpha" / "beta").mkdir(parents=True)
+        table = root / pathreg.REGISTRY_REL
+        table.parent.mkdir(parents=True, exist_ok=True)
+        table.write_text(
+            'schema = "test/minimal-paths@1"\n\n'
+            '[[paths]]\nid = "core_law"\nkind = "directory"\n'
+            'current = "alpha/beta"\nenv = "SIH_CORE_LAW"\non_missing = "fail"\n',
+            encoding="utf-8")
+        (root / "alpha" / "beta" / "cli-registry.toml").write_text(
+            '[registry]\nruling = "test/cli-registry"\n\n'
+            '[[cli]]\nname = "demo"\n'
+            f'path = "{registry_path}"\n'
+            'usage = "demo"\n'
+            'in_gates = false\n',
+            encoding="utf-8")
+        return root
+
+    def test_unregistered_path_is_red_not_silent_fallback(self):
+        with tempfile.TemporaryDirectory() as tds:
+            root = self._sandbox(tds, "no/such/registered/key.py")
+            with self.assertRaises(SystemExit) as ctx:
+                cli_registry.locate("demo", root=root)
+            self.assertIn("对不上逻辑键", str(ctx.exception))
+
+    def test_registered_path_resolves(self):
+        """正例：登记串对上键 → locate 给得出句柄（对照负例）。"""
+        with tempfile.TemporaryDirectory() as tds:
+            root = self._sandbox(tds, "alpha/beta/demo.py")
+            (root / "alpha" / "beta" / "demo.py").write_text("x = 1\n", encoding="utf-8")
+            handle = cli_registry.locate("demo", root=root)
+            self.assertEqual(handle["name"], "demo")
+            self.assertTrue(handle["path"].is_file())
 
 
 if __name__ == "__main__":

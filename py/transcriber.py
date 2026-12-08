@@ -44,7 +44,9 @@ CLAIMS = PATHS.join("core_mathematical_model", "_material", "claims.toml")
 TERMS = PATHS.join("core_law", "terms.toml")
 PLATES = PATHS.join("core_law", "device-plates.toml")
 EVENTS = PATHS.path("material_events")
-DRAFT_DIR = PATHS.join("generated", "model", "transcribe-drafts")
+#: 誊写草稿目录（按键取：写入目标走 path()——旧写法「generated 键＋字面子路径」
+#: 撞 path-map 第 269 行的搬迁，搬完还落旧地方；R96.1①）。
+DRAFT_DIR = PATHS.path("state_transcribe_drafts")
 
 TOOL = "transcriber"
 GENESIS = "0" * 16

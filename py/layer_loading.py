@@ -27,8 +27,11 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LAW_PATH = ROOT / "core" / "law" / "layer-boundary-loading.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+LAW_PATH = PATHS.join("core_law", "layer-boundary-loading.toml")
 
 #: 检查型闭集：kind → 允许的键（键闭集，防拼写走私）。
 CHECK_KEYS: dict[str, set[str]] = {

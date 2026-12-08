@@ -6,8 +6,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "py"))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import model_assets as ma                       # noqa: E402  py 面执法件（判据住数据件）
 
 TOOL = "models"

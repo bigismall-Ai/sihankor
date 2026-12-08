@@ -50,8 +50,11 @@ from urllib.parse import unquote, urlsplit
 
 from ledgerdb_backup_guard import authorized_backup
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY_PATH = ROOT / "core" / "law" / "ledger-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+POLICY_PATH = PATHS.join("core_law", "ledger-policy.toml")
 
 REQUIRED_DB_KEYS = ("path_env", "default_path", "journal_mode", "busy_timeout_ms")
 # 开库参数设置的重试键：可选（老政策件缺省时用代码缺省值），在册政策件显式声明。
@@ -445,7 +448,7 @@ def _read_policy_doc(path: Path) -> dict:
 
 def _resolve_legacy(rel: str) -> Path:
     p = Path(rel)
-    return p if p.is_absolute() else (ROOT / p)
+    return p if p.is_absolute() else PATHS.root / p
 
 
 def _policy_problems(doc: dict) -> list[str]:

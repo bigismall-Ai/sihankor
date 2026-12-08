@@ -27,7 +27,6 @@ import sys
 from pathlib import Path
 
 TOOL = "render-philosophy-patch"
-ROOT = Path(__file__).resolve().parent.parent
 
 ARROWS = {"→": "U+2192", "←": "U+2190", "↑": "U+2191", "↓": "U+2193", "⇒": "U+21D2"}
 FENCE_RE = re.compile(r"^\s*```(.*)$")

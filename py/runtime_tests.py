@@ -19,7 +19,7 @@
 判据住法源侧门接线册（键 core_law／gate-wiring.toml）（[[gate]] name="真机运行时" 的 pin 面＝钉面清单），
 代码只求值：一件钉面＝一件 runtime 考题件，门跑的时候就在跑它。
 每件独立进程跑（跨件状态不串：runtime 考题多有全局态打桩，串跑会互相污染）。
-跑法与测试面既有约定同款：cwd＝运行时树（按归属：键 runtime_sihruntime 包的父目录），
+跑法与测试面既有约定同款：cwd＝运行时树（按归属：键 engine_runtime 的现行位），
 PYTHONPATH 指向仓根＋共享库导入面＋清单行 import_keys 指到的目录。
 测试解释器需 zstd 后端：第三方 zstandard 或 Python 3.14 标准库 compression.zstd
 （无后端时 blobstore／memory 钉面红＝环境红，门 JSON detail 的 python／zstd 两格供分辨）。
@@ -49,7 +49,7 @@ CLI_NAME = "runtime-tests"
 # 归属表与清单件：归属表是 runtime-tests 设备的**配置位**数据（非判据法源、非生成物），
 # 随设备落 toolkit/devices/runtime-tests/config/（R76.1 新件落 toolkit/；设备目录仅落配置位、
 # 未建卡/铭牌/点名册登记，属后续批次）。读取位置按键给：键 ``runtime_tests_config``
-# （path-map 行由主编排补；本批先用 --owner-table 显式路径生成清单，待键到位后缺省走键）。
+# （键已在册；缺省走键，--owner-table 显式路径仍可覆盖——离线对表用）。
 OWNER_TABLE_KEY = "runtime_tests_config"
 OWNER_TABLE_NAME = "ownership.csv"
 MANIFEST = PATHS.join("generated", "test-manifest.json")
@@ -64,17 +64,16 @@ def owner_table_path() -> Path:
 #   仓根＋py 面（toolkit_devices 键）：boot 单锚与共享引导所在；
 #   desk／pathreg／root 的导入位**按键取**（desk_src／pathreg_src／root_src），
 #   逐件由归属表 import_keys 给——不许按兄弟推（不再有 _SHARED_ROOT / "desk" / "src"）。
-DESK_SRC_KEY = "desk_src"
-PATHREG_SRC_KEY = "pathreg_src"
-ROOT_SRC_KEY = "root_src"
+#   （这三个键名由归属表逐行给出，本件不另存常量——常量在册即两份事实。）
 
 
 def _runtime_tree() -> Path:
-    """runtime 树＝包键 ``runtime_sihruntime`` 的父目录（按归属：包所在目录＝包的父目录）。
+    """runtime 树＝键 ``engine_runtime`` 的现行位（按键取，不按相邻推目录）。
 
-    不按现行相邻推（``tests`` 的父级）——目标布局挪树后那样会坏。
+    该键本批解封、**仅限取位**（导入位／cwd 锚）：runtime 作用域未代裁，
+    本键不许当搬迁依据——搬 runtime 下的件仍以 path-map 逐行为准。
     """
-    return PATHS.get("runtime_sihruntime").parent
+    return PATHS.get("engine_runtime")
 
 
 def _test_import_path(import_keys: list[str]) -> str:
@@ -415,6 +414,21 @@ def gen_manifest(owner_table: Path | None = None, out: Path | None = None) -> in
         text = table.read_text(encoding="utf-8")
     except OSError as exc:
         return _emit_status("reject", {"manifest": f"归属表读不了：{exc}"}, 1)
+    # 装表硬校验：行字段数 ≠ 表头字段数即红——不许悄悄读错列
+    # （未加引号的逗号值会让整行右移一格，列与列一一错位：R96.1②）。
+    try:
+        raw_rows = list(csv.reader(text.splitlines()))
+    except csv.Error as exc:
+        return _emit_status("reject", {"manifest": f"归属表解析失败：{exc}"}, 1)
+    if not raw_rows:
+        return _emit_status("reject", {"manifest": "归属表空——表头都没有"}, 1)
+    header = raw_rows[0]
+    width = len(header)
+    for lineno, raw in enumerate(raw_rows[1:], start=2):
+        if len(raw) != width:
+            return _emit_status("reject", {"manifest": (
+                f"归属表第 {lineno} 行字段数 {len(raw)} ≠ 表头字段数 {width}"
+                f"（第 {lineno} 行：{raw[0] if raw else ''}）——列与列错位即红")}, 1)
     rows = csv.DictReader(text.splitlines())
     files: list[str] = []
     entries: dict[str, dict] = {}
