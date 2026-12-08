@@ -162,12 +162,24 @@ def assemble_import_surface(root=None) -> list[str]:
                     added.append(rel)
                 ensured.append(rel)
     # 幂等：两次调用装完的面相同（本轮新增的目录只在第一次进 sys.path）。
-    # 去重（同一目录多台设备共用时只留一次）——装配面是**目录集**，不是逐台清单。
+    # 去重（同一目录多台设备共用时只留一次）＋**祖先已装则跳过**（子目录不重复装）
+    # ——装配面是**目录集**，不是逐台清单；现布局下它仍只含设备面那一个目录。
     out: list[str] = []
     for item in ensured:
-        if item not in out:
-            out.append(item)
+        path = Path(item)
+        if any(path == Path(seen) or _is_under(path, Path(seen)) for seen in out):
+            continue
+        out.append(item)
     return out
+
+
+def _is_under(child: Path, parent: Path) -> bool:
+    """child 是否在 parent 之下（逐段比，不解析符号链接）。"""
+    try:
+        child.relative_to(parent)
+        return True
+    except ValueError:
+        return False
 
 
 def import_surface_dirs(root=None) -> list[str]:
