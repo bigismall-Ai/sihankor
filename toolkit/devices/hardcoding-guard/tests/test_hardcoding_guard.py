@@ -718,12 +718,16 @@ class KeyTableAbsentTest(unittest.TestCase):
 
     HIT = CompareSemanticsTest.HIT            # root_var_concat（键面无关类，照常计数）
     LIT = "X = 'core/law/a.toml'\n"           # 布局段字面（键面相关类：无键表无从判）
+    # 键面相关类的两种调用形（无键表时不得崩、不计、只报未判）：
+    COMPOSED = "PATHS = paths\nX = PATHS.get('core_law') / 'cli-registry.toml'\n"
+    ENVOVR = "import os\nos.environ['SIH_CORE_LAW'] = 'x'\n"
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="guard-nokey-"))
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         _init_repo(self.root)                  # 不落键表
-        _commit(self.root, {"pkg/a.py": self.HIT + self.LIT}, "无键表仓")
+        src = self.HIT + self.LIT + self.COMPOSED + self.ENVOVR
+        _commit(self.root, {"pkg/a.py": src}, "无键表仓")
 
     def _run(self, *args, block: bool = False):
         return _run_main(self.root, *args, block=block)

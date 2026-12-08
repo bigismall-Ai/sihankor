@@ -330,7 +330,8 @@ class Ctx:
         self.root = root
         self.rows, self.exceptions, self.key_table_reason = key_table(root)
         self.key_table_absent = self.rows is None
-        rows = self.rows or {}
+        self.rows = self.rows or {}  # 键表缺席＝空表（消费面统一空表语义；缺席信号只走旗）
+        rows = self.rows
         #: 被扫树上的件路径集（乙判据的「留行」证据：树上有、键表里没登记 ⇒ 表没搬它＝留）
         self.tree_files: frozenset[str] = frozenset()
         #: 目录粒度的搬迁行（由文件级键行机械派生：同一目录下各件搬到同一新目录 ⇒ 该目录也搬）
