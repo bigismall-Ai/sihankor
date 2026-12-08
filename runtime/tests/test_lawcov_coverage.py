@@ -21,9 +21,11 @@ import lawcov  # noqa: E402
 from _ledger_mode import session_pin  # noqa: E402  形态钉住（R128.1／R130.3）
 
 
-def _cand(commit: str, before_sha=None, after_sha=None, ph="ph:1", kind="human_signed"):
+def _cand(commit: str, before_sha=None, after_sha=None, ph="ph:1", kind="human_signed",
+          detail_digest=None):
     return {"ph": ph, "commit": commit, "kind": kind,
-            "before_sha": before_sha, "after_sha": after_sha}
+            "before_sha": before_sha, "after_sha": after_sha,
+            "detail_digest": detail_digest}
 
 
 class CoversRuleTests(unittest.TestCase):
@@ -113,6 +115,58 @@ class PageLedgerCoversRuleTests(unittest.TestCase):
         covered, stale = lawcov._covers(ch, cands, {"c-parent"})
         self.assertTrue(covered)
         self.assertFalse(stale)
+
+
+class NonPolicyDetailDigestTests(unittest.TestCase):
+    """R130.3(5)：非政策项（facts／axioms／symbols／sorts／terms）按 detail 摘要覆盖。
+
+    修前实况：只有政策项带 before/after 摘要可比 ⇒ 页账事件（不走 live 规则）对
+    非政策项恒不覆盖——切后第一笔改公式／符号／种类／词册／公理的提交签了也红。
+    修法：本提交自己的变更项经 `signoff._hash_bearing_change`（与包面 R130.1 同一
+    函数）得 `detail_digest`，与包内同键变更项的 `detail_digest` 比。
+    """
+
+    def test_page_packet_matching_detail_digest_covers_non_policy(self) -> None:
+        """页账事件＋detail 摘要相同 ⇒ 非政策项覆盖成立。"""
+        ch = {"fact_id": "terms:term-1", "kinds": ["terms_changed"],
+              "detail_digest": "dg:aaaa"}
+        covered, stale = lawcov._covers(ch, [_cand("", detail_digest="dg:aaaa")],
+                                        {"c-parent", "c-earlier"})
+        self.assertTrue(covered)
+        self.assertFalse(stale)
+
+    def test_page_packet_different_detail_digest_is_stale(self) -> None:
+        """页账旧包＋detail 摘要不同 ⇒ 不覆盖且标旧包（同键不同内容盖不住）。"""
+        ch = {"fact_id": "terms:term-1", "kinds": ["terms_changed"],
+              "detail_digest": "dg:aaaa"}
+        covered, stale = lawcov._covers(ch, [_cand("", detail_digest="dg:bbbb")],
+                                        {"c-parent", "c-earlier"})
+        self.assertFalse(covered)
+        self.assertTrue(stale)
+
+    def test_non_policy_item_without_candidates_is_uncovered(self) -> None:
+        """非政策项无候选 ⇒ 不覆盖（也不标旧包）。"""
+        ch = {"fact_id": "terms:term-1", "kinds": ["terms_changed"],
+              "detail_digest": "dg:aaaa"}
+        covered, stale = lawcov._covers(ch, [], {"c-parent"})
+        self.assertFalse(covered)
+        self.assertFalse(stale)
+
+    def test_gated_changes_carry_detail_digest_same_function_as_packet_face(self) -> None:
+        """_gated_changes 的 detail 摘要与包面（R130.1 `_hash_bearing_change`）同源同值。"""
+        import signoff
+        before = {"facts": {}, "axioms": {"A1": "旧句"}, "symbols": {}, "sorts": {},
+                  "term_table": {}, "policies": {}, "terms": set()}
+        after = {"facts": {}, "axioms": {"A1": "新句"}, "symbols": {}, "sorts": {},
+                 "term_table": {}, "policies": {}, "terms": set()}
+        items = lawcov._gated_changes(before, after)
+        ax = [x for x in items if x["fact_id"] == "A1"]
+        self.assertEqual(len(ax), 1)
+        want = signoff._hash_bearing_change(
+            {"fact_id": "A1", "kinds": ["axiom"],
+             "detail": {"axiom": ["旧句", "新句"]}}).get("detail_digest")
+        self.assertEqual(ax[0].get("detail_digest"), want)
+        self.assertTrue(str(ax[0].get("detail_digest")).startswith("dg:"))
 
 
 class ReadFaceTests(unittest.TestCase):

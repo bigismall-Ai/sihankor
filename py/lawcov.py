@@ -157,6 +157,13 @@ def _gated_changes(before: dict, after: dict) -> list[dict]:
             if "before_sha" in ch or "after_sha" in ch:
                 item["before_sha"] = ch.get("before_sha")
                 item["after_sha"] = ch.get("after_sha")
+            # R130.3(5)：**全部各项**再带 detail 摘要——与包面 R130.1 用**同一个
+            # 函数**（signoff._hash_bearing_change）算，页账事件按内容覆盖时
+            # 非政策项（facts／axioms／symbols／sorts／terms）同键同摘要才盖得住
+            # （修前只认政策项的 before/after ⇒ 页账形态下非政策项恒红，签了也红）。
+            dig = signoff._hash_bearing_change(ch).get("detail_digest")
+            if dig:
+                item["detail_digest"] = dig
             out.append(item)
     return out
 
@@ -256,13 +263,16 @@ def _ancestors(rev: str) -> set[str]:
 def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, bool]:
     """这一笔变更是否被已签事件覆盖 ⇒ (覆盖成立, 是不是旧包)。
 
-    口径（R130.2(b)／R130.3(1)）：
+    口径（R130.2(b)／R130.3(1)／R130.3(5)）：
       1. **原口径（只认树内事件）**：候选的 intro commit **非空**且在本提交之后进树
          （live）⇒ 覆盖成立——页账事件没有 intro commit（空串），**不走这条**
          （R130.3(1) 修前空串永远不在祖先集合里 ⇒ 任何同键页账事件都被误判 live）；
-      2. **按内容**：签收事件的变更项内容摘要与本提交自己的 before/after
-         对得上 ⇒ 覆盖成立——旧包冒充不了新改动（防重放不降级）；
-         **页账事件（commit 为空）只走这条**。
+      2. **按内容**：签收事件的变更项内容摘要与本提交自己的对得上 ⇒ 覆盖成立
+         ——旧包冒充不了新改动（防重放不降级）；**页账事件（commit 为空）只走这条**。
+         摘要比法（与包面 R130.1 同源）：政策项比 before/after 内容摘要；**全部各项**
+         再比 detail 摘要（`signoff._hash_bearing_change` 同一个函数算的 `dg:` 串，
+         政策项的 detail 里本就含 path＋before/after，同摘要 ⇒ 同内容）——
+         任一对得上即覆盖（修前只认政策项 ⇒ 页账形态下非政策项恒不覆盖）。
       3. 都不成立 ⇒ 不覆盖；若有过候选但都不 live ⇒ 标「旧包」（stale）。
     """
     if any(c.get("commit") and c["commit"] not in before_tree for c in cands):
@@ -271,6 +281,9 @@ def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, b
         if any(c.get("before_sha") == ch.get("before_sha")
                and c.get("after_sha") == ch.get("after_sha") for c in cands):
             return True, False
+    dig = ch.get("detail_digest")
+    if dig and any(c.get("detail_digest") == dig for c in cands):
+        return True, False
     return False, bool(cands)
 
 
@@ -322,7 +335,10 @@ def analyze(base_ref: str) -> dict:
                      # R130.2(b)：签收事件的变更项带内容摘要（政策项 before/after sha）——
                      # 用来判「这个签是不是覆盖**这一笔内容**」。
                      "before_sha": ch.get("before_sha"),
-                     "after_sha": ch.get("after_sha")})
+                     "after_sha": ch.get("after_sha"),
+                     # R130.3(5)：包内各项的 detail 摘要（R130.1 面，包哈希已绑）——
+                     # 已签事件自己不带 changes 时由 _packet_change_index 按包补齐。
+                     "detail_digest": ch.get("detail_digest")})
 
     snap_cache: dict[str, dict] = {}
     anc_cache: dict[str, set[str]] = {}
