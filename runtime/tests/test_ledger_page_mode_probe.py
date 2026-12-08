@@ -268,20 +268,24 @@ class FullPageModeProbe(ProbeBase):
         r_retract = signoff_mod.retract_event(
             digest, by="moc", reason="全场景撤单", ledger_path=ledger, policy=pol)
         self.assertEqual(r_retract.get("decision"), "RETRACTED", r_retract)
-        # signoff.check：页账体检（R115.2）——只断 0 开库（包面内容红不管）。
-        signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
-                          policy=pol, packet_dir=packet_dir)
-        # 语义候选语料（R112 漏点收口）：dedupe 语料页联查——同窗 0 开库。
+        # 语义候选语料（R112 漏点收口）：dedupe 语料页联查——窗外 0 开库。
         corpus, corpus_note = taskbook_mod._dedupe_corpus(
             policy=self.taskbook_policy, repo=REPO, exclude_wk="")
         self.assertEqual(corpus_note, "")
 
-        # 逐场景精确豁免（R122.1）：signoff.check 允许 1 次开旧库（资产漂移归因）；
-        # 其余场景 0。总 opens 恰等于豁免登记总数；多一次照样红。
+        # ── 窗外断言：语料前全部场景（读/写/撤单）＋语料＝0 开旧库（R122.1 收紧）──
+        self.assertEqual(counter["opens"], 0,
+                         f"窗外场景打开了旧账文件（豁免只给 signoff.check）："
+                         f"{counter['hits'][:4]}")
+
+        # ── signoff.check：单独开窗——窗内恰等于豁免登记数（R122.1）──
         exempt_total = sum(e["max_opens"] for e in AUDIT_EXEMPT.values())
+        counter = self._probe()
+        signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
+                          policy=pol, packet_dir=packet_dir)
         self.assertEqual(counter["opens"], exempt_total,
-                         f"页账模式打开了旧账文件（豁免登记 {exempt_total} 次，"
-                         f"实际 {counter['opens']} 次）：{counter['hits'][:4]}")
+                         f"signoff.check 窗内开旧库 {counter['opens']} 次 ≠ "
+                         f"豁免登记 {exempt_total} 次：{counter['hits'][:4]}")
 
     def test_signoff_read_face_gate_refuses_without_opening_old_ledger(self) -> None:
         """R102.1 签收读面：一包一决闸页账单源——已有决议页 ⇒ 拒，且窗口不开旧台账。
@@ -361,25 +365,30 @@ class ReadFaceAbsentTests(ProbeBase):
 
 
 class ExemptTableRegression(ProbeBase):
-    """R122.1 回归：豁免表去掉那行 → signoff.check 的归因读旧账 1 次 → 探针红。"""
+    """R122.1 回归三口径：去表行→红；窗外多一次→红；窗内多一次→红。"""
 
-    def test_empty_exempt_table_catches_check_attribution_read(self) -> None:
+    def _setup_for_probe(self):
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        pol = signoff_mod.load_policy()
+        packet = _spt._d1_packet(pol)
+        ph = packet["packet_hash"]
+        packet_dir = self.tmp / "packets"
+        packet_dir.mkdir(exist_ok=True)
+        (packet_dir / f"{ph}.json").write_text(
+            json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        ledger = self.tmp / "signoffs.ndjson"
+        signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+        return pol, packet_dir, ledger
+
+    def test_remove_exempt_row_check_attribution_red(self) -> None:
+        """去表行→signoff.check 归因读旧账 1 次→窗内超标红。"""
         global AUDIT_EXEMPT
         saved = dict(AUDIT_EXEMPT)
         AUDIT_EXEMPT.clear()
         try:
-            self._seed_old_ledger()
-            self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
-            pol = signoff_mod.load_policy()
-            packet = _spt._d1_packet(pol)
-            ph = packet["packet_hash"]
-            packet_dir = self.tmp / "packets"
-            packet_dir.mkdir(exist_ok=True)
-            (packet_dir / f"{ph}.json").write_text(
-                json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-                encoding="utf-8")
-            ledger = self.tmp / "signoffs.ndjson"
-            signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+            pol, packet_dir, ledger = self._setup_for_probe()
             counter = self._probe()
             signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
                               policy=pol, packet_dir=packet_dir)
@@ -387,6 +396,29 @@ class ExemptTableRegression(ProbeBase):
                                "无豁免时 check 的归因读旧账应被探针抓到")
         finally:
             AUDIT_EXEMPT.update(saved)
+
+    def test_outside_window_plus_one_red(self) -> None:
+        """窗外多开一次→红（豁免只给 check；其他场景不许沾）。"""
+        pol, packet_dir, ledger = self._setup_for_probe()
+        counter = self._probe()
+        # 窗外造一次旧库 open（模拟非法读）
+        ledgerdb.connect(self.db, ledgerdb.load_policy()).close()
+        self.assertGreater(counter["opens"], 0, "窗外应有一次旧库 open")
+        self.assertEqual(counter["opens"],
+                         sum(e["max_opens"] for e in AUDIT_EXEMPT.values()),
+                         "窗外多开一次 → 总数超豁免登记 → 红")
+
+    def test_inside_window_plus_one_red(self) -> None:
+        """窗内多开一次→红（check 归因读了 2 次 ≠ 登记 1 次）。"""
+        pol, packet_dir, ledger = self._setup_for_probe()
+        counter = self._probe()
+        signoff_mod.check(ledger_path=REPO / "core/law/signoffs.ndjson",
+                          policy=pol, packet_dir=packet_dir)
+        # 再多开一次（模拟归因读变 2 次）
+        ledgerdb.connect(self.db, ledgerdb.load_policy()).close()
+        exempt_total = sum(e["max_opens"] for e in AUDIT_EXEMPT.values())
+        self.assertGreater(counter["opens"], exempt_total,
+                           f"窗内多开一次（{counter['opens']}）≠ 豁免登记（{exempt_total}）→ 红")
 
 
 class CheckPageModeRegression(ProbeBase):

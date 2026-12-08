@@ -6317,7 +6317,15 @@ def cmd_check() -> int:
         pol = None
 
     if pol is not None:
-        problems, stats = check()
+        from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+        try:
+            problems, stats = check()
+        except PageLedgerError as e:
+            # R122.2：页账形态无页根→单行 JSON reject＋退 1（不裸 traceback）
+            print(json.dumps({"tool": "signoff", "status": "reject",
+                              "detail": {"reason": str(e)}, "forms_pending": []},
+                             ensure_ascii=False))
+            return 1
     else:
         problems, stats = ["政策件不可载"], {"events": 0}
     results.append((f"签核台账与包仓五红线（{DEFAULT_LEDGER.relative_to(ROOT)} "
