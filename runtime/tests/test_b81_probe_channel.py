@@ -53,8 +53,10 @@ from sihruntime import mirror as mirrormod                  # noqa: E402
 from sihruntime.artifacts import Artifacts                  # noqa: E402
 from sihruntime.engine import Engine, Session, fold         # noqa: E402
 from sihruntime.providers import TOOL_SCHEMAS               # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-REPO_LAW = REPO / "core" / "law"
+REPO_LAW = PATHS.path("core_law")
 LAW_BOOK = REPO_LAW / "liveness-policy.toml"
 
 #: 工单逐字给的探查相指令追加句（**法册必须逐字照抄**——措辞是法，不是码）。

@@ -67,12 +67,14 @@ from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
-DEFAULT_LEDGER_GATE = REPO / "core" / "law" / "gate-ledger.ndjson"
-DEFAULT_LEDGER_LEASE = REPO / "core" / "law" / "lease.ndjson"
-DEFAULT_LEDGER_RUNS = REPO / "core" / "law" / "taskbook-runs.ndjson"
+DEFAULT_LEDGER_GATE = PATHS.path("gate_ledger")
+DEFAULT_LEDGER_LEASE = PATHS.path("lease")
+DEFAULT_LEDGER_RUNS = PATHS.path("taskbook_runs")
 KEY = "ab" * 32
 
 ENV_KEYS = ("SIH_LEDGER_DB", "SIH_PAGE_LEDGER", "SIH_LEDGER_HOME", "SIH_BATCH_ID",

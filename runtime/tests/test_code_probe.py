@@ -27,6 +27,12 @@ sys.path.insert(0, str(PY))
 
 import code_index as ci  # noqa: E402  被测设备面
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 # 两条长函数体（token 数够进近似面；结构同、名字可换）。
 BODY_A = """    total = 0
     for item in items:
@@ -192,7 +198,7 @@ class TestCli(CodeProbeBase):
     def _run(self, *args: str, cwd: Path | None = None):
         env = dict(os.environ)
         env["PYTHONPATH"] = os.pathsep.join([str(ROOT), str(PY), env.get("PYTHONPATH", "")])
-        return subprocess.run([sys.executable, str(PY / "probe.py"), *args],
+        return subprocess.run([sys.executable, str(PATHS.path("file_py_probe_py")), *args],
                               cwd=str(cwd or ROOT), capture_output=True, text=True, env=env)
 
     def test_cli_scan_and_check_in_temp_git_repo(self):
@@ -248,7 +254,7 @@ class TestProbeOriginalFace(CodeProbeBase):
         env = dict(os.environ)
         env["SIH_SEATS_ROOT"] = str(empty_seats)
         env["PYTHONPATH"] = os.pathsep.join([str(ROOT), str(PY), env.get("PYTHONPATH", "")])
-        res = subprocess.run([sys.executable, str(PY / "probe.py"), "--selftest"],
+        res = subprocess.run([sys.executable, str(PATHS.path("file_py_probe_py")), "--selftest"],
                              cwd=str(ROOT), capture_output=True, text=True, env=env)
         self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
         payload = json.loads(res.stdout.strip().splitlines()[-1])
@@ -260,7 +266,7 @@ class TestProbeOriginalFace(CodeProbeBase):
         env = dict(os.environ)
         env["SIH_SEATS_ROOT"] = str(empty_seats)
         env["PYTHONPATH"] = os.pathsep.join([str(ROOT), str(PY), env.get("PYTHONPATH", "")])
-        res = subprocess.run([sys.executable, str(PY / "probe.py"), "上下文只记引用"],
+        res = subprocess.run([sys.executable, str(PATHS.path("file_py_probe_py")), "上下文只记引用"],
                              cwd=str(ROOT), capture_output=True, text=True, env=env)
         self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
         payload = json.loads(res.stdout.strip().splitlines()[-1])

@@ -17,13 +17,19 @@ import tomllib
 import unittest
 from pathlib import Path
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _POLICY = _REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
 
 
 def _load_taskbook():
     spec = importlib.util.spec_from_file_location(
-        "sih_taskbook_under_test", _REPO_ROOT / "py" / "taskbook.py")
+        "sih_taskbook_under_test", PATHS.path("taskbook_src"))
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)
