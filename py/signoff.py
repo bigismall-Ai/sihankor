@@ -6589,10 +6589,16 @@ def _cmd_retract(argv: list[str]) -> int:
                                 "candidates": r.get("candidates", []),
                                 "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 1)
     ev = r["event"]
-    print(f"  已落 {ev['kind']}：撤 #{r['line']}（{r['target_kind']}｜{ev['packet_hash']}）｜"
-          f"签发人 {ev['signer']}｜prev {ev['prev'][:11]}…（被撤行仍在账，可追查）")
-    return emit("ok", {"event": ev, "retracted_line": r["line"],
-                       "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+    if "line" in r:
+        print(f"  已落 {ev['kind']}：撤 #{r['line']}（{r['target_kind']}｜{ev['packet_hash']}）｜"
+              f"签发人 {ev['signer']}｜prev {ev['prev'][:11]}…（被撤行仍在账，可追查）")
+        return emit("ok", {"event": ev, "retracted_line": r["line"],
+                           "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+    # 页-only 撤单（R115.2）：撤单页落页账，无旧台账「行号」概念——
+    # 演练实抓（R130.3(4)）：页形态撤单打收执硬取 r['line'] 即 KeyError。
+    print(f"  已落 {ev['kind']}：撤页（{r['target_kind']}｜{ev['packet_hash']}）｜"
+          f"签发人 {ev['signer']}（被撤页仍在账，可追查）")
+    return emit("ok", {"event": ev, "ledger": str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
 
 
 def _cmd_mandate(argv: list[str]) -> int:
