@@ -29,7 +29,8 @@
 （缺 `SIH_LEDGER_WRITE_AUTHORIZED=1` 即被写闸拒；库与页根错配即被配对护栏拒）。
 stdout 末行单行 JSON；退出码 0＝落行成功，1＝被拒（红），2＝用法错。
 
-**必须经包装（2d 后补第二闸）**：本件先看 `SIH_PAGE_LEDGER` 是否已开（包装会 export 成 `1`）。
+**必须经包装（2d 后补第二闸）**：本件先看**模式**是否开着双写（判据＝法源政策件的
+`[page.mode].write_mode`，或总台正门给的会话覆盖；旧旗 `SIH_PAGE_LEDGER` 已作废）。
 未开时直接退 2、一行不落一页不发——不经包装直接跑会**只写库不发页**，留下「库有行、
 页没有」的半截（今天最怕的状态）。
 """
@@ -44,12 +45,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "py"))
 
-PAGE_LEDGER_ENV = "SIH_PAGE_LEDGER"
 
 
 def _require_wrapper(argv: list[str]) -> int | None:
-    """不经包装（双写未开）即拒：退 2，零写盘。返回 None＝放行。"""
-    if os.environ.get(PAGE_LEDGER_ENV) == "1":
+    """不经包装（双写未开）即拒：退 2，零写盘。返回 None＝放行。
+
+    判据＝**模式**（法源政策件 [page.mode].write_mode ＝ dual_write，或总台正门给的
+    会话覆盖）——旧旗 `SIH_PAGE_LEDGER` 已作废（模式不再由环境变量决定，R97.1／R97.2）。
+    """
+    from page_ledger.policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    mode = resolve_mode()
+    if mode["write_mode"] == "dual_write":
         return None
     print(json.dumps({
         "tool": "ledger-first-write",
@@ -57,7 +63,7 @@ def _require_wrapper(argv: list[str]) -> int | None:
         "detail": {
             "reason": "必须经 tools/ledger_writer.sh 跑（双写未开）",
             "hint": (
-                "本件只该在包装里跑：包装会 export SIH_PAGE_LEDGER=1，"
+                "本件只该在包装里跑：包装按法源 [page.mode] 的 write_mode 决定双写，"
                 "库与页才会一起落。直接跑会只写库、不发页，留下「库有行、页没有」的半截。"
             ),
             "correct_form": (

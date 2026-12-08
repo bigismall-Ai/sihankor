@@ -727,6 +727,23 @@ def main(argv: Sequence[str] | None = None, *,
         _emit("plan", {"execute": False, "steps": [s.step_id for s in build_steps(ctx)]})
         return 2
 
+    # 【模式旗已作废（R97.1／R97.2）】本单的七步口径建立在旧模式旗上（开旗／关旗两步）——
+    # 模式现由法源政策件的 [page.mode] 段决定，会话级覆盖走总台正门
+    # （sih ledger-launch --ledger-mode 键=值 --ticket <授权单号> -- …）。
+    # 本批**未改口径**（改口径＝七步重写，另立一批），故**自检拒跑**：见旧旗即报人话，
+    # 不许带着作废的旗跑（否则是「以为旗还能用」的半成品）。
+    old_flags = [name for name in (FLAG_ENV, READ_ENV, SIGNOFF_READ_ENV)
+                 if str(env.get(name, "") or "").strip()]
+    if old_flags:
+        print(f"{TOOL}：模式旗已作废，待改口径——本单执行路径依赖旧模式旗"
+              f"（{', '.join(old_flags)} 在环境里）。"
+              "模式现由法源 core/law/ledger-policy.toml 的 [page.mode] 段决定；"
+              "会话级覆盖走总台正门：sih ledger-launch --ledger-mode 键=值 --ticket <授权单号> -- …。"
+              "本工具的七步口径改写另立一批——本批只报「待改口径」，不执行任何东西。")
+        _emit("reject", {"reason": "模式旗已作废，待改口径", "flags": old_flags,
+                         "execute": False})
+        return 2
+
     # 执行模式：缺 env 即拒（fail-closed）。
     if env.get(AUTH_ENV) != "1":
         _emit("usage", {"problems": [f"执行模式须 {AUTH_ENV}=1（本工具会写旧库测试行）"]})
