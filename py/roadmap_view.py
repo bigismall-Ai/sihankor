@@ -282,7 +282,7 @@ def read_registry(repo: Path) -> dict:
         face["problems"].append("登记册缺 [schema].statuses 闭集")
     try:
         # R84.5：键缺即红、不兜底——查不到登记键就把「键缺」记成页面问题（红），
-        # 不拿别的路径或 None 顶上去。负例见 runtime/tests/test_b67_roadmap_view.py。
+        # 不拿别的路径或 None 顶上去。负例见「路面视图」自测件（tests 键下）。
         script = _paths_for(repo).get("enforcement_registry_src")
     except pathreg.PathregError as exc:
         script = None
