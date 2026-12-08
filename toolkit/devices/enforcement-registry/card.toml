@@ -1,0 +1,61 @@
+# ARCH-PREP P3-B11-OPENINGS 设备卡：enforcement-registry（执法登记册（给每条法条立执法牌））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 enforcement-registry 的开口面（verify-at（可传仓根与账路的判读面）＋ledger-read／ledger-append 两面）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "enforcement-registry"
+owner_context = "governance"
+stage = "candidate"
+responsibility = "执法登记册：扫描器出候选、三态登记、三查对表、门禁台账判读；**P3-B11-OPENINGS 新增可传仓根与账路的判读面与门禁账读写面**。"
+
+inputs = [
+  { name = "registry-path", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
+  { name = "model-dir", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
+  { name = "ledger-path", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
+  { name = "results-json", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（红单：账链／闭集／判读面）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_enforcement_registry_openings.py -v"
+
+sources = [
+  { path = "py/enforcement_registry.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_enforcement-registry_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "enforcement-registry", kind = "cli", path = "py/enforcement_registry.py", invocation = "script", module = "enforcement_registry", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/enforcement-registry/card.toml"
+spec = "toolkit/devices/enforcement-registry/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-governance-enforcement-registry@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P3-B11-OPENINGS 第一批开口（三面，逐条有名字有契约）：verify-at（只读·可传仓根与账路）／ledger-read（只读·可指定账路）／ledger-append（写·只追加）。",
+  "替身后端＝登记册／模型目录／账路本身（各参数指到替身件即替身）；跨进程不注入 Python 回调（不可能，见设计件 D2）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/enforcement_registry.py（core/paths.toml 键 enforcement_registry_src 的 target 是 toolkit/devices/enforcement-registry/src/enforcement_registry.py）。"
+]

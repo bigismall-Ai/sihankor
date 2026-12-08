@@ -1024,6 +1024,84 @@ def sum_events_like_gateway(events: list[dict], actor: str = "a") -> int:
 # ==========================================================================
 # 七、CLI
 # ==========================================================================
+def cmd_verify_at(argv: list[str]) -> int:
+    """读面：在**指定**仓根／账路／登记册／模型目录下做全判读（可传仓根与账路）。
+
+    参数：`--registry <登记册> --model-dir <模型目录> --ledger <账路> --candidates <候选面>`。
+    缺省＝本仓现值（与既有 `verify` 同口径）；给了即按给的判读（判据仍住同一批数据件）。
+    """
+    registry = _arg_value(argv, "--registry")
+    model_dir = _arg_value(argv, "--model-dir")
+    ledger = _arg_value(argv, "--ledger")
+    candidates = _arg_value(argv, "--candidates")
+    reg_path = Path(registry) if registry else REGISTRY
+    mdir = Path(model_dir) if model_dir else MODEL_DIR
+    led = Path(ledger) if ledger else LEDGER
+    cand = Path(candidates) if candidates else CANDIDATES
+    try:
+        doc = load_registry(reg_path)
+        _, stats = scan_formulas(mdir)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return emit("reject", {"problems": [f"判读面读不了（fail-closed，防 jam）：{exc}"]}, 1)
+    borrow_ids = borrow_only_ids(stats)
+    problems = verify_problems(reg_path, mdir, led, git_head(), borrow_ids=borrow_ids,
+                               candidates_path=cand, stats=stats)
+    rows = doc.get("entry") or []
+    counts = {"enforced": 0, "pure_law": 0, "broken": 0}
+    for r in rows:
+        if isinstance(r, dict) and r.get("status") in counts:
+            counts[r["status"]] += 1
+    detail = {"registry": str(reg_path), "model_dir": str(mdir), "ledger": str(led),
+              "problems": problems, "counts": counts}
+    if problems:
+        for p in problems:
+            print(f"  [RED] {p}")
+        return emit("reject", detail, 1)
+    return emit("ok", detail, 0)
+
+
+def cmd_ledger_read(argv: list[str]) -> int:
+    """读面：装载**指定**账路的门禁台账（默认门禁账走 SQLite 流 gate；显式路径走文件读法）。"""
+    ledger = _arg_value(argv, "--ledger")
+    path = Path(ledger) if ledger else LEDGER
+    try:
+        rows = load_ledger(path)
+    except OSError as exc:
+        return emit("reject", {"reason": f"账路读不了（fail-closed）：{exc}"}, 1)
+    return emit("ok", {"ledger": str(path), "rows": len(rows), "events": rows}, 0)
+
+
+def cmd_ledger_append(argv: list[str]) -> int:
+    """写面：追一行门禁台账（只追加；`--results <json>` 是各门结果映射）。"""
+    ledger = _arg_value(argv, "--ledger")
+    raw = _arg_value(argv, "--results")
+    if not raw:
+        return emit("usage", "用法：enforcement-registry ledger-append --results <json>", 2)
+    try:
+        results = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return emit("reject", {"reason": f"--results 不是合法 JSON：{exc}"}, 2)
+    if not isinstance(results, dict):
+        return emit("reject", {"reason": "--results 必须是 JSON 对象"}, 2)
+    try:
+        row = append_ledger_row({str(k): str(v) for k, v in results.items()},
+                                 Path(ledger) if ledger else None)
+    except (OSError, ValueError) as exc:
+        return emit("reject", {"reason": f"台账行落不下去：{exc}"}, 1)
+    return emit("ok", {"row": row}, 0)
+
+
+def _arg_value(argv: list[str], name: str) -> str:
+    """取一个具名参数的值（缺参数返回空串；给了值缺值即红）。"""
+    key = name if name.startswith("-") else "--" + name
+    if key not in argv:
+        return ""
+    i = argv.index(key)
+    if i + 1 >= len(argv):
+        raise ValueError(f"{key} 缺值")
+    return argv[i + 1]
+
+
 def cmd_scan() -> int:
     books, stats = scan_formulas()
     CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
@@ -1141,7 +1219,14 @@ def main(argv: list[str]) -> int:
         return cmd_verify()
     if argv == ["--staged"]:
         return cmd_staged()
-    return emit("usage", "enforcement_registry.py scan｜stats｜verify｜--staged", 2)
+    if argv and argv[0] == "verify-at":
+        return cmd_verify_at(argv[1:])
+    if argv and argv[0] == "ledger-read":
+        return cmd_ledger_read(argv[1:])
+    if argv and argv[0] == "ledger-append":
+        return cmd_ledger_append(argv[1:])
+    return emit("usage", "enforcement_registry.py scan｜stats｜verify｜verify-at｜"
+                         "ledger-read｜ledger-append｜--staged", 2)
 
 
 if __name__ == "__main__":

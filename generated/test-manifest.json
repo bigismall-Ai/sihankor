@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "5980fa2fd6c4e2ba4bd8fc7cc8e2a9d46362518e14877f3bf9840b983ec87231",
-  "count": 292,
+  "owner_table_sha256": "79a73bdabdacd1582f44850648e327b41165302ee6374ea558c2f92647f65254",
+  "count": 296,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -296,7 +296,11 @@
     "toolkit/devices/root/tests/test_root_resolver.py",
     "toolkit/shared/desk/tests/test_desk.py",
     "toolkit/shared/desk/tests/test_boot_channel.py",
-    "toolkit/shared/pathreg/tests/test_pathreg.py"
+    "toolkit/shared/pathreg/tests/test_pathreg.py",
+    "runtime/tests/test_ledgerdb_openings.py",
+    "runtime/tests/test_lease_openings.py",
+    "runtime/tests/test_taskbook_openings.py",
+    "runtime/tests/test_enforcement_registry_openings.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -2042,7 +2046,7 @@
         "desk_src",
         "pathreg_src"
       ],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/shared/desk/tests/test_boot_channel.py": {
       "owner": "toolkit/shared/desk",
@@ -2060,12 +2064,37 @@
         "pathreg_src"
       ],
       "dispatch": "selftest"
+    },
+    "runtime/tests/test_ledgerdb_openings.py": {
+      "owner": "py/ledgerdb.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_lease_openings.py": {
+      "owner": "py/lease.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_taskbook_openings.py": {
+      "owner": "py/taskbook.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_enforcement_registry_openings.py": {
+      "owner": "py/enforcement_registry.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [
     "runtime/tests/_approval_keys.py",
     "runtime/tests/_control_env.py",
     "runtime/tests/_mutation_kit.py",
-    "runtime/tests/_shared_lock.py"
+    "runtime/tests/_shared_lock.py",
+    "runtime/tests/_tb_cli.py"
   ]
 }

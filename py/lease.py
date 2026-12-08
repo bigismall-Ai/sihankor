@@ -6,6 +6,10 @@
     python3 lease.py renew <lease_id>  # 续约：校验分支已对齐主分支，落 renewed 行
     python3 lease.py cancel <lease_id> [--reason 理由]  # 正规取消零提交废弃工地
     python3 lease.py sweep [--fix]     # 扫场三态（只报；--fix 才动，且只走既有 git 通道）
+    python3 lease.py read [--ledger 账路]        # 读面：装载指定账路的租约账（装载即验）
+    python3 lease.py append --ledger 账路 --row <整行 json>  # 写面：追一行租约账
+    python3 lease.py derive [--ledger 账路] [--repo 仓根]    # 读面：推导租约现势
+    python3 lease.py policy             # 读面：现读政策件（状态／事件／账字段闭集）
     python3 lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
@@ -1186,6 +1190,88 @@ def sweep(*, policy: dict, repo: Path, fix: bool = False) -> dict:
 # ==========================================================================
 # 六、命令面
 # ==========================================================================
+def _arg_value(argv: list[str], name: str) -> str:
+    """取一个具名参数的值（缺参数即红，不吃下一个位置参数当值）。"""
+    key = name if name.startswith("-") else "--" + name
+    if key not in argv:
+        return ""
+    i = argv.index(key)
+    if i + 1 >= len(argv):
+        raise LeaseError(f"{key} 缺值")
+    return argv[i + 1]
+
+
+def _ledger_arg(policy: dict, argv: list[str]) -> tuple[Path, Path]:
+    """解析账路与仓根两个参数：`--ledger <账路>`（可指定账路）／`--repo <仓根>`。
+
+    缺省：账路＝本仓默认租约账（政策件登记串经路径源解析）；仓根＝本仓。
+    """
+    ledger_arg = _arg_value(argv, "--ledger")
+    repo_arg = _arg_value(argv, "--repo")
+    repo = Path(repo_arg).resolve() if repo_arg else ROOT
+    if ledger_arg:
+        return Path(ledger_arg).expanduser(), repo
+    return ledger_path(policy, repo), repo
+
+
+def cmd_read(policy: dict, argv: list[str]) -> int:
+    """读面：装载指定账路的租约账（装载即验；链验红单随回执带出）。
+
+    `--ledger <账路>`：可指定账路（缺省＝本仓默认租约账）。
+    """
+    ledger, repo = _ledger_arg(policy, argv)
+    rows, problems = load_ledger(ledger, policy)
+    chain = ledger_problems(ledger, rows, policy)
+    allp = list(problems) + list(chain)
+    detail = {"ledger": str(ledger), "rows": len(rows),
+              "events": [dict(r) for r in rows], "problems": allp}
+    if allp:
+        return emit("reject", detail, 1)
+    return emit("ok", detail, 0)
+
+
+def cmd_append(policy: dict, argv: list[str]) -> int:
+    """写面：追一行租约账（只追加；字段闭集越型即拒；prev/hash 由本件补）。"""
+    ledger, repo = _ledger_arg(policy, argv)
+    row_raw = _arg_value(argv, "--row")
+    if not row_raw:
+        return emit("usage", "用法：lease append --ledger <账路> --row <整行 json>", 2)
+    try:
+        draft = json.loads(row_raw)
+    except json.JSONDecodeError as exc:
+        return emit("reject", {"reason": f"--row 不是合法 JSON：{exc}"}, 2)
+    if not isinstance(draft, dict):
+        return emit("reject", {"reason": "--row 必须是 JSON 对象"}, 2)
+    try:
+        row = append_event(draft, ledger, policy)
+    except LeaseError as exc:
+        return emit("reject", {"reason": str(exc), "ledger": str(ledger)}, 1)
+    return emit("ok", {"ledger": str(ledger), "lease_id": row.get("lease_id"),
+                       "event": row.get("event")}, 0)
+
+
+def cmd_derive(policy: dict, argv: list[str]) -> int:
+    """读面：按账路推导租约现势（状态＋漂移；纯函数，不写账）。"""
+    ledger, repo = _ledger_arg(policy, argv)
+    rows, problems = load_ledger(ledger, policy)
+    master_ref = str(policy["params"].get("master_ref", "master"))
+    leases = derive(rows, policy, ahead_fn(repo, master_ref))
+    detail = {"ledger": str(ledger),
+              "leases": [{"lease_id": L["lease_id"], "state": L["state"],
+                          "drift": L["drift"], "branch": L.get("branch", "")}
+                         for L in leases],
+              "problems": list(problems)}
+    if problems:
+        return emit("reject", detail, 1)
+    return emit("ok", detail, 0)
+
+
+def cmd_policy(policy: dict) -> int:
+    """读面：现读政策件（状态闭集／事件闭集／账字段闭集）——调用方据此知道能写什么。"""
+    return emit("ok", {"states": policy["states"], "events": policy["events"],
+                       "ledger": policy["ledger"]}, 0)
+
+
 def cmd_status(policy: dict, repo: Path) -> int:
     ledger = ledger_path(policy, repo)
     rows, problems = _load_rows_default(ledger, policy)
@@ -1207,11 +1293,20 @@ def cmd_status(policy: dict, repo: Path) -> int:
     return emit("ok", {"leases": leases, "rows": len(rows)}, 0)
 
 
+def _repo_arg(argv: list[str]) -> Path:
+    """仓根参数：`--repo <仓根>`（缺省＝本仓）——命令面统一从这里取仓根。"""
+    repo_arg = _arg_value(argv, "--repo")
+    return Path(repo_arg).resolve() if repo_arg else ROOT
+
+
 def cmd_renew(policy: dict, repo: Path, argv: list[str]) -> int:
-    if len(argv) != 1 or not argv[0].strip():
-        return emit("usage", "lease renew <lease_id>", 2)
+    lease_id = _arg_value(argv, "--lease-id")
+    if not lease_id:
+        if len(argv) != 1 or not argv[0].strip() or argv[0].startswith("--"):
+            return emit("usage", "lease renew <lease_id> [--repo <仓根>]", 2)
+        lease_id = argv[0]
     try:
-        row = renew(argv[0], policy=policy, repo=repo)
+        row = renew(lease_id, policy=policy, repo=repo)
     except LeaseError as exc:
         print(f"  [RED] {exc}")
         return emit("reject", str(exc), 1)
@@ -1248,11 +1343,15 @@ def cmd_sweep(policy: dict, repo: Path, argv: list[str]) -> int:
 
 
 def cmd_cancel(policy: dict, repo: Path, argv: list[str]) -> int:
-    if len(argv) not in (1, 3) or not argv[0].strip() or (len(argv) == 3 and argv[1] != "--reason"):
-        return emit("usage", "lease cancel <lease_id> [--reason 理由]", 2)
-    reason = argv[2] if len(argv) == 3 else ""
+    lease_id = _arg_value(argv, "--lease-id")
+    reason = _arg_value(argv, "--reason")
+    if not lease_id:
+        positional = [a for a in argv if not a.startswith("--")]
+        if len(positional) != 1 or not positional[0].strip():
+            return emit("usage", "lease cancel <lease_id> [--reason 理由] [--repo <仓根>]", 2)
+        lease_id = positional[0]
     try:
-        row = cancel(argv[0], policy=policy, repo=repo, reason=reason)
+        row = cancel(lease_id, policy=policy, repo=repo, reason=reason)
     except LeaseError as exc:
         print(f"  [RED] {exc}")
         return emit("reject", str(exc), 1)
@@ -1345,11 +1444,19 @@ def main(argv: list[str]) -> int:
             return emit("usage", "lease status", 2)
         return cmd_status(policy, ROOT)
     if args[0] == "renew":
-        return cmd_renew(policy, ROOT, args[1:])
+        return cmd_renew(policy, _repo_arg(args[1:]), args[1:])
     if args[0] == "cancel":
-        return cmd_cancel(policy, ROOT, args[1:])
+        return cmd_cancel(policy, _repo_arg(args[1:]), args[1:])
     if args[0] == "sweep":
-        return cmd_sweep(policy, ROOT, args[1:])
+        return cmd_sweep(policy, _repo_arg(args[1:]), args[1:])
+    if args[0] == "read":
+        return cmd_read(policy, args[1:])
+    if args[0] == "append":
+        return cmd_append(policy, args[1:])
+    if args[0] == "derive":
+        return cmd_derive(policy, args[1:])
+    if args[0] == "policy":
+        return cmd_policy(policy)
     return emit("usage", f"不认得子命令 {args[0]!r}", 2)
 
 

@@ -5,6 +5,10 @@
     python3 py/ledgerdb.py init [--db <路径>]
     python3 py/ledgerdb.py import --stream <流> --file <旧账文件> [--db <路径>]
     python3 py/ledgerdb.py verify --stream <流> [--db <路径>]
+    python3 py/ledgerdb.py events [--stream <流>] [--db <路径>]     # 读面：列事件行
+    python3 py/ledgerdb.py append --stream <流> --kind <型> --entity <键>
+                             --payload <json> [--ts <时戳>] [--db <路径>]  # 写面：追一行
+    python3 py/ledgerdb.py policy                                # 读面：现读政策件
 
 判据住 core/law/ledger-policy.toml（数据件），本件只求值——代码零私设规则：
 库路、链头、哈希算法、流清单、旧账字段映射全部现读政策件，改判据走数据件不走改码。
@@ -1545,7 +1549,7 @@ def import_archive(conn: sqlite3.Connection, path, policy: dict | None = None) -
             "seq_high_water": new_high}
 
 
-# ── CLI（init／import／verify；导出面在 S5 再议） ─────────────────────────
+# ── CLI（init／import／verify／events／append／policy；导出面在 S5 再议） ──────
 def _db_arg(argv: list[str]) -> tuple[list[str], str | None]:
     db_path = None
     rest: list[str] = []
@@ -1572,6 +1576,63 @@ def _flag(argv: list[str], name: str) -> str:
     return argv[i + 1]
 
 
+def _opt_flag(argv: list[str], name: str) -> str | None:
+    """可选参数：缺省返回 None（不给值即红，不吃下一个位置参数当值）。"""
+    key = name if name.startswith("-") else "--" + name
+    if key not in argv:
+        return None
+    i = argv.index(key)
+    if i + 1 >= len(argv):
+        raise LedgerError(f"{key} 缺值")
+    return argv[i + 1]
+
+
+def _emit(status: str, detail, code: int) -> int:
+    """末行单行 JSON：tool/status/detail/forms_pending 齐（与其余设备同款信封）。"""
+    print(json.dumps({"tool": "ledgerdb", "status": status, "detail": detail,
+                      "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+def cmd_events(conn, policy: dict, rest: list[str]) -> int:
+    """读面：列某流（或全流）的事件行。
+
+    只读——不建表不写账（库不在盘即红，不静默建空库）；行形照 EVENT_COLUMNS。
+    """
+    stream = _opt_flag(rest, "--stream")
+    if stream is not None and stream not in policy["streams"]:
+        raise LedgerError(f"流名不在政策声明内：{stream!r}（声明 {sorted(policy['streams'])}）")
+    rows = list(iter_events(conn, stream))
+    return _emit("ok", {"count": len(rows), "rows": rows}, 0)
+
+
+def cmd_append(conn, policy: dict, rest: list[str]) -> int:
+    """写面：追一行事件（只追加、幂等、哈希链接现有链）。
+
+    payload 走 JSON 文本入参（跨进程边界的唯一中立载体）；解析失败即红，不吃半截。
+    """
+    stream = _flag(rest, "--stream")
+    if stream not in policy["streams"]:
+        raise LedgerError(f"流名不在政策声明内：{stream!r}（声明 {sorted(policy['streams'])}）")
+    kind = _flag(rest, "--kind")
+    entity = _flag(rest, "--entity")
+    raw = _flag(rest, "--payload")
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise LedgerError(f"--payload 不是合法 JSON：{exc}") from exc
+    ts = _opt_flag(rest, "--ts")
+    row = append_event(conn, stream, kind, entity, payload, ts=ts, policy=policy)
+    return _emit("ok", {"stream": stream, "kind": kind, "entity_key": entity,
+                        "seq": row["seq"], "hash": row["hash"]}, 0)
+
+
+def cmd_policy(policy: dict) -> int:
+    """读面：现读政策件（流声明／链参数／库路缺省）——调用方据此知道能往哪写。"""
+    return _emit("ok", {"streams": sorted(policy["streams"]), "chain": policy["chain"],
+                        "db": policy["db"]}, 0)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
@@ -1581,11 +1642,23 @@ def main(argv: list[str] | None = None) -> int:
     rest, db_path = _db_arg(argv[1:])
     try:
         policy = load_policy()
+        if cmd == "policy":
+            # 只读面：不连库（政策件在盘即够，不建空库）。
+            return cmd_policy(policy)
+        if cmd == "events":
+            # 只读面：只读连库——库不在盘即红，不静默建空库、不建表。
+            conn = connect(db_path, policy, read_only=True)
+            try:
+                return cmd_events(conn, policy, rest)
+            finally:
+                conn.close()
         conn = connect(db_path, policy)
         try:
             # 只读红停库仍须能 verify；init/import 的写入口由 init_db 统一拒绝。
             if cmd != "verify" or not _is_write_fenced(conn):
                 init_db(conn)
+            if cmd == "append":
+                return cmd_append(conn, policy, rest)
             if cmd == "init":
                 info = {"db": str(resolve_db_path(policy, db_path)),
                         "journal_mode": policy["db"]["journal_mode"],

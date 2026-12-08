@@ -1,0 +1,62 @@
+# ARCH-PREP P3-B11-OPENINGS 设备卡：ledgerdb（台账 SQLite 底座）
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-08（P3-B11-OPENINGS 第一批·台账底座开口）：本卡登记 ledgerdb 的
+# 「事件级读面／写面＋可指定账路」开口（events／append／policy 三面）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "ledgerdb"
+owner_context = "records"
+stage = "candidate"
+responsibility = "台账 SQLite 事务底座：只追加＋哈希链＋旧账导入对表＋事件级读面／写面（可指定账路）；不判法、不定政策、不切任何读者。"
+
+inputs = [
+  { name = "db-path", kind = "cli-flag", required = false, contract = "ledger-policy@1" },
+  { name = "stream", kind = "cli-flag", required = false, contract = "ledger-policy@1" },
+  { name = "policy", kind = "env", required = false, contract = "ledger-policy@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（账链红／闭集越型）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_ledgerdb_openings.py -v"
+
+sources = [
+  { path = "py/ledgerdb.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_ledgerdb_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "ledgerdb", kind = "cli", path = "py/ledgerdb.py", invocation = "script", module = "ledgerdb", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/ledgerdb/card.toml"
+spec = "toolkit/devices/ledgerdb/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-records-ledgerdb@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P3-B11-OPENINGS 第一批开口（三面，逐条有名字有契约）：events（只读·可指定账路）／append（写·只追加）／policy（只读·现读政策件）。",
+  "events 走只读连库——库不在盘即红，不静默建空库、不建表；append 只追加并接哈希链；policy 不连库（不落盘）。",
+  "开口的替身后端＝账路本身（--db 指到临时库即替身）；跨进程不注入 Python 回调（不可能，见设计件 D2）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/ledgerdb.py（core/paths.toml 键 file_py_ledgerdb_py 的 target 是 toolkit/devices/ledger/src/ledgerdb.py）。",
+]

@@ -45,6 +45,7 @@ import taskbook  # noqa: E402
 # summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
 # 「可注入替身后端／可指定账路的命令口」。
 import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
+from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
 from page_ledger import writer  # noqa: E402
 from page_ledger import read as page_read  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
@@ -57,10 +58,11 @@ def _tb_cli(*argv: str) -> dict:
 
     taskbook 的 cancel／collect 已有登记命令（CLI 注册表「taskbook」行），
     故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+
+    实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本
+    会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。
     """
-    res = boot.call("taskbook", list(argv))
-    payload = res.get("last_json") or {}
-    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
+    return tb_cli(*argv)
 
 
 class ReadoverBase(AdapterBase):

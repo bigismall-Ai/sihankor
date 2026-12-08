@@ -39,6 +39,7 @@ sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
 import taskbook  # noqa: E402
+from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
 # 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
 # 本文件已改经 boot.call；其余 load_policy／append_run_event／load_runs／
 # summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
@@ -63,10 +64,11 @@ def _tb_cli(*argv: str) -> dict:
 
     taskbook 的 collect／cancel 已有登记命令（CLI 注册表「taskbook」行），
     故这里改经 ``boot.call`` 走真入口，不再直调设备函数。
+
+    实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本
+    会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。
     """
-    res = boot.call("taskbook", list(argv))
-    payload = res.get("last_json") or {}
-    return {"status": payload.get("status", ""), "detail": payload.get("detail", {})}
+    return tb_cli(*argv)
 TS = "2026-12-03T00:00:00Z"
 ENV_KEYS = ("SIH_LEDGER_DB", "SIH_PAGE_LEDGER", "SIH_LEDGER_HOME",
             "SIH_BATCH_ID", "SIH_SESSION_ID")

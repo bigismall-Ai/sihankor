@@ -1,0 +1,60 @@
+# ARCH-PREP P3-B11-OPENINGS 设备卡：lease（租约工具（工地签还执法面））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 lease 的开口面（read／append／derive／policy 四面（可指定账路／仓根））。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "lease"
+owner_context = "work-orchestration"
+stage = "candidate"
+responsibility = "租约签还执法面：现势／续约／正规取消／扫场；**P3-B11-OPENINGS 新增可指定账路的读面／写面与现势推导面**。"
+
+inputs = [
+  { name = "ledger-path", kind = "cli-flag", required = false, contract = "lease-policy@1" },
+  { name = "repo-root", kind = "cli-flag", required = false, contract = "lease-policy@1" },
+  { name = "row-json", kind = "cli-flag", required = false, contract = "lease-policy@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（红单：账链／闭集／判读面）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_lease_openings.py -v"
+
+sources = [
+  { path = "py/lease.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_lease_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "lease", kind = "cli", path = "py/lease.py", invocation = "script", module = "lease", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/lease/card.toml"
+spec = "toolkit/devices/lease/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-work-orchestration-lease@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P3-B11-OPENINGS 第一批开口（四面，逐条有名字有契约）：read（只读·可指定账路）／append（写·只追加）／derive（只读·现势推导）／policy（只读·现读政策件）。",
+  "替身后端＝账路与仓根本身（--ledger／--repo 指到临时件即替身）；跨进程不注入 Python 回调（不可能，见设计件 D2）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/lease.py（core/paths.toml 键 file_py_lease_py 的 target 是 toolkit/devices/lease/src/lease.py）。"
+]

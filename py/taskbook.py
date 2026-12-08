@@ -6,10 +6,12 @@
     python3 py/taskbook.py close [--worktree <路径>] [--branch <名>] [--base master]
                                  [--baseline <基线红名单件>] [--policy <件>]
     python3 py/taskbook.py dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]
-                                 [--repo 仓路径] [--policy <件>]
+                                 [--repo 仓路径] [--policy <件>] [--backend-policy <件>]
     python3 py/taskbook.py collect <run-id> [--repo 仓路径] [--main-checkout 路径]
                                  [--wait 秒] [--policy <件>]
-    python3 py/taskbook.py runs [--repo 仓路径] [--policy <件>]
+    python3 py/taskbook.py runs [--repo 仓路径] [--ledger 账路] [--policy <件>]
+    python3 py/taskbook.py runs-summary [--ledger 账路]
+    python3 py/taskbook.py runs-append --ledger <账路> --row <整行 json>
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/op/status/violations…）。
 
@@ -3817,6 +3819,7 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
     model = ""
     rerun_of = ""
     policy_path = POLICY
+    backend_policy: str | None = None
     while args:
         arg = args.pop(0)
         if arg == "--backend":
@@ -3835,6 +3838,10 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
             rerun_of = args.pop(0) if args else ""
         elif arg == "--policy":
             policy_path = Path(args.pop(0)) if args else POLICY
+        elif arg == "--backend-policy":
+            # 替身后端注入口（进程级）：后端策略件里声明的 kind（探活 argv＋会话 argv）。
+            # 越闭集即拒（不静默降级回真后端）——闭集判据在策略件里，本件只求值。
+            backend_policy = args.pop(0) if args else ""
         elif spec is None:
             spec = arg
         else:
@@ -3842,10 +3849,16 @@ def cmd_dispatch(policy: dict, argv: list[str]) -> int:
     if not spec:
         return emit("dispatch", "usage",
                     "用法：dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]"
-                    " [--rerun-of <work_dispatch 页 id>]", 2)
-    res = dispatch(Path(spec), policy=policy, backend=backend, seat=seat, branch=branch,
-                   repo_dir=Path(repo) if repo else None, type_override=type_override,
-                   model=model, rerun_of=rerun_of)
+                    " [--rerun-of <work_dispatch 页 id>]"
+                    " [--backend-policy <后端策略件>]", 2)
+    try:
+        res = dispatch(Path(spec), policy=policy, backend=backend, seat=seat, branch=branch,
+                       repo_dir=Path(repo) if repo else None, type_override=type_override,
+                       model=model, rerun_of=rerun_of,
+                       backend_policy_path=Path(backend_policy) if backend_policy else None)
+    except Exception as exc:  # noqa: BLE001 —— 替身策略件不合即拒派（不建场、不冒充）
+        return emit("dispatch", "reject",
+                    {"reason": f"后端策略件红（失败关闭）：{exc}"}, 1)
     detail = res.get("detail", {})
     if res["status"] == "reject":
         print(f"派单拒（{spec}）——{detail.get('reason', '不合口径')}")
@@ -3948,20 +3961,27 @@ def cmd_cancel(policy: dict, argv: list[str]) -> int:
 
 
 def cmd_runs(policy: dict, argv: list[str]) -> int:
-    """运行账读面：装载即验＋重放汇总。"""
+    """运行账读面：装载即验＋重放汇总。
+
+    `--ledger <账路>`：指定运行账（可指定账路的读面）——缺省＝本仓默认运行账。
+    """
     args = list(argv)
     repo: str | None = None
+    ledger_arg: str | None = None
     policy_path = POLICY
     while args:
         arg = args.pop(0)
         if arg == "--repo":
             repo = args.pop(0) if args else ""
+        elif arg == "--ledger":
+            ledger_arg = args.pop(0) if args else ""
         elif arg == "--policy":
             policy_path = Path(args.pop(0)) if args else POLICY
         else:
             return emit("runs", "usage", f"不认的参数：{arg}", 2)
     repo_dir = Path(repo).resolve() if repo else ROOT
-    ledger = repo_dir / str(policy["runs"]["path"])
+    ledger = Path(ledger_arg).expanduser() if ledger_arg else (
+        repo_dir / str(policy["runs"]["path"]))
     rows, problems = _load_rows_default(ledger, policy)
     summary = summarize_runs(rows, policy)
     if _is_default_runs_path(ledger, policy):
@@ -3979,6 +3999,66 @@ def cmd_runs(policy: dict, argv: list[str]) -> int:
             print(f"  ✗ {p}")
         return emit("runs", "reject", {"problems": problems, "summary": summary}, 1)
     return emit("runs", "ok", summary, 0)
+
+
+def cmd_runs_summary(policy: dict, argv: list[str]) -> int:
+    """运行账汇总读面（只读）：行数＋事件分布＋每单事件序列。"""
+    args = list(argv)
+    ledger_arg: str | None = None
+    while args:
+        arg = args.pop(0)
+        if arg == "--ledger":
+            ledger_arg = args.pop(0) if args else ""
+        else:
+            return emit("runs-summary", "usage", f"不认的参数：{arg}", 2)
+    ledger = Path(ledger_arg).expanduser() if ledger_arg else (
+        ROOT / str(policy["runs"]["path"]))
+    rows, problems = _load_rows_default(ledger, policy)
+    summary = summarize_runs(rows, policy)
+    if problems:
+        for p in problems:
+            print(f"  ✗ {p}")
+        return emit("runs-summary", "reject",
+                    {"ledger": str(ledger), "problems": problems}, 1)
+    return emit("runs-summary", "ok", {"ledger": str(ledger), "summary": summary}, 0)
+
+
+def cmd_runs_append(policy: dict, argv: list[str]) -> int:
+    """运行账写面：追一行运行事件（只追加；字段闭集照政策件，越型即拒）。
+
+    `--ledger <账路>`：指定运行账（可指定账路的写面）——缺省＝本仓默认运行账。
+    `--row <json>`：整行 JSON 入参（字段闭集由设备校验，不在命令面私设）。
+    """
+    args = list(argv)
+    ledger_arg: str | None = None
+    row_raw: str | None = None
+    while args:
+        arg = args.pop(0)
+        if arg == "--ledger":
+            ledger_arg = args.pop(0) if args else ""
+        elif arg == "--row":
+            row_raw = args.pop(0) if args else ""
+        else:
+            return emit("runs-append", "usage", f"不认的参数：{arg}", 2)
+    if not row_raw:
+        return emit("runs-append", "usage",
+                    "用法：runs-append --ledger <账路> --row <整行 json>", 2)
+    try:
+        row = json.loads(row_raw)
+    except json.JSONDecodeError as exc:
+        return emit("runs-append", "reject", {"reason": f"--row 不是合法 JSON：{exc}"}, 2)
+    if not isinstance(row, dict):
+        return emit("runs-append", "reject", {"reason": "--row 必须是 JSON 对象"}, 2)
+    ledger = Path(ledger_arg).expanduser() if ledger_arg else (
+        ROOT / str(policy["runs"]["path"]))
+    try:
+        written = append_run_event(row, ledger, policy)
+    except PolicyError as exc:
+        return emit("runs-append", "reject",
+                    {"reason": f"运行账行越闭集：{exc}", "ledger": str(ledger)}, 1)
+    return emit("runs-append", "ok",
+                {"ledger": str(ledger), "run_id": written.get("run_id"),
+                 "event": written.get("event")}, 0)
 
 
 def main(argv: list[str]) -> int:
@@ -4011,6 +4091,10 @@ def main(argv: list[str]) -> int:
         return cmd_cancel(policy, rest)
     if op == "runs":
         return cmd_runs(policy, rest)
+    if op == "runs-summary":
+        return cmd_runs_summary(policy, rest)
+    if op == "runs-append":
+        return cmd_runs_append(policy, rest)
     print(f"不认的子命令：{op}")
     return emit("usage", f"不认的子命令 {op}", 2)
 

@@ -1,0 +1,60 @@
+# ARCH-PREP P3-B11-OPENINGS 设备卡：taskbook（任务书闸（派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链））
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+# 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 taskbook 的开口面（dispatch 增替身后端注入＋runs 增可指定账路＋runs-summary／runs-append 两面）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "taskbook"
+owner_context = "work-orchestration"
+stage = "candidate"
+responsibility = "任务书闸：派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链；**P3-B11-OPENINGS 新增替身后端注入（进程级）与可指定账路的运行账读写面**。"
+
+inputs = [
+  { name = "backend-policy", kind = "cli-flag", required = false, contract = "redblue-tool@1" },
+  { name = "ledger-path", kind = "cli-flag", required = false, contract = "taskbook-policy@1" },
+  { name = "row-json", kind = "cli-flag", required = false, contract = "taskbook-policy@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（红单：账链／闭集／判读面）" },
+  { code = 2, meaning = "usage/tool error" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_taskbook_openings.py -v"
+
+sources = [
+  { path = "py/taskbook.py", kind = "file", role = "implementation" },
+  { path = "runtime/tests/test_taskbook_openings.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "taskbook", kind = "cli", path = "py/taskbook.py", invocation = "script", module = "taskbook", pythonpath_root = "py" },
+]
+
+card = "toolkit/devices/taskbook/card.toml"
+spec = "toolkit/devices/taskbook/SPEC.md"
+src = "py"
+tests = "runtime/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-work-orchestration-taskbook@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "P3-B11-OPENINGS 第一批开口：dispatch 增 --backend-policy（替身后端注入·进程级；越闭集即拒派）＋runs 增 --ledger（可指定账路）＋runs-summary／runs-append 两面（只读汇总／只追加写面）。",
+  "替身后端＝后端策略件里声明的 kind（进程级）；不注入 Python 函数回调（跨进程不可能，且通用函数调用口被设计件 D1 禁）。",
+  "逐子命令契约见 SPEC.md；注册表 usage 行只到命令级（不改），逐子命令契约不进注册表。",
+  "K-P2 迁移未做：源码仍在 py/taskbook.py（core/paths.toml 键 taskbook_src 的 target 是 toolkit/devices/taskbook/src/taskbook.py）。"
+]
