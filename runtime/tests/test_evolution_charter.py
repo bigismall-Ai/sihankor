@@ -34,7 +34,13 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import evolution  # noqa: E402 触发器工具执法面（py/evolution.py）
 
-LAW = REPO_ROOT / "core" / "law"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+LAW = PATHS.path("core_law")
 POLICY_SRC = LAW / "evolution-policy.toml"
 CHARTER_SRC = LAW / "evolution-charter.toml"
 

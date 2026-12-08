@@ -38,11 +38,13 @@ import ledgerdb  # noqa: E402
 import signoff  # noqa: E402
 import taskbook  # noqa: E402
 from page_ledger import writer  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
-DEFAULT_LEASE = REPO / "core" / "law" / "lease.ndjson"
-DEFAULT_RUNS = REPO / "core" / "law" / "taskbook-runs.ndjson"
+DEFAULT_LEASE = PATHS.path("lease")
+DEFAULT_RUNS = PATHS.path("taskbook_runs")
 
 
 def _dotted_name(node: ast.AST) -> str:
@@ -178,7 +180,7 @@ class WriterDualWriteContract(unittest.TestCase):
 
     # ── 静态接线契约 ────────────────────────────────────────────────────
     def test_gate_default_branch_owns_page_emit(self) -> None:
-        fn = _function(REPO / "py" / "enforcement_registry.py", "append_ledger_row")
+        fn = _function(PATHS.path("enforcement_registry_src"), "append_ledger_row")
         branch = _branch_if(fn, "_is_default_ledger")
         old = _calls(branch, "ledgerdb.append_event")
         page = _calls(branch, "_page_ledger_emit_gate")
@@ -189,14 +191,14 @@ class WriterDualWriteContract(unittest.TestCase):
         self._assert_page_calls_only_in(fn, branch, "gate")
 
     def test_lease_default_helper_owns_page_emit_and_file_branch_has_none(self) -> None:
-        append_fn = _function(REPO / "py" / "lease.py", "append_event")
+        append_fn = _function(PATHS.path("file_py_lease_py"), "append_event")
         route = _branch_if(append_fn, "_is_db_ledger")
         self.assertEqual(len(_calls(route, "_append_event_db")), 1,
                          "lease 默认分支必须走 DB 写helper")
         self._assert_no_page_effects(route.orelse, "lease 显式 NDJSON 回退分支")
         self._assert_page_calls_only_in(append_fn, route, "lease 路由")
 
-        helper = _function(REPO / "py" / "lease.py", "_append_event_db")
+        helper = _function(PATHS.path("file_py_lease_py"), "_append_event_db")
         old = _calls(helper, "ldb.append_event")
         page = _calls(helper, "_page_ledger_emit_lease")
         self.assertEqual(len(old), 1, "lease DB helper 必须写旧 SQLite 流")
@@ -204,7 +206,7 @@ class WriterDualWriteContract(unittest.TestCase):
         self.assertLess(old[0].lineno, page[0].lineno, "lease 必须先落旧账再发页")
 
     def test_taskbook_default_branch_owns_page_emit(self) -> None:
-        fn = _function(REPO / "py" / "taskbook.py", "append_run_event")
+        fn = _function(PATHS.path("taskbook_src"), "append_run_event")
         branch = _branch_if(fn, "_is_default_runs_path")
         old = _calls(branch, "ld.append_event")
         page = _calls(branch, "_page_ledger_emit_taskbook")
@@ -215,7 +217,7 @@ class WriterDualWriteContract(unittest.TestCase):
         self._assert_page_calls_only_in(fn, branch, "taskbook")
 
     def test_signoff_page_emit_is_conditional_and_after_file_append(self) -> None:
-        fn = _function(REPO / "py" / "signoff.py", "_append_event")
+        fn = _function(PATHS.path("file_py_signoff_py"), "_append_event")
         branch = _branch_if(fn, "signoff_page_enabled")
         page = _calls(branch, "_page_dual_write")
         self.assertEqual(len(page), 1, "signoff 开关体内必须接页账双写")
@@ -227,14 +229,14 @@ class WriterDualWriteContract(unittest.TestCase):
     def test_legacy_import_init_and_generic_append_have_no_page_effects(self) -> None:
         for name in ("import_legacy", "init_db", "append_event"):
             with self.subTest(function=name):
-                fn = _function(REPO / "py" / "ledgerdb.py", name)
+                fn = _function(PATHS.path("file_py_ledgerdb_py"), name)
                 self._assert_no_page_effects(fn, f"ledgerdb.{name}")
 
     def test_three_page_emitters_are_flag_guarded(self) -> None:
         cases = (
-            (REPO / "py" / "enforcement_registry.py", "_page_ledger_emit_gate"),
-            (REPO / "py" / "lease.py", "_page_ledger_emit_lease"),
-            (REPO / "py" / "taskbook.py", "_page_ledger_emit_taskbook"),
+            (PATHS.path("enforcement_registry_src"), "_page_ledger_emit_gate"),
+            (PATHS.path("file_py_lease_py"), "_page_ledger_emit_lease"),
+            (PATHS.path("taskbook_src"), "_page_ledger_emit_taskbook"),
         )
         for path, name in cases:
             with self.subTest(function=name):
