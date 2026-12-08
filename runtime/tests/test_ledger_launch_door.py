@@ -161,8 +161,11 @@ class ShellDelegationContract(unittest.TestCase):
         spawn_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
                        and dotted(n.func) == "subprocess.run"]
         self.assertEqual(len(spawn_calls), 1, "正门应恰一个起子程序点（经薄壳）")
-        self.assertTrue(source.index("SHELL") < spawn_calls[0].lineno,
-                        "起子程序应引用薄壳常量")
+        shell_defs = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)
+                      and any(getattr(t, "id", "") == "SHELL" for t in n.targets)]
+        self.assertEqual(len(shell_defs), 1, "薄壳常量应恰一处声明")
+        self.assertLess(shell_defs[0].lineno, spawn_calls[0].lineno,
+                        "起子程序应引用薄壳常量（常量声明在起子程序之前）")
 
 
 class ForwardingAndTraceTests(DoorBase):
