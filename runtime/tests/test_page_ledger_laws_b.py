@@ -38,13 +38,17 @@ import tide_poc as tp                    # noqa: E402  同一解析器（式子�
 # validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 import witness as wit                    # noqa: E402  同一求值器（有限模型口径同源）
+from tests._dev_cli import dev_cli       # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
 # 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
 # EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
 # 「可传单式单案的求值命令口」。
-from derive_check import load_book_models, model_case  # noqa: E402  整册模型装载与转种子
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
+from tests._dev_cli import dev_cli       # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
+# 整册模型与种子 case 改经**总台**取（derive-check 开口面：books／case）——
+# 本件不再 import derive_check 的函数：那是 §3.3 的一对 cross 对，正解是
+# 「就地改写成命令级断言」（第十二批·乙一段第一对）。
 
 MODEL = PATHS.get("core_mathematical_model")
 LAW = PATHS.get("core_law")
@@ -277,12 +281,18 @@ class BookModelFace(unittest.TestCase):
     """五、整册模型：单一有限模型下七条同时为真（逐条复算）。"""
 
     def test_whole_book_model_true(self):
-        models = load_book_models(REPO / "py" / "witness" / "book-model")
-        self.assertIn("ledger", models, "整册模型在盘")
-        model = models["ledger"]
+        # 整册模型清单与每条公式的种子 case：经总台跑 derive-check 的 books／case
+        # 两个具名子命令取（不再 import 设备函数）——断言强度不变（同数据同求值）。
+        books = dev_cli("derive-check", "books")
+        self.assertEqual(books["status"], "ok",
+                         f"derive-check books 面回执不对：{books}")
+        self.assertIn("ledger", books["detail"]["book_models"], "整册模型在盘")
         formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
         for fid in PGL_IDS:
-            case = model_case(model, fid)
+            res = dev_cli("derive-check", "case", "--book", "ledger", "--fact", fid)
+            self.assertEqual(res["status"], "ok",
+                             f"derive-check case 面（{fid}）回执不对：{res}")
+            case = res["detail"]["case"]
             got = wit.eval_formula(formulas[fid], case)
             self.assertIs(got, True, f"{fid} 在整册模型下不为真（得 {got}）")
 

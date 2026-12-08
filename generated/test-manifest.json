@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "dcc71ba2597764ba2daadf06f7e45df6df703d520adef64d335541d3198f7341",
+  "owner_table_sha256": "9feb93188a90adf74294a7225dc81c3d62f402aa09d95b2d6fdce7cfea99393c",
   "count": 299,
   "files": [
     "runtime/tests/test_accept_env.py",
@@ -2116,6 +2116,7 @@
     "runtime/tests/_control_env.py",
     "runtime/tests/_mutation_kit.py",
     "runtime/tests/_shared_lock.py",
-    "runtime/tests/_tb_cli.py"
+    "runtime/tests/_tb_cli.py",
+    "runtime/tests/_dev_cli.py"
   ]
 }

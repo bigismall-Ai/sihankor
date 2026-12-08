@@ -23,57 +23,22 @@ test_page_ledger_readover／test_page_ledger_work_gate）各抄了一份同款�
 """
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
-import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
+from tests._dev_cli import dev_cli  # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
 
 TOOL = "taskbook"
-
-
-def _last_json(stdout: str) -> dict:
-    """末行单行 JSON 对象；解析不出／不是对象＝当场断言失败（带 stderr 由调用方补）。"""
-    for line in reversed(stdout.splitlines()):
-        text = line.strip()
-        if not text:
-            continue
-        try:
-            payload = json.loads(text)
-        except json.JSONDecodeError as exc:
-            raise AssertionError(
-                f"设备末行不是合法 JSON：{exc}｜末行原文={text[:200]!r}") from exc
-        if not isinstance(payload, dict):
-            raise AssertionError(
-                f"设备末行 JSON 不是对象（实为 {type(payload).__name__}）：{text[:200]!r}")
-        return payload
-    raise AssertionError("设备无回执行（stdout 为空）")
 
 
 def tb_cli(*argv: str) -> dict:
     """经总台（boot.call）跑 taskbook 子命令；回执四格（exit／status／detail／stderr）。
 
     末行 JSON 解析不出 → 当场 AssertionError（消息带 argv／exit／stdout 尾段／stderr 全文）。
+    （实现并入共享帮手 `_dev_cli`——第十一批四处抄一份会各自漂，第十二批并一份。）
     """
-    args = [str(a) for a in argv]
-    res = boot.call(TOOL, args)
-    exit_code = int(res["exit"])
-    stdout = res["stdout"] or ""
-    stderr = res["stderr"] or ""
-    try:
-        payload = _last_json(stdout)
-    except AssertionError as exc:
-        raise AssertionError(
-            f"{exc}｜argv={args}｜exit={exit_code}"
-            f"｜stdout 尾段={stdout[-200:]!r}｜stderr={stderr!r}") from exc
-    if "status" not in payload:
-        raise AssertionError(
-            f"设备回执缺 status 字段｜argv={args}｜exit={exit_code}"
-            f"｜回执={payload!r}｜stderr={stderr!r}")
-    return {"exit": exit_code,
-            "status": str(payload.get("status", "")),
-            "detail": payload.get("detail", {}),
-            "stderr": stderr}
+    return dev_cli(TOOL, *argv)
+

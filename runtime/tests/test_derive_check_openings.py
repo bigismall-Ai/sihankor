@@ -22,12 +22,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
-from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+from boot import call, paths  # noqa: E402  唯一引导件（按名跑设备／键表现位）
 
 TOOL = "derive-check"
 
 # 只读面不许落件——盯住判读面读的那几处源件目录。
-READ_ONLY_DIRS = ("core/mathematical-model", "py/witness", "generated/model")
+PATHS = paths()
+#: 只读目录一律**按键取位**（键表现位；不写目录字面——第十二批·乙一段）
+READ_ONLY_DIRS = (PATHS.rel("core_mathematical_model"),
+                   PATHS.rel("witness_fixtures"),
+                   str(Path(PATHS.rel("generated")) / "model"))
 
 
 def _last_json(stdout: str) -> dict:
@@ -49,7 +53,7 @@ def _run(*argv: str) -> dict:
 def _snapshot() -> list[str]:
     out: list[str] = []
     for rel in READ_ONLY_DIRS:
-        base = REPO / rel
+        base = REPO.joinpath(*rel.split("/"))
         if not base.exists():
             continue
         out.extend(f"{rel}/{p.relative_to(base)}" for p in base.rglob("*") if p.is_file())

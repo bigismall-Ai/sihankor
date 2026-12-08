@@ -23,11 +23,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
-from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+from boot import call, paths  # noqa: E402  唯一引导件（按名跑设备／键表现位）
 
 TOOL = "lesion"
 
-POLICY_SRC = REPO / "core" / "law" / "lesion-policy.toml"
+PATHS = paths()
+#: 法源面与沙箱布局一律**按键取位**（键表现位；不写目录字面——第十二批·乙一段）
+LAW_PARTS = Path(PATHS.rel("core_law")).parts
+POLICY_SRC = PATHS.get("core_law") / "lesion-policy.toml"
 
 # 夹具源件：机器四路各给一条（黄牌／断链／验尸发现／变异红）
 FIX_MC = """[registry]
@@ -95,7 +98,7 @@ class OpeningsBase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="lesion-openings-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.root = self.tmp / "repo"
-        law = self.root / "core" / "law"
+        law = self.root.joinpath(*LAW_PARTS)
         law.mkdir(parents=True)
         (law / "mutations").mkdir()
         shutil.copy(POLICY_SRC, law / "lesion-policy.toml")
@@ -138,7 +141,7 @@ class PolicyFaceTest(OpeningsBase):
     def test_12_policy_fails_closed_when_policy_file_absent(self):
         """负例：政策件缺件即红（退 1，fail-closed）——不许当空政策读。"""
         empty = self.tmp / "empty-repo"
-        (empty / "core" / "law").mkdir(parents=True)
+        (empty.joinpath(*LAW_PARTS)).mkdir(parents=True)
         res = self.run_face("policy", root=empty)
         self.assertEqual(res["exit"], 1, res["stdout"])
         self.assertEqual(res["json"]["status"], "reject")
@@ -161,7 +164,7 @@ class MachineFaceTest(OpeningsBase):
 
     def test_21_machine_is_index_not_copy(self):
         """负例（真能杀）：机器面是索引不是拷贝——改源件即改聚合。"""
-        mc = self.root / "core" / "law" / "model-coverage.toml"
+        mc = self.root.joinpath(*LAW_PARTS, "model-coverage.toml")
         mc.write_text(mc.read_text(encoding="utf-8") +
                       '\n[[unit]]\nname = "tool-delta"\nkind = "tool"\n'
                       'coverage = "provisional"\nreason = "夹具：再来一条"\n',
@@ -196,7 +199,7 @@ class HumanFaceTest(OpeningsBase):
 
     def test_31_human_rejects_ledger_row_outside_closed_set(self):
         """负例（真能杀）：账行 source 越闭集即红（退 1）——不许静默吞掉。"""
-        ledger = self.root / "core" / "law" / "lesions.ndjson"
+        ledger = self.root.joinpath(*LAW_PARTS, "lesions.ndjson")
         ledger.write_text(_human_row("le-fix-02", source="not-a-source"), encoding="utf-8")
         res = self.run_face("human")
         self.assertEqual(res["exit"], 1, res["stdout"])
