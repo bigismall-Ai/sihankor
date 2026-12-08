@@ -1,14 +1,14 @@
 # core/paths.toml —— 仓内唯一逻辑路径源（PATH-1 / ZCode R70.5 落真件；R71.3 去草案态）。
 # 只登记逻辑路径与消费者语义；不搬目录、不切账本、不改判卷路。
 # 基线已冻结：master@d5483f0b536c81cec8b2204f1d1898d275b8487c（R68.2），
-# baseline_unfrozen=false、不再保留 draft 键；production_consumer 照实为 false
-# （本件仍不接生产消费者，生产切换另单）。
+# baseline_unfrozen=false、不再保留 draft 键；production_consumer 照实为 true
+# （第一个生产消费者已接上：py/feedback.py，P3 试做；生产布局切换本身仍另单）。
 
 schema = "architecture-prep/paths@2"
 baseline_unfrozen = false
-production_consumer = false
+production_consumer = true
 baseline_ref = "master@d5483f0b536c81cec8b2204f1d1898d275b8487c"
-baseline_note = "冻结基线（R68.2，master 顶点 d5483f0b）；本件不是生产切换放行单，生产消费者仍为 false。"
+baseline_note = "冻结基线（R68.2，master 顶点 d5483f0b）；第一个生产消费者＝py/feedback.py（P3 试做，ZCode R77.1-2）；本件仍不是生产布局切换放行单（P5/P6 另单）。"
 plan_ref = "experiments/rigs/architecture-prep/PLAN.md"
 inputs = [
   "experiments/rigs/architecture-prep/REVIEW-initial.md",
@@ -759,3 +759,329 @@ role = "leaf"
 status = "draft"
 evidence = "PLAN.md:105-110"
 notes = "仓级可弃缓存根（.pytest_cache 等）；缺件按空处理，环境变量可覆盖。"
+
+# ---- 文件级键（R77.1-2 放开）：core/law 下追加账逐流迁入 records/ledger/<名>/ ----
+# 目标位不是「目录键目标位＋同名」，故各账独立建文件键；目录键 records_ledger
+# 只作域根，不再用「records_ledger＋相对名」推导这些流（推导必错）。
+
+[[paths]]
+id = "alarms"
+current = "core/law/alarms.ndjson"
+target = "records/ledger/alarms/alarms.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_ALARMS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/alarms"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:90; lifecycle.csv:40"
+notes = "告警追加账；目标位 records/ledger/alarms/，不是 records/ledger/ 下同名直落件。"
+
+[[paths]]
+id = "decisions"
+current = "core/law/decisions.ndjson"
+target = "records/ledger/decisions/decisions.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_DECISIONS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/decisions"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:103; lifecycle.csv:35"
+notes = "结构化决策追加账；基线为空文件（0 行）。"
+
+[[paths]]
+id = "evolution_wake"
+current = "core/law/evolution-wake.ndjson"
+target = "records/ledger/evolution-wake/evolution-wake.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_EVOLUTION_WAKE"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/evolution-wake"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:110; lifecycle.csv:41"
+notes = "巡检唤醒账，只追加＋哈希链；既不是静态法源，也不是可清游标。"
+
+[[paths]]
+id = "feedback_queue"
+current = "core/law/feedback-queue.ndjson"
+target = "records/ledger/feedback-queue/feedback-queue.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_FEEDBACK_QUEUE"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/feedback-queue"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:114; lifecycle.csv:37"
+notes = "反哺排队账（py/feedback.py 注册口）；不是可删缓存，缺件即红。"
+
+[[paths]]
+id = "feedback"
+current = "core/law/feedback.ndjson"
+target = "records/ledger/feedback/feedback.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_FEEDBACK"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/feedback"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:115; lifecycle.csv:36"
+notes = "反哺事件账（py/feedback.py 主账）；第一个生产消费者的文件级键（P3 试做）。"
+
+[[paths]]
+id = "gate_ledger"
+current = "core/law/gate-ledger.ndjson"
+target = "records/ledger/gate/gate-ledger.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_GATE_LEDGER"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/gate"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:117; lifecycle.csv:28"
+notes = "门禁跑批账；SQLite 切换后仍保留为导入源/只读史。"
+
+[[paths]]
+id = "lease"
+current = "core/law/lease.ndjson"
+target = "records/ledger/lease/lease.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_LEASE"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/lease"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:132; lifecycle.csv:29"
+notes = "租约事件账。"
+
+[[paths]]
+id = "lesions"
+current = "core/law/lesions.ndjson"
+target = "records/ledger/lesions/lesions.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_LESIONS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/lesions"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:135; lifecycle.csv:39"
+notes = "病灶台账。"
+
+[[paths]]
+id = "material_events"
+current = "core/law/material-events.ndjson"
+target = "records/ledger/material/material-events.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_MATERIAL_EVENTS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/material"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:137; lifecycle.csv:38"
+notes = "材料事件账；目录名 material 与文件名 material-events 不同，不能按同名推导。"
+
+[[paths]]
+id = "redblue_runs"
+current = "core/law/redblue-runs.ndjson"
+target = "records/ledger/redblue/redblue-runs.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_REDBLUE_RUNS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/redblue"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:149; lifecycle.csv:32"
+notes = "红蓝运行账。"
+
+[[paths]]
+id = "severe_tests"
+current = "core/law/severe-tests.ndjson"
+target = "records/ledger/severity/severe-tests.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_SEVERE_TESTS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/severity"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:156; lifecycle.csv:33"
+notes = "严酷检验台账；目录名 severity 与文件名 severe-tests 不同。"
+
+[[paths]]
+id = "sign_mandates"
+current = "core/law/sign-mandates.ndjson"
+target = "records/ledger/mandates/sign-mandates.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_SIGN_MANDATES"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/mandates"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:158; lifecycle.csv:34"
+notes = "签 mandate 账；目录名 mandates 与文件名 sign-mandates 不同。"
+
+[[paths]]
+id = "signoffs"
+current = "core/law/signoffs.ndjson"
+target = "records/ledger/signoffs-legacy/signoffs.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_SIGNOFFS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/signoffs-legacy"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:161; lifecycle.csv:31"
+notes = "签收旧账（lifecycle.csv 记 append-only-legacy）；活页账接管后只作导入源与只读史，目标位单列 signoffs-legacy 目录。"
+
+[[paths]]
+id = "taskbook_runs"
+current = "core/law/taskbook-runs.ndjson"
+target = "records/ledger/taskbook/taskbook-runs.ndjson"
+layout = "both"
+base = "repo"
+env = "SIH_TASKBOOK_RUNS"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "records/ledger/taskbook"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:165; lifecycle.csv:30"
+notes = "派工运行账；与 records_runs（records/runs 域根）不同域，勿混。"
