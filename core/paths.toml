@@ -1179,12 +1179,12 @@ evidence = "path-map.csv:431; lifecycle.csv:71"
 notes = "运行时领域源码包；其父目录＝包的导入位（按归属推，不按相邻推）。"
 
 [[paths]]
-id = "runtime_tests_home"
-current = "toolkit/devices/runtime-tests"
-target = "toolkit/devices/runtime-tests"
-layout = "both"
+id = "runtime_tests_fixtures"
+current = "toolkit/devices/runtime-tests/tests"
+target = "toolkit/devices/runtime-tests/tests"
+layout = "target"
 base = "repo"
-env = "SIH_RUNTIME_TESTS_HOME"
+env = "SIH_RUNTIME_TESTS_FIXTURES"
 legacy_env = []
 required = false
 allow_external = false
@@ -1194,12 +1194,12 @@ compat_until = "P6"
 kind = "directory"
 owner = "toolkit/devices/runtime-tests"
 lifecycle = "test"
-source_state = "present"
+source_state = "target-only"
 action = "leave"
 role = "leaf"
 status = "draft"
 evidence = "lifecycle.csv:0; PLAN.md:0"
-notes = "测试侧共享夹具的**包根**（R125.3）：装配面把它装进 sys.path ⇒ `tests` 包可按模块名解析（tests._tb_cli 等）；夹具件本身随测试设备搬到本目录下，只留一个家，不许到处拷副本。现布局下夹具仍在 runtime/tests/（照旧可达）。"
+notes = "测试侧共享夹具的**家**（R125.3）：六个下划线共享夹具随测试设备搬到本目录下，**只留一个家**；装配面与跑测子进程的 PYTHONPATH 都装它（以及它的父目录＝`tests` 包根）⇒ 搬走的测试件按模块名照常 import（`import _control_env`／`from tests._tb_cli import …`），不许到处拷副本。现布局下夹具仍在 runtime/tests/（照旧可达）；本键现位＝目标布局的家（现布局不在盘⇒装配面跳过，不红）。"
 
 [[paths]]
 id = "runtime_tests_config"

@@ -142,18 +142,25 @@ def assemble_import_surface(root=None) -> list[str]:
     if isinstance(homes, dict):
         for name, key in sorted(homes.items()):
             key_id = str(key)
+            # 键不在册 ⇒ 红（不猜位置）；**键在册但该位在现布局不在盘** ⇒ 跳过
+            # （夹具家是目标布局的家；现布局的夹具照旧可达）。
             try:
-                target = reg.get(key_id)
+                rel_home = reg.rel(key_id)
             except Exception as exc:
                 raise SystemExit(
                     f"import_surface_key_missing：登记面 [homes] 里的 {name!r} 用键"
                     f" {key_id!r} 不在键表（{exc}）——不许猜位置") from exc
-            pkg_root = target.parent if target.is_file() else target
-            rel = str(pkg_root)
-            if rel not in sys.path:
-                sys.path.append(rel)
-                added.append(rel)
-            ensured.append(rel)
+            home = repo / rel_home
+            if not home.is_dir():
+                continue
+            # 装**夹具家**（键值）与其**父目录**（＝`tests` 包根）：
+            # `import _control_env` 要夹具家本身；`from tests._tb_cli import …` 要包根。
+            for cand in (home, home.parent):
+                rel = str(cand)
+                if rel not in sys.path:
+                    sys.path.append(rel)
+                    added.append(rel)
+                ensured.append(rel)
     # 幂等：两次调用装完的面相同（本轮新增的目录只在第一次进 sys.path）。
     return ensured
 

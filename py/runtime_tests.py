@@ -77,10 +77,22 @@ def _runtime_tree() -> Path:
 
 
 def _test_import_path(import_keys: list[str]) -> str:
-    """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。"""
+    """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。
+
+    **共享夹具的家**（键 ``runtime_tests_fixtures``／``runtime_tests_home``）也在里面——
+    夹具随测试设备搬走（R125.3）后，搬走的测试件按模块名 import 夹具要靠它；
+    键不在册或不在盘时**不加**（不猜、不硬编码）。
+    """
     parts = [str(ROOT), str(PATHS.get("toolkit_devices")), str(_runtime_tree())]
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
+    for key in ("runtime_tests_fixtures",):
+        try:
+            home = PATHS.get(key)
+            parts.append(str(home))
+            parts.append(str(home.parent))  # `tests` 包根（`from tests._tb_cli import …`）
+        except Exception:
+            continue
     return os.pathsep.join(parts)
 
 
