@@ -16,3 +16,8 @@ cli = "sih_src"
 lease = "file_py_lease_py"
 ledgerdb = "file_py_ledgerdb_py"
 # 其余 K-P2 单文件设备随迁移批次逐台补（本轮只登已在册的键；不登没有键的设备）
+
+# 测试侧共享夹具的家（R125.3）：装配面装本键的**父目录**——当前＝runtime（tests 包根）、
+# 目标＝toolkit/devices/runtime-tests（tests 包根）；夹具件本身随测试设备搬，只留一个家。
+[homes]
+runtime_tests = "runtime_tests_home"

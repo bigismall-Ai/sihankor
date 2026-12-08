@@ -121,6 +121,7 @@ def assemble_import_surface(root=None) -> list[str]:
         raise SystemExit(f"device_registry_malformed：登记面无 [devices] 段：{registry}")
     reg = paths(repo)
     added: list[str] = []
+    ensured: list[str] = []
     for name, key in sorted(devices.items()):
         key_id = str(key)
         try:
@@ -134,7 +135,27 @@ def assemble_import_surface(root=None) -> list[str]:
         if rel not in sys.path:
             sys.path.append(rel)
             added.append(rel)
-    return added
+        ensured.append(rel)
+    # 测试侧共享夹具的家（R125.3）：装**父目录**（＝`tests` 包根）——
+    # 搬走的测试件按模块名照常 import（tests._tb_cli 等），不许到处拷副本。
+    homes = doc.get("homes")
+    if isinstance(homes, dict):
+        for name, key in sorted(homes.items()):
+            key_id = str(key)
+            try:
+                target = reg.get(key_id)
+            except Exception as exc:
+                raise SystemExit(
+                    f"import_surface_key_missing：登记面 [homes] 里的 {name!r} 用键"
+                    f" {key_id!r} 不在键表（{exc}）——不许猜位置") from exc
+            pkg_root = target.parent if target.is_file() else target
+            rel = str(pkg_root)
+            if rel not in sys.path:
+                sys.path.append(rel)
+                added.append(rel)
+            ensured.append(rel)
+    # 幂等：两次调用装完的面相同（本轮新增的目录只在第一次进 sys.path）。
+    return ensured
 
 
 def device_registry_path(root=None) -> Path | None:
