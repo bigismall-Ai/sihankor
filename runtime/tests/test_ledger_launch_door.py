@@ -20,6 +20,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）
+
 REPO = Path(__file__).resolve().parents[2]
 LAUNCH = REPO / "py" / "ledger_launch.py"
 
@@ -52,6 +55,15 @@ class DoorBase(unittest.TestCase):
 
 
 class InheritedEnvRejectionTests(DoorBase):
+    def setUp(self) -> None:
+        super().setUp()
+        # R128.1：本类测的是**旧路**（位置旗走正门选项）⇒ 形态钉住 legacy／legacy_only
+        # （值支一并时法源缺省是页账形态 ⇒ 选项与法源页根的一致性检查会红——
+        # 那是页账形态的口径，不是本类要测的）。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """① 继承环境带旗 ⇒ 先拒，不起子程序。"""
 
     def test_old_mode_flag_inherited_is_rejected(self) -> None:
