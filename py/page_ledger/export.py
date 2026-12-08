@@ -43,7 +43,10 @@ EXPORT_RECORD_KEYS = PAGE_FIELDS + ("page_id",)
 #   每 kind 的 sensitive_fields（敏感字段声明）不外出。
 #   2c 批另加 [page.production]（生产对的绝对路径）——它既是本机拓扑、又撞导出禁词
 #   （"/Users/"、".sih"），外验只需判据面，不需要知道本机生产在哪。
-_SNAPSHOT_DROP_PAGE_KEYS = ("drawer", "export", "production")
+# 快照丢弃键：抽屉／导出扫描面／生产对（地址面）／**mode（运行时模式面）**——
+# 快照＝外验自证件（页模型公开面），不含运行时读面／写面模式（模式判据住法源政策件，
+# 不随导出物流转；见 policy.resolve_mode）。
+_SNAPSHOT_DROP_PAGE_KEYS = ("drawer", "export", "production", "mode")
 _SNAPSHOT_DROP_KIND_KEYS = ("sensitive_fields",)
 
 

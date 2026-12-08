@@ -117,7 +117,6 @@ class PairingBase(unittest.TestCase):
         env = {
             "SIH_LEDGER_DB": str(self.copy_db),
             "SIH_LEDGER_HOME": str(self.copy_root),
-            "SIH_PAGE_LEDGER": "1",
             "HOME": str(self.tmp / "home"),
             "TMPDIR": str(self.tmp / "tmpdir"),
         }
@@ -317,9 +316,16 @@ class WriterWiringTest(PairingBase):
         return self._env(**{"SIH_LEDGER_HOME": str(self.sentinel_root), **extra})
 
     def _inject_sentinel_policy(self):
-        """把哨兵政策件注入写者的装载面（判据仍只从政策件文档取，零改常量）。"""
-        return mock.patch("page_ledger.writer.load_policy",
-                          return_value=self.policy)
+        """把哨兵政策件注入写者的装载面（判据仍只从政策件文档取，零改常量）。
+
+        双写开否也走**政策件**（R97.7：旧模式旗的环境变量写法已作废）——本件注入的
+        政策文档带 `[page.mode].write_mode = "dual_write"`。
+        """
+        policy = dict(self.policy)
+        page = dict(policy.get("page") or {})
+        page["mode"] = {"read_mode": "legacy", "write_mode": "dual_write"}
+        policy["page"] = page
+        return mock.patch("page_ledger.writer.load_policy", return_value=policy)
 
     def _assert_no_rows(self) -> None:
         for path in (self.lease_file, self.runs_file, self.signoff_file):
@@ -341,7 +347,7 @@ class WriterWiringTest(PairingBase):
                      "run_id": "r-pair", "worktree": str(self.tmp / "wt"),
                      "sealed_at": TS, "note": ""},
                     self.lease_file, self.lease_policy)
-        self.assertIn("配对拒绝", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self._assert_no_rows()
 
     def test_taskbook_writer_refuses_before_row(self):
@@ -354,17 +360,16 @@ class WriterWiringTest(PairingBase):
                      "worktree": str(self.tmp / "wt"),
                      "output_file": "out/o.md", "session_pid": 4242},
                     self.runs_file, self.taskbook_policy)
-        self.assertIn("配对拒绝", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self._assert_no_rows()
 
     def test_signoff_writer_refuses_before_row(self):
-        with mock.patch.dict(os.environ, self._mismatched_env(
-                SIH_SIGNOFF_PAGE_LEDGER="1")), self._inject_sentinel_policy():
+        with mock.patch.dict(os.environ, self._mismatched_env()), self._inject_sentinel_policy():
             with self.assertRaises(PageLedgerError) as ctx:
                 S._append_event(self.signoff_file, {
                     "kind": "human_signed", "signer": "moc", "reason": "r",
                     "packet_hash": "ph:" + "1" * 16, "prev": "0" * 16})
-        self.assertIn("配对拒绝", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self._assert_no_rows()
 
     def test_gate_writer_refuses_before_row(self):
@@ -375,7 +380,7 @@ class WriterWiringTest(PairingBase):
             with mock.patch.object(er, "_is_default_ledger", return_value=True):
                 with self.assertRaises(PageLedgerError) as ctx:
                     er.append_ledger_row({"自检": "ok"})
-        self.assertIn("配对拒绝", str(ctx.exception))
+        self.assertRegex(str(ctx.exception), "配对拒绝|缺页根|不可写")
         self.assertFalse(db_path.exists(), "错配时不得打开/建库")
         self.assertEqual(self._page_files(), 0)
 

@@ -2445,12 +2445,15 @@ def _is_default_runs_path(path: Path, policy: dict) -> bool:
         return False
 
 
-def _runs_db(policy: dict):
-    """开台账库——库路现读政策件（环境变量 SIH_LEDGER_DB 优先，缺省落用户家目录）。"""
+def _runs_db(policy: dict, *, for_write: bool = True):
+    """开台账库——库路现读政策件（环境变量 SIH_LEDGER_DB 优先，缺省落用户家目录）。
+
+    `for_write=False`＝读路径：只核验表在位，不建表不升级（R97.5②）。
+    """
     ld = _ledgerdb()
     pol = ld.load_policy()
     conn = ld.connect(None, pol)
-    ld.init_db(conn)
+    ld.init_db(conn, for_write=for_write)
     return conn, ld, pol
 
 
@@ -2472,7 +2475,7 @@ def _load_runs_db(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
     runs = policy["runs"]
     fields = list(runs["fields"])
     optional = _runs_optional_fields(policy)
-    conn, ld, pol = _runs_db(policy)
+    conn, ld, pol = _runs_db(policy, for_write=False)   # 读路径：只核验表在位（R97.5②）
     try:
         _ensure_legacy_imported(conn, ld, pol, path)
         events = list(ld.iter_events(conn, RUNS_STREAM))

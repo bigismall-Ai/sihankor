@@ -1082,15 +1082,20 @@ def _ensure_schema_locked(conn: sqlite3.Connection) -> dict:
     return state
 
 
-def ensure_schema(conn: sqlite3.Connection) -> None:
+def ensure_schema(conn: sqlite3.Connection, *, for_write: bool = True) -> None:
     """事务内建表／升级：旧 events 补代次列，单例状态高水位只升不降。
 
     【只读连接不建表（R97.5②）】只读连接（未授权写生产库时 `connect` 自动转只读）**不再走
     建表升级**：只核验表结构在位（events／ledger_state 与关键列），缺件才红（红＝"库结构
     缺表缺列"，不是"不许写"）；不跑 DDL、不跑 BEGIN IMMEDIATE 建表事务。
     没设写授权旗的会话**读旧库照常读到**（旧口径：连读都红停——本批修掉）。
+
+    `for_write=True`（写路径：init_db／append_event 等）时**写闸照旧**：只读连接上一律
+    红停「生产库红停未授权写」——R97.5② 放开的是**读**，不是写闸本身。
     """
     if _is_write_fenced(conn):
+        if for_write:
+            _require_writable(conn)     # 写路径：只读连接红停（写闸不因「只读核验」而松开）
         _verify_schema_present(conn)
         return
     _require_writable(conn)
@@ -1136,9 +1141,14 @@ def _verify_schema_present(conn: sqlite3.Connection) -> None:
             "请用有写权的会话先升级库结构")
 
 
-def init_db(conn: sqlite3.Connection) -> None:
-    """建表＋事务升级＋只追加触发器＋部分唯一索引＋单例状态表。"""
-    ensure_schema(conn)
+def init_db(conn: sqlite3.Connection, *, for_write: bool = True) -> None:
+    """建表＋事务升级＋只追加触发器＋部分唯一索引＋单例状态表。
+
+    `for_write=False`＝**只读核验面**（读路径只需确认表在位，不建表不升级）：
+    只读连接上不红停（R97.5②：没设写授权旗的会话读旧库照常读到）；
+    写路径（缺省 True）照旧过写闸——只读连接上一律红停。
+    """
+    ensure_schema(conn, for_write=for_write)
 
 
 # ── 写入（事务内取上一行、算链、分配高水位、插行、提交） ────────────────────

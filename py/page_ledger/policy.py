@@ -150,7 +150,20 @@ def load_policy(path=None) -> dict:
 
 
 # ── 求值点：账本读面／写面模式（R97.2：唯一一处求值） ─────────────────────
-def resolve_mode(policy=None, *, environ=None) -> dict:
+# 模式政策件的**装载面**（默��＝本件的政策件；测试与演练可注入别的政策件——
+# 判据仍只从政策件文档取，零改常量）。这是「模式从哪本政策件来」的唯一接缝。
+_MODE_POLICY_LOADER = None
+
+
+def set_mode_policy_loader(loader) -> None:
+    """设模式政策件的装载面（None＝复位为默认）。返回旧装载面（便于复原）。"""
+    global _MODE_POLICY_LOADER
+    previous = _MODE_POLICY_LOADER
+    _MODE_POLICY_LOADER = loader
+    return previous
+
+
+def resolve_mode(policy=None, *, environ=None, loader=None) -> dict:
     """求值账本读面／写面模式——**唯一求值点**（R97.2）。
 
     判据源（顺序）：
@@ -170,7 +183,10 @@ def resolve_mode(policy=None, *, environ=None) -> dict:
     """
     env = os.environ if environ is None else environ
     _reject_old_mode_flags(env)
-    doc = load_policy() if policy is None else policy
+    if policy is not None:
+        doc = policy
+    else:
+        doc = (loader or _MODE_POLICY_LOADER or load_policy)()
     page = _page_section(doc)
     mode = page.get("mode")
     if not isinstance(mode, dict):
@@ -243,6 +259,8 @@ def session_override_receipt(environ=None) -> dict:
     """回执里的会话级覆盖字段（R97.3）：有覆盖⇒{"ledger_mode_override": {...}}；无⇒{}。
 
     子程序**不用改回执逻辑**：回执 emit 时把这件并进 payload 即可（并法见调用点注释）。
+    本函数**顺带触发留痕**（读到覆盖即在 stderr 印一行）——回执面与留痕面同源，
+    免得「有覆盖但某条路径没求值模式 ⇒ 留痕漏印」。
     """
     env = os.environ if environ is None else environ
     raw = str(env.get(DEFAULT_SESSION_ENV, "") or "").strip()
@@ -254,6 +272,10 @@ def session_override_receipt(environ=None) -> dict:
         return {}
     if not isinstance(payload, dict):
         return {}
+    ticket = str(payload.get("ticket") or "").strip()
+    _print_session_trace(env, payload, ticket,
+                         str(payload.get("read_mode") or ""),
+                         str(payload.get("write_mode") or ""))
     return {"ledger_mode_override": {
         "read_mode": payload.get("read_mode"),
         "write_mode": payload.get("write_mode"),

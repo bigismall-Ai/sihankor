@@ -434,17 +434,20 @@ def _is_default_ledger(path: Path) -> bool:
         return False
 
 
-def _gate_conn():
+def _gate_conn(*, for_write: bool = True):
     """开门禁账的 SQLite 连接（流 gate）：政策件装载即验 → 开库 → 建表 → 首次自动导入旧账。
 
     首次自动导入的触发口径：同流行数为 0 且旧账文件在盘 → import_legacy 逐行导入
     （幂等：同流同 legacy 行号已有行则复用，不重复落；坏行拒载，不静默跳过）。
     旧账文件自此只读——本函数是它唯一的入口，之后不再增长。
+
+    `for_write=False`＝读路径：只核验表在位，不建表不升级（R97.5②：没设写授权旗的
+    会话读旧库照常读到）；写路径（缺省 True）照旧过写闸。
     """
     policy = ledgerdb.load_policy()
     conn = ledgerdb.connect(policy=policy)
     try:
-        ledgerdb.init_db(conn)
+        ledgerdb.init_db(conn, for_write=for_write)
         if ledgerdb.count_events(conn, GATE_STREAM) == 0 and LEDGER.is_file():
             ledgerdb.import_legacy(conn, GATE_STREAM, LEDGER, policy)
     except Exception:
@@ -458,7 +461,7 @@ def _gate_rows_db() -> list[dict]:
 
     去重口径照旧文件读法：同 payload 只留一条（并行分支合并取并集），冲突行全保留、末行为准。
     """
-    conn = _gate_conn()
+    conn = _gate_conn(for_write=False)   # 读路径：只核验表在位（R97.5②）
     try:
         events = list(ledgerdb.iter_events(conn, GATE_STREAM))
     finally:

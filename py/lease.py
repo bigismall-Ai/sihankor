@@ -889,7 +889,7 @@ def _runs_db_dispatched(run_id: str) -> list[dict]:
             return []                       # 库不在盘 ⇒ 不可用（回退文件面；读面不凭空建库）
         conn = ldb.connect(None, pol)
         try:
-            ldb.init_db(conn)
+            ldb.init_db(conn, for_write=False)   # 读路径：只核验表在位（R97.5②）
             if ldb.count_events(conn, RUNS_STREAM) == 0:
                 return []                   # 流空 ⇒ 回退文件面（迁移期兼容）
             rows: list[dict] = []
