@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -50,6 +51,60 @@ def _commit(root: Path, files: dict[str, str], message: str) -> str:
         _git(root, "add", rel)
     _git(root, "commit", "-q", "-m", message)
     return _git(root, "rev-parse", "HEAD")
+
+
+#: 夹具最小键表：只给生成面键（基线件落位由它派生）；拦截器直读 core/paths.toml。
+KEY_TABLE_MIN = """\
+# 夹具键表（最小面）：生成面键，供基线件落位派生。
+[[paths]]
+id = "generated"
+current = "generated"
+target = "generated"
+kind = "directory"
+"""
+
+
+def _seed_key_table(root: Path) -> None:
+    """给夹具仓落最小键表并提交（拦截器主干可跑口径：直读 core/paths.toml）。"""
+    path = root / "core" / "paths.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(KEY_TABLE_MIN, encoding="utf-8")
+    _git(root, "add", "core/paths.toml")
+    _git(root, "commit", "-q", "-m", "夹具键表")
+
+
+def _run_main(root: Path, *args, block: bool = False):
+    """起一遍设备入口（进程环境里的模式旗按需给；stdout 只留末行 JSON）。"""
+    env = dict(os.environ)
+    if block:
+        env["SIH_HARDCODING_GUARD_MODE"] = "block"
+    else:
+        env.pop("SIH_HARDCODING_GUARD_MODE", None)
+    buf = io.StringIO()
+    with mock.patch.dict(os.environ, env, clear=True):
+        with contextlib.redirect_stdout(buf):
+            code = hg.main(["guard", *args], root=root)
+    lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+    return code, json.loads(lines[-1])
+
+
+def _write_baseline_file(root: Path, rev: str, counts=None, files=None,
+                         tamper=None) -> Path:
+    """写基线件（键表派生落位：生成面键＋伴生相对名）。"""
+    if counts is None or files is None:
+        ctx = hg.Ctx(root)
+        counts, files = hg.tree_counts(ctx, hg.tree_files(root, rev))
+    payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
+               "counts": counts, "files": files, "classes": list(hg.CLASSES),
+               "reason": "夹具基线"}
+    if tamper:
+        tamper(payload)
+    payload["digest"] = hg.baseline_digest(payload)
+    path = root / "generated" / "enforcement" / "hardcode-baseline.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                    encoding="utf-8")
+    return path
 
 
 def _ctx(rows: dict[str, dict], exceptions: dict[str, dict] | None = None) -> "hg.Ctx":
@@ -439,6 +494,7 @@ class CompareSemanticsTest(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix="guard-fixture-"))
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         _init_repo(self.root)
+        _seed_key_table(self.root)
 
     # —— 夹具帮手 ——
 
@@ -448,19 +504,7 @@ class CompareSemanticsTest(unittest.TestCase):
 
     def _write_baseline(self, rev: str, counts=None, files=None, tamper=None):
         """写基线件（键表派生落位：生成面键＋伴生相对名）。"""
-        if counts is None or files is None:
-            counts, files = self._counts_of(hg.tree_files(self.root, rev))
-        payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
-                   "counts": counts, "files": files, "classes": list(hg.CLASSES),
-                   "reason": "夹具基线"}
-        if tamper:
-            tamper(payload)
-        payload["digest"] = hg.baseline_digest(payload)
-        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-                        encoding="utf-8")
-        return path
+        return _write_baseline_file(self.root, rev, counts, files, tamper)
 
     def _commit_baseline(self, rev: str):
         """把基线件入册（棘轮的旧值＝HEAD 里已提交的那一份）。"""
@@ -469,17 +513,7 @@ class CompareSemanticsTest(unittest.TestCase):
         _git(self.root, "commit", "-q", "-m", "基线入册")
 
     def _run(self, *args, block: bool = False):
-        env = dict(os.environ)
-        if block:
-            env["SIH_HARDCODING_GUARD_MODE"] = "block"
-        else:
-            env.pop("SIH_HARDCODING_GUARD_MODE", None)
-        buf = io.StringIO()
-        with mock.patch.dict(os.environ, env, clear=True):
-            with contextlib.redirect_stdout(buf):
-                code = hg.main(["guard", *args], root=self.root)
-        lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
-        return code, json.loads(lines[-1])
+        return _run_main(self.root, *args, block=block)
 
     # —— 五型 ——
 
@@ -576,31 +610,13 @@ class RatchetTest(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix="guard-ratchet-"))
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         _init_repo(self.root)
+        _seed_key_table(self.root)
 
     def _write_baseline(self, rev: str, counts=None, files=None, tamper=None):
-        if counts is None or files is None:
-            ctx = hg.Ctx(self.root)
-            counts, files = hg.tree_counts(ctx, hg.tree_files(self.root, rev))
-        payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
-                   "counts": counts, "files": files, "classes": list(hg.CLASSES),
-                   "reason": "夹具基线"}
-        if tamper:
-            tamper(payload)
-        payload["digest"] = hg.baseline_digest(payload)
-        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-                        encoding="utf-8")
-        return path
+        return _write_baseline_file(self.root, rev, counts, files, tamper)
 
     def _run(self, *args):
-        buf = io.StringIO()
-        with mock.patch.dict(os.environ, {**os.environ,
-                                          "SIH_HARDCODING_GUARD_MODE": "block"}, clear=True):
-            with contextlib.redirect_stdout(buf):
-                code = hg.main(["guard", *args], root=self.root)
-        lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
-        return code, json.loads(lines[-1])
+        return _run_main(self.root, *args, block=True)
 
     def test_r1_delete_old_then_add_new_is_refused(self):
         """棘轮一型：先删旧件再建新件（类合计不变）→ 拒写（新债进不了基线）。"""
@@ -649,6 +665,205 @@ class RatchetTest(unittest.TestCase):
         code, out = self._run("--baseline-update", "--reason", "手改基线想放行")
         self.assertEqual(code, 1, out)
         self.assertIn("计数上涨", out["detail"]["baseline_update"])
+
+
+class RepoRootTest(unittest.TestCase):
+    """主干可跑：仓根由 ``--repo-root`` 显式给，或 cwd 的 ``git rev-parse --show-toplevel``。"""
+
+    CLEAN = CompareSemanticsTest.CLEAN
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-root-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+        rev = _commit(self.root, {"pkg/a.py": self.CLEAN}, "基线树")
+        _write_baseline_file(self.root, rev)
+
+    def _cli(self, args, cwd: Path):
+        """真起一遍 CLI 子进程（换工作目录；模式旗不给＝影子态）。"""
+        env = dict(os.environ)
+        env.pop("SIH_HARDCODING_GUARD_MODE", None)
+        return subprocess.run([sys.executable, str(SRC), *args], cwd=str(cwd),
+                              capture_output=True, text=True, env=env)
+
+    def test_explicit_repo_root_from_other_cwd(self):
+        """换一个工作目录、显式给 ``--repo-root`` → 照跑且读数同仓内直跑。"""
+        elsewhere = self.root.parent
+        proc = self._cli(["--repo-root", str(self.root), "--rev", "HEAD"], elsewhere)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-400:])
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["status"], "ok", out)
+        proc2 = self._cli(["--rev", "HEAD"], self.root)
+        self.assertEqual(proc2.returncode, 0, proc2.stderr[-400:])
+        out2 = json.loads(proc2.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["detail"]["counts"], out2["detail"]["counts"],
+                         "显式仓根与仓内直跑读数不同")
+
+    def test_root_resolved_from_git_toplevel(self):
+        """不显式给仓根、在仓内跑 → ``git rev-parse --show-toplevel`` 解析。"""
+        proc = self._cli(["--rev", "HEAD"], self.root / "pkg")
+        self.assertEqual(proc.returncode, 0, proc.stderr[-400:])
+        out = json.loads(proc.stdout.strip().splitlines()[-1])
+        self.assertEqual(out["status"], "ok", out)
+
+    def test_root_unresolvable_outside_repo_is_usage_error(self):
+        """不在仓内又不给 ``--repo-root`` → 用法错（退出 2），不猜仓根。"""
+        proc = self._cli(["--rev", "HEAD"], self.root.parent)
+        self.assertEqual(proc.returncode, 2, proc.stderr[-400:])
+
+
+class KeyTableAbsentTest(unittest.TestCase):
+    """主干可跑：键表缺席 → 依赖键表的八类报「未判」，总判不许是绿。"""
+
+    HIT = CompareSemanticsTest.HIT            # root_var_concat（键面无关类，照常计数）
+    LIT = "X = 'core/law/a.toml'\n"           # 布局段字面（键面相关类：无键表无从判）
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-nokey-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)                  # 不落键表
+        _commit(self.root, {"pkg/a.py": self.HIT + self.LIT}, "无键表仓")
+
+    def _run(self, *args, block: bool = False):
+        return _run_main(self.root, *args, block=block)
+
+    def test_block_mode_undetermined_is_nonzero(self):
+        """真拦态：总判「未判（键表缺席，8 类未判）」、退出 1、不许当 0 报绿。"""
+        code, out = self._run("--rev", "HEAD", block=True)
+        self.assertEqual(code, 1, out)
+        self.assertTrue(out["detail"]["verdict"].startswith("未判（键表缺席，"), out["detail"])
+        self.assertEqual(len(out["detail"]["undetermined_classes"]), 8, out["detail"])
+        self.assertEqual(out["detail"]["counts"].get("root_var_concat"), 1, out["detail"])
+
+    def test_shadow_mode_prints_only_exits_zero(self):
+        """影子态照旧只印不拦：退出 0、stdout 印「未判」。"""
+        code, out = self._run("--rev", "HEAD", block=False)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["status"], "ok", out)
+        self.assertIn("未判", out["detail"]["verdict"], out["detail"])
+
+    def test_baseline_update_refused_without_key_table(self):
+        """键表缺席时 ``--baseline-update`` 拒写（基线件落位未定，不猜）。"""
+        code, out = self._run("--baseline-update", "--reason", "无键表想建基线", block=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("位置未定", out["detail"]["baseline_update"], out["detail"])
+
+
+class FirstBaselineTest(unittest.TestCase):
+    """首建口子：仅 HEAD 里确无已提交基线件时允许 ``--baseline-update``（理由必填、留痕）。"""
+
+    HIT = CompareSemanticsTest.HIT
+    HIT2 = CompareSemanticsTest.HIT2
+    CLEAN = CompareSemanticsTest.CLEAN
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-firstbase-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+
+    def _run(self, *args):
+        return _run_main(self.root, *args, block=True)
+
+    def test_first_baseline_created_when_head_has_none(self):
+        """首建：HEAD 无基线件 → ``--baseline-update --reason`` 落第一份（reason 留痕）。"""
+        _commit(self.root, {"pkg/a.py": self.HIT}, "基线树")
+        code, out = self._run("--baseline-update", "--reason", "主干首次建基线（演练）")
+        self.assertEqual(code, 0, out)
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        self.assertTrue(path.is_file(), out)
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["reason"], "主干首次建基线（演练）", payload)
+        self.assertEqual(payload["counts"].get("root_var_concat"), 1, payload["counts"])
+
+    def test_first_baseline_requires_reason(self):
+        """理由必填：缺 ``--reason`` ＝用法错（退出 2）。"""
+        _commit(self.root, {"pkg/a.py": self.CLEAN}, "基线树")
+        code, out = self._run("--baseline-update")
+        self.assertEqual(code, 2, out)
+
+    def test_head_baseline_present_class_growth_still_refused(self):
+        """HEAD 已有基线件时行为不变：类合计上涨 → 拒（首建口子不再开）。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT}, "基线树")
+        _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        _commit(self.root, {"pkg/a.py": self.HIT2}, "涨一处")
+        code, out = self._run("--baseline-update", "--reason", "想涨")
+        self.assertEqual(code, 1, out)
+        self.assertIn("计数上涨", out["detail"]["baseline_update"], out["detail"])
+
+    def test_head_baseline_new_file_with_hits_still_refused(self):
+        """HEAD 已有基线件时行为不变：树里带命中的新件 → 拒（类合计持平也拒）。"""
+        rev = _commit(self.root, {"pkg/old.py": self.HIT}, "基线树")
+        _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        # 老件清一处、新件带一处：类合计 1→1 持平，专测新件闸。
+        (self.root / "pkg" / "old.py").write_text(self.CLEAN, encoding="utf-8")
+        _git(self.root, "add", "pkg/old.py")
+        _git(self.root, "commit", "-q", "-m", "清老件")
+        (self.root / "pkg" / "new.py").write_text(self.HIT, encoding="utf-8")
+        _git(self.root, "add", "pkg/new.py")
+        _git(self.root, "commit", "-q", "-m", "带命中的新件")
+        code, out = self._run("--baseline-update", "--reason", "想带新债")
+        self.assertEqual(code, 1, out)
+        self.assertIn("新债", out["detail"]["baseline_update"], out["detail"])
+
+    def test_tampered_head_baseline_is_not_first_time(self):
+        """HEAD 里的基线件被手改（摘要不符）≠「HEAD 确无基线件」→ 拒写，不开首建口子。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT}, "基线树")
+        path = _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["counts"]["root_var_concat"] = 99          # 手改、不重算摘要
+        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                        encoding="utf-8")
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "手改基线并提交")
+        code, out = self._run("--baseline-update", "--reason", "手改后想重写")
+        self.assertEqual(code, 1, out)
+        self.assertIn("手改", out["detail"]["baseline_update"], out["detail"])
+
+
+class PerFileRatchetTest(unittest.TestCase):
+    """逐件逐类只降不涨：甲件 +1、乙件 −1、类合计不变 → 拒写（洗账例）。"""
+
+    HIT = CompareSemanticsTest.HIT          # root_var_concat ×1
+    HIT2 = CompareSemanticsTest.HIT2        # ×2
+    CLEAN = CompareSemanticsTest.CLEAN
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-perfile-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+
+    def _run(self, *args):
+        return _run_main(self.root, *args, block=True)
+
+    def test_wash_one_up_one_down_same_total_is_refused(self):
+        """洗账例：a 1→2、b 1→0，类合计 2 不变 → 逐件闸拒写。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT, "pkg/b.py": self.HIT}, "基线")
+        _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        _commit(self.root, {"pkg/a.py": self.HIT2, "pkg/b.py": self.CLEAN}, "洗账")
+        code, out = self._run("--baseline-update", "--reason", "此消彼长")
+        self.assertEqual(code, 1, out)
+        self.assertIn("逐件只降不涨", out["detail"]["baseline_update"], out["detail"])
+
+    def test_per_file_equal_or_lower_is_allowed(self):
+        """负例不误伤：同件同数或只降 → 照常可写。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT, "pkg/b.py": self.HIT}, "基线")
+        _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        _commit(self.root, {"pkg/a.py": self.CLEAN, "pkg/b.py": self.HIT}, "清一处")
+        code, out = self._run("--baseline-update", "--reason", "真清账")
+        self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

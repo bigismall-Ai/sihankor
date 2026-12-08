@@ -6,12 +6,19 @@
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --staged
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --rev <rev> --against <提交>
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --baseline-update --reason <理由>
+    加 ``--repo-root <仓根>`` 显式给仓根（缺省＝当前目录 ``git rev-parse --show-toplevel``）。
+
+主干可跑（第十二批）：不依赖引导件与共享库——仓根由 ``--repo-root`` 或
+``git rev-parse --show-toplevel`` 给；键表直读 ``core/paths.toml``。键表缺席时，
+依赖键表的类报「未判」，总判写「未判（键表缺席，N 类未判）」且不许是绿
+（真拦态退出 1；影子态照旧只印不拦）。
 
 退出码：0＝绿（影子态＝只报不拦）；1＝红（真拦态）；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判法与豁免位：见同目录 SPEC.md（判法一节）。本件不写仓内位置字面：路径一律经键取
-（引导件 boot → 共享库 pathreg → 键表）；本件自身与本件自测的负例在豁免表逐行登记。
+判法与豁免位：见同目录 SPEC.md（判法一节）。本件不写仓内位置字面：键表读
+``core/paths.toml``（主干可跑口径，工单授权的唯一键面字面），其余位置一律按键取；
+本件自身与本件自测的负例在豁免表逐行登记。
 """
 from __future__ import annotations
 
@@ -60,6 +67,20 @@ LAW_KEYS = ("core_law", "core_mathematical_model")
 GENERATED_KEYS = ("generated",)
 #: 键＋相对名基线件的伴生相对名（键＋相对名：合法读法）。
 BASELINE_PARTS = ("enforcement", "hardcode-baseline.json")
+#: 键表读取位（主干可跑口径，工单授权）：仓根下直读，不经引导件、不经 pathreg。
+KEY_TABLE_PARTS = ("core", "paths.toml")
+#: 依赖键表的类闭集（键表缺席时这八类报「未判」，不许当 0 报绿）：
+#: 布局段／键行／法源前缀／键表行查——任一参与的类都算。
+KEY_TABLE_DEPENDENT_CLASSES = (
+    "position_literal",      # 布局段（键表 current 首段闭集）
+    "key_rel_composed",      # 键行查（rows）＋甲／乙严判（搬迁行）
+    "segment_rebuild",       # 布局段
+    "getattr_fallback",      # 布局段
+    "law_position",          # 法源前缀＋键行对号＋例外表
+    "law_command",           # 法源面靠法源前缀选件
+    "env_override",          # 键行查（env 栏）
+    "unregistered_cli",      # guide.py 落位按键行查
+)
 
 #: legacy 引导两行（ZCode 裁：登记在册的例外）——每件至多一段、且只有这两行。
 LEGACY_GUIDE_LINES = (
@@ -115,23 +136,38 @@ def emit(status: str, detail, code: int) -> int:
     return code
 
 
-# ─────────────────────── 根与键取（不写仓内位置字面） ───────────────────────
+# ─────────────────────── 根与键取（主干可跑：不经引导件） ───────────────────────
 
-def repo_root() -> Path:
-    """仓根：转发引导件（唯一 bootstrap）；本件不存 marker、不数层级。"""
-    import boot  # noqa: PLC0415  引导件：根解析与逻辑键的唯一通道
-    return Path(boot.repo_root())
+def resolve_root(explicit: str | None) -> tuple[Path | None, str | None]:
+    """仓根：显式 ``--repo-root`` 优先；缺省＝当前目录 ``git rev-parse --show-toplevel``。
+
+    返回 ``(仓根, 错因)``；两路都取不到 → 错因非空（调用方用法错退出）。
+    """
+    if explicit:
+        path = Path(explicit).expanduser().resolve()
+        if not path.is_dir():
+            return None, f"--repo-root 不是目录：{explicit}"
+        return path, None
+    env = dict(os.environ)
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    proc = subprocess.run(["git", "rev-parse", "--show-toplevel"],
+                          cwd=os.getcwd(), capture_output=True, env=env)
+    if proc.returncode != 0:
+        return None, ("仓根取不到（当前目录不在 git 仓内）：用 --repo-root 显式给仓根"
+                      f"（git 说：{proc.stderr.decode('utf-8', 'replace').strip()[:160]}）")
+    return Path(proc.stdout.decode("utf-8", "replace").strip()), None
 
 
-def paths_handle():
-    """逻辑键句柄：转发引导件（→ root 设备 → 共享库 pathreg）。"""
-    import boot  # noqa: PLC0415
-    return boot.paths()
+def key_table(root: Path) -> tuple[dict[str, dict] | None, dict[str, dict], str | None]:
+    """键表与例外表：仓根下直读 ``core/paths.toml``（主干可跑口径）。
 
-
-def key_table(root: Path) -> tuple[dict[str, dict], dict[str, dict]]:
-    """键表与例外表：经键取读同一份路径源件（不记其位置）。"""
-    doc = tomllib.loads(Path(paths_handle().registry_path).read_text(encoding="utf-8"))
+    返回 ``(键表行｜None, 例外表, 缺席原因)``；键表缺件 → ``(None, {}, 原因)``——
+    依赖键表的类这轮报「未判」，不许悄悄当空表报绿。
+    """
+    path = root.joinpath(*KEY_TABLE_PARTS)
+    if not path.is_file():
+        return None, {}, "键表缺席（仓根下无 core/paths.toml）"
+    doc = tomllib.loads(path.read_text(encoding="utf-8"))
     rows = {str(r["id"]): r for r in doc.get("paths") or [] if isinstance(r, dict) and r.get("id")}
     exceptions = {}
     for row in doc.get("declared_exception") or []:
@@ -139,7 +175,7 @@ def key_table(root: Path) -> tuple[dict[str, dict], dict[str, dict]]:
             pat = str(row.get("pattern") or "").strip()
             if pat:
                 exceptions[pat] = row
-    return rows, exceptions
+    return rows, exceptions, None
 
 
 def layout_segments(rows: dict[str, dict]) -> tuple[str, ...]:
@@ -164,19 +200,20 @@ def law_prefixes(rows: dict[str, dict]) -> tuple[str, ...]:
     return tuple(out)
 
 
-def baseline_path(root: Path, rows: dict[str, dict]) -> Path | None:
+def baseline_path(root: Path, rows: dict[str, dict] | None) -> Path | None:
     """基线件落位：键＋相对名（生成面键＋伴生相对名），不写字面位置。
 
-    相对**给定仓根**（不是引导件的仓根）——夹具仓（临时树）也能落自己的基线件。
+    相对**给定仓根**（不是谁的引导件）——夹具仓（临时树）也能落自己的基线件。
+    键表缺席或生成面键缺行 → ``None``（基线面未定，不猜）。
     """
-    handle = paths_handle()
     for key in GENERATED_KEYS:
-        if key not in rows:
+        row = (rows or {}).get(key)
+        if not row:
             continue
-        try:
-            rel = handle.rel(key, *BASELINE_PARTS)
-        except Exception:  # noqa: BLE001  键缺／缺件即无基线件（不猜）
-            return None
+        current = str(row.get("current") or "").strip()
+        if not current or current == ".":
+            continue
+        rel = str(PurePosixPath(current).joinpath(*BASELINE_PARTS))
         return Path(root) / rel
     return None
 
@@ -282,19 +319,26 @@ def read_blobs(root: Path, shas: dict[str, str]) -> dict[str, bytes]:
 # ─────────────────────── 判据一：各类命中（AST 级） ───────────────────────
 
 class Ctx:
-    """判据上下文：键表、例外表、布局段、法源前缀、搬迁行。"""
+    """判据上下文：键表、例外表、布局段、法源前缀、搬迁行。
+
+    键表缺席（主干形态无 ``core/paths.toml``）→ :attr:`key_table_absent` 置真、
+    :attr:`key_table_reason` 记原因；依赖键表的类由入口报「未判」，键面数据一律空表
+    （不许悄悄当空表报绿，也不许崩）。
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.rows, self.exceptions = key_table(root)
+        self.rows, self.exceptions, self.key_table_reason = key_table(root)
+        self.key_table_absent = self.rows is None
+        rows = self.rows or {}
         #: 被扫树上的件路径集（乙判据的「留行」证据：树上有、键表里没登记 ⇒ 表没搬它＝留）
         self.tree_files: frozenset[str] = frozenset()
         #: 目录粒度的搬迁行（由文件级键行机械派生：同一目录下各件搬到同一新目录 ⇒ 该目录也搬）
-        self.dir_relocations: list[tuple[str, str]] = _derive_dir_relocations(self.rows)
-        self.segments = layout_segments(self.rows)
-        self.law_prefixes = law_prefixes(self.rows)
+        self.dir_relocations: list[tuple[str, str]] = _derive_dir_relocations(rows)
+        self.segments = layout_segments(rows)
+        self.law_prefixes = law_prefixes(rows)
         self.relocations: list[tuple[str, str]] = []
-        for row in self.rows.values():
+        for row in rows.values():
             cur = str(row.get("current") or "")
             tgt = str(row.get("target") or "")
             if cur and tgt and cur != tgt:
@@ -917,64 +961,82 @@ def read_baseline(ctx: Ctx) -> tuple[dict | None, str | None]:
     return payload, None
 
 
-def read_baseline_at_head(ctx: Ctx) -> tuple[dict | None, str | None]:
+def read_baseline_at_head(ctx: Ctx) -> tuple[dict | None, str | None, bool]:
     """读 **HEAD 里已提交的**基线件（棘轮的旧值）——不读工作树里的件。
 
+    返回 ``(内容, 错因, HEAD 确无基线件)``。第三位只在「HEAD 里确无这份件」时为真
+    （``cat-file -e`` 证实，不是别的原因取不出）——首建口子的判定依据。
     工作树里的基线件是可手改的（改了再跑 ``--baseline-update``＝自己给自己放行）。
     棘轮必须取**已提交**的那一份，堵住这条绕过口子。
     """
     path = baseline_path(ctx.root, ctx.rows)
     if path is None:
-        return None, "基线件位置未定（生成面键下无基线件）"
+        return None, "基线件位置未定（键表缺席或生成面键缺行）", False
     try:
         rel = path.relative_to(ctx.root).as_posix()
     except ValueError:
-        return None, "基线件不在仓内"
+        return None, "基线件不在仓内", False
+    env = dict(os.environ)
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    probe = subprocess.run(["git", "-C", str(ctx.root), "cat-file", "-e", f"HEAD:{rel}"],
+                           capture_output=True, env=env)
+    if probe.returncode != 0:
+        return None, "HEAD 里没有已提交的基线件（首建口子可用）", True
     try:
         raw = git(ctx.root, ["show", f"HEAD:{rel}"])
-    except RuntimeError:
-        return None, "HEAD 里没有已提交的基线件（棘轮无旧值可比）"
+    except RuntimeError as exc:
+        return None, f"HEAD 里的基线件取不出：{exc}", False
     try:
         payload = json.loads(raw.decode("utf-8"))
     except json.JSONDecodeError as exc:
-        return None, f"HEAD 里的基线件读不了：{exc}"
+        return None, f"HEAD 里的基线件读不了：{exc}", False
     if not isinstance(payload, dict):
-        return None, "HEAD 里的基线件不是对象"
+        return None, "HEAD 里的基线件不是对象", False
     if str(payload.get("digest") or "") != baseline_digest(payload):
-        return None, "HEAD 里的基线件被手改（内容摘要不符）"
-    return payload, None
+        return None, "HEAD 里的基线件被手改（内容摘要不符）", False
+    return payload, None, False
 
 
 def write_baseline(ctx: Ctx, payload: dict, reason: str) -> tuple[bool, str]:
-    """写基线件：**只许每类都 ≤ 旧基线时写**（旧基线＝HEAD 里已提交的那一份）。
+    """写基线件：**只许不把债写大时写**（旧基线＝HEAD 里已提交的那一份）。
 
-    两条硬闸（更正十二）：
-      1. **棘轮**：每类计数只许不涨（涨＝不许写基线）；
+    三条硬闸（更正十二＋第十二批）：
+      1. **棘轮**：每类合计只许不涨（涨＝不许写基线）；
       2. **新债不进基线**：树里有命中、而旧基线（已提交那份）里没有这个件
-         → 拒写（「先删旧件再建」这种平移绕过＝新债进不了基线）。
+         → 拒写（「先删旧件再建」这种平移绕过＝新债进不了基线）；
+      3. **逐件逐类只降不涨**：同一个件、同一个类，新计数不得高于旧基线——
+         一类里此消彼长（甲件 +1、乙件 −1、类合计不变）洗不进新债。
+    首建口子：仅当 HEAD 里**确无**已提交的基线件（``cat-file -e`` 证实）才允许建；
+    理由由入口强制必填、落进基线件 ``reason`` 栏留痕。
     """
     path = baseline_path(ctx.root, ctx.rows)
     if path is None:
-        return False, "基线件位置未定（生成面键下无基线件）"
-    old, err = read_baseline_at_head(ctx)
-    if old is None:
-        return False, err or "HEAD 里没有已提交的基线件（棘轮无旧值可比）"
-    # 棘轮：旧基线在册时，每类计数只许不涨（涨＝不许写基线）。
-    new_counts = payload.get("counts") or {}
-    old_counts = (old or {}).get("counts") or {}
-    for cls, count in sorted(new_counts.items()):
-        limit = int(old_counts.get(cls, 0))
-        if int(count) > limit:
-            return False, f"类 {cls} 计数上涨（{count} > 旧基线 {limit}）——不许写基线"
-    # 新债不许进基线：树里有命中、而旧基线里没有的件 → 拒写。
-    old_files = (old or {}).get("files") or {}
-    new_files = payload.get("files") or {}
-    for rel, counts in sorted(new_files.items()):
-        if rel in old_files:
-            continue
-        detail = "、".join(f"{cls}×{n}" for cls, n in sorted((counts or {}).items()))
-        return False, (f"树里有命中、而旧基线里没有这个件：{rel}（{detail}）"
-                       "——新债永远进不了基线")
+        return False, "基线件位置未定（键表缺席或生成面键缺行）"
+    old, err, head_absent = read_baseline_at_head(ctx)
+    if old is None and not head_absent:
+        return False, err or "HEAD 里的基线件取不出（棘轮无旧值可比）"
+    if old is not None:
+        # 棘轮：旧基线在册时，每类合计只许不涨（涨＝不许写基线）。
+        new_counts = payload.get("counts") or {}
+        old_counts = (old or {}).get("counts") or {}
+        for cls, count in sorted(new_counts.items()):
+            limit = int(old_counts.get(cls, 0))
+            if int(count) > limit:
+                return False, f"类 {cls} 计数上涨（{count} > 旧基线 {limit}）——不许写基线"
+        # 新债不许进基线：树里有命中、而旧基线里没有的件 → 拒写。
+        old_files = (old or {}).get("files") or {}
+        new_files = payload.get("files") or {}
+        for rel, counts in sorted(new_files.items()):
+            if rel not in old_files:
+                detail = "、".join(f"{cls}×{n}" for cls, n in sorted((counts or {}).items()))
+                return False, (f"树里有命中、而旧基线里没有这个件：{rel}（{detail}）"
+                               "——新债永远进不了基线")
+            # 逐件逐类只降不涨：同件同类，新计数不得高于 HEAD 基线。
+            for cls, n in sorted((counts or {}).items()):
+                limit = int((old_files.get(rel) or {}).get(cls, 0))
+                if int(n) > limit:
+                    return False, (f"件 {rel} 类 {cls} 计数上涨（{n} > 旧基线 {limit}）"
+                                   "——逐件只降不涨，此消彼长洗不掉新债")
     payload = dict(payload)
     payload["reason"] = reason
     payload["digest"] = baseline_digest(payload)
@@ -1215,6 +1277,7 @@ def main(argv: list[str], root: Path | None = None) -> int:
     against: str | None = None
     worktree = False
     reason = ""
+    repo_root_arg: str | None = None
     i = 0
     while i < len(args):
         arg = args[i]
@@ -1236,6 +1299,9 @@ def main(argv: list[str], root: Path | None = None) -> int:
         elif arg == "--reason" and i + 1 < len(args):
             reason = args[i + 1]
             i += 2
+        elif arg == "--repo-root" and i + 1 < len(args):
+            repo_root_arg = args[i + 1]
+            i += 2
         else:
             return usage()
     if sum(bool(x) for x in (rev, staged, update)) != 1:
@@ -1245,7 +1311,11 @@ def main(argv: list[str], root: Path | None = None) -> int:
     if worktree and not update:
         return emit("reject", "--worktree 只配 --baseline-update 用（按盘上实况重生成基线）", 2)
 
-    root = repo_root() if root is None else Path(root)
+    if root is None:
+        root, root_err = resolve_root(repo_root_arg)
+        if root is None:
+            return emit("reject", {"root": root_err}, 2)
+    root = Path(root)
     ctx = Ctx(root)
 
     if update:
@@ -1263,6 +1333,24 @@ def main(argv: list[str], root: Path | None = None) -> int:
         if not ok:
             return emit("reject", {"baseline_update": detail}, 1)
         return emit("ok", {"baseline_update": detail, "counts": totals}, 0)
+
+    if ctx.key_table_absent:
+        # 主干可跑口径：键表缺席 → 依赖键表的类报「未判」，总判不许是绿。
+        # 真拦态非零退出；影子态照旧只印不拦（退出 0）。键面无关的类照常计数。
+        if staged:
+            new_files = index_files(root)
+        else:
+            new_files = tree_files(root, str(rev))
+        totals, _counts, _lines, _exempt = scan_tree(ctx, new_files)
+        undetermined = [cls for cls in KEY_TABLE_DEPENDENT_CLASSES]
+        detail = {"mode": mode(), "rev": rev or ("staged" if staged else None),
+                  "against": against, "verdict": f"未判（键表缺席，{len(undetermined)} 类未判）",
+                  "undetermined_classes": undetermined,
+                  "key_table": ctx.key_table_reason, "counts": totals}
+        if mode() == "block":
+            return emit("reject", detail, 1)
+        print(f"[硬编码·影子] {detail['verdict']}：{ctx.key_table_reason}")
+        return emit("ok", detail, 0)
 
     baseline, err = read_baseline(ctx)
     if baseline is None and not against:
