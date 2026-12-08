@@ -889,8 +889,9 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
                           policy=pol, packet_dir=packet_dir)
         self.assertEqual(r["decision"], "REFUSED", r)
         self.assertIn("一包一决", r["reason"])
-        # 撤单只在旧行（旗 off 时补的行，无撤单页）：读分流仍拒（拒绝闸从宽）。
-        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_ONLY
+        # 撤单只在旧行（关双写时补的行，无撤单页）：**读面仍切页账**（两面取并）⇒ 仍拒。
+        # 旧口径两旗独立：写旗关掉、读旗不动 ⇒ 这里用「读页账、只写库」的会话覆盖。
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_READ_PAGES
         digest = S.event_digest(ev)
         S.retract_event(digest, by="moc", reason="误签撤单", ledger_path=self.ledger)
         r2 = S.sign_packet(self.ph, by="moc", reason="页账还记着应拒", ledger_path=self.ledger,
