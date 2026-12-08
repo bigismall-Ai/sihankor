@@ -4728,8 +4728,13 @@ owner = "state/config"
 [[declared_exception]]
 pattern = "/Users/moc/workspaces/SiAgent/sihankor/ledger"
 kind = "absolute"
-reason = "绝对路径写法：本仓 ledger 目录（键 records_ledger）的绝对形式，不是仓外位置"
+reason = "本仓 ledger 目录的绝对写法（登记键 records_ledger）；不是仓外位置"
 owner = "records/ledger"
+[[declared_exception]]
+pattern = "/srv/siagent/sync"
+kind = "external"
+reason = "生产机位字面量（同步落点）：照实登记为例外，不改命令行语义"
+owner = "state/config"
 [[declared_exception]]
 pattern = "SIH_MODELS_ROOT"
 kind = "non_path"
