@@ -1932,8 +1932,11 @@ def build_evidence_pack(before: dict, after: dict, cls: dict | None = None,
     policy_meta = {"id": pol["policy"]["id"], "version": pol["_version"]}
     return {"policy": policy_meta, "tier": c["tier"], "tier_name": c["tier_name"],
             "disposition": c["disposition"], "basis": basis,
-            "changes": [{"fact_id": ch["fact_id"], "kinds": ch["kinds"]}
-                        for ch in c["changes"]],
+            # R130.3(6)：变更项带内容摘要（与包面 R130.1 同一个函数）——E1 证据签
+            # 的已签事件落页账后，法源覆盖门按内容覆盖才认得住（非政策项修前只带
+            # fact_id＋kinds ⇒ 页账形态签了也红）。旧事件（无摘要）在旧路形态仍走
+            # live 规则，行为不变。
+            "changes": [_hash_bearing_change(ch) for ch in c["changes"]],
             "evidence": evidence}
 
 

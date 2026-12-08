@@ -81,5 +81,32 @@ class PacketHashBindingTests(unittest.TestCase):
         self.assertNotEqual(h1, h2)
 
 
+class EvidencePackDigestBindingTests(unittest.TestCase):
+    """R130.3(6)：E1 证据包的变更项也带内容摘要（同一个 `_hash_bearing_change`）。
+
+    实抓：E1（内容类）走机器证据签 `sign_evidence`，其事件 `changes` 修前只带
+    fact_id＋kinds ⇒ 落页账后法源覆盖门按内容覆盖认不住——非政策项签了也红。
+    """
+
+    def test_evidence_pack_changes_carry_detail_digest(self) -> None:
+        """证据包 changes 经 `_hash_bearing_change` ⇒ 带 detail 摘要（词册例）。"""
+        pol = signoff.load_policy()
+        before = _snap({}, term_table={"t1": {"id": "t1", "cn": "甲", "aliases": [],
+                                              "definition": "旧", "status": "proposed",
+                                              "anchor": "a"}},
+                       terms={"甲"})
+        after = _snap({}, term_table={"t1": {"id": "t1", "cn": "甲", "aliases": [],
+                                             "definition": "新", "status": "proposed",
+                                             "anchor": "a"}},
+                      terms={"甲"})
+        c = signoff.classify(before, after, pol)
+        self.assertEqual(c["disposition"], "evidence", "词册变更应命中内容类档（E1）")
+        pack = signoff.build_evidence_pack(before, after, c, pol)
+        entry = [ch for ch in pack["changes"] if ch["fact_id"] == "terms:t1"]
+        self.assertEqual(len(entry), 1, pack["changes"])
+        self.assertTrue(str(entry[0].get("detail_digest") or "").startswith("dg:"),
+                        "E1 证据包变更项应带 detail 摘要（页账按内容覆盖认得住）")
+
+
 if __name__ == "__main__":
     unittest.main()
