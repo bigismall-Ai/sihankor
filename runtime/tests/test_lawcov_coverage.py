@@ -154,5 +154,81 @@ class ReadFaceTests(unittest.TestCase):
                 os.environ["SIH_LEDGER_HOME"] = saved
 
 
+class PageFaceReadTests(unittest.TestCase):
+    """R130.3(3)：页账读面的页模型校验用**账本政策件**（[page] 段），不是签收政策件。
+
+    工作副本演练实抓：真页账里有撤单页 ⇒ 撤单解析走页模型（validate_page），
+    传签收政策件（signoff-policy.toml，无 [page] 段）即 fail-closed 红
+    「政策件缺 [page] 段」——覆盖门误报失败关闭。修后：与 _check_from_pages 同法，
+    页账读面传账本政策件。
+    """
+
+    def _sandbox_pages(self, root: Path) -> dict:
+        """沙箱页根：genesis＋两张人签页（ph:aaa…／ph:bbb…）＋撤第一张的撤单页。"""
+        from page_ledger import signoff_pages as SP
+        from page_ledger import migrate_signoffs as MS
+        from page_ledger import writer
+        from page_ledger.policy import load_policy as page_policy_load
+        pol = page_policy_load()
+        meta = {"id": "signoff-policy", "version": "sp:8e175c9ec8457473"}
+        ts = "2026-12-09T00:00:00Z"
+
+        def row(kind, packet_hash, **kw):
+            base = {"kind": kind, "policy": dict(meta), "packet_hash": packet_hash,
+                    "signer": "moc", "reason": "页账读面考题", "prev": "ph:0000000000000000"}
+            base.update(kw)
+            return base
+
+        def emit(r, **kw):
+            draft = SP.event_to_page_draft(row=r, source=SP.legacy_line_digest(r),
+                                           by="moc", via=SP.VIA_SIGNOFF, ts=ts,
+                                           batch_id="batch:lawcov-read-test", **kw)
+            return MS.emit_signoff_page(root=root, draft=draft, policy=pol, origin="live")
+
+        ar = "ar:" + "0" * 64
+        writer.emit(root=root, kind="genesis", entity_key=ar,
+                    semantic_key={"archive_root": ar},
+                    decision={"archive_root": ar, "archive_page_count": 0},
+                    payload={"archive_root": ar, "archive_page_count": 0,
+                             "ledger_version": "page-v1", "created_at": ts},
+                    parents=[], refs=[f"archive:{ar}"], by="moc",
+                    via="lawcov-read-test", batch_id="batch:control", ts=ts, policy=pol)
+        ph_a, ph_b = "ph:" + "a" * 16, "ph:" + "b" * 16
+        row_a = row("human_signed", ph_a)
+        page_a = emit(row_a)
+        emit(row("human_signed", ph_b))
+        target_digest = SP.legacy_line_digest(row_a)
+        emit(row("signoff_retracted", ph_a, target={"digest": target_digest,
+                                                    "kind": "human_signed"}),
+             target_page_id=page_a["page_id"])
+        return {"ph_kept": ph_b, "ph_retracted": ph_a}
+
+    def test_page_face_with_retract_pages_reads_effective_events(self) -> None:
+        """页账含撤单页 ⇒ 读面照常出读数（撤掉的包不算覆盖，不再报「缺 [page] 段」）。"""
+        import os
+        import tempfile
+        import shutil
+        import signoff
+        root = Path(tempfile.mkdtemp(prefix="lawcov-pageface-")).resolve()
+        self.addCleanup(shutil.rmtree, root, True)
+        made = self._sandbox_pages(root)
+        saved = os.environ.get("SIH_LEDGER_HOME")
+        pin = session_pin(read_mode="page_ledger", write_mode="page_ledger_only",
+                          ticket="lawcov-page-read")
+        try:
+            os.environ["SIH_LEDGER_HOME"] = str(root)
+            with pin:
+                events, bad = signoff.signed_events_for_coverage()
+            self.assertEqual(bad, [], f"页账读面不应有红：{bad}")
+            hashes = {e["packet_hash"] for e in events}
+            self.assertIn(made["ph_kept"], hashes, "未撤的人签页应进覆盖事件")
+            self.assertNotIn(made["ph_retracted"], hashes, "被撤页不算覆盖")
+        finally:
+            if saved is None:
+                os.environ.pop("SIH_LEDGER_HOME", None)
+            else:
+                os.environ["SIH_LEDGER_HOME"] = saved
+
+
 if __name__ == "__main__":
     unittest.main()

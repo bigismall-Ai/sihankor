@@ -3150,10 +3150,15 @@ def signed_events_for_coverage() -> tuple[list[dict], list[str]]:
         if not _page_root_configured():
             # 页账形态却拿不到页根 ⇒ 明报红（**不退旧面**：旧台账已封存）。
             return [], ["页账形态下无页根可读（SIH_LEDGER_HOME 未设）——不退旧面"]
-        pol = load_policy()
-        root = page_read_page_root(pol)
-        pages = _page_signoff_pages(root, pol)
-        decisions, failed = _sp.effective_decisions(pages, pol)
+        # 页模型校验要的是**账本政策件**（core/law/ledger-policy.toml 的 [page] 段），
+        # 不是签收政策件（signoff-policy.toml 无 [page] 段）——与 _check_from_pages
+        # 同一根因（R130.3(3)：工作副本演练实抓——真页账里有撤单页 ⇒ 撤单解析
+        # fail-closed 红「政策件缺 [page] 段」，覆盖门误报失败关闭）。
+        from page_ledger.policy import load_policy as _page_policy_load  # noqa: PLC0415
+        ledger_policy = _page_policy_load()
+        root = page_read_page_root(ledger_policy)
+        pages = _page_signoff_pages(root, ledger_policy)
+        decisions, failed = _sp.effective_decisions(pages, ledger_policy)
         if failed:
             return [], [f"页账撤单解析有红（fail-closed）：{next(iter(failed.values()))}"]
         for _ph, group in decisions.items():
