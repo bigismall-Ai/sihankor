@@ -316,6 +316,15 @@ def disk_cli_paths() -> set[str]:
     return out
 
 
+def declared_target(rel: str) -> Path:
+    """登记串→盘上位：与 sih 同一读法（``cli_registry`` 解析登记串；只解析不查件）。
+
+    三方共用同一读法（sih／gates／guide），防漂成两本账；登记串对不上任何
+    逻辑键即红（不许回退成「按仓根相对串直接拼」那种旧办法）。
+    """
+    return cr.resolve_declared(rel)
+
+
 def registry_disk_problems(rows: list[dict]) -> list[str]:
     """册盘对表：盘上 CLI 恰好在册（缺行＝册外有 CLI；多行＝册上指空）。
 
@@ -335,7 +344,7 @@ def registry_disk_problems(rows: list[dict]) -> list[str]:
     for p in sorted(on_disk - in_book):
         problems.append(f"册外有 CLI：{p} 带 __main__ 却不在注册表（加命令＝加一行＋裁定口径）")
     for p in sorted(in_book - on_disk):
-        target = ROOT / p
+        target = declared_target(p)
         if not target.is_file():
             problems.append(f"注册表指空：{p} 在册却不在盘")
             continue

@@ -23,13 +23,13 @@
     "level_count": 491,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 520,
+    "position_literal": 517,
     "resolve_rel_pin": 2,
-    "root_var_concat": 62,
-    "segment_rebuild": 996,
+    "root_var_concat": 59,
+    "segment_rebuild": 990,
     "unregistered_cli": 0
   },
-  "digest": "sha256:91d827b63554177405d01ff568f0b9a0a311ee8d7eeb8c64042924abdf106eb5",
+  "digest": "sha256:fde7642e84dca92801a01ecae6557c01be9ed67d70d07f35c8af9e6c9a48fcef",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -298,7 +298,7 @@
     },
     "py/guide.py": {
       "level_count": 2,
-      "root_var_concat": 2,
+      "root_var_concat": 1,
       "segment_rebuild": 10
     },
     "py/hookgate.py": {
@@ -379,7 +379,7 @@
     "py/taskbook.py": {
       "level_count": 2,
       "position_literal": 2,
-      "root_var_concat": 5,
+      "root_var_concat": 3,
       "segment_rebuild": 16
     },
     "py/view.py": {
@@ -556,9 +556,6 @@
     },
     "runtime/tests/_shared_lock.py": {
       "position_literal": 1
-    },
-    "runtime/tests/_tb_cli.py": {
-      "segment_rebuild": 1
     },
     "runtime/tests/test_accept_env.py": {
       "level_count": 3,
@@ -1216,10 +1213,6 @@
       "level_count": 1,
       "segment_rebuild": 3
     },
-    "runtime/tests/test_guide_registry_disk.py": {
-      "position_literal": 3,
-      "segment_rebuild": 5
-    },
     "runtime/tests/test_handbook_auto_refresh.py": {
       "level_count": 1,
       "position_literal": 31,
@@ -1816,7 +1809,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "第十一批 路甲 建基线：树尖 4cefed49 各类命中现值（legacy 引导两行类级豁免；甲乙判据用键表 current→target＋派生父目录搬迁行；影子态只报不拦）",
-  "rev": "f23a4c581074181a65ba6693e0895287406aa531",
+  "reason": "第十一批更正十二：12 处本批新命中改写法清零（guide 走 cli_registry 取位、taskbook 按键取位、_tb_cli 标准引导两行、guide 测试沙箱布局键表派生）＋归属表常设测试件去位置字面；棘轮两条硬闸在位（旧值取 HEAD 已提交件、新件有命中拒写）",
+  "rev": "e846302b1385a747ae141cc05d79b86e7e6d3faf",
   "schema": "sihankor/hardcode-baseline@1"
 }

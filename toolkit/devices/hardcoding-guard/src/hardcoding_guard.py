@@ -164,15 +164,19 @@ def law_prefixes(rows: dict[str, dict]) -> tuple[str, ...]:
 
 
 def baseline_path(root: Path, rows: dict[str, dict]) -> Path | None:
-    """基线件落位：键＋相对名（生成面键＋伴生相对名），不写字面位置。"""
+    """基线件落位：键＋相对名（生成面键＋伴生相对名），不写字面位置。
+
+    相对**给定仓根**（不是引导件的仓根）——夹具仓（临时树）也能落自己的基线件。
+    """
     handle = paths_handle()
     for key in GENERATED_KEYS:
         if key not in rows:
             continue
         try:
-            return handle.join(key, *BASELINE_PARTS)
+            rel = handle.rel(key, *BASELINE_PARTS)
         except Exception:  # noqa: BLE001  键缺／缺件即无基线件（不猜）
             return None
+        return Path(root) / rel
     return None
 
 
@@ -215,6 +219,39 @@ def index_files(root: Path) -> dict[str, str]:
         if len(parts) < 3:
             continue
         out[path_b.decode("utf-8", "replace")] = parts[1].decode("ascii")
+    return out
+
+
+def worktree_files(root: Path) -> dict[str, str]:
+    """工作树文件表：``{仓根相对路径: 内容 sha}``（受追踪件＋未忽略的未追踪件）。
+
+    内容按盘上字节现算（不是 git 对象库里的那份）——工作树里的未提交改动是
+    「盘上实况」，基线重生成要照它算（提交前就能重生成基线）。
+    """
+    raw = git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    out: dict[str, str] = {}
+    for rec in raw.split(b"\x00"):
+        if not rec:
+            continue
+        rel = rec.decode("utf-8", "replace")
+        path = root / rel
+        if not path.is_file():
+            continue
+        data = path.read_bytes()
+        out[rel] = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+    return out
+
+
+def read_worktree_blobs(root: Path, files: dict[str, str]) -> dict[str, bytes]:
+    """工作树内容：按盘上字节读（不给 git 对象库）。"""
+    out: dict[str, bytes] = {}
+    for rel in files:
+        path = root / rel
+        if path.is_file():
+            try:
+                out[rel] = path.read_bytes()
+            except OSError:
+                continue
     return out
 
 
@@ -834,6 +871,11 @@ def unregistered_cli_paths(ctx: Ctx) -> list[str]:
 
 def is_exempt(rel: str, line: int, cls: str) -> bool:
     """命中是否在豁免表内（整件豁免或逐行豁免）。"""
+    return exemption_reason(rel, line, cls) is not None
+
+
+def exemption_reason(rel: str, line: int, cls: str) -> str | None:
+    """命中若在豁免表内 → 返豁免理由；不在 → ``None``（不豁免）。"""
     for row in EXEMPTIONS:
         if str(row.get("file")) != rel:
             continue
@@ -842,10 +884,10 @@ def is_exempt(rel: str, line: int, cls: str) -> bool:
             continue
         lines = row.get("lines")
         if lines is None:
-            return True
+            return str(row.get("reason") or "（豁免表登记）")
         if isinstance(lines, list) and line in [int(x) for x in lines]:
-            return True
-    return False
+            return str(row.get("reason") or "（豁免表登记）")
+    return None
 
 
 # ─────────────────────── 基线件（生成物；带内容摘要防手改） ───────────────────────
@@ -874,22 +916,64 @@ def read_baseline(ctx: Ctx) -> tuple[dict | None, str | None]:
     return payload, None
 
 
+def read_baseline_at_head(ctx: Ctx) -> tuple[dict | None, str | None]:
+    """读 **HEAD 里已提交的**基线件（棘轮的旧值）——不读工作树里的件。
+
+    工作树里的基线件是可手改的（改了再跑 ``--baseline-update``＝自己给自己放行）。
+    棘轮必须取**已提交**的那一份，堵住这条绕过口子。
+    """
+    path = baseline_path(ctx.root, ctx.rows)
+    if path is None:
+        return None, "基线件位置未定（生成面键下无基线件）"
+    try:
+        rel = path.relative_to(ctx.root).as_posix()
+    except ValueError:
+        return None, "基线件不在仓内"
+    try:
+        raw = git(ctx.root, ["show", f"HEAD:{rel}"])
+    except RuntimeError:
+        return None, "HEAD 里没有已提交的基线件（棘轮无旧值可比）"
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except json.JSONDecodeError as exc:
+        return None, f"HEAD 里的基线件读不了：{exc}"
+    if not isinstance(payload, dict):
+        return None, "HEAD 里的基线件不是对象"
+    if str(payload.get("digest") or "") != baseline_digest(payload):
+        return None, "HEAD 里的基线件被手改（内容摘要不符）"
+    return payload, None
+
+
 def write_baseline(ctx: Ctx, payload: dict, reason: str) -> tuple[bool, str]:
-    """写基线件：只许每类都 ≤ 旧基线时写（涨类＝不许写；理由栏作废）。"""
+    """写基线件：**只许每类都 ≤ 旧基线时写**（旧基线＝HEAD 里已提交的那一份）。
+
+    两条硬闸（更正十二）：
+      1. **棘轮**：每类计数只许不涨（涨＝不许写基线）；
+      2. **新债不进基线**：树里有命中、而旧基线（已提交那份）里没有这个件
+         → 拒写（「先删旧件再建」这种平移绕过＝新债进不了基线）。
+    """
     path = baseline_path(ctx.root, ctx.rows)
     if path is None:
         return False, "基线件位置未定（生成面键下无基线件）"
-    old, err = read_baseline(ctx)
-    if old is None and err != "基线件缺件":
-        return False, err
-    if old is not None:
-        # 棘轮：旧基线在册时，每类计数只许不涨（涨＝不许写基线）。
-        new_counts = payload.get("counts") or {}
-        old_counts = (old or {}).get("counts") or {}
-        for cls, count in sorted(new_counts.items()):
-            limit = int(old_counts.get(cls, 0))
-            if int(count) > limit:
-                return False, f"类 {cls} 计数上涨（{count} > 旧基线 {limit}）——不许写基线"
+    old, err = read_baseline_at_head(ctx)
+    if old is None:
+        return False, err or "HEAD 里没有已提交的基线件（棘轮无旧值可比）"
+    # 棘轮：旧基线在册时，每类计数只许不涨（涨＝不许写基线）。
+    new_counts = payload.get("counts") or {}
+    old_counts = (old or {}).get("counts") or {}
+    for cls, count in sorted(new_counts.items()):
+        limit = int(old_counts.get(cls, 0))
+        if int(count) > limit:
+            return False, f"类 {cls} 计数上涨（{count} > 旧基线 {limit}）——不许写基线"
+    # 新债不许进基线：树里有命中、而旧基线里没有的件 → 拒写。
+    old_files = (old or {}).get("files") or {}
+    new_files = payload.get("files") or {}
+    for rel, counts in sorted(new_files.items()):
+        if rel in old_files:
+            continue
+        detail = "、".join(f"{cls}×{n}" for cls, n in sorted((counts or {}).items()))
+        return False, (f"树里有命中、而旧基线里没有这个件：{rel}（{detail}）"
+                       "——新债永远进不了基线")
     payload = dict(payload)
     payload["reason"] = reason
     payload["digest"] = baseline_digest(payload)
@@ -903,67 +987,183 @@ def write_baseline(ctx: Ctx, payload: dict, reason: str) -> tuple[bool, str]:
 
 def file_hits(ctx: Ctx, rel: str, data: bytes) -> dict[str, int]:
     """单件各类命中数（豁免位不计；键＋相对名按甲／乙严判后才计）。"""
+    counts, _lines, _exempt = file_hits_detail(ctx, rel, data)
+    return counts
+
+
+def file_hits_detail(ctx: Ctx, rel: str, data: bytes) -> tuple[dict[str, int],
+                                                              dict[str, list[int]],
+                                                              list[dict]]:
+    """单件各类命中数＋**逐类命中行号**＋被豁免的命中清单。
+
+    豁免清单是「已登记豁免」那栏的读数源（影子回放分三类用）；行号是「真拦」
+    那栏的读数源（逐条列件、类、行）。
+    """
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        return {}
+        return {}, {}, []
     if rel.endswith(".py"):
         hits = scan_python(rel, text, ctx)
     elif ctx.is_law(rel):
         hits = scan_law(rel, text, ctx)
     else:
-        return {}
+        return {}, {}, []
     counts: dict[str, int] = {}
+    lines: dict[str, list[int]] = {}
+    exempt: list[dict] = []
     for cls, items in hits.items():
         for line, evidence in items:
-            if is_exempt(rel, line, cls):
+            reason = exemption_reason(rel, line, cls)
+            if reason is not None:
+                exempt.append({"file": rel, "class": cls, "line": line,
+                               "evidence": evidence, "reason": reason})
                 continue
             if cls == "key_rel_composed":
                 key, _, parts = evidence.partition("+")
                 if judge_composed(key, tuple(p for p in parts.split("/") if p), ctx) is None:
                     continue
             counts[cls] = counts.get(cls, 0) + 1
-    return counts
+            lines.setdefault(cls, []).append(line)
+    return counts, lines, exempt
 
 
-def tree_counts(ctx: Ctx, files: dict[str, str]) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
-    """逐件扫：``(类合计, 逐件逐类计数)``。"""
-    ctx.tree_files = frozenset(files)
-    blobs = read_blobs(ctx.root, files)
-    totals: dict[str, int] = {cls: 0 for cls in CLASSES}
-    per_file: dict[str, dict[str, int]] = {}
-    for rel in sorted(files):
-        counts = file_hits(ctx, rel, blobs.get(rel, b""))
-        if not counts:
-            continue
-        per_file[rel] = counts
-        for cls, count in counts.items():
-            totals[cls] = totals.get(cls, 0) + count
+def tree_counts(ctx: Ctx, files: dict[str, str],
+                blobs: dict[str, bytes] | None = None) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
+    """逐件扫：``(类合计, 逐件逐类计数)``。
+
+    ``blobs`` 缺省按 git 对象库取；给了就按它取（工作树面：按盘上字节）。
+    """
+    totals, per_file, _lines, _exempt = scan_tree(ctx, files, blobs)
     return totals, per_file
 
 
-def growth_between(ctx: Ctx, new_files: dict[str, str], old_files: dict[str, str],
-                   old_per_file: dict[str, dict[str, int]]) -> dict[str, list[dict]]:
-    """逐件比：件级各类计数涨即红；新件有命中即红；删行不罚。"""
+def scan_tree(ctx: Ctx, files: dict[str, str],
+              blobs: dict[str, bytes] | None = None) -> tuple[
+                  dict[str, int], dict[str, dict[str, int]],
+                  dict[str, dict[str, list[int]]], list[dict]]:
+    """逐件扫全量：``(类合计, 逐件逐类计数, 逐件逐类行号, 被豁免的命中清单)``。"""
+    ctx.tree_files = frozenset(files)
+    if blobs is None:
+        blobs = read_blobs(ctx.root, files)
+    totals: dict[str, int] = {cls: 0 for cls in CLASSES}
+    per_file: dict[str, dict[str, int]] = {}
+    per_lines: dict[str, dict[str, list[int]]] = {}
+    exempt_all: list[dict] = []
+    for rel in sorted(files):
+        counts, lines, exempt = file_hits_detail(ctx, rel, blobs.get(rel, b""))
+        exempt_all.extend(exempt)
+        if not counts:
+            continue
+        per_file[rel] = counts
+        per_lines[rel] = lines
+        for cls, count in counts.items():
+            totals[cls] = totals.get(cls, 0) + count
+    return totals, per_file, per_lines, exempt_all
+
+
+# ─────────────────────── 比较面（一个比较函数、两个输入） ───────────────────────
+#
+# 形状定式（更正十二）：**一个比较函数、两个输入**——新侧树与旧侧树。
+# 「树」＝（成员集：树里有哪些件；逐件逐类计数）。
+# 三种旧侧都是它的特例：
+#   * ``--rev X`` 的旧侧＝**基线版提交的树**（基线件登记的 rev）；
+#   * ``--staged`` 的旧侧＝**HEAD 树**；
+#   * ``--against <提交>`` 的旧侧＝该提交的树（逐笔看：X 的树对指定提交的树）。
+# 旧侧取不到（基线版提交不在盘／rev 记错）→ **明报「判不出」并非零退出**，
+# 不许悄悄当空集（旧侧当空集＝凡有命中的件都被当新件＝假拦一片）。
+
+
+class Tree:
+    """一棵树：成员集（有哪些件）＋逐件逐类计数＋逐件逐类行号＋类合计＋豁免清单。"""
+
+    def __init__(self, members: set[str], counts: dict[str, dict[str, int]],
+                 totals: dict[str, int],
+                 lines: dict[str, dict[str, list[int]]] | None = None,
+                 exempt: list[dict] | None = None) -> None:
+        self.members = members
+        self.counts = counts
+        self.totals = totals
+        self.lines = lines or {}
+        self.exempt = exempt or []
+
+
+def compare_trees(new: Tree, old: Tree) -> dict[str, list[dict]]:
+    """逐件比：件级各类计数涨即红；新件有命中即红；删行不罚。
+
+    两个输入＝新侧树／旧侧树。旧侧树里没有的件＝新件（新件有任何命中即红）；
+    旧侧树里有、但旧侧计数是 0 的件（基线时 0 命中）→ 按「涨」比（0→n），
+    不按「新件」比。真拦条目带**行号**（逐条列件、类、行）。
+    """
     out: dict[str, list[dict]] = {}
-    ctx.tree_files = frozenset(new_files)
-    _, new_per_file = tree_counts(ctx, new_files)
-    for rel in sorted(set(new_per_file) | set(old_per_file)):
-        new_counts = new_per_file.get(rel, {})
-        old_counts = old_per_file.get(rel, {})
-        if rel not in old_files:
+    for rel in sorted(new.counts):
+        new_counts = new.counts[rel]
+        if rel not in old.members:
             for cls, count in sorted(new_counts.items()):
                 if count:
                     out.setdefault("new_file_hits", []).append(
-                        {"file": rel, "class": cls, "hits": count})
+                        {"file": rel, "class": cls, "hits": count,
+                         "lines": list(new.lines.get(rel, {}).get(cls, []))})
             continue
+        old_counts = old.counts.get(rel, {})
         for cls in sorted(set(new_counts) | set(old_counts)):
             n = int(new_counts.get(cls, 0))
             o = int(old_counts.get(cls, 0))
             if n > o:
                 out.setdefault("file_growth", []).append(
-                    {"file": rel, "class": cls, "old": o, "new": n, "delta": n - o})
+                    {"file": rel, "class": cls, "old": o, "new": n, "delta": n - o,
+                     "lines": list(new.lines.get(rel, {}).get(cls, []))})
     return out
+
+
+def tree_of(ctx: Ctx, root: Path, rev: str) -> Tree:
+    """某提交／某树的树：成员＝该树；计数＝现算（逐件逐类）。"""
+    files = tree_files(root, rev)
+    totals, counts, lines, exempt = scan_tree(ctx, files)
+    return Tree(set(files), counts, totals, lines, exempt)
+
+
+def baseline_tree(ctx: Ctx, root: Path, baseline: dict) -> Tree:
+    """基线版提交的树（``--rev`` 的旧侧）：成员＝基线树；计数＝基线件登记值。
+
+    基线版提交取不到 → 抛 :class:`LookupError`（调用方明报「判不出」并非零退出）。
+    """
+    rev = str(baseline.get("rev") or "").strip()
+    if not rev:
+        raise LookupError("基线件没记 rev（旧侧树取不到）")
+    try:
+        files = tree_files(root, rev)
+    except RuntimeError as exc:
+        raise LookupError(f"基线版提交的树取不到（rev={rev}）：{exc}") from exc
+    counts = {str(k): {str(c): int(n) for c, n in (v or {}).items()}
+              for k, v in (baseline.get("files") or {}).items()}
+    totals = {str(k): int(v) for k, v in (baseline.get("counts") or {}).items()}
+    return Tree(set(files), counts, totals)
+
+
+def head_tree(ctx: Ctx, root: Path, staged: dict[str, str],
+              staged_counts: dict[str, dict[str, int]]) -> Tree:
+    """HEAD 树（``--staged`` 的旧侧）：成员＝HEAD 树；计数＝**HEAD 版**。
+
+    口径：只对**暂存区内容与 HEAD 不同**的件现算 HEAD 版计数；内容相同的件两版
+    计数相同（直接沿用暂存区那一份，机械等价）；HEAD 里没有的件＝新件（不在旧侧
+    成员集里）；暂存区里没有的件＝删件（不罚）。
+    """
+    head_files = tree_files(root, "HEAD")
+    diff = {rel: sha for rel, sha in head_files.items()
+            if staged.get(rel) != sha}
+    _, diff_counts, diff_lines, _exempt = scan_tree(ctx, diff)
+    counts: dict[str, dict[str, int]] = {}
+    lines: dict[str, dict[str, list[int]]] = {}
+    for rel, cnt in staged_counts.items():
+        if rel in head_files and head_files[rel] == staged.get(rel):
+            counts[rel] = cnt
+    counts.update(diff_counts)
+    totals: dict[str, int] = {cls: 0 for cls in CLASSES}
+    for cnt in counts.values():
+        for cls, n in cnt.items():
+            totals[cls] = totals.get(cls, 0) + int(n)
+    return Tree(set(head_files), counts, totals, lines)
 
 
 def class_growth(new: dict[str, int], old: dict[str, int]) -> dict[str, dict[str, int]]:
@@ -991,11 +1191,28 @@ def usage() -> int:
     return emit("usage", "用法见本件头注释", 2)
 
 
-def main(argv: list[str]) -> int:
+def aggregate_exempt(items: list[dict]) -> list[dict]:
+    """被豁免的命中清单：按（件，类）聚成一条（行号列全）。"""
+    grouped: dict[tuple[str, str], dict] = {}
+    for item in items:
+        key = (str(item.get("file")), str(item.get("class")))
+        row = grouped.setdefault(key, {"file": key[0], "class": key[1],
+                                        "lines": [], "reason": item.get("reason")})
+        row["lines"].append(int(item.get("line") or 0))
+    out = []
+    for row in grouped.values():
+        row["lines"] = sorted(row["lines"])
+        out.append(row)
+    return sorted(out, key=lambda r: (r["file"], r["class"]))
+
+
+def main(argv: list[str], root: Path | None = None) -> int:
     args = argv[1:]
     rev: str | None = None
     staged = False
     update = False
+    against: str | None = None
+    worktree = False
     reason = ""
     i = 0
     while i < len(args):
@@ -1005,6 +1222,12 @@ def main(argv: list[str]) -> int:
             i += 2
         elif arg == "--staged":
             staged = True
+            i += 1
+        elif arg == "--against" and i + 1 < len(args):
+            against = args[i + 1]
+            i += 2
+        elif arg == "--worktree":
+            worktree = True
             i += 1
         elif arg == "--baseline-update":
             update = True
@@ -1016,15 +1239,23 @@ def main(argv: list[str]) -> int:
             return usage()
     if sum(bool(x) for x in (rev, staged, update)) != 1:
         return usage()
+    if against and not rev:
+        return emit("reject", "--against 只配 --rev 用（X 的树对指定提交的树）", 2)
+    if worktree and not update:
+        return emit("reject", "--worktree 只配 --baseline-update 用（按盘上实况重生成基线）", 2)
 
-    root = repo_root()
+    root = repo_root() if root is None else Path(root)
     ctx = Ctx(root)
 
     if update:
         if not reason.strip():
             return emit("reject", "--baseline-update 必须带 --reason <理由>", 2)
         head = git(root, ["rev-parse", "HEAD"]).decode().strip()
-        totals, per_file = tree_counts(ctx, tree_files(root, head))
+        if worktree:
+            files = worktree_files(root)
+            totals, per_file = tree_counts(ctx, files, read_worktree_blobs(root, files))
+        else:
+            totals, per_file = tree_counts(ctx, tree_files(root, head))
         payload = {"schema": "sihankor/hardcode-baseline@1", "rev": head,
                    "counts": totals, "files": per_file, "classes": list(CLASSES)}
         ok, detail = write_baseline(ctx, payload, reason)
@@ -1033,30 +1264,34 @@ def main(argv: list[str]) -> int:
         return emit("ok", {"baseline_update": detail, "counts": totals}, 0)
 
     baseline, err = read_baseline(ctx)
-    if baseline is None:
+    if baseline is None and not against:
         return emit("reject", {"baseline": err}, 1)
-    base_counts = {str(k): int(v) for k, v in (baseline.get("counts") or {}).items()}
-    base_files = {str(k): {str(c): int(n) for c, n in (v or {}).items()}
-                   for k, v in (baseline.get("files") or {}).items()}
 
     if staged:
         new_files = index_files(root)
-        old_files = tree_files(root, "HEAD")
-        old_per_file = base_files
-        totals, _ = tree_counts(ctx, new_files)
+        totals, new_counts, new_lines, new_exempt = scan_tree(ctx, new_files)
+        old = head_tree(ctx, root, new_files, new_counts)
     else:
         new_files = tree_files(root, str(rev))
-        old_files = {}
-        old_per_file = base_files
-        totals, _ = tree_counts(ctx, new_files)
+        totals, new_counts, new_lines, new_exempt = scan_tree(ctx, new_files)
+        try:
+            if against:
+                old = tree_of(ctx, root, str(against))
+            else:
+                old = baseline_tree(ctx, root, baseline or {})
+        except LookupError as exc:
+            return emit("reject", {"verdict": "判不出", "why": str(exc),
+                                   "rev": rev, "against": against}, 1)
 
-    growth = growth_between(ctx, new_files, old_files, old_per_file)
-    class_up = class_growth(totals, base_counts)
+    new = Tree(set(new_files), new_counts, totals, new_lines, new_exempt)
+    growth = compare_trees(new, old)
+    class_up = class_growth(totals, old.totals)
 
     red = bool(growth or class_up)
     detail = {"mode": mode(), "rev": rev or ("staged" if staged else None),
-              "counts": totals, "baseline": base_counts, "class_growth": class_up,
-              "growth": growth}
+              "against": against, "counts": totals, "baseline": old.totals,
+              "class_growth": class_up, "growth": growth,
+              "exempted": aggregate_exempt(new_exempt)}
     if not red:
         return emit("ok", detail, 0)
     if mode() == "shadow":

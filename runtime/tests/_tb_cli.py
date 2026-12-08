@@ -28,8 +28,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-if str(REPO / "py") not in sys.path:
-    sys.path.insert(0, str(REPO / "py"))
+sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
 

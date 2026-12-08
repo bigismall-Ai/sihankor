@@ -77,6 +77,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(ROOT)
 POLICY = ROOT / "core" / "law" / "taskbook-policy.toml"
 TOOL = "taskbook"
 
@@ -2404,6 +2406,15 @@ def _old_db_retired_or_false() -> bool:
         return False
 
 
+def _runs_ledger(policy: dict) -> Path:
+    """运行账默认位：政策给的**登记串**经键表解析（按键取位，不手拼仓根）。
+
+    解析口径与统一入口（sih／gates／guide）同一读法（``cli_registry`` 家族）：
+    登记串对不上任何逻辑键即红（失败关闭，不回退成「仓根＋串」）。
+    """
+    return PATHS.resolve_declared(str(policy["runs"]["path"]))
+
+
 def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
     """运行账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变（含退役标记不问）。
 
@@ -4011,8 +4022,7 @@ def cmd_runs_summary(policy: dict, argv: list[str]) -> int:
             ledger_arg = args.pop(0) if args else ""
         else:
             return emit("runs-summary", "usage", f"不认的参数：{arg}", 2)
-    ledger = Path(ledger_arg).expanduser() if ledger_arg else (
-        ROOT / str(policy["runs"]["path"]))
+    ledger = Path(ledger_arg).expanduser() if ledger_arg else _runs_ledger(policy)
     rows, problems = _load_rows_default(ledger, policy)
     summary = summarize_runs(rows, policy)
     if problems:
@@ -4049,8 +4059,7 @@ def cmd_runs_append(policy: dict, argv: list[str]) -> int:
         return emit("runs-append", "reject", {"reason": f"--row 不是合法 JSON：{exc}"}, 2)
     if not isinstance(row, dict):
         return emit("runs-append", "reject", {"reason": "--row 必须是 JSON 对象"}, 2)
-    ledger = Path(ledger_arg).expanduser() if ledger_arg else (
-        ROOT / str(policy["runs"]["path"]))
+    ledger = Path(ledger_arg).expanduser() if ledger_arg else _runs_ledger(policy)
     try:
         written = append_run_event(row, ledger, policy)
     except PolicyError as exc:

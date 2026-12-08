@@ -7,15 +7,49 @@
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+import json
+import os
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "hardcoding_guard.py"
 _spec = importlib.util.spec_from_file_location("hardcoding_guard", SRC)
 hg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hg)
+
+
+# —— 夹具帮手（临时 git 仓；一次性，造完即删；不碰生产仓）——
+
+def _git(root: Path, *args: str) -> str:
+    proc = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise AssertionError(f"git {' '.join(args)} 失败：{proc.stderr[:300]}")
+    return proc.stdout.strip()
+
+
+def _init_repo(root: Path) -> None:
+    _git(root, "init", "-q")
+    _git(root, "config", "user.email", "fixture@example.invalid")
+    _git(root, "config", "user.name", "fixture")
+    _git(root, "config", "commit.gpgsign", "false")
+
+
+def _commit(root: Path, files: dict[str, str], message: str) -> str:
+    """写件并逐件 ``git add``（不用 ``add -A``）→ 提交 → 返 commit sha。"""
+    for rel, text in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        _git(root, "add", rel)
+    _git(root, "commit", "-q", "-m", message)
+    return _git(root, "rev-parse", "HEAD")
 
 
 def _ctx(rows: dict[str, dict], exceptions: dict[str, dict] | None = None) -> "hg.Ctx":
@@ -385,6 +419,236 @@ class LegacyGuideTest(unittest.TestCase):
                'sys.path.insert(0, str(REPO / "core"))\n')
         counts = _counts(src, self.ctx)
         self.assertGreater(counts.get("segment_rebuild", 0), 0, counts)
+
+
+class CompareSemanticsTest(unittest.TestCase):
+    """更正十二：旧侧口径五型（修前红、修后绿）＋棘轮两型＋判不出＋``--against``。
+
+    夹具＝临时 git 仓（一次性，造完即删；不碰生产仓）。命中源＝``ROOT / 变量``
+    （root_var_concat 一类）。
+    """
+
+    #: 一处命中（root_var_concat ×1）。
+    HIT = "ROOT = Path('/x')\nY = ROOT / name\n"
+    #: 两处命中（root_var_concat ×2）。
+    HIT2 = "ROOT = Path('/x')\nY = ROOT / name\nZ = ROOT / other\n"
+    #: 零命中。
+    CLEAN = "X = 1\n"
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-fixture-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+
+    # —— 夹具帮手 ——
+
+    def _counts_of(self, files: dict[str, str]) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
+        ctx = hg.Ctx(self.root)
+        return hg.tree_counts(ctx, files)
+
+    def _write_baseline(self, rev: str, counts=None, files=None, tamper=None):
+        """写基线件（键表派生落位：生成面键＋伴生相对名）。"""
+        if counts is None or files is None:
+            counts, files = self._counts_of(hg.tree_files(self.root, rev))
+        payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
+                   "counts": counts, "files": files, "classes": list(hg.CLASSES),
+                   "reason": "夹具基线"}
+        if tamper:
+            tamper(payload)
+        payload["digest"] = hg.baseline_digest(payload)
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                        encoding="utf-8")
+        return path
+
+    def _commit_baseline(self, rev: str):
+        """把基线件入册（棘轮的旧值＝HEAD 里已提交的那一份）。"""
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        _git(self.root, "add", str(path.relative_to(self.root)))
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+
+    def _run(self, *args, block: bool = False):
+        env = dict(os.environ)
+        if block:
+            env["SIH_HARDCODING_GUARD_MODE"] = "block"
+        else:
+            env.pop("SIH_HARDCODING_GUARD_MODE", None)
+        buf = io.StringIO()
+        with mock.patch.dict(os.environ, env, clear=True):
+            with contextlib.redirect_stdout(buf):
+                code = hg.main(["guard", *args], root=self.root)
+        lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+        return code, json.loads(lines[-1])
+
+    # —— 五型 ——
+
+    def test_a_rev_on_baseline_commit_is_green(self):
+        """(a) 在基线版提交上跑 ``--rev`` → 增长 0、新件 0。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT}, "基线")
+        self._write_baseline(rev)
+        code, out = self._run("--rev", rev, block=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["detail"]["growth"], {}, out["detail"])
+        self.assertEqual(out["detail"]["class_growth"], {}, out["detail"])
+
+    def test_b_staged_restores_cleared_hits_is_red(self):
+        """(b) 基线后被清过的件，暂存区加回命中 → 红（0→n 涨）。"""
+        rev = _commit(self.root, {"pkg/b.py": self.HIT}, "基线")
+        self._write_baseline(rev)
+        _commit(self.root, {"pkg/b.py": self.CLEAN}, "清过")
+        (self.root / "pkg" / "b.py").write_text(self.HIT, encoding="utf-8")
+        _git(self.root, "add", "pkg/b.py")
+        code, out = self._run("--staged", block=True)
+        self.assertEqual(code, 1, out)
+        growth = out["detail"]["growth"]
+        self.assertTrue(growth.get("file_growth"), growth)
+        item = growth["file_growth"][0]
+        self.assertEqual(item["file"], "pkg/b.py")
+        self.assertEqual((item["old"], item["new"]), (0, 1), item)
+
+    def test_c_new_file_with_hits_is_red(self):
+        """(c) 全新件带命中 → 红（新件零容忍）。"""
+        rev = _commit(self.root, {"pkg/keep.py": self.CLEAN}, "基线")
+        self._write_baseline(rev)
+        (self.root / "pkg" / "new.py").write_text(self.HIT, encoding="utf-8")
+        _git(self.root, "add", "pkg/new.py")
+        code, out = self._run("--staged", block=True)
+        self.assertEqual(code, 1, out)
+        hits = out["detail"]["growth"].get("new_file_hits")
+        self.assertTrue(hits, out["detail"]["growth"])
+        self.assertEqual(hits[0]["file"], "pkg/new.py")
+
+    def test_d_zero_baseline_hits_now_hits_is_growth_not_new_file(self):
+        """(d) 基线时 0 命中的老件现在带命中 → 红（按「涨」比，不按「新件」比）。"""
+        rev = _commit(self.root, {"pkg/old.py": self.CLEAN}, "基线")
+        self._write_baseline(rev)
+        _commit(self.root, {"pkg/old.py": self.HIT}, "后来加命中")
+        code, out = self._run("--rev", "HEAD", block=True)
+        self.assertEqual(code, 1, out)
+        growth = out["detail"]["growth"]
+        self.assertEqual(growth.get("new_file_hits", []), [], growth)
+        self.assertTrue(growth.get("file_growth"), growth)
+        item = growth["file_growth"][0]
+        self.assertEqual(item["file"], "pkg/old.py")
+        self.assertEqual((item["old"], item["new"]), (0, 1), item)
+
+    def test_e_deleted_file_is_not_reported(self):
+        """(e) 删掉的件不报（删行不罚）。"""
+        rev = _commit(self.root, {"pkg/gone.py": self.HIT}, "基线")
+        self._write_baseline(rev)
+        (self.root / "pkg" / "gone.py").unlink()
+        _git(self.root, "commit", "-q", "-a", "-m", "删件")
+        code, out = self._run("--rev", "HEAD", block=True)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["detail"]["growth"], {}, out["detail"])
+
+    # —— 判不出（基线版树取不到）——
+
+    def test_baseline_tree_missing_is_verdict_undetermined_and_nonzero(self):
+        """基线版提交的树取不到 → 明报「判不出」并非零退出（不许悄悄当空集）。"""
+        rev = _commit(self.root, {"pkg/a.py": self.HIT}, "基线")
+        self._write_baseline(rev, tamper=lambda p: p.update({"rev": "0" * 40}))
+        code, out = self._run("--rev", "HEAD")
+        self.assertNotEqual(code, 0, out)
+        self.assertEqual(out["detail"]["verdict"], "判不出", out["detail"])
+
+    # —— --against（逐笔看：X 的树对指定提交的树）——
+
+    def test_against_compares_two_commits(self):
+        """``--against``：X 的树对指定提交的树。"""
+        rev1 = _commit(self.root, {"pkg/a.py": self.HIT}, "一")
+        rev2 = _commit(self.root, {"pkg/a.py": self.CLEAN}, "二")
+        code, out = self._run("--rev", rev1, "--against", rev2, block=True)
+        self.assertEqual(code, 1, out)
+        item = out["detail"]["growth"]["file_growth"][0]
+        self.assertEqual((item["old"], item["new"]), (0, 1), item)
+
+
+class RatchetTest(unittest.TestCase):
+    """更正十二：棘轮两型（新债永远进不了基线）＋旧值取 HEAD 不取工作树。"""
+
+    HIT = CompareSemanticsTest.HIT
+    HIT2 = CompareSemanticsTest.HIT2
+    CLEAN = CompareSemanticsTest.CLEAN
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-ratchet-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+
+    def _write_baseline(self, rev: str, counts=None, files=None, tamper=None):
+        if counts is None or files is None:
+            ctx = hg.Ctx(self.root)
+            counts, files = hg.tree_counts(ctx, hg.tree_files(self.root, rev))
+        payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
+                   "counts": counts, "files": files, "classes": list(hg.CLASSES),
+                   "reason": "夹具基线"}
+        if tamper:
+            tamper(payload)
+        payload["digest"] = hg.baseline_digest(payload)
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                        encoding="utf-8")
+        return path
+
+    def _run(self, *args):
+        buf = io.StringIO()
+        with mock.patch.dict(os.environ, {**os.environ,
+                                          "SIH_HARDCODING_GUARD_MODE": "block"}, clear=True):
+            with contextlib.redirect_stdout(buf):
+                code = hg.main(["guard", *args], root=self.root)
+        lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+        return code, json.loads(lines[-1])
+
+    def test_r1_delete_old_then_add_new_is_refused(self):
+        """棘轮一型：先删旧件再建新件（类合计不变）→ 拒写（新债进不了基线）。"""
+        rev = _commit(self.root, {"pkg/old.py": self.HIT}, "基线")
+        self._write_baseline(rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        (self.root / "pkg" / "old.py").unlink()
+        (self.root / "pkg" / "new.py").write_text(self.HIT, encoding="utf-8")
+        _git(self.root, "add", "pkg/new.py")
+        _git(self.root, "commit", "-q", "-a", "-m", "平移")
+        code, out = self._run("--baseline-update", "--reason", "平移")
+        self.assertEqual(code, 1, out)
+        self.assertIn("新债", out["detail"]["baseline_update"])
+
+    def test_r2_new_file_with_hits_is_refused(self):
+        """棘轮二型：树里有带命中的新件 → 拒写。"""
+        rev = _commit(self.root, {"pkg/keep.py": self.CLEAN}, "基线")
+        self._write_baseline(rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        (self.root / "pkg" / "new.py").write_text(self.HIT, encoding="utf-8")
+        _git(self.root, "add", "pkg/new.py")
+        _git(self.root, "commit", "-q", "-m", "加新件")
+        code, out = self._run("--baseline-update", "--reason", "加新件")
+        self.assertEqual(code, 1, out)
+        self.assertIn("不许写基线", out["detail"]["baseline_update"])
+
+    def test_r3_ratchet_old_value_is_head_not_worktree(self):
+        """棘轮旧值取 **HEAD 里已提交的基线件**，不取工作树里的件。
+
+        工作树里的基线件被手改抬高上限 → 棘轮仍按 HEAD 那份判 → 拒写。
+        """
+        rev = _commit(self.root, {"pkg/a.py": self.HIT}, "基线")
+        self._write_baseline(rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+        _commit(self.root, {"pkg/a.py": self.HIT2}, "再加一处命中")
+        # 手改工作树里的基线件：把上限抬到 99（自认为能放行）
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        payload["counts"]["root_var_concat"] = 99
+        payload["digest"] = hg.baseline_digest(payload)
+        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                        encoding="utf-8")
+        code, out = self._run("--baseline-update", "--reason", "手改基线想放行")
+        self.assertEqual(code, 1, out)
+        self.assertIn("计数上涨", out["detail"]["baseline_update"])
 
 
 if __name__ == "__main__":

@@ -34,6 +34,11 @@ BASE_OWNER = {"boot", "pathreg", "desk", "root_resolver"}
 OWNER_TABLE_KEY = "runtime_tests_config"
 OWNER_TABLE_NAME = "ownership.csv"
 
+#: owner 列首段的逻辑根名——从键表现算（不写目录字面；键表 current 面即盘上现位）。
+DEVICE_ROOT = PATHS.rel("toolkit_devices").split("/")[0]
+RUNTIME_ROOT = PATHS.rel("engine_runtime").split("/")[0]
+SHARED_PARTS = tuple(PATHS.rel("toolkit_shared").split("/"))
+
 
 def _device_modules() -> set[str]:
     """仓内可被按名 import 的设备模块名（py 顶层 .py＋子包＋runtime 两包－共享件）。
@@ -73,25 +78,26 @@ def _owner_devices(owner: str) -> set[str]:
     if text.startswith("cross-context:"):
         return {("sihruntime" if n.strip() == "runtime" else n.strip())
                 for n in text.split(":", 1)[1].split("+")}
-    if text.startswith(("toolkit/shared/", "toolkit/devices/")):
+    parts = tuple(text.split("/"))
+    if parts[0] == SHARED_PARTS[0]:
+        # toolkit 两族（shared／devices）都无「单一 owner 设备」；shared 由
+        # _owner_shared_modules 管，devices 是设备本体、其自测归设备自己。
         return set()
-    if text.startswith("py/"):
-        rest = text[3:]
-        rest = rest[:-3] if rest.endswith(".py") else rest
-        return {rest.split("/", 1)[0].split(".", 1)[0]}
-    if text.startswith("runtime/"):
-        # 只有 runtime 两包是设备；runtime/tests 之类是夹具目录（无设备 owner）。
-        head = text.split("/", 1)[1].split("/", 1)[0]
+    if parts[0] == DEVICE_ROOT:
+        return {parts[1].split(".", 1)[0]} if len(parts) > 1 else set()
+    if parts[0] == RUNTIME_ROOT:
+        # 只有 runtime 两包是设备；tests 之类是夹具目录（无设备 owner）。
+        head = parts[1] if len(parts) > 1 else ""
         return {head} if head in ("sihruntime", "bench") else set()
     return set()
 
 
 def _owner_shared_modules(owner: str) -> set[str]:
     """owner 列 → owner 侧共享库模块名（共享库自测件的 owner 模块）。"""
-    text = owner.strip()
-    if text.startswith("toolkit/shared/"):
-        return {text.rsplit("/", 1)[-1]}
-    if text.startswith("toolkit/devices/root"):
+    parts = tuple(owner.strip().split("/"))
+    if parts[: len(SHARED_PARTS)] == SHARED_PARTS and len(parts) > len(SHARED_PARTS):
+        return {parts[-1]}
+    if parts[0] == SHARED_PARTS[0] and len(parts) >= 3 and parts[2] == "root":
         return {"root_resolver"}
     return set()
 
@@ -131,7 +137,7 @@ class OwnershipDispatchConsistencyTest(unittest.TestCase):
             declared = (row.get("dispatch") or "").strip()
             if not rel or not declared:
                 continue
-            target = REPO / rel
+            target = REPO.joinpath(*rel.split("/"))
             if not target.is_file():
                 continue
             checked += 1
