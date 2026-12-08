@@ -291,9 +291,11 @@ class FlagOn(AdapterBase):
         self.assertNotIn("commitment", page)
         self.assertNotIn("content_ref", page)
         self.assertEqual(page["batch_id"], writer.batch_key_lease("ls-on-1"))
+        # R108.2 不丢字段：note 原文随 ops 走（逐键可对）。
         self.assertEqual(writer.read_ops(self.page_root, page["page_id"]),
                          {"worktree": "/tmp/wt-adapt",
-                          "sealed_at": "2026-12-03T00:00:00Z"})
+                          "sealed_at": "2026-12-03T00:00:00Z",
+                          "note": "适配器考题"})
 
     def test_22_taskbook_dual_write(self) -> None:
         self.flag_on()
@@ -308,9 +310,10 @@ class FlagOn(AdapterBase):
                          sorted(["run:r-on-1", f"spec:{'f' * 64}"]))
         self.assertEqual(page["by"], "taskbook")
         self.assertEqual(page["batch_id"], writer.batch_key_run("r-on-1"))
+        # R108.2 不丢字段：note/steps 原文随 ops 走（逐键可对）。
         self.assertEqual(sorted(writer.read_ops(self.page_root, page["page_id"])),
                          sorted(["spec_path", "worktree", "output_file",
-                                 "session_pid"]))
+                                 "session_pid", "note", "steps"]))
         self.assertEqual(
             writer.read_ops(self.page_root, page["page_id"])["session_pid"], 424242)
 
@@ -441,10 +444,12 @@ class FlagOn(AdapterBase):
         page = next(p for p in self.all_pages() if p["kind"] == "lease_event")
         self.assertNotIn("commitment", page, "v2 live 页零承诺")
         self.assertNotIn("content_ref", page)
-        self.assertNotIn("note", page["public"], "note 原文不进页")
+        self.assertNotIn("note", page["public"], "note 原文不进 public 面")
+        # R108.2 不丢字段：note 原文随 ops 走（逐键可对）。
         self.assertEqual(writer.read_ops(self.page_root, page["page_id"]),
                          {"worktree": "/tmp/wt-adapt",
-                          "sealed_at": "2026-12-03T00:00:00Z"})
+                          "sealed_at": "2026-12-03T00:00:00Z",
+                          "note": "原文只留租约账"})
 
     def test_28_ops_carry_empty_operational_values(self) -> None:
         # 操作字段的「空」也是操作事实（工地路径空串照进本机工作台，供扫场判读）。
@@ -458,7 +463,8 @@ class FlagOn(AdapterBase):
         self.assertNotIn("commitment", page)
         self.assertNotIn("content_ref", page)
         self.assertEqual(writer.read_ops(self.page_root, page["page_id"]),
-                         {"worktree": "", "sealed_at": "2026-12-03T00:00:00Z"})
+                         {"worktree": "", "sealed_at": "2026-12-03T00:00:00Z",
+                          "note": "适配器考题"})
 
 
 class SameSecondBatchUniqueness(AdapterBase):

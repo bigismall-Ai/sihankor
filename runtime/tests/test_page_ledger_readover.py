@@ -129,13 +129,13 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(problems, [])
         hit = {str(r["lease_id"]) for r in rows}
         self.assertIn(seeded["lease_id"], hit)
-        # 行形＝public＋ts＋ops：worktree/sealed_at 在（本机工作台），原文（note/
-        # 链字段）不在——原文留旧账，页账不搬。
+        # 行形＝public＋ts＋ops：worktree/sealed_at 在（本机工作台）；note 原文
+        # R108.2 起随页 ops 走（逐键可对）；链字段（prev/hash）不在。
         row = next(r for r in rows if str(r.get("lease_id")) == seeded["lease_id"]
                    and r.get("event") == "returned")
         self.assertEqual(row["worktree"], "/tmp/wt-adapt")
         self.assertEqual(row["sealed_at"], "2026-12-03T00:00:00Z")
-        self.assertNotIn("note", row)
+        self.assertEqual(row["note"], "适配器考题")
         self.assertNotIn("prev", row)
         self.assertNotIn("hash", row)
         # 行序＝因果序（sealed→renewed→returned）⇒ derive 末事件定态与旧库同。
@@ -164,8 +164,9 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(row["worktree"], "/tmp/wt-adapt")
         self.assertEqual(row["output_file"], "/tmp/out-adapt.md")
         self.assertEqual(row["session_pid"], 424242)
-        self.assertNotIn("note", row)
-        self.assertNotIn("steps", row)
+        # R108.2 不丢字段：note/steps 原文随页 ops 走，逐键可对（夹具 steps=[]）。
+        self.assertEqual(row["note"], "适配器考题")
+        self.assertEqual(row["steps"], [])
         # summarize 消费页行与消费库行同读数（同形；按本 run 的行数对表）。
         db_rows, _ = taskbook.load_runs(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
         pages_by_event = taskbook.summarize_runs(

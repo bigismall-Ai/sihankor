@@ -66,12 +66,14 @@ STREAM_ALIASES: dict[str, str] = {"taskbook": "taskbook-runs"}
 
 # 本机工作台 ops 键面（spec v2 §2；操作字段只进每机 index.sqlite 的 ops 表）：
 #   (必需键, 可选键)。必需键缺项＝读投影红（退人）；可选键有则并入、无则不冒充。
+#   note（lease）与 note/steps（taskbook-runs）＝R108.2 不丢字段：新页必带（写面
+#   必带键），读面列**可选**——既有历史页（R108.2 之前落的）缺这两键不红。
 OPS_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "gate": ((), ()),
-    "lease": (("worktree", "sealed_at"), ()),
+    "lease": (("worktree", "sealed_at"), ("note",)),
     "taskbook-runs": (
         ("spec_path", "worktree", "output_file", "session_pid"),
-        ("model", "model_snapshot"),
+        ("model", "model_snapshot", "note", "steps"),
     ),
 }
 

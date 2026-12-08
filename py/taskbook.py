@@ -1799,15 +1799,17 @@ RUNS_STREAM = "taskbook-runs"
 #   运行账——页不搬原文；v2 live 页无承诺（无抽屉）。批＝run 生命周期 batch:run:<run_id>；
 #   终局操作（collect 收尾／cancel）后 close_batch 落清单。
 _TASKBOOK_PAGE_PUBLIC = ("run_id", "event", "branch", "spec_sha256", "backend", "seat")
-_TASKBOOK_PAGE_OPS_REQUIRED = ("spec_path", "worktree", "output_file", "session_pid")
-_TASKBOOK_PAGE_OPS_OPTIONAL = ("model", "model_snapshot")
+# ops 必带 note、可选 steps（R108.2 不丢字段：只写页形态下运行账原文随页走，逐键可对）。
+_TASKBOOK_PAGE_OPS_REQUIRED = ("spec_path", "worktree", "output_file", "session_pid",
+                               "note")
+_TASKBOOK_PAGE_OPS_OPTIONAL = ("model", "model_snapshot", "steps")
 
 
 def _taskbook_page_draft(row: dict) -> dict:
     """运行账行 → taskbook_run 页草稿（emit 与 close_batch replay 共用一投影）。
 
-    payload＝公开六键恰闭集；ops＝必需四键＋可选 model 面（行里有才带）；批键＝
-    batch:run:<run_id>；ts 取行 ts（重放同字节幂等的前提）。
+    payload＝公开六键恰闭集；ops＝必需五键（含 note 原文，R108.2）＋可选 model 面与
+    steps（行里有才带）；批键＝batch:run:<run_id>；ts 取行 ts（重放同字节幂等的前提）。
     """
     from page_ledger import writer  # noqa: PLC0415
     run_id = str(row.get("run_id", ""))

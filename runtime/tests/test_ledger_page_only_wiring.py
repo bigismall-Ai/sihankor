@@ -387,5 +387,64 @@ class ProductionRootAuthTests(PageOnlyBase):
         self.assertEqual(len(self._kind_pages("gate_run")), 1, "沙箱页根没旗照写")
 
 
+class WorkKeyPageProof(PageOnlyBase):
+    """R108.2 work_key 证明：带 work_key 的行必有对应 work_dispatch 页——机制证。
+
+    dispatch 流的构造次序（py/taskbook.py，AST 机械核）：work 闸 pass ⇒ **先发
+    work_dispatch 页（发射红＝整单回滚，行不落）**，行才带 work_key；闸关/页写关
+    ⇒ 闸为 None ⇒ 行不带 work_key。故「行带 key 而页缺」在构造上不可能。
+    """
+
+    def test_dispatch_emits_page_before_row_carries_work_key(self) -> None:
+        import ast as _ast
+        source = (REPO / "py" / "taskbook.py").read_text(encoding="utf-8")
+        tree = _ast.parse(source)
+        funcs = [node for node in tree.body
+                 if isinstance(node, _ast.FunctionDef) and node.name == "dispatch"]
+        self.assertEqual(len(funcs), 1, "dispatch 应恰一个")
+        fn = funcs[0]
+
+        def dotted(node):  # noqa: ANN202
+            parts = []
+            while isinstance(node, _ast.Attribute):
+                parts.append(node.attr)
+                node = node.value
+            if isinstance(node, _ast.Name):
+                parts.append(node.id)
+            return ".".join(reversed(parts))
+
+        def innermost_if(node):  # noqa: ANN202 含 node 的最内层 If（AST 父链现算）
+            spans = [candidate for candidate in _ast.walk(fn)
+                     if isinstance(candidate, _ast.If)
+                     and candidate.lineno <= node.lineno
+                     and (candidate.end_lineno or 0) >= node.lineno
+                     and candidate is not node]
+            return max(spans, key=lambda c: c.lineno) if spans else None
+
+        emit_calls = [n for n in _ast.walk(fn) if isinstance(n, _ast.Call)
+                      and dotted(n.func) == "_work_emit_dispatch"]
+        key_assigns = [n for n in _ast.walk(fn) if isinstance(n, _ast.Assign)
+                       and any(isinstance(t, _ast.Subscript)
+                               and getattr(t.value, "id", "") == "row"
+                               and getattr(t.slice, "value", "") == "work_key"
+                               for t in n.targets)]
+        appends = [n for n in _ast.walk(fn) if isinstance(n, _ast.Call)
+                   and dotted(n.func) == "append_run_event"]
+        self.assertEqual(len(emit_calls), 1, "dispatch 应恰一个 work_dispatch 发射点")
+        self.assertEqual(len(key_assigns), 1, "dispatch 应恰一处行带 work_key")
+        self.assertEqual(len(appends), 1, "dispatch 应恰一个落账点")
+        self.assertLess(emit_calls[0].lineno, key_assigns[0].lineno,
+                        "work_dispatch 页必须先于行落（发射红＝回滚无行）")
+        self.assertLess(emit_calls[0].lineno, appends[0].lineno,
+                        "页发射必须在落账之前（页缺即无行——不变量的构造根据）")
+        # 发射点与行 key 同受「闸 pass」管辖：两处的最内层 If 判同一 verdict pass。
+        for node, label in ((emit_calls[0], "发射点"), (key_assigns[0], "行 key")):
+            guard = innermost_if(node)
+            self.assertIsNotNone(guard, f"{label} 应在闸分支内")
+            test_src = _ast.get_source_segment(source, guard.test) or ""
+            self.assertIn("verdict", test_src, f"{label} 的守卫应判闸 verdict")
+            self.assertIn('"pass"', test_src, f"{label} 的守卫应判 verdict==pass")
+
+
 if __name__ == "__main__":
     unittest.main()

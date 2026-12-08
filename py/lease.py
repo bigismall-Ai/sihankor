@@ -322,11 +322,12 @@ def _append_event_db(draft: dict, path: Path) -> dict:
 
 # ── 活页账双写（v2 A2 脱敏口径，spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
 # 页面投影（政策件 [page.kinds.lease_event]，v2 脱敏后恰公开六键）：worktree/sealed_at
-#   只进本机工作台 ops（index.sqlite ops 表），note 原文留在租约账——页不搬原文；
-#   v2 live 页无承诺（无抽屉）。批＝租约生命周期 batch:lease:<lease_id>；终局事件
-#   （returned/cancelled/expired，闭集现读页政策件）行后 close_batch 落清单。
+#   进本机工作台 ops（index.sqlite ops 表）；note 原文也进 ops（R108.2 不丢字段——
+#   只写页形态下租约账不落行，note 随页走、逐键可对）；v2 live 页无承诺（无抽屉）。
+#   批＝租约生命周期 batch:lease:<lease_id>；终局事件（returned/cancelled/expired，
+#   闭集现读页政策件）行后 close_batch 落清单。
 _LEASE_PAGE_PUBLIC = ("lease_id", "event", "branch", "base_commit", "holder", "run_id")
-_LEASE_PAGE_OPS = ("worktree", "sealed_at")
+_LEASE_PAGE_OPS = ("worktree", "sealed_at", "note")
 
 
 def _lease_page_draft(row: dict) -> dict:
