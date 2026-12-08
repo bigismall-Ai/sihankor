@@ -7,7 +7,7 @@ built from the device's own ``MARKER_SETS``（不在此抄第二份组合名）�
 
 跑法（导入环境由命令给；cwd＝仓根，resolve 从这里向上认根）::
 
-    env PYTHONPATH=toolkit/devices/root/src python3 -m unittest discover -s toolkit/devices/root/tests
+    env PYTHONPATH=<root 设备 src> python3 -m unittest discover -s <root 设备 tests>
 """
 from __future__ import annotations
 

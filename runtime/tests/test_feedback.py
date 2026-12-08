@@ -1,7 +1,7 @@
 """反哺通道考题（震荡机制批 law/oscillation，施工图 exp-oscillation-SPEC.md）——八问先红后绿。
 
-法源：core/law/feedback-policy.toml（三针闭集／FB 项键闭集／事件闭集＋泊界迁移表／
-每批上限／人签面／闭账判据）＋ core/law/enforcement-registry.toml [redlist] 三态归因
+法源：feedback-policy.toml（三针闭集／FB 项键闭集／事件闭集＋泊界迁移表／
+每批上限／人签面／闭账判据）＋ enforcement-registry.toml [redlist] 三态归因
 ＋ [anchors] 忠实性锚面；判据全从法源件现读，测试里不抄闭集进断言字面量。
 
 考题八型（每型必须红得起来——断言「拒」而不是「没发生」）：
@@ -40,7 +40,7 @@ import boot  # noqa: E402  唯一 bootstrap（导入环境由 runner／测试命
 REPO_ROOT = boot.repo_root(Path.cwd())
 PATHS = boot.paths(REPO_ROOT)
 import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
-# 归属清单 test-ownership.csv:161：device=py/feedback.py，current_runner=legacy unittest discover。
+# 归属清单 ownership.csv:161：device=feedback，current_runner=legacy unittest discover。
 # 过渡态：被测件按注册表名取；本文件仍直 import（路 B 门面到位后换成只经总台 call，
 # 用户批注二 2026-12-08：进 git 的测试只许经总台；换装由 P3-TESTKIT 同批完成）。
 _FB = boot.tool("feedback", root=REPO_ROOT)

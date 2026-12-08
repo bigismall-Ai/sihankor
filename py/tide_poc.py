@@ -391,9 +391,9 @@ EVENT_TYPES = frozenset({
     "register_rejected", "formula_registered", "identity_underivable",
     "gloss_registered", "gloss_rejected", "load_rejected", "identity_updated",
     "flow", "ebb", "tide_committed", "formula_retired",
-    # ironbird 网关（py/ironbird/gateway.py：执行必入账＋证据＋门）
+    # ironbird 网关（执行必入账＋证据＋门）
     "dev.record", "evidence", "gate",
-    # ironbird PCM（py/ironbird/pcm.py：批与钻）
+    # ironbird PCM（批与钻）
     "batch", "drill",
     # 意图事件族（D5：立假设／改κ／状态迁移——每事件带 κ 值与状态）
     "intent.hypothesis.opened", "intent.hypothesis.kappa_changed",
@@ -1418,6 +1418,7 @@ def main(argv=None) -> int:
     if hook_mode:
         check("账本落盘且可重放（文件重放＝现态）", True, "hook 模式不落盘，跳过")
     else:
+        led_path.parent.mkdir(parents=True, exist_ok=True)  # 文件级键：写前建父目录（更正三）
         led_path.write_text("".join(json.dumps(ev, ensure_ascii=False, sort_keys=True) + "\n"
                                    for ev in LEDGER), encoding="utf-8")
         from_file = [json.loads(line) for line in

@@ -1,16 +1,16 @@
 # ARCH-PREP P2-04 root device card（draft@78005f88 起草；R71.3 毕业迁入 toolkit/devices）。
-# production_consumer=false; graduated root resolver. No production consumer,
-# no path-table authority and no alias creation is claimed.
+# production_consumer=true（P3 通道定型起生产代码经引导件消费本设备）；graduated root resolver.
+# 补记 2026-12-08：本设备另承担共享库 pathreg 落位唯一告知与 resolve_paths 转发（超出 R71.3 毕业面）。
 schema = "architecture-prep/device-card@1"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
-production_consumer = false
+production_consumer = true
 closed_keys = true
 
 device_id = "root"
 owner_context = "foundation"
 stage = "graduated"
-responsibility = "统一仓根发现与布局判定：explicit > env > cwd/module marker > fail-closed；不接管 CLI 路由、不写账、不建软链。"
+responsibility = "统一仓根发现与布局判定（explicit > env > cwd/module marker > fail-closed）＋共享库 pathreg 落位唯一告知＋resolve_paths 转发；不接管 CLI 路由、不写账、不建软链。"
 
 inputs = [
   { name = "repo-root-flag", kind = "cli-flag", required = false, contract = "pilot-root-cli@1" },
@@ -49,8 +49,8 @@ spec_id = "SIH-SPEC-foundation-root@draft"
 lifecycle = "source"
 compat_until = "P5"
 notes = [
-  "P2-04 先落地的 root 子集：四级发现、current/target marker 组合、布局声明冲突、fail-closed 与只读 doctor。",
-  "toolkit/shared/pathreg 不在 P2-04 允许写面内，本件为 pilot-local 解析器；共享件待主编排另批授权。",
+  "四级发现、current/target marker 组合、布局声明冲突、fail-closed 与只读 doctor。",
+  "P3 起补记：共享库 pathreg 落位由本设备 PATHREG_SRC_REL 唯一告知；resolve_paths(root) 转发共享 Registry；验收见 SPEC §4（test_pathreg_source_is_the_single_announced_slot 等四例）。",
   "结果字段：repo_root／requested_root／source／layout／marker_evidence／pathreg_version。",
   "不创建或修复软链、不写生产账本、不打开任何 SQLite。",
   "baseline 已随 R68.2 冻结到 master@d5483f0b；R71.3 按新设备条款毕业并迁入 toolkit/devices/root（见同目录 GRADUATION-RECORD.md）。",

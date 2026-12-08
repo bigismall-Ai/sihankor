@@ -1,13 +1,16 @@
-# root 设备实现契约（P2-04 pilot 子集）
+# root 设备实现契约（P3 通道定型，R77.1-1）
 
-> 元数据：`draft@78005f88`；`production_consumer=false`；依 `experiments/rigs/architecture-prep/root-design.md`
-> 与 `drafts/root-compat.toml` 的 root 子集实现。本件不是法源，不授权生产接入。
+> 元数据：`draft@78005f88`；`production_consumer=true`（P3 起生产代码经引导件消费本设备）；依
+> `experiments/rigs/architecture-prep/root-design.md`。本件不是法源。
+> 补记（2026-12-08）：本设备自 P3 起承担「根判别唯一实现＋共享库 pathreg 落位唯一告知＋
+> `resolve_paths` 转发」三职，行为超出 R71.3 毕业面（当时只交付四级发现与只读 doctor）。
 
 ## 1. 身份与边界
 
 - 设备：`root`；所有者上下文：`foundation`；阶段：`pilot`（R71.3 已按新设备条款毕业，落 `toolkit/devices/root/`）。
-- 职责：仓根发现与布局判定；输出诊断字段供设备与测试消费。
-- 非目标：不拥有 CLI 路由；不解析 `core/paths.toml` 全表；不创建/修复软链；不写账；不打开
+- 职责：仓根发现与布局判定；**共享库 pathreg 的落位唯一告知方**（`PATHREG_SRC_REL`）；
+  **`resolve_paths(root)` 转发共享 `pathreg.Registry`**；输出诊断字段供设备与测试消费。
+- 非目标：不拥有 CLI 路由、不写账、不创建/修复软链、不打开
   SQLite 或模型资产；不把 `SIH_MODELS_ROOT`／`SIH_BENCH_ROOT`／`SIH_LEDGER_HOME`／
   `SIH_LEDGER_DB` 改名或改指。
 
@@ -36,12 +39,18 @@ marker 组合：
 ## 4. 入口与依赖
 
 - 入口：`toolkit/devices/root/src/root_resolver.py resolve|doctor`。
-- 依赖：无设备依赖。设备若需根解析，只经本设备 CLI 或 root-context，不 import 本设备。
+- 依赖：标准库＋共享库 `pathreg`（落位只由本设备 `PATHREG_SRC_REL` 告知，引导件按本设备入口装载）。
+  设备若需根解析，只经引导件的 `repo_root()`／`paths()`／`tool()` 三个 API，不 import 本设备。
+- 验收条目（本批补记，`card.toml` 的 `acceptance_cmd` 真跑）：
+  `test_pathreg_source_is_the_single_announced_slot`（落位唯一告知）、
+  `test_resolve_paths_returns_logical_registry`（键表转发）、
+  `test_resolve_paths_unknown_key_is_fail_closed`（未知键红）、
+  `test_resolve_rel_rejects_escaping_paths`（越界红）。
 
 ## 5. 兼容与到期
 
 - 旧入口 `py/sih.py` 与各设备 `py/*.py` 在本批不改一字；root 不发射 alias、不建软链。
 - root 是新设备、无旧入口：`cli_parity` 记「不适用」，以毕业记录里的显式 `no_old_entry` 检索证据为证（R71.3）。
 - 兼容到期批次沿用设计草案 `P6`；在 P5 对拍与 P6 生产切换前，旧入口仍为 canonical。
-- `toolkit/shared/pathreg` 是设计指定的共享解析库，但不在 P2-04 写面内；本件是 pilot-local
-  实现，待主编排另批授权后迁移到共享层。
+- `toolkit/shared/pathreg` 已按 R77.1-1 定型为共享解析库；本设备是它落位的唯一告知方，
+  `resolve_paths` 一行转发。P2-04 的「pilot-local、不建共享层」限制由本批解禁并补记。

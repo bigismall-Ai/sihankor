@@ -1,15 +1,15 @@
 """pathreg —— 仓根发现与逻辑路径键解析的纯基础库（P3 试做）。
 
 职责（照 P3-dehardcode-design.md §1.1）：只做「根＋逻辑键」——
-读 ``core/paths.toml``、按 ``SIH_<KEY>`` 覆盖、路径规范化与包含检查、
+读路径源件（keys 表）、按 ``SIH_<KEY>`` 覆盖、路径规范化与包含检查、
 缺件／冲突失败关闭。**不判政策、不写账、不调模型、不建软链。**
 
 根解析（marker 组合／显式 > 环境 > cwd/module／失败关闭）的**单一事实源**是
-root 设备 ``toolkit/devices/root/src/root_resolver.py``（R77.1-1）；本库不另存
+root 设备（入口锚只在引导件）（R77.1-1）；本库不另存
 一套 marker，也不做第二套根判别——只解析登记表里的逻辑键。
 
 失败关闭（一律抛 :class:`PathregError`，不回退猜）：
-    * 键未在 ``core/paths.toml`` 登记；
+    * 键未在路径源件登记；
     * 键 ``status=blocked``；
     * ``on_missing=fail`` 的键目标不存在；
     * 环境覆盖含 ``..``／NUL／反斜杠，或相对仓外而 ``allow_external=false``。
@@ -40,7 +40,7 @@ class PathregError(Exception):
 
 
 class Registry:
-    """``core/paths.toml`` 的只读解析句柄（按逻辑键取路径）。"""
+    """路径源件（keys 表）的只读解析句柄（按逻辑键取路径）。"""
 
     def __init__(self, root: str | Path, registry_path: str | Path | None = None) -> None:
         self.root = Path(root).resolve()
@@ -67,7 +67,7 @@ class Registry:
         try:
             return self._rows[key]
         except KeyError as exc:
-            raise PathregError("unknown_key", f"未登记逻辑键 {key!r}（core/paths.toml 无此 id）") from exc
+            raise PathregError("unknown_key", f"未登记逻辑键 {key!r}（路径源件无此 id）") from exc
 
     @staticmethod
     def _env_name(row: dict) -> str:

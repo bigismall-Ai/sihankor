@@ -1,7 +1,7 @@
-"""CLI 注册表加载器（cli_registry）——机械读 core/law/cli-registry.toml，格式校验失败关闭。
+"""CLI 注册表加载器（cli_registry）——机械读命令登记表（cli-registry.toml），格式校验失败关闭。
 
 判据住注册表件与 RUL cli-registry（数据），本件只求值：不判「该不该收编」（裁定的事），
-只判「写得合不合写法」（机械格式门）。py/sih.py、py/gates.py、py/guide.py 三方共用
+只判「写得合不合写法」（机械格式门）。sih、gates、guide 三个命令共用
 同一读法（tide_poc 被多件 import 的同例），防三处各读各的漂成两本账。
 
 按名取命令句柄走 :func:`locate`：注册表路径经逻辑键取（``core_law`` ＋本设备裸文件名），
@@ -47,7 +47,8 @@ def load(path: Path | None = None) -> tuple[list[dict], list[str]]:
     except tomllib.TOMLDecodeError as exc:
         return rows, [f"注册表 TOML 解析失败：{exc}"]
     if not str(doc.get("registry", {}).get("ruling", "")).strip():
-        problems.append("[registry].ruling 缺——授权链指针必须有（指到 core/law/rulings/ 同名裁定）")
+        problems.append("[registry].ruling 缺——授权链指针必须有（指到 "
+                        f"{rel('core_law', 'rulings')} 同名裁定）")
 
     seen_names: set[str] = set()
     for i, raw in enumerate(doc.get("cli", []), start=1):

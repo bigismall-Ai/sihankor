@@ -451,7 +451,7 @@ def _upgrade_queue_problems(ctx: Ctx, path_s: str, section: str) -> list[str]:
 
 
 def ruling_signed(path: Path, marker: str) -> bool:
-    """已签发＝首行不带「（待签）」后缀（照 py/platec 的读法）。"""
+    """已签发＝首行不带「（待签）」后缀（照 platec 设备的读法）。"""
     try:
         head = path.read_text(encoding="utf-8").splitlines()[0]
     except (OSError, IndexError):
@@ -662,8 +662,8 @@ def _candidate_draft(item: dict, action: str) -> dict:
                  f"--ruling feedback-{fb.lower()} --batch <改册批号> 落兑现事件。",
              ]},
         ],
-        "source": f"反哺通道 {fb}（键 core_law／feedback-queue.ndjson）；"
-                  f"判据住法源侧反哺政策件（键 core_law／feedback-policy.toml）。",
+        "source": f"反哺通道 {fb}（键 feedback_queue／feedback）；"
+                  f"判据住法源侧反哺政策件（键 feedback）。",
     }
 
 

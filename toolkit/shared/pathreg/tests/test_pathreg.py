@@ -5,7 +5,7 @@
 
 跑法（导入环境由命令给，测试件零 sys.path）::
 
-    env PYTHONPATH=toolkit/shared/pathreg/src python3 -m unittest discover -s toolkit/shared/pathreg/tests
+    env PYTHONPATH=<本库 src> python3 -m unittest discover -s <本库 tests>
 """
 import os
 import tempfile

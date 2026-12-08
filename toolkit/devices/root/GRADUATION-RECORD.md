@@ -84,3 +84,20 @@ env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/root/src \
 - 未触法源：全程未改 `core/law/**`，未跑 `py/gates.py` 全量门禁，未改钩子。
 - 遗留（不阻塞本设备）：`drafts/root-compat.toml` 与 `root-design.md` 仍写 `toolkit/_pilot/root`
   （准备批草案件，不在本批写面），待后续批次随设计件统一更新。
+
+## 7. 补记：P3 通道定型（R77.1-1，2026-12-08）
+
+> 本节是**补记**，不改上文 R71.3 毕业判定的历史读数；只记录本设备之后承担的行为与
+> 验收面的扩展（ZCode 更正三：设备行为超出原毕业面，本次补记）。
+
+- **行为扩展**：本设备自 P3 起除四级根发现与只读 `doctor` 外，另承担两职——
+  ①共享库 `pathreg` 的落位唯一告知（`PATHREG_SRC_REL`，本件唯一布局字面锚）；
+  ②`resolve_paths(root)` 转发共享 `pathreg.Registry`（未知键 fail-closed）。
+- **`production_consumer`**：由 `false` 改正为 `true`（生产代码经引导件的 `repo_root()`／
+  `paths()`／`tool()` 消费本设备；此前 P2-04 期确实无生产消费者）。
+- **验收面**（`card.toml` 的 `acceptance_cmd` 真跑，共 17 例）：
+  `test_pathreg_source_is_the_single_announced_slot`／`test_resolve_paths_returns_logical_registry`／
+  `test_resolve_paths_unknown_key_is_fail_closed`／`test_resolve_rel_rejects_escaping_paths`；
+  另有 cwd 与模块不同根红、半套 marker 红、第二套 marker 组合红、env 相对／`..`／空白三例。
+- **边界不变**：仍不拥有 CLI 路由、不写账、不建软链、不开 SQLite、不重解释保留环境变量；
+  设备若需根解析只经引导件 API，不 import 本设备。
