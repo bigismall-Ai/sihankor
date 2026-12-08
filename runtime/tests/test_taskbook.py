@@ -42,7 +42,7 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 # —— 夹具一：lint 正样本（语料正本 exp-budget-zero-SPEC.md 的复制件）——
 POSITIVE_BOOK = """# 预算零值批 · 施工图（mcode 任务书，2026-11-14）
@@ -200,7 +200,7 @@ class LintPositiveTest(unittest.TestCase):
             spec = Path(td) / "SPEC.md"
             spec.write_text(POSITIVE_BOOK, encoding="utf-8")
             proc = subprocess.run(
-                [sys.executable, str(PATHS.path("taskbook_src")), "lint", str(spec)],
+                [sys.executable, str(PATHS.get("taskbook_src")), "lint", str(spec)],
                 capture_output=True, text=True)
         last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
         data = json.loads(last)
@@ -267,7 +267,7 @@ class LintNegativeTest(unittest.TestCase):
             spec.write_text(text, encoding="utf-8")
             before = spec.read_bytes()
             proc = subprocess.run(
-                [sys.executable, str(PATHS.path("taskbook_src")), "lint", str(spec)],
+                [sys.executable, str(PATHS.get("taskbook_src")), "lint", str(spec)],
                 capture_output=True, text=True)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertEqual(spec.read_bytes(), before, "lint 不许改文件")
@@ -451,7 +451,7 @@ class CloseGateTest(unittest.TestCase):
     def _close(self, wt: Path) -> dict:
         """跑 close（gates 用替身命令），回末行 JSON。"""
         proc = subprocess.run(
-            [sys.executable, str(PATHS.path("taskbook_src")), "close",
+            [sys.executable, str(PATHS.get("taskbook_src")), "close",
              "--worktree", str(wt), "--gates-cmd", f"{sys.executable} {self.stub}"],
             capture_output=True, text=True)
         last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]

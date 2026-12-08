@@ -52,9 +52,9 @@ from sihruntime.engine import Engine, Session, fold   # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-REPO_LAW = PATHS.path("core_law")
-LAW_BOOK = REPO_LAW / "liveness-policy.toml"
-RENDERER = REPO / "runtime" / "sihruntime" / "directive.py"
+REPO_LAW = PATHS.get("core_law")
+LAW_BOOK = PATHS.get("core_law") / "liveness-policy.toml"
+RENDERER = PATHS.get("runtime_sihruntime") / "directive.py"
 
 #: 工单逐字给的三条文案（**法册必须逐字照抄**——措辞是法，不是码）。
 #:
@@ -595,7 +595,7 @@ class ZeroRegressionExams(_Rig):
 
     def test_52_closed_sets_and_budget_unchanged(self):
         """六类闭集／budget／abort_kind 零动（批80 不许越界改判据）。"""
-        kinds = tomllib.loads((REPO_LAW / "context-kinds.toml")
+        kinds = tomllib.loads((PATHS.get("core_law") / "context-kinds.toml")
                               .read_text(encoding="utf-8"))
         self.assertEqual(kinds["reason_codes"]["closed"],
                          ["env", "network", "timeout", "judge", "real", "budget",
@@ -604,7 +604,7 @@ class ZeroRegressionExams(_Rig):
                          ["over-share", "over-count", "over-total",
                           "duplicate-identical", "cold-evidence",
                           "cold-summary-over-share"])
-        adapters = tomllib.loads((REPO_LAW / "judge-adapters.toml")
+        adapters = tomllib.loads((PATHS.get("core_law") / "judge-adapters.toml")
                                  .read_text(encoding="utf-8"))
         self.assertEqual(adapters["registry"]["outcome_values"],
                          ["pass", "fail", "error", "skip"])
@@ -614,7 +614,7 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(failure_class["classes"]["names"],
                          ["env", "collect", "judged", "not_found", "machine",
                           "patch_error"])
-        budget = tomllib.loads((REPO_LAW / "budget-policy.toml")
+        budget = tomllib.loads((PATHS.get("core_law") / "budget-policy.toml")
                                .read_text(encoding="utf-8"))
         self.assertIn("scene", budget)
         bank = tomllib.loads((REPO / "runtime" / "bench" / "bank.toml")
@@ -624,10 +624,10 @@ class ZeroRegressionExams(_Rig):
     def test_53_no_new_ledger_event_type(self):
         """零新增账本事件型：投递记录挂既有 model.requested 载荷。"""
         from sihruntime.ledger import Ledger  # noqa: PLC0415
-        src = (REPO / "runtime" / "sihruntime" / "directive.py").read_text(
+        src = (PATHS.get("runtime_sihruntime") / "directive.py").read_text(
             encoding="utf-8")
         self.assertNotIn("ledger.append", src, "渲染器不许写账（投递由引擎落）")
-        engine_src = (REPO / "runtime" / "sihruntime" / "engine.py").read_text(
+        engine_src = (PATHS.get("runtime_sihruntime") / "engine.py").read_text(
             encoding="utf-8")
         self.assertIn("directivemod.DIRECTIVE_MARK", engine_src,
                       "引擎未用既有载荷键落投递记录")
@@ -636,7 +636,7 @@ class ZeroRegressionExams(_Rig):
 
     def test_54_judging_zero_llm(self):
         """判卷零 LLM：指令判定不调模型、不预测——只折账。"""
-        src = (REPO / "runtime" / "sihruntime" / "directive.py").read_text(
+        src = (PATHS.get("runtime_sihruntime") / "directive.py").read_text(
             encoding="utf-8")
         for banned in ("provider", "complete(", "llm", "model.request"):
             self.assertNotIn(banned, src,
@@ -644,7 +644,7 @@ class ZeroRegressionExams(_Rig):
 
     def test_55_no_new_cli(self):
         """册外零 CLI：指令件无 __main__；CLI 注册表零新行。"""
-        reg = (REPO_LAW / "cli-registry.toml").read_text(encoding="utf-8")
+        reg = (PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertNotIn("mirror_directive", reg)
         self.assertNotIn("directive", reg.split("[[cli]]")[0])
 

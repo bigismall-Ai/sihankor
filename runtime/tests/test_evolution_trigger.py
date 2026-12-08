@@ -41,17 +41,17 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-POLICY_SRC = REPO_ROOT / "core" / "law" / "evolution-policy.toml"
-LESION_POLICY_SRC = REPO_ROOT / "core" / "law" / "lesion-policy.toml"
+POLICY_SRC = PATHS.get("core_law") / "evolution-policy.toml"
+LESION_POLICY_SRC = PATHS.get("core_law") / "lesion-policy.toml"
 #: 《进化总章程》件——py/evolution.py 的 load_charter 是 fail-closed（缺件即红）。
 #: 批57 修：考题夹具没把它拷进临时仓 ⇒ 7 failed 3 passed（根因＝**夹具缺件**，
 #: 不是判据面问题）：章程缺件 → EvolutionError「章程缺件…（fail-closed，不跳过）」。
-CHARTER_SRC = REPO_ROOT / "core" / "law" / "evolution-charter.toml"
+CHARTER_SRC = PATHS.get("core_law") / "evolution-charter.toml"
 #: 章程的锚件（章程拒载时逐个查锚件在不在盘：domains.post_hoc 的 anchor 段
 #: 只查文件在不在，gates.entry 的 anchor_file 还要查锚段在不在——缺锚即拒载）。
 ANCHOR_SRC = (
-    PATHS.path("state_chat_memory"),
-    REPO_ROOT / "core" / "law" / "mutation-policy.toml",
+    PATHS.get("state_chat_memory"),
+    PATHS.get("core_law") / "mutation-policy.toml",
 )
 
 # ==========================================================================

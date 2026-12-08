@@ -40,9 +40,9 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-LAW = PATHS.path("core_law")
-POLICY_SRC = LAW / "evolution-policy.toml"
-CHARTER_SRC = LAW / "evolution-charter.toml"
+LAW = PATHS.get("core_law")
+POLICY_SRC = PATHS.get("core_law") / "evolution-policy.toml"
+CHARTER_SRC = PATHS.get("core_law") / "evolution-charter.toml"
 
 # 章程＋触发器政策件要用到的锚件（沙箱里一并复制——锚不在场＝拒载）
 ANCHOR_FILES = ["lesion-policy.toml", "mutation-policy.toml", "chat-memory.toml"]

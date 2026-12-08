@@ -69,7 +69,7 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-TASKBOOK_POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
+TASKBOOK_POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 # 夹具：与 test_taskbook2 同源的 lint 正样本（施工型书：十节齐、零唠叨词）。
 GOOD_SPEC = """# P0-5 模型快照身份微批 · 施工图（mcode 任务书，2026-12-01）
@@ -192,7 +192,7 @@ def _tb_sandbox(tmp: Path) -> Path:
 
 def shutil_copy_health_policy(repo: Path) -> None:
     import shutil
-    shutil.copy(REPO_ROOT / "core" / "law" / "health-policy.toml",
+    shutil.copy(PATHS.get("core_law") / "health-policy.toml",
                 repo / "core" / "law" / "health-policy.toml")
 
 
@@ -552,7 +552,7 @@ class NoUnclosedFileGuard(unittest.TestCase):
     """
 
     GUARD_FILES = (
-        PATHS.path("file_py_model_snapshot_py"),
+        PATHS.get("file_py_model_snapshot_py"),
         Path(__file__).resolve(),
     )
 

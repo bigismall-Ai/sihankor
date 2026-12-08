@@ -653,7 +653,7 @@ class GateRegistration(unittest.TestCase):
 
     def test_42_wiring_section(self):
         """gate-wiring [[gate]] name=台账 在场：cli 本体在执法面 runs 内、钉面件在盘。"""
-        wiring = tomllib.loads((REPO / "core" / "law" / "gate-wiring.toml")
+        wiring = tomllib.loads((PATHS.get("core_law") / "gate-wiring.toml")
                                .read_text(encoding="utf-8"))
         sec = next((g for g in wiring["gate"] if g["name"] == "台账"), None)
         self.assertIsNotNone(sec, "gate-wiring 缺台账段")
@@ -689,7 +689,7 @@ class GateReadOnly(unittest.TestCase):
         self.assertEqual(cmd[1], "-m", "py/ 子包件必须转模块形（直跑必 ImportError）")
         self.assertEqual(cmd[2], "page_ledger.cli")
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(PATHS.path("toolkit_devices")) + (
+        env["PYTHONPATH"] = str(PATHS.get("toolkit_devices")) + (
             os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         proc = subprocess.run(cmd, cwd=str(REPO), env=env,
                               capture_output=True, text=True, timeout=300)
@@ -710,7 +710,7 @@ class GateReadOnly(unittest.TestCase):
         生产页根在诚实门后红（未切正）；本考锁「红也纯只读、两跑同读数」——
         门红不是靠写页造成的，换机/fresh clone 同样可判。
         """
-        src = PATHS.path("records_ledger")
+        src = PATHS.get("records_ledger")
         tmp = Path(tempfile.mkdtemp(prefix="page-ledger-gate-ro-"))
         self.addCleanup(shutil.rmtree, tmp, True)
         dst = tmp / "ledger"

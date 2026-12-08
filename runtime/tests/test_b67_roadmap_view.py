@@ -33,8 +33,8 @@ import roadmap_view as rv  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-RENDERER = PATHS.path("file_py_roadmap_view_py")
-DOMAINS = PATHS.path("roadmap_domains")
+RENDERER = PATHS.get("file_py_roadmap_view_py")
+DOMAINS = PATHS.get("roadmap_domains")
 REAL_WS = rv.find_workspace(REPO)
 
 BANNED_WORDS = ("预计", "计划", "下一步将", "将于", "即将")
@@ -120,7 +120,7 @@ def _make_world(setup: dict) -> dict:
             "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows),
             encoding="utf-8")
     if setup.get("registry", True):
-        shutil.copyfile(REPO / "core" / "law" / "enforcement-registry.toml",
+        shutil.copyfile(PATHS.get("core_law") / "enforcement-registry.toml",
                         repo / "core" / "law" / "enforcement-registry.toml")
     return {"root": root, "ws": ws, "repo": repo,
             "backlog": ws / ".backlog" / "events.ndjson",
@@ -324,7 +324,7 @@ class TestB67RoadmapView(unittest.TestCase):
 
     # ⑨ 册盘对表：cli-registry 行与头注首行逐字同（自报门合并零意外）
     def test_09_registry_row_matches_docstring(self):
-        doc = tomllib.loads((REPO / "core" / "law" / "cli-registry.toml").read_text(encoding="utf-8"))
+        doc = tomllib.loads((PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8"))
         rows = [r for r in doc.get("cli", []) if r.get("name") == "roadmap-view"]
         self.assertEqual(len(rows), 1, "注册表 roadmap-view 行必须恰一条")
         row = rows[0]
@@ -352,7 +352,7 @@ class TestB67RoadmapView(unittest.TestCase):
 
     # ⑪ 法源通行证在册：模型覆盖册有 roadmap-view 行（缺行＝「未经允许的代码写入」红）
     def test_11_model_coverage_passbook_row(self):
-        doc = tomllib.loads((REPO / "core" / "law" / "model-coverage.toml").read_text(encoding="utf-8"))
+        doc = tomllib.loads((PATHS.get("core_law") / "model-coverage.toml").read_text(encoding="utf-8"))
         units = [u for u in doc.get("unit", []) if u.get("name") == "roadmap-view"]
         self.assertEqual(len(units), 1, "模型覆盖册 roadmap-view 行必须恰一条")
         self.assertEqual(units[0]["kind"], "tool")

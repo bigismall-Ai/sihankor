@@ -56,8 +56,8 @@ from sihruntime.providers import TOOL_SCHEMAS               # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-REPO_LAW = PATHS.path("core_law")
-LAW_BOOK = REPO_LAW / "liveness-policy.toml"
+REPO_LAW = PATHS.get("core_law")
+LAW_BOOK = PATHS.get("core_law") / "liveness-policy.toml"
 
 #: 工单逐字给的探查相指令追加句（**法册必须逐字照抄**——措辞是法，不是码）。
 #:
@@ -157,7 +157,7 @@ class LawBookExams(unittest.TestCase):
 
     def test_05_probe_values_not_in_code_constants(self):
         """法册判据值**不在**执法面的 AST 字符串常量里（照批67／批80 纪律）。"""
-        for target in (REPO / "runtime" / "sihruntime" / "liveness.py",):
+        for target in (PATHS.get("runtime_sihruntime") / "liveness.py",):
             consts = {n.value for n in ast.walk(ast.parse(target.read_text(encoding="utf-8")))
                       if isinstance(n, ast.Constant) and isinstance(n.value, str)}
             self.assertNotIn(".probes", consts,
@@ -751,7 +751,7 @@ class JudgeIsolationExams(unittest.TestCase):
         三值），**不**钉 "probe" 这个词——判卷器里既有 `probe_container_conda`
         （容器内 conda 路径探测，批㉙ 起）与本批无关，不得误伤。
         """
-        src = (REPO / "runtime" / "bench" / "judge.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "judge.py").read_text(encoding="utf-8")
         for marker in (".probes", "probe_channel", "write_probe", "run_probe",
                        "probe_outcome", "probe_green", "probe_fail"):
             self.assertNotIn(marker, src,
@@ -764,7 +764,7 @@ class JudgeIsolationExams(unittest.TestCase):
         三值），不钉 "probe" 一词（runner.py 既有 `probe_model_available` 是端口
         探测，与本批无关）。
         """
-        src = (REPO / "runtime" / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         for marker in ("probe_outcome", "probe_green", "probe_fail",
                        "write_probe", "run_probe"):
             self.assertNotIn(marker, src,
@@ -778,7 +778,7 @@ class JudgeIsolationExams(unittest.TestCase):
 
     def test_62_failure_set_still_used_for_probes(self):
         """探针读数**复用** failure_set 抽取器（三值纪律同源，零第二事实面）。"""
-        src = (REPO / "runtime" / "sihruntime" / "devices.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "devices.py").read_text(encoding="utf-8")
         self.assertIn("failure_set_console", src,
                       "探针读数未走 failure_set 抽取面（三值纪律不同源）")
 
@@ -829,7 +829,7 @@ class ZeroRegressionExams(unittest.TestCase):
 
     def test_74_no_new_ledger_event_type(self):
         """零新增账本事件型：探针读数落既有 tool.returned 载荷。"""
-        src = (REPO / "runtime" / "sihruntime" / "engine.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "engine.py").read_text(encoding="utf-8")
         # 探针行进镜面时间线，事件型仍是既有的 tool.returned。
         self.assertIn('mirrormod.ROW_PROBE', src)
         self.assertNotIn('"probe.', src,
@@ -837,7 +837,7 @@ class ZeroRegressionExams(unittest.TestCase):
 
     def test_75_budget_and_abort_kind_untouched(self):
         """budget／abort_kind 零动（探针通道不碰预算册与终态闭集）。"""
-        src = (REPO / "runtime" / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         self.assertNotIn("abort_kind = \"probe", src)
 
 

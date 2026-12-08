@@ -59,10 +59,10 @@ from sihruntime.engine import Engine, Session, fold  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-REPO_LAW = PATHS.path("core_law")
-LAW_BOOK = REPO_LAW / "liveness-policy.toml"
-RENDERER = REPO / "runtime" / "sihruntime" / "directive.py"
-MIRROR = REPO / "runtime" / "sihruntime" / "mirror.py"
+REPO_LAW = PATHS.get("core_law")
+LAW_BOOK = PATHS.get("core_law") / "liveness-policy.toml"
+RENDERER = PATHS.get("runtime_sihruntime") / "directive.py"
+MIRROR = PATHS.get("runtime_sihruntime") / "mirror.py"
 
 #: 工单点名的探针两支笔（现读法册 [probe_channel] 段；本考题按名字钉住它）。
 PROBE_TOOLS = ("write_probe", "run_probe")
@@ -978,7 +978,7 @@ class ZeroRegressionExams(_Rig):
 
     def test_63_no_new_ledger_event_type(self):
         """**零新增账本事件型**：投递记录挂在既有 model.requested 载荷上。"""
-        src = (REPO / "runtime" / "sihruntime" / "engine.py").read_text(
+        src = (PATHS.get("runtime_sihruntime") / "engine.py").read_text(
             encoding="utf-8")
         self.assertIn("directivemod.DIRECTIVE_MARK", src,
                       "引擎未用既有载荷键落投递记录")
@@ -999,7 +999,7 @@ class ZeroRegressionExams(_Rig):
             src = (REPO / "runtime" / "sihruntime" / name).read_text(encoding="utf-8")
             self.assertNotIn('if __name__ == "__main__"', src,
                              f"{name} 多了 CLI 入口（册外零 CLI）")
-        reg = (REPO_LAW / "cli-registry.toml").read_text(encoding="utf-8")
+        reg = (PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertNotIn("directive_persist", reg)
 
     def test_66_closed_sets_budget_abort_kind_unchanged(self):
@@ -1010,7 +1010,7 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(names, ["env", "collect", "judged", "not_found", "machine",
                                  "patch_error"],
                          "失败分类闭集被动了（名字或顺序变了）")
-        kinds = tomllib.loads((REPO_LAW / "context-kinds.toml")
+        kinds = tomllib.loads((PATHS.get("core_law") / "context-kinds.toml")
                                .read_text(encoding="utf-8"))
         self.assertEqual(list(kinds["reason_codes"]["closed"]),
                          ["env", "network", "timeout", "judge", "real", "budget",
@@ -1050,7 +1050,7 @@ class ZeroRegressionExams(_Rig):
                                cwd=str(REPO), capture_output=True, text=True)
         self.assertEqual(proc2.stdout.strip(), "",
                          "budget-policy.toml 被改了（预算判据不许越界动）")
-        budget = tomllib.loads((REPO / "core" / "law" / "budget-policy.toml")
+        budget = tomllib.loads((PATHS.get("core_law") / "budget-policy.toml")
                                 .read_text(encoding="utf-8"))
         for row in budget["agent"]:
             self.assertEqual(int(row["budget"]["calls"]), 0,

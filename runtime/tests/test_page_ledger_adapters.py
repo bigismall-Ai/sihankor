@@ -70,11 +70,11 @@ from tests.test_page_ledger_e2e import run_cli  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
-TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
-DEFAULT_LEDGER_GATE = PATHS.path("gate_ledger")
-DEFAULT_LEDGER_LEASE = PATHS.path("lease")
-DEFAULT_LEDGER_RUNS = PATHS.path("taskbook_runs")
+LEASE_POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
+TASKBOOK_POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
+DEFAULT_LEDGER_GATE = PATHS.get("gate_ledger")
+DEFAULT_LEDGER_LEASE = PATHS.get("lease")
+DEFAULT_LEDGER_RUNS = PATHS.get("taskbook_runs")
 KEY = "ab" * 32
 
 ENV_KEYS = ("SIH_LEDGER_DB", "SIH_PAGE_LEDGER", "SIH_LEDGER_HOME", "SIH_BATCH_ID",

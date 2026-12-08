@@ -26,8 +26,8 @@ PATHS = boot.paths(REPO)
 ROOT = Path(__file__).resolve().parents[2]
 MODEL = PATHS.path("core_mathematical_model")
 BOOK = "agent-runtime.toml"
-REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
-WITNESS_DIR = PATHS.path("witness_fixtures")
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
+WITNESS_DIR = PATHS.get("witness_fixtures")
 
 EXPECT = {
     "AGT-42": {
@@ -131,7 +131,7 @@ class TestDecisionConflictLaw(unittest.TestCase):
     def test_witness_gate_reads_new_fixtures(self) -> None:
         for fid in EXPECT:
             proc = subprocess.run(
-                [sys.executable, str(PATHS.path("file_py_witness_py")), "--fact", fid],
+                [sys.executable, str(PATHS.get("file_py_witness_py")), "--fact", fid],
                 cwd=str(ROOT), capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0,
                              f"witness 门读 {fid} 红：{proc.stdout[-800:]}{proc.stderr[-400:]}")
@@ -152,7 +152,7 @@ class TestDecisionConflictLaw(unittest.TestCase):
     # ── 考题四：扫描读数 ──
     def test_scan_counts(self) -> None:
         proc = subprocess.run(
-            [sys.executable, str(PATHS.path("enforcement_registry_src")), "scan"],
+            [sys.executable, str(PATHS.get("enforcement_registry_src")), "scan"],
             cwd=str(ROOT), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, f"scan 红：{proc.stdout[-600:]}")
         last = [ln for ln in proc.stdout.strip().splitlines() if ln.startswith("{")]

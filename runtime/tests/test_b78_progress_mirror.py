@@ -53,8 +53,8 @@ from sihruntime.engine import Engine, Session, fold  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
-REPO_LAW = PATHS.path("core_law")
-REPO_POLICY = REPO_LAW / "liveness-policy.toml"
+REPO_LAW = PATHS.get("core_law")
+REPO_POLICY = PATHS.get("core_law") / "liveness-policy.toml"
 
 #: 工单的让渡方/承重方期望值（法册现值；改动须同批改本处）。
 EXPECTED_SHARES = {
@@ -287,7 +287,7 @@ class MirrorFoldExams(unittest.TestCase):
         one = mirrormod.fold_text(mirrormod.fold_mirror(rows, "apply", {"calls": 1}, POLICY))
         two = mirrormod.fold_text(mirrormod.fold_mirror(rows, "apply", {"calls": 1}, POLICY))
         self.assertEqual(one, two)
-        src = (REPO / "runtime" / "sihruntime" / "mirror.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "mirror.py").read_text(encoding="utf-8")
         for banned in ("providers", "gateway", "model_call", "openai", "requests"):
             self.assertNotIn(banned, src, f"镜面折叠面不许碰模型面：{banned}")
 
@@ -783,7 +783,7 @@ class ZeroRegressionExams(_Rig):
 
     def test_43_closed_sets_and_budget_unchanged(self):
         """六类闭集／budget／abort_kind 零动（批78 不许越界改判据）。"""
-        kinds = tomllib.loads((REPO_LAW / "context-kinds.toml")
+        kinds = tomllib.loads((PATHS.get("core_law") / "context-kinds.toml")
                               .read_text(encoding="utf-8"))
         self.assertEqual(kinds["reason_codes"]["closed"],
                          ["env", "network", "timeout", "judge", "real", "budget",
@@ -792,7 +792,7 @@ class ZeroRegressionExams(_Rig):
                          ["over-share", "over-count", "over-total",
                           "duplicate-identical", "cold-evidence",
                           "cold-summary-over-share"])
-        adapters = tomllib.loads((REPO_LAW / "judge-adapters.toml")
+        adapters = tomllib.loads((PATHS.get("core_law") / "judge-adapters.toml")
                                  .read_text(encoding="utf-8"))
         self.assertEqual(adapters["registry"]["outcome_values"],
                          ["pass", "fail", "error", "skip"])
@@ -802,7 +802,7 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(failure_class["classes"]["names"],
                          ["env", "collect", "judged", "not_found", "machine",
                           "patch_error"])
-        budget = tomllib.loads((REPO_LAW / "budget-policy.toml")
+        budget = tomllib.loads((PATHS.get("core_law") / "budget-policy.toml")
                                .read_text(encoding="utf-8"))
         self.assertIn("scene", budget)
 
@@ -816,9 +816,9 @@ class ZeroRegressionExams(_Rig):
 
     def test_45_no_new_cli(self):
         """册外零 CLI：镜面件无 __main__、CLI 注册表零新行。"""
-        src = (REPO / "runtime" / "sihruntime" / "mirror.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "mirror.py").read_text(encoding="utf-8")
         self.assertNotIn("__main__", src)
-        reg = (REPO_LAW / "cli-registry.toml").read_text(encoding="utf-8")
+        reg = (PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertNotIn("progress-mirror", reg)
         self.assertNotIn("mirror", reg.split("[[cli]]")[0])
 
