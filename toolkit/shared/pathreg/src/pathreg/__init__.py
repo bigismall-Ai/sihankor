@@ -24,9 +24,16 @@ __all__ = [
     "PathregError",
     "Registry",
     "registry",
+    "EXCEPTION_KINDS",
 ]
 
 REGISTRY_REL = PurePosixPath("core") / "paths.toml"
+
+#: 例外表类别闭集（与 core/paths.toml 的 [[declared_exception]] 一致）。
+#: glob＝通配式；absolute＝绝对路径／家目录；external＝仓外 .sih／.sia；
+#: non_path＝非路径值（环境变量名／裸文件名）；model_blob＝模型 blob 位（归属待裁）。
+EXCEPTION_KINDS = frozenset({"glob", "absolute", "external", "non_path", "model_blob"})
+EXCEPTION_KEYS = ("pattern", "kind", "reason", "owner")
 
 
 class PathregError(Exception):
@@ -61,6 +68,40 @@ class Registry:
         if not isinstance(rows, list) or not rows:
             raise PathregError("registry_read", "逻辑路径源无 [[paths]] 行")
         self._rows = {str(row["id"]): row for row in rows if isinstance(row, dict) and "id" in row}
+        self._exceptions = self._read_exceptions(doc)
+
+    @staticmethod
+    def _read_exceptions(doc: dict) -> dict[str, dict]:
+        """读例外表（``[[declared_exception]]``）：声明了但不作位置键的串。
+
+        例外表是「声明面」不是「解析面」：串在表内即被声明为**不作位置键**
+        （通配式／绝对路径／仓外段／非路径值／模型 blob），读它不查件、不解析。
+        缺必需键、类别不在闭集内 → 失败关闭（表坏即红，不猜）。
+        """
+        raw = doc.get("declared_exception", [])
+        if raw is None:
+            raw = []
+        if not isinstance(raw, list):
+            raise PathregError("registry_read", "例外表 [[declared_exception]] 必须是数组")
+        out: dict[str, dict] = {}
+        for row in raw:
+            if not isinstance(row, dict):
+                raise PathregError("registry_read", "例外表行必须是表")
+            missing = [key for key in EXCEPTION_KEYS if not str(row.get(key) or "").strip()]
+            if missing:
+                raise PathregError(
+                    "registry_read",
+                    f"例外表行缺必需键 {missing}：{row.get('pattern', '')!r}",
+                )
+            kind = str(row["kind"]).strip()
+            if kind not in EXCEPTION_KINDS:
+                raise PathregError(
+                    "registry_read",
+                    f"例外表类别不在闭集内：{kind!r}（闭集＝{sorted(EXCEPTION_KINDS)}）",
+                )
+            pattern = str(row["pattern"]).strip()
+            out[pattern] = row
+        return out
 
     # ---- 内部 ----
     def _row(self, key: str) -> dict:
@@ -203,6 +244,29 @@ class Registry:
         key, remainder = best[0]
         base = self.path(key)
         return base.joinpath(*remainder.split("/")) if remainder else base
+
+    # ---- 例外表（声明面） ----
+    def exceptions(self) -> dict[str, dict]:
+        """例外表全量（pattern → 行），只读副本。"""
+        return dict(self._exceptions)
+
+    def is_exception(self, rel: str) -> bool:
+        """该串是否被声明为「不作位置键」（例外表命中即真）。
+
+        归一：尾斜杠先去（`generated/` → `generated`），与键解析同口径。
+        """
+        return self._normalize(rel) in self._exceptions
+
+    def exception_of(self, rel: str) -> dict | None:
+        """取该串的例外行（未声明则 ``None``）；尾斜杠先归一。"""
+        return self._exceptions.get(self._normalize(rel))
+
+    @staticmethod
+    def _normalize(rel: str) -> str:
+        text = str(rel).strip()
+        if len(text) > 1 and text.endswith("/"):
+            text = text.rstrip("/")
+        return text
 
     def resolve_rel(self, rel: str) -> Path:
         """把一条**仓根相对 POSIX 串**（如注册表 ``path`` 列）解析成绝对路径。

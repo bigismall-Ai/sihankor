@@ -117,5 +117,100 @@ class SandboxRegistryTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, "unknown_key")
 
 
+EXCEPTION_FIXTURE_TOML = """
+schema = "test/minimal-paths@1"
+
+[[paths]]
+id = "alpha_dir"
+kind = "directory"
+current = "alpha/beta"
+env = "SIH_ALPHA_DIR"
+on_missing = "fail"
+
+[[declared_exception]]
+pattern = "alpha/beta/*.toml"
+kind = "glob"
+reason = "通配式：不是单一位置名"
+owner = "core/law"
+
+[[declared_exception]]
+pattern = "external/ledger"
+kind = "external"
+reason = "仓外机器本地接入段"
+owner = "state/config"
+"""
+
+
+class ExceptionTableTest(unittest.TestCase):
+    """例外表（声明面）：声明了但不作位置键的串。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        registry = self.root / "paths.toml"
+        registry.write_text(EXCEPTION_FIXTURE_TOML, encoding="utf-8")
+        (self.root / "alpha" / "beta").mkdir(parents=True)
+        self.reg = pathreg.Registry(self.root, registry_path=registry)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_exception_table_is_read(self):
+        table = self.reg.exceptions()
+        self.assertEqual(sorted(table), ["alpha/beta/*.toml", "external/ledger"])
+        self.assertEqual(table["external/ledger"]["kind"], "external")
+
+    def test_exception_hit_is_reported(self):
+        self.assertTrue(self.reg.is_exception("alpha/beta/*.toml"))
+        self.assertTrue(self.reg.is_exception("external/ledger"))
+        self.assertEqual(self.reg.exception_of("external/ledger")["owner"], "state/config")
+
+    def test_trailing_slash_is_normalized_before_lookup(self):
+        # 归一口径与键解析同口径：尾斜杠先去再对表
+        self.assertTrue(self.reg.is_exception("external/ledger/"))
+        self.assertTrue(self.reg.is_exception("alpha/beta/*.toml/"))
+
+    def test_non_exception_string_is_not_declared(self):
+        self.assertFalse(self.reg.is_exception("alpha/beta"))
+        self.assertIsNone(self.reg.exception_of("alpha/beta"))
+
+    def test_exception_table_does_not_resolve_paths(self):
+        # 例外表是声明面：声明的串**不**因在表内而能被解析成位置
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            self.reg.resolve_declared("external/ledger")
+        self.assertEqual(ctx.exception.code, "declared_unregistered")
+
+    def test_missing_required_key_fails_closed(self):
+        bad = self.root / "bad.toml"
+        bad.write_text(
+            '[[paths]]\nid = "a"\nkind = "directory"\ncurrent = "a"\n'
+            '[[declared_exception]]\npattern = "x"\nkind = "glob"\n',
+            encoding="utf-8")
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            pathreg.Registry(self.root, registry_path=bad)
+        self.assertEqual(ctx.exception.code, "registry_read")
+
+    def test_unknown_exception_kind_fails_closed(self):
+        bad = self.root / "bad_kind.toml"
+        bad.write_text(
+            '[[paths]]\nid = "a"\nkind = "directory"\ncurrent = "a"\n'
+            '[[declared_exception]]\npattern = "x"\nkind = "unknown_kind"\n'
+            'reason = "r"\nowner = "o"\n',
+            encoding="utf-8")
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            pathreg.Registry(self.root, registry_path=bad)
+        self.assertEqual(ctx.exception.code, "registry_read")
+
+    def test_registry_without_exception_table_is_fine(self):
+        plain = self.root / "plain.toml"
+        plain.write_text(
+            '[[paths]]\nid = "a"\nkind = "directory"\ncurrent = "a"\n'
+            'env = "SIH_A"\non_missing = "fail"\n',
+            encoding="utf-8")
+        reg = pathreg.Registry(self.root, registry_path=plain)
+        self.assertEqual(reg.exceptions(), {})
+        self.assertFalse(reg.is_exception("a"))
+
+
 if __name__ == "__main__":
     unittest.main()
