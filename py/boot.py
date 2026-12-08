@@ -162,7 +162,22 @@ def assemble_import_surface(root=None) -> list[str]:
                     added.append(rel)
                 ensured.append(rel)
     # 幂等：两次调用装完的面相同（本轮新增的目录只在第一次进 sys.path）。
-    return ensured
+    # 去重（同一目录多台设备共用时只留一次）——装配面是**目录集**，不是逐台清单。
+    out: list[str] = []
+    for item in ensured:
+        if item not in out:
+            out.append(item)
+    return out
+
+
+def import_surface_dirs(root=None) -> list[str]:
+    """**导入面目录集**＝装配面装好的那些目录（按登记面取，不逐键拼）。
+
+    入口（转发壳）与跑测器起子进程时，``PYTHONPATH`` ＝ 仓根 ＋ **本目录集** ＋
+    各自的固定通道——现布局下本目录集＝``py/``（设备都在 py 面），目标布局下＝
+    各设备 ``src/`` 目录（模块名不变，R114.2）。
+    """
+    return [str(p) for p in assemble_import_surface(root)]
 
 
 def device_registry_path(root=None) -> Path | None:

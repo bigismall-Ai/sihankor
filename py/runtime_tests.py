@@ -36,7 +36,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+from boot import import_surface_dirs, repo_root, paths as _paths  # noqa: E402 唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)  # 构造时把共享库 pathreg 放入导入面
@@ -77,22 +77,15 @@ def _runtime_tree() -> Path:
 
 
 def _test_import_path(import_keys: list[str]) -> str:
-    """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。
+    """测试进程 PYTHONPATH：仓根＋**导入面目录集**＋固定通道＋按键补目录。
 
-    **共享夹具的家**（键 ``runtime_tests_fixtures``／``runtime_tests_home``）也在里面——
-    夹具随测试设备搬走（R125.3）后，搬走的测试件按模块名 import 夹具要靠它；
-    键不在册或不在盘时**不加**（不猜、不硬编码）。
+    导入面目录集＝装配面（按登记面取）装好的那些目录——设备 ``src/`` 目录与共享夹具
+    的家都在里面（R114.2／R125.3）；**不逐键拼、不写死键名**。现布局下它＝``py/``，
+    与改前逐字节相同。
     """
-    parts = [str(ROOT), str(PATHS.get("toolkit_devices")), str(_runtime_tree())]
+    parts = [str(ROOT), *import_surface_dirs(ROOT), str(_runtime_tree())]
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
-    for key in ("runtime_tests_fixtures",):
-        try:
-            home = PATHS.get(key)
-            parts.append(str(home))
-            parts.append(str(home.parent))  # `tests` 包根（`from tests._tb_cli import …`）
-        except Exception:
-            continue
     return os.pathsep.join(parts)
 
 

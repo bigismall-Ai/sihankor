@@ -24,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+from boot import import_surface_dirs, repo_root, paths as _paths  # noqa: E402 唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
@@ -80,8 +80,10 @@ def main(argv: list[str]) -> int:
     target = handle["path"]
 
     env = dict(os.environ)
-    py_dir = str(PATHS.get("toolkit_devices"))
-    env["PYTHONPATH"] = py_dir + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+    # 子进程 PYTHONPATH ＝ **导入面目录集**（装配面按登记面取；不逐键拼、不写死键名）
+    dirs = import_surface_dirs(ROOT)
+    env["PYTHONPATH"] = os.pathsep.join(dirs) + (
+        os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     proc = subprocess.run([sys.executable, str(target), *rest], cwd=str(ROOT), env=env)
     return proc.returncode
 

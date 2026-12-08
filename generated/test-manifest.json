@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "52d5449c1ceaa3f3180d869b9caa48e69a0928f8991eba62854ec3f46714e9ac",
-  "count": 303,
+  "owner_table_sha256": "6af567bd84242c951b739e22077e81959fe6974b5013bbc4f74e73fa82c86044",
+  "count": 304,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -307,7 +307,8 @@
     "runtime/tests/test_ownership_dispatch_consistency.py",
     "runtime/tests/test_entry_positions.py",
     "runtime/tests/test_gates.py",
-    "runtime/tests/test_runtime_cli_grade.py"
+    "runtime/tests/test_runtime_cli_grade.py",
+    "runtime/tests/test_import_surface_dirs.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -2137,6 +2138,12 @@
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
+    },
+    "runtime/tests/test_import_surface_dirs.py": {
+      "owner": "runtime/tests",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "cross"
     }
   },
   "fixtures": [
