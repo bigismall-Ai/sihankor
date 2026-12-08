@@ -1,8 +1,10 @@
 # 账本切换手册（一页）——生产读写切活页账（R98.7）
 
-适用：分支 `arch/ledger-stage3-zc` 上的代码线（R130.3 三笔：`6c9b6cc6` 覆盖判据
-live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页账读面传账本政策件，
-法源缺省仍是 `legacy`／`legacy_only`）；生产值笔独立成支 **`law/ledger-cutover-values`**
+适用：分支 `arch/ledger-stage3-zc` 上的代码线（R130.3 七笔：`6c9b6cc6` 覆盖判据
+live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页账读面传账本政策件／
+`4888f76f` 手册同步／`b4b25879` 页形态撤单收执／`45a38f23` 按内容覆盖扩到全部变更项／
+`763c25c8`＋`0329e737` E1 证据签按内容认得住，法源缺省仍是 `legacy`／`legacy_only`）；
+生产值笔独立成支 **`law/ledger-cutover-values`**
 （＝代码线终尖＋恰好 1 笔，只动 `core/law/ledger-policy.toml` 两行）。
 切＝并代码线 →（签字后）并值支 → 主检出切到主干尖；**不靠环境变量**（模式只从法源 `[page.mode]` 段来）。
 回滚＝revert 值支那一笔（两个值翻回 `legacy`／`legacy_only`）。
@@ -30,8 +32,13 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
 2. `git merge law/ledger-cutover-values`（并生产值支——这两行翻成页账值，生产形态生效）。
 3. **签字**——**按页账形态正常签**（页根经注入件给、写授权旗逐命令显式给）：已签事件落**页账**，
    法源覆盖门走**页账读面**＋**按内容覆盖**判（R130.2／R130.3：live 判只认树内事件，
-   页账事件只按内容——包的变更项须带每一笔的政策件 before/after 内容摘要）⇒ 门绿。
+   页账事件只按内容——包的变更项须带每一笔的内容摘要）⇒ 门绿。
    （**不许**把签收写面钉回旧路签——那等于切完还留着旧路写签收，与「老路直接要关闭」相悖。）
+   造包三条确切命令（公开面，R130.3(8)；可复现、不预签）：
+   ① 取逐笔变更项：`python3 py/lawcov.py window <起点提交> <并完值支的尖>`；
+   ② 造包入仓：`python3 -c` 调 `signoff.build_window_packet(before, after, 每笔变更项, 政策)`
+      ＋ `signoff.check_packet_file`（四查须无红）＋ `signoff.write_packet_file(…)`；
+   ③ 签：`python3 py/signoff.py sign <包哈希> --by moc --reason "…"`。
    签完跑 `python3 py/lawcov.py check`——**直接起即可**，页根经注入件取（R130.3(2)）。
 4. 主检出 `git checkout <主干尖>`。
 5. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——
