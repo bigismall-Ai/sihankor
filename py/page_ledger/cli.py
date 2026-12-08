@@ -1510,7 +1510,7 @@ def _run_retire_old(args) -> int:
     _emit("ok", {"db": str(db_path), "marker": str(marker),
                  "already_retired": False, "streams": streams, "by": by,
                  "frozen_face": frozen_rows, "active_face": active_rows,
-                 "note": "旧库自此只作只读档案；读面见标记不再回退读源（回退旗保留）"})
+                 "note": "旧库自此只作只读档案；读面只认页账（R102.1），页账该流缺席明报红不回退；对账只核到退役序号（R⑤）"})
     return 0
 
 
