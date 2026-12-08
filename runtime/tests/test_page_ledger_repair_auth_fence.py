@@ -37,8 +37,10 @@ from page_ledger.fence import AUTH_ENV  # noqa: E402
 from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "ledger-policy.toml"
 POLICY_TEXT = POLICY_PATH.read_text(encoding="utf-8")
 
 

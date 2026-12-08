@@ -49,10 +49,12 @@ from page_ledger.init import init_root  # noqa: E402
 from page_ledger.manifest import verify_manifest  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 TS = "2026-12-03T00:00:00Z"
-PY_DIR = REPO / "py"
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 def run_cli(argv: list[str]) -> tuple[int, dict]:

@@ -59,6 +59,8 @@ from tests.test_page_ledger_signoff_pages import (  # noqa: E402
     POLICY_META, _auto_event, _human_event, _retract_event,
 )
 from tests.test_page_ledger_migrate_signoffs import _write_ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 MANIFEST_KIND = "batch_manifest"
@@ -286,7 +288,7 @@ class ImmediateCloseTest(SignoffBatchBase):
             "import signoff as S\n"
             "ev = json.loads(sys.argv[1])\n"
             "S._append_event(os.environ['W5_LEDGER'], ev)\n"
-        ).format(py=str(REPO / "py"))
+        ).format(py=str(PATHS.get("toolkit_devices")))
         env = dict(os.environ, W5_LEDGER=str(self.ledger))
         env.setdefault("SIH_SIGNOFF_PAGE_LEDGER", "1")
         env["SIH_LEDGER_HOME"] = str(self.root)

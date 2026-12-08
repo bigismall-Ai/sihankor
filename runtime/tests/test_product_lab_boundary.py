@@ -33,8 +33,14 @@ sys.path.insert(0, str(ROOT / "py"))
 import claim_checks as cc  # noqa: E402
 import header_claims as hc  # noqa: E402
 
-CLAIMS = ROOT / "core" / "law" / "header-claims.toml"
-RULING = ROOT / "core" / "law" / "rulings" / "product-lab-boundary.md"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+CLAIMS = PATHS.get("core_law") / "header-claims.toml"
+RULING = PATHS.get("core_law") / "rulings" / "product-lab-boundary.md"
 
 
 def _tree(files: dict[str, str]) -> list[str]:
@@ -154,7 +160,7 @@ class ProductLabBoundaryTest(unittest.TestCase):
 
     def test_gate_runs_green(self):
         """五 门真跑：防漂门整门绿（H-9 每次真执行）。"""
-        proc = subprocess.run([sys.executable, str(ROOT / "py" / "header_claims.py"),
+        proc = subprocess.run([sys.executable, str(PATHS.get("file_py_header_claims_py")),
                                "--check"], cwd=str(ROOT), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-400:])
 

@@ -27,6 +27,12 @@ if str(ROOT) not in sys.path:
 
 from sihruntime import providers  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 
 # --- 夹具：同一逻辑响应（「看完了。」＋一次 read_file 工具调用）----------------
 
@@ -415,7 +421,7 @@ class ProbeRetirementTest(unittest.TestCase):
 
     def test_hardcoded_model_map_retired(self):
         """cli.py 里那张硬编码模型映射表已退役（模型名只有 provider 行一个账）。"""
-        src = (RUNTIME / "sihruntime" / "cli.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "cli.py").read_text(encoding="utf-8")
         self.assertNotIn('"opencode-go": "deepseek-v4.1-flash"', src)
         self.assertNotIn('"minimax": "MiniMax-M3.1-Flash"', src)
         self.assertNotIn('"local-qwen": "qwen3.8-27b"', src)

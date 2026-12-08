@@ -38,6 +38,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑设备）
+PATHS = boot.paths(REPO)
 import taskbook  # noqa: E402
 from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
 # 待开口：taskbook 的函数级读面（dispatch／collect／cancel／runs 已有登记命令口，
@@ -55,7 +56,7 @@ from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同�
     _fake_agent, _fake_prober, _git, _sandbox,
 )
 
-POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 PAGE_POLICY = page_load_policy()
 
 

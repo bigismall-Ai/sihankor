@@ -45,13 +45,15 @@ from page_ledger import signoff_pages as SP  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 SIGNOFF_POL = S.load_policy()
 POLICY_META = {"id": SIGNOFF_POL["policy"]["id"], "version": SIGNOFF_POL["_version"]}
 TS = "2026-12-03T00:00:00Z"
 BATCH = "batch:signoff-test"
-REAL_LEDGER = REPO / "core" / "law" / "signoffs.ndjson"
+REAL_LEDGER = PATHS.get("signoffs")
 
 _DIGEST_KEYS = ("identities_digest", "closure_digest", "dedup_digest", "lint_digest",
                 "rt_digest", "neighbors_digest")

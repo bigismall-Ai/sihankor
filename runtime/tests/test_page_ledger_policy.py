@@ -38,8 +38,10 @@ from page_ledger.policy import (  # noqa: E402
     kind_rule, load_policy, public_fields, semantic_fields,
 )
 from page_ledger.public import scan_export, split_public  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "ledger-policy.toml"
 KIND_SET = set(KINDS)
 
 

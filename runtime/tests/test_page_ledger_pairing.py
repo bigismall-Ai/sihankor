@@ -43,8 +43,10 @@ import taskbook  # noqa: E402
 from page_ledger import pairing  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "ledger-policy.toml"
 POLICY_TEXT = POLICY_PATH.read_text(encoding="utf-8")
 TS = "2026-12-07T00:00:00Z"
 
@@ -297,9 +299,9 @@ class WriterWiringTest(PairingBase):
                         "SIH_SIGNOFF_PAGE_LEDGER", "HOME", "TMPDIR",
                         "SIH_LEDGER_WRITE_AUTHORIZED", "SIH_LEDGER_CUTOVER_AUTHORIZED")}
         self.addCleanup(self._restore)
-        self.lease_policy = lease.load_policy(REPO / "core" / "law" / "lease-policy.toml")
+        self.lease_policy = lease.load_policy(PATHS.get("core_law") / "lease-policy.toml")
         self.taskbook_policy = taskbook.load_policy(
-            REPO / "core" / "law" / "taskbook-policy.toml")
+            PATHS.get("core_law") / "taskbook-policy.toml")
         # 显式路径形态（文件账）不经默认账判定，但配对护栏照样在落行前跑。
         self.lease_file = self.tmp / "lease.ndjson"
         self.runs_file = self.tmp / "taskbook-runs.ndjson"

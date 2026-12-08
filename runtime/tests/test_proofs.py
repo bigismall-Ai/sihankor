@@ -13,7 +13,13 @@ import sys
 import unittest
 from pathlib import Path
 
-PROOFS = Path(__file__).resolve().parents[1] / "proofs"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+PROOFS = PATHS.get("runtime_proofs")
 SPECS = [
     ("accept-gate-faithful.py", "accept-gate-faithful"),
     ("ledger-chain-faithful.py", "ledger-chain-faithful"),
