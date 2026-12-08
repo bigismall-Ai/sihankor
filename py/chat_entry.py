@@ -206,10 +206,14 @@ from pathlib import Path
 
 import chat_worker as cw                             # 干活循环库件（3b：Worker/Executor/Runner）
 
+# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
+# src 面），根一律经引导件取——**不数父目录、不猜布局**。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+_REPO_ROOT = boot.repo_root(Path(__file__))
 # MEM-07 点名删除律（2026-11-20 用户裁定「删除立法」）执法面：与 runtime 侧同一份实现
 #   （runtime/sihruntime/named_deletion.py）——runtime 目录入 sys.path 后按包引入，
 #   与 runtime 侧 devices.py 同一模块实例（异常类同一），代码零私设规则。
-_REPO_ROOT = Path(__file__).resolve().parents[1]
 for _p in (str(_REPO_ROOT / "runtime"), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)

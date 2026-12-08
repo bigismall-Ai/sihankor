@@ -31,7 +31,11 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
+# src 面），根与逻辑键一律经引导件取——**不数父目录、不猜布局**。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
 PLATES = ROOT / "core" / "law" / "device-plates.toml"          # 聚合面（生成物，手改即红）
 PLATES_DIR = ROOT / "core" / "law" / "plates"                  # 声明面（一设备一卡，人写）
 KEY_ORDER = ("id", "impl", "spec_sections", "watch", "sig", "spec", "prov", "ruling")
