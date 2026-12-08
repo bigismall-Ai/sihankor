@@ -32,9 +32,11 @@ sys.path.insert(0, str(REPO / "py"))
 
 import budget_policy  # noqa: E402  py 面预算册读册器（判据住 core/law/budget-policy.toml）
 import chat_worker as cw  # noqa: E402  py 面会话共享预算（SessionBudget 在此）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 法源册（判据唯一来源）：chat 会话共享预算段。
-BOOK = REPO / "core" / "law" / "budget-policy.toml"
+BOOK = PATHS.get("core_law") / "budget-policy.toml"
 SCENE = "chat.session"
 
 
@@ -146,7 +148,7 @@ class ChatBudgetExam(unittest.TestCase):
     # —— 源码钉：聊天口自测的预算段不许再写死期望数字 ——
     def test_05_selftest_budget_block_has_no_dead_number(self):
         """py/chat_entry.py 的预算自测段：期望现读册，不许再写死 calls=4。"""
-        src = (REPO / "py" / "chat_entry.py").read_text(encoding="utf-8")
+        src = (PATHS.get("file_py_chat_entry_py")).read_text(encoding="utf-8")
         self.assertNotIn("_bud_default.budget_calls == 4", src,
                          "聊天口自测又写死 calls=4（册现值归零）——判据住册·零死数字")
         self.assertIn("cw.budget_policy.chat_session_budget()", src,

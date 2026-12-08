@@ -26,8 +26,10 @@ sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(REPO / "py"))
 
 import chat_entry  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-MEMORY = REPO / "core" / "law" / "chat-memory.toml"
+MEMORY = PATHS.get("state_chat_memory")
 
 
 def _tmp_copy(td: str) -> Path:

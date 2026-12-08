@@ -38,6 +38,7 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
@@ -56,9 +57,11 @@ from bench import bank as bankmod                     # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from bench import runner as runnermod                 # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 生产面件（法源根）。
-REAL_MANIFEST = REPO / "core" / "law" / "budget-policy.toml"
+REAL_MANIFEST = PATHS.get("core_law") / "budget-policy.toml"
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_ALIAS = RUNTIME / "agents" / "agents.toml"
 REAL_BANK = RUNTIME / "bench" / "bank.toml"
@@ -909,9 +912,9 @@ class ZeroResidue(unittest.TestCase):
     def test_consumption_surfaces_have_no_budget_literals(self):
         """消费面（engine 装配／runner）无预算数值字面量。"""
         surfaces = {
-            "engine 装配面": RUNTIME / "sihruntime" / "policy.py",
-            "engine 运行时": RUNTIME / "sihruntime" / "engine.py",
-            "bench runner": RUNTIME / "bench" / "runner.py",
+            "engine 装配面": PATHS.get("runtime_sihruntime") / "policy.py",
+            "engine 运行时": PATHS.get("runtime_sihruntime") / "engine.py",
+            "bench runner": PATHS.get("runtime_bench") / "runner.py",
         }
         for label, path in surfaces.items():
             for num, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -922,7 +925,7 @@ class ZeroResidue(unittest.TestCase):
 
     def test_chat_worker_default_has_no_budget_literal(self):
         """chat_worker 缺省构造无预算数值字面量（数值住册）。"""
-        text = (REPO / "py" / "chat_worker.py").read_text(encoding="utf-8")
+        text = (PATHS.get("file_py_chat_worker_py")).read_text(encoding="utf-8")
         self.assertNotIn("budget_calls: int = 4", text)
         self.assertNotIn("budget_tokens: int = 8000", text)
         block = text[text.index("class SessionBudget:"):]
@@ -934,7 +937,7 @@ class ZeroResidue(unittest.TestCase):
 
     def test_chat_worker_reads_manifest(self):
         """chat_worker 的缺省构造确实读册（不是换了别的默认值）。"""
-        text = (REPO / "py" / "chat_worker.py").read_text(encoding="utf-8")
+        text = (PATHS.get("file_py_chat_worker_py")).read_text(encoding="utf-8")
         self.assertIn("budget_policy", text, "chat_worker 没接预算册读册面")
 
 
@@ -962,12 +965,12 @@ class TwoFaceParity(unittest.TestCase):
     def test_core_sections_are_byte_identical(self):
         """两面核心段逐字节相同（改一面必须同批改另一面）。"""
         a = _core_text(REPO / "py" / "budget_policy.py")
-        b = _core_text(RUNTIME / "sihruntime" / "budget_policy.py")
+        b = _core_text(PATHS.get("runtime_sihruntime") / "budget_policy.py")
         self.assertEqual(a, b, "两面核心段不同式了")
 
     def test_no_cross_face_import(self):
         """代码面零跨面 import。"""
-        rt_src = (RUNTIME / "sihruntime" / "budget_policy.py").read_text(encoding="utf-8")
+        rt_src = (PATHS.get("runtime_sihruntime") / "budget_policy.py").read_text(encoding="utf-8")
         py_src = (REPO / "py" / "budget_policy.py").read_text(encoding="utf-8")
         for bad in ("import sihruntime", "from sihruntime", "runtime."):
             self.assertNotIn(bad, rt_src, f"runtime 面不该出现 {bad!r}")
