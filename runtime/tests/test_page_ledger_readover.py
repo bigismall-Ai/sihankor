@@ -186,18 +186,21 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(last["gates"], {"自检": "ok"})
         self.assertEqual(last["gates_sha"], seeded["gate_row"]["gates_sha"])
 
-    def test_13_fallback_to_old_db_when_pages_empty(self) -> None:
-        # 只写 DB 行（双写 off）：页账缺席 ⇒ 影子期回退旧 DB。
+    def test_13_absent_pages_red_no_fallback(self) -> None:
+        """R102.1：页账缺席（无 cutover）⇒ 明报「页账该流缺席」，不回退旧 DB。
+
+        旧口径（影子期回退）已删：读页账模式只认页账——旧库有行也读不到，
+        先切正（migrate/freeze）或改法源。legacy 读法（_mode_switch.off）不受影响。
+        """
         self._mode_switch.off()
         self.setenv("SIH_LEDGER_HOME", str(self.tmp / "empty-pageroot"))
         lease.append_event(self.lease_draft("ls-ro-2"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         self.read_flag_on()
-        rows, problems = lease._load_rows_default(DEFAULT_LEDGER_LEASE,
-                                                  self.lease_policy)
-        self.assertEqual(problems, [])
-        self.assertTrue(any(str(r.get("lease_id")) == "ls-ro-2" for r in rows),
-                        "页账缺席/空 ⇒ 影子期回退旧 DB")
+        with self.assertRaises(lease.LeaseError) as caught:
+            lease._load_rows_default(DEFAULT_LEDGER_LEASE, self.lease_policy)
+        self.assertIn("页账该流缺席", str(caught.exception))
+        self.assertIn("R102.1", str(caught.exception))
 
     def test_14_flag_on_without_page_home_red(self) -> None:
         self.read_flag_on()
@@ -349,16 +352,17 @@ class RetireOld(ReadoverBase):
                                                   self.lease_policy)
         self.assertEqual(problems, [])
         self.assertTrue(any(str(r.get("lease_id")) == "ls-rc-1" for r in rows))
-        # 页账缺席 ⇒ 不回退读退役旧库：红退人（回退旗保留，关旗才读旧路）。
+        # 页账缺席 ⇒ 不回退读退役旧库（R102.1：读面不再看退役标记——缺席即明报红，
+        # 退役核对归对账面，读面只有页账一本）。
         self.setenv("SIH_LEDGER_HOME", str(self.tmp / "no-pageroot"))
         with self.assertRaises(lease.LeaseError) as caught:
             lease._load_rows_default(DEFAULT_LEDGER_LEASE, self.lease_policy)
-        self.assertIn("退役", str(caught.exception))
+        self.assertIn("页账该流缺席", str(caught.exception))
         with self.assertRaises(taskbook.PolicyError):
             taskbook._load_rows_default(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
         with self.assertRaises(er.ledgerdb.LedgerError):
             er._load_rows_default(er.LEDGER)
-        # 回退旗保留：旗关（旧世界）照旧读库——一字不改的旧路。
+        # 旧路保留：旗关（read_mode=legacy）照旧读库——R98.6 回滚路径一字不改。
         self.read_flag_off()
         rows, problems = lease._load_rows_default(DEFAULT_LEDGER_LEASE,
                                                   self.lease_policy)
@@ -413,6 +417,9 @@ class CloseWiring(ReadoverBase):
 
     def test_41_collect_early_reject_closes_empty_batch(self) -> None:
         self.flag_on()
+        # R102.1：页账读面遇「未切正页根」明报缺席红——本用例钉的是 collect 的
+        # 早退语义（找不到 run 不落清单），读面回 legacy（写面双写不动）。
+        self.read_flag_off()
         self.seed_genesis()
         result = taskbook.collect("no-such-run", policy=self.taskbook_policy)
         self.assertEqual(result["status"], "reject", result)

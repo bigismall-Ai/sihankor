@@ -992,12 +992,14 @@ def read_pages_for_stream(stream: str) -> list[dict]:
     return writer.read_pages_for_stream(writer.shadow_root(), stream)
 
 
-# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；缺省 off＝旧路一字不变） ──
+# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；R102.1 起页账读面不碰旧库） ──
 def _load_rows_default(path=None) -> list[dict]:
-    """门禁账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变。
+    """门禁账默认读法：read_mode=legacy（缺省）＝旧路一字不变。
 
-    on 且页账该流非空 ⇒ 读页投影（gate 直接用页）；页账缺席/空 ⇒ 影子期回退旧库，
-    但旧库已退役（<db>.retired 标记）则红退人——不再回退读源（只有一本账）。
+    read_mode=page_ledger ⇒ 只读页账（档案面＋活动页），**一次都不打开旧库文件**
+    ——「页账该流缺席 → 看退役标记 → 不在就回退读旧库」的影子回退分支已删
+    （R102.1）：页账缺席＝明报「页账该流缺席」，不回退、不猜。只在档案里才有的
+    行走页账自己的档案面（rows_if_available 有 cutover 即含档案行）。
     """
     target = Path(path) if path is not None else LEDGER
     if _is_default_ledger(target):
@@ -1011,11 +1013,9 @@ def _load_rows_default(path=None) -> list[dict]:
                 raise ledgerdb.LedgerError(f"页账读源红（fail-closed）：{exc}") from exc
             if rows is not None:
                 return rows
-            db_path = ledgerdb.resolve_db_path(ledgerdb.load_policy(), None)
-            if page_read.is_retired(db_path):
-                raise ledgerdb.LedgerError(
-                    f"旧库已退役（{page_read.retire_marker_path(db_path)} 在场）且页账缺席/空"
-                    "——不回退读源，退人（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+            raise ledgerdb.LedgerError(
+                "页账该流缺席（gate）：页账读面不回退旧库（R102.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
     return load_ledger(target)
 
 

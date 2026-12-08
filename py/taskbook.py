@@ -2410,10 +2410,11 @@ def _old_db_retired_or_false() -> bool:
 
 
 def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
-    """运行账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变（含退役标记不问）。
+    """运行账默认读法：read_mode=legacy（缺省）＝旧路一字不变（含退役标记不问）。
 
-    on 且页账 taskbook-runs 流非空 ⇒ 读页投影（public＋本机工作台 ops；ops 缺项红退人）；
-    页账缺席/空 ⇒ 影子期回退旧库，但旧库已退役则红——不再回退读源（只有一本账）。
+    read_mode=page_ledger ⇒ 只读页投影（public＋本机工作台 ops；ops 缺项红退人），
+    **一次都不打开旧库文件**——影子回退分支已删（R102.1）：页账该流缺席＝明报红，
+    不回退旧库、不看退役标记。只在档案里才有的行走页账自己的档案面。
     """
     if _is_default_runs_path(path, policy):
         from page_ledger import read as page_read  # noqa: PLC0415
@@ -2421,12 +2422,9 @@ def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]
             rows = _page_read_rows_or_red("taskbook-runs")
             if rows is not None:
                 return rows, []
-            if _old_db_retired_or_false():
-                ld = _ledgerdb()
-                marker = page_read.retire_marker_path(ld.resolve_db_path(ld.load_policy(), None))
-                raise PolicyError(
-                    f"旧库已退役（{marker} 在场）且页账缺席/空——不回退读源，退人"
-                    "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+            raise PolicyError(
+                "页账该流缺席（taskbook-runs）：页账读面不回退旧库（R102.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
     return load_runs(path, policy)
 
 

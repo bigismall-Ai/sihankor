@@ -13,13 +13,14 @@
   2. 同一场景把读面拨回旧路（read_mode=legacy）→ 同样的日常读账**必然**打开旧库
      （≥1 次）——证明探针不是空的：第 1 条的「＝0」在旧路下会红。
 
-边界：签收流读面今天仍并读旧台账（影子期并集口径，第二段第④步 R102.1 范围），
-本件读账场景只算 gate／lease／taskbook 三读分流点；签收流只进**写**面（第③步接线的
-_append_event）。全场景（读页＋只写页）另有一条完整常设测试（FullPageModeProbe）。
+边界（R102.1 后更新）：签收读面已页账单源（影子取并口径已删），本件全场景把
+gate／lease／taskbook 三读分流点与签收读面一包一决闸都纳入「打开旧库 0 次」；
+读面缺席（页根无 cutover）＝明报红（ReadFaceAbsentTests），不回退旧库。
 沙箱全在临时目录，不碰生产（不读 ~/.sih、不写生产页根）。
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -38,6 +39,7 @@ import lease as lease_mod  # noqa: E402
 import ledgerdb  # noqa: E402
 import signoff as signoff_mod  # noqa: E402
 import taskbook as taskbook_mod  # noqa: E402
+import test_page_ledger_signoff_pages as _spt  # noqa: E402  纯夹具（包/事件构造）
 from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
 from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
 from page_ledger.policy import SESSION_MODE_ENV  # noqa: E402
@@ -234,6 +236,75 @@ class FullPageModeProbe(ProbeBase):
              "tier": "D1", "reason": "全场景"})
         self.assertEqual(counter["opens"], 0,
                          f"页账模式（读页＋只写页）打开了旧库文件：{counter['hits'][:4]}")
+
+    def test_signoff_read_face_gate_refuses_without_opening_old_ledger(self) -> None:
+        """R102.1 签收读面：一包一决闸页账单源——已有决议页 ⇒ 拒，且窗口不开旧台账。
+
+        场景：先页-only 落一张 human 决议页；再 sign_packet（读页＋只写页）⇒
+        页账生效集判已决 ⇒ REFUSED；探针窗口计「打开旧库文件」＝0（读闸不再
+        load_events 并读旧台账，影子取并口径已删）。
+        """
+        pol = signoff_mod.load_policy()
+        packet = _spt._d1_packet(pol)
+        ph = packet["packet_hash"]
+        packet_dir = self.tmp / "packets"
+        packet_dir.mkdir()
+        (packet_dir / f"{ph}.json").write_text(
+            json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8")
+        ledger = self.tmp / "signoffs.ndjson"
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        signoff_mod._append_event(ledger, _spt._human_event("0" * 16, ph))
+        counter = self._probe()
+        self._daily_reads()  # 三读分流点同窗再跑一遍
+        r = signoff_mod.sign_packet(ph, by="moc", reason="再签应拒",
+                                    ledger_path=ledger, policy=pol,
+                                    packet_dir=packet_dir)
+        self.assertEqual(r.get("decision"), "REFUSED", r)
+        self.assertIn("一包一决", r.get("reason", ""))
+        self.assertEqual(counter["opens"], 0,
+                         f"签收读面打开了旧库文件：{counter['hits'][:4]}")
+
+
+class ReadFaceAbsentTests(ProbeBase):
+    """R102.1 常设负例：页账读面遇「该流缺席」＝明报红，不回退旧库、不开旧库。
+
+    场景：旧库有行（读旧路本可读），但页根无 cutover（未切正）⇒ 三读分流点各自
+    明报「页账该流缺席」。窗口内打开旧库次数＝0（缺席红在读旧库之前）。
+    """
+
+    def _absent_setup(self) -> None:
+        pol = ledgerdb.load_policy()
+        conn = ledgerdb.connect(self.db, pol)
+        try:
+            ledgerdb.init_db(conn)
+            ledgerdb.append_event(conn, "gate", "gate_run", "c" * 40,
+                                  {"commit": "c" * 40, "dirty": False,
+                                   "gates": {"自检": "ok"}, "gates_sha": "e" * 16},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+        finally:
+            conn.close()
+        # 页根整个不建（无 cutover 无页）——页账该流缺席形态。
+        self._mode_set(read_mode="page_ledger", write_mode="legacy_only")
+
+    def test_absent_streams_are_red_without_fallback_and_without_opening(self) -> None:
+        self._absent_setup()
+        counter = self._probe()
+        with self.assertRaises(Exception) as ctx_gate:
+            er._load_rows_default()
+        with self.assertRaises(Exception) as ctx_lease:
+            lease_mod._load_rows_default(DEFAULT_LEASE, self.lease_policy)
+        with self.assertRaises(Exception) as ctx_runs:
+            taskbook_mod._load_rows_default(DEFAULT_RUNS, self.taskbook_policy)
+        counter["active"] = False
+        for ctx, stream in ((ctx_gate, "gate"), (ctx_lease, "lease"),
+                            (ctx_runs, "taskbook-runs")):
+            self.assertIn("页账该流缺席", str(ctx.exception))
+            self.assertIn(stream, str(ctx.exception))
+            self.assertIn("R102.1", str(ctx.exception))
+        self.assertEqual(counter["opens"], 0,
+                         f"缺席红前打开了旧库文件：{counter['hits'][:4]}")
 
 
 if __name__ == "__main__":

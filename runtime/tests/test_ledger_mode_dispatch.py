@@ -25,8 +25,11 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+TEST_DIR = Path(__file__).resolve().parent
 POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
 sys.path.insert(0, str(REPO / "py"))
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
 
 import enforcement_registry as ereg  # noqa: E402
 import lease as lease_mod  # noqa: E402

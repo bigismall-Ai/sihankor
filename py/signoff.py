@@ -2699,23 +2699,26 @@ def sign_packet(packet_hash: str, by: str, reason: str,
         return {"decision": "REFUSED",
                 "reason": f"包档 {doc.get('tier')!r} 处置非 packet"
                           f"（收签流只对 {sorted(ptiers)} 档；auto 机器自签、ruling 走裁定）"}
-    events, _bad_lines = load_events(ledger_path)
-    retracted, _rsrc, _rfail = _resolve_retractions(events)
     if signoff_page_read_enabled():
-        # v2 读分流（旗 SIH_SIGNOFF_PAGE_READ on 才走）：一包一决闸两面取并——
-        # 页账生效集与旧台账任一判已决即拒（拒绝闸从宽，影子期不产生假绿）。
+        # 页账读面（R102.1）：一包一决闸**只认页账生效集**——不读旧台账、不并读
+        # （影子期「两面取并」的回退口径已删：页账缺席＝页账没说，不当作没决）。
         decided = dict(_page_human_decided(ledger_path))
-        for j, ev in enumerate(events):
-            if j in retracted:
-                continue
-            if ev.get("kind") in HUMAN_KINDS:
-                decided.setdefault(ev.get("packet_hash"), ev.get("kind"))
         old_kind = decided.get(packet_hash)
         if old_kind is not None:
             return {"decision": "REFUSED",
                     "reason": f"包 {tag} 已有 {old_kind} 事件（一包一决，不改口；"
                               f"要翻案先 retract 该事件）"}
+        # prev（新事件的旧台账链头）：只写页形态不发旧台账 ⇒ 不读旧链（取 GENESIS）；
+        # 双写形态仍要接旧台账链 ⇒ 读链头属**写面必需**（与 gate 双写开库同类），
+        # 生产目标态（页-only）无此开法。
+        if signoff_page_only_enabled():
+            prev = GENESIS
+        else:
+            events, _bad_lines = load_events(ledger_path)
+            prev = events[-1]["packet_hash"] if events else GENESIS
     else:
+        events, _bad_lines = load_events(ledger_path)
+        retracted, _rsrc, _rfail = _resolve_retractions(events)
         for j, ev in enumerate(events):
             if j in retracted:
                 continue        # 已撤裁决不算数——误签正路：撤了再签（撤后重签合法）
@@ -2723,7 +2726,7 @@ def sign_packet(packet_hash: str, by: str, reason: str,
                 return {"decision": "REFUSED",
                         "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口；"
                                   f"要翻案先 retract 该事件）"}
-    prev = events[-1]["packet_hash"] if events else GENESIS
+        prev = events[-1]["packet_hash"] if events else GENESIS
 
     # —— 近邻处置事务（只对现版政策的包；修订链上老包按其口径签，无近邻面）——
     nb = doc.get("neighbors")
