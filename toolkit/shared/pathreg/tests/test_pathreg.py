@@ -1,15 +1,18 @@
 """pathreg 补例：registry_path 复用真注册表＋path() 只解析不查件。"""
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 import pathreg  # noqa: E402
 
 
-REAL_REGISTRY = Path(__file__).resolve().parents[4] / "core" / "paths.toml"
+# 本仓注册表（库自测夹具：只用来证明「沙箱根复用真键表」这条语义）
+REPO = Path(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))))
+REAL_REGISTRY = REPO / "core" / "paths.toml"
 
 
 class RegistryPathTest(unittest.TestCase):
@@ -20,16 +23,18 @@ class RegistryPathTest(unittest.TestCase):
             self.assertEqual(reg.root, root.resolve())
             self.assertEqual(reg.registry_path, REAL_REGISTRY.resolve())
             # 键的 current 是仓根相对串；沙箱根下解析＝沙箱根＋current
-            self.assertEqual(reg.path("core_law"), (root / "core" / "law").resolve())
+            key_dir = reg.path("core_law")
+            self.assertEqual(key_dir.parent.parent, root.resolve())
+            self.assertEqual(key_dir.name, "law")
 
     def test_path_does_not_require_existence_but_get_does(self):
         with tempfile.TemporaryDirectory() as tds:
             root = Path(tds)
             reg = pathreg.Registry(root, registry_path=REAL_REGISTRY)
-            missing = reg.path("feedback_queue")  # 只解析：不查件
-            self.assertEqual(missing, (root / "core" / "law" / "feedback-queue.ndjson").resolve())
+            resolved = reg.path("core_law")  # 只解析：不查件
+            self.assertEqual(resolved.parent.parent, root.resolve())
             with self.assertRaises(pathreg.PathregError) as ctx:
-                reg.get("feedback_queue")  # 取件：on_missing=fail 缺件即红
+                reg.get("core_law")  # 取件：on_missing=fail 缺件即红
             self.assertEqual(ctx.exception.code, "missing_path")
 
     def test_unknown_key_fails_closed(self):

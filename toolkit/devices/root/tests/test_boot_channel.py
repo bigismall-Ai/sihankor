@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import os
 import shutil
 import subprocess
 import sys
@@ -20,8 +21,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve()
-DEVICE = HERE.parent.parent
+HERE = Path(os.path.abspath(__file__))
+DEVICE = Path(os.path.dirname(os.path.dirname(HERE)))
 
 sys.path.insert(0, str(DEVICE / "src"))
 import root_resolver  # noqa: E402

@@ -44,8 +44,7 @@ from pathlib import Path
 
 from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 ROOT = repo_root(Path(__file__)); PATHS = _paths(ROOT)
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # 本件同目录设备（不按布局名拼）
-SELFTEST_LEDGER = "ledger.ndjson"  # 本设备自测账文件名（裸名住所属设备）
+SELFTEST_LEDGER = PATHS.path("selftest_ledger")  # 自测账（文件键；只解析不查件）
 from ruling import check_all as check_ruling_format  # noqa: E402  归一化设备
 MODEL_DIR = PATHS.get("core_mathematical_model")
 CLAIMS_PATH = MODEL_DIR / "_material" / "claims.toml"  # 材料断言册（回指列数据源）
@@ -1415,7 +1414,7 @@ def main(argv=None) -> int:
     # —— 账本落盘＋重放：账本不再只活在内存里 ——
     state_now = {fid: f["identity"] for fid, f in REG.items()}
     check("账本可重放（内存重放＝现态）", fold_identities() == state_now)
-    led_path = SELFTEST_OUT / SELFTEST_LEDGER
+    led_path = SELFTEST_LEDGER
     if hook_mode:
         check("账本落盘且可重放（文件重放＝现态）", True, "hook 模式不落盘，跳过")
     else:

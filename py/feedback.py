@@ -45,7 +45,6 @@ from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
 import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # 本件同目录设备（不按布局名拼）
 import enforcement_registry as ereg  # noqa: E402  登记册读法（执法面归因＋锚核验通道）
 import model_coverage as mcov  # noqa: E402  数模升级清单读法（升级清单项可被引用）
 import ruling as ruling_mod  # noqa: E402  裁定件只由设备渲（不手写迁入）

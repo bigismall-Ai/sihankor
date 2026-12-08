@@ -16,8 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HERE = Path(__file__).resolve()
-DEVICE = HERE.parent.parent
+HERE = Path(os.path.abspath(__file__))
+DEVICE = Path(os.path.dirname(os.path.dirname(HERE)))
 
 sys.path.insert(0, str(DEVICE / "src"))
 import root_resolver  # noqa: E402  同件进程内导入（resolve_paths 转发共享 pathreg）
@@ -255,7 +255,7 @@ class ResolvePathsTests(unittest.TestCase):
         self.assertTrue(src.is_dir())
         # 共享库的包就在那里；消费者只经此函数拿导入位，不另存落位字面。
         import pathreg  # noqa: PLC0415  resolve_paths 已把它放进导入面
-        self.assertEqual(Path(pathreg.__file__).resolve().parent.parent, src)
+        self.assertEqual(Path(os.path.dirname(os.path.dirname(os.path.abspath(pathreg.__file__)))), src)
 
     def test_resolve_rel_rejects_escaping_paths(self):
         reg = root_resolver.resolve_paths(root=REPO)
