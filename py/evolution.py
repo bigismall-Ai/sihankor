@@ -1281,7 +1281,9 @@ def _wake_record_only(root: Path, policy: dict, *, key: str, req_hash: str,
 
 
 def _cursor_path(root: Path) -> Path:
-    return _paths_for(root).join(*WAKE_CURSOR_PARTS)
+    # 游标是本件自己要写的件：沙箱仓可能还没有 generated/（先建后写），
+    # 故只解析不查件（path）＋拼相对名，不拿 get 的缺件即抛当红。
+    return _paths_for(root).path("generated").joinpath(*WAKE_CURSOR_PARTS[1:])
 
 
 def _cursor_load(root: Path) -> dict:
@@ -1338,14 +1340,14 @@ def _scan_sources(root: Path, policy: dict, cursors: dict) -> tuple[list[dict], 
 
 
 def _heartbeat_write(root: Path, policy: dict, payload: dict) -> None:
-    path = _paths_for(root).join(*WAKE_HEARTBEAT_PARTS)
+    path = _paths_for(root).path("generated").joinpath(*WAKE_HEARTBEAT_PARTS[1:])
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
                     encoding="utf-8")
 
 
 def _heartbeat_read(root: Path) -> dict | None:
-    path = _paths_for(root).join(*WAKE_HEARTBEAT_PARTS)
+    path = _paths_for(root).path("generated").joinpath(*WAKE_HEARTBEAT_PARTS[1:])
     if not path.is_file():
         return None
     try:

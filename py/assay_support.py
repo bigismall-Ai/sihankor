@@ -402,8 +402,10 @@ def source_hashes(root: Path) -> dict[str, str]:
         (hand.rel("selftest_ledger"), hand.get("selftest_ledger")),
         (hand.rel("generated", "selftest", "tide-report.md"),
          hand.join("generated", "selftest", "tide-report.md")),
-        (hand.rel("feedback"), hand.get("feedback")),
-        (hand.rel("feedback_queue"), hand.get("feedback_queue")),
+        # 源哈希面按「在不在盘」如实记（负例④：删源件→标缺不编造），
+        # 故只解析不查件（path），不拿 get 的缺件即抛把负例变成崩溃。
+        (hand.rel("feedback"), hand.path("feedback")),
+        (hand.rel("feedback_queue"), hand.path("feedback_queue")),
         (hand.rel("core_law", "feedback-policy.toml"),
          hand.join("core_law", "feedback-policy.toml")),
         (hand.rel("formal_tlc_b51"), hand.get("formal_tlc_b51")),
