@@ -2135,18 +2135,35 @@ def _dedupe_corpus(*, policy: dict, repo: Path, exclude_wk: str) -> tuple[list[d
 
     原文留在派单书（v2 脱敏口径——页只带 work_key），语义层顺着引用查原件；
     spec 不在/提不出 goal/行装载红的条目如实跳过，不造噪声。返回 (items, 红注记)。
+    页账读面（R112.2，读面任何一段不开旧库）：行取自页投影（_load_rows_default，
+    缺席即如实注记），work_key 取 work_dispatch 页按 run_id（批键 batch:run:<run_id>）
+    联查——构造上每个带 key 的 dispatched 行都有同批派工页（WorkKeyPageProof）。
     """
     ledger = repo / str(policy["runs"]["path"])
-    rows, problems = load_runs(ledger, policy)
-    if problems:
-        return [], f"运行账装载红（语义候选退精确层）：{problems[0]}"
+    from page_ledger import read as page_read  # noqa: PLC0415 晚加载：旗 off 零成本
+    if page_read.read_enabled():
+        try:
+            rows, problems = _load_rows_default(ledger, policy)
+        except PolicyError as exc:
+            return [], f"页账该流缺席（语义候选退精确层）：{exc}"
+        if problems:
+            return [], f"运行账装载红（语义候选退精确层）：{problems[0]}"
+        wk_by_run = _dispatch_work_keys_by_run()
+    else:
+        rows, problems = load_runs(ledger, policy)
+        if problems:
+            return [], f"运行账装载红（语义候选退精确层）：{problems[0]}"
+        wk_by_run = None      # legacy：work_key 在行可选字段里
     cfg = _work_cfg(policy)
     items: list[dict] = []
     seen: set[str] = set()
     for row in rows:
         if row.get("event") != "dispatched":
             continue
-        wk = str(row.get("work_key", "") or "")
+        if wk_by_run is not None:
+            wk = wk_by_run.get(str(row.get("run_id", "")), "")
+        else:
+            wk = str(row.get("work_key", "") or "")
         if not wk or wk == exclude_wk or wk in seen:
             continue
         spec_path = Path(str(row.get("spec_path", "")))
@@ -2161,6 +2178,22 @@ def _dedupe_corpus(*, policy: dict, repo: Path, exclude_wk: str) -> tuple[list[d
         items.append({"key": wk, "text": goal})
         seen.add(wk)
     return items, ""
+
+
+def _dispatch_work_keys_by_run() -> dict[str, str]:
+    """work_dispatch 页 ⇒ run_id → work_key（批键 batch:run:<run_id> 反解；页账读面专用）。"""
+    from page_ledger import writer as page_writer  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    root = page_writer.shadow_root()
+    page_policy = page_writer.load_policy()
+    out: dict[str, str] = {}
+    for page in PageStore(root, policy=page_policy).iter_pages():
+        if page.get("kind") != "work_dispatch" or not isinstance(page.get("public"), dict):
+            continue
+        run_id = str(page.get("batch_id", "")).removeprefix("batch:run:")
+        if run_id:
+            out.setdefault(run_id, str(page["public"].get("work_key", "")))
+    return out
 
 
 def _dedupe_note(spec_text: str, *, policy: dict, repo: Path,
@@ -2396,17 +2429,6 @@ def _page_read_rows_or_red(stream: str) -> list[dict] | None:
         return page_read.rows_if_available(root, stream)
     except PageLedgerError as exc:
         raise PolicyError(f"页账读源红（fail-closed）：{exc}") from exc
-
-
-def _old_db_retired_or_false() -> bool:
-    """旧库退役标记（<db>.retired）现读；解析不出＝False（不误红）。"""
-    from page_ledger import read as page_read  # noqa: PLC0415
-    try:
-        ld = _ledgerdb()
-        db_path = ld.resolve_db_path(ld.load_policy(), None)
-        return page_read.is_retired(db_path)
-    except Exception:  # noqa: BLE001  标记面坏不挡旧路（影子期旧库照读）
-        return False
 
 
 def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:

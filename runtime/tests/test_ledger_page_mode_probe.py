@@ -234,6 +234,12 @@ class FullPageModeProbe(ProbeBase):
             self.tmp / "signoffs.ndjson",
             {"kind": "evidence_signed", "packet_hash": "ph:" + "b" * 16,
              "tier": "D1", "reason": "全场景"})
+        # 取消判定读点（R112.1）：页账模式只读页——同窗 0 开库。
+        # （查不在册的 run：走「页读＋无该 run 行＝已停」路径；带 pid 的命中路径
+        #   pid=0 会判活，另由取消用例覆盖。）
+        self.assertTrue(lease_mod._session_stopped(
+            REPO, self.taskbook_policy, "no-such-run"),
+            "页账无该 run 的 dispatched 行 ⇒ 判已停")
         self.assertEqual(counter["opens"], 0,
                          f"页账模式（读页＋只写页）打开了旧库文件：{counter['hits'][:4]}")
 
@@ -297,12 +303,19 @@ class ReadFaceAbsentTests(ProbeBase):
             lease_mod._load_rows_default(DEFAULT_LEASE, self.lease_policy)
         with self.assertRaises(Exception) as ctx_runs:
             taskbook_mod._load_rows_default(DEFAULT_RUNS, self.taskbook_policy)
+        with self.assertRaises(Exception) as ctx_stop:
+            lease_mod._session_stopped(REPO, self.taskbook_policy, "no-such-run")
+        with self.assertRaises(Exception) as ctx_chain:
+            lease_mod._ledger_problems_default(DEFAULT_LEASE, [], self.lease_policy)
         counter["active"] = False
         for ctx, stream in ((ctx_gate, "gate"), (ctx_lease, "lease"),
                             (ctx_runs, "taskbook-runs")):
             self.assertIn("页账该流缺席", str(ctx.exception))
             self.assertIn(stream, str(ctx.exception))
             self.assertIn("R102.1", str(ctx.exception))
+        # 取消判定（R112.1）与链验面（R112.2）：缺席同明报红、不开旧库。
+        self.assertIn("R112.1", str(ctx_stop.exception))
+        self.assertIn("R112.2", str(ctx_chain.exception))
         self.assertEqual(counter["opens"], 0,
                          f"缺席红前打开了旧库文件：{counter['hits'][:4]}")
 
