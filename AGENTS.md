@@ -29,10 +29,10 @@
 
 - 公式身份：262 条（generated/model/identities.tsv）
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
-- 裁定：88 件（core/law/rulings/）
+- 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：33 道（py/gates.py GATES 现数）
-- CLI：66 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：69 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -73,7 +73,7 @@
 32. 方向受理 ← direction（py/direction.py）
 33. 语句链接 ← formula-link（py/formula_link.py）
 
-命令（66 件仓内＋3 行指针）：
+命令（69 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -140,6 +140,9 @@
 - page-ledger-extverify 活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。
 - work-dedupe 工作判重语义候选器（work_dedupe）——L2 词族＋L3 塔/眼提名，**只列不判**。
 - formula-link（门） 语句链接闸（formula-link）——定理类型必须就是同一棵 AST 渲染出的公式类型。
+- governance-verify-readiness Machine-readable V1 readiness verification and anti-false-green probes.
+- governance-migrate-v3 Explicit, fail-closed migration for legacy governance ledgers.
+- governance-recovery-verify Read-only public verification helpers and the independent-process probe.
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

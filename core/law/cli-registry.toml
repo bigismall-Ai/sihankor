@@ -505,3 +505,21 @@ path = "py/formula_link.py"
 usage = "语句链接闸（formula-link）——定理类型必须就是同一棵 AST 渲染出的公式类型。"
 in_gates = true
 note = "门「语句链接」（B1 批，2026-12-04）：证书门只核「定理名在证明文件里有声明」、C1 链接件只核三处文字对得上，都不核「定理的类型真的等于公式」。本门从与 lean_sketch 语义档同一棵 AST 重渲公式类型，把定理当证明项喂 `example : <渲染类型> := <定理>`——只有定义等价才编译过；∧→∨、证成 True／证成别的命题当场红并点名 fact_id。另带一态覆盖查：进入公式级线的书每条公式必须 linked 或 assumed（第三态红）。负例常驻（∧→∨／证成 True 两型）"
+[[cli]]
+name = "governance-verify-readiness"
+path = "py/governance_integration/verify_readiness.py"
+usage = "Machine-readable V1 readiness verification and anti-false-green probes."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：治理集成就绪验证；只读验 V1 就绪与反假绿，不进门"
+[[cli]]
+name = "governance-migrate-v3"
+path = "py/governance_ledger/migrate_v3.py"
+usage = "Explicit, fail-closed migration for legacy governance ledgers."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：旧治理账本显式迁移；写者授权＋回滚安全事务，不进门"
+[[cli]]
+name = "governance-recovery-verify"
+path = "py/governance_recovery/verify.py"
+usage = "Read-only public verification helpers and the independent-process probe."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：恢复代公共只读验证与独立进程探针，不进门"
