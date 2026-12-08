@@ -28,10 +28,9 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import cli_registry as cr  # noqa: E402 三方共用同一读法（sih／gates／guide），防漂成两本账
-import enforcement_registry as ereg  # noqa: E402 登记册工具同款读法
-# 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
-# 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
-# 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
+# 指针：登记册键闭集（ENTRY_KEYS）两条断言已移入 enforcement_registry 自己的
+# 自测面（runtime/tests/test_enforcement_registry.py）——本件不再 import
+# enforcement_registry（那是一对 cross 对，见设计件 §3.3 栏三第五对）。
 import gate_wiring as gw  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
@@ -184,11 +183,12 @@ class GateWiringExam(unittest.TestCase):
         self.assertTrue(any("留红码越闭集" in p for p in problems),
                         "留红码越闭集未被抓住（闭集纪律破了）")
         # ⑤-3 登记册 schema 闭集仍破（多键即红）——执法登记册自身纪律未被本批放宽
-        # 待开口：enforcement-registry 的登记册键闭集（ENTRY_KEYS）无命令口
-        # （CLI 注册表「enforcement-registry」行只有 scan／stats／verify／--staged）——
-        # 键闭集是常量断言，命令口给不出，须设备开口一个「导出键闭集」读口。
-        self.assertIn("deadline", ereg.ENTRY_KEYS)
-        self.assertIn("upgrade_when", ereg.ENTRY_KEYS)
+        # 指针：「登记册键闭集（ENTRY_KEYS）含 deadline／upgrade_when」两条断言
+        # **已移入 enforcement_registry 自己的自测面**
+        # （runtime/tests/test_enforcement_registry.py，owner＝py/enforcement_registry.py）：
+        # 键闭集是登记册自己的契约，由登记册自证——本件不再 import enforcement_registry
+        # （那是一对 cross 对：登记册只作参照系、断言的被测对象是登记册自己的键闭集——
+        # 设计件 device-openings-design.md §3.3 栏三第五对，归登记册自测面）。
 
 
 class GateRunnerExam(unittest.TestCase):

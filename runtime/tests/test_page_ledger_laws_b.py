@@ -329,8 +329,16 @@ class GeneratedFace(unittest.TestCase):
         self.assertEqual(problems, [], f"候选面新鲜：{problems}")
 
     def test_intake_book_has_pgl(self):
-        import intake
-        self.assertEqual(intake.BOOK.get("PGL"), "ledger.toml", "intake BOOK 有 PGL 归宿")
+        """intake 归属书表有 PGL 归宿——**经总台**取（intake 开口面：book）。
+
+        本件不再 import intake（那是一对 cross 对：归属书表只作参照系、断言的
+        被测对象是页账书自己的法条归属——设计件 device-openings-design.md §3.3
+        栏三第十一对，归活页账自测面；正解是「就地改写成命令级断言」）。
+        """
+        res = dev_cli("intake", "book")
+        self.assertEqual(res["status"], "ok", f"intake book 面回执不对：{res}")
+        self.assertEqual(res["detail"]["books"].get("PGL"), "ledger.toml",
+                         "intake BOOK 有 PGL 归宿")
 
 
 if __name__ == "__main__":

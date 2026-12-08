@@ -9,7 +9,7 @@ AI 只提名、unknown 退人、塔/眼缺席如实注记）＋ core/law/work-de
   二、L2 词族：cn/alias 子串命中（probe L4 同款形状）＋共享词候选对＋排序确定性；
   三、L3 塔（注入假塔）：tower_sim 附着、weak 注记、judged=True、只列不判注记在；
   四、塔缺席（旗关）：如实注记退精确层，候选照列、judged=False、不抛；
-  五、眼（注入假眼）：提名 why/response_hash 附着；缺席（EyeAbsent）注记弃用不抛；
+  五、眼（注入假眼）：提名 why/response_hash 附着；缺席（本件自带缺席异常）注记弃用不抛；
   六、预算闸：候选超 L3 预算＝不上塔/眼＋退人注记；超 L2 封顶＝截断注记；
   七、unknown 退人：零命中注记；眼政策关闭注记；同输入同读数（确定性）；
   八、在册词册/判据件自检：仓内两件装载绿（词族 ≥8、判据版本 wdp- 前缀）。
@@ -31,7 +31,17 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import work_dedupe  # noqa: E402
-from eyes import EyeAbsent  # noqa: E402  # 待开口：眼睛插座的缺席闭集可断言读面（EyeAbsent 缺席闭集；eyes 面无登记命令）
+
+
+class _EyeAbsent(Exception):
+    """眼缺席（假眼抛的缺席态）——本件自带的缺席异常。
+
+    判重件对眼缺席的处置是「如实注记＋提名全弃」（work_dedupe.eye_nominate
+    捕 Exception 注记退精确层），断言的是**处置**不是缺席异常的类名——故本件
+    自带缺席异常即可，不再 import eyes（那是一对 cross 对：眼座只是被测件
+    自己的依赖参照系，断言的被测对象是判重件的缺席处置——设计件
+    device-openings-design.md §3.3 栏三第十对，归 work_dedupe 自测面）。
+    """
 
 WK_A = "wk:" + "a" * 64
 WK_B = "wk:" + "b" * 64
@@ -206,7 +216,7 @@ class _FakeEye:
 
     def nominate(self, query, corpus):
         if self.absent:
-            raise EyeAbsent("端点未配置")
+            raise _EyeAbsent("端点未配置")
         return list(self.noms)
 
 

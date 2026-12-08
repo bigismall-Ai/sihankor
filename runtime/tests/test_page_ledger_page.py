@@ -22,11 +22,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
-import ledgerdb  # noqa: E402
-# 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
-# count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
-# 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
-# 「可指定账路的读写命令口」。
+# 规范形是**法源定的契约**（core/law/ledger-policy.toml：canonical_json ＝ UTF-8／
+# 键序升序／无空格分隔符／非 ASCII 不转义）——本件按字节金标准自证，不再 import
+# ledgerdb 对表：那是一对 cross 对（被 import 的那台只作参照系、断言的被测对象是
+# page_ledger 自己的规范形契约——设计件 device-openings-design.md §3.3 栏三第一对）。
+# 台账底座那侧的自证在它自己的自测面（runtime/tests/test_ledgerdb.py）。
 from page_ledger.canon import canonical_json, sha256_hex, tagged_hash  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.page import (  # noqa: E402
@@ -386,11 +386,17 @@ def page_body(page: dict) -> dict:
 
 
 class TestCanonicalForm(unittest.TestCase):
-    """规范形与哈希：与 ledgerdb 逐字节一致，非 ASCII 不转义。"""
+    """规范形与哈希：按法源口径逐字节自证（ledger-policy.toml 定死三性），非 ASCII 不转义。"""
 
-    def test_canonical_json_reuses_ledgerdb(self):
+    def test_canonical_json_matches_law_spec(self):
+        """规范形＝法源定的字节形：键序升序、无空格分隔符、非 ASCII 不转义。
+
+        断言对象＝page_ledger 自己的规范形契约（法源 core/law/ledger-policy.toml
+        「canonical_json ＝ UTF-8、键序升序、无空格分隔符、非 ASCII 不转义」）；
+        底座那侧的自证在 ledgerdb 自己的自测面——两台各按同一条法自证，不互 import。
+        """
         sample = {"b": 1, "a": [2, 3], "中": "文"}
-        self.assertEqual(canonical_json(sample), ledgerdb.canonical_json(sample))
+        self.assertEqual(canonical_json(sample), '{"a":[2,3],"b":1,"中":"文"}')
         self.assertIn("中", canonical_json(sample))
         self.assertNotIn("\\u4e2d", canonical_json(sample))
 

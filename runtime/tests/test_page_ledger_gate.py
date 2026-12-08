@@ -615,31 +615,21 @@ class PendingFace(GateFixture):
 
 
 # ── 门注册面（GATES／注册表／接门册三处对表） ─────────────────────────────
+# 指针：「GATES「台账」行逐字、序在执法登记前、总门数现算」一条断言**已移入
+# 门表自己的自测面**（runtime/tests/test_gates.py，owner＝py/gates.py）——GATES
+# 表的逐行内容／序／唯一性是**门表自己的**契约（单一事实源＝py/gates.py），
+# 由门表自测；本件不再 import gates（那是一对 cross 对：门表只作参照系、
+# 断言的被测对象是门表本身——设计件 device-openings-design.md §3.3 栏三第三对，
+# 归门表＋活页账两侧自测面：门表那侧在 test_gates.py，活页账那侧在本件的
+# 注册表／接门册段）。
 class GateRegistration(unittest.TestCase):
-    def test_40_gates_row_and_order(self):
-        """GATES「台账」行逐字、序在执法登记前、总门数现算（不抄死数）。"""
-        import gates as gates_mod
-        # 待开口：gates 的函数级读面（GATES 表／load_gate_faces／gates_for_face／
-        # alignment_problems／main）无命令口——CLI 注册表「gates」行只有 --face 单参，
-        # 给不出门表读面；待设备开口「导出门表与对齐读面的命令口」。
-        row = next((g for g in gates_mod.GATES if g[0] == "台账"), None)
-        self.assertIsNotNone(row, "GATES 缺「台账」行")
-        self.assertEqual(row[1], "page-ledger")
-        self.assertEqual(row[2], GATE_CMD,
-                         "W3 诚实门：门仍是一条命令（判据落 verify 内部，门方参数不变）")
-        names = [g[0] for g in gates_mod.GATES]
-        # 门数不抄死数：写死 30 会随每次新门接入假红（F1 接入时 29→30，
-        # 法源覆盖／方向受理／语句链接接入后→33）。这里核「表与注册表对得上」
-        # 与行唯一性，门总数由 alignment_problems 全表对齐覆盖。
-        self.assertGreater(len(names), 25)
-        self.assertIn("台账", names)
-        self.assertLess(names.index("台账"), names.index("执法登记"),
-                        "门序照 plan W7：台账在执法登记之前（不动既有门执法依赖）")
-        self.assertEqual(names.count("台账"), 1)
-
     def test_41_registry_row_usage_and_alignment(self):
-        """cli-registry page-ledger 行 in_gates=true、usage＝头注首行逐字、对齐查无红。"""
-        import gates as gates_mod
+        """cli-registry page-ledger 行 in_gates=true、usage＝头注首行逐字。
+
+        指针：「对齐查无红」（gates 的 alignment_problems／alignment_selftest）
+        **已移入门表自己的自测面**（runtime/tests/test_gates.py）——对齐查是
+        门表自己的契约（门与注册表双向对齐）。
+        """
         rows, problems = load_registry()
         self.assertEqual(problems, [])
         row = next(r for r in rows if r["name"] == "page-ledger")
@@ -648,8 +638,6 @@ class GateRegistration(unittest.TestCase):
         self.assertEqual(row["usage"],
                          docstring_first_line(REPO / "py/page_ledger/cli.py"),
                          "usage 必须与 cli.py 头注释首行逐字同（guide --check 同查）")
-        self.assertEqual(gates_mod.alignment_problems(rows), [])
-        self.assertEqual(gates_mod.alignment_selftest(rows), [])
 
     def test_42_wiring_section(self):
         """gate-wiring [[gate]] name=台账 在场：cli 本体在执法面 runs 内、钉面件在盘。"""
@@ -678,16 +666,17 @@ class GateRegistration(unittest.TestCase):
 # ── 门命令真身：模块形可跑、纯只读 ────────────────────────────────────────
 class GateReadOnly(unittest.TestCase):
     def test_50_gate_cmd_module_form_runs_production_ledger(self):
-        """_gate_cmd 对子包件机械转 -m 形且真跑（生产页根 verify）。
+        """门命令（模块形）在生产页根真跑：**如实红**（未切正）。
 
         W3 诚实门后，**生产页根如实红**（`ledger/` 只有 genesis＋checkpoint、无
         cutover 冻结水位线页——正是本次要治的假绿）。本考锁「门命令真能跑、
         红时文案点名尚未切正」；绿态由临时冻结页根（test_11）证。
+
+        指针：「门命令由子包件机械转 -m 形」那条断言（gates 的 _gate_cmd）
+        **已移入门表自己的自测面**（runtime/tests/test_gates.py）——命令构造是
+        门表自己的契约；本件只验「这条门命令在生产页根跑出什么读数」。
         """
-        import gates as gates_mod
-        cmd = gates_mod._gate_cmd("py/page_ledger/cli.py", GATE_CMD)
-        self.assertEqual(cmd[1], "-m", "py/ 子包件必须转模块形（直跑必 ImportError）")
-        self.assertEqual(cmd[2], "page_ledger.cli")
+        cmd = [sys.executable, "-m", "page_ledger.cli", *GATE_CMD]
         env = dict(os.environ)
         env["PYTHONPATH"] = str(PATHS.get("toolkit_devices")) + (
             os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")

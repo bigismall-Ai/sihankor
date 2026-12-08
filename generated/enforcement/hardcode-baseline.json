@@ -23,13 +23,13 @@
     "level_count": 483,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 480,
+    "position_literal": 477,
     "resolve_rel_pin": 2,
     "root_var_concat": 59,
-    "segment_rebuild": 736,
+    "segment_rebuild": 732,
     "unregistered_cli": 0
   },
-  "digest": "sha256:9858e028b45812791637dc4a0c19b14e24dbbe3a911a9f4afce8f867f2a950e5",
+  "digest": "sha256:d212176961bb9b24d4ac20c34c1ff5c35daa86ac9ff6d60a6975b1abe84939d0",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -1070,7 +1070,7 @@
     "runtime/tests/test_enforcement_registry.py": {
       "level_count": 1,
       "position_literal": 4,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_event_closure.py": {
       "level_count": 1,
@@ -1084,8 +1084,7 @@
     "runtime/tests/test_evolution_math.py": {
       "level_count": 1,
       "position_literal": 5,
-      "root_var_concat": 1,
-      "segment_rebuild": 2
+      "root_var_concat": 1
     },
     "runtime/tests/test_evolution_trigger.py": {
       "level_count": 1,
@@ -1348,7 +1347,7 @@
     "runtime/tests/test_model_assets.py": {
       "level_count": 1,
       "position_literal": 8,
-      "segment_rebuild": 15
+      "segment_rebuild": 14
     },
     "runtime/tests/test_model_coverage.py": {
       "segment_rebuild": 10
@@ -1417,7 +1416,7 @@
       "position_literal": 1
     },
     "runtime/tests/test_page_ledger_gate.py": {
-      "position_literal": 9,
+      "position_literal": 7,
       "root_var_concat": 1,
       "segment_rebuild": 2
     },
@@ -1535,7 +1534,7 @@
     },
     "runtime/tests/test_selfhost_bridge.py": {
       "level_count": 1,
-      "position_literal": 2,
+      "position_literal": 1,
       "segment_rebuild": 5
     },
     "runtime/tests/test_semantic_gate.py": {
@@ -1718,7 +1717,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "第十二批乙段③：设备登记面落地＋根设备登记锚＋hookgate 期望位按键取——底数重生成（逐类只降不升）",
-  "rev": "0757bb4f4b84c60105b78aeafdf213581db71b23",
+  "reason": "第十二批乙一段（18 对消解·11 对已解）：本批新写的两件与改写件的硬编码清零（被测字面量逐行登记豁免）——底数重生成，逐类只降不升",
+  "rev": "a58be7dc00aea8ea65e8d5ecc1c8abb4587a10b4",
   "schema": "sihankor/hardcode-baseline@1"
 }

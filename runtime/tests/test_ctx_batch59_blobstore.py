@@ -118,6 +118,17 @@ class BlobStoreTests(unittest.TestCase):
             finally:
                 store.close()
 
+    def test_zstd_available_false_when_backend_absent(self):
+        """zstd 后端缺席 ⇒ zstd_available() 如实 false（真机制：ENV_NO_ZSTD 环境位）。
+
+        这条是**存储面自己的**契约（后端在不在，如实说）——门那侧（真机运行时门
+        报 zstd 两格）只管如实转述环境读数，转述面在
+        runtime/tests/test_runtime_tests_gate.py。
+        """
+        with mock.patch.dict(os.environ, {blobstore.ENV_NO_ZSTD: "1"}):
+            self.assertIsNone(blobstore.zstd_backend())
+            self.assertFalse(blobstore.zstd_available())
+
 
 class TermCodecTests(unittest.TestCase):
     def setUp(self):

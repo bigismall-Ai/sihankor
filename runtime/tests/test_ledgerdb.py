@@ -398,6 +398,17 @@ class ReplayDeterminismTest(LedgerBase):
         self.addCleanup(conn2.close)
         self.assertEqual(snap, canonical_json(list(iter_events(conn2, "gate"))))
 
+    def test_62_canonical_form_matches_law_spec(self):
+        """规范形＝法源定的字节形（core/law/ledger-policy.toml：canonical_json ＝
+        UTF-8、键序升序、无空格分隔符、非 ASCII 不转义）——本件（台账底座）与
+        活页账（runtime/tests/test_page_ledger_page.py）各自按同一条法自证，
+        两边不互 import（规范形是法源契约，不是两台之间的私约）。
+        """
+        sample = {"b": 1, "a": [2, 3], "中": "文"}
+        self.assertEqual(canonical_json(sample), '{"a":[2,3],"b":1,"中":"文"}')
+        self.assertIn("中", canonical_json(sample))
+        self.assertNotIn("\\u4e2d", canonical_json(sample))
+
 
 if __name__ == "__main__":
     unittest.main()

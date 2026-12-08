@@ -165,5 +165,22 @@ class ProductLabBoundaryTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-400:])
 
 
+class ClaimChecksRegistryTest(unittest.TestCase):
+    """声明检查登记处自证面（claim_checks 自己的契约——owner＝py/claim_checks.py）。
+
+    「某检在不在册＋该检真跑是绿」是**登记处自己的**契约（登记即须被 claim 引用、
+    门每次真执行），由登记处自己的自测面自证——不寄在别的设备的考题面里
+    （原在 runtime/tests/test_enforcement_registry.py 的 ClaimCheck8 面，
+    按设计件 device-openings-design.md §3.3 栏三第二对移入本面）。
+    """
+
+    def test_spent_tokens_check_registered_and_green(self):
+        """AGT-14 第 8 检：检在册＋真跑绿（现行网关确为实付逐条相加——估算出判死面）。"""
+        self.assertIn("spent_tokens_sums_ledger", cc.CHECKS,
+                      "第 8 检必须在 claim_checks 登记（无人引用即假门）")
+        ok, detail = cc.CHECKS["spent_tokens_sums_ledger"][1]()
+        self.assertTrue(ok, f"第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}")
+
+
 if __name__ == "__main__":
     unittest.main()

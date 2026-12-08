@@ -38,6 +38,9 @@ import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
 import witness as wit  # noqa: E402  见证设备（唯一一份）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
+#: 沙箱里的法源目录——按键表现位派生（不写目录字面）
+LAW_REL_PARTS = Path(PATHS.rel("core_law")).parts
+from tests._dev_cli import dev_cli  # noqa: E402  共享帮手（经总台跑设备命令面）
 # 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
 # EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
@@ -421,7 +424,6 @@ class EvolutionMathTest(unittest.TestCase):
         """执法面真在位：八条法条的执法点逐条真跑，负例必红（不只挂名）。"""
         import evolution as evo
         import health as hp
-        import lesion as les
 
         # EVC-06 定时律：delivery 不得直接启 run（负例：直接启 run 必红）。
         with self.assertRaises(evo.EvolutionError):
@@ -455,16 +457,25 @@ class EvolutionMathTest(unittest.TestCase):
         self.assertIn("model-coverage.toml", mismatches[0]["file"])
 
         # EVC-01 误差律：机器四路现算（沙箱仓：黄牌现算进病灶聚合）。
+        # 机器四路由**病灶台账自己的命令面**取（lesion 开口面：machine --root）：
+        # 本件不再 import lesion（那是一对 cross 对：病灶台账只作参照系、断言的
+        # 被测对象是演化面读病灶聚合——设计件 device-openings-design.md §3.3
+        # 栏三第十三对；正解是「就地改写成命令级断言」）。
+        import shutil
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "core" / "law").mkdir(parents=True)
-            (root / "core" / "law" / "model-coverage.toml").write_text(
+            root.joinpath(*LAW_REL_PARTS).mkdir(parents=True)
+            root.joinpath(*LAW_REL_PARTS, "model-coverage.toml").write_text(
                 '[[unit]]\nname = "probe-unit"\nkind = "tool"\n'
                 'coverage = "provisional"\nsince = "2026-01-01"\n'
                 'reason = "沙箱夹具"\n', encoding="utf-8")
-            lpol = les.load_policy(les.policy_path(REPO))
-            rows = les.machine_lesions(root, lpol)
+            # 病灶政策件搬进沙箱（机器四路现算按沙箱根读政策件——同一份法源件）。
+            shutil.copyfile(PATHS.get("core_law") / "lesion-policy.toml",
+                            root.joinpath(*LAW_REL_PARTS, "lesion-policy.toml"))
+            res = dev_cli("lesion", "machine", "--root", str(root))
+            self.assertEqual(res["status"], "ok", f"lesion machine 面回执不对：{res}")
+            rows = res["detail"]["lesions"]
             yellow = [r for r in rows if r["source"] == "model-coverage-yellow"]
             self.assertEqual(len(yellow), 1, "黄牌现算进病灶聚合")
             self.assertTrue(yellow[0]["id"].endswith("probe-unit"),

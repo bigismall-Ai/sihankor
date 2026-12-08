@@ -493,30 +493,28 @@ class TestPyFaceGuards(unittest.TestCase):
 # ══════════════════════════════════════════════════════════════════════
 
 class TestModelsCli(unittest.TestCase):
+    """`sih models` CLI 面（list／verify 两档）——**经总台跑设备命令面**。
+
+    本件不再 import models（那是一对 cross 对：models CLI 只作参照系、断言的
+    被测对象是资产面自己的对表——设计件 device-openings-design.md §3.3 栏三
+    第十二对，归 models 自测面）：CLI 面改经 `boot.call("models", …)` 跑
+    （命令级断言，回执形状与在进程内直调一致——末行单行 JSON）。
+    """
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.base = Path(self._tmp.name)
         self.root = _build_mini_root(self.base)
         self.law_path = self.base / "model-assets.toml"
-        sys.path.insert(0, str(REPO / "py"))
-        import models as models_cli                     # py/models.py
-        self.cli = models_cli
 
     def tearDown(self):
-        sys.path.remove(str(PATHS.get("toolkit_devices")))
-        sys.modules.pop("models", None)
         self._tmp.cleanup()
 
     def _main(self, *args) -> tuple[int, str]:
-        buf = []
-
-        def out(line):
-            buf.append(line)
-
-        code = self.cli.main([*args, "--law", str(self.law_path),
-                              "--root", str(self.root)], out=out)
-        return code, "\n".join(buf)
+        """经总台跑 models 命令面：回（退出码，末行 JSON 前的全文）。"""
+        res = boot.call("models", [*args, "--law", str(self.law_path),
+                                   "--root", str(self.root)])
+        return res["exit"], res["stdout"]
 
     def test_list_overview(self):
         code, text = self._main("list")

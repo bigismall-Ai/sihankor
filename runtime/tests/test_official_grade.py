@@ -39,12 +39,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from bench.swebench import official_grade as og      # noqa: E402
-from sihruntime import __version__ as ENGINE_VERSION  # noqa: E402
-# 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
-# devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
-# 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
-# 「可传仓根与账路的分设备命令口」。
-from sihruntime import cli as sihcli                 # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = Path(__file__).resolve().parents[2]
+PATHS = boot.paths(REPO)
 
 #: 一段像样的统一 diff（官方 harness 的 model_patch 形）。
 DIFF_A = """diff --git a/astropy/astropy/modeling/fitting.py b/astropy/astropy/modeling/fitting.py
@@ -327,59 +324,12 @@ class TestReadReport(OfficialGradeTestBase):
         self.assertEqual(rep["resolved_count"], 1)
 
 
-class TestCliGrade(OfficialGradeTestBase):
-    """④ cli `sih grade` 冒烟：三段串起来（全链 stub）。"""
-
-    def test_cli_grade_chain(self) -> None:
-        card = self._scorecard([
-            {"question": "swebench-verified/astropy__astropy-12907", "diff": "x.diff"},
-        ])
-        order: list[str] = []
-
-        def _fake_make(source, out_path, **kwargs):
-            order.append("make")
-            Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-            Path(out_path).write_text(json.dumps(
-                {"instance_id": "astropy__astropy-12907", "model_patch": DIFF_A,
-                 "model_name_or_path": og.default_model_name()},
-                ensure_ascii=False) + "\n", encoding="utf-8")
-            return {"out_path": str(out_path), "source": "scorecard",
-                    "model_name_or_path": og.default_model_name(), "written": 1,
-                    "skipped": [], "rows": [{"instance_id": "astropy__astropy-12907"}],
-                    "instance_ids": ["astropy__astropy-12907"]}
-
-        def _fake_run(predictions_path, **kwargs):
-            order.append("run")
-            self.assertEqual(kwargs.get("run_id"), "cli-run")
-            return {"argv": ["python", "-m", "swebench.harness.run_evaluation"],
-                    "returncode": 0, "output": "", "network_route": "default",
-                    "dataset_name": "princeton-nlp/SWE-bench_Verified", "report_path": ""}
-
-        def _fake_read(run_id, instances, **kwargs):
-            order.append("read")
-            return {"resolved": {i: True for i in instances}, "unjudged": [],
-                    "resolved_count": len(instances), "total": len(instances),
-                    "report_path": "/tmp/x/report.json", "report": {}, "official": {}}
-
-        buf = io.StringIO()
-        with mock.patch.object(og, "make_predictions", _fake_make), \
-                mock.patch.object(og, "run_official", _fake_run), \
-                mock.patch.object(og, "read_report", _fake_read):
-            with contextlib.redirect_stdout(buf):
-                code = sihcli.main(["grade", str(card), "--run-id", "cli-run",
-                                    "--work-dir", str(self.root)])
-        text = buf.getvalue()
-        self.assertEqual(code, 0)
-        self.assertEqual(order, ["make", "run", "read"])
-        self.assertIn("resolved 1/1", text)
-        self.assertIn("astropy__astropy-12907", text)
-
-    def test_cli_grade_help_exits_zero(self) -> None:
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            with self.assertRaises(SystemExit) as ctx:
-                sihcli.main(["grade", "--help"])
-        self.assertEqual(ctx.exception.code, 0)
+# 指针：「cli `sih grade` 冒烟：三段串起来（全链 stub）」两条断言**已移入
+# 真机运行时自己的自测面**（runtime/tests/test_runtime_cli_grade.py，owner＝
+# runtime/sihruntime）——「sih grade」这条命令的主入口在真机运行时（cmd_grade
+# 串造卷→真跑→读报告），由运行时自己的面自证；本件不再 import sihruntime
+# （那是一对 cross 对：真机运行时只作参照系、断言的被测对象是运行时自己的
+# 主入口接线——设计件 device-openings-design.md §3.3 栏三第七对，归 runtime 自测面）。
 
 
 class TestNetworkRoutes(OfficialGradeTestBase):
@@ -452,9 +402,16 @@ class TestModelName(OfficialGradeTestBase):
         out = self.root / "p.jsonl"
         og.make_predictions(card, out)
         row = json.loads(out.read_text(encoding="utf-8").strip())
-        self.assertIn(ENGINE_VERSION, row["model_name_or_path"])
-        self.assertEqual(og.engine_version(), ENGINE_VERSION)
-        self.assertEqual(og.default_model_name(), f"sih-runtime-{ENGINE_VERSION}")
+        # 引擎版本号：判卷面自己取的（og.engine_version()）与**真机运行时包声明的**
+        # 版本号逐字同——版本真身住 runtime/sihruntime/__init__.py 的声明行；本件
+        # 读那份声明件（按键取位，不 import 真机运行时：那是一对 cross 对——
+        # 设计件 device-openings-design.md §3.3 栏三第七对，归 runtime 自测面）。
+        declared = (PATHS.get("runtime_sihruntime") / "__init__.py").read_text(
+            encoding="utf-8")
+        self.assertIn(f'__version__ = "{og.engine_version()}"', declared,
+                      "判卷面取的引擎版本号必须与运行时包声明的逐字同")
+        self.assertIn(og.engine_version(), row["model_name_or_path"])
+        self.assertEqual(og.default_model_name(), f"sih-runtime-{og.engine_version()}")
 
     def test_instance_id_helper(self) -> None:
         self.assertEqual(og.official_instance_id("swebench-verified/astropy__astropy-12907"),

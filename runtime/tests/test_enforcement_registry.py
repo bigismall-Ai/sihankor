@@ -231,14 +231,15 @@ class PureLawClock(unittest.TestCase):
 
 
 class ClaimCheck8(unittest.TestCase):
-    """六 AGT-14 第 8 检：合成账本正例绿＋自报篡改负例被钉。"""
+    """六 AGT-14 第 8 检：合成账本正例绿＋自报篡改负例被钉。
 
-    def test_check_registered_and_green(self):
-        import claim_checks
-        self.assertIn("spent_tokens_sums_ledger", claim_checks.CHECKS,
-                      "第 8 检必须在 claim_checks 登记（无人引用即假门）")
-        ok, detail = claim_checks.CHECKS["spent_tokens_sums_ledger"][1]()
-        self.assertTrue(ok, f"第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}")
+    指针：「第 8 检在 claim_checks 登记＋检真跑是绿」两条断言**已移入
+    claim_checks 自己的自测面**（runtime/tests/test_product_lab_boundary.py，
+    owner＝py/claim_checks.py）——「检在不在册＋检真跑是绿」是声明检查登记处
+    自己的契约，由登记处自证；本件不再 import claim_checks（那是一对 cross 对：
+    被 import 的那台只作参照系、断言的被测对象是登记处自己的契约——
+    见设计件 device-openings-design.md §3.3 栏三第二对）。
+    """
 
     def test_summer_detector_catches_self_report_counterfeiter(self):
         """自报篡改负例：把自报总数当账的「假实现」必须被检测器抓出来。"""
@@ -516,12 +517,12 @@ class GateWiring(unittest.TestCase):
         src = (PATHS.get("gates_src")).read_text(encoding="utf-8")
         self.assertIn('("执法登记", "enforcement-registry", ["verify"])', src,
                       "执法登记门必须进 GATES 表（每批必跑）")
-        sys.path.insert(0, str(ROOT / "py"))
-        import gates
-        # 待开口：gates 的函数级读面（GATES 表／load_gate_faces／gates_for_face／
-        # alignment_problems／main）无命令口——CLI 注册表「gates」行只有 --face 单参，
-        # 给不出门表读面；待设备开口「导出门表与对齐读面的命令口」。
-        names = [name for name, _, _ in gates.GATES]
+        # 门名真身经**本设备自己的读面**取（enforcement_registry.gate_names()：
+        # 从 py/gates.py 的 GATES 表机械抽，单一事实源＝gates.py）——本件不再
+        # import gates：那是一对 cross 对（门表只作参照系、断言的被测对象是
+        # 登记册自己的门名闭集——设计件 device-openings-design.md §3.3 栏三
+        # 第二对，此对改判为 selftest）。
+        names = list(er.gate_names())
         self.assertEqual(names.count("执法登记"), 1,
                          "执法登记门在 GATES 恰一次（一门一 CLI）")
 
@@ -539,6 +540,22 @@ class GateWiring(unittest.TestCase):
     def test_ledger_path_committed(self):
         self.assertTrue((PATHS.path("gate_ledger")).is_file(),
                         "台账必须在场且进 git")
+
+
+class RegistryKeyClosure(unittest.TestCase):
+    """登记册键闭集自证面（登记册自己的契约——owner＝py/enforcement_registry.py）。
+
+    「登记册每条必带哪些键」是**登记册自己的**契约（schema 段键闭集：多键即红），
+    由登记册自己的自测面自证——原在 runtime/tests/test_gate_wiring.py 的
+    「⑤-3 登记册 schema 闭集仍破」段，按设计件 device-openings-design.md
+    §3.3 栏三第五对移入本面（那对 cross 对：登记册只作参照系，断言的被测对象
+    是登记册自己的键闭集）。
+    """
+
+    def test_entry_keys_closure_keeps_two_keys(self):
+        """登记册条目必带键闭集含 deadline／upgrade_when（缺一即红，多键即红）。"""
+        self.assertIn("deadline", er.ENTRY_KEYS)
+        self.assertIn("upgrade_when", er.ENTRY_KEYS)
 
 
 if __name__ == "__main__":

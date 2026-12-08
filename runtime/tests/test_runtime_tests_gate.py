@@ -1,8 +1,8 @@
 """真机运行时门（runtime-tests）——环境读数可辨：python／zstd 两格如实。
 
 覆盖（4 例）：
-  ① 正例：门 JSON detail 带 python／zstd 两键，zstd＝blobstore.zstd_available() 实值；
-  ② 负例：blobstore.zstd_backend 返回 None 时 zstd=false 如实（门不崩、不改判）；
+  ① 正例：门 JSON detail 带 python／zstd 两键，zstd＝门自己的环境读数（rt.env_readings）实值；
+  ② 负例：zstd 后端缺席（真机制：SIH_BLOBSTORE_NO_ZSTD=1）时 zstd=false 如实（门不崩、不改判）；
   ③ 守门：钉面 run_one 判红时门仍 reject（本批只补环境，不改判定逻辑与退出码语义）；
   ④ 复现性：run_one 的 PATH 首段钉成门自己的解释器目录——子测试里裸 `python3`
      （如 test_health 的确认命令）命中同一解释器，`import tomllib` 必过。
@@ -30,11 +30,12 @@ sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 import runtime_tests as rt  # noqa: E402
-from sihruntime import blobstore  # noqa: E402
-# 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
-# devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
-# 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
-# 「可传仓根与账路的分设备命令口」。
+# 指针：zstd 可用性的真身（sihruntime.blobstore）——门这侧经**本设备自己的读面**
+# 取（rt.env_readings()：门 JSON 的 python／zstd 两格就是它给的），本件不再
+# import sihruntime（那是一对 cross 对：真机运行时只作参照系、断言的被测对象
+# 是门自己的环境读数——设计件 device-openings-design.md §3.3 栏三第八对，
+# 归 runtime 自测面）。blobstore 那侧的「后端缺席 ⇒ zstd=false」在运行时自己的
+# 自测面（runtime/tests/test_ctx_batch59_blobstore.py）。
 
 PIN = "runtime/tests/test_lease.py"
 
@@ -59,13 +60,19 @@ class EnvReadings(unittest.TestCase):
         self.assertEqual(doc["status"], "ok")
         self.assertEqual(doc["detail"]["python"], sys.version.split()[0])
         self.assertIsInstance(doc["detail"]["zstd"], bool)
-        self.assertIs(doc["detail"]["zstd"], bool(blobstore.zstd_available()))
+        self.assertIs(doc["detail"]["zstd"], rt.env_readings()["zstd"],
+                      "门报的 zstd 必须与环境读数同值（门的两格就是 env_readings 给的）")
 
     def test_zstd_false_when_backend_missing(self):
+        """zstd 后端缺席时门如实报 zstd=false——门不崩、不改判。
+
+        后端缺席走**真机制**（blobstore 的 SIH_BLOBSTORE_NO_ZSTD=1 环境位，
+        非打桩）：门这侧只验「环境读数说 false ⇒ 门就报 false」。
+        """
         with (
             mock.patch.object(rt, "load_pin", return_value=([PIN], [])),
             mock.patch.object(rt, "run_one", return_value=(True, "")),
-            mock.patch.object(blobstore, "zstd_backend", return_value=None),
+            mock.patch.dict(os.environ, {"SIH_BLOBSTORE_NO_ZSTD": "1"}, clear=False),
         ):
             code, doc = _run_gate([])
             self.assertIs(doc["detail"]["zstd"], False)

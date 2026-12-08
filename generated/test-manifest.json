@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "c98914a8fe86aab470e2fb3ba435405b3fb2ccc165a402b75ccf9b7d501cc49d",
-  "count": 301,
+  "owner_table_sha256": "52d5449c1ceaa3f3180d869b9caa48e69a0928f8991eba62854ec3f46714e9ac",
+  "count": 303,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -305,7 +305,9 @@
     "runtime/tests/test_lesion_openings.py",
     "runtime/tests/test_derive_check_openings.py",
     "runtime/tests/test_ownership_dispatch_consistency.py",
-    "runtime/tests/test_entry_positions.py"
+    "runtime/tests/test_entry_positions.py",
+    "runtime/tests/test_gates.py",
+    "runtime/tests/test_runtime_cli_grade.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -1230,7 +1232,7 @@
       "owner": "py/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_event_closure.py": {
       "owner": "runtime/sihruntime",
@@ -1323,10 +1325,10 @@
       "dispatch": "cross"
     },
     "runtime/tests/test_gate_wiring_laws.py": {
-      "owner": "py/gate_wiring.py",
+      "owner": "runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_gateway_diff.py": {
       "owner": "runtime/sihruntime/gateway.py",
@@ -1638,7 +1640,7 @@
       "owner": "runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_p05_signoff_scope.py": {
       "owner": "py/signoff.py",
@@ -1752,7 +1754,7 @@
       "owner": "py/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_page_ledger_policy.py": {
       "owner": "py/page_ledger",
@@ -1878,7 +1880,7 @@
       "owner": "py/runtime_tests.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_scorecard_stop_kind.py": {
       "owner": "runtime/bench",
@@ -1902,7 +1904,7 @@
       "owner": "runtime/sihruntime",
       "kind": "acceptance",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_semantic_gate.py": {
       "owner": "runtime/bench",
@@ -2028,7 +2030,7 @@
       "owner": "py/work_dedupe.py",
       "kind": "property",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_workorder.py": {
       "owner": "runtime/sihruntime/workorder.py",
@@ -2120,6 +2122,18 @@
     },
     "runtime/tests/test_entry_positions.py": {
       "owner": "runtime/tests",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_gates.py": {
+      "owner": "py/gates.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_runtime_cli_grade.py": {
+      "owner": "runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
