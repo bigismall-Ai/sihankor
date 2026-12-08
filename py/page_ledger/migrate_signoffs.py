@@ -315,9 +315,11 @@ def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
     """
     from .writer import (
         _auto_parents, _check_explicit_parents, _count_page_files,
-        _emit_lock, _open_write_index,
+        _emit_lock, _open_write_index, ensure_root_write_authorized,
     )
     from .page import build_page
+    # 生产页根授权关（R115.3 下沉）：签收单页直写径与 writer.emit 同闸、写页之前判。
+    ensure_root_write_authorized(policy, root)
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
         # W5 直写径与 writer.emit 同锁、同写前自愈：索引缺席/有缺口先重建，

@@ -523,6 +523,10 @@ def emit(*, root, kind, entity_key, semantic_key, decision, payload,
     if not isinstance(root, (str, os.PathLike)):
         raise PageLedgerError(f"页根必须是路径（实得 {type(root).__name__}）")
 
+    # 生产页根授权关（R115.3 下沉）：写页之前判——任何发射面（含 work 页等
+    # 绕四流前置校验的面）都过这道闸；先于建页根目录（root.mkdir 在锁内后段）。
+    ensure_root_write_authorized(policy, root)
+
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
         db_path = store.root / "index.sqlite"
@@ -647,6 +651,9 @@ def emit_many(*, root, drafts, policy=None) -> list[dict]:
     items = list(drafts)
     if not items:
         return []
+
+    # 生产页根授权关（R115.3 下沉）：与 emit 同闸、写页之前判。
+    ensure_root_write_authorized(policy, root)
 
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
@@ -1065,6 +1072,24 @@ def _mode_policy_doc():
     if _policy._MODE_POLICY_LOADER is not None:
         return _policy._MODE_POLICY_LOADER()
     return load_policy()
+
+
+def ensure_root_write_authorized(policy: dict, root) -> None:
+    """生产页根授权关（R108.1／R115.3 下沉版）：**任何**页发射面写生产页根都须带旗。
+
+    页根＝政策件 `[page.production]` 声明的生产页根而 `SIH_LEDGER_WRITE_AUTHORIZED≠1`
+    ⇒ 在落任何字节（含建页根目录）之前红停「生产页根红停未授权写」。判旗直用
+    ledgerdb 现役函数（同一枚旗同一语义，零复制）；非生产页根不触旗。
+    调用点＝页发射唯一入口（emit／emit_many）与签收单页直写径（emit_signoff_page）
+    ——四流写入口的 precheck_page_write 另含页根在位/可写校验，两道闸互补。
+    """
+    from .pairing import is_production_root  # noqa: PLC0415 晚加载：防循环
+    if is_production_root(policy, root) and not _write_authorized():
+        import ledgerdb  # noqa: PLC0415 旗名单源：ledgerdb 现役声明
+        raise PageLedgerError(
+            f"生产页根红停未授权写（{ledgerdb._WRITE_AUTHORIZATION_ENV} 未设＝1）：{root}"
+            "——与旧路写缺省生产库同一枚旗同一语义（R108.1／R115.3）；"
+            "沙箱／演练请用非生产页根")
 
 
 def precheck_page_write(environ=None) -> Path | None:

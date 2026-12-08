@@ -2948,7 +2948,7 @@ def _page_dual_write(ev: dict, ledger_path: Path) -> dict:
     if old_kind not in _sp.OLD_KIND_MAP:
         raise PageLedgerError(f"签收页双写：事件种类越闭集（不映射）：{old_kind!r}")
     root = _writer.shadow_root()
-    policy = _writer.load_policy()
+    policy = _writer._mode_policy_doc()   # R115.3：签收直写径与授权关同源
     attr = _attribute(ev, line_no=0, live=True)   # 实时归因：机器代签 human/retract 拒写
     source = _sp.legacy_line_digest(ev)           # 页 public.source＝旧账行指纹
     batch_id = _writer.batch_key_signoff(source)  # 批键＝事件指纹（有界、即收口键）

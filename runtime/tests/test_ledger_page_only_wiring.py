@@ -387,6 +387,101 @@ class ProductionRootAuthTests(PageOnlyBase):
         self.assertEqual(len(self._kind_pages("gate_run")), 1, "沙箱页根没旗照写")
 
 
+class EmitFaceAuthSinkTests(PageOnlyBase):
+    """R115.3 授权关下沉：**任何**页发射面写生产页根都须带旗——写页之前红、零落笔。
+
+    三个曾被点名的旁路面（work_dispatch／work_result／sign_d0 页-only 分支）与
+    writer.emit 直发全部过同一道闸（ensure_root_write_authorized）。生产对＝沙箱
+    替身（注入政策件文档），绝不写真生产页根。
+    """
+
+    def _impersonate_production(self):
+        import tomllib
+        home = self.tmp / "declared-home-sink"
+        home.mkdir(exist_ok=True)
+        pages = home / "pages"
+        pages.mkdir(exist_ok=True)
+        doc = tomllib.loads((REPO / "core" / "law" / "ledger-policy.toml").read_text(
+            encoding="utf-8"))
+        doc["page"]["production"]["home"] = str(home)
+        doc["page"]["production"]["page_root"] = str(pages)
+        doc["page"]["production"]["db_path"] = str(self.db)
+        doc["page"]["mode"] = {"read_mode": "page_ledger",
+                               "write_mode": "page_ledger_only",
+                               "session_env": SESSION_MODE_ENV}
+        from page_ledger import policy as page_policy  # noqa: PLC0415
+        previous = page_policy.set_mode_policy_loader(lambda: doc)
+        self.addCleanup(page_policy.set_mode_policy_loader, previous)
+        os.environ["SIH_LEDGER_HOME"] = str(pages)
+        migrate_old_ledger(db_path=self.db, root=pages,
+                           archive_path=self.tmp / "archive-sink.ndjson")
+        return pages
+
+    def _assert_zero_pages(self, pages: Path, note: str) -> None:
+        kinds = [page.get("kind") for page in PageStore(pages).iter_pages()]
+        self.assertEqual([k for k in kinds if k != "genesis"], [],
+                         f"{note}：零落笔（genesis 除外，实际 {kinds}）")
+
+    def test_work_dispatch_emit_red_without_flag(self) -> None:
+        pages = self._impersonate_production()
+        emit_ctx = {"work_key": "wk:sink", "intent_id": "i", "goal": "g",
+                    "action": "a", "rerun_of": ""}
+        lease_row = {"lease_id": "ls-sink", "sealed_at": "2026-12-08T00:10:00Z"}
+        with self.assertRaises(Exception) as ctx:
+            taskbook_mod._work_emit_dispatch(emit_ctx, lease_row=lease_row,
+                                             run_id="run-sink",
+                                             ts="2026-12-08T00:10:00Z",
+                                             policy=self.taskbook_policy)
+        self.assertIn("生产页根红停未授权写", str(ctx.exception))
+        self._assert_zero_pages(pages, "work_dispatch 无旗")
+
+    def test_writer_emit_direct_red_without_flag(self) -> None:
+        """writer.emit 直发（复核探针 Q4 的形态）＝同一道闸、写页之前红。"""
+        from page_ledger import writer as page_writer  # noqa: PLC0415
+        pages = self._impersonate_production()
+        page_policy = page_writer._mode_policy_doc()
+        with self.assertRaises(Exception) as ctx:
+            page_writer.emit(root=pages, kind="gate_run", entity_key="c" * 40,
+                             semantic_key={"commit": "c" * 40, "gates_sha": "e" * 16},
+                             decision={"dirty": False, "gates": {}},
+                             payload={"commit": "c" * 40, "dirty": False,
+                                      "gates": {}, "gates_sha": "e" * 16},
+                             refs=["commit:" + "c" * 40], by="gate", via="probe",
+                             batch_id="batch:gate:x", ts="2026-12-08T00:11:00Z",
+                             policy=page_policy)
+        self.assertIn("生产页根红停未授权写", str(ctx.exception))
+        self._assert_zero_pages(pages, "writer.emit 直发无旗")
+
+    def test_sign_d0_page_only_emit_red_without_flag(self) -> None:
+        import signoff as so
+        os.environ["SIH_EYE_OFFLINE"] = "1"
+        pol = so.load_policy()
+        before = so.repo_snapshot()
+        after = copy.deepcopy(before)
+        after["facts"]["GRA-02"]["gloss"] = "授权关下沉考题。"
+        pages = self._impersonate_production()
+        with self.assertRaises(Exception) as ctx:
+            so.sign_d0(before, after, pol, self.signoff_ledger)
+        self.assertIn("生产页根红停未授权写", str(ctx.exception))
+        self._assert_zero_pages(pages, "sign_d0 无旗")
+
+    def test_emit_many_red_without_flag(self) -> None:
+        from page_ledger import writer as page_writer  # noqa: E402
+        pages = self._impersonate_production()
+        page_policy = page_writer._mode_policy_doc()
+        draft = {"kind": "gate_run", "entity_key": "c" * 40,
+                 "semantic_key": {"commit": "c" * 40, "gates_sha": "e" * 16},
+                 "decision": {"dirty": False, "gates": {}},
+                 "payload": {"commit": "c" * 40, "dirty": False, "gates": {},
+                             "gates_sha": "e" * 16},
+                 "refs": [], "by": "gate", "via": "probe",
+                 "batch_id": "batch:gate:y", "ts": "2026-12-08T00:12:00Z"}
+        with self.assertRaises(Exception) as ctx:
+            page_writer.emit_many(root=pages, drafts=[draft], policy=page_policy)
+        self.assertIn("生产页根红停未授权写", str(ctx.exception))
+        self._assert_zero_pages(pages, "emit_many 无旗")
+
+
 class WorkKeyPageProof(PageOnlyBase):
     """R108.2 work_key 证明：带 work_key 的行必有对应 work_dispatch 页——机制证。
 

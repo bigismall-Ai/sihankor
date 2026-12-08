@@ -2266,7 +2266,8 @@ def _work_emit_dispatch(emit_ctx: dict, *, lease_row: dict, run_id: str, ts: str
     from page_ledger import writer  # noqa: PLC0415
     draft = _work_dispatch_draft(emit_ctx, lease_row=lease_row, run_id=run_id,
                                  ts=ts, policy=policy)
-    page_policy = writer.load_policy()
+    # R115.3：旁路发射面不过四流前置校验——政策件与授权关同走模式缝（同源判生产对）。
+    page_policy = writer._mode_policy_doc()
     return writer.emit(root=writer.shadow_root(), policy=page_policy, **draft)
 
 
@@ -2334,7 +2335,7 @@ def _work_emit_result(d: dict, event: str, *, ts: str, policy: dict,
         return None  # 闸前旧单：无 work 身份即无页可收口（不阻塞旧路 collect/cancel）
     outcome = outcomes[str(event)]
     root = writer.shadow_root()
-    page_policy = writer.load_policy()
+    page_policy = writer._mode_policy_doc()   # R115.3：与授权关同源（同上）
     pages = list(PageStore(root, policy=page_policy).iter_pages())
     for page in pages:
         if (page.get("kind") == "work_result"
