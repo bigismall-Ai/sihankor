@@ -1,10 +1,11 @@
 # 账本切换手册（一页）——生产读写切活页账（R98.7）
 
 适用：分支 `arch/ledger-stage2-zc` 上的生产值笔（`read_mode = "page_ledger"`／
-`write_mode = "page_ledger_only"`，尖笔见 `git log --oneline -- core/law/ledger-policy.toml`
-里「待签：生产切换值」那笔；本手册撰写时＝`5e06c9d0`）。切＝并主干＋主检出切到该笔；
-**不靠环境变量**（模式只从法源 `[page.mode]` 段来）。回滚＝revert 该笔（两个值翻回
-`legacy`／`legacy_only`）。
+`write_mode = "page_ledger_only"`）——R123 起该笔独立成支 **`law/ledger-cutover-values`**
+（尖笔 `1bf17c1f`＝代码线终尖＋恰好 1 笔，只动 `core/law/ledger-policy.toml` 两行）；
+代码线终尖＝`b100361c`（法源缺省仍是 `legacy`／`legacy_only`）。
+切＝并代码线 →（签字后）并值支 → 主检出切到主干尖；**不靠环境变量**（模式只从法源 `[page.mode]` 段来）。
+回滚＝revert 值支那一笔（两个值翻回 `legacy`／`legacy_only`）。
 
 ## 0. 形态说明（两句）
 - **双写形态的人签取 prev 会读旧台账**：`read_mode=page_ledger`＋`write_mode=dual_write`
@@ -40,12 +41,43 @@
 | 四条流各写一笔：页多、旧库 sha 不变 | 沙箱对（R108.1：生产页根写须 `SIH_LEDGER_WRITE_AUTHORIZED=1`；演练用副本页根不触旗）分别走 gate／lease／taskbook／signoff 写入口一笔；写前写后 `shasum -a 256 <生产库>` | 页数各 +1；生产库 sha 前后相同（只写页形态不开旧库） |
 | 打开旧库次数 0 | 常设探针：`python3 -m unittest runtime.tests.test_ledger_page_mode_probe`（全场景＝读页＋只写页，含取消判定与签收读面） | 5 例全过（含「打开旧库 0 次」与「缺席明报红」） |
 | 旧路面自检 | `PYTHONPATH=py python3 py/signoff.py check` | `status: ok`（夹具钉 legacy，151 例照跑） |
+| **钩子原样跑一遍（带页根的语境）** | `sh py/hooks/pre-commit`（页根按 §3.6 经注入件给） | 退出码 **0**；七道闸逐道绿（`signoff check` 151/151／lean 在位／`lean_sketch --all --semantic` 绿／`tide_poc --hook` 58/58 绿／`platec --staged` 绿／`enforcement_registry --staged` 绿／`handbook --check` 绿）——读数见 §3.6 |
 | 生成物新鲜 | `PYTHONPATH=py python3 py/enforcement_registry.py scan` 后 `git status` | 无未提交候选面差（切前重渲过即零差） |
 
 ## 3.5 读数差异（切后 check 的注意点）
 - check_assets 页账签线的 `event_line` 报**页序**（拓扑序）非旧台账行号——读数口径变了，数值不可与切前行号对表（R115.2／R122.1）。
 - `signoff check` 的资产漂移归因会读**一次**封存旧台账（R115.2／R122.1 豁免）——旧库文件必须留在位（封存、只读）。
 - 页账形态下页根缺席（`SIH_LEDGER_HOME` 未设）→ `signoff check` **明报红**（R122.2）——提交钩子在无页根的语境里会拦提交；设 `SIH_LEDGER_HOME` 或改法源回 legacy 才可提交。
+
+## 3.6 切后页根从哪来（R122.3 口径：页根由法源注入，不靠个人 shell 配置）
+
+**一句**：切后页根只有一个出处——法源 `core/law/ledger-policy.toml` 的 `[page.production].page_root`
+（按 `[page.production].home` 展开）；钩子与命令入口经**同一个注入件**取它，不各自读环境里碰巧有的值。
+
+| 阶段 | 页根从哪来 | 谁给 |
+|---|---|---|
+| 现在（切前·旧路形态） | 环境里碰巧有的 `SIH_LEDGER_HOME`（个人 shell 配置——R95.3 不许靠它）；双写路径另有 `tools/ledger_writer.sh` 从法源读生产对做配对核对（两处出处，靠配对护栏兜） | 人／包装器 |
+| **切后（页账形态）** | **注入件**：`tools/ledger_page_root.sh`（新增；读法复用 `tools/ledger_writer.sh` 的 `read_production_pair`：按**声明的 home** 展开 `~`，绝不读进程 HOME；输出单行页根，退出码 0＝有、2＝无）→ 注入 `SIH_LEDGER_HOME` 给钩子与命令入口 | **总台（法源）** |
+| 拿不到页根 | 页账形态下**明报红**（R122.2：`signoff check` 单行 JSON reject「页账形态下体检面无页根可审」；钩子据此拦提交）——**不退旧面** | 门 |
+
+**旧配置怎么退场**：用户 shell 里导出过的 `SIH_LEDGER_HOME` **删掉**（切后不再需要它；
+留着而与法源页根不一致时由配对护栏红停——两处都不许「碰巧」）。
+
+**迁移步骤**（四步，每步可机械自证）：
+1. 仓内加注入件 `tools/ledger_page_root.sh`（只读解析器，零写面）；
+2. `py/hooks/pre-commit` 与命令入口（`tools/ledger_writer.sh`／正门 `py/ledger_launch.py`）改成**经注入件**取页根（各自不再直接读个人环境的值）；
+3. 用户 shell 里删掉 `SIH_LEDGER_HOME` 的导出（一次性；退场后行为不变）；
+4. 切值支 → 自证（下三行读数）。
+
+**自证读数（副本演练，2026-12-08T20:2xZ；值支形态＝`1bf17c1f`）**：
+- **注入页根后**，钩子 `py/hooks/pre-commit` 在页账形态原样跑：退出码 **0**，七道闸逐道绿
+  （`signoff check` 151/151 且 `status: ok`／lean 4.35.0 在位／`lean_sketch --all --semantic` 绿／
+  `tide_poc --hook` 58/58 绿／`platec --staged` 绿／`enforcement_registry --staged` 绿／
+  `handbook --check` 绿）；
+- **抽掉页根**后同一条钩子：退出码 **1**，第一道闸红「页账形态下体检面无页根可审（SIH_LEDGER_HOME 未设）
+  ——read_mode=page_ledger 时 check 只审页账（R102.1：不回退旧库）」⇒ 明报红、不退旧面；
+- `tools/ledger_writer.sh --plan`（只读）自证注入件读法：页根＝`/Users/moc/workspaces/SiAgent/sihankor/ledger`
+  （法源 `[page.production]` 展开所得）。
 
 ## 4. 一步回滚
 `git revert <law/ledger-cutover-values 的合并笔>`（只翻回两个值；页账与档案一字不动）。回滚后验：
