@@ -69,7 +69,7 @@ def sha16(text: str) -> str:
 
 
 # ==========================================================================
-# 一、政策面（判据住 core/law/code-probe-policy.toml，代码只求值）
+# 一、政策面（判据住 core_law 键下的 code-probe-policy 数据件，代码只求值）
 # ==========================================================================
 def load_policy(path: Path | str | None = None) -> dict:
     """装载政策件：缺件即红（判据不在场不得自设默认）。返回 policy 字典＋_version（全文哈希指纹）。"""
@@ -100,13 +100,10 @@ def iter_source_files(policy: dict, root: Path) -> list[Path]:
     excludes = set(policy.get("excludes", []))
     out: dict[str, Path] = {}
     for r in policy["roots"]:
-        # 扫描根是政策件登记的仓根相对串：先按更正二走 resolve_declared（py→toolkit_devices、
-        # runtime/sihruntime→runtime_sihruntime 等按键对号）；父键 engine_runtime 仍 blocked
-        # （runtime/bench 尚无独立键）→ 该根按 resolve_rel 兜底（仍是注册表取根，不手拼仓根）。
-        try:
-            base = _paths_for(root).resolve_declared(r)
-        except pathreg.PathregError:
-            base = _paths_for(root).resolve_rel(r)
+        # 扫描根是政策件登记的仓根相对串：一律 resolve_declared（py→toolkit_devices、
+        # runtime/sihruntime→runtime_sihruntime、runtime/bench→runtime_bench 等按键对号）；
+        # 对不上键即失败关闭（不落兜底、不手拼仓根）。
+        base = _paths_for(root).resolve_declared(r)
         if not base.is_dir():
             continue
         for p in base.rglob("*.py"):

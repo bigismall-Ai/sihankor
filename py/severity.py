@@ -2,11 +2,11 @@
 """严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。
 
 用法：
-    python3 severity.py check                      # 账本自洽＋严酷度不虚报＋状态现算（门禁用）
-    python3 severity.py log <draft.json>           # 校验后追加一条（prev/hash 由本件补）
-    python3 severity.py show [claim|test_id]       # 人读：逐条与按公式汇总
-    python3 severity.py freeze <out.json> <file…>  # 冻结清单：若干文件的 sha256（--by 署名）
-    python3 severity.py --selftest                 # 负例自检（虚报／缺认输条件／链断／状态不符）
+    sih severity check                      # 账本自洽＋严酷度不虚报＋状态现算（门禁用）
+    sih severity log <draft.json>           # 校验后追加一条（prev/hash 由本件补）
+    sih severity show [claim|test_id]       # 人读：逐条与按公式汇总
+    sih severity freeze <out.json> <file…>  # 冻结清单：若干文件的 sha256（--by 署名）
+    sih severity --selftest                 # 负例自检（虚报／缺认输条件／链断／状态不符）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据（住 severe-testing.toml（core_law 键），本件只求值）：

@@ -19,7 +19,8 @@
 判据住法源侧门接线册（键 core_law／gate-wiring.toml）（[[gate]] name="真机运行时" 的 pin 面＝钉面清单），
 代码只求值：一件钉面＝一件 runtime 考题件，门跑的时候就在跑它。
 每件独立进程跑（跨件状态不串：runtime 考题多有全局态打桩，串跑会互相污染）。
-跑法与测试面既有约定同款：cwd＝运行时树（键 tests 的父级），PYTHONPATH 指向仓根。
+跑法与测试面既有约定同款：cwd＝运行时树（按归属：键 runtime_sihruntime 包的父目录），
+PYTHONPATH 指向仓根＋共享库导入面＋清单行 import_keys 指到的目录。
 测试解释器需 zstd 后端：第三方 zstandard 或 Python 3.14 标准库 compression.zstd
 （无后端时 blobstore／memory 钉面红＝环境红，门 JSON detail 的 python／zstd 两格供分辨）。
 """
@@ -59,12 +60,16 @@ def owner_table_path() -> Path:
     """归属表位置：设备配置位键＋件名（不拼布局字面）。"""
     return PATHS.join(OWNER_TABLE_KEY, OWNER_TABLE_NAME)
 
-# 测试进程导入环境的固定通道目录（按归属，不按相邻推父级）：
+# 测试进程导入环境的固定通道目录（按归属：取已装入进程的模块自己的目录，不键拼布局）：
 #   py 面（toolkit_devices 键）：boot 单锚与共享引导所在，desk 依赖它；
-#   desk 门面目录（toolkit_shared 键＋相对名）：测试 import desk 的导入位；
-#   pathreg 包目录的 src（toolkit_shared 键＋相对名）：共享解析库导入位。
-_DESK_SRC = ("toolkit_shared", "desk", "src")
-_PATHREG_SRC = ("toolkit_shared", "pathreg", "src")
+#   pathreg／desk 源码面：取已导入的共享库 pathreg 自己的目录推同树共享库落位
+#   （pathreg 由 boot.paths 放入导入面；desk 是同一 shared 树里的兄弟共享库）。
+_PATHREG_FILE = Path(pathreg.__file__).resolve()
+_PATHREG_PKG = _PATHREG_FILE.parent
+_PATHREG_SRC = _PATHREG_PKG.parent
+_PATHREG_PROJECT = _PATHREG_SRC.parent
+_SHARED_ROOT = _PATHREG_PROJECT.parent
+_DESK_SRC = _SHARED_ROOT / "desk" / "src"
 
 
 def _runtime_tree() -> Path:
@@ -78,13 +83,7 @@ def _runtime_tree() -> Path:
 def _test_import_path(import_keys: list[str]) -> str:
     """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。"""
     parts = [str(ROOT), str(PATHS.get("toolkit_devices")),
-             str(PATHS.join(*_DESK_SRC)), str(PATHS.join(*_PATHREG_SRC))]
-    try:
-        parts.append(str(_runtime_tree()))
-    except pathreg.PathregError:
-        # 路 A 更正顶点给 runtime_sihruntime 键；此前（本件先落地时）缺该键即跳过——
-        # 只为不阻断不依赖 runtime 树的件（如 test_feedback），不静默改判任何行为。
-        pass
+             str(_DESK_SRC), str(_PATHREG_SRC), str(_runtime_tree())]
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
     return os.pathsep.join(parts)
@@ -101,8 +100,7 @@ def _known_red_file(rel_in_runtime: str) -> Path:
 def ledger_path() -> Path:
     """门禁台账路径（判据住法源侧政策件 [close].ledger_path，不写死）。
 
-    注册表登记的是仓根相对串：按 ``PATHS.resolve_declared`` 归到键解析（路 A 更正 API；
-    本件先落地时缺该 API 则以 ``resolve_rel`` 同一口径承接，不做「仓根 / rel」）。
+    注册表登记的是仓根相对串：按 ``PATHS.resolve_declared`` 归到键解析（路 A 更正 API）。
     """
     try:
         doc = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
@@ -111,10 +109,7 @@ def ledger_path() -> Path:
         rel = ""
     if not rel:
         return PATHS.path("gate_ledger")
-    resolve_declared = getattr(PATHS, "resolve_declared", None)
-    if resolve_declared is not None:
-        return resolve_declared(rel)
-    return PATHS.resolve_rel(rel)
+    return PATHS.resolve_declared(rel)
 
 
 def load_ledger_rows(path: Path) -> list[dict]:
@@ -209,9 +204,7 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
         if not isinstance(pin, list) or not pin:
             return [], [f"覆盖面册门 {g.get('name')!r} 缺 pin（钉面清单空＝门跑不了任何东西）"]
         for p in pin:
-            resolve_declared = getattr(PATHS, "resolve_declared", None)
-            target = (resolve_declared(p) if resolve_declared is not None
-                      else PATHS.resolve_rel(p))
+            target = PATHS.resolve_declared(p)
             if not Path(target).is_file():
                 problems.append(f"钉面件不在盘：{p}")
         return [str(p) for p in pin], problems
@@ -219,10 +212,10 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
 
 
 def run_one(rel: str) -> tuple[bool, str]:
-    """一件钉面＝一个独立进程的真跑（cwd=runtime，PYTHONPATH=仓根，PATH 钉门解释器）。"""
+    """一件钉面＝一个独立进程的真跑（cwd＝运行时树，导入环境与 runner 同一套）。"""
     name = Path(rel).name
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(ROOT)
+    env["PYTHONPATH"] = _test_import_path([])
     # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑登记命令 lesion）：PATH
     # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
@@ -288,9 +281,7 @@ def _canon(rel: str) -> str:
     """
     tests_dir = PATHS.get("tests")
     try:
-        resolve_declared = getattr(PATHS, "resolve_declared", None)
-        resolved = (resolve_declared(rel) if resolve_declared is not None
-                    else PATHS.resolve_rel(rel))
+        resolved = PATHS.resolve_declared(rel)
         inner = resolved.relative_to(tests_dir)
     except (pathreg.PathregError, ValueError):
         return rel
@@ -439,7 +430,7 @@ def gen_manifest(owner_table: Path | None = None, out: Path | None = None) -> in
         kind = str((row or {}).get("kind") or "").strip()
         keys = [k.strip() for k in str((row or {}).get("import_keys") or "").split(",") if k.strip()]
         rec = {"owner": str((row or {}).get("owner") or ""), "kind": kind,
-               "import_keys": keys}
+               "import_keys": keys, "dispatch": str((row or {}).get("dispatch") or "")}
         if kind == "fixture":
             fixtures.append(rel)
         else:
@@ -486,15 +477,19 @@ def _parse_verbose(stdout: str) -> list[tuple[str, str]]:
 def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tuple[str, str]], str]:
     """一件测试文件＝一个独立进程（cwd＝仓根，解释器固定，导入环境按键给）。"""
     try:
-        target = PATHS.resolve_rel(rel)
+        target = PATHS.resolve_declared(rel)
     except pathreg.PathregError as exc:
         return False, [], str(exc)
     name = target.name
     env = dict(os.environ)
     env["PYTHONPATH"] = _test_import_path(import_keys)
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+    # discover 起点＝该件自己的目录（按件一进程；测试面之外的门/库自测件也能经 runner 跑，
+    # 不再假定所有件都住在 tests 键目录下）。件不在盘（例如测试用 SIH_TESTS_ROOT 指到
+    # 临时测试目录）时退回 tests 键目录——仍由 discover 按件名找件，找不到即 0 例失败。
+    start = target.parent if target.is_file() else PATHS.get("tests")
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", str(PATHS.get("tests")),
+        [sys.executable, "-m", "unittest", "discover", "-s", str(start),
          "-p", name, "-v"],
         cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + "\n" + proc.stderr)

@@ -9,14 +9,24 @@
   ② FB 只追加：改已注册项中间字段 → 账验红（链断，点名行号）；
   ③ promote 无人签 → 只产待签裁定件＋数学册零改动（断言册文件字节不变）；
   ④ 泊界配对：park→promote→executed→recheck 全链事件序合法；跳步（registered 直接
-     triggered executed）→ 账验红；
+      triggered executed）→ 账验红；
   ⑤ 红清单差集：夹具册（2 enforced＋1 隐式＋1 断链）→ 输出恰「断链点名＋隐式进升级队列」；
   ⑥ 锚核验：对真册真锚跑绿；篡改任一锚引文行（临时夹具）→ 红点名；复原→绿；
   ⑦ 政策件缺段／越闭集拒载；
   ⑧ 每批 ≤10：第 11 项拒。
   ＋ 自举冒烟：本批发现件（borrow_only 归因口径）真数据走一遍通道（register→待签）。
 
-跑法：经已登记门名 runtime-tests 的 runner（或测试命令 `unittest discover -s tests -p test_feedback.py`）。
+跑法（R84.3／R84.4：测试经引导件 boot，命令级行为经 boot.call 跑真入口）：
+    runner：runtime-tests --run-manifest <清单件>（逐件一进程，导入环境由 runner 给）
+    裸跑：cwd＝仓根，discover 起点＝tests 键当前位（现算：
+          env PYTHONPATH=py python3 -c "import boot; print(boot.paths().get('tests'))"），
+          再跑 env PYTHONPATH=.:py:runtime python3 -m unittest discover -s <该位> -p test_feedback.py
+
+定性（R84.3）：owner＝feedback。凡登记子命令（register／list／verify／verify-anchors／
+park／promote／discard／execute／recheck）覆盖的行为一律走 ``boot.call("feedback", …)``，
+沙箱根经 ``SIH_REPO_ROOT`` 环境变量指到 tempfile 沙箱。没有命令口、只能读设备内部
+函数／账面的断言，逐条注「待开口：<需要的操作>」（汇总见架构准备设备的
+device-interop-registry.md「待设备开口」表）——这些注解不是豁免，是登记。
 
 诚实面（前置说明，不藏）：
   · ③④⑤⑦⑧ 的坏料与夹具全住 tempfile；真实法源只被读，不被写。
@@ -27,37 +37,34 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
-import sys
 import tempfile
 import tomllib
 import types
 import unittest
 from pathlib import Path
 
-import desk  # noqa: E402  总台门面（根／路径句柄／按名命令句柄；导入环境由 runner 给）
+import boot  # noqa: E402  唯一引导件（根／路径句柄／按名命令句柄／按名跑设备）
 
-REPO_ROOT = desk.root()
-PATHS = desk.paths
-import pathreg  # noqa: E402  共享解析库（desk 导入时 boot.paths 已放入导入面；沙箱根经它取键）
-# 归属清单 test-ownership.csv:161：device=feedback，current_runner=legacy unittest discover。
-# 本件是 feedback 设备的自测：路径全走 desk.paths／PATHS；被测行为有登记命令覆盖的走
-# desk.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待设备开口」。
-_FB = desk.tool("feedback")
-
-# 待设备开口：enforcement-registry 无 redlist_diff／anchor_slice_problems 命令口，
-# 需为该设备开一个「归因＋锚核验」登记命令（牵动 cli-registry.toml 一行与铭牌）；
-# 本批按工单保留直 import 测试内部函数。
+REPO_ROOT = boot.repo_root()
+PATHS = boot.paths()
+import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
+# 归属清单 ownership.csv：device=feedback，current_runner=runtime-tests runner。
+# 本件是 feedback 设备的自测：路径全走 boot.paths／PATHS；被测行为有登记命令覆盖的走
+# boot.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待开口」。
 import enforcement_registry as ereg  # noqa: E402
+# 待开口：enforcement-registry 的三态归因／锚面读法没有「沙箱根可指＋只读」的命令口
+#（现 scan 写生成物、根写死 ROOT），归因与锚核验的夹具级断言只能直 import 其读函数。
 # 设备自测：feedback 自身内部函数（Ctx／read_chain／load_policy 等）无命令口，
 # 保留直 import；导入环境由 runner 给（本件 owner 设备在 py，由固定通道覆盖）。
 import feedback as fb  # noqa: E402
 
 
 def _declared(reg, rel):
-    """注册表登记串→绝对路径：优先 resolve_declared（路 A 更正 API），缺则以 resolve_rel 同口径承接。"""
-    resolver = getattr(reg, "resolve_declared", None)
-    return resolver(rel) if resolver is not None else reg.resolve_rel(rel)
+    """注册表登记串→绝对路径：按键解析（resolve_declared，R84.5：不兜底）。"""
+    return reg.resolve_declared(rel)
+
 
 POLICY_PATH = PATHS.join("core_law", "feedback-policy.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
@@ -169,7 +176,12 @@ def _args(**kw):
 
 
 class Fixture:
-    """临时仓（真政策件＋假模型册＋假登记册）——坏料全住这儿。"""
+    """临时仓（真路径源件＋真政策件＋假模型册＋假登记册）——坏料全住这儿。
+
+    沙箱是可解析的完整小仓：路径源件与 canonical 标志件齐备，故子进程经
+    ``SIH_REPO_ROOT`` 指进来后，``feedback`` 命令按自己的键取到沙箱内的两面账
+    （R84.6：沙箱一律 tempfile，键用环境变量覆盖指过去）。
+    """
 
     def __init__(self, root: Path):
         self.root = root
@@ -181,31 +193,62 @@ class Fixture:
         (books / "demo.toml").write_text(FIXTURE_BOOK, encoding="utf-8")
         self.reg.join("core_law", "enforcement-registry.toml").write_text(
             FIXTURE_REGISTRY, encoding="utf-8")
-        (root / "evidence.md").write_text("夹具审阅档。\n", encoding="utf-8")
+        # 器械／审阅档路径是数据面登记的仓根相对串：挂在已登记键的目录下（experiments 键）。
+        evidence_dir = self.reg.path("experiments")
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        (evidence_dir / "evidence.md").write_text("夹具审阅档。\n", encoding="utf-8")
+        # 两本只追加账先落空件（feedback 模块导入时按键取件，on_missing=fail）。
+        for key in ("feedback_queue", "feedback"):
+            target = self.reg.path(key)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("", encoding="utf-8")
+        # 沙箱成为可解析仓根：路径源件＋root 设备 canonical 标志件（组合取自 boot.markers）。
+        shutil.copyfile(PATHS.registry_path, root.joinpath("core", "paths.toml"))
+        for rel in boot.markers()["current"]:
+            target = root.joinpath(*Path(rel).parts)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.is_file():
+                if target.name == "cli-registry.toml":
+                    shutil.copyfile(PATHS.join("core_law", "cli-registry.toml"), target)
+                else:
+                    target.write_text("sandbox\n", encoding="utf-8")
         self.ctx = fb.Ctx(root=root, paths=self.reg)
 
-    @staticmethod
-    def quiet(fn, *a, **kw):
-        """跑工具时收声（工具自己往 stdout 印人话面——单测里只留判据）。"""
-        import contextlib
-        import io
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            out = fn(*a, **kw)
-        return out
+    def env(self) -> dict:
+        """子进程环境：换根（沙箱根是完整小仓，键照旧自解析）＋共享库导入位。
+
+        ``pathreg`` 的落位由 root 设备按「根」告知；沙箱根下没有共享库源码，故把
+        当前进程已装入的 ``pathreg`` 自己的 src 目录带进子进程导入面（按归属取，
+        不做键＋相对名拼写）。
+        """
+        pathreg_file = Path(pathreg.__file__).resolve()
+        pathreg_pkg = pathreg_file.parent
+        pathreg_src = str(pathreg_pkg.parent)
+        prior = os.environ.get("PYTHONPATH", "")
+        return {"SIH_REPO_ROOT": str(self.root),
+                "PYTHONPATH": os.pathsep.join(p for p in (prior, pathreg_src) if p)}
+
+    def cli(self, *argv) -> dict:
+        """经真入口跑 feedback 子命令（沙箱根由环境变量给）。"""
+        return boot.call("feedback", list(argv), env=self.env())
 
     def item(self, fact_id: str = "D-01", **kw) -> dict:
         base = {"fact_id": fact_id, "book": "demo.toml",
-                "quote": "p(x) → q(x)", "instrument": "evidence.md:§1",
-                "review": "evidence.md", "finding": "夹具发现。",
+                "quote": "p(x) → q(x)", "instrument": "experiments/evidence.md:§1",
+                "review": "experiments/evidence.md", "finding": "夹具发现。",
                 "candidate_action": "夹具候选动作。", "batch": "fixture-batch"}
         base.update(kw)
         return base
 
     def register(self, **kw) -> int:
         it = self.item(**kw)
-        args = _args(**it)
-        return self.quiet(fb.cmd_register, self.ctx, args)
+        proc = self.cli(
+            "register",
+            "--fact-id", it["fact_id"], "--book", it["book"], "--quote", it["quote"],
+            "--instrument", it["instrument"], "--review", it["review"],
+            "--finding", it["finding"], "--candidate-action", it["candidate_action"],
+            "--batch", it["batch"])
+        return proc["exit"]
 
 
 class NeedlesTest(unittest.TestCase):
@@ -218,7 +261,7 @@ class NeedlesTest(unittest.TestCase):
             self.assertEqual(problems, [], f"政策件本身应绿：{problems}")
             # 缺针二（器械）→ 只点名针二
             item = fx.item(instrument="")
-            probs = fb.needle_problems(item, policy, fx.ctx)
+            probs = fb.needle_problems(item, policy, fx.ctx)  # 待开口：needle_problems 无命令口
             self.assertTrue(any("针二" in p for p in probs), f"须点名针二：{probs}")
             self.assertFalse(any("针一" in p for p in probs), f"不该误点针一：{probs}")
             # 缺针一（法条锚）→ 点名针一
@@ -235,7 +278,7 @@ class NeedlesTest(unittest.TestCase):
             fx = Fixture(Path(tds))
             code = fx.register(instrument="")
             self.assertEqual(code, 1, "缺针项必须拒载（退出码 1）")
-            rows, _ = fb.read_chain(fx.ctx.queue)
+            rows, _ = fb.read_chain(fx.ctx.queue)  # 待开口：清单读面（无命令口）
             self.assertEqual(rows, [], "拒载项不许进清单")
 
     def test_register_rejects_non_verbatim_quote(self):
@@ -247,6 +290,16 @@ class NeedlesTest(unittest.TestCase):
             rows, _ = fb.read_chain(fx.ctx.queue)
             self.assertEqual(rows, [])
 
+    def test_list_via_cli_reports_item(self):
+        """list 子命令跑真入口：登记后清单可读（R84.3 每子命令一条用例）。"""
+        with tempfile.TemporaryDirectory() as tds:
+            fx = Fixture(Path(tds))
+            self.assertEqual(fx.register(), 0)
+            proc = fx.cli("list")
+            self.assertEqual(proc["exit"], 0, proc["stderr"])
+            self.assertEqual(proc["last_json"]["tool"], "feedback")
+            self.assertEqual(proc["last_json"]["status"], "ok")
+
 
 class AppendOnlyTest(unittest.TestCase):
     """② FB 只追加：改已注册项中间字段 → 账验红。"""
@@ -256,7 +309,7 @@ class AppendOnlyTest(unittest.TestCase):
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
             self.assertEqual(fx.register(fact_id="D-02", quote="r(x) → s(x)"), 0)
-            _, problems = fb.read_chain(fx.ctx.queue)
+            _, problems = fb.read_chain(fx.ctx.queue)  # 待开口：链验读面（无命令口）
             self.assertEqual(problems, [], f"未改时链应绿：{problems}")
             # 改第二行（中间行）的一个字段
             lines = fx.ctx.queue.read_text(encoding="utf-8").splitlines()
@@ -278,8 +331,8 @@ class AppendOnlyTest(unittest.TestCase):
             row["quote"] = "改了的引文"
             fx.ctx.queue.write_text(
                 json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-            code = fx.quiet(fb.cmd_verify, fx.ctx, _args())
-            self.assertEqual(code, 1, "账验须红")
+            proc = fx.cli("verify")
+            self.assertEqual(proc["exit"], 1, "账验须红")
 
 
 class HumanSignTest(unittest.TestCase):
@@ -289,13 +342,12 @@ class HumanSignTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="候裁")),
-                             0)
+            self.assertEqual(fx.cli("park", "FB-001", "--note", "候裁")["exit"], 0)
             books_before = {p.name: p.read_bytes()
                             for p in (fx.reg.path("core_mathematical_model")).glob("*.toml")}
             real_before = {p.name: p.read_bytes() for p in BOOKS_DIR.glob("*.toml")}
-            code = fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted")
-            self.assertEqual(code, 0, "promote 应产待签件")
+            proc = fx.cli("promote", "FB-001")
+            self.assertEqual(proc["exit"], 0, "promote 应产待签件")
             # 待签件在场且仍是待签（未签发）
             ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             self.assertTrue(ruling.is_file(), "待签裁定件应在场")
@@ -308,7 +360,7 @@ class HumanSignTest(unittest.TestCase):
             real_after = {p.name: p.read_bytes() for p in BOOKS_DIR.glob("*.toml")}
             self.assertEqual(real_before, real_after, "promote 不许改数学册（真册）")
             # 事件落账：kind=promoted、带 ruling 指针
-            events, problems = fb.read_chain(fx.ctx.ledger)
+            events, problems = fb.read_chain(fx.ctx.ledger)  # 待开口：事件明细读面
             self.assertEqual(problems, [])
             kinds = [e["kind"] for e in events]
             self.assertEqual(kinds, ["registered", "parked", "promoted"],
@@ -320,12 +372,11 @@ class HumanSignTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note=""))
-            fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted")
-            code = fx.quiet(fb.cmd_execute, fx.ctx,
-                    _args(fb_id="FB-001", ruling="feedback-fb-001.md",
-                          batch="批-1"))
-            self.assertEqual(code, 1, "裁定未签发时兑现必须红")
+            fx.cli("park", "FB-001", "--note", "")
+            fx.cli("promote", "FB-001")
+            proc = fx.cli("execute", "FB-001",
+                          "--ruling", "feedback-fb-001.md", "--batch", "批-1")
+            self.assertEqual(proc["exit"], 1, "裁定未签发时兑现必须红")
             events, _ = fb.read_chain(fx.ctx.ledger)
             self.assertNotIn("executed", [e["kind"] for e in events],
                              "未签发不得落兑现事件")
@@ -338,24 +389,24 @@ class ParkingOrderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="")), 0)
-            self.assertEqual(fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted"), 0)
-            # 人签（本测试代人为之：去「（待签）」后缀）——生产上这一步只由人做
+            self.assertEqual(fx.cli("park", "FB-001", "--note", "")["exit"], 0)
+            self.assertEqual(fx.cli("promote", "FB-001")["exit"], 0)
+            # 人签（本测试代人为之：去「（待签）」后缀）——签发归人，无设备命令口
+            # 待开口：需要「裁定签发」的人签命令口（现只能人改件首行，测试代为模拟）。
             ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             lines = ruling.read_text(encoding="utf-8").splitlines()
             lines[0] = lines[0].removesuffix("（待签）")
             ruling.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            self.assertEqual(fx.quiet(fb.cmd_execute, fx.ctx,
-                       _args(fb_id="FB-001", ruling="feedback-fb-001.md",
-                             batch="批-1")), 0)
-            code = fx.quiet(fb.cmd_recheck, fx.ctx, _args(fb_id="FB-001"))
-            self.assertIn(code, (0, 1), "复扫须给出红绿判定")
-            events, problems = fb.read_chain(fx.ctx.ledger)
+            self.assertEqual(fx.cli("execute", "FB-001",
+                                    "--ruling", "feedback-fb-001.md", "--batch", "批-1")["exit"], 0)
+            proc = fx.cli("recheck", "FB-001")
+            self.assertIn(proc["exit"], (0, 1), "复扫须给出红绿判定")
+            events, problems = fb.read_chain(fx.ctx.ledger)  # 待开口：事件明细读面
             self.assertEqual(problems, [])
             kinds = [e["kind"] for e in events]
             self.assertEqual(kinds, ["registered", "parked", "promoted",
                                      "executed", "recheck"], f"全链事件序：{kinds}")
-            policy, _ = fb.load_policy(fx.ctx.policy)
+            policy, _ = fb.load_policy(fx.ctx.policy)  # 待开口：政策装载无命令口
             self.assertEqual(fb.ledger_problems(events, policy), [],
                              "全链事件序须合法")
 
@@ -364,7 +415,7 @@ class ParkingOrderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            fb.append_row(fx.ctx.ledger, {"ev": 2, "fb_id": "FB-001",
+            fb.append_row(fx.ctx.ledger, {"ev": 2, "fb_id": "FB-001",  # 待开口：账写面
                                           "kind": "executed", "ts": "t",
                                           "ruling": "x.md", "batch": "b"}, "executed")
             policy, _ = fb.load_policy(fx.ctx.policy)
@@ -372,29 +423,29 @@ class ParkingOrderTest(unittest.TestCase):
             problems = fb.ledger_problems(events, policy)
             self.assertTrue(any("跳步" in p for p in problems),
                             f"跳步必须红：{problems}")
-            self.assertEqual(fx.quiet(fb.cmd_verify, fx.ctx, _args()), 1, "账验须红")
+            self.assertEqual(fx.cli("verify")["exit"], 1, "账验须红")
 
     def test_promote_only_from_parked(self):
         """泊界配对：未泊界不许出泊（promoted 只许从 parked 来）。"""
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            code = fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted")
-            self.assertEqual(code, 1, "未泊界就 promote 必须红")
+            proc = fx.cli("promote", "FB-001")
+            self.assertEqual(proc["exit"], 1, "未泊界就 promote 必须红")
 
     def test_discard_is_the_other_half_of_the_parking_pair(self):
         """泊界配对：promoted／discarded 两路出泊，废弃也是候签（不直接终局）。"""
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
             self.assertEqual(fx.register(), 0)
-            self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="")), 0)
-            self.assertEqual(fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "discarded"), 0)
+            self.assertEqual(fx.cli("park", "FB-001", "--note", "")["exit"], 0)
+            self.assertEqual(fx.cli("discard", "FB-001")["exit"], 0)
             ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             self.assertTrue(ruling.is_file())
             head = ruling.read_text(encoding="utf-8").splitlines()[0]
             self.assertTrue(head.endswith("（待签）"), f"废弃候选也是候签件：{head}")
             self.assertIn("废弃", head)
-            events, problems = fb.read_chain(fx.ctx.ledger)
+            events, problems = fb.read_chain(fx.ctx.ledger)  # 待开口：事件明细读面
             self.assertEqual(problems, [])
             self.assertEqual([e["kind"] for e in events],
                              ["registered", "parked", "discarded"])
@@ -411,7 +462,9 @@ class RedListTest(unittest.TestCase):
             fx = Fixture(Path(tds))
             doc = tomllib.loads(fx.reg.join("core_law",
                                   "enforcement-registry.toml").read_text(encoding="utf-8"))
-            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))
+            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))  # 待开口：册面读
+            # 待开口：redlist_diff 需「沙箱根可指＋只读归因」命令口（现 enforcement-registry
+            # scan 写生成物且根写死 ROOT，不能指夹具册）。
             diff = ereg.redlist_diff(doc, formulas, borrow_ids=set())
             self.assertNotIn("error", diff, f"归因规则须住数据件：{diff.get('error')}")
             # 两条显式登记＝有效承载，不进红清单
@@ -431,7 +484,8 @@ class RedListTest(unittest.TestCase):
             fx = Fixture(Path(tds))
             doc = tomllib.loads(fx.reg.join("core_law",
                                   "enforcement-registry.toml").read_text(encoding="utf-8"))
-            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))
+            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))  # 待开口：册面读
+            # 待开口：同上——redlist_diff 无沙箱可指命令口。
             diff = ereg.redlist_diff(doc, formulas, borrow_ids={"D-04"})
             self.assertEqual([r["fact_id"] for r in diff["implicit"]], ["D-03", "D-04"])
             self.assertEqual(diff["broken"], [], "borrow-only 不得落断链组")
@@ -443,7 +497,7 @@ class AnchorSliceTest(unittest.TestCase):
 
     def test_real_anchors_are_green(self):
         # 被测行为有登记命令覆盖：footer verify-anchors 跑真册真锚
-        proc = desk.call("feedback", ["verify-anchors"])
+        proc = boot.call("feedback", ["verify-anchors"])
         self.assertEqual(proc["exit"], 0, proc["stderr"])
         self.assertEqual(proc["last_json"]["status"], "ok",
                          proc["last_json"].get("detail"))
@@ -458,6 +512,7 @@ class AnchorSliceTest(unittest.TestCase):
             shutil.copyfile(REGISTRY_PATH, reg.join("core_law", "enforcement-registry.toml"))
             # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
             # 硬编码两件打样锚会在锚扩容后漏拷新锚，副本仓自己先红）。
+            # 待开口：登记册装载无命令口（load_registry 直 import）。
             doc = ereg.load_registry(reg.join("core_law", "enforcement-registry.toml"))
             for entry in (doc.get("anchors") or {}).get("entry") or []:
                 rel = str(entry.get("file") or "")
@@ -466,6 +521,8 @@ class AnchorSliceTest(unittest.TestCase):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(_declared(PATHS, rel), dst)
             formulas = fb.book_formulas(reg.get("core_mathematical_model"))
+            # 待开口：anchor_slice_problems 需「沙箱根可指」的锚核验命令口；
+            # 真册真锚已由 feedback verify-anchors 命令覆盖（上一用例）。
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
 
@@ -489,9 +546,9 @@ class AnchorSliceTest(unittest.TestCase):
 
     def test_anchor_covers_rows_are_declared(self):
         """两件忠实性锚各自声明 covers 行（锚面在盘）。"""
-        doc = ereg.load_registry(REGISTRY_PATH)
+        doc = ereg.load_registry(REGISTRY_PATH)  # 待开口：登记册装载无命令口
         for entry in (doc.get("anchors") or {}).get("entry") or []:
-            covers = ereg.anchor_covers_of(_declared(PATHS, str(entry["file"])))
+            covers = ereg.anchor_covers_of(_declared(PATHS, str(entry["file"])))  # 待开口
             self.assertTrue(covers, f"锚 {entry['id']} 须有 covers 行")
             self.assertEqual({str(c["fact_id"]) for c in covers},
                              {str(x) for x in entry["covers"]},
@@ -505,6 +562,7 @@ class PolicyLoadTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tds:
             bad = Path(tds) / "bad.toml"
             bad.write_text("[schema]\nid = \"x\"\nruling = \"y\"\n", encoding="utf-8")
+            # 待开口：政策装载无命令口（load_policy 直 import；register 命令只间接报拒载）。
             doc, problems = fb.load_policy(bad)
             self.assertTrue(problems, "缺段必须拒载")
             self.assertEqual(doc, {}, "拒载时不许给半份判据")
@@ -517,7 +575,7 @@ class PolicyLoadTest(unittest.TestCase):
             text = text.replace('"registered", "parked", "promoted", "discarded", '
                                 '"executed", "recheck"', '"registered", "parked"')
             bad.write_text(text, encoding="utf-8")
-            doc, problems = fb.load_policy(bad)
+            doc, problems = fb.load_policy(bad)  # 待开口：政策装载无命令口
             self.assertTrue(problems, "事件闭集被削必须拒载")
             self.assertTrue(any("recheck" in p for p in problems),
                             f"须点名缺的型：{problems}")
@@ -530,7 +588,7 @@ class BatchCapTest(unittest.TestCase):
     def test_eleventh_item_in_batch_is_rejected(self):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
-            policy, _ = fb.load_policy(fx.ctx.policy)
+            policy, _ = fb.load_policy(fx.ctx.policy)  # 待开口：政策装载无命令口
             cap = int((policy.get("queue") or {}).get("max_per_batch") or 0)
             self.assertEqual(cap, 10, "上限住政策件（纪律三：每批有界）")
             for i in range(cap):
@@ -538,7 +596,7 @@ class BatchCapTest(unittest.TestCase):
                 self.assertEqual(code, 0, f"第 {i + 1} 项应准入")
             code = fx.register(fact_id="D-01")
             self.assertEqual(code, 1, f"第 {cap + 1} 项必须拒（超即先闭旧项）")
-            rows, _ = fb.read_chain(fx.ctx.queue)
+            rows, _ = fb.read_chain(fx.ctx.queue)  # 待开口：清单读面
             self.assertEqual(len(rows), cap, "清单里只该有 cap 项")
 
 
@@ -550,14 +608,14 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
     """
 
     def test_real_feedback_item_is_registered_and_parked_as_candidate(self):
-        rows, problems = fb.read_chain(QUEUE_PATH)
+        rows, problems = fb.read_chain(QUEUE_PATH)  # 待开口：真清单明细读面
         self.assertEqual(problems, [], f"真 FB 清单链须绿：{problems}")
         self.assertTrue(rows, "本批自举件须在真 FB 清单里（真数据非夹具）")
         item = rows[0]
         # 针一·法条锚：法条在册＋引文逐字切片
         book = BOOKS_DIR / str(item["book"])
         self.assertTrue(book.is_file(), f"册件须在盘：{item['book']}")
-        block, _ = fb.formula_block(book, str(item["fact_id"]))
+        block, _ = fb.formula_block(book, str(item["fact_id"]))  # 待开口：册面切片读
         self.assertIn(str(item["quote"]), block, "真项引文须逐字在册（改册即能验漂）")
         # 针二·器械／针三·审阅档：路径在盘
         self.assertTrue(_declared(PATHS, str(item["instrument"]).split(":")[0]).exists(),
@@ -571,12 +629,12 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
 
     def test_real_event_chain_is_legal(self):
         # 被测行为有登记命令覆盖：feedback verify 跑两本只追加账链＋事件序合法性
-        proc = desk.call("feedback", ["verify"])
+        proc = boot.call("feedback", ["verify"])
         self.assertEqual(proc["exit"], 0, proc["stderr"])
         self.assertEqual(proc["last_json"]["status"], "ok",
                          proc["last_json"].get("detail"))
-        # 逐事件序按件判仍需事件明细：保留 read_chain（待设备开口）。
-        events, problems = fb.read_chain(LEDGER_PATH)
+        # 逐事件序按件判仍需事件明细：保留 read_chain（待开口）。
+        events, problems = fb.read_chain(LEDGER_PATH)  # 待开口：真事件明细读面
         self.assertEqual(problems, [], f"真事件账链须绿：{problems}")
         kinds = [e["kind"] for e in events]
         # FB-001 已由用户签发兑现（2026-11-16，RUL feedback-fb-001）——事件序活断言：
@@ -593,7 +651,7 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
 
     def test_real_candidate_ruling_is_unsigned(self):
         """待签件仍在待签态——签发归人，agent 永不代裁。"""
-        rows, _ = fb.read_chain(QUEUE_PATH)
+        rows, _ = fb.read_chain(QUEUE_PATH)  # 待开口：真清单明细读面
         self.assertTrue(rows)
         fb_id = str(rows[0]["fb_id"])
         ruling = PATHS.join("core_law", "rulings", f"feedback-{fb_id.lower()}.md")
@@ -610,11 +668,11 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
 
     def test_math_books_untouched_by_channel(self):
         """数学册零改动：自举件在册＋引文逐字在册（通道没碰过册子）。"""
-        rows, _ = fb.read_chain(QUEUE_PATH)
+        rows, _ = fb.read_chain(QUEUE_PATH)  # 待开口：真清单明细读面
         self.assertTrue(rows)
         item = rows[0]
         book = BOOKS_DIR / str(item["book"])
-        block, _ = fb.formula_block(book, str(item["fact_id"]))
+        block, _ = fb.formula_block(book, str(item["fact_id"]))  # 待开口：册面切片读
         self.assertIn(str(item["quote"]), block)
 
 

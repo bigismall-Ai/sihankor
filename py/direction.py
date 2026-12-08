@@ -2,15 +2,15 @@
 """方向受理（direction）——人一句话不是公理：原文留存→拆条款→五闸→冻结→人签。
 
 用法：
-    python3 direction.py intake --id <id> --text "<逐字原文>" --source "<谁+时间+出处>" [--goal <goal_id>]
-    python3 direction.py decompose --id <id> --file <clauses.toml>
-    python3 direction.py check --id <id>
-    python3 direction.py freeze --id <id>
-    python3 direction.py sign --id <id> --by moc
-    python3 direction.py list
-    python3 direction.py show --id <id> [--check]
-    python3 direction.py gate            # 新裁定必须指到已签方向（历史不追溯）
-    python3 direction.py probe <name>    # 负例夹具（真跑真红；1＝闸已红，0＝没杀红）
+    sih direction intake --id <id> --text "<逐字原文>" --source "<谁+时间+出处>" [--goal <goal_id>]
+    sih direction decompose --id <id> --file <clauses.toml>
+    sih direction check --id <id>
+    sih direction freeze --id <id>
+    sih direction sign --id <id> --by moc
+    sih direction list
+    sih direction show --id <id> [--check]
+    sih direction gate            # 新裁定必须指到已签方向（历史不追溯）
+    sih direction probe <name>    # 负例夹具（真跑真红；1＝闸已红，0＝没杀红）
 退出码：0＝绿/成功；1＝红/违例；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 

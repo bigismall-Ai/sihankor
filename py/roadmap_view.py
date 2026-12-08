@@ -2,8 +2,8 @@
 """路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。
 
 用法：
-    python3 roadmap_view.py                # stdout 单页 markdown（末行附单行 JSON 回执）
-    python3 roadmap_view.py --out <path>   # 同页落盘到指定路径（只写该位，绝不碰三账）
+    sih roadmap-view                # stdout 单页 markdown（末行附单行 JSON 回执）
+    sih roadmap-view --out <path>   # 同页落盘到指定路径（只写该位，绝不碰三账）
 退出码：0＝现算成立；1＝fail-closed（候办账链验不过，拒给任何读数）；2＝用法错。
 
 宪法（2026-11-28 立项，工单 WORKORDER-b67）：本件是视图不是文档——每次渲染从三层
@@ -15,11 +15,11 @@
 数据源（三账，全只读）：
   1. 候办账  <工作区>/.backlog/events.ndjson——append-only 哈希链，行 prev＝上一行
              落盘字节（含尾换行）的 sha256，首行 prev＝64 个 0（与候办账工具同口径）；
-  2. 批件史  <工作区>/<工作区>/rigs/WORKORDERS/*.md＋rigs 下 out-<批>.md／DONE-<批>.txt；
-  3. 事实层  本仓 gate-ledger.ndjson 末行＋enforcement-registry.toml
+  2. 批件史  <工作区>/rigs/WORKORDERS/*.md＋rigs 下 out-<批>.md／DONE-<批>.txt；
+  3. 事实层  本仓 gate_ledger 账末行＋执法登记册（enforcement-registry 数据件）
              四态（[schema].statuses 闭集）＋stats 只读接口＋工作区 experiments 下
              REPORT-*.md 最新件。
-域分组判据住数据件 roadmap-domains.toml（改分组＝改数据件，渲染器一字不动）。
+域分组判据住键 roadmap_domains 的伴随数据件（改分组＝改数据件，渲染器一字不动）。
 """
 from __future__ import annotations
 
@@ -346,7 +346,7 @@ def read_head(repo: Path) -> str | None:
     return proc.stdout.strip() or None
 
 
-# ── 域分组（判据全住数据件 py/roadmap-domains.toml；本段只求值） ───────────────
+# ── 域分组（判据全住键 roadmap_domains 的伴随数据件；本段只求值） ───────────────
 
 def load_domain_rules(repo: Path) -> dict:
     # 域分组册是本件的伴随件（住本设备模块目录——键 toolkit_devices），与 --repo 换根无关。
@@ -469,7 +469,7 @@ def render(state: dict) -> str:
         "",
         "本页由三层活账现算：账变视图变、账不动视图不动——视图不是文档，没有需要人维护的内容，故无从腐烂。",
         "防腐三铁律：确定（同账态两渲字节同）／不回流（只读三账，绝不写它们）／不编造（账上没有的如实标「" + DOT + "」，绝不推测）。",
-        "域分组与债记号判据住数据件 py/" + DOMAINS_FILE + "（改分组＝改数据件，渲染器一字不动）；分节承 2026-11-28 立项宪章。",
+        "域分组与债记号判据住数据件（键 `roadmap_domains`，裸名 " + DOMAINS_FILE + "；改分组＝改数据件，渲染器一字不动）；分节承 2026-11-28 立项宪章。",
         "",
         "## 一、现在在哪",
         "",

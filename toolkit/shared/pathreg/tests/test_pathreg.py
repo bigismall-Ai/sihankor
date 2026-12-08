@@ -93,7 +93,8 @@ class SandboxRegistryTest(unittest.TestCase):
             missing_reg.close()
             reg = pathreg.Registry(self.root, registry_path=missing_reg.name)
             resolved = reg.resolve_declared("late/file.txt")
-            self.assertEqual(resolved.name, "file.txt")  # 只解析，不查件
+            # 整路径比（不只看文件名）：键位＝registry 根＋current 的相对落点
+            self.assertEqual(resolved, (self.root / "late" / "file.txt").resolve())
             self.assertFalse(resolved.exists())
         finally:
             os.unlink(missing_reg.name)

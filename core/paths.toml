@@ -243,6 +243,29 @@ evidence = "lifecycle.csv:71-75; REVIEW-initial.md:122"
 notes = "runtime 仍是另一作用域；本行只登记目标归属，不批准收编。"
 
 [[paths]]
+id = "runtime_bench"
+current = "runtime/bench"
+target = "engine/runtime/bench"
+layout = "both"
+base = "repo"
+env = "SIH_RUNTIME_BENCH"
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/runtime/bench"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:391-401; lifecycle.csv:74"
+notes = "跑批领域源码子目录（engine_runtime 仍 blocked；本键只给 code-index 扫描根解析，不收编整个 runtime 作用域）。"
+
+[[paths]]
 id = "engine_kernel"
 current = "rust/sihankor-core"
 target = "engine/kernel"

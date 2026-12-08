@@ -15,7 +15,7 @@
 事件体照 INT-23/24/25 见证夹具口径带 (h, kappa, state)（kappa＝精确有理串）。
 工单面消费：runtime 侧工单件（workorder）与 chat_entry.py 按只读面重放本账，
 查「来源假设是否认准（state=C）」与封口时 κ（AGT-17）。两读者不 import 本件
-（runtime 不进 py/ 的 PYTHONPATH）——重放逻辑约 30 行，两侧各持一份同口径副本，
+（runtime 不 import py 面设备，导入面不同）——重放逻辑约 30 行，两侧各持一份同口径副本，
 公式与 tide_poc.append_event 逐字一致（sha16(prev|type|canon(payload))）。
 
 用法（进程内）：

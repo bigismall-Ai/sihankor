@@ -2,20 +2,20 @@
 """鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。
 
 用法：
-    python3 assay_support.py                 # 渲 assay-support/report.md
-    python3 assay_support.py --check         # 查：投影新鲜度＋头部源哈希对表（篡改即红）
-    python3 assay_support.py --json          # 机器读数（JSON 清单）
-    python3 assay_support.py --root <dir>    # 换仓根（离线 mock 用；源件相对仓根读）
-    python3 assay_support.py --out <file>    # 换落点（默认 assay-support/report.md）
+    sih assay-support                 # 渲 assay-support/report.md
+    sih assay-support --check         # 查：投影新鲜度＋头部源哈希对表（篡改即红）
+    sih assay-support --json          # 机器读数（JSON 清单）
+    sih assay-support --root <dir>    # 换仓根（离线 mock 用；源件相对仓根读）
+    sih assay-support --out <file>    # 换落点（默认 assay-support/report.md）
 退出码：0＝绿；1＝有红；2＝用法错。
 
 采集面六件（只读；源件相对仓根读，一个字不回写）：
   ①执法登记册四态计数与分册分布（enforcement-registry.toml；broken 逐条 note 分类）
   ②witness 夹具与负例计数（witness/*.toml）
-  ③门禁逐门红因分类（gates.py 的 GATES 表＋gate-ledger.ndjson 最新行）
-  ④潮汐自检计数（selftest/ledger.ndjson＋selftest/tide-report.md）
-  ⑤反馈五段管道穿越实数（feedback.ndjson＋feedback-queue.ndjson＋feedback-policy.toml）
-  ⑥TLC 证据在位性（formal/ 两臂 cfg 与 formal/tlc-b51/ 证据件）
+  ③门禁逐门红因分类（gates.py 的 GATES 表＋gate_ledger 键最新行）
+  ④潮汐自检计数（selftest_ledger 键＋generated 下的潮汐自报件）
+  ⑤反馈五段管道穿越实数（feedback 键＋feedback_queue 键＋feedback-policy.toml）
+  ⑥TLC 证据在位性（formal_tlc_b51 键两臂 cfg 与证据件）
 
 D 三规矩（全款）：
   · 确定：读数全由源件算出，无时刻戳无随机数；同一源态两次渲必字节同。
@@ -39,7 +39,9 @@ ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
 
 TOOL = "assay-support"
-OUT_REL = PATHS.rel("generated", "assay-support", "report.md")
+#: 投影落点（键＋相对名，取路径走 join；rel 串只给报错/显示面用）。
+OUT_PARTS = ("generated", "assay-support", "report.md")
+OUT_REL = PATHS.rel(*OUT_PARTS)
 
 
 def _paths_for(root: Path = ROOT):
@@ -52,12 +54,8 @@ def _paths_for(root: Path = ROOT):
 
 
 def _tlc_rel(*parts: str) -> str:
-    """TLC 证据件相对串：新键 formal_tlc_b51 未登记（旧树）时按 core_formal＋tlc-b51 兜底。"""
-    import pathreg  # noqa: PLC0415  延迟导入：与 _paths_for 同口径
-    try:
-        return PATHS.rel("formal_tlc_b51", *parts)
-    except pathreg.PathregError:
-        return PATHS.rel("core_formal", "tlc-b51", *parts)
+    """TLC 证据件相对串：按键 formal_tlc_b51 取（不另拼布局段、不兜底）。"""
+    return PATHS.rel("formal_tlc_b51", *parts)
 
 
 # ———————————————— 基本件：哈希、emit ————————————————
@@ -117,7 +115,7 @@ def md_table(header: list[str], rows: list[list[str]]) -> list[str]:
 def face_registry(root: Path) -> dict:
     hand = _paths_for(root)
     rel = hand.rel("core_law", "enforcement-registry.toml")
-    path = hand.resolve_rel(rel)
+    path = hand.join("core_law", "enforcement-registry.toml")
     doc = read_toml(path)
     if doc is None:
         return {"id": "registry", "title": "执法登记册四态与分册分布", "source": rel,
@@ -157,7 +155,7 @@ def face_registry(root: Path) -> dict:
 def face_witness(root: Path) -> dict:
     hand = _paths_for(root)
     rel_dir = hand.rel("witness_fixtures")
-    base = hand.resolve_rel(rel_dir)
+    base = hand.get("witness_fixtures")
     if not base.is_dir():
         return {"id": "witness", "title": "witness 夹具与负例计数", "source": rel_dir,
                 "status": "缺", "missing": [rel_dir], "data": {}}
@@ -193,7 +191,7 @@ def face_witness(root: Path) -> dict:
 def gates_table(root: Path) -> list[tuple]:
     """门表真身＝gates.py 的 GATES 表（AST 读常量，不执行门）。"""
     hand = _paths_for(root)
-    src = read_text(hand.resolve_rel(hand.rel("gates_src")))
+    src = read_text(hand.get("gates_src"))
     if src is None:
         return []
     try:
@@ -215,7 +213,7 @@ def face_gates(root: Path) -> dict:
     rel_gates = hand.rel("gates_src")
     rel_ledger = hand.rel("gate_ledger")
     gates = gates_table(root)
-    rows = read_ndjson(hand.resolve_rel(rel_ledger))
+    rows = read_ndjson(hand.get("gate_ledger"))
     if not gates:
         return {"id": "gates", "title": "门禁逐门状态与红因分类", "source": f"{rel_gates}＋{rel_ledger}",
                 "status": "缺", "missing": [rel_gates], "data": {}}
@@ -228,8 +226,7 @@ def face_gates(root: Path) -> dict:
     commit = str(last.get("commit", ""))
     dirty = bool(last.get("dirty", False))
     # 登记册语义钉面：哪些门被 enforced 行当语义钉（钉面红则登记册三查②受拖累）
-    reg = read_toml(hand.resolve_rel(
-        hand.rel("core_law", "enforcement-registry.toml"))) or {}
+    reg = read_toml(hand.join("core_law", "enforcement-registry.toml")) or {}
     nail_gates: set[str] = set()
     for e in reg.get("entry") or []:
         if str(e.get("status")) != "enforced":
@@ -270,7 +267,7 @@ def face_selftest(root: Path) -> dict:
     rel_ledger = hand.rel("selftest_ledger")
     rel_report = hand.rel("generated", "selftest", "tide-report.md")
     rows = read_ndjson(hand.path("selftest_ledger"))
-    report = read_text(hand.resolve_rel(rel_report))
+    report = read_text(hand.join("generated", "selftest", "tide-report.md"))
     if rows is None and report is None:
         return {"id": "selftest", "title": "潮汐自检计数", "source": f"{rel_ledger}＋{rel_report}",
                 "status": "缺", "missing": [rel_ledger, rel_report], "data": {}}
@@ -303,7 +300,7 @@ def face_feedback(root: Path) -> dict:
     rel_policy = hand.rel("core_law", "feedback-policy.toml")
     rows = read_ndjson(hand.path("feedback"))
     queue = read_ndjson(hand.path("feedback_queue"))
-    policy = read_toml(hand.resolve_rel(rel_policy))
+    policy = read_toml(hand.join("core_law", "feedback-policy.toml"))
     if rows is None and queue is None and policy is None:
         return {"id": "feedback", "title": "反馈五段管道穿越实数",
                 "source": f"{rel_ledger}＋{rel_queue}＋{rel_policy}",
@@ -342,17 +339,17 @@ def face_feedback(root: Path) -> dict:
 
 # ———————————————— 面⑥：TLC 证据在位性 ————————————————
 TLC_ARTEFACTS = [
-    (PATHS.rel("core_formal", "closure-gate.tla"), "TLA 规格件"),
-    (PATHS.rel("core_formal", "closure-gate-prefix.cfg"), "有牙臂 cfg"),
-    (PATHS.rel("core_formal", "closure-gate-postfix.cfg"), "保险臂 cfg"),
-    (_tlc_rel("run-manifest.md"), "运行档"),
-    (_tlc_rel("prefix-arm-tlc-full-log.txt"), "有牙臂全量日志"),
-    (_tlc_rel("postfix-arm-tlc-full-log.txt"), "保险臂全量日志"),
-    (_tlc_rel("prefix-arm-starvation-sequence.txt"), "有牙臂饿死轨迹抽段"),
-    (_tlc_rel("gate-local-post-tlc.log"), "本地闸后日志"),
-    (_tlc_rel("gate-remote-post-tlc.log"), "远端闸后日志"),
-    (_tlc_rel("run-copy.diff"), "运行副本差"),
-    (_tlc_rel("ClosureGate-run-copy.tla"), "运行副本件"),
+    (("core_formal", "closure-gate.tla"), "TLA 规格件"),
+    (("core_formal", "closure-gate-prefix.cfg"), "有牙臂 cfg"),
+    (("core_formal", "closure-gate-postfix.cfg"), "保险臂 cfg"),
+    (("formal_tlc_b51", "run-manifest.md"), "运行档"),
+    (("formal_tlc_b51", "prefix-arm-tlc-full-log.txt"), "有牙臂全量日志"),
+    (("formal_tlc_b51", "postfix-arm-tlc-full-log.txt"), "保险臂全量日志"),
+    (("formal_tlc_b51", "prefix-arm-starvation-sequence.txt"), "有牙臂饿死轨迹抽段"),
+    (("formal_tlc_b51", "gate-local-post-tlc.log"), "本地闸后日志"),
+    (("formal_tlc_b51", "gate-remote-post-tlc.log"), "远端闸后日志"),
+    (("formal_tlc_b51", "run-copy.diff"), "运行副本差"),
+    (("formal_tlc_b51", "ClosureGate-run-copy.tla"), "运行副本件"),
 ]
 
 
@@ -360,24 +357,25 @@ def face_tlc(root: Path) -> dict:
     hand = _paths_for(root)
     rows = []
     missing: list[str] = []
-    for rel, cn in TLC_ARTEFACTS:
-        p = hand.resolve_rel(rel)
+    for parts, cn in TLC_ARTEFACTS:
+        rel = hand.rel(*parts)
+        p = hand.join(*parts)
         on = p.is_file()
         rows.append([rel, cn, "在位" if on else "不在位"])
         if not on:
             missing.append(rel)
     # 两臂读数在位性：只判日志里有没有该读的判词，判词原文照抄一行摘要，不改写。
-    def _has(rel: str, needle: str) -> str:
-        txt = read_text(hand.resolve_rel(rel))
+    def _has(parts: tuple[str, ...], needle: str) -> str:
+        txt = read_text(hand.join(*parts))
         if txt is None:
             return "读数缺（日志不在盘）"
         return "读数在位" if needle in txt else "读数未见该判词"
     arms = [
         ["有牙臂 prefix", "Invariant Safety is violated",
-         _has(_tlc_rel("prefix-arm-tlc-full-log.txt"),
+         _has(("formal_tlc_b51", "prefix-arm-tlc-full-log.txt"),
               "Invariant Safety is violated")],
         ["保险臂 postfix", "No error has been found",
-         _has(_tlc_rel("postfix-arm-tlc-full-log.txt"),
+         _has(("formal_tlc_b51", "postfix-arm-tlc-full-log.txt"),
               "No error has been found")],
     ]
     return {"id": "tlc", "title": "TLC 证据在位性",
@@ -395,16 +393,23 @@ def collect(root: Path) -> list[dict]:
 def source_hashes(root: Path) -> dict[str, str]:
     """批源指纹：每个采集面主源件的十六位内容哈希（缺件不编造）。"""
     hand = _paths_for(root)
-    rels = [hand.rel("core_law", "enforcement-registry.toml"),
-            hand.rel("witness_fixtures"),
-            hand.rel("gates_src"),
-            hand.rel("gate_ledger"), hand.rel("selftest_ledger"),
-            hand.rel("generated", "selftest", "tide-report.md"), hand.rel("feedback"),
-            hand.rel("feedback_queue"), hand.rel("core_law", "feedback-policy.toml"),
-            hand.rel("formal_tlc_b51")]
+    sources = [
+        (hand.rel("core_law", "enforcement-registry.toml"),
+         hand.join("core_law", "enforcement-registry.toml")),
+        (hand.rel("witness_fixtures"), hand.get("witness_fixtures")),
+        (hand.rel("gates_src"), hand.get("gates_src")),
+        (hand.rel("gate_ledger"), hand.get("gate_ledger")),
+        (hand.rel("selftest_ledger"), hand.get("selftest_ledger")),
+        (hand.rel("generated", "selftest", "tide-report.md"),
+         hand.join("generated", "selftest", "tide-report.md")),
+        (hand.rel("feedback"), hand.get("feedback")),
+        (hand.rel("feedback_queue"), hand.get("feedback_queue")),
+        (hand.rel("core_law", "feedback-policy.toml"),
+         hand.join("core_law", "feedback-policy.toml")),
+        (hand.rel("formal_tlc_b51"), hand.get("formal_tlc_b51")),
+    ]
     out: dict[str, str] = {}
-    for rel in rels:
-        p = hand.resolve_rel(rel)
+    for rel, p in sources:
         if p.is_dir():
             parts = []
             for f in sorted(x for x in p.rglob("*") if x.is_file()):
@@ -660,7 +665,7 @@ def main(argv: list[str]) -> int:
         return emit("ok", "用法", 0)
     root = Path(args.root).resolve() if args.root else ROOT
     out_path = (Path(args.out) if args.out
-                else _paths_for(root).resolve_rel(OUT_REL))
+                else _paths_for(root).join(*OUT_PARTS))
     if args.check:
         return check(root, out_path)
     faces = collect(root)

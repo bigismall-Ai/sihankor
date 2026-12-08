@@ -2,9 +2,9 @@
 """上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 
 用法：
-    python3 context_assembler.py <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
-    python3 context_assembler.py --check      # 自检：注册表失败关闭＋负例/正例（项数现算）
-    python3 context_assembler.py --registry <注册表> --check   # 夹具换册（自检用）
+    sih context-assembler <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
+    sih context-assembler --check      # 自检：注册表失败关闭＋负例/正例（项数现算）
+    sih context-assembler --registry <注册表> --check   # 夹具换册（自检用）
 退出码：0＝装配成功／自检全绿；1＝拒装／自检红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结果先落 --out（缺省 stdout 之前打印）。
 

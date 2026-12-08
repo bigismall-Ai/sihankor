@@ -321,10 +321,17 @@ def needle_problems(item: dict, policy: dict, ctx: Ctx) -> list[str]:
         path_s, sep, section = inst.partition(":")
         if not sep or not section.strip():
             problems.append(f"{n_inst} 形不合（须 路径:节号）：{inst!r}")
-        elif not ctx.paths.resolve_rel(path_s.strip()).exists():
-            problems.append(f"{n_inst} 器械路径不在场：{path_s.strip()}")
         else:
-            problems.extend(_upgrade_queue_problems(ctx, path_s.strip(), section.strip()))
+            try:
+                inst_path = ctx.paths.resolve_declared(path_s.strip())
+            except pathreg.PathregError as exc:
+                problems.append(f"{n_inst} 器械路径对不上登记键：{exc}")
+            else:
+                if not inst_path.exists():
+                    problems.append(f"{n_inst} 器械路径不在场：{path_s.strip()}")
+                else:
+                    problems.extend(_upgrade_queue_problems(
+                        ctx, path_s.strip(), section.strip()))
 
     # —— 针三·审阅档：报告或证据件路径，须在盘 ——
     rev = str(item.get("review") or "").strip()
@@ -332,8 +339,13 @@ def needle_problems(item: dict, policy: dict, ctx: Ctx) -> list[str]:
         problems.append(f"{n_rev} 缺 review")
     else:
         path_s = rev.partition(":")[0].strip()
-        if not ctx.paths.resolve_rel(path_s).exists():
-            problems.append(f"{n_rev} 审阅档路径不在场：{path_s}")
+        try:
+            review_path = ctx.paths.resolve_declared(path_s)
+        except pathreg.PathregError as exc:
+            problems.append(f"{n_rev} 审阅档路径对不上登记键：{exc}")
+        else:
+            if not review_path.exists():
+                problems.append(f"{n_rev} 审阅档路径不在场：{path_s}")
     return problems
 
 

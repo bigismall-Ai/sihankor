@@ -7,14 +7,13 @@
     paths             -> pathreg.Registry 句柄（转发 boot.paths()）
     tool(name)        -> 按名取命令句柄 {name, rel, path, interpreter}（转发 boot.tool()）
     call(name, argv)  -> 经命令句柄起子进程跑该设备，回 {exit, stdout, stderr, last_json}
+    markers()         -> root 设备自己的 canonical 标志件组合（转发 boot.markers()）
 
-``call`` 只按名取句柄、不经路径字面起子进程；末行 JSON 由调用方按契约读。
-本模块是共享标准库（不是设备），照常 import ``boot``（唯一 bootstrap）。
+``call`` 只按名取句柄、不经路径字面起子进程；末行 JSON 由调用方按契约读。实现只
+一份（住 ``boot.call``，本门面转发）。本模块是共享标准库（不是设备），照常 import
+``boot``（唯一 bootstrap）。
 """
 from __future__ import annotations
-
-import json
-import subprocess
 
 import boot
 
@@ -33,24 +32,10 @@ def tool(name):
 
 
 def call(device_name, argv):
-    """按名牌跑设备：句柄决定解释器与入口，cwd＝仓根；回四格读数。
+    """按名牌跑设备（转发 boot.call，只此一份实现）。"""
+    return boot.call(device_name, argv)
 
-    返回 ``{"exit": int, "stdout": str, "stderr": str, "last_json": dict|None}``；
-    ``last_json``＝stdout 末行可解析 JSON（解析不了则 None，调用方按契约判断）。
-    """
-    handle = boot.tool(device_name)
-    proc = subprocess.run(
-        [handle["interpreter"], str(handle["path"]), *[str(a) for a in argv]],
-        cwd=str(root()), capture_output=True, text=True)
-    last_json = None
-    for line in reversed(proc.stdout.splitlines()):
-        text = line.strip()
-        if not text:
-            continue
-        try:
-            last_json = json.loads(text)
-        except json.JSONDecodeError:
-            continue
-        break
-    return {"exit": proc.returncode, "stdout": proc.stdout,
-            "stderr": proc.stderr, "last_json": last_json}
+
+def markers():
+    """root 设备自己的 canonical 标志件组合（转发 boot.markers，不存第二套）。"""
+    return boot.markers()

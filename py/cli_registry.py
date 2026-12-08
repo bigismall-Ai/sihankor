@@ -47,8 +47,7 @@ def load(path: Path | None = None) -> tuple[list[dict], list[str]]:
     except tomllib.TOMLDecodeError as exc:
         return rows, [f"注册表 TOML 解析失败：{exc}"]
     if not str(doc.get("registry", {}).get("ruling", "")).strip():
-        problems.append("[registry].ruling 缺——授权链指针必须有（指到 "
-                        f"{rel('core_law', 'rulings')} 同名裁定）")
+        problems.append("[registry].ruling 缺——授权链指针必须有（指到法条裁定册同名裁定）")
 
     seen_names: set[str] = set()
     for i, raw in enumerate(doc.get("cli", []), start=1):

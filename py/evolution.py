@@ -2,13 +2,13 @@
 """触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。
 
 用法：
-    python3 evolution.py patrol [--dry-run] [--dispatch] [--root <dir>]   # 巡检→仲裁→产建议单
-    python3 evolution.py queue  [--root <dir>]                            # 建议队列现势＋容量余量
-    python3 evolution.py watch  [--once|--loop] [--selftest]               # 观察面执行器（EVC-07）
-    python3 evolution.py timer  arm --kind follow-up --deadline <ts>       # 闹钟执行器（EVC-08）
-    python3 evolution.py timer  [--selftest]
-    python3 evolution.py watchdog [--selftest]                             # 看门狗（账面对账）
-    python3 evolution.py --selftest                                       # 负例自证
+    sih evolution patrol [--dry-run] [--dispatch] [--root <dir>]   # 巡检→仲裁→产建议单
+    sih evolution queue  [--root <dir>]                            # 建议队列现势＋容量余量
+    sih evolution watch  [--once|--loop] [--selftest]               # 观察面执行器（EVC-07）
+    sih evolution timer  arm --kind follow-up --deadline <ts>       # 闹钟执行器（EVC-08）
+    sih evolution timer  [--selftest]
+    sih evolution watchdog [--selftest]                             # 看门狗（账面对账）
+    sih evolution --selftest                                       # 负例自证
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -334,14 +334,6 @@ def _paths_for(root: Path = ROOT):
     return pathreg.Registry(root, registry_path=PATHS.registry_path)
 
 
-def _src_key_or(key: str, *fallback: str) -> Path:
-    """设备件落点：新键（68a0b2ca 起登记）在旧树未登记时按旧复合键兜底（不手拼仓根）。"""
-    try:
-        return PATHS.get(key)
-    except pathreg.PathregError:
-        return PATHS.join(*fallback)
-
-
 def policy_path(root: Path) -> Path:
     return _paths_for(root).join("core_law", "evolution-policy.toml")
 
@@ -350,7 +342,7 @@ def policy_path(root: Path) -> Path:
 # 一·〇、章程装载（fail-closed：缺段／越闭集／缺锚一律拒载）
 # ==========================================================================
 # 《进化总章程》＝进化引擎的宪法件（治理分级＋五闸＋idle＋定时器原语）。
-# 判据住 core/law/evolution-charter.toml，本面只求值——代码零私设规则：
+# 判据住 core_law 键下的 evolution-charter 数据件，本面只求值——代码零私设规则：
 #   治理域闭集、事前审批四口、自旋起步闭集、三铁律、降级线阈、五闸闭集与锚、
 #   idle 合法态、定时器原语两分——全部现读本件；越值／缺段／缺锚一律拒载。
 CHARTER_REL = PATHS.rel("core_law", "evolution-charter.toml")
@@ -629,7 +621,7 @@ def downgrade_state(charter: dict, rates: dict[str, float]) -> dict:
 # ==========================================================================
 def _import_lesion():
     import importlib.util
-    path = _src_key_or("lesion_src", "toolkit_devices", "lesion.py")
+    path = PATHS.get("lesion_src")
     spec = importlib.util.spec_from_file_location("sih_evolution_lesion", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("病灶台账模块读不了（fail-closed）")
@@ -839,7 +831,7 @@ def build_suggestion(row: dict, policy: dict, root: Path, branch: str) -> dict:
 def default_dispatcher(spec_path: Path, root: Path, policy: dict) -> dict:
     """真派单走 taskbook dispatch（完整验收链——lint 硬闸不降级）。"""
     import importlib.util
-    path = _src_key_or("taskbook_src", "toolkit_devices", "taskbook.py")
+    path = PATHS.get("taskbook_src")
     spec = importlib.util.spec_from_file_location("sih_evolution_taskbook", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("任务书闸模块读不了（fail-closed）")
@@ -1099,18 +1091,21 @@ def selftest(root: Path = ROOT) -> int:
 # ==========================================================================
 # 三件分工（定死）：钟管到期、watch 管到达、巡检管该不该动——三方只投事件，
 #   巡检唯一唤醒通道＝唤醒账新行。铁律：只投事件、不启 run、不自启进程。
-# 判据住 core/law/evolution-policy.toml [watch]／[timer] 段；本件只求值。
+# 判据住 core_law 键下的 evolution-policy 数据件 [watch]／[timer] 段；本件只求值。
 # 投递面一律经 queue-consume 设备消费面（scope=wake-delivery，幂等三件引 LSE-08）。
 
 GENESIS = "0000000000000000"
-WAKE_CURSOR_REL = PATHS.rel("generated", "evolution", "watch-cursor.json")
-WAKE_HEARTBEAT_REL = PATHS.rel("generated", "evolution", "watch-heartbeat.json")
+#: 唤醒游标／心跳落点（键 generated ＋两段相对名；取路径走 join，rel 串只给显示面）。
+WAKE_CURSOR_PARTS = ("generated", "evolution", "watch-cursor.json")
+WAKE_HEARTBEAT_PARTS = ("generated", "evolution", "watch-heartbeat.json")
+WAKE_CURSOR_REL = PATHS.rel(*WAKE_CURSOR_PARTS)
+WAKE_HEARTBEAT_REL = PATHS.rel(*WAKE_HEARTBEAT_PARTS)
 LEASE_POLICY_REL = PATHS.rel("core_law", "lease-policy.toml")
 
 
 def _import_queue_consume():
     import importlib.util
-    path = _src_key_or("queue_consume_src", "toolkit_devices", "queue_consume.py")
+    path = PATHS.get("queue_consume_src")
     spec = importlib.util.spec_from_file_location("sih_evolution_qc", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("消费面模块读不了（fail-closed）")
@@ -1286,7 +1281,7 @@ def _wake_record_only(root: Path, policy: dict, *, key: str, req_hash: str,
 
 
 def _cursor_path(root: Path) -> Path:
-    return _paths_for(root).resolve_rel(WAKE_CURSOR_REL)
+    return _paths_for(root).join(*WAKE_CURSOR_PARTS)
 
 
 def _cursor_load(root: Path) -> dict:
@@ -1343,14 +1338,14 @@ def _scan_sources(root: Path, policy: dict, cursors: dict) -> tuple[list[dict], 
 
 
 def _heartbeat_write(root: Path, policy: dict, payload: dict) -> None:
-    path = _paths_for(root).resolve_rel(WAKE_HEARTBEAT_REL)
+    path = _paths_for(root).join(*WAKE_HEARTBEAT_PARTS)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
                     encoding="utf-8")
 
 
 def _heartbeat_read(root: Path) -> dict | None:
-    path = _paths_for(root).resolve_rel(WAKE_HEARTBEAT_REL)
+    path = _paths_for(root).join(*WAKE_HEARTBEAT_PARTS)
     if not path.is_file():
         return None
     try:

@@ -254,7 +254,9 @@ class ResolvePathsTests(unittest.TestCase):
         self.assertTrue(src.is_dir())
         # 共享库的包就在那里；消费者只经此函数拿导入位，不另存落位字面。
         import pathreg  # noqa: PLC0415  resolve_paths 已把它放进导入面
-        self.assertEqual(str(Path(pathreg.__file__).resolve()).startswith(str(src)), True,
+        # 整路径比（不用 startswith）：包文件必须恰是该告知位下的 pathreg/__init__.py
+        self.assertEqual(Path(pathreg.__file__).resolve(),
+                         (Path(src) / "pathreg" / "__init__.py").resolve(),
                          f"pathreg 模块须从告知位导入：{pathreg.__file__} vs {src}")
 
     def test_resolve_rel_rejects_escaping_paths(self):

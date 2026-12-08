@@ -2,9 +2,9 @@
 """接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。
 
 用法：
-    python3 seats.py list                     # 总览：接入段（厂家/协议/模型）＋派席表
-    python3 seats.py probe [--access <名>]    # 逐接入段真探活＋逐角色解析读数
-    python3 seats.py --selftest               # 负例自证（离线＋mock transport，不打真端点）
+    sih seats list                     # 总览：接入段（厂家/协议/模型）＋派席表
+    sih seats probe [--access <名>]    # 逐接入段真探活＋逐角色解析读数
+    sih seats --selftest               # 负例自证（离线＋mock transport，不打真端点）
 退出码：0＝ok；1＝违例（装载拒/自检红）；2＝用法错。stdout 末行单行 JSON（CLI 惯例）。
 探活不写任何账（只读探测，结果如实报，缺席态＝正常读数不是违例）。
 
@@ -65,7 +65,7 @@ def _paths_for(root: Path):
 
 
 def _self_rel() -> str:
-    """本件相对串：新键 seats_src 未登记（旧树）时按 toolkit_devices＋seats.py 兜底。"""
+    """本件相对串：按件级键 seats_src 取（不在代码里另拼 ── 位置串拆拼写）。"""
     return PATHS.rel("seats_src")
 
 
@@ -82,7 +82,7 @@ class SeatsError(Exception):
 
 
 # ==========================================================================
-# 一、薄政策装载即验（判据全部从 core/law/seat-policy.toml 读，代码零闭集字面量）
+# 一、薄政策装载即验（判据全部从 core_law 键下的 seat-policy 数据件读，代码零闭集字面量）
 # ==========================================================================
 def sha16(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
@@ -1035,7 +1035,7 @@ note = "内联"
 [fx-local]
 vendor        = "FxLocal"
 protocol      = "local-runner"
-files         = { tower_onnx = "fx-models/tower.onnx", tower_tok = "fx-models/tower.tok" }
+files         = { tower_onnx = "fx-tower-weights", tower_tok = "fx-tower-vocab" }
 default_model = "fx-local-model"
 
 [fx-local.model."fx-local-model"]
@@ -1070,7 +1070,7 @@ engine          = "fx-local"
             "openai 缺 base_url": FIXTURE_ACCESS.replace('base_url      = "https://cloud.example/v1"\n', "", 1),
             "openai 缺 api_key": FIXTURE_ACCESS.replace('api_key       = "k-cloud-secret"\n', "", 1),
             "本地件缺 files": FIXTURE_ACCESS.replace(
-                'files         = { tower_onnx = "fx-models/tower.onnx", tower_tok = "fx-models/tower.tok" }\n', "", 1),
+                'files         = { tower_onnx = "fx-tower-weights", tower_tok = "fx-tower-vocab" }\n', "", 1),
         }
         for label, text in cases.items():
             with tempfile.TemporaryDirectory() as td:
@@ -1428,8 +1428,8 @@ note = "没人引用"
         sch = pol["schema"]
         seg = pol["segment"]
         ok = (pol["_version"].startswith("sp:")
-              and sch["registry_rel"] == PATHS.rel("repo_root", ".sih", "seats.toml")
-              and sch["keys_rel"] == PATHS.rel("repo_root", ".sih", "keys.toml")
+              and sch["registry_rel"] == PATHS.rel("state_config_seats")
+              and sch["keys_rel"] == PATHS.rel("state_config_secrets")
               and bool(sch["protocols"]) and bool(sch["roles"]) and bool(sch["absent_reasons"])
               and sch["sources"] == ["env", "access-file", "absent"]
               and sch["key_sources"] == ["env", "access-file", "absent"]
@@ -1453,6 +1453,21 @@ note = "没人引用"
             except SeatsError:
                 return True, ""
     rec_try("政策·薄政策坏件必拒（缺解析序＝加载即验失败关闭）", _policy_tamper_ok)
+
+    # ㉓b 政策件所在根：由 bootstrap 判（不数层级、不靠猜父目录）；非仓树即失败关闭。
+    #    有意行为（R77.1-1：root 设备是根判别唯一事实源）：没有完整标志件的树不是一个仓，
+    #    从它装载政策件必须红而不是从文件层级往上数出一格假根。此例钉住该行为。
+    def _policy_root_fail_closed() -> tuple[bool, str]:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "seat-policy.toml"
+            p.write_text(POLICY_FILE.read_text(encoding="utf-8"), encoding="utf-8")
+            try:
+                load_policy(p)
+            except SystemExit as exc:
+                return ("root_not_found" in str(exc)), str(exc)
+            return False, "非仓树里装载政策件未失败关闭"
+    rec_try("政策·非仓树装载失败关闭（根由 bootstrap 判，不数层级）",
+            _policy_root_fail_closed)
 
     # ㉔ 克隆态：无 .sih＝零席位＝如实缺席，工具照跑（引用仍拒）
     def _clone_ok() -> tuple[bool, str]:

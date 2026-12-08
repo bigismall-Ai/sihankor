@@ -49,9 +49,10 @@ from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
 
-#: 接入件落点（机器本地·不进 git）——仓根下相对件（lifecycle.csv:55 登记；与席位政策
-#: core/law/seat-policy.toml 的 keys_rel 声明一致：同一个件，取径只走逻辑键）。
-KEYS_PATH_PARTS = ("repo_root", ".sih", "keys.toml")
+#: 接入件落点（机器本地·不进 git）——明文常量一眼可见（lifecycle.csv:55 登记；
+#: 与席位政策件（core_law 键）的 keys_rel 声明一致：同一个件）。第十一批 pathreg
+#: 补齐政策字段后改读 state_config_secrets 键；在此之前不新增该键消费者。
+SIH_KEYS_REL = ".sih/keys.toml"
 #: 余额账件名（bench 根下的裸文件名；后缀从在册账本键派生，目录由调用方给）。
 ACCT_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
 REMAINS_NAME = "remains" + ACCT_SUFFIX
@@ -74,11 +75,11 @@ KEYS_ENV = "SIH_PLAN_REMAINS_KEYS"
 # 一、接入件读面（容错读：坏件／缺件＝空表——不炸跑批）
 # ══════════════════════════════════════════════════════════════════════
 def keys_path(path: Path | str | None = None) -> Path:
-    """接入件落点：显式路径 > 环境变量 SIH_PLAN_REMAINS_KEYS > 仓内默认件（逻辑键取）。"""
+    """接入件落点：显式路径 > 环境变量 SIH_PLAN_REMAINS_KEYS > 仓根下明文常量件。"""
     if path is not None:
         return Path(path)
     env = str(os.environ.get(KEYS_ENV, "") or "").strip()
-    return Path(env) if env else PATHS.join(*KEYS_PATH_PARTS)
+    return Path(env) if env else Path(ROOT, SIH_KEYS_REL)
 
 
 def load_access(path: Path | str | None = None) -> dict:

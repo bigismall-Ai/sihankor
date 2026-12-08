@@ -1,11 +1,10 @@
-"""boot.py —— 唯一 bootstrap：找仓根、取逻辑路径句柄、按名找命令。
+"""boot.py —— 唯一 bootstrap：找仓根、取逻辑路径句柄、按名找命令、按名牌跑设备。
 
 通道口径（R77.1-1，P3-dehardcode-design.md §1.3）：
-    * :func:`repo_root` —— 一律转发 root 设备现成的 ``resolve()``（显式 > env >
-      cwd／module marker > 失败关闭；cwd 与 module 找到不同根即红）。本件**不存**
-      marker 组合，也不猜父目录；
+    * :func:`repo_root` —— 一律转发 root 设备现成的 ``resolve()``（显式 > env > cwd／module marker > 失败关闭；cwd 与 module 找到不同根即红）。本件**不存** marker 组合，也不猜父目录；
     * :func:`paths` —— 返回 :class:`pathreg.Registry` 句柄（逻辑键取路径的唯一通道）；
-    * :func:`tool` —— 转发 ``cli_registry.locate(name)``，按名字给命令句柄。
+    * :func:`tool` —— 转发 ``cli_registry.locate(name)``，按名字给命令句柄；
+    * :func:`call` —— 按名取句柄后起子进程跑该设备，回 ``{exit, stdout, stderr, last_json}``（desk 转发至此，只此一份实现）。
 
 本件唯一的字面锚是 root 设备入口路径（见 :data:`ROOT_DEVICE_ENTRY_REL` 自带 evidence）；
 共享库 pathreg 的落位只由 root 设备知道。本件**不登记**任何领域的文件名常量——
@@ -14,6 +13,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json, os, subprocess
 import sys
 from pathlib import Path
 
@@ -74,6 +74,14 @@ def repo_root(start=None) -> Path:
     return Path(resolution["repo_root"])
 
 
+def markers() -> dict:
+    """root 设备自己的 canonical 标志件组合（``{layout: (rel, …)}``）。
+
+    门面（desk）造沙箱时用这一套；本件不另存第二份组合（单一事实源＝root 设备）。
+    """
+    return {name: tuple(rels) for name, rels in _root_device().MARKER_SETS.items()}
+
+
 def paths(root=None, registry_path=None):
     """逻辑路径句柄：``paths().get("core_law")``／``.join``／``.rel``。
 
@@ -95,3 +103,33 @@ def tool(name: str, root=None) -> dict:
     """按名字取命令句柄 ``{name, rel, path, interpreter}``；转发 ``cli_registry.locate``。"""
     import cli_registry  # noqa: PLC0415  py 家族同目录设备，延迟导入免环
     return cli_registry.locate(name, root=root)
+
+
+def call(name: str, argv, env: dict | None = None) -> dict:
+    """按名牌跑设备：句柄决定解释器与入口，cwd＝仓根；回四格读数。
+
+    返回 ``{"exit": int, "stdout": str, "stderr": str, "last_json": dict|None}``；
+    ``last_json``＝stdout 末行可解析 JSON（解析不了则 None，调用方按契约判断）。
+    ``env`` 只并入**子进程**环境（沙箱根经环境变量给时用），句柄仍在当前进程按名取
+    （否则沙箱根下没有命令件可定位）。
+    """
+    handle = tool(name)
+    run_env = None
+    if env is not None:
+        run_env = dict(os.environ)
+        run_env.update({str(k): str(v) for k, v in env.items()})
+    proc = subprocess.run(
+        [handle["interpreter"], str(handle["path"]), *[str(a) for a in argv]],
+        cwd=str(repo_root()), env=run_env, capture_output=True, text=True)
+    last_json = None
+    for line in reversed(proc.stdout.splitlines()):
+        text = line.strip()
+        if not text:
+            continue
+        try:
+            last_json = json.loads(text)
+        except json.JSONDecodeError:
+            continue
+        break
+    return {"exit": proc.returncode, "stdout": proc.stdout,
+            "stderr": proc.stderr, "last_json": last_json}

@@ -21,10 +21,8 @@
 3. cwd marker 上行扫描；模块位置只用于“当前文件属于哪个仓”的上行候选。
 4. fail-closed：无完整 marker、cwd 与模块不同根、向上扫到多个根，都返回错误码而非猜测。
 
-marker 组合：
-
-- current：`core/law/cli-registry.toml` + `py/sih.py` + `lean-toolchain`；
-- target：`core/law/cli-registry.toml` + `toolkit/registry.toml` + `lean-toolchain`。
+marker 组合（**只指向**本设备 `root_resolver.py` 的 `MARKER_SETS`，此处不抄第二份；
+改组合＝改设备内那唯一事实源）：current／target 两套由该表的键给出。
 
 单个 `.git` 不是充分 marker；实现不使用固定 `parents[N]` 求仓根。
 
@@ -49,7 +47,7 @@ marker 组合：
 
 ## 5. 兼容与到期
 
-- 旧入口 `py/sih.py` 与各设备 `py/*.py` 在本批不改一字；root 不发射 alias、不建软链。
+- 旧入口（`sih` 命令）与各设备源件在本批不改一字；root 不发射 alias、不建软链。
 - root 是新设备、无旧入口：`cli_parity` 记「不适用」，以毕业记录里的显式 `no_old_entry` 检索证据为证（R71.3）。
 - 兼容到期批次沿用设计草案 `P6`；在 P5 对拍与 P6 生产切换前，旧入口仍为 canonical。
 - `toolkit/shared/pathreg` 已按 R77.1-1 定型为共享解析库；本设备是它落位的唯一告知方，
