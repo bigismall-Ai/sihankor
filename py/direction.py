@@ -2,20 +2,20 @@
 """方向受理（direction）——人一句话不是公理：原文留存→拆条款→五闸→冻结→人签。
 
 用法：
-    python3 py/direction.py intake --id <id> --text "<逐字原文>" --source "<谁+时间+出处>" [--goal <goal_id>]
-    python3 py/direction.py decompose --id <id> --file <clauses.toml>
-    python3 py/direction.py check --id <id>
-    python3 py/direction.py freeze --id <id>
-    python3 py/direction.py sign --id <id> --by moc
-    python3 py/direction.py list
-    python3 py/direction.py show --id <id> [--check]
-    python3 py/direction.py gate            # 新裁定必须指到已签方向（历史不追溯）
-    python3 py/direction.py probe <name>    # 负例夹具（真跑真红；1＝闸已红，0＝没杀红）
+    python3 direction.py intake --id <id> --text "<逐字原文>" --source "<谁+时间+出处>" [--goal <goal_id>]
+    python3 direction.py decompose --id <id> --file <clauses.toml>
+    python3 direction.py check --id <id>
+    python3 direction.py freeze --id <id>
+    python3 direction.py sign --id <id> --by moc
+    python3 direction.py list
+    python3 direction.py show --id <id> [--check]
+    python3 direction.py gate            # 新裁定必须指到已签方向（历史不追溯）
+    python3 direction.py probe <name>    # 负例夹具（真跑真红；1＝闸已红，0＝没杀红）
 退出码：0＝绿/成功；1＝红/违例；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据全部住 core/law/direction-law.toml（数据），代码只求值。记录只追加：
-每方向一件 core/law/directions/<id>.ndjson，逐行 prev/hash 哈希链；原文以
+判据全部住 direction-law.toml（core_law 键）（数据），代码只求值。记录只追加：
+每方向一件 directions/（core_law 键下）<id>.ndjson，逐行 prev/hash 哈希链；原文以
 base64 字节面＋sha256 双封。五闸：G1 原文留存／G2 条款可判定／G3 冲突对表／
 G4 目标偏移／G5 闸可杀。未过五闸的方向只能记为草稿，不得当判据用；方向签
 只许 --by moc（机器只能代录，不能代签）。
@@ -35,8 +35,34 @@ import tomllib
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+
 TOOL = "direction"
+#: 记录件后缀（与在册账本同后缀，从文件键派生；本件不写布局字面）。
+RECORD_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
+
+
+def _self_rel() -> str:
+    """本件相对串：新键 direction_src 未登记（旧树）时按 toolkit_devices＋direction.py 兜底。"""
+    try:
+        return PATHS.rel("direction_src")
+    except pathreg.PathregError:
+        return PATHS.rel("toolkit_devices", "direction.py")
+
+#: 负例夹具的自跑命令前缀（本件落点由模块键给出；值仍是 run:<本件路径>::probe）。
+RUN_PREFIX = "run:" + _self_rel() + "::probe "
+
+
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；沙箱根复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
 
 
 class DirectionError(Exception):
@@ -77,7 +103,7 @@ def _now() -> str:
 # 判据装载（失败关闭）
 # ==========================================================================
 def policy_path(root: Path = ROOT) -> Path:
-    return Path(root) / "core" / "law" / "direction-law.toml"
+    return _paths_for(root).join("core_law", "direction-law.toml")
 
 
 def load_policy(path: Path | None = None) -> dict:
@@ -111,7 +137,7 @@ def load_policy(path: Path | None = None) -> dict:
 # ==========================================================================
 def load_goals(root: Path = ROOT, policy: dict | None = None) -> tuple[dict, list[str]]:
     policy = policy or load_policy(policy_path(root))
-    path = Path(root) / policy["store"]["goals"]
+    path = _paths_for(root).resolve_declared(policy["store"]["goals"])
     problems: list[str] = []
     try:
         doc = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -143,12 +169,12 @@ def load_goals(root: Path = ROOT, policy: dict | None = None) -> tuple[dict, lis
 # 记录：只追加 + 哈希链
 # ==========================================================================
 def directions_dir(root: Path, policy: dict) -> Path:
-    return Path(root) / policy["store"]["dir"]
+    return _paths_for(root).resolve_declared(policy["store"]["dir"])
 
 
 def record_path(did: str, root: Path = ROOT, policy: dict | None = None) -> Path:
     policy = policy or load_policy(policy_path(root))
-    return directions_dir(root, policy) / f"{did}.ndjson"
+    return directions_dir(root, policy) / f"{did}{RECORD_SUFFIX}"
 
 
 def load_direction(did: str, root: Path = ROOT,
@@ -352,14 +378,15 @@ def known_sources(root: Path) -> dict[str, set[str]]:
     facts: set[str] = set()
     axioms: set[str] = set()
     rulings: set[str] = set()
-    reg = Path(root) / "core" / "law" / "enforcement-registry.toml"
+    hand = _paths_for(root)
+    reg = hand.join("core_law", "enforcement-registry.toml")
     try:
         doc = tomllib.loads(reg.read_text(encoding="utf-8"))
         facts = {str(e.get("fact_id")) for e in doc.get("entry", [])
                  if e.get("fact_id")}
     except (OSError, tomllib.TOMLDecodeError):
         pass
-    axi_dir = Path(root) / "core" / "law" / "axioms"
+    axi_dir = hand.join("core_law", "axioms")
     for path in sorted(axi_dir.glob("*.toml")):
         try:
             doc = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -368,10 +395,10 @@ def known_sources(root: Path) -> dict[str, set[str]]:
         for row in doc.get("axiom", []):
             if row.get("axiom_id"):
                 axioms.add(str(row["axiom_id"]))
-    rul_dir = Path(root) / "core" / "law" / "rulings"
+    rul_dir = hand.join("core_law", "rulings")
     rulings = {p.stem for p in rul_dir.glob("*.md")}
     policies = {p.relative_to(root).as_posix()
-                for p in sorted((Path(root) / "core" / "law").glob("*.toml"))}
+                for p in sorted(hand.get("core_law").glob("*.toml"))}
     return {"fact": facts, "axiom": axioms, "ruling": rulings,
             "policy": policies}
 
@@ -388,7 +415,7 @@ def detect_refs(text: str, policy: dict, known: dict[str, set[str]]) -> set[str]
     for slug in re.findall(policy["conflict"]["ruling_re"], text):
         if slug in known["ruling"]:
             refs.add(slug)
-    for path in re.findall(r"(core/law/[A-Za-z0-9_.-]+\.toml)", text):
+    for path in re.findall(rf"({PATHS.rel('core_law')}/[A-Za-z0-9_.-]+\.toml)", text):
         if path in known.get("policy", set()):
             refs.add(path)
     return refs
@@ -400,15 +427,16 @@ def _clause_text(clause: dict) -> str:
 
 
 def gate_names(root: Path = ROOT) -> set[str]:
-    sys.path.insert(0, str(Path(root) / "py"))
+    sys.path.insert(0, str(_paths_for(root).get("toolkit_devices")))
     import gates  # 门名真身＝py/gates.py GATES；门跑时即在跑它
     return {name for name, _, _ in gates.GATES}
 
 
 def _cli_rows(root: Path = ROOT) -> list[dict]:
-    sys.path.insert(0, str(Path(root) / "py"))
+    hand = _paths_for(root)
+    sys.path.insert(0, str(hand.get("toolkit_devices")))
     import cli_registry as cr
-    rows, problems = cr.load(Path(root) / "core" / "law" / "cli-registry.toml")
+    rows, problems = cr.load(hand.join("core_law", "cli-registry.toml"))
     if problems:
         raise DirectionError("CLI 注册表不可载：" + "；".join(problems[:2]))
     return rows
@@ -483,7 +511,7 @@ def run_negative(neg: str, policy: dict,
     except ValueError as exc:
         return False, f"负例参数解析失败：{exc}"
     env = dict(os.environ)
-    py_dir = str(Path(run_root) / "py")
+    py_dir = str(_paths_for(run_root).get("toolkit_devices"))
     env["PYTHONPATH"] = py_dir + (
         os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     try:
@@ -763,13 +791,13 @@ def do_sign(did: str, by: str, root: Path = ROOT,
 # ==========================================================================
 def load_rulings(root: Path = ROOT) -> dict[str, str]:
     out: dict[str, str] = {}
-    for path in sorted((Path(root) / "core" / "law" / "rulings").glob("*.md")):
+    for path in sorted(_paths_for(root).join("core_law", "rulings").glob("*.md")):
         out[path.stem] = path.read_text(encoding="utf-8")
     return out
 
 
 def git_issue_date(slug: str, root: Path = ROOT) -> str:
-    rel = f"core/law/rulings/{slug}.md"
+    rel = _paths_for(root).rel("core_law", "rulings", f"{slug}.md")
     try:
         proc = subprocess.run(["git", "-C", str(root), "log", "--format=%aI",
                                "--diff-filter=A", "--", rel],
@@ -837,12 +865,12 @@ def gate_selftest(root: Path = ROOT, policy: dict | None = None) -> list[str]:
     problems: list[str] = []
     with tempfile.TemporaryDirectory(prefix="direction-gate-") as td:
         temp_root = Path(td) / "repo"
-        base = temp_root / "core" / "law"
+        base = _paths_for(temp_root).path("core_law")
         base.mkdir(parents=True)
         (base / "direction-law.toml").write_text(
             policy_path(root).read_text(encoding="utf-8"), encoding="utf-8")
         (base / "goals.toml").write_text(
-            (Path(root) / policy["store"]["goals"]).read_text(encoding="utf-8"),
+            _paths_for(root).resolve_declared(policy["store"]["goals"]).read_text(encoding="utf-8"),
             encoding="utf-8")
         pol2 = load_policy(base / "direction-law.toml")
         did = "selftest-gate-direction"
@@ -852,7 +880,7 @@ def gate_selftest(root: Path = ROOT, policy: dict | None = None) -> list[str]:
         clause = {"clause_id": "C1",
                   "statement": "本方向只用于门自证，不改任何法源。",
                   "acceptance": "gate:核签",
-                  "negative": "run:py/direction.py::probe n2-acceptance-missing",
+                  "negative": RUN_PREFIX + "n2-acceptance-missing",
                   "trace": "本方向只用于门自证，不改任何法源。",
                   "rollback": "删除本条即回到不引用该方向的现状。",
                   "serves": "G-MATH-MODEL-PARADIGM"}
@@ -881,12 +909,12 @@ def gate_selftest(root: Path = ROOT, policy: dict | None = None) -> list[str]:
 # ==========================================================================
 def _fixture_root(td: Path, root: Path, policy: dict) -> tuple[Path, dict]:
     temp_root = td / "repo"
-    base = temp_root / "core" / "law"
+    base = _paths_for(temp_root).path("core_law")
     base.mkdir(parents=True)
     (base / "direction-law.toml").write_text(
         policy_path(root).read_text(encoding="utf-8"), encoding="utf-8")
     (base / "goals.toml").write_text(
-        (root / policy["store"]["goals"]).read_text(encoding="utf-8"),
+        _paths_for(root).resolve_declared(policy["store"]["goals"]).read_text(encoding="utf-8"),
         encoding="utf-8")
     return temp_root, load_policy(base / "direction-law.toml")
 
@@ -895,7 +923,7 @@ def _base_clause(**over) -> dict:
     clause = {"clause_id": "C1",
               "statement": "任何改门的提交必须先跑核签门。",
               "acceptance": "gate:核签",
-              "negative": "run:py/direction.py::probe exit-one",
+              "negative": RUN_PREFIX + "exit-one",
               "trace": "任何改门的提交必须先跑核签门",
               "rollback": "撤销后回到不要求改门提交先跑核签门的现状。",
               "serves": "G-MATH-MODEL-PARADIGM"}
@@ -933,7 +961,7 @@ def _probe_n2(root: Path, policy: dict) -> int:
                   "G-MATH-MODEL-PARADIGM", temp_root, pol2)
         do_decompose("n2-direction",
                      [_base_clause(acceptance="",
-                                   negative="run:py/direction.py::probe exit-one")],
+                                   negative=RUN_PREFIX + "exit-one")],
                      temp_root, pol2)
         result = run_check("n2-direction", temp_root, pol2)
         print_check(result)
@@ -951,7 +979,7 @@ def _probe_n3(root: Path, policy: dict) -> int:
                   "G-MATH-MODEL-PARADIGM", temp_root, pol2)
         do_decompose("n3-direction",
                      [_base_clause(trace="原文里根本没有这句话",
-                                   negative="run:py/direction.py::probe exit-one")],
+                                   negative=RUN_PREFIX + "exit-one")],
                      temp_root, pol2)
         result = run_check("n3-direction", temp_root, pol2)
         print_check(result)
@@ -1050,9 +1078,9 @@ PROBES = {
     "n3-trace-not-substring": lambda root, pol: _probe_n3(root, pol),
     "n4-undeclared-ref": lambda root, pol: _probe_n4(root, pol),
     "n5-negative-not-killed": lambda root, pol: _probe_n5(
-        root, pol, "run:py/direction.py::probe exit-zero", "负例退出 0（没杀红）"),
+        root, pol, RUN_PREFIX + "exit-zero", "负例退出 0（没杀红）"),
     "n5-negative-unrunnable": lambda root, pol: _probe_n5(
-        root, pol, "run:py/direction.py::probe exit-two", "负例退出 2（跑不起来）"),
+        root, pol, RUN_PREFIX + "exit-two", "负例退出 2（跑不起来）"),
     "n6-unsigned-reference": lambda root, pol: _probe_n6(root, pol),
     "positive-clean": lambda root, pol: _probe_positive(root, pol),
 }
@@ -1169,7 +1197,7 @@ def cmd_list(argv: list[str]) -> int:
     policy = load_policy()
     folder = directions_dir(ROOT, policy)
     rows = []
-    for path in sorted(folder.glob("*.ndjson")):
+    for path in sorted(folder.glob("*" + RECORD_SUFFIX)):
         did = path.stem
         rec, problems = load_direction(did, ROOT, policy)
         if rec is None:
@@ -1244,7 +1272,7 @@ def cmd_gate(argv: list[str]) -> int:
 
 def cmd_probe(argv: list[str]) -> int:
     if len(argv) != 1:
-        return emit("usage", "probe <name>；名字见 py/direction.py PROBES", 2)
+        return emit("usage", f"probe <name>；名字见 {_self_rel()} PROBES", 2)
     name = argv[0]
     if name == "exit-one":
         print("  [夹具] 固定退出 1（供其他负例的夹具内层使用，避免负例递归）")

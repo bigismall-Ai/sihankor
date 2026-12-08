@@ -6,7 +6,7 @@ AGT-04	agent-runtime.toml	3	0	py/witness/AGT-04.toml:5
 AGT-05	agent-runtime.toml	26	3	py/claim_checks.py:35
 AGT-06	agent-runtime.toml	28	5	py/witness/AGT-06.toml:5
 AGT-07	agent-runtime.toml	23	4	py/witness/AGT-07.toml:5
-AGT-08	agent-runtime.toml	8	1	py/context_assembler.py:1157
+AGT-08	agent-runtime.toml	8	1	py/context_assembler.py:1160
 AGT-10	agent-runtime.toml	19	14	py/witness/AGT-10.toml:5
 AGT-11	agent-runtime.toml	3	0	py/witness/AGT-11.toml:5
 AGT-12	agent-runtime.toml	4	0	py/enforcement_registry.py:61
@@ -72,7 +72,7 @@ CONV-03	session-convergence.toml	22	0	py/failure_set.py:5
 CONV-04	session-convergence.toml	4	0	py/witness/CONV-04.toml:6
 CONV-05	session-convergence.toml	3	0	py/witness/CONV-05.toml:6
 CONV-06	session-convergence.toml	2	0	py/witness/CONV-06.toml:6
-CONV-07	session-convergence.toml	10	0	py/context_assembler.py:389
+CONV-07	session-convergence.toml	10	0	py/context_assembler.py:393
 CTX-01	context.toml	4	0	py/witness/CTX-01.toml:5
 CTX-02	context.toml	8	1	py/context_assembler.py:19
 CTX-03	context.toml	21	0	py/context_assembler.py:19
@@ -97,7 +97,7 @@ CTX-21	context.toml	9	0	py/witness/CTX-21.toml:8
 CTX-22	context.toml	12	0	py/enforcement_registry.py:62
 CTX-23	context.toml	21	0	py/context_assembler.py:20
 CTX-23-full	context.toml	6	0	py/witness/CTX-23.toml:1
-CTX-24	context.toml	11	0	py/context_assembler.py:352
+CTX-24	context.toml	11	0	py/context_assembler.py:356
 CTX-25	context.toml	2	0	py/witness/CTX-25.toml:5
 CTX-26	context.toml	2	0	py/witness/CTX-26.toml:5
 CTX-27	context.toml	4	0	py/witness/CTX-27.toml:5
@@ -126,7 +126,7 @@ GRA-10	tide-transaction.toml	4	0	py/witness/comp.toml:203
 GRA-12	tide-transaction.toml	3	0	py/witness/comp.toml:740
 GRA-13	tide-transaction.toml	5	0	py/prop_tests.py:394
 GRA-14	tide-transaction.toml	9	0	py/gates.py:44
-INT-01	intent.toml	7	0	py/context_assembler.py:111
+INT-01	intent.toml	7	0	py/context_assembler.py:114
 INT-02	intent.toml	9	0	py/intake.py:263
 INT-03	intent.toml	3	0	py/witness/INT-03.toml:6
 INT-04	intent.toml	3	0	py/witness/INT-04.toml:5
@@ -146,7 +146,7 @@ INT-17	intent.toml	3	0	py/intent_chain.py:308
 INT-18	intent.toml	7	0	py/chat_entry.py:75
 INT-19	intent.toml	9	0	py/chat_entry.py:76
 INT-20	intent.toml	7	0	py/chat_entry.py:76
-INT-21	intent.toml	8	0	py/intent_events.py:168
+INT-21	intent.toml	8	0	py/intent_events.py:176
 INT-22	intent.toml	3	0	py/witness/INT-22.toml:5
 INT-23	intent.toml	15	0	py/chat_entry.py:178
 INT-24	intent.toml	6	0	py/chat_entry.py:311
@@ -160,7 +160,7 @@ LSE-04	lease.toml	7	0	py/lease.py:30
 LSE-05	lease.toml	6	0	py/lease.py:29
 LSE-06	lease.toml	13	0	py/lease.py:698
 LSE-07	lease.toml	11	0	py/queue_consume.py:10
-LSE-08	lease.toml	11	0	py/evolution.py:1076
+LSE-08	lease.toml	11	0	py/evolution.py:1103
 LSE-09	lease.toml	3	0	py/witness/LSE-09.toml:5
 LSE-10	lease.toml	3	0	py/witness/LSE-10.toml:5
 LSE-11	lease.toml	3	0	py/witness/LSE-11.toml:5

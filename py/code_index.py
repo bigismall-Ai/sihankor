@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """代码 AST 判重索引（code_index）——probe --code 模式的执行根：机械索引 Python AST，判精确重复与近似候选。
 
-判据住 core/law/code-probe-policy.toml（扫描根与排除式、阈值口径），法源语义住模型书：
+判据住 code-probe-policy.toml（core_law 键）（扫描根与排除式、阈值口径），法源语义住模型书：
   * NPL-02 机械判重：dup(i,j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))
     —— 本件落法：signature_hash 同 ∧ body_hash 同 ⇒ **精确重复**（check 面红）。
   * NPL-04 合法共存：sig(i) = sig(j) ∧ spec(i) ≠ spec(j) → coexist(i,j)
@@ -10,7 +10,7 @@
     —— 本件落法：近似候选只列 suspect，不自动合并、不阻断。
   * MEM-03 相似去重：近重复只作审阅（代码面只取审阅义，不取合并义）。
 
-纪律：零模型、零网络、零写被扫描文件；只读扫描＋（scan 模式）写 generated/code-index.json。
+纪律：零模型、零网络、零写被扫描文件；只读扫描＋（scan 模式）写 code-index.json（generated 键下）。
 对外仍是 probe 设备的一个模式——本件不新增门、不改产品行为。
 """
 from __future__ import annotations
@@ -28,11 +28,25 @@ import tokenize
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LAW = ROOT / "core" / "law"
-POLICY_PATH = LAW / "code-probe-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（扫描根换根时经它取键）
+
+
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；换根时复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
+
+
+LAW = PATHS.get("core_law")
+POLICY_PATH = PATHS.join("core_law", "code-probe-policy.toml")
+
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc as tp  # noqa: E402  哈希口径同源复用（判重口径同源，不另立一本）
 
 TOOL = "code-index"
@@ -86,7 +100,13 @@ def iter_source_files(policy: dict, root: Path) -> list[Path]:
     excludes = set(policy.get("excludes", []))
     out: dict[str, Path] = {}
     for r in policy["roots"]:
-        base = root / r
+        # 扫描根是政策件登记的仓根相对串：先按更正二走 resolve_declared（py→toolkit_devices、
+        # runtime/sihruntime→runtime_sihruntime 等按键对号）；父键 engine_runtime 仍 blocked
+        # （runtime/bench 尚无独立键）→ 该根按 resolve_rel 兜底（仍是注册表取根，不手拼仓根）。
+        try:
+            base = _paths_for(root).resolve_declared(r)
+        except pathreg.PathregError:
+            base = _paths_for(root).resolve_rel(r)
         if not base.is_dir():
             continue
         for p in base.rglob("*.py"):
@@ -616,8 +636,12 @@ def write_index(index: dict, out_path: Path | None = None,
                 policy: dict | None = None) -> Path:
     """scan 面落盘（生成物面：随渲重产，勿手改）。"""
     pol = policy if policy is not None else load_policy()
-    p = Path(out_path) if out_path is not None else (ROOT / pol.get(
-        "index_out", "generated/code-index.json"))
+    if out_path is not None:
+        p = Path(out_path)
+    else:
+        declared = str(pol.get("index_out") or "").strip()
+        p = (PATHS.resolve_declared(declared) if declared
+             else PATHS.join("generated", "code-index.json"))
     p.parent.mkdir(parents=True, exist_ok=True)
     clean_symbols = [{k: v for k, v in s.items() if not k.startswith("_")}
                       for s in index.get("symbols", [])]

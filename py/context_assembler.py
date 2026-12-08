@@ -2,13 +2,13 @@
 """上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
 
 用法：
-    python3 py/context_assembler.py <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
-    python3 py/context_assembler.py --check      # 自检：注册表失败关闭＋负例/正例（项数现算）
-    python3 py/context_assembler.py --registry <注册表> --check   # 夹具换册（自检用）
+    python3 context_assembler.py <装配单> [--artifacts <库根子目录>] [--out <输出文件>] [--allow-foreign-root]
+    python3 context_assembler.py --check      # 自检：注册表失败关闭＋负例/正例（项数现算）
+    python3 context_assembler.py --registry <注册表> --check   # 夹具换册（自检用）
 退出码：0＝装配成功／自检全绿；1＝拒装／自检红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结果先落 --out（缺省 stdout 之前打印）。
 
-判据全部住数据件（core/law/context-kinds.toml 与 core/law/context-slots.toml），代码只求值、零私设规则：
+判据全部住数据件（context-kinds.toml（core_law 键） 与 context-slots.toml（core_law 键）），代码只求值、零私设规则：
   - CTX-15 小节必有已声明种类：未知 kind 即拒装（不猜、不落默认）；
   - CTX-16 单元预算与指针：**单元闸的生效上限＝min(unit_budget_tokens, budget_share × 本轮装配预算)**
     （批⑳甲·法册 context-kinds@7 裁定，用户签核 2026-11-21：「比例和绝对值都要设置，取最小值运行」——
@@ -21,7 +21,7 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
     越界即拒装）；被挤（份额或总额超限）时该类可用 `squeeze_why` 声明自己的 why
     （冷面摘要＝cold-summary-over-share，次轮重注的触发信号）；
   - CTX-28 注入槽位声明：每个入选小节必须显式 declared_slot=true，且 slot 须在
-    core/law/context-slots.toml 的 context_slots_closed 内，并等于该 kind 的 0 基种类序；
+    context-slots.toml（core_law 键） 的 context_slots_closed 内，并等于该 kind 的 0 基种类序；
     未声明／未知槽位／位置与种类序不符即整单拒装并点名（候选口径待用户签）；
   - CTX-23 第 17 种 cold-summary（冷面回读检查点装的小节）：loading=derived，
     凭 derivation=ev:<id> 现算（不进热面常驻）；
@@ -74,7 +74,7 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）；装配结
     count_cap／drop／留痕仍不变。
     重放面：`share_overrides` 缺省时读 `plan["task"]["share_overrides"]`（装配单自带覆盖，
     重跑才可比），显式传参优先。
-装配单格式见 py/context_assembler.py 头注与 --check 夹具；token 数由调用方给（本器不猜分词）。
+装配单格式见 context_assembler.py 头注与 --check 夹具；token 数由调用方给（本器不猜分词）。
 """
 from __future__ import annotations
 
@@ -89,9 +89,12 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / "core" / "law" / "context-kinds.toml"
-SLOTS = ROOT / "core" / "law" / "context-slots.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+REGISTRY = PATHS.join("core_law", "context-kinds.toml")
+SLOTS = PATHS.join("core_law", "context-slots.toml")
 
 TOOL = "context-assembler"
 LOADINGS = frozenset({"resident", "lazy", "search", "filtered", "summary", "derived"})
@@ -125,8 +128,9 @@ DERIVATION_ARTIFACT_RE = re.compile(r"artifact:[0-9a-f]{16}\.json")
 DERIVATION_EVENT_RE = re.compile(r"ev:[A-Za-z0-9._:#-]+")
 SHARE_EPS = 1e-9
 POINTER_OVERHEAD = 8          # 指针卡自身字段的 token 估（固定、可复算）
-DEFAULT_ARTIFACTS = Path("generated") / "artifacts"   # 库根（只许此处或其子目录；见 resolve_artifacts）
-INODE_LEDGER = ".inode.ndjson"                        # 库根下的 inode 登记账（append-only）
+DEFAULT_ARTIFACTS = ("generated", "artifacts")         # 库根（只许此处或其子目录；见 resolve_artifacts）
+#: inode 登记账名（库根下的裸文件名；后缀从在册账本键派生，不写布局字面）
+INODE_LEDGER = ".inode" + os.path.splitext(PATHS.rel("gate_ledger"))[1]
 ZERO_WIDTH = "\u200b\u200c\u200d\ufeff"               # 零宽字符：id 里出现即判非规范形
 # id 字符白名单：ASCII 字母数字与 . _ -，另加两个**结构分隔符**（命名空间冒号 charter:x／tool:hash、
 # 行段井号 a.py#1-4）。两个分隔符都是可打印 ASCII，不构成同形面；中文 id 须另立规范，本轮先拒。
@@ -453,20 +457,19 @@ def parse_ref(ref) -> tuple[str, int | None, int | None]:
 
 
 def canonical_artifacts_root(reg: dict | None = None) -> Path:
-    """库根：注册表 [registry] artifacts_root 若声明则用之，否则仓内 generated/artifacts/。
+    """库根：注册表 [registry] artifacts_root 若声明则用之，否则仓内 artifacts/（generated 键下）。
 
     库根不许由装配单／命令行自报：--artifacts 只能在库根之内选子目录（见 resolve_artifacts）。
     """
     declared = reg["meta"].get("artifacts_root") if isinstance(reg, dict) else None
     if declared is None:
-        root = (ROOT / DEFAULT_ARTIFACTS).resolve()
+        root = PATHS.join(*DEFAULT_ARTIFACTS).resolve()
     else:
         if not (isinstance(declared, str) and declared.strip()):
             raise AssembleError("注册表 artifacts_root 须为非空字符串（库根声明不可空）")
-        p = Path(declared)
-        if p.is_absolute():
+        if Path(declared).is_absolute():
             raise AssembleError(f"注册表 artifacts_root 只许仓内相对路径：{declared!r}")
-        root = (ROOT / p).resolve()
+        root = PATHS.resolve_declared(declared)
     if root != ROOT and ROOT not in root.parents:
         raise AssembleError(f"物件库根须在仓内：{root} 不在 {ROOT} 之内（CTX-16）")
     return root
@@ -1740,9 +1743,9 @@ def selftest() -> list[tuple[str, bool, str]]:
             sub_flag is False and sub_root == (canonical_artifacts_root(good) / "sub").resolve(),
             f"{sub_root} foreign={sub_flag}")
         reg_decl = copy.deepcopy(good)
-        reg_decl["meta"]["artifacts_root"] = "generated/artifacts-alt"
+        reg_decl["meta"]["artifacts_root"] = PATHS.rel("generated", "artifacts-alt")
         rec("正例·注册表 artifacts_root 声明生效（库根可钉在册上）",
-            canonical_artifacts_root(reg_decl) == (ROOT / "generated" / "artifacts-alt").resolve(),
+            canonical_artifacts_root(reg_decl) == PATHS.join("generated", "artifacts-alt").resolve(),
             str(canonical_artifacts_root(reg_decl)))
         try:
             bad_decl = copy.deepcopy(good)
@@ -2011,7 +2014,7 @@ def selftest() -> list[tuple[str, bool, str]]:
                                                "match": "hit", "ref": "artifact:regen.txt",
                                                "source": "regen.txt", "version": "v1"}]),
                          good, art)
-        ledger = (art / ".inode.ndjson").read_text(encoding="utf-8")
+        ledger = (art / INODE_LEDGER).read_text(encoding="utf-8")
         rec("正例·temp+os.replace 同内容再生放行并记 reinode（CTX-16）",
             any(c["id"] == "regen1" for c in res_regen["sections"])
             and '"event": "reinode"' in ledger.replace("'", '"'),

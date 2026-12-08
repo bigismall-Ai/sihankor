@@ -2,14 +2,14 @@
 """严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。
 
 用法：
-    python3 py/severity.py check                      # 账本自洽＋严酷度不虚报＋状态现算（门禁用）
-    python3 py/severity.py log <draft.json>           # 校验后追加一条（prev/hash 由本件补）
-    python3 py/severity.py show [claim|test_id]       # 人读：逐条与按公式汇总
-    python3 py/severity.py freeze <out.json> <file…>  # 冻结清单：若干文件的 sha256（--by 署名）
-    python3 py/severity.py --selftest                 # 负例自检（虚报／缺认输条件／链断／状态不符）
+    python3 severity.py check                      # 账本自洽＋严酷度不虚报＋状态现算（门禁用）
+    python3 severity.py log <draft.json>           # 校验后追加一条（prev/hash 由本件补）
+    python3 severity.py show [claim|test_id]       # 人读：逐条与按公式汇总
+    python3 severity.py freeze <out.json> <file…>  # 冻结清单：若干文件的 sha256（--by 署名）
+    python3 severity.py --selftest                 # 负例自检（虚报／缺认输条件／链断／状态不符）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
-判据（住 core/law/severe-testing.toml，本件只求值）：
+判据（住 severe-testing.toml（core_law 键），本件只求值）：
   · 每条记录必有 test_id／claim／statement／kind／arm／would_concede／severity／evidence／outcome／scope／by；
   · claim 必须是模型书里的真实公式；kind 必须是政策件规定的类型（经验型）；
   · 声明的严酷度必须恰好等于证据支撑的严酷度（虚报红、低报也红——两边都不许含糊）；
@@ -26,10 +26,15 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / "core" / "law" / "severe-testing.toml"
-LEDGER = ROOT / "core" / "law" / "severe-tests.ndjson"
-MODEL = ROOT / "core" / "mathematical-model"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+
+POLICY = PATHS.join("core_law", "severe-testing.toml")
+LEDGER = PATHS.path("severe_tests")
+MODEL = PATHS.get("core_mathematical_model")
 TOOL = "severity"
 GENESIS = "0000000000000000"
 REQUIRED = ("test_id", "claim", "statement", "kind", "arm", "would_concede",
@@ -69,9 +74,18 @@ def load_policy(path: Path = POLICY) -> dict:
             "rules": doc.get("state_rules", {})}
 
 
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；沙箱根复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
+
+
 def formula_ids(root: Path = ROOT) -> set[str]:
     out: set[str] = set()
-    for p in sorted((root / "core" / "mathematical-model").glob("*.toml")):
+    model_dir = _paths_for(root).get("core_mathematical_model")
+    for p in sorted(model_dir.glob("*.toml")):
         for r in tomllib.loads(p.read_text(encoding="utf-8")).get("formula", []):
             out.add(str(r.get("fact_id", "")))
     return out
@@ -348,7 +362,9 @@ def selftest() -> int:
         state_of("S2", "support", "", policy) == "无结论")
 
     with tempfile.TemporaryDirectory() as td:
-        led = Path(td) / "ledger.ndjson"
+        sandbox = pathreg.Registry(td, registry_path=PATHS.registry_path)
+        led = sandbox.path("severe_tests")
+        led.parent.mkdir(parents=True, exist_ok=True)
         led.write_text("", encoding="utf-8")
         r1 = append_row(dict(good), led, policy)
         r2 = append_row(dict(good, test_id="T-2", outcome="falsified"), led, policy)

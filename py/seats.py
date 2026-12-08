@@ -2,15 +2,15 @@
 """接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。
 
 用法：
-    python3 py/seats.py list                     # 总览：接入段（厂家/协议/模型）＋派席表
-    python3 py/seats.py probe [--access <名>]    # 逐接入段真探活＋逐角色解析读数
-    python3 py/seats.py --selftest               # 负例自证（离线＋mock transport，不打真端点）
+    python3 seats.py list                     # 总览：接入段（厂家/协议/模型）＋派席表
+    python3 seats.py probe [--access <名>]    # 逐接入段真探活＋逐角色解析读数
+    python3 seats.py --selftest               # 负例自证（离线＋mock transport，不打真端点）
 退出码：0＝ok；1＝违例（装载拒/自检红）；2＝用法错。stdout 末行单行 JSON（CLI 惯例）。
 探活不写任何账（只读探测，结果如实报，缺席态＝正常读数不是违例）。
 
 两件终版模型（接入件格式终版批，用户 2026-11-11 两条修正：模型嵌进接入段；派席改纯
 映射表；本地件与远端同构）：
-    法源薄政策 core/law/seat-policy.toml——判据面：解析序、闭集（protocol/role/source/
+    法源薄政策 seat-policy.toml（core_law 键）——判据面：解析序、闭集（protocol/role/source/
       钥匙来源/缺席原因）、缺席教义、两件落点、接入段结构条款、派席表结构条款、探活判据；
       加载即验失败关闭（代码零闭集字面量）。
     仓接入件面 .sih/keys.toml——一段＝一条通道：vendor（厂家）／protocol（协议）／base_url
@@ -49,8 +49,30 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY_FILE = ROOT / "core" / "law" / "seat-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（换根／覆盖根也经它取键）
+
+
+def _paths_for(root: Path):
+    """按根取逻辑句柄：仓根用本件句柄；覆盖根复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
+
+
+def _self_rel() -> str:
+    """本件相对串：新键 seats_src 未登记（旧树）时按 toolkit_devices＋seats.py 兜底。"""
+    try:
+        return PATHS.rel("seats_src")
+    except pathreg.PathregError:
+        return PATHS.rel("toolkit_devices", "seats.py")
+
+
+POLICY_FILE = PATHS.join("core_law", "seat-policy.toml")
 
 TOOL = "seats"
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -254,7 +276,7 @@ def load_policy(path: Path = POLICY_FILE) -> dict:
     validate_policy(doc, path)
     doc["_version"] = policy_version(doc, text)
     doc["_path"] = path
-    doc["_root"] = path.resolve().parents[2]      # <root>/core/law/seat-policy.toml → 仓根
+    doc["_root"] = repo_root(Path(path))          # 政策件所在仓根（bootstrap 判，不数层级）
     return doc
 
 
@@ -407,7 +429,7 @@ def load_access(*, policy: dict | None = None, root: Path | None = None) -> dict
         env_root = str(os.environ.get(env_name, "") or "").strip() if env_name else ""
         root = Path(env_root) if env_root else Path(pol["_root"])
     base = Path(root)
-    path = base / schema["keys_rel"]
+    path = _paths_for(base).resolve_declared(schema["keys_rel"])
     doc: dict = {"segments": {}, "_present": False, "_path": None,
                  "_root": base, "_policy": pol, "schema": schema}
     if not path.is_file():
@@ -494,7 +516,7 @@ def load_registry(*, policy: dict | None = None, root: Path | None = None) -> di
     base = Path(root)
     access_doc = load_access(policy=pol, root=base)
     segments = access_doc.get("segments") or {}
-    registry = base / schema["registry_rel"]
+    registry = _paths_for(base).resolve_declared(schema["registry_rel"])
     doc: dict = {"_dispatch": {}, "_version": "", "_path": None, "_origin": "", "_clone": True,
                  "_policy": pol, "schema": schema, "_root": base,
                  "_access": access_doc, "_segments": segments}
@@ -1409,8 +1431,8 @@ note = "没人引用"
         sch = pol["schema"]
         seg = pol["segment"]
         ok = (pol["_version"].startswith("sp:")
-              and sch["registry_rel"] == ".sih/seats.toml"
-              and sch["keys_rel"] == ".sih/keys.toml"
+              and sch["registry_rel"] == PATHS.rel("repo_root", ".sih", "seats.toml")
+              and sch["keys_rel"] == PATHS.rel("repo_root", ".sih", "keys.toml")
               and bool(sch["protocols"]) and bool(sch["roles"]) and bool(sch["absent_reasons"])
               and sch["sources"] == ["env", "access-file", "absent"]
               and sch["key_sources"] == ["env", "access-file", "absent"]
@@ -1586,7 +1608,7 @@ def main(argv: list[str]) -> int:
         # 装载拒＝违例（退出码 1）：如实报理由，不裸崩（CLI 惯例：末行单行 JSON）
         return emit("reject", str(exc), 1)
     print(__doc__.splitlines()[0])
-    print("用法：python3 py/seats.py list｜probe [--seat <名>]｜--selftest", file=sys.stderr)
+    print("用法：python3 " + _self_rel() + " list｜probe [--seat <名>]｜--selftest", file=sys.stderr)
     return emit("usage", "list／probe／--selftest", 2)
 
 

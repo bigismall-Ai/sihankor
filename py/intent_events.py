@@ -5,15 +5,15 @@
 
 账位选择（侦察结论，如实报告）：
   material-events.ndjson 是誊写员域的断言转移账——kind 闭集 {logged}、事件键闭集
-  {kind,claim,from,to,fact,by,prev,hash}（py/transcriber.py EVENT_KEYS／EVENT_KINDS
-  冻结；RT-12 住 core/law/rulings/transcriber-v1.md），假设事件体 (h, kappa, state)
+  {kind,claim,from,to,fact,by,prev,hash}（transcriber.py EVENT_KEYS／EVENT_KINDS
+  冻结；RT-12 住 rulings/transcriber-v1.md），假设事件体 (h, kappa, state)
   装不进那套键闭集，域也不同（断言转移 vs 假设状态）。扩它的词表＝动另一域的冻结
-  schema，越权。故新开侧账 core/law/intent-events.ndjson：同 material-events 口径
+  schema，越权。故新开侧账 intent-events.ndjson：同 material-events 口径
   （append-only、无时间戳、无随机、prev 链、sha16），事件型闭集不另立——直接读
-  py/tide_poc.py EVENT_TYPES 里 D5 意图事件族入账批已扩员的三型（册、码同名绑定）。
+  tide_poc.py EVENT_TYPES 里 D5 意图事件族入账批已扩员的三型（册、码同名绑定）。
 
 事件体照 INT-23/24/25 见证夹具口径带 (h, kappa, state)（kappa＝精确有理串）。
-工单面消费：runtime/sihruntime/workorder.py 与 py/chat_entry.py 按只读面重放本账，
+工单面消费：sihruntime/workorder.py 与 chat_entry.py 按只读面重放本账，
 查「来源假设是否认准（state=C）」与封口时 κ（AGT-17）。两读者不 import 本件
 （runtime 不进 py/ 的 PYTHONPATH）——重放逻辑约 30 行，两侧各持一份同口径副本，
 公式与 tide_poc.append_event 逐字一致（sha16(prev|type|canon(payload))）。
@@ -23,12 +23,12 @@
     append_event("intent.hypothesis.transitioned",
                  {"h": "h1", "kappa": "1/2", "state": "C"})
     replay_hypotheses(load_events())   # → {"h1": {"kappa": "1/2", "state": "C"}}
-环境变量 SIH_INTENT_EVENTS 覆盖账位（测试用）；缺省 core/law/intent-events.ndjson。
+环境变量 SIH_INTENT_EVENTS 覆盖账位（测试用）；缺省 intent-events.ndjson。
 
 假设生命周期执法面（假设链接账批 law/intent-hypothesis-e2e，2026-11-10）：
     open_hypothesis / confirm_hypothesis / backtrack_hypothesis 三助手把
     INT-23（开立）/INT-24（改κ）/INT-25（迁移）接进真实 chat 流——κ 两值与状态词
-    全从 core/law/intent-chain-params.toml [hypothesis] 段现读（环境变量
+    全从 intent-chain-params.toml [hypothesis] 段现读（环境变量
     SIH_INTENT_PARAMS 覆盖件位），缺件/缺段/缺键＝IntentLedgerError fail-closed，
     不许硬编码。幂等口径：同 h 已在账不重写 opened（判同合并 same＝并入既有假设，
     不另立假设、不写重复 opened——一意图一假设，批内多锚点与逐轮重拆都不破此口径）；
@@ -47,16 +47,24 @@ import tomllib
 from fractions import Fraction
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+
 LEDGER_ENV = "SIH_INTENT_EVENTS"
-LEDGER = ROOT / "core" / "law" / "intent-events.ndjson"
+#: 账件后缀（从在册账本键派生；本件裸文件名只写基名，后缀不写布局字面）。
+ACCT_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
+LEDGER_NAME = "intent-events" + ACCT_SUFFIX
+LEDGER = PATHS.join("core_law", LEDGER_NAME)
 # 假设生命周期参数件（[hypothesis] 段：κ 两值＋状态词）——写侧现读、缺件即红。
 # 与 runtime/sihruntime/workorder.py 的同式读法零 import 对表（测试钉同值）。
 HYP_PARAMS_ENV = "SIH_INTENT_PARAMS"
-HYP_PARAMS = ROOT / "core" / "law" / "intent-chain-params.toml"
+HYP_PARAMS = PATHS.join("core_law", "intent-chain-params.toml")
 GENESIS = "0" * 16
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc  # noqa: E402  事件型闭集住址（D5 批扩员；import 无副作用）
 
 
@@ -299,7 +307,8 @@ def _selftest() -> int:
             ok = False
         except IntentLedgerError:
             print("  [PASS] 参数件缺件必拒（fail-closed）")
-        p = Path(td) / "intent-events.ndjson"
+        sb = pathreg.Registry(td, registry_path=PATHS.registry_path)
+        p = sb.path("core_law") / LEDGER_NAME
         trans = KIND_OF_ROLE.get("transitioned", "")
         append_event(trans, {"h": "t1:same", "kappa": "3/4", "state": "C"}, path=p)
         state, kappa = hypothesis_state("t1:same", path=p)
@@ -331,7 +340,7 @@ def _selftest() -> int:
         except IntentLedgerError:
             print("  [PASS] 改一字链断（append-only 哈希链）")
         # 生命周期三助手（独立账，免上面链断污染）
-        lp = Path(td) / "life.ndjson"
+        lp = sb.path("core_law") / ("life" + ACCT_SUFFIX)
         r1 = open_hypothesis("ih:abc", path=lp, params=prm)
         s1, k1 = hypothesis_state("ih:abc", path=lp)
         r2 = open_hypothesis("ih:abc", path=lp, params=prm)      # 判同合并口径：不另立

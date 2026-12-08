@@ -2,8 +2,8 @@
 """路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。
 
 用法：
-    python3 py/roadmap_view.py                # stdout 单页 markdown（末行附单行 JSON 回执）
-    python3 py/roadmap_view.py --out <path>   # 同页落盘到指定路径（只写该位，绝不碰三账）
+    python3 roadmap_view.py                # stdout 单页 markdown（末行附单行 JSON 回执）
+    python3 roadmap_view.py --out <path>   # 同页落盘到指定路径（只写该位，绝不碰三账）
 退出码：0＝现算成立；1＝fail-closed（候办账链验不过，拒给任何读数）；2＝用法错。
 
 宪法（2026-11-28 立项，工单 WORKORDER-b67）：本件是视图不是文档——每次渲染从三层
@@ -15,11 +15,11 @@
 数据源（三账，全只读）：
   1. 候办账  <工作区>/.backlog/events.ndjson——append-only 哈希链，行 prev＝上一行
              落盘字节（含尾换行）的 sha256，首行 prev＝64 个 0（与候办账工具同口径）；
-  2. 批件史  <工作区>/experiments/rigs/WORKORDERS/*.md＋rigs 下 out-<批>.md／DONE-<批>.txt；
-  3. 事实层  本仓 core/law/gate-ledger.ndjson 末行＋core/law/enforcement-registry.toml
+  2. 批件史  <工作区>/<工作区>/rigs/WORKORDERS/*.md＋rigs 下 out-<批>.md／DONE-<批>.txt；
+  3. 事实层  本仓 gate-ledger.ndjson 末行＋enforcement-registry.toml
              四态（[schema].statuses 闭集）＋stats 只读接口＋工作区 experiments 下
              REPORT-*.md 最新件。
-域分组判据住数据件 py/roadmap-domains.toml（改分组＝改数据件，渲染器一字不动）。
+域分组判据住数据件 roadmap-domains.toml（改分组＝改数据件，渲染器一字不动）。
 """
 from __future__ import annotations
 
@@ -33,8 +33,21 @@ import sys
 import tomllib
 from pathlib import Path
 
+from boot import repo_root as _boot_repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = _boot_repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（--repo 换根时经它取键）
+
 TOOL = "roadmap-view"
 DOMAINS_FILE = "roadmap-domains.toml"
+#: 账件后缀（从在册账本键派生；本件裸文件名只写基名，后缀不写布局字面）。
+ACCT_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
+#: 候办账件名（工作区根下的裸文件名；工作区树不在仓内，目录由向上找锚定）。
+BACKLOG_LEDGER_NAME = "events" + ACCT_SUFFIX
+#: 工作区镜像位（段名由逻辑键给：工作区 experiments 与本仓 experiments 同段名）。
+WORKORDERS_REL = PATHS.rel("experiments", "rigs", "WORKORDERS")
+REPORTS_REL = PATHS.rel("experiments")
 CHAIN_GENESIS = "0" * 64
 ITEM_ADDED = "item.added"
 ITEM_CLOSED = "item.closed"
@@ -45,16 +58,24 @@ ITEM_ID_RE = re.compile(r"P-\d+")
 BATCH_NUM_RE = re.compile(r"^b(\d+)([a-z0-9-]*)$")
 
 
-# ── 位（路径解析全机械：仓根＝本件上级的上级；工作区＝向上找含候办账的祖先） ──
+# ── 位（路径解析全机械：仓根＝bootstrap 判；工作区＝向上找含候办账的祖先） ──
 
 def repo_root() -> Path:
-    return Path(__file__).resolve().parent.parent
+    return ROOT
+
+
+def _paths_for(root: Path):
+    """按根取逻辑句柄：仓根用本件句柄；--repo 换根时复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
 
 
 def find_workspace(start: Path) -> Path | None:
     """向上找第一个含 .backlog/events.ndjson 的祖先（候办账锚）。找不到＝None（标缺）。"""
     for cand in (start, *start.parents):
-        if (cand / ".backlog" / "events.ndjson").is_file():
+        if (cand / ".backlog" / BACKLOG_LEDGER_NAME).is_file():
             return cand
     return None
 
@@ -228,7 +249,7 @@ def read_gate_ledger(path: Path | None) -> dict:
 
 def read_registry(repo: Path) -> dict:
     """登记册读数：①四态现算（[schema].statuses 闭集逐行点数）②stats 只读接口回执。"""
-    face = {"toml_path": str(repo / "core" / "law" / "enforcement-registry.toml"),
+    face = {"toml_path": str(_paths_for(repo).join("core_law", "enforcement-registry.toml")),
             "mtime": None, "sha16": None, "statuses": [], "counts": {},
             "rows_total": None, "stats": None, "problems": []}
     toml_path = Path(face["toml_path"])
@@ -260,8 +281,14 @@ def read_registry(repo: Path) -> dict:
     else:
         face["problems"].append("登记册缺 [schema].statuses 闭集")
     try:
+        script = _paths_for(repo).join("toolkit_devices", "enforcement_registry.py")
+    except pathreg.PathregError:
+        script = None  # 换根缺模块目录（mock 仓）＝stats 面如实报缺，不裸崩
+    try:
+        if script is None:
+            raise FileNotFoundError("mock 根缺 toolkit_devices 模块目录")
         proc = subprocess.run(
-            [sys.executable, str(repo / "py" / "enforcement_registry.py"), "stats"],
+            [sys.executable, str(script), "stats"],
             cwd=str(repo), capture_output=True, text=True, timeout=300)
         tail = [ln for ln in (proc.stdout + proc.stderr).splitlines() if ln.strip()]
         if proc.returncode != 0 or not tail:
@@ -322,7 +349,8 @@ def read_head(repo: Path) -> str | None:
 # ── 域分组（判据全住数据件 py/roadmap-domains.toml；本段只求值） ───────────────
 
 def load_domain_rules(repo: Path) -> dict:
-    rules_path = Path(__file__).resolve().parent / DOMAINS_FILE
+    # 域分组册是本件的伴随件（住本设备模块目录——键 toolkit_devices），与 --repo 换根无关。
+    rules_path = PATHS.join("toolkit_devices", DOMAINS_FILE)
     with open(rules_path, "rb") as fh:
         doc = tomllib.load(fh)
     domains = [
@@ -456,7 +484,7 @@ def render(state: dict) -> str:
         reds = [k for k, v in gates.items() if v != "ok"]
         oks = len(gates) - len(reds)
         out.append(
-            "- 门禁台账末行（core/law/gate-ledger.ndjson 只读）：末跑 "
+            "- 门禁台账末行（" + PATHS.rel("gate_ledger") + " 只读）：末跑 "
             + str(last.get("ts", DOT)) + "｜commit " + _short(last.get("commit"))
             + "｜dirty=" + str(last.get("dirty")) + "｜" + str(oks) + " 绿／"
             + str(len(reds)) + " 红" + ("｜红门：" + "、".join(reds) if reds else "")
@@ -466,7 +494,7 @@ def render(state: dict) -> str:
     if reg["statuses"]:
         c = reg["counts"]
         out.append(
-            "- 执法登记册四态现算（core/law/enforcement-registry.toml，[schema].statuses 闭集）："
+            "- 执法登记册四态现算（" + PATHS.rel("core_law", "enforcement-registry.toml") + "，[schema].statuses 闭集）："
             + "｜".join(s + " " + str(c.get(s, 0)) for s in reg["statuses"])
             + "（登记行共 " + str(reg["rows_total"]) + "）")
     else:
@@ -582,16 +610,16 @@ def build_state(args: argparse.Namespace) -> dict:
     ws = Path(args.workspace).resolve() if args.workspace else find_workspace(repo)
     backlog = Path(args.backlog_dir).resolve() if args.backlog_dir else (
         ws / ".backlog" if ws else None)
-    backlog_file = backlog / "events.ndjson" if backlog else None
+    backlog_file = backlog / BACKLOG_LEDGER_NAME if backlog else None
     wo_dir = Path(args.workorders_dir).resolve() if args.workorders_dir else (
-        ws / "experiments" / "rigs" / "WORKORDERS" if ws else None)
+        ws / WORKORDERS_REL if ws else None)
     rigs_dir = wo_dir.parent if wo_dir is not None else None
     state = {
         "backlog": read_backlog(backlog_file),
         "workorders": read_workorders(wo_dir, rigs_dir),
-        "gate_ledger": read_gate_ledger(repo / "core" / "law" / "gate-ledger.ndjson"),
+        "gate_ledger": read_gate_ledger(_paths_for(repo).path("gate_ledger")),
         "registry": read_registry(repo),
-        "reports": scan_reports([ws / "experiments"] if ws else [], args.reports_limit),
+        "reports": scan_reports([ws / REPORTS_REL] if ws else [], args.reports_limit),
         "head": read_head(repo),
         "rules": load_domain_rules(repo),
         "reports_limit": args.reports_limit,

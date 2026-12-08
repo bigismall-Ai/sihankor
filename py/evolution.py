@@ -2,17 +2,17 @@
 """触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。
 
 用法：
-    python3 py/evolution.py patrol [--dry-run] [--dispatch] [--root <dir>]   # 巡检→仲裁→产建议单
-    python3 py/evolution.py queue  [--root <dir>]                            # 建议队列现势＋容量余量
-    python3 py/evolution.py watch  [--once|--loop] [--selftest]               # 观察面执行器（EVC-07）
-    python3 py/evolution.py timer  arm --kind follow-up --deadline <ts>       # 闹钟执行器（EVC-08）
-    python3 py/evolution.py timer  [--selftest]
-    python3 py/evolution.py watchdog [--selftest]                             # 看门狗（账面对账）
-    python3 py/evolution.py --selftest                                       # 负例自证
+    python3 evolution.py patrol [--dry-run] [--dispatch] [--root <dir>]   # 巡检→仲裁→产建议单
+    python3 evolution.py queue  [--root <dir>]                            # 建议队列现势＋容量余量
+    python3 evolution.py watch  [--once|--loop] [--selftest]               # 观察面执行器（EVC-07）
+    python3 evolution.py timer  arm --kind follow-up --deadline <ts>       # 闹钟执行器（EVC-08）
+    python3 evolution.py timer  [--selftest]
+    python3 evolution.py watchdog [--selftest]                             # 看门狗（账面对账）
+    python3 evolution.py --selftest                                       # 负例自证
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据住 core/law/evolution-policy.toml（巡检源闭集／严重度与优先级映射／容量阀两参／
+判据住 evolution-policy.toml（core_law 键）（巡检源闭集／严重度与优先级映射／容量阀两参／
 涉法前缀闭集／建议单骨架模板）；本件只求值，代码零私设规则。
 
 纪律（照本仓红线下规矩）：
@@ -34,9 +34,17 @@ import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root as _boot_repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = _boot_repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（--root 换根时经它取键）
+
 TOOL = "evolution"
-POLICY_REL = "core/law/evolution-policy.toml"
+POLICY_REL = PATHS.rel("core_law", "evolution-policy.toml")
+#: 自检夹具的账源前缀/后缀（值同法源登记串；只经键算，不写布局字面）。
+_LAW_REL = PATHS.rel("core_law")
+_LEDGER_SUFFIX = Path(PATHS.rel("gate_ledger")).suffix
 
 REQUIRED_SECTIONS = ("schema", "patrol", "arbitration", "capacity", "guardrails",
                      "suggestion", "watch", "timer")
@@ -318,8 +326,24 @@ def _check_timer_policy(timer: dict) -> None:
                              "（追发带 missed 标志）")
 
 
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；--root 换根时复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
+
+
+def _src_key_or(key: str, *fallback: str) -> Path:
+    """设备件落点：新键（68a0b2ca 起登记）在旧树未登记时按旧复合键兜底（不手拼仓根）。"""
+    try:
+        return PATHS.get(key)
+    except pathreg.PathregError:
+        return PATHS.join(*fallback)
+
+
 def policy_path(root: Path) -> Path:
-    return Path(root) / POLICY_REL
+    return _paths_for(root).join("core_law", "evolution-policy.toml")
 
 
 # ==========================================================================
@@ -329,13 +353,13 @@ def policy_path(root: Path) -> Path:
 # 判据住 core/law/evolution-charter.toml，本面只求值——代码零私设规则：
 #   治理域闭集、事前审批四口、自旋起步闭集、三铁律、降级线阈、五闸闭集与锚、
 #   idle 合法态、定时器原语两分——全部现读本件；越值／缺段／缺锚一律拒载。
-CHARTER_REL = "core/law/evolution-charter.toml"
+CHARTER_REL = PATHS.rel("core_law", "evolution-charter.toml")
 CHARTER_REQUIRED_SECTIONS = ("schema", "domains", "gates", "idle", "timer",
                              "same_origin", "signpost")
 
 
 def charter_path(root: Path) -> Path:
-    return Path(root) / CHARTER_REL
+    return _paths_for(root).join("core_law", "evolution-charter.toml")
 
 
 def load_charter(path: Path, root: Path | None = None) -> dict:
@@ -350,7 +374,7 @@ def load_charter(path: Path, root: Path | None = None) -> dict:
     missing = [s for s in CHARTER_REQUIRED_SECTIONS if s not in doc]
     if missing:
         raise EvolutionError(f"章程缺段：{'、'.join(missing)}（fail-closed，不跳过）")
-    repo = Path(root) if root else path.parent.parent.parent
+    repo = Path(root) if root else _boot_repo_root(Path(path))
     _check_domains(doc["domains"], repo)
     _check_gates(doc["gates"], repo)
     _check_idle(doc["idle"])
@@ -605,7 +629,7 @@ def downgrade_state(charter: dict, rates: dict[str, float]) -> dict:
 # ==========================================================================
 def _import_lesion():
     import importlib.util
-    path = Path(__file__).resolve().parent / "lesion.py"
+    path = _src_key_or("lesion_src", "toolkit_devices", "lesion.py")
     spec = importlib.util.spec_from_file_location("sih_evolution_lesion", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("病灶台账模块读不了（fail-closed）")
@@ -736,7 +760,7 @@ def capacity_state(root: Path, policy: dict) -> dict:
     cap = policy["capacity"]
     hours = int(cap["window_hours"])
     maxn = int(cap["max_dispatch_per_window"])
-    rows = read_ledger(Path(root) / str(policy["patrol"]["dispatch_ledger"]))
+    rows = read_ledger(_paths_for(root).resolve_declared(str(policy["patrol"]["dispatch_ledger"])))
     now = datetime.now(timezone.utc)
     window_start = now - timedelta(hours=hours)
     used = 0
@@ -774,7 +798,7 @@ def build_suggestion(row: dict, policy: dict, root: Path, branch: str) -> dict:
     fp = fingerprint(row)
     sid = "ev-" + fp
     action = str(policy["suggestion"]["action_by_source"][str(row["source"])])
-    spec_dir = Path(root) / str(policy["patrol"]["suggestion_dir"])
+    spec_dir = _paths_for(root).resolve_declared(str(policy["patrol"]["suggestion_dir"]))
     spec_rel = f"{policy['patrol']['suggestion_dir']}/{sid}.md"
     values = {
         "ID": sid,
@@ -815,7 +839,7 @@ def build_suggestion(row: dict, policy: dict, root: Path, branch: str) -> dict:
 def default_dispatcher(spec_path: Path, root: Path, policy: dict) -> dict:
     """真派单走 taskbook dispatch（完整验收链——lint 硬闸不降级）。"""
     import importlib.util
-    path = Path(__file__).resolve().parent / "taskbook.py"
+    path = _src_key_or("taskbook_src", "toolkit_devices", "taskbook.py")
     spec = importlib.util.spec_from_file_location("sih_evolution_taskbook", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("任务书闸模块读不了（fail-closed）")
@@ -841,7 +865,7 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
     cap = capacity_state(root, policy)
     fields = list(policy["patrol"]["suggestion_fields"])
 
-    existing = read_ledger(root / str(policy["patrol"]["suggestion_ledger"]))
+    existing = read_ledger(_paths_for(root).resolve_declared(str(policy["patrol"]["suggestion_ledger"])))
     scope = str(policy["patrol"]["dedupe"].get("scope", "day"))
     seen_today = {str(r.get("fingerprint")) for r in existing
                   if scope == "day" and str(r.get("day")) == today()}
@@ -856,15 +880,16 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
             continue
         sug = build_suggestion(row, policy, root, branch)
         if not dry_run:
-            spec_path = Path(root) / sug["spec_path"]
+            spec_path = _paths_for(root).resolve_declared(str(sug["spec_path"]))
             spec_path.parent.mkdir(parents=True, exist_ok=True)
             spec_path.write_text(sug.pop("spec_text"), encoding="utf-8")
-            stub_path = Path(root) / sug["stub_path"]
+            stub_path = _paths_for(root).resolve_declared(str(sug["stub_path"]))
             stub_path.parent.mkdir(parents=True, exist_ok=True)
             stub_path.write_text(sug.pop("stub_text"), encoding="utf-8")
             sug.pop("spec_dir", None)
             _append_ledger({k: sug[k] for k in fields},
-                           root / str(policy["patrol"]["suggestion_ledger"]), fields)
+                           _paths_for(root).resolve_declared(
+                               str(policy["patrol"]["suggestion_ledger"])), fields)
             seen_today.add(fp)
             seen_all.add(fp)
         else:
@@ -886,7 +911,7 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
                                 "detail": f"容量阀满（窗内已派 {cap['used']}/{cap['max_dispatch_per_window']}）"
                                           f"——建议照产，dispatch 拒"})
                 continue
-            spec_path = Path(root) / sug["spec_path"]
+            spec_path = _paths_for(root).resolve_declared(str(sug["spec_path"]))
             if not spec_path.is_file():
                 refused.append({"id": sug["id"], "reason": "spec 不在场",
                                 "detail": f"建议单文件不在场：{sug['spec_path']}"})
@@ -908,7 +933,8 @@ def patrol(root: Path, *, dry_run: bool = False, dispatch: bool = False,
             else:
                 refused.append(rec)
             if not dry_run:
-                _append_ledger(rec, root / str(policy["patrol"]["dispatch_ledger"]),
+                _append_ledger(rec, _paths_for(root).resolve_declared(
+                    str(policy["patrol"]["dispatch_ledger"])),
                                ["id", "event", "ts", "fingerprint", "spec_path", "status", "detail"])
     elif produced and not dry_run:
         # 无 --dispatch：只产建议单（不派单），派单面不动。
@@ -928,7 +954,7 @@ def queue(root: Path) -> dict:
     """建议队列现势（含容量余量）。"""
     root = Path(root)
     policy = load_policy(policy_path(root))
-    rows = read_ledger(root / str(policy["patrol"]["suggestion_ledger"]))
+    rows = read_ledger(_paths_for(root).resolve_declared(str(policy["patrol"]["suggestion_ledger"])))
     latest: dict[str, dict] = {}
     order: list[str] = []
     for row in rows:
@@ -956,7 +982,7 @@ def collect(root: Path, suggestion_id: str) -> dict:
     charter = load_charter(charter_path(root), root)
     charter_policy_crosscheck(charter, policy)
     so = policy["same_origin"]
-    rows = read_ledger(root / str(policy["patrol"]["suggestion_ledger"]))
+    rows = read_ledger(_paths_for(root).resolve_declared(str(policy["patrol"]["suggestion_ledger"])))
     sug = None
     for row in rows:
         if str(row.get("id")) == suggestion_id:
@@ -966,7 +992,7 @@ def collect(root: Path, suggestion_id: str) -> dict:
     checks: list[dict] = []
     failures: list[str] = []
 
-    spec_path = root / str(sug.get("spec_path", ""))
+    spec_path = _paths_for(root).resolve_declared(str(sug.get("spec_path", "")))
     if not spec_path.is_file():
         checks.append({"name": "建议单在场", "ok": False, "detail": f"spec 不在场：{sug.get('spec_path')}"})
         failures.append("建议单不在场——无法对照")
@@ -986,7 +1012,7 @@ def collect(root: Path, suggestion_id: str) -> dict:
             if not ok:
                 failures.append("预注册预期段被改——改口即红（预注册作废，报告点名）")
 
-    stub_path = root / str(sug.get("stub_path", ""))
+    stub_path = _paths_for(root).resolve_declared(str(sug.get("stub_path", "")))
     if not stub_path.is_file():
         checks.append({"name": "考题桩在位", "ok": False, "detail": f"桩不在场：{sug.get('stub_path')}"})
         failures.append("考题桩不在场——桩不得被删")
@@ -1000,7 +1026,7 @@ def collect(root: Path, suggestion_id: str) -> dict:
             failures.append("考题桩被改——桩不得被改（考题与施工分席）")
     extra = 0
     if so.get("stub_may_add"):
-        sd = root / str(so["stub_dir"])
+        sd = _paths_for(root).resolve_declared(str(so["stub_dir"]))
         if sd.is_dir():
             extra = max(0, len([p for p in sd.iterdir() if p.is_file()]) - 1)
         checks.append({"name": "新增独立考题文件（允许）", "ok": True,
@@ -1013,7 +1039,8 @@ def collect(root: Path, suggestion_id: str) -> dict:
            "fingerprint": str(sug.get("fingerprint", "")),
            "spec_path": str(sug.get("spec_path", "")), "status": status,
            "detail": {"checks": checks, "failures": failures}}
-    _append_ledger(rec, root / str(policy["patrol"]["dispatch_ledger"]),
+    _append_ledger(rec, _paths_for(root).resolve_declared(
+        str(policy["patrol"]["dispatch_ledger"])),
                    ["id", "event", "ts", "fingerprint", "spec_path", "status", "detail"])
     return {"status": status, "detail": detail}
 
@@ -1040,7 +1067,7 @@ def selftest(root: Path = ROOT) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = _paths_for(base).path("core_law")
         law.mkdir(parents=True)
         (law / "evolution-policy.toml").write_text(text, encoding="utf-8")
 
@@ -1076,14 +1103,14 @@ def selftest(root: Path = ROOT) -> int:
 # 投递面一律经 py/queue_consume.py 消费面（scope=wake-delivery，幂等三件引 LSE-08）。
 
 GENESIS = "0000000000000000"
-WAKE_CURSOR_REL = "generated/evolution/watch-cursor.json"
-WAKE_HEARTBEAT_REL = "generated/evolution/watch-heartbeat.json"
-LEASE_POLICY_REL = "core/law/lease-policy.toml"
+WAKE_CURSOR_REL = PATHS.rel("generated", "evolution", "watch-cursor.json")
+WAKE_HEARTBEAT_REL = PATHS.rel("generated", "evolution", "watch-heartbeat.json")
+LEASE_POLICY_REL = PATHS.rel("core_law", "lease-policy.toml")
 
 
 def _import_queue_consume():
     import importlib.util
-    path = Path(__file__).resolve().parent / "queue_consume.py"
+    path = _src_key_or("queue_consume_src", "toolkit_devices", "queue_consume.py")
     spec = importlib.util.spec_from_file_location("sih_evolution_qc", path)
     if spec is None or spec.loader is None:
         raise EvolutionError("消费面模块读不了（fail-closed）")
@@ -1171,11 +1198,11 @@ def _ledger_append(path: Path, fields: list[str], schema: str, body: dict) -> di
 
 
 def _wake_path(root: Path, policy: dict) -> Path:
-    return Path(root) / str(policy["watch"]["wake_ledger"])
+    return _paths_for(root).resolve_declared(str(policy["watch"]["wake_ledger"]))
 
 
 def _alarms_path(root: Path, policy: dict) -> Path:
-    return Path(root) / str(policy["timer"]["storage"])
+    return _paths_for(root).resolve_declared(str(policy["timer"]["storage"]))
 
 
 def _wake_fields(policy: dict) -> list[str]:
@@ -1217,8 +1244,8 @@ def _quiet_hours_hit(now: datetime, spec: str) -> bool:
 def _today_delivered_wakes(root: Path, policy: dict) -> int:
     """今日已投递唤醒计数（从消费账现算——投递面真身在消费面）。"""
     qc = _import_queue_consume()
-    lease = qc.load_policy(Path(root) / LEASE_POLICY_REL)
-    rows, _ = qc.load_book(Path(root) / str(lease["consume"]["ledger_path"]),
+    lease = qc.load_policy(_paths_for(root).join("core_law", "lease-policy.toml"))
+    rows, _ = qc.load_book(_paths_for(root).resolve_declared(str(lease["consume"]["ledger_path"])),
                            lease["consume"])
     day = today()
     return sum(1 for r in rows
@@ -1232,7 +1259,7 @@ def _wake_deliver(root: Path, policy: dict, *, key: str, req_hash: str,
                   payload: dict | None = None) -> dict:
     """唤醒投递——一律经消费面（scope=wake-delivery，幂等三件：作用域×键×请求哈希）。"""
     qc = _import_queue_consume()
-    lease = qc.load_policy(Path(root) / LEASE_POLICY_REL)
+    lease = qc.load_policy(_paths_for(root).join("core_law", "lease-policy.toml"))
     fields = _wake_fields(policy)
     seq = len(_ledger_read(_wake_path(root, policy), fields, "evolution-wake@1")[0]) + 1
 
@@ -1259,7 +1286,7 @@ def _wake_record_only(root: Path, policy: dict, *, key: str, req_hash: str,
 
 
 def _cursor_path(root: Path) -> Path:
-    return Path(root) / WAKE_CURSOR_REL
+    return _paths_for(root).resolve_rel(WAKE_CURSOR_REL)
 
 
 def _cursor_load(root: Path) -> dict:
@@ -1295,7 +1322,7 @@ def _scan_sources(root: Path, policy: dict, cursors: dict) -> tuple[list[dict], 
         rel = str(rel)
         if rel in excluded:
             raise EvolutionError(f"观察面自激：{rel} 同时在白名单与排除名单——拒载")
-        path = Path(root) / rel
+        path = _paths_for(root).resolve_declared(rel)
         if not path.is_file():
             continue
         lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip()]
@@ -1316,14 +1343,14 @@ def _scan_sources(root: Path, policy: dict, cursors: dict) -> tuple[list[dict], 
 
 
 def _heartbeat_write(root: Path, policy: dict, payload: dict) -> None:
-    path = Path(root) / WAKE_HEARTBEAT_REL
+    path = _paths_for(root).resolve_rel(WAKE_HEARTBEAT_REL)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
                     encoding="utf-8")
 
 
 def _heartbeat_read(root: Path) -> dict | None:
-    path = Path(root) / WAKE_HEARTBEAT_REL
+    path = _paths_for(root).resolve_rel(WAKE_HEARTBEAT_REL)
     if not path.is_file():
         return None
     try:
@@ -1538,7 +1565,7 @@ def watch_selftest(root: Path = ROOT) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = _paths_for(base).path("core_law")
         law.mkdir(parents=True)
 
         def patched(old: str, new: str) -> Path:
@@ -1547,8 +1574,8 @@ def watch_selftest(root: Path = ROOT) -> int:
             return law / "evolution-policy.toml"
 
         red("坏料①观察面白名单∩排除名单非空拒载", lambda: load_policy(
-            patched('sources = ["core/law/lesions.ndjson", "core/law/gate-ledger.ndjson",\n           "core/law/lease.ndjson", "core/law/taskbook-runs.ndjson",\n           "core/law/feedback-queue.ndjson"]',
-                    'sources = ["core/law/lesions.ndjson", "core/law/evolution-wake.ndjson",\n           "core/law/lease.ndjson", "core/law/taskbook-runs.ndjson",\n           "core/law/feedback-queue.ndjson"]')))
+            patched(f'sources = ["{_LAW_REL}/lesions{_LEDGER_SUFFIX}", "{_LAW_REL}/gate-ledger{_LEDGER_SUFFIX}",\n           "{_LAW_REL}/lease{_LEDGER_SUFFIX}", "{_LAW_REL}/taskbook-runs{_LEDGER_SUFFIX}",\n           "{_LAW_REL}/feedback-queue{_LEDGER_SUFFIX}"]',
+                    f'sources = ["{_LAW_REL}/lesions{_LEDGER_SUFFIX}", "{_LAW_REL}/evolution-wake{_LEDGER_SUFFIX}",\n           "{_LAW_REL}/lease{_LEDGER_SUFFIX}", "{_LAW_REL}/taskbook-runs{_LEDGER_SUFFIX}",\n           "{_LAW_REL}/feedback-queue{_LEDGER_SUFFIX}"]')))
         red("坏料②静默时段形越闭集拒载", lambda: load_policy(
             patched('quiet_hours = "22:00-08:00"', 'quiet_hours = "夜半" ')))
         red("坏料③唤醒账字段闭集越界拒载", lambda: load_policy(
@@ -1582,7 +1609,7 @@ def timer_selftest(root: Path = ROOT) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = _paths_for(base).path("core_law")
         law.mkdir(parents=True)
 
         def patched(old: str, new: str) -> Path:
@@ -1624,7 +1651,7 @@ def watchdog_selftest(root: Path = ROOT) -> int:
 
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = _paths_for(base).path("core_law")
         law.mkdir(parents=True)
 
         def patched(old: str, new: str) -> Path:

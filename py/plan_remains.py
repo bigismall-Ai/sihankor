@@ -2,7 +2,7 @@
 """M Plan 用量余额查询（plan_remains）——查订阅额度余额，落 append-only 账。
 
 授权链：工单批75（用户令 2026-11-29「AB 同时开始」之 A 线）——
-  本件 → 执法面 runtime/bench/cli.py（真模型档接线：开跑前查一次、收卷后查一次）。
+  本件 → 执法面 bench 面 cli.py（真模型档接线：开跑前查一次、收卷后查一次）。
 
 接口（主编排 2026-11-29 实测 200，勿再调研、勿再打探针）：
     GET https://www.minimaxi.com/v1/api/openplatform/coding_plan/remains
@@ -27,7 +27,7 @@ interval_pct／weekly_pct／interval_end／weekly_end／provider。
 
 端点从哪来：接入件（机器本地 .sih/keys.toml，不进 git）的 minimax 段——
 段级 remains_url 行优先，其次段内模型子表的同名行。段级是首选形态；接入件的**段键
-是闭集**（判据住 core/law/seat-policy.toml [segment].allowed_fields），册外键＝整件
+是闭集**（判据住 seat-policy.toml（core_law 键） [segment].allowed_fields），册外键＝整件
 拒载（实测：段级多一个键 → 接入件整件被席装载器拒 → 聊天口门崩），所以本机那行落在
 段内模型子表（模型子表是开放键集）。两处都读：哪处有就用哪处，都没有＝不查。
 
@@ -43,11 +43,18 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
-#: 仓根（本件在 py/ 下）。
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
-#: 接入件落点（机器本地·不进 git）——与席位政策 core/law/seat-policy.toml 声明一致。
-KEYS_REL = ".sih/keys.toml"
+#: 仓根（本件在仓内 py 件面，根由 bootstrap 判）。
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+
+#: 接入件落点（机器本地·不进 git）——仓根下相对件（lifecycle.csv:55 登记；与席位政策
+#: core/law/seat-policy.toml 的 keys_rel 声明一致：同一个件，取径只走逻辑键）。
+KEYS_PATH_PARTS = ("repo_root", ".sih", "keys.toml")
+#: 余额账件名（bench 根下的裸文件名；后缀从在册账本键派生，目录由调用方给）。
+ACCT_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
+REMAINS_NAME = "remains" + ACCT_SUFFIX
 #: 接入段名＝provider 名（本批只接 minimax 一家；其余 provider 零行为变化）。
 PROVIDER = "minimax"
 #: 余额回包里订阅额度所在的模型名（找不到就取第一条带全额度的）。
@@ -67,11 +74,11 @@ KEYS_ENV = "SIH_PLAN_REMAINS_KEYS"
 # 一、接入件读面（容错读：坏件／缺件＝空表——不炸跑批）
 # ══════════════════════════════════════════════════════════════════════
 def keys_path(path: Path | str | None = None) -> Path:
-    """接入件落点：显式路径 > 环境变量 SIH_PLAN_REMAINS_KEYS > 仓内默认件。"""
+    """接入件落点：显式路径 > 环境变量 SIH_PLAN_REMAINS_KEYS > 仓内默认件（逻辑键取）。"""
     if path is not None:
         return Path(path)
     env = str(os.environ.get(KEYS_ENV, "") or "").strip()
-    return Path(env) if env else ROOT / KEYS_REL
+    return Path(env) if env else PATHS.join(*KEYS_PATH_PARTS)
 
 
 def load_access(path: Path | str | None = None) -> dict:
@@ -250,7 +257,7 @@ def append_remains(bench_root: Path | str, phase: str, reading: dict | None) -> 
             raise ValueError(f"读数字段 {key!r} 形态不合：{value!r}（须整数或空）")
     if not isinstance(row["provider"], str) or not row["provider"].strip():
         raise ValueError("读数字段 'provider' 形态不合（须非空字符串）")
-    path = Path(bench_root) / "remains.ndjson"
+    path = Path(bench_root) / REMAINS_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(row, ensure_ascii=False) + "\n")
