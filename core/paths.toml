@@ -736,3 +736,26 @@ role = "leaf"
 status = "draft"
 evidence = "lifecycle.csv:174-175; PLAN.md:36"
 notes = "在制实验、探针、rig 与退役材料；不得整体当不可变 datasets。"
+
+[[paths]]
+id = "cache_repo"
+current = ".pytest_cache"
+target = "cache/repo"
+layout = "both"
+base = "repo"
+env = "SIH_CACHE_REPO"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "empty"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "cache"
+lifecycle = "disposable"
+source_state = "target-only"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "PLAN.md:105-110"
+notes = "仓级可弃缓存根（.pytest_cache 等）；缺件按空处理，环境变量可覆盖。"

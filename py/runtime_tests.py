@@ -30,10 +30,13 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LAW_PATH = ROOT / "core" / "law" / "gate-wiring.toml"
-REGISTRY_PATH = ROOT / "core" / "law" / "enforcement-registry.toml"
-POLICY_PATH = ROOT / "core" / "law" / "taskbook-policy.toml"
+from boot import repo_root, paths as _paths, GATE_LEDGER  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+LAW_PATH = PATHS.join("core_law", "gate-wiring.toml")
+REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
+POLICY_PATH = PATHS.join("core_law", "taskbook-policy.toml")
 CLI_NAME = "runtime-tests"
 
 
@@ -44,7 +47,7 @@ def ledger_path() -> Path:
         rel = str((doc.get("close") or {}).get("ledger_path") or "").strip()
     except (OSError, ValueError, tomllib.TOMLDecodeError):
         rel = ""
-    return ROOT / (rel or "core/law/gate-ledger.ndjson")
+    return ROOT / (rel or PATHS.rel("core_law", GATE_LEDGER))
 
 
 def load_ledger_rows(path: Path) -> list[dict]:

@@ -187,6 +187,23 @@ def resolve(explicit: str | None = None, env: dict | None = None, cwd: str | Pat
     return _select(root, layouts, None, source, declared)
 
 
+def resolve_paths(explicit: str | None = None, env: dict | None = None,
+                  cwd: str | Path | None = None, layout: str | None = None):
+    """一行转发到共享 ``pathreg``：解根后返回逻辑键句柄（唯一路径源）。
+
+    设备若需「根 + 逻辑键」，经本函数取得 :class:`pathreg.Registry`；不自行找根、
+    不把键表读成第二本账（P3-dehardcode-design.md §1.1/§1.2）。
+    """
+    resolution = resolve(explicit=explicit, env=env, cwd=cwd, layout=layout)
+    root = Path(resolution["repo_root"])
+    src = root / "toolkit" / "shared" / "pathreg" / "src"
+    entry = str(src)
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+    import pathreg  # noqa: PLC0415  延迟导入：先解根，才知共享库落位
+    return pathreg.Registry(root)
+
+
 def _parse_args(argv: list[str]) -> tuple[str, dict]:
     if not argv or argv[0] in ("-h", "--help"):
         return "help", {}

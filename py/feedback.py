@@ -40,17 +40,21 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import (repo_root, paths as _paths,  # noqa: E402  唯一 bootstrap
+                  FEEDBACK_QUEUE, FEEDBACK_LEDGER)
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
 sys.path.insert(0, str(ROOT / "py"))
 import enforcement_registry as ereg  # noqa: E402  登记册读法（执法面归因＋锚核验通道）
 import model_coverage as mcov  # noqa: E402  数模升级清单读法（升级清单项可被引用）
 import ruling as ruling_mod  # noqa: E402  裁定件只由设备渲（不手写迁入）
 
-POLICY = ROOT / "core" / "law" / "feedback-policy.toml"
-QUEUE = ROOT / "core" / "law" / "feedback-queue.ndjson"
-LEDGER = ROOT / "core" / "law" / "feedback.ndjson"
-BOOKS = ROOT / "core" / "mathematical-model"
-REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
+POLICY = PATHS.join("core_law", "feedback-policy.toml")
+QUEUE = PATHS.join("core_law", FEEDBACK_QUEUE)
+LEDGER = PATHS.join("core_law", FEEDBACK_LEDGER)
+BOOKS = PATHS.get("core_mathematical_model")
+REGISTRY = PATHS.join("core_law", "enforcement-registry.toml")
 GENESIS = "0" * 16
 TOOL = "feedback"
 FB_RE = re.compile(r"^FB-(\d+)$")
@@ -95,8 +99,8 @@ class Ctx:
                  rulings: Path | None = None, borrow_ids: set[str] | None = None):
         self.root = Path(root)
         self.policy = Path(policy) if policy else self.root / "core" / "law" / "feedback-policy.toml"
-        self.queue = Path(queue) if queue else self.root / "core" / "law" / "feedback-queue.ndjson"
-        self.ledger = Path(ledger) if ledger else self.root / "core" / "law" / "feedback.ndjson"
+        self.queue = Path(queue) if queue else self.root / "core" / "law" / FEEDBACK_QUEUE
+        self.ledger = Path(ledger) if ledger else self.root / "core" / "law" / FEEDBACK_LEDGER
         self.books = Path(books) if books else self.root / "core" / "mathematical-model"
         self.registry = Path(registry) if registry else self.root / "core" / "law" / "enforcement-registry.toml"
         self.rulings = Path(rulings) if rulings else self.root / "core" / "law" / "rulings"
@@ -815,8 +819,8 @@ def selftest() -> int:
         (tmp / "evidence.md").write_text("证据件。\n", encoding="utf-8")
         (tmp / "core" / "law").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(POLICY, tmp / "core" / "law" / "feedback-policy.toml")
-        (tmp / "core" / "law" / "feedback-queue.ndjson").write_text("", encoding="utf-8")
-        (tmp / "core" / "law" / "feedback.ndjson").write_text("", encoding="utf-8")
+        (tmp / "core" / "law" / FEEDBACK_QUEUE).write_text("", encoding="utf-8")
+        (tmp / "core" / "law" / FEEDBACK_LEDGER).write_text("", encoding="utf-8")
         ctx = Ctx(root=tmp)
         policy, pproblems = load_policy(ctx.policy)
 

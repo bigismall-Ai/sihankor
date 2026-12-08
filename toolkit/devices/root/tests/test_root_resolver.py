@@ -22,6 +22,9 @@ DEVICE = HERE.parent.parent
 DEVICE_REL = DEVICE.relative_to(REPO)
 RESOLVER = DEVICE / "src/root_resolver.py"
 
+sys.path.insert(0, str(DEVICE / "src"))
+import root_resolver  # noqa: E402  同件进程内导入（resolve_paths 转发共享 pathreg）
+
 
 def _env() -> dict[str, str]:
     env = dict(os.environ)
@@ -168,6 +171,23 @@ class RootResolverTests(unittest.TestCase):
         for key in ("SIH_MODELS_ROOT", "SIH_BENCH_ROOT", "SIH_LEDGER_HOME", "SIH_LEDGER_DB"):
             self.assertNotIn("value", detail["environment"][key])
             self.assertFalse(detail["environment"][key]["reinterpreted"])
+
+
+class ResolvePathsTests(unittest.TestCase):
+    """resolve_paths 一行转发共享 pathreg：根＋逻辑键，未知键 fail-closed。"""
+
+    def test_resolve_paths_returns_logical_registry(self):
+        reg = root_resolver.resolve_paths(cwd=REPO)
+        self.assertEqual(reg.get("core_law"), (REPO / "core" / "law").resolve())
+        self.assertTrue(reg.get("generated").is_dir())
+        self.assertEqual(reg.join("core_law", "cli-registry.toml"),
+                         (REPO / "core" / "law" / "cli-registry.toml").resolve())
+
+    def test_resolve_paths_unknown_key_is_fail_closed(self):
+        reg = root_resolver.resolve_paths(cwd=REPO)
+        with self.assertRaises(Exception) as ctx:
+            reg.get("__no_such_key__")
+        self.assertEqual(getattr(ctx.exception, "code", ""), "unknown_key")
 
 
 if __name__ == "__main__":

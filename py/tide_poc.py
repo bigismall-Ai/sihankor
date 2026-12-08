@@ -42,15 +42,15 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths, SELFTEST_LEDGER  # noqa: E402  唯一 bootstrap
+ROOT = repo_root(Path(__file__)); PATHS = _paths(ROOT)
+sys.path.insert(0, str(ROOT / "py"))
 from ruling import check_all as check_ruling_format  # noqa: E402  归一化设备
-
-ROOT = Path(__file__).resolve().parent.parent
-MODEL_DIR = ROOT / "core" / "mathematical-model"
+MODEL_DIR = PATHS.get("core_mathematical_model")
 CLAIMS_PATH = MODEL_DIR / "_material" / "claims.toml"  # 材料断言册（回指列数据源）
-LAW_DIR = ROOT / "core" / "law"
+LAW_DIR = PATHS.get("core_law")
 REBASE_DIR = LAW_DIR / "rebases"  # 指纹变更申报（改既有公式必须留一张）
-GEN_DIR = ROOT / "generated"
+GEN_DIR = PATHS.get("generated")
 MODEL_OUT = GEN_DIR / "model"
 SELFTEST_OUT = GEN_DIR / "selftest"
 
@@ -1114,7 +1114,7 @@ def main(argv=None) -> int:
     # 公理原始行已随 load_axioms() 收进 RAW_AXIOM_ROWS（来源 law/axioms/）
 
     # 基线对表：基线来自 git 里已提交的 identities.tsv（不在数「36」这个常数上）
-    baseline_text = git_show("generated/model/identities.tsv")
+    baseline_text = git_show(PATHS.rel("generated", "model", "identities.tsv"))
     baseline_src = "git HEAD"
     if baseline_text is None:
         p = MODEL_OUT / "identities.tsv"
@@ -1171,13 +1171,13 @@ def main(argv=None) -> int:
     check("正脸索引确定（两渲字节同）", idx == render_index())
     check("正脸身份表确定（两渲字节同）", ids == render_identities())
     if hook_mode:
-        committed_idx = git_show_index("generated/model/model-index.md")
-        committed_ids = git_show_index("generated/model/identities.tsv")
+        committed_idx = git_show_index(PATHS.rel("generated", "model", "model-index.md"))
+        committed_ids = git_show_index(PATHS.rel("generated", "model", "identities.tsv"))
         face_name = "正脸与暂存版一致（不自我比对）"
         face_detail = "正脸未随模型更新（需重渲并 git add generated/）"
     else:
-        committed_idx = git_show("generated/model/model-index.md")
-        committed_ids = git_show("generated/model/identities.tsv")
+        committed_idx = git_show(PATHS.rel("generated", "model", "model-index.md"))
+        committed_ids = git_show(PATHS.rel("generated", "model", "identities.tsv"))
         face_name = "正脸与已提交版一致（不自我比对）"
         face_detail = "正脸未随模型更新（需重渲并提交 generated/）"
     if committed_idx is None or committed_ids is None:
@@ -1414,7 +1414,7 @@ def main(argv=None) -> int:
     # —— 账本落盘＋重放：账本不再只活在内存里 ——
     state_now = {fid: f["identity"] for fid, f in REG.items()}
     check("账本可重放（内存重放＝现态）", fold_identities() == state_now)
-    led_path = SELFTEST_OUT / "ledger.ndjson"
+    led_path = SELFTEST_OUT / SELFTEST_LEDGER
     if hook_mode:
         check("账本落盘且可重放（文件重放＝现态）", True, "hook 模式不落盘，跳过")
     else:

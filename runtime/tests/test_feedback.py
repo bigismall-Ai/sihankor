@@ -35,17 +35,38 @@ import types
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
+def _load_boot():
+    """按 runner 已给的 sys.path 找 py/boot.py——不自数仓根层级。"""
+    import importlib.util
+    for entry in sys.path:
+        cand = Path(entry or ".") / "py" / "boot.py"
+        if cand.is_file():
+            spec = importlib.util.spec_from_file_location("boot", cand)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules["boot"] = module
+            spec.loader.exec_module(module)
+            return module
+    raise SystemExit("boot_not_found：runner 未把仓根放进 sys.path")
+
+
+boot = _load_boot()
+sys.modules.setdefault("boot", boot)
+REPO_ROOT = boot.repo_root(Path.cwd())
+PATHS = boot.paths(REPO_ROOT)
+# 归属清单 test-ownership.csv:161：device=py/feedback.py，current_runner=legacy unittest discover。
+# 本批只做设计 §4.2「前半」：被测件按注册表名取；直接 import 仍卡在「缺 gateway façade」
+# （ONT-03 总台独拼／ONT-26 设备面不得直连总台，facade 属 P4 同批件），故此处直 import。
+_FB = boot.sihtool("feedback", root=REPO_ROOT)
+sys.path.insert(0, str(_FB.path.parent))
 
 import enforcement_registry as ereg  # noqa: E402  登记册（红清单差集＋锚核验通道）
 import feedback as fb  # noqa: E402  反哺通道（段一执法面）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "feedback-policy.toml"
-REGISTRY_PATH = REPO_ROOT / "core" / "law" / "enforcement-registry.toml"
-BOOKS_DIR = REPO_ROOT / "core" / "mathematical-model"
-QUEUE_PATH = REPO_ROOT / "core" / "law" / "feedback-queue.ndjson"
-LEDGER_PATH = REPO_ROOT / "core" / "law" / "feedback.ndjson"
+POLICY_PATH = PATHS.join("core_law", "feedback-policy.toml")
+REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
+BOOKS_DIR = PATHS.get("core_mathematical_model")
+QUEUE_PATH = PATHS.join("core_law", boot.FEEDBACK_QUEUE)
+LEDGER_PATH = PATHS.join("core_law", boot.FEEDBACK_LEDGER)
 
 # 夹具册（假法条）：两条真承载（enforced）／一条认输态（pure_law＝隐式）／一条断链（broken）。
 FIXTURE_BOOK = """[[formula]]
