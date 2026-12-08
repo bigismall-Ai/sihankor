@@ -57,16 +57,18 @@
 | 阶段 | 页根从哪来 | 谁给 |
 |---|---|---|
 | 现在（切前·旧路形态） | 环境里碰巧有的 `SIH_LEDGER_HOME`（个人 shell 配置——R95.3 不许靠它）；双写路径另有 `tools/ledger_writer.sh` 从法源读生产对做配对核对（两处出处，靠配对护栏兜） | 人／包装器 |
-| **切后（页账形态）** | **注入件**：`tools/ledger_page_root.sh`（新增；读法复用 `tools/ledger_writer.sh` 的 `read_production_pair`：按**声明的 home** 展开 `~`，绝不读进程 HOME；输出单行页根，退出码 0＝有、2＝无）→ 注入 `SIH_LEDGER_HOME` 给钩子与命令入口 | **总台（法源）** |
+| **切后（页账形态）** | **注入件**（**已落地**）：`tools/ledger_page_root.sh`（壳）→ `py/ledger_page_root.py`（唯一实现，读法＝`page_ledger.pairing.production_pair`：按**声明的 home** 展开 `~`，绝不读进程 HOME）；stdout 一行页根；**退出码 0＝有页根（stdout 空＝旧路形态静默）／2＝取不到（明报红）／3＝环境值与法源不一致（明报红）** → 注入 `SIH_LEDGER_HOME` 给钩子（`py/hooks/pre-commit`）与命令入口（正门 `py/ledger_launch.py`） | **总台（法源）** |
 | 拿不到页根 | 页账形态下**明报红**（R122.2：`signoff check` 单行 JSON reject「页账形态下体检面无页根可审」；钩子据此拦提交）——**不退旧面** | 门 |
 
 **旧配置怎么退场**：用户 shell 里导出过的 `SIH_LEDGER_HOME` **删掉**（切后不再需要它；
 留着而与法源页根不一致时由配对护栏红停——两处都不许「碰巧」）。
 
-**迁移步骤**（四步，每步可机械自证）：
-1. 仓内加注入件 `tools/ledger_page_root.sh`（只读解析器，零写面）；
-2. `py/hooks/pre-commit` 与命令入口（`tools/ledger_writer.sh`／正门 `py/ledger_launch.py`）改成**经注入件**取页根（各自不再直接读个人环境的值）；
-3. 用户 shell 里删掉 `SIH_LEDGER_HOME` 的导出（一次性；退场后行为不变）；
+**迁移步骤**（四步；第 1–2 步**已落地**，第 3 步由用户自己决定、第 4 步是切换本身）：
+1. ~~仓内加注入件 `tools/ledger_page_root.sh` + `py/ledger_page_root.py`~~ —— **已落**（只读解析器，零写面）；
+2. ~~`py/hooks/pre-commit` 与正门 `py/ledger_launch.py` 改成**经注入件**取页根~~ —— **已落**
+   （钩子：`sh tools/ledger_page_root.sh` 取页根后 `export SIH_LEDGER_HOME`；正门：页账形态下
+   由法源解析后写进子进程 env；环境里另有一个不一致的 `SIH_LEDGER_HOME` ⇒ 明报红退 2）；
+3. 用户 shell 里删掉 `SIH_LEDGER_HOME` 的导出（**切后可删**；不删也不影响——不一致时按 R126.1(c) 明报红）；
 4. 切值支 → 自证（下三行读数）。
 
 **自证读数（副本演练，2026-12-08T19:57Z–20:05Z；值支形态＝`1bf17c1f`）**：

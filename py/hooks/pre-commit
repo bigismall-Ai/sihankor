@@ -14,6 +14,22 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
 
+# 页根注入件（R126.1）：页根**只由法源给**（core/law/ledger-policy.toml 的
+# [page.production]），个人 shell 里的 SIH_LEDGER_HOME 不作数——注入件自己判：
+#   旧路形态 ⇒ 静默（不注入、不报错）；页账形态 ⇒ 给页根；
+#   取不到（退 2）／环境值与法源不一致（退 3）⇒ 明报红，本钩子不放行（不退旧面）。
+inj_err="$(mktemp "${TMPDIR:-/tmp}/ledger-page-root-hook.XXXXXX" 2>/dev/null || echo /tmp/ledger-page-root-hook.$$)"
+page_root="$(sh tools/ledger_page_root.sh 2>"$inj_err")"
+inj_status=$?
+if [ "$inj_status" -ne 0 ]; then
+  echo "[页根注入拦] 页根取不到或环境里的 SIH_LEDGER_HOME 与法源不一致——本页账形态的提交不许进仓（不退旧面）。"
+  cat "$inj_err" 2>/dev/null
+  rm -f "$inj_err" 2>/dev/null
+  exit 1
+fi
+[ -n "$page_root" ] && export SIH_LEDGER_HOME="$page_root"
+rm -f "$inj_err" 2>/dev/null
+
 out=$(env PYTHONPATH=py python3 py/signoff.py check 2>&1)
 if [ $? -ne 0 ]; then
   echo "[GRA-14 拦] 没有签核包（或有未签包）的提交不许进仓。核签红线："

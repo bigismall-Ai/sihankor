@@ -38,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "py"))
 
+import ledger_page_root
 from page_ledger import policy as page_policy  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 
@@ -114,6 +115,16 @@ def _parse_args(argv: list[str]) -> tuple[dict, str, list[str]]:
             ticket, rest)
 
 
+
+def _same_path(a, b) -> bool:
+    """物理同一性（展开 ~ 按进程 HOME——只用于**比对**；注入值来自法源）。"""
+    from pathlib import Path
+    try:
+        return Path(a).expanduser().resolve() == Path(b).expanduser().resolve()
+    except OSError:
+        return False
+
+
 def _check_inherited_env() -> list[str]:
     """查继承环境：旧**四枚**模式旗／位置旗在场 ⇒ 报出旗名与改法（由上层退 2）。"""
     found = []
@@ -134,14 +145,61 @@ def main(argv: list[str]) -> int:
     if not rest:
         return emit("usage", "正门缺目标命令（-- <命令名> [参数…]）", 2)
 
-    inherited = _check_inherited_env()
-    if inherited:
+    inherited_old = [name for name in OLD_MODE_FLAGS if name in os.environ]
+    if inherited_old:
         return emit("reject", {
             "reason": "继承环境里有已作废／须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
-            "flags": inherited,
+            "flags": inherited_old,
             "fix": ("模式旗已作废：改走法源 core/law/ledger-policy.toml 的 [page.mode] 段"
                     "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
         }, 2)
+
+    # R126.1：形态与页根用**同一个解析器**（现行 resolve_mode，含会话覆盖）——
+    # 旧路形态下继承的位置旗照旧拒（口径不变）；页账形态下页根由法源给，
+    # 环境里若另有一个不一致的 SIH_LEDGER_HOME ⇒ 明报红（不许静默二选一）。
+    try:
+        page_mode = page_policy.resolve_mode()
+    except PageLedgerError as exc:
+        return emit("reject", {"reason": f"法源模式求值红：{exc}"}, 2)
+    law_root = None
+    if ledger_page_root.mode_touches_pages(page_mode):
+        try:
+            law_root = ledger_page_root.resolve_page_root()
+        except PageLedgerError as exc:
+            return emit("reject", {
+                "reason": f"页账形态下页根取不到（不退旧面）：{exc}",
+                "fix": "核 core/law/ledger-policy.toml 的 [page.production]（三键在位）",
+            }, 2)
+        env_home = str(os.environ.get("SIH_LEDGER_HOME", "") or "").strip()
+        if env_home:
+            if not _same_path(env_home, law_root):
+                return emit("reject", {
+                    "reason": "环境里的 SIH_LEDGER_HOME 与法源页根不一致（不许静默二选一）",
+                    "env_page_root": env_home, "law_page_root": str(law_root),
+                    "fix": "撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致",
+                }, 2)
+            # 一致 ⇒ 无差别（照常继续，页根仍由法源给）。
+        if "SIH_LEDGER_DB" in os.environ:
+            return emit("reject", {
+                "reason": "继承环境里有须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
+                "flags": ["SIH_LEDGER_DB"],
+                "fix": "库位置旗改用 --ledger-db 选项（页根由法源给，不走环境）",
+            }, 2)
+        if options["page_root"] and not _same_path(options["page_root"], law_root):
+            return emit("reject", {
+                "reason": "--ledger-page-root 与法源页根不一致（不许静默二选一）",
+                "option_page_root": options["page_root"], "law_page_root": str(law_root),
+                "fix": "演练／测试要换页根就改克隆里的法源（core/law/ledger-policy.toml）",
+            }, 2)
+    else:
+        inherited_pos = [name for name in POSITION_FLAGS if name in os.environ]
+        if inherited_pos:
+            return emit("reject", {
+                "reason": "继承环境里有已作废／须走正门的环境旗——正门不洗、不按缺省跑（起子程序前拒）",
+                "flags": inherited_pos,
+                "fix": ("模式旗已作废：改走法源 core/law/ledger-policy.toml 的 [page.mode] 段"
+                        "（或用 --ledger-mode 覆盖）；位置旗改用 --ledger-page-root／--ledger-db 选项"),
+            }, 2)
 
     overrides = options["mode"]
     if overrides and not ticket.strip():
@@ -177,6 +235,9 @@ def main(argv: list[str]) -> int:
     # 位置旗：经正门一律走正门选项（继承来的已拒）——把选项写进子进程 env。
     if options["page_root"]:
         child_env["SIH_LEDGER_HOME"] = options["page_root"]
+    elif law_root is not None:
+        # R126.1：页账形态下页根由法源给（注入件同一读法），不靠环境里碰巧有的值。
+        child_env["SIH_LEDGER_HOME"] = str(law_root)
     if options["db_path"]:
         child_env["SIH_LEDGER_DB"] = options["db_path"]
     # 会话覆盖：写进**一个**登记过的变量（唯一求值点只认它）。
