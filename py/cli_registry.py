@@ -4,16 +4,20 @@
 只判「写得合不合写法」（机械格式门）。py/sih.py、py/gates.py、py/guide.py 三方共用
 同一读法（tide_poc 被多件 import 的同例），防三处各读各的漂成两本账。
 
+按名取命令句柄走 :func:`locate`：注册表路径经逻辑键取（``core_law`` ＋本设备裸文件名），
+布局段与仓根一律不手拼（R77.1-1／R77.1-3）。
+
 本件不是 CLI（无 __main__），不上册——册上登记的是命令，不是模块。
 """
 from __future__ import annotations
 
 import re
+import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / "core" / "law" / "cli-registry.toml"
+REGISTRY_NAME = "cli-registry.toml"  # 裸文件名住本设备（R77.1-3）；目录段经键取
+
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")  # 照裁定 slug 同款规矩：连字符小写
 REQUIRED = ("name", "path", "usage", "in_gates")
@@ -21,11 +25,19 @@ OPTIONAL = ("note", "scope")
 SCOPES = ("repo", "runtime")
 
 
-def load(path: Path = REGISTRY) -> tuple[list[dict], list[str]]:
+def registry_path(root=None) -> Path:
+    """注册表路径：经 ``paths.join("core_law", REGISTRY_NAME)`` 取（不手拼布局段）。"""
+    import boot  # noqa: PLC0415  同目录引导件，延迟导入免环（boot 只在 tool() 里回头用本件）
+    return boot.paths(root).join("core_law", REGISTRY_NAME)
+
+
+def load(path: Path | None = None) -> tuple[list[dict], list[str]]:
     """读注册表 →（行列表, 问题清单）。问题清单非空即调用方红，失败关闭不猜。
 
     行 dict 键：name／path／usage／in_gates／note／scope（scope 缺省 "repo"）。
+    ``path`` 缺省经 :func:`registry_path` 取（既有调用方``cr.load()``不受影响）。
     """
+    path = registry_path() if path is None else Path(path)
     problems: list[str] = []
     rows: list[dict] = []
     if not path.is_file():
@@ -86,6 +98,30 @@ def find(rows: list[dict], name: str) -> dict | None:
         if row["name"] == name:
             return row
     return None
+
+
+def locate(name: str, root=None) -> dict:
+    """按名字给命令句柄 ``{name, rel, path, interpreter}``；未登记／册不合写法即红。
+
+    注册表路径与仓根经引导件（``boot.paths`` → root 设备 → 共享 pathreg）取，
+    布局段零手拼；解释器暂为当前进程解释器（``sys.executable``）。
+    """
+    import boot  # noqa: PLC0415  同目录引导件，延迟导入免环
+    paths = boot.paths(root)
+    registry = paths.join("core_law", REGISTRY_NAME)
+    rows, problems = load(registry)
+    if problems:
+        raise SystemExit(f"cli_registry.locate：注册表不合写法：{'；'.join(problems)}")
+    row = find(rows, name)
+    if row is None:
+        where = paths.rel("core_law", REGISTRY_NAME)
+        raise SystemExit(f"cli_registry.locate：未登记命令 {name!r}（{where} 无此行）")
+    rel = str(row["path"])
+    target = paths.resolve_rel(rel)
+    if not target.is_file():
+        raise SystemExit(f"cli_registry.locate：命令件缺件 {rel}（解析位 {target}）")
+    return {"name": name, "rel": rel, "path": target,
+            "interpreter": sys.executable}
 
 
 def docstring_first_line(py_path: Path) -> str | None:

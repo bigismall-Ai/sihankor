@@ -26,6 +26,11 @@ from pathlib import Path, PurePosixPath
 TOOL = "root"
 VERSION = "pilot-root@draft-2026-12-08"
 
+# 共享库 pathreg 的落位——root 设备里唯一的布局字面锚（R77.1-1）。
+# 引导件（py/boot.py）与一切消费者都不许另存这份落位；它们只经本设备的
+# pathreg_source()/resolve_paths() 取得导入位。
+PATHREG_SRC_REL = "toolkit/shared/pathreg/src"
+
 MARKER_SETS = {
     "current": ("core/law/cli-registry.toml", "py/sih.py", "lean-toolchain"),
     "target": ("core/law/cli-registry.toml", "toolkit/registry.toml", "lean-toolchain"),
@@ -187,21 +192,36 @@ def resolve(explicit: str | None = None, env: dict | None = None, cwd: str | Pat
     return _select(root, layouts, None, source, declared)
 
 
-def resolve_paths(explicit: str | None = None, env: dict | None = None,
-                  cwd: str | Path | None = None, layout: str | None = None):
+def pathreg_source(root: str | Path) -> Path:
+    """共享 ``pathreg`` 包源码根（``.../shared/pathreg/src``）——本设备唯一告知位。"""
+    return Path(root) / PATHREG_SRC_REL
+
+
+def import_pathreg(root: str | Path):
+    """把 ``root`` 树的 ``pathreg`` 放进导入面（幂等）并按名返回模块。"""
+    entry = str(pathreg_source(root))
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+    import pathreg  # noqa: PLC0415  延迟导入：先解根，才知共享库落位
+    return pathreg
+
+
+def resolve_paths(root: str | Path | None = None, explicit: str | None = None,
+                  env: dict | None = None, cwd: str | Path | None = None,
+                  layout: str | None = None):
     """一行转发到共享 ``pathreg``：解根后返回逻辑键句柄（唯一路径源）。
 
     设备若需「根 + 逻辑键」，经本函数取得 :class:`pathreg.Registry`；不自行找根、
     不把键表读成第二本账（P3-dehardcode-design.md §1.1/§1.2）。
+
+    两种入口：``root`` 已给（调用方已知根，例如引导件 ``paths(root)``）即按显式根
+    校验；未给则照四级顺序解根（显式 > env > cwd > module > 红）。
     """
+    if root is not None:
+        explicit = str(root)
     resolution = resolve(explicit=explicit, env=env, cwd=cwd, layout=layout)
-    root = Path(resolution["repo_root"])
-    src = root / "toolkit" / "shared" / "pathreg" / "src"
-    entry = str(src)
-    if entry not in sys.path:
-        sys.path.insert(0, entry)
-    import pathreg  # noqa: PLC0415  延迟导入：先解根，才知共享库落位
-    return pathreg.Registry(root)
+    repo_root = Path(resolution["repo_root"])
+    return import_pathreg(repo_root).Registry(repo_root)
 
 
 def _parse_args(argv: list[str]) -> tuple[str, dict]:

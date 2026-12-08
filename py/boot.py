@@ -1,77 +1,97 @@
-"""py/boot.py —— 唯一 bootstrap：找仓根、取逻辑路径句柄、按名找命令。
+"""boot.py —— 唯一 bootstrap：找仓根、取逻辑路径句柄、按名找命令。
 
-设计口径（P3-dehardcode-design.md §1.3）：
-    * :func:`repo_root` —— 迭代 ``.parents`` 不取下标，用完整 marker 组合判根；
+通道口径（R77.1-1，P3-dehardcode-design.md §1.3）：
+    * :func:`repo_root` —— 一律转发 root 设备现成的 ``resolve()``（显式 > env >
+      cwd／module marker > 失败关闭；cwd 与 module 找到不同根即红）。本件**不存**
+      marker 组合，也不猜父目录；
     * :func:`paths` —— 返回 :class:`pathreg.Registry` 句柄（逻辑键取路径的唯一通道）；
-    * :func:`sihtool` —— 读 ``core/law/cli-registry.toml``，按名字给出命令路径与解释器。
+    * :func:`tool` —— 转发 ``py/cli_registry.locate(name)``，按名字给命令句柄。
 
-本件还集中登记了几个「文件名常量」（``FEEDBACK_QUEUE`` 等）：它们是仓内逻辑位置
-的**相对名**，不是可分布在各工具里的字面量——各工具只经本件引用，避免把
-``.ndjson`` 末段散落在多处而再生硬编码。本件不是 CLI（无 ``__main__``），不上册。
+本件唯一的字面锚是 root 设备入口路径（见 :data:`ROOT_DEVICE_ENTRY_REL` 自带 evidence）；
+共享库 pathreg 的落位只由 root 设备知道。本件**不登记**任何领域的文件名常量——
+裸文件名住它所属设备的模块里。本件不是 CLI（无 ``__main__``），不上册。
 """
 from __future__ import annotations
 
+import importlib.util
 import sys
-import tomllib
-from dataclasses import dataclass
 from pathlib import Path
 
-MARKERS = ("core/law/cli-registry.toml", "py/sih.py", "lean-toolchain")
+# 字面锚①（本件唯一）：root 设备入口，仓根相对位。
+# evidence: R77.1-1「py/boot.py 定型后只许有一个字面锚——root 设备入口」；
+#           root 设备 = toolkit/devices/root（card.toml／SPEC.md 在案）。
+ROOT_DEVICE_ENTRY_REL = "toolkit/devices/root/src/root_resolver.py"
 
-# 逻辑相对名（唯一字面量落点；消费者只引用常量）
-FEEDBACK_QUEUE = "feedback-queue.ndjson"
-FEEDBACK_LEDGER = "feedback.ndjson"
-GATE_LEDGER = "gate-ledger.ndjson"
-SELFTEST_LEDGER = "ledger.ndjson"
+_ROOT_DEVICE_PREFIX = "_sih_root_device"
+_ROOT_DEVICES: dict[str, object] = {}
+
+
+def _root_device():
+    """按字面锚向上找 root 设备入口，按文件位置装载该模块（同树只装一次）。
+
+    不走 ``import root_resolver``：sys.path 里可能先有另一棵树的同名模块，按名取会
+    认错树；本件只认自己向上找到的那一件。
+    """
+    here = Path(__file__).resolve()
+    entry = None
+    for cand in (here.parent, *here.parents):
+        probe = cand / ROOT_DEVICE_ENTRY_REL
+        if probe.is_file():
+            entry = probe
+            break
+    if entry is None:
+        raise SystemExit(
+            f"root_device_not_found：从 {here.parent} 向上无 {ROOT_DEVICE_ENTRY_REL}")
+    key = str(entry)
+    module = _ROOT_DEVICES.get(key)
+    if module is None:
+        name = f"{_ROOT_DEVICE_PREFIX}:{len(_ROOT_DEVICES)}"
+        spec = importlib.util.spec_from_file_location(name, entry)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+        _ROOT_DEVICES[key] = module
+    return module
 
 
 def repo_root(start=None) -> Path:
-    """从 ``start``（缺省本模块位置）向上找完整 marker 根的仓根。"""
-    here = Path(start).resolve() if start is not None else Path(__file__).resolve()
-    base = here if here.is_dir() else here.parent
-    for cand in (base, *base.parents):
-        if all((cand / marker).is_file() for marker in MARKERS):
-            return cand
-    raise SystemExit(f"root_not_found：从 {base} 向上无完整 marker 组合")
+    """仓根：一律转发 root 设备的 ``resolve()``（本件不存 marker、不自数层级）。
+
+    ``start`` 缺省＝cwd／本模块位置两条按标志上行（root 设备判 cwd 与模块不同根即红）；
+    给了 ``start`` 即以它为唯一起点（同一位置同时作 cwd 与模块锚）。
+    """
+    device = _root_device()
+    if start is None:
+        cwd, module_path = Path.cwd(), Path(__file__)
+    else:
+        origin = Path(start)
+        cwd = origin.parent if origin.is_file() else origin
+        module_path = cwd
+    try:
+        resolution = device.resolve(cwd=cwd, module_path=module_path)
+    except device.ResolveError as exc:
+        raise SystemExit(f"{exc.code}：{exc.message}")
+    return Path(resolution["repo_root"])
 
 
-def _pathreg(root: Path):
-    src = root / "toolkit" / "shared" / "pathreg" / "src"
-    entry = str(src)
+def paths(root=None, registry_path=None):
+    """逻辑路径句柄：``paths().get("core_law")``／``.join``／``.rel``。
+
+    导入位由 root 设备告知（:func:`root_resolver.pathreg_source`），本件只插这一次。
+    ``registry_path`` 只给「沙箱根复用真注册表」用（缺省＝root 下的注册表）。
+    """
+    device = _root_device()
+    repo = Path(root).resolve() if root is not None else repo_root()
+    entry = str(device.pathreg_source(repo))
     if entry not in sys.path:
         sys.path.insert(0, entry)
     import pathreg  # noqa: PLC0415  延迟导入：先有根，才知共享库落位
-    return pathreg
+    if registry_path is not None:
+        return pathreg.Registry(repo, registry_path=registry_path)
+    return pathreg.Registry(repo)
 
 
-def paths(root=None):
-    """逻辑路径句柄：``paths().get("core_law")``／``.join``／``.rel``。"""
-    repo = Path(root).resolve() if root is not None else repo_root()
-    return _pathreg(repo).Registry(repo)
-
-
-@dataclass(frozen=True)
-class ToolHandle:
-    """注册表一行命令的句柄（名字→路径＋解释器，测试/脚本按名取）。"""
-
-    name: str
-    rel: str
-    path: Path
-    interpreter: str
-    invocation: str = "script"
-
-
-def sihtool(name: str, root=None) -> ToolHandle:
-    """按名字从 CLI 注册表现取命令句柄；未登记即红，不回退猜测。"""
-    repo = Path(root).resolve() if root is not None else repo_root()
-    registry_path = repo / "core" / "law" / "cli-registry.toml"
-    try:
-        doc = tomllib.loads(registry_path.read_text(encoding="utf-8"))
-    except (OSError, tomllib.TOMLDecodeError) as exc:
-        raise SystemExit(f"sihtool：注册表读取失败 {registry_path}: {exc}")
-    for row in doc.get("cli", []):
-        if str(row.get("name")) == name:
-            rel = str(row["path"])
-            return ToolHandle(name=name, rel=rel, path=repo / rel,
-                              interpreter=sys.executable)
-    raise SystemExit(f"sihtool：未登记命令 {name!r}（core/law/cli-registry.toml 无此行）")
+def tool(name: str, root=None) -> dict:
+    """按名字取命令句柄 ``{name, rel, path, interpreter}``；转发 ``cli_registry.locate``。"""
+    import cli_registry  # noqa: PLC0415  py 家族同目录设备，延迟导入免环
+    return cli_registry.locate(name, root=root)

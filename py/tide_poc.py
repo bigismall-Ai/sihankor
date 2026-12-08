@@ -2,7 +2,7 @@
 """潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 
 跑法：
-    cd sihankor && python3 py/tide_poc.py
+    cd sihankor && tide-poc
 退出码：0＝全绿；1＝有红。
 
 验证面：
@@ -17,7 +17,7 @@
   ✅ 审计三点：结构孤儿、隐边、死边（全档大潮逐公理掀潮，只看不改）
   ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
   ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
-  ✅ 账本可重放：事件落盘 generated/selftest/ledger.ndjson，重放身份表＝现态
+  ✅ 账本可重放：事件落自测生成物目录（键 generated／selftest），重放身份表＝现态
   ✅ 判重第二规范形：自由变量按首现序归一（canon_free），换名等价即拒；身份派生零改动
   ✅ 同名覆写防护＋账图对账：在册 fact_id 拒覆写（FACT_ID_EXISTS）；身份表逐条对回账本事件链
   ✅ 变异对照：篡改回执／基线指纹／账本／身份表，四处坏样本都能让闸红（不再是自证）
@@ -42,9 +42,10 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-from boot import repo_root, paths as _paths, SELFTEST_LEDGER  # noqa: E402  唯一 bootstrap
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 ROOT = repo_root(Path(__file__)); PATHS = _paths(ROOT)
-sys.path.insert(0, str(ROOT / "py"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # 本件同目录设备（不按布局名拼）
+SELFTEST_LEDGER = "ledger.ndjson"  # 本设备自测账文件名（裸名住所属设备）
 from ruling import check_all as check_ruling_format  # noqa: E402  归一化设备
 MODEL_DIR = PATHS.get("core_mathematical_model")
 CLAIMS_PATH = MODEL_DIR / "_material" / "claims.toml"  # 材料断言册（回指列数据源）
@@ -1101,7 +1102,7 @@ def expect_reject(name: str, recs: list[dict], reason: str, rule=None) -> None:
 def main(argv=None) -> int:
     args = list(argv or [])
     if any(a != "--hook" for a in args):
-        print("用法：python3 py/tide_poc.py [--hook]")
+        print("用法：tide-poc [--hook]")
         return 2
     hook_mode = "--hook" in args
 
@@ -1174,12 +1175,12 @@ def main(argv=None) -> int:
         committed_idx = git_show_index(PATHS.rel("generated", "model", "model-index.md"))
         committed_ids = git_show_index(PATHS.rel("generated", "model", "identities.tsv"))
         face_name = "正脸与暂存版一致（不自我比对）"
-        face_detail = "正脸未随模型更新（需重渲并 git add generated/）"
+        face_detail = "正脸未随模型更新（需重渲并 git add 生成物目录）"
     else:
         committed_idx = git_show(PATHS.rel("generated", "model", "model-index.md"))
         committed_ids = git_show(PATHS.rel("generated", "model", "identities.tsv"))
         face_name = "正脸与已提交版一致（不自我比对）"
-        face_detail = "正脸未随模型更新（需重渲并提交 generated/）"
+        face_detail = "正脸未随模型更新（需重渲并提交生成物目录）"
     if committed_idx is None or committed_ids is None:
         check(face_name, True, "无 git 基线，跳过")
     else:

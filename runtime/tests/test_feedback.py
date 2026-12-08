@@ -16,7 +16,7 @@
   ⑧ 每批 ≤10：第 11 项拒。
   ＋ 自举冒烟：本批发现件（borrow_only 归因口径）真数据走一遍通道（register→待签）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_feedback.py" -v`
+跑法：经已登记门名 runtime-tests 的 runner（或测试命令 `unittest discover -s tests -p test_feedback.py`）。
 
 诚实面（前置说明，不藏）：
   · ③④⑤⑦⑧ 的坏料与夹具全住 tempfile；真实法源只被读，不被写。
@@ -35,29 +35,15 @@ import types
 import unittest
 from pathlib import Path
 
-def _load_boot():
-    """按 runner 已给的 sys.path 找 py/boot.py——不自数仓根层级。"""
-    import importlib.util
-    for entry in sys.path:
-        cand = Path(entry or ".") / "py" / "boot.py"
-        if cand.is_file():
-            spec = importlib.util.spec_from_file_location("boot", cand)
-            module = importlib.util.module_from_spec(spec)
-            sys.modules["boot"] = module
-            spec.loader.exec_module(module)
-            return module
-    raise SystemExit("boot_not_found：runner 未把仓根放进 sys.path")
+import boot  # noqa: E402  唯一 bootstrap（导入环境由 runner／测试命令给）
 
-
-boot = _load_boot()
-sys.modules.setdefault("boot", boot)
 REPO_ROOT = boot.repo_root(Path.cwd())
 PATHS = boot.paths(REPO_ROOT)
+import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
 # 归属清单 test-ownership.csv:161：device=py/feedback.py，current_runner=legacy unittest discover。
-# 本批只做设计 §4.2「前半」：被测件按注册表名取；直接 import 仍卡在「缺 gateway façade」
-# （ONT-03 总台独拼／ONT-26 设备面不得直连总台，facade 属 P4 同批件），故此处直 import。
-_FB = boot.sihtool("feedback", root=REPO_ROOT)
-sys.path.insert(0, str(_FB.path.parent))
+# 过渡态：被测件按注册表名取；本文件仍直 import（路 B 门面到位后换成只经总台 call，
+# 用户批注二 2026-12-08：进 git 的测试只许经总台；换装由 P3-TESTKIT 同批完成）。
+_FB = boot.tool("feedback", root=REPO_ROOT)
 
 import enforcement_registry as ereg  # noqa: E402  登记册（红清单差集＋锚核验通道）
 import feedback as fb  # noqa: E402  反哺通道（段一执法面）
@@ -65,8 +51,8 @@ import feedback as fb  # noqa: E402  反哺通道（段一执法面）
 POLICY_PATH = PATHS.join("core_law", "feedback-policy.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
 BOOKS_DIR = PATHS.get("core_mathematical_model")
-QUEUE_PATH = PATHS.join("core_law", boot.FEEDBACK_QUEUE)
-LEDGER_PATH = PATHS.join("core_law", boot.FEEDBACK_LEDGER)
+QUEUE_PATH = PATHS.get("feedback_queue")
+LEDGER_PATH = PATHS.get("feedback")
 
 # 夹具册（假法条）：两条真承载（enforced）／一条认输态（pure_law＝隐式）／一条断链（broken）。
 FIXTURE_BOOK = """[[formula]]
@@ -138,7 +124,7 @@ fact_id = "D-01"
 book = "demo.toml"
 status = "enforced"
 note = "夹具：有执法点。"
-enforcers = ["py/none.py:x"]
+enforcers = ["none.py:x"]
 watchers = ["执法登记"]
 
 [[entry]]
@@ -146,7 +132,7 @@ fact_id = "D-02"
 book = "demo.toml"
 status = "enforced"
 note = "夹具：有执法点。"
-enforcers = ["py/none.py:x"]
+enforcers = ["none.py:x"]
 watchers = ["执法登记"]
 
 [[entry]]
@@ -176,16 +162,16 @@ class Fixture:
 
     def __init__(self, root: Path):
         self.root = root
-        (root / "core" / "law" / "rulings").mkdir(parents=True, exist_ok=True)
-        (root / "core" / "mathematical-model").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(POLICY_PATH, root / "core" / "law" / "feedback-policy.toml")
-        (root / "core" / "mathematical-model" / "demo.toml").write_text(
-            FIXTURE_BOOK, encoding="utf-8")
-        (root / "core" / "law" / "enforcement-registry.toml").write_text(
+        self.reg = pathreg.Registry(root, registry_path=PATHS.registry_path)
+        (self.reg.path("core_law") / "rulings").mkdir(parents=True, exist_ok=True)
+        books = self.reg.path("core_mathematical_model")
+        books.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(POLICY_PATH, self.reg.join("core_law", "feedback-policy.toml"))
+        (books / "demo.toml").write_text(FIXTURE_BOOK, encoding="utf-8")
+        self.reg.join("core_law", "enforcement-registry.toml").write_text(
             FIXTURE_REGISTRY, encoding="utf-8")
         (root / "evidence.md").write_text("夹具审阅档。\n", encoding="utf-8")
-        (root / "py").mkdir(exist_ok=True)
-        self.ctx = fb.Ctx(root=root)
+        self.ctx = fb.Ctx(root=root, paths=self.reg)
 
     @staticmethod
     def quiet(fn, *a, **kw):
@@ -295,18 +281,18 @@ class HumanSignTest(unittest.TestCase):
             self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="候裁")),
                              0)
             books_before = {p.name: p.read_bytes()
-                            for p in (fx.root / "core" / "mathematical-model").glob("*.toml")}
+                            for p in (fx.reg.path("core_mathematical_model")).glob("*.toml")}
             real_before = {p.name: p.read_bytes() for p in BOOKS_DIR.glob("*.toml")}
             code = fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted")
             self.assertEqual(code, 0, "promote 应产待签件")
             # 待签件在场且仍是待签（未签发）
-            ruling = fx.root / "core" / "law" / "rulings" / "feedback-fb-001.md"
+            ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             self.assertTrue(ruling.is_file(), "待签裁定件应在场")
             head = ruling.read_text(encoding="utf-8").splitlines()[0]
             self.assertTrue(head.endswith("（待签）"), f"件应是待签态：{head}")
             # 数学册零改动（夹具册与真册都逐字节不变）
             books_after = {p.name: p.read_bytes()
-                           for p in (fx.root / "core" / "mathematical-model").glob("*.toml")}
+                           for p in (fx.reg.path("core_mathematical_model")).glob("*.toml")}
             self.assertEqual(books_before, books_after, "promote 不许改数学册（夹具册）")
             real_after = {p.name: p.read_bytes() for p in BOOKS_DIR.glob("*.toml")}
             self.assertEqual(real_before, real_after, "promote 不许改数学册（真册）")
@@ -344,7 +330,7 @@ class ParkingOrderTest(unittest.TestCase):
             self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="")), 0)
             self.assertEqual(fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "promoted"), 0)
             # 人签（本测试代人为之：去「（待签）」后缀）——生产上这一步只由人做
-            ruling = fx.root / "core" / "law" / "rulings" / "feedback-fb-001.md"
+            ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             lines = ruling.read_text(encoding="utf-8").splitlines()
             lines[0] = lines[0].removesuffix("（待签）")
             ruling.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -392,7 +378,7 @@ class ParkingOrderTest(unittest.TestCase):
             self.assertEqual(fx.register(), 0)
             self.assertEqual(fx.quiet(fb.cmd_park, fx.ctx, _args(fb_id="FB-001", note="")), 0)
             self.assertEqual(fx.quiet(fb.cmd_candidate, fx.ctx, "FB-001", "discarded"), 0)
-            ruling = fx.root / "core" / "law" / "rulings" / "feedback-fb-001.md"
+            ruling = fx.reg.join("core_law", "rulings") / "feedback-fb-001.md"
             self.assertTrue(ruling.is_file())
             head = ruling.read_text(encoding="utf-8").splitlines()[0]
             self.assertTrue(head.endswith("（待签）"), f"废弃候选也是候签件：{head}")
@@ -412,9 +398,9 @@ class RedListTest(unittest.TestCase):
     def test_diff_attributes_three_states(self):
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
-            doc = tomllib.loads((fx.root / "core" / "law" /
+            doc = tomllib.loads(fx.reg.join("core_law",
                                   "enforcement-registry.toml").read_text(encoding="utf-8"))
-            formulas = fb.book_formulas(fx.root / "core" / "mathematical-model")
+            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))
             diff = ereg.redlist_diff(doc, formulas, borrow_ids=set())
             self.assertNotIn("error", diff, f"归因规则须住数据件：{diff.get('error')}")
             # 两条显式登记＝有效承载，不进红清单
@@ -432,9 +418,9 @@ class RedListTest(unittest.TestCase):
         """borrow-only 优先于 status：AGT-05/08 落升级队列而非绿（现盘真读数口径）。"""
         with tempfile.TemporaryDirectory() as tds:
             fx = Fixture(Path(tds))
-            doc = tomllib.loads((fx.root / "core" / "law" /
+            doc = tomllib.loads(fx.reg.join("core_law",
                                   "enforcement-registry.toml").read_text(encoding="utf-8"))
-            formulas = fb.book_formulas(fx.root / "core" / "mathematical-model")
+            formulas = fb.book_formulas(fx.reg.path("core_mathematical_model"))
             diff = ereg.redlist_diff(doc, formulas, borrow_ids={"D-04"})
             self.assertEqual([r["fact_id"] for r in diff["implicit"]], ["D-03", "D-04"])
             self.assertEqual(diff["broken"], [], "borrow-only 不得落断链组")
@@ -453,26 +439,27 @@ class AnchorSliceTest(unittest.TestCase):
     def test_tampered_anchor_quote_is_red_then_restored(self):
         with tempfile.TemporaryDirectory() as tds:
             root = Path(tds)
-            # 临时副本仓：真模型册＋真锚件＋真登记册（路径相对根解析）
-            shutil.copytree(BOOKS_DIR, root / "core" / "mathematical-model")
-            (root / "runtime" / "proofs").mkdir(parents=True)
-            (root / "core" / "law").mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REGISTRY_PATH, root / "core" / "law" / "enforcement-registry.toml")
+            reg = pathreg.Registry(root, registry_path=PATHS.registry_path)
+            # 临时副本仓：真模型册＋真锚件＋真登记册（路径经沙箱注册表取）
+            shutil.copytree(BOOKS_DIR, reg.path("core_mathematical_model"))
+            (reg.path("tests").parent / "proofs").mkdir(parents=True)
+            reg.path("core_law").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REGISTRY_PATH, reg.join("core_law", "enforcement-registry.toml"))
             # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
             # 硬编码两件打样锚会在锚扩容后漏拷新锚，副本仓自己先红）。
-            doc = ereg.load_registry(root / "core" / "law" / "enforcement-registry.toml")
+            doc = ereg.load_registry(reg.join("core_law", "enforcement-registry.toml"))
             for entry in (doc.get("anchors") or {}).get("entry") or []:
                 rel = str(entry.get("file") or "")
                 self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
                 dst = root / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(REPO_ROOT / rel, dst)
-            formulas = fb.book_formulas(root / "core" / "mathematical-model")
+            formulas = fb.book_formulas(reg.get("core_mathematical_model"))
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
 
             # 篡改任一锚引文行：改法源那一行的引文内容（法源改行、锚未随）
-            book = root / "core" / "mathematical-model" / "agent-runtime.toml"
+            book = reg.get("core_mathematical_model") / "agent-runtime.toml"
             original = book.read_bytes()
             text = original.decode("utf-8")
             tampered = text.replace("completed(s) → ∃ c . c ∈ wo.accept(wo(s))",
@@ -596,7 +583,7 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         rows, _ = fb.read_chain(QUEUE_PATH)
         self.assertTrue(rows)
         fb_id = str(rows[0]["fb_id"])
-        ruling = REPO_ROOT / "core" / "law" / "rulings" / f"feedback-{fb_id.lower()}.md"
+        ruling = PATHS.join("core_law", "rulings", f"feedback-{fb_id.lower()}.md")
         self.assertTrue(ruling.is_file(), f"待签件须在场：{ruling.name}")
         head = ruling.read_text(encoding="utf-8").splitlines()[0]
         # FB-001 生命周期活断言（2026-11-16 用户已签发）：待签或已签发两态合法；

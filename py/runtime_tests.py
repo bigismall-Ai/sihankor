@@ -2,9 +2,9 @@
 """真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。
 
 用法：
-    python3 py/runtime_tests.py          # 门面：照覆盖面册钉面逐件真跑（每件独立进程）
-    python3 py/runtime_tests.py --stats  # 读数（钉面清单，不跑）
-    python3 py/runtime_tests.py --gate-delta <行1> <行2>   # 门禁台账任意两行现算
+    runtime-tests          # 门面：照覆盖面册钉面逐件真跑（每件独立进程）
+    runtime-tests --stats  # 读数（钉面清单，不跑）
+    runtime-tests --gate-delta <行1> <行2>   # 门禁台账任意两行现算
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 门禁台账现算模式（--gate-delta，行1＝上版／行2＝本次）：
@@ -14,10 +14,10 @@
     现算为主（台账里有的红一律现算点名），手册只补账外红（环境类、台账里没有的）。
     现算连续 N 批覆盖同名红 → 该手册条目列「可删候选」（N 住册，不写死在代码里）。
 
-判据住 core/law/gate-wiring.toml（[[gate]] name="真机运行时" 的 pin 面＝钉面清单），
+判据住法源侧门接线册（键 core_law／gate-wiring.toml）（[[gate]] name="真机运行时" 的 pin 面＝钉面清单），
 代码只求值：一件钉面＝一件 runtime 考题件，门跑的时候就在跑它。
 每件独立进程跑（跨件状态不串：runtime 考题多有全局态打桩，串跑会互相污染）。
-跑法与 runtime/tests 既有约定同款：cwd=runtime，PYTHONPATH 指向仓根。
+跑法与测试面既有约定同款：cwd＝运行时树（键 tests 的父级），PYTHONPATH 指向仓根。
 测试解释器需 zstd 后端：第三方 zstandard 或 Python 3.14 标准库 compression.zstd
 （无后端时 blobstore／memory 钉面红＝环境红，门 JSON detail 的 python／zstd 两格供分辨）。
 """
@@ -30,10 +30,12 @@ import sys
 import tomllib
 from pathlib import Path
 
-from boot import repo_root, paths as _paths, GATE_LEDGER  # noqa: E402  唯一 bootstrap
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
+RUNTIME = PATHS.get("tests").parent  # 运行时树＝测试键的父级（不按布局名拼）
+_RUNTIME_PREFIX = Path(RUNTIME).relative_to(ROOT).parts[0] + "/"  # 钉面仓根形前缀（现算）
 LAW_PATH = PATHS.join("core_law", "gate-wiring.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
 POLICY_PATH = PATHS.join("core_law", "taskbook-policy.toml")
@@ -47,7 +49,7 @@ def ledger_path() -> Path:
         rel = str((doc.get("close") or {}).get("ledger_path") or "").strip()
     except (OSError, ValueError, tomllib.TOMLDecodeError):
         rel = ""
-    return ROOT / (rel or PATHS.rel("core_law", GATE_LEDGER))
+    return PATHS.path("gate_ledger") if not rel else ROOT / rel
 
 
 def load_ledger_rows(path: Path) -> list[dict]:
@@ -153,12 +155,12 @@ def run_one(rel: str) -> tuple[bool, str]:
     name = Path(rel).name
     env = dict(os.environ)
     env["PYTHONPATH"] = str(ROOT)
-    # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑 py/lesion.py）：PATH
+    # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑登记命令 lesion）：PATH
     # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
-        cwd=str(ROOT / "runtime"), env=env, capture_output=True, text=True, timeout=600)
+        cwd=str(RUNTIME), env=env, capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return proc.returncode == 0, (tail[-1][:160] if tail else "")
 
@@ -171,7 +173,7 @@ def env_readings() -> dict:
     blobstore 导入失败（路径不通／库坏）＝zstd false，门本身不因此崩。
     """
     out = {"python": sys.version.split()[0], "zstd": False}
-    runtime_dir = str(ROOT / "runtime")
+    runtime_dir = str(RUNTIME)
     inserted = runtime_dir not in sys.path
     if inserted:
         sys.path.insert(0, runtime_dir)
@@ -212,12 +214,12 @@ def witnessed(rel: str) -> list[str]:
 def _canon(rel: str) -> str:
     """钉面形与册条形归一到册条形（批61 归并 F1 修）。
 
-    钉面 relpath 是仓根形 `runtime/tests/…`（照 gate-wiring 钉面口径），红名单
-    条目是 runtime 形 `tests/…`（照 load_known_reds 验盘口径）——文件粒度点名
+    钉面 relpath 是仓根形（运行时树前缀＋tests/…；照门接线册钉面口径），红名单
+    条目是运行时树形 `tests/…`（照 load_known_reds 验盘口径）——文件粒度点名
     前先归一，否则两形永不相交、钉面红一律误报「新增红」
     （ACCEPT-B61-FINAL 项8 实锤：batch82 在册红被报新增红）。
     """
-    return rel[len("runtime/"):] if rel.startswith("runtime/") else rel
+    return rel[len(_RUNTIME_PREFIX):] if rel.startswith(_RUNTIME_PREFIX) else rel
 
 
 def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
@@ -244,7 +246,7 @@ def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
             known[test] = dict(row)
             continue
         rel = test.split("::", 1)[0]
-        if not (ROOT / "runtime" / rel).is_file():
+        if not (RUNTIME / rel).is_file():
             problems.append(f"红名单条目腐烂（考题件不在盘）：{test}")
             continue
         known[test] = dict(row)

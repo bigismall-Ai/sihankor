@@ -2,23 +2,23 @@
 """反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。
 
 用法：
-    python3 py/feedback.py register --fact-id <法ID> --book <册名> --quote <原文引文>
+    feedback register --fact-id <法ID> --book <册名> --quote <原文引文>
                                     --instrument <路径:节号> --review <证据件路径>
                                     --finding <发现> --candidate-action <候选动作>
                                     --batch <批号>
-    python3 py/feedback.py list [--bucket 泊界内|待签|已兑现|已闭账]
-    python3 py/feedback.py verify            # 账验：两本只追加账的链＋事件序
-    python3 py/feedback.py park <fb_id> [--note <注>]
-    python3 py/feedback.py promote <fb_id>   # 只产待签裁定件（人签面），不改册
-    python3 py/feedback.py discard <fb_id>   # 同 promote（废弃候选）
-    python3 py/feedback.py execute <fb_id> --ruling <slug> --batch <改册批号>
-    python3 py/feedback.py recheck <fb_id>   # 复扫法条锚与执法面，红转绿报闭账
-    python3 py/feedback.py verify-anchors    # 锚核验通道（切片核验）
-    python3 py/feedback.py --selftest
+    feedback list [--bucket 泊界内|待签|已兑现|已闭账]
+    feedback verify            # 账验：两本只追加账的链＋事件序
+    feedback park <fb_id> [--note <注>]
+    feedback promote <fb_id>   # 只产待签裁定件（人签面），不改册
+    feedback discard <fb_id>   # 同 promote（废弃候选）
+    feedback execute <fb_id> --ruling <slug> --batch <改册批号>
+    feedback recheck <fb_id>   # 复扫法条锚与执法面，红转绿报闭账
+    feedback verify-anchors    # 锚核验通道（切片核验）
+    feedback --selftest
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据住 core/law/feedback-policy.toml，本件只求值——代码零私设规则：
+判据住法源侧反哺政策件（键 core_law／feedback-policy.toml），本件只求值——代码零私设规则：
   · 三针闭集（法条锚 fact_id＋册名＋逐字引文／器械 path:节号／审阅档 path）：
     缺针整项拒载并点名缺哪根针（纪律二）；
   · FB 项键闭集：裁决文类键一律拒载（纪律一）；
@@ -40,19 +40,19 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-from boot import (repo_root, paths as _paths,  # noqa: E402  唯一 bootstrap
-                  FEEDBACK_QUEUE, FEEDBACK_LEDGER)
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
-sys.path.insert(0, str(ROOT / "py"))
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # 本件同目录设备（不按布局名拼）
 import enforcement_registry as ereg  # noqa: E402  登记册读法（执法面归因＋锚核验通道）
 import model_coverage as mcov  # noqa: E402  数模升级清单读法（升级清单项可被引用）
 import ruling as ruling_mod  # noqa: E402  裁定件只由设备渲（不手写迁入）
 
 POLICY = PATHS.join("core_law", "feedback-policy.toml")
-QUEUE = PATHS.join("core_law", FEEDBACK_QUEUE)
-LEDGER = PATHS.join("core_law", FEEDBACK_LEDGER)
+QUEUE = PATHS.get("feedback_queue")
+LEDGER = PATHS.get("feedback")
 BOOKS = PATHS.get("core_mathematical_model")
 REGISTRY = PATHS.join("core_law", "enforcement-registry.toml")
 GENESIS = "0" * 16
@@ -93,17 +93,24 @@ def _payload_of(row: dict) -> dict:
 class Ctx:
     """路径上下文（默认真仓；测试用临时目录替身）。"""
 
-    def __init__(self, root: Path = ROOT, policy: Path | None = None,
+    def __init__(self, root: Path | None = None, policy: Path | None = None,
                  queue: Path | None = None, ledger: Path | None = None,
                  books: Path | None = None, registry: Path | None = None,
-                 rulings: Path | None = None, borrow_ids: set[str] | None = None):
-        self.root = Path(root)
-        self.policy = Path(policy) if policy else self.root / "core" / "law" / "feedback-policy.toml"
-        self.queue = Path(queue) if queue else self.root / "core" / "law" / FEEDBACK_QUEUE
-        self.ledger = Path(ledger) if ledger else self.root / "core" / "law" / FEEDBACK_LEDGER
-        self.books = Path(books) if books else self.root / "core" / "mathematical-model"
-        self.registry = Path(registry) if registry else self.root / "core" / "law" / "enforcement-registry.toml"
-        self.rulings = Path(rulings) if rulings else self.root / "core" / "law" / "rulings"
+                 rulings: Path | None = None, borrow_ids: set[str] | None = None,
+                 paths=None):
+        self.root = Path(root) if root is not None else ROOT
+        if paths is not None:
+            self.paths = paths
+        elif self.root == ROOT:
+            self.paths = PATHS
+        else:  # 沙箱根：复用同一份真注册表（键 target/current 照旧对现盘）
+            self.paths = pathreg.Registry(self.root, registry_path=PATHS.registry_path)
+        self.policy = Path(policy) if policy else self.paths.join("core_law", "feedback-policy.toml")
+        self.queue = Path(queue) if queue else self.paths.path("feedback_queue")
+        self.ledger = Path(ledger) if ledger else self.paths.path("feedback")
+        self.books = Path(books) if books else self.paths.get("core_mathematical_model")
+        self.registry = Path(registry) if registry else self.paths.join("core_law", "enforcement-registry.toml")
+        self.rulings = Path(rulings) if rulings else self.paths.join("core_law", "rulings")
         self.borrow_ids = borrow_ids
 
 
@@ -315,7 +322,7 @@ def needle_problems(item: dict, policy: dict, ctx: Ctx) -> list[str]:
         path_s, sep, section = inst.partition(":")
         if not sep or not section.strip():
             problems.append(f"{n_inst} 形不合（须 路径:节号）：{inst!r}")
-        elif not (ctx.root / path_s.strip()).exists():
+        elif not ctx.paths.resolve_rel(path_s.strip()).exists():
             problems.append(f"{n_inst} 器械路径不在场：{path_s.strip()}")
         else:
             problems.extend(_upgrade_queue_problems(ctx, path_s.strip(), section.strip()))
@@ -326,7 +333,7 @@ def needle_problems(item: dict, policy: dict, ctx: Ctx) -> list[str]:
         problems.append(f"{n_rev} 缺 review")
     else:
         path_s = rev.partition(":")[0].strip()
-        if not (ctx.root / path_s).exists():
+        if not ctx.paths.resolve_rel(path_s).exists():
             problems.append(f"{n_rev} 审阅档路径不在场：{path_s}")
     return problems
 
@@ -389,7 +396,7 @@ def fold_states(events: list[dict], policy: dict) -> dict[str, str]:
 
 
 # ==========================================================================
-# 六、执法面归因（读登记册的三态归因面；判据住 core/law/enforcement-registry.toml）
+# 六、执法面归因（读登记册的三态归因面；判据住法源侧登记册（键 core_law／enforcement-registry.toml））
 # ==========================================================================
 def enforcement_reading(ctx: Ctx, fact_id: str) -> tuple[str, str]:
     """（归因态, 说明）：explicit＝显式登记有效承载／implicit＝隐式永不转绿／broken＝断链候办批。"""
@@ -420,10 +427,10 @@ def enforcement_reading(ctx: Ctx, fact_id: str) -> tuple[str, str]:
 def _upgrade_queue_problems(ctx: Ctx, path_s: str, section: str) -> list[str]:
     """数模升级清单引用校验：升级清单项可被 register 引用——点名须真在清单里。
 
-    器械面写法：`core/law/model-coverage.toml:upgrade_queue/<机关名>`
+    器械面写法：`<模型覆盖册相对名>:upgrade_queue/<机关名>`
     （升级清单＝ruling 锚机关的数模升级义务；补数模换 fact 锚后出队，引用即失效）。
     """
-    if path_s != "core/law/model-coverage.toml" or not section.startswith("upgrade_queue"):
+    if path_s != ctx.paths.rel("core_law", "model-coverage.toml") or not section.startswith("upgrade_queue"):
         return []
     name = section.split("/", 1)[1].strip() if "/" in section else ""
     if not name:
@@ -431,7 +438,7 @@ def _upgrade_queue_problems(ctx: Ctx, path_s: str, section: str) -> list[str]:
     try:
         facts, fp = mcov.load_facts(ctx.registry)
         rulings, _ = mcov.load_rulings(ctx.rulings)
-        doc, problems = mcov.load_law(ctx.root / "core" / "law" / "model-coverage.toml",
+        doc, problems = mcov.load_law(ctx.paths.join("core_law", "model-coverage.toml"),
                                       facts=facts, rulings=rulings)
     except (OSError, ValueError):
         return ["针二·器械 数模升级清单读不了（fail-closed）"]
@@ -652,12 +659,12 @@ def _candidate_draft(item: dict, action: str) -> dict:
              "bullets": [
                  "本件候人签发；签发即生效，签发前为草稿。",
                  "agent 永不代裁、永不改数学册（纪律一）。",
-                 f"签发后由人跑：python3 py/feedback.py execute {fb} "
+                 f"签发后由人跑登记命令：feedback execute {fb} "
                  f"--ruling feedback-{fb.lower()} --batch <改册批号> 落兑现事件。",
              ]},
         ],
-        "source": f"反哺通道 {fb}（core/law/feedback-queue.ndjson）；"
-                  f"判据住 core/law/feedback-policy.toml。",
+        "source": f"反哺通道 {fb}（键 core_law／feedback-queue.ndjson）；"
+                  f"判据住法源侧反哺政策件（键 core_law／feedback-policy.toml）。",
     }
 
 
@@ -809,7 +816,8 @@ def selftest() -> int:
 
     tmp = Path(tempfile.mkdtemp(prefix="fb-selftest-"))
     try:
-        books = tmp / "core" / "mathematical-model"
+        sandbox = pathreg.Registry(tmp, registry_path=PATHS.registry_path)
+        books = sandbox.path("core_mathematical_model")
         books.mkdir(parents=True)
         (books / "demo.toml").write_text(
             '[[formula]]\nfact_id = "D-01"\nsemantic_label = "样例法"\n'
@@ -817,11 +825,12 @@ def selftest() -> int:
             '[[formula]]\nfact_id = "D-02"\nsemantic_label = "样例法二"\n'
             'expression = "r(x) → s(x)"\ngloss = "样例二。"\n', encoding="utf-8")
         (tmp / "evidence.md").write_text("证据件。\n", encoding="utf-8")
-        (tmp / "core" / "law").mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(POLICY, tmp / "core" / "law" / "feedback-policy.toml")
-        (tmp / "core" / "law" / FEEDBACK_QUEUE).write_text("", encoding="utf-8")
-        (tmp / "core" / "law" / FEEDBACK_LEDGER).write_text("", encoding="utf-8")
-        ctx = Ctx(root=tmp)
+        law_dir = sandbox.path("core_law")
+        law_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(POLICY, sandbox.join("core_law", "feedback-policy.toml"))
+        sandbox.path("feedback_queue").write_text("", encoding="utf-8")
+        sandbox.path("feedback").write_text("", encoding="utf-8")
+        ctx = Ctx(root=tmp, paths=sandbox)
         policy, pproblems = load_policy(ctx.policy)
 
         # 负例一：三针缺一（缺针二）→ 点名缺哪根针
