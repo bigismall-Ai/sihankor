@@ -320,9 +320,25 @@ def _stage(only: str, td: Path) -> Path:
         subprocess.run(["git", "-C", str(tmp), "config", "core.hooksPath", "py/hooks"],
                        check=True, capture_output=True, text=True)
         return tmp
-    dirs = ("py", "core", "generated") + (("rust",) if only == "cargo" else ())
+    # 布景目录含根设备与标记组（R143.2：凡总台造的沙箱，里面也要找得到总台）——
+    # 门 CLI 多已改引导形（import boot→root 设备），沙箱里缺 toolkit/（root 设备
+    # 入口）或 lean-toolchain（标记组一件）＝boot 起不来或根解析落空；runtime 树
+    # 也须在场（符号表的 code_ref 判存在，指向 runtime/sihruntime/…）。布景目录
+    # 名即键表 current 首段（搬日随迁移工序翻位），bench 大数据面不进布景。
+    dirs = ("py", "core", "generated", "toolkit", "runtime") + (
+        ("rust",) if only == "cargo" else ())
     for d in dirs:
         shutil.copytree(ROOT / d, tmp / d,
+                        ignore=shutil.ignore_patterns(
+                            "target", "__pycache__", "questions", "gold",
+                            "materials", ".playground", ".sessions",
+                            "swebench_verified.parquet"),
+                        dirs_exist_ok=True)
+    src_lt = ROOT / "lean-toolchain"
+    if src_lt.is_file():
+        shutil.copy2(src_lt, tmp / "lean-toolchain")
+    elif src_lt.is_dir():
+        shutil.copytree(src_lt, tmp / "lean-toolchain",
                         ignore=shutil.ignore_patterns("target", "__pycache__"),
                         dirs_exist_ok=True)
     if only == "cargo":
