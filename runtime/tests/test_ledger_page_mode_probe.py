@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""老路盘点·动态探针＋常设测试（R102.2；账本线第二段第①步）。
+
+探针＝进程审计钩子（sys.addaudithook）：数「打开旧库文件」的次数——
+  - sqlite3.connect 事件：旧库 SQLite（含只读 URI 形，剥 file: 前缀与查询串）；
+  - open 事件：旧库旁挂文件（-wal/-shm/-journal）与仓内三份旧账 NDJSON 只读史
+    （gate-ledger／lease／taskbook-runs——首次触库自动导入会打开它们）。
+探针只在**场景窗口**内计数（钩子装上后不可卸载，用旗子关掉，进程内零残留写）。
+
+常设断言（R98 口径：页账模式下打开旧库文件次数必须是 0）：
+  1. 读面页账（read_mode=page_ledger，三流各有 cutover 档案）→ 日常读账（gate／lease／
+     taskbook 三读分流点各读一遍）打开旧库文件次数 ＝ 0；
+  2. 同一场景把读面拨回旧路（read_mode=legacy）→ 同样的日常读账**必然**打开旧库
+     （≥1 次）——证明探针不是空的：第 1 条的「＝0」在旧路下会红。
+
+边界：签收流读面今天仍并读旧台账（影子期并集口径，第二段第④步 R102.1 范围），
+本件不把它算进「＝0」场景；沙箱全在临时目录，不碰生产（不读 ~/.sih、不写生产页根）。
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+TEST_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO / "py"))
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
+
+import enforcement_registry as er  # noqa: E402
+import lease as lease_mod  # noqa: E402
+import ledgerdb  # noqa: E402
+import taskbook as taskbook_mod  # noqa: E402
+from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
+from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
+from page_ledger.policy import SESSION_MODE_ENV  # noqa: E402
+
+LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
+TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+DEFAULT_LEASE = REPO / "core" / "law" / "lease.ndjson"
+DEFAULT_RUNS = REPO / "core" / "law" / "taskbook-runs.ndjson"
+
+# 仓内旧账只读史（首次触库自动导入会打开它们）＋旧库旁挂文件后缀。
+LEGACY_SUFFIXES = ("-wal", "-shm", "-journal")
+
+ENV_KEYS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME", SESSION_MODE_ENV,
+            "SIH_PAGE_LEDGER", "SIH_PAGE_LEDGER_READ",
+            "SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
+            "SIH_LEDGER_WRITE_AUTHORIZED", "SIH_LEDGER_CUTOVER_AUTHORIZED",
+            "SIH_LEDGER_WRITER_REHEARSAL", "SIH_BATCH_ID", "SIH_SESSION_ID",
+            "SIH_DRAWER_KEY", "SIH_DRAWER_ROOT", "SIH_DRAWER_KEY_FILE")
+
+
+class ProbeBase(unittest.TestCase):
+    """沙箱：临时库／页根／家；模式走沙箱政策件（ModeSwitch），环境逐键还原。"""
+
+    def setUp(self) -> None:
+        # macOS 的 /var 是符号链接；库路径围栏拒软链父链——临时根放仓内 rigs 区。
+        base = REPO.parent / "experiments" / "rigs" / "redesign-2026-12-05" / \
+            "ledger-mode-20261208" / "tmp-tests"
+        base.mkdir(parents=True, exist_ok=True)
+        self.tmp = Path(tempfile.mkdtemp(prefix="page-probe-", dir=str(base))).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.db = self.tmp / "ledger.sqlite"
+        self.page_root = self.tmp / "pageroot"
+        self.lease_policy = lease_mod.load_policy(LEASE_POLICY_PATH)
+        self.taskbook_policy = taskbook_mod.load_policy(TASKBOOK_POLICY_PATH)
+        self._saved = {key: os.environ.get(key) for key in ENV_KEYS}
+        self.addCleanup(self._restore_env)
+        os.environ["SIH_LEDGER_DB"] = str(self.db)
+        os.environ["SIH_LEDGER_HOME"] = str(self.page_root)
+        self._mode = None
+
+    def _restore_env(self) -> None:
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def _mode_set(self, *, read_mode: str, write_mode: str) -> None:
+        from _ledger_mode import ModeSwitch  # noqa: PLC0415
+        if self._mode is None:
+            self._mode = ModeSwitch()
+            self.addCleanup(self._mode.close)
+        self._mode._install({"read_mode": read_mode, "write_mode": write_mode})
+
+    # ── 沙箱旧账种子（探针窗口之外）：三流各一行真行 + 迁移建 cutover ──
+    def _seed_old_ledger(self) -> None:
+        pol = ledgerdb.load_policy()
+        conn = ledgerdb.connect(self.db, pol)
+        try:
+            ledgerdb.init_db(conn)
+            ledgerdb.append_event(conn, "gate", "gate_run", "c" * 40,
+                                  {"commit": "c" * 40, "dirty": False,
+                                   "gates": {"自检": "ok"}, "gates_sha": "e" * 16},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+            ledgerdb.append_event(conn, "lease", "sealed", "ls-probe-1",
+                                  {"lease_id": "ls-probe-1", "event": "sealed",
+                                   "ts": "2026-12-08T00:00:00Z", "branch": "law/probe",
+                                   "base_commit": "c" * 40, "worktree": "",
+                                   "holder": "probe", "sealed_at": "2026-12-08T00:00:00Z",
+                                   "run_id": "run-probe-1", "note": "探针种子"},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+            ledgerdb.append_event(conn, "taskbook-runs", "dispatched", "run-probe-1",
+                                  {"run_id": "run-probe-1", "event": "dispatched",
+                                   "ts": "2026-12-08T00:00:00Z",
+                                   "spec_path": "spec.md", "spec_sha256": "f" * 64,
+                                   "branch": "law/probe", "worktree": "",
+                                   "backend": "local", "seat": "G", "session_pid": 0,
+                                   "output_file": "", "note": "探针种子"},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+        finally:
+            conn.close()
+        # migrate 建 genesis 锚，freeze＝旧库→档案→cutover（W2 冻结水位线）：
+        # 读面页账的档案行来自 freeze。探针窗口之外（种子阶段）；
+        # freeze 须 SIH_LEDGER_CUTOVER_AUTHORIZED=1（fence 判据）。
+        previous = os.environ.get("SIH_LEDGER_CUTOVER_AUTHORIZED")
+        os.environ["SIH_LEDGER_CUTOVER_AUTHORIZED"] = "1"
+        try:
+            migrate_old_ledger(db_path=self.db, root=self.page_root,
+                               archive_path=self.tmp / "archive.ndjson")
+            freeze_old_ledger(db_path=self.db, root=self.page_root, by="moc")
+        finally:
+            if previous is None:
+                os.environ.pop("SIH_LEDGER_CUTOVER_AUTHORIZED", None)
+            else:
+                os.environ["SIH_LEDGER_CUTOVER_AUTHORIZED"] = previous
+
+    # ── 日常读账（三读分流点，生产同径） ──
+    def _daily_reads(self) -> None:
+        gate_rows = er._load_rows_default()
+        lease_rows, _problems = lease_mod._load_rows_default(
+            DEFAULT_LEASE, self.lease_policy)
+        run_rows, _problems = taskbook_mod._load_rows_default(
+            DEFAULT_RUNS, self.taskbook_policy)
+        self.assertTrue(gate_rows, "gate 日常读账空（种子没读上）")
+        self.assertTrue(lease_rows, "lease 日常读账空")
+        self.assertTrue(run_rows, "taskbook 日常读账空")
+
+    # ── 探针窗口 ──
+    def _probe(self):
+        watched = {str(self.db)}
+        watched |= {str(self.db) + suffix for suffix in LEGACY_SUFFIXES}
+        for rel in ("core/law/gate-ledger.ndjson", "core/law/lease.ndjson",
+                    "core/law/taskbook-runs.ndjson"):
+            watched.add(str(REPO / rel))
+        counter = {"opens": 0, "hits": []}
+
+        def _normalize(path) -> str:
+            text = str(path)
+            if text.startswith("file:"):
+                text = text[len("file:"):]
+                text = text.split("?", 1)[0]
+            return text
+
+        def hook(event, args):
+            if not counter.get("active"):
+                return
+            if event == "sqlite3.connect" and args:
+                path = _normalize(args[0])
+                if path in watched:
+                    counter["opens"] += 1
+                    counter["hits"].append(f"sqlite3.connect:{path}")
+            elif event == "open" and args:
+                path = _normalize(args[0])
+                if path in watched:
+                    counter["opens"] += 1
+                    counter["hits"].append(f"open:{path}")
+
+        counter["active"] = True
+        sys.addaudithook(hook)
+        return counter
+
+
+class PageReadModeProbe(ProbeBase):
+    """常设断言：读面页账的日常读账打开旧库文件次数 ＝ 0；拨回旧路同场景 ≥1。"""
+
+    def test_page_read_mode_daily_reads_open_old_ledger_zero_times(self) -> None:
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="legacy_only")
+        counter = self._probe()
+        self._daily_reads()
+        self.assertEqual(counter["opens"], 0,
+                         f"页账读面打开了旧库文件：{counter['hits'][:4]}")
+
+    def test_same_probe_sees_legacy_read_opening_old_ledger(self) -> None:
+        """探针非空证明：同场景拨回旧路（read_mode=legacy）→ 日常读账必开旧库。
+
+        这一条红不了第一条——它证的是探针本身有信号：把第一条的模式拨回旧路，
+        「＝0」断言就会像本条的「≥1」一样被真实读数顶住。
+        """
+        self._seed_old_ledger()
+        self._mode_set(read_mode="legacy", write_mode="legacy_only")
+        counter = self._probe()
+        self._daily_reads()
+        self.assertGreaterEqual(counter["opens"], 1,
+                                "旧路读账没开旧库（探针盲了——查 watched 集）")
+
+
+if __name__ == "__main__":
+    unittest.main()
