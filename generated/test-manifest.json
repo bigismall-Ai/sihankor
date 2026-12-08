@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "ab68f7b012c4265108fd590c81837440df2f2508421829240cb5be8eef639658",
+  "owner_table_sha256": "975f0eefb803fba72f9af594c616d197e0b1910db1a9f642a4d7f000e16ee7e3",
   "count": 292,
   "files": [
     "runtime/tests/test_accept_env.py",
@@ -2030,25 +2030,33 @@
     "toolkit/devices/root/tests/test_root_resolver.py": {
       "owner": "toolkit/devices/root",
       "kind": "contract",
-      "import_keys": [],
+      "import_keys": [
+        "root_src"
+      ],
       "dispatch": "selftest"
     },
     "toolkit/shared/desk/tests/test_desk.py": {
       "owner": "toolkit/shared/desk",
       "kind": "contract",
-      "import_keys": [],
-      "dispatch": "selftest"
+      "import_keys": [
+        "desk_src"
+      ],
+      "dispatch": "pathreg_src"
     },
     "toolkit/shared/desk/tests/test_boot_channel.py": {
       "owner": "toolkit/shared/desk",
       "kind": "contract",
-      "import_keys": [],
-      "dispatch": "selftest"
+      "import_keys": [
+        "desk_src"
+      ],
+      "dispatch": "pathreg_src"
     },
     "toolkit/shared/pathreg/tests/test_pathreg.py": {
       "owner": "toolkit/shared/pathreg",
       "kind": "contract",
-      "import_keys": [],
+      "import_keys": [
+        "pathreg_src"
+      ],
       "dispatch": "selftest"
     }
   },
