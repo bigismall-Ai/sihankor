@@ -36,7 +36,7 @@ PATHS = boot.paths(REPO)
 # 「可指定模块与夹具的分命令口」。
 
 #: 本机接入件（机器本地·不进 git）——端点行所在处。
-KEYS_FILE = PATHS.get("state_config_secrets")
+KEYS_FILE = PATHS.path("state_config_secrets")
 
 #: 合规回包（照主编排 2026-11-29 实测形）。
 GOOD_PAYLOAD = {
