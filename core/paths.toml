@@ -243,6 +243,29 @@ evidence = "lifecycle.csv:71-75; REVIEW-initial.md:122"
 notes = "runtime 作用域未代裁（R-P0-09 在案）；本键只许按键取位（导入位／cwd 锚），不许当搬迁依据——搬 runtime 下的件仍以 path-map 逐行为准。"
 
 [[paths]]
+id = "runtime_config"
+current = "runtime/agents"
+target = "engine/runtime/config"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/runtime"
+lifecycle = "config"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "R143.5；path-map 正本 9e340a16 目录行 runtime/agents → engine/runtime/config"
+notes = "runtime 树内配置数据（agents 卡册/providers/plan/plates lock 等）；C1 件经本键取，不再数父目录拼 agents 段。键名 R143 定为 runtime_config。"
+
+[[paths]]
 id = "runtime_bench"
 current = "runtime/bench"
 target = "engine/runtime/bench"
