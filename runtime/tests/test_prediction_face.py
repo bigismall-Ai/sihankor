@@ -28,6 +28,12 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import taskbook as TB  # noqa: E402  任务书闸执法面（py/taskbook.py）
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 # 门名册＝py/gates.py 的 GATES 表（门名唯一事实源在那件）。
 ROSTER = TB._prediction_gate_roster()
 
@@ -171,11 +177,11 @@ class PredictionFaceTest(unittest.TestCase):
         for tier in ("proof", "none", "falsified"):
             self.assertIn(tier, detail, f"detail 须与 certificates.py 欠账三态成对：{tier}")
         # 源码面对齐注释（防词汇漂移——注释与 certificates.py 同时在位）
-        tb_src = (REPO_ROOT / "py" / "taskbook.py").read_text(encoding="utf-8")
+        tb_src = (PATHS.get("taskbook_src")).read_text(encoding="utf-8")
         self.assertIn("certificates.py", tb_src, "本面须注明与 certificates.py 的对齐")
         for tier in ("proof", "none", "falsified"):
             self.assertIn(tier, tb_src, f"对齐注释须带 certificates.py 欠账三态词 {tier}")
-        cert_src = (REPO_ROOT / "py" / "certificates.py").read_text(encoding="utf-8")
+        cert_src = (PATHS.get("file_py_certificates_py")).read_text(encoding="utf-8")
         for tier in ("proof", "none", "falsified"):
             self.assertIn(tier, cert_src, f"certificates.py 欠账三态词 {tier} 须在位")
 
