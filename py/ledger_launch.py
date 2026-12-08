@@ -7,7 +7,7 @@
                                 -- <命令名> [参数…]
 
 它做四件（R97.3）：
-  1. **查继承环境**：带旧五枚模式旗、或带位置旗（SIH_LEDGER_DB／SIH_LEDGER_HOME）而没走
+  1. **查继承环境**：带旧**四枚**模式旗、或带位置旗（SIH_LEDGER_DB／SIH_LEDGER_HOME）而没走
      正门 → 退 2，报出旗名与改法，**不起子程序**（是「拒」不是「悄悄洗掉后按缺省跑」——
      洗掉再按缺省跑等于把副本/沙箱的账悄悄换成本机缺省账）。
   2. **算模式**：从政策件算；正门给了覆盖就用覆盖。每个正门选项都要求 `--ticket` 非空
@@ -41,7 +41,9 @@ from page_ledger import policy as page_policy  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 
 TOOL = "ledger-launch"
-# 旧五枚模式旗：已作废（模式不再由环境变量决定）——继承环境里有任一枚 ⇒ 退 2。
+# 旧**四枚**模式旗：已作废（模式不再由环境变量决定）——继承环境里有任一枚 ⇒ 退 2。
+# 位置旗（SIH_LEDGER_DB／SIH_LEDGER_HOME）：位置类旗照既有登记读（R97.4），不决定模式；
+#   经正门时由正门选项给（--ledger-page-root／--ledger-db），继承来的由正门拒。
 OLD_MODE_FLAGS = page_policy.OLD_MODE_ENV_FLAGS
 # 位置旗：直接起程序照既有登记读；经正门必须走正门选项，继承来的拒。
 POSITION_FLAGS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME")
@@ -60,6 +62,7 @@ def _parse_args(argv: list[str]) -> tuple[dict, str, list[str]]:
     page_root = ""
     db_path = ""
     ticket = ""
+    by = ""
     rest = list(argv)
     while rest:
         arg = rest.pop(0)
@@ -96,13 +99,19 @@ def _parse_args(argv: list[str]) -> tuple[dict, str, list[str]]:
                 raise ValueError("--ticket 缺值")
             ticket = rest.pop(0)
             continue
+        if arg == "--by":
+            if not rest:
+                raise ValueError("--by 缺值")
+            by = rest.pop(0)
+            continue
         raise ValueError(f"不认得正门选项：{arg!r}")
-    return ({"mode": overrides, "page_root": page_root, "db_path": db_path},
+    return ({"mode": overrides, "page_root": page_root, "db_path": db_path,
+             "by": by.strip() or "未署actor"},
             ticket, rest)
 
 
 def _check_inherited_env() -> list[str]:
-    """查继承环境：旧五枚模式旗／位置旗在场 ⇒ 报出旗名与改法（由上层退 2）。"""
+    """查继承环境：旧**四枚**模式旗／位置旗在场 ⇒ 报出旗名与改法（由上层退 2）。"""
     found = []
     for name in OLD_MODE_FLAGS:
         if name in os.environ:
@@ -167,16 +176,17 @@ def main(argv: list[str]) -> int:
     if options["db_path"]:
         child_env["SIH_LEDGER_DB"] = options["db_path"]
     # 会话覆盖：写进**一个**登记过的变量（唯一求值点只认它）。
+    # 留痕由**正门自己**出（子程序印不印都不影响）：stderr 首行一行，在起子程序之前印。
     if overrides:
         at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        by = os.environ.get("SIA_ACTOR", "") or "未署actor"
+        by = options["by"]
         child_env[page_policy.SESSION_MODE_ENV] = json.dumps({
             "read_mode": read_mode, "write_mode": write_mode,
             "ticket": ticket.strip(), "by": by, "at": at,
         }, ensure_ascii=False, sort_keys=True)
-        trace = (f"[账本模式·会话级覆盖] ticket={ticket.strip()} "
-                 f"read_mode={read_mode} write_mode={write_mode} by={by} at={at}")
-        child_env["SIH_LEDGER_MODE_TRACE"] = trace
+        print(f"[账本模式·会话级覆盖] ticket={ticket.strip()} "
+              f"read_mode={read_mode} write_mode={write_mode} by={by} at={at}",
+              file=sys.stderr, flush=True)
 
     name, args = rest[0], rest[1:]
     rows, problems = cr.load()

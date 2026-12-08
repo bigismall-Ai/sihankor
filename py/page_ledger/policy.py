@@ -150,7 +150,7 @@ def load_policy(path=None) -> dict:
 
 
 # ── 求值点：账本读面／写面模式（R97.2：唯一一处求值） ─────────────────────
-# 模式政策件的**装载面**（默��＝本件的政策件；测试与演练可注入别的政策件——
+# 模式政策件的**装载面**（缺省＝本件的政策件；测试与演练可注入别的政策件——
 # 判据仍只从政策件文档取，零改常量）。这是「模式从哪本政策件来」的唯一接缝。
 _MODE_POLICY_LOADER = None
 
@@ -173,7 +173,7 @@ def resolve_mode(policy=None, *, environ=None, loader=None) -> dict:
          `ledger-launch` 写入；内容带 read_mode／write_mode／ticket／by／at）。
          覆盖必须带**非空 ticket**（没有＝红）——没有票的覆盖不许生效。
 
-    旧五枚模式旗（SIH_PAGE_LEDGER／SIH_PAGE_LEDGER_READ／SIH_SIGNOFF_PAGE_LEDGER／
+    旧**四枚**模式旗（SIH_PAGE_LEDGER／SIH_PAGE_LEDGER_READ／SIH_SIGNOFF_PAGE_LEDGER／
     SIH_SIGNOFF_PAGE_READ／SIH_LEDGER_HOME）**彻底不读**：环境里有任一枚即红
     （报出旗名与改法「走法源或 sih ledger-launch」）——有人 export 了旧旗以为双写开着，
     其实没开；拒比忽略老实。
@@ -238,20 +238,19 @@ def resolve_mode(policy=None, *, environ=None, loader=None) -> dict:
 
 def _print_session_trace(env, override: dict, ticket: str, read_mode: str,
                          write_mode: str) -> None:
-    """会话级覆盖的留痕：stderr 首行印一行 `[账本模式·会话级覆盖] …`。
+    """会话级覆盖的留痕（**辅助面**）：子程序读到覆盖时在 stderr 印一行。
 
-    总台正门把留痕行放进 `SIH_LEDGER_MODE_TRACE`（子进程 env）；本函数在读到覆盖时
-    把它印到 stderr（**首行**＝最要紧的一行）。印过即止（同一进程多次求值不重复印）。
+    留痕的**正门**在总台正门 `ledger-launch`：它在起子程序**之前**自己印一行
+    （stderr 首行），子程序印不印都不影响留痕存在——本函数只是子程序侧的同内容复述
+    （同源内容：会话覆盖载荷里的 read_mode／write_mode／ticket／by／at），没有第二条通道。
     """
-    line = str(env.get("SIH_LEDGER_MODE_TRACE", "") or "").strip()
-    if not line:
-        by = str(override.get("by") or "未署actor")
-        at = str(override.get("at") or "")
-        line = (f"[账本模式·会话级覆盖] ticket={ticket} "
-                f"read_mode={read_mode} write_mode={write_mode} by={by} at={at}")
     if _TRACE_PRINTED:
         return
-    print(line, file=sys.stderr, flush=True)
+    by = str(override.get("by") or "未署actor")
+    at = str(override.get("at") or "")
+    print(f"[账本模式·会话级覆盖] ticket={ticket} "
+          f"read_mode={read_mode} write_mode={write_mode} by={by} at={at}",
+          file=sys.stderr, flush=True)
     _TRACE_PRINTED.append(True)
 
 
@@ -297,7 +296,11 @@ def receipt_with_mode(payload: dict, environ=None) -> dict:
 
 
 def _reject_old_mode_flags(env) -> None:
-    """环境里有旧五枚模式旗任一即红（报出旗名与改法）——旧旗彻底不读、不静默忽略。"""
+    """环境里有旧**四枚**模式旗任一即红（报出旗名与改法）——旧旗彻底不读、不静默忽略。
+
+    位置旗（SIH_LEDGER_HOME／SIH_LEDGER_DB）**不在此列**：它们答的是「账在哪」，
+    照既有登记读（R97.4），不决定模式；经总台正门时由正门选项给、继承来的由正门拒。
+    """
     for name in OLD_MODE_ENV_FLAGS:
         if name in env:
             raise PageLedgerError(

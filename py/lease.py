@@ -1275,7 +1275,7 @@ def selftest() -> int:
     rec("闸可杀·在手租约达上限即点名（LSE-06）",
         str(limit) in check_deposit(held, policy), check_deposit(held, policy))
     rec("对照·在手租约未达上限即放行（LSE-06 不误伤）",
-        check_deposit(held[:max(0, limit - 1)], policy) == "", "未超限不点��")
+        check_deposit(held[:max(0, limit - 1)], policy) == "", "未超限不点收")
 
     # 夹具三：漂移达阈值 → 推导滞涨；续约后回到 active
     rows = [{"lease_id": "ls-c", "event": "sealed", "base_commit": "b0",
