@@ -5164,3 +5164,26 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:269"
 notes = "誊写草稿目录（热状态；path-map 第 269 行 generated/model/transcribe-drafts/dictation.toml→state/transcribe-drafts/dictation.toml）；owner 照 path-map 行（state/transcribe-drafts）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
+[[paths]]
+id = "state_chat_memory"
+current = "core/law/chat-memory.toml"
+target = "state/chat-memory/chat-memory.toml"
+layout = "both"
+base = "repo"
+env = "SIH_STATE_CHAT_MEMORY"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "state/chat-memory"
+lifecycle = "mutable"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:95; lifecycle.csv:42"
+notes = "跨会话记忆是热状态，不随静态法源搬（件级键取，不按 core_law 拼相对名）。"

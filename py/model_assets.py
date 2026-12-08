@@ -35,8 +35,8 @@ DEFAULT_LAW = PATHS.join("core_law", "model-assets.toml")
 #: 接入件与本机暗格（chat 链三级解析的中两级；机器本地件，缺件＝空册不猜）。
 KEYS_PATH = PATHS.path("state_config_secrets")
 DARK_PATH = PATHS.path("eye_local_darkroom")
-#: 参数件缺省级（core_law 键下的 chat-memory.toml [chat-models]——runner 原链末位，缺省空）。
-PARAMS_PATH = PATHS.join("core_law", "chat-memory.toml")
+#: 参数件缺省级（chat-memory 件 [chat-models]——runner 原链末位，缺省空）。
+PARAMS_PATH = PATHS.path("state_chat_memory")
 
 #: chat 链消费面接线表（env 名／接入段——接线住代码，判据值住法源件）。
 #: legacy_c7＝塔席换装批 2026-10-28 前的 [c7] 共席位兜底（暗格级，chat 先例保留）。
