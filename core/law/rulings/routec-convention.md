@@ -7,7 +7,7 @@
 - 本件是总授权拆分后的「裁定甲」，只覆盖两件已批改动；裁定乙（四个设备开口的行与句）另单。
 - 第一件：三条册外命令登记入册——在 core/law/cli-registry.toml 末尾追加三条 [[cli]] 登记行（governance-verify-readiness、governance-migrate-v3、governance-recovery-verify），各 in_gates=false，不单独成门。
 - 第二件：位置写法约定——法源件与注册表里登记的仓根相对位置串不改字，承认为「冻结基线布局下的位置名」，一切读者与扫描器经路径源对号解析（Route C，详见第四节）。
-- 范围外：硬编码拦截要阻塞（用户后半句话）单列另裁；四个设备新开口单列裁定乙；本件不签字、不生成签核包（R86.3）。
+- 范围外：硬编码拦截要阻塞（用户后半句话）单列另裁；四个设备新开口单列裁定乙；备签阶段由备签会话备料、不代签，签发见第六节。
 - 人话：这份裁定是给「注册表加三行」和「位置串怎么读」两件事立一个授权指针，让核签工具知道它们有据可依，而不是凭空改动。
 
 ## 二、依据
@@ -18,31 +18,35 @@
 - 其中今天对得上现有键的 135 处（唯一串 43）；要生成文件级键才能对上的 521 处（唯一串 141）；两键并列、今天解析会失败关闭的 22 串（全是 models/**）。
 - 四类例外共 35 处：通配式 19、绝对路径与家目录 5、仓外（.sih／.sia）7、非路径值 4（唯一串合计 25）。
 - 需生成文件级键 163 个（141 个 needs_file_key ＋ 22 个 models/* 歧义串）；另有 6 个串无 path-map 行，待人工定键。
-- 三条册外 CLI 的现况：guide --check 现跑仅三条红，恰是 py/governance_integration/verify_readiness.py、py/governance_ledger/migrate_v3.py、py/governance_recovery/verify.py（对照 guide-check-now.txt）。
+- 三条册外 CLI 的现况：guide --check 加行前仅三条红，恰是 py/governance_integration/verify_readiness.py、py/governance_ledger/migrate_v3.py、py/governance_recovery/verify.py（对照 guide-check-now.txt）。
 
 ## 三、三条命令逐条（[[cli]] 原文）
 
 - 以下十八行是追加到注册表末尾的三条 [[cli]] 全文，逐字照设计件 §3.2，一个标点不改；usage 从各件头注释首行机械抄（docstring_first_line）。
 - 加行前现跑核对：三件在盘、各带 __main__、头注释首行与上面的 usage 逐字一致。
 - 加行后必须同批重渲 AGENTS.md（python3 py/guide.py --agents），否则 guide --check 报 AGENTS 陈旧或被手改。
-- [[cli]]
-- name = "governance-verify-readiness"
-- path = "py/governance_integration/verify_readiness.py"
-- usage = "Machine-readable V1 readiness verification and anti-false-green probes."
-- in_gates = false
-- note = "册外 CLI 登记批（2026-12-08）：治理集成就绪验证；只读验 V1 就绪与反假绿，不进门"
-- [[cli]]
-- name = "governance-migrate-v3"
-- path = "py/governance_ledger/migrate_v3.py"
-- usage = "Explicit, fail-closed migration for legacy governance ledgers."
-- in_gates = false
-- note = "册外 CLI 登记批（2026-12-08）：旧治理账本显式迁移；写者授权＋回滚安全事务，不进门"
-- [[cli]]
-- name = "governance-recovery-verify"
-- path = "py/governance_recovery/verify.py"
-- usage = "Read-only public verification helpers and the independent-process probe."
-- in_gates = false
-- note = "册外 CLI 登记批（2026-12-08）：恢复代公共只读验证与独立进程探针，不进门"
+```toml
+[[cli]]
+name = "governance-verify-readiness"
+path = "py/governance_integration/verify_readiness.py"
+usage = "Machine-readable V1 readiness verification and anti-false-green probes."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：治理集成就绪验证；只读验 V1 就绪与反假绿，不进门"
+
+[[cli]]
+name = "governance-migrate-v3"
+path = "py/governance_ledger/migrate_v3.py"
+usage = "Explicit, fail-closed migration for legacy governance ledgers."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：旧治理账本显式迁移；写者授权＋回滚安全事务，不进门"
+
+[[cli]]
+name = "governance-recovery-verify"
+path = "py/governance_recovery/verify.py"
+usage = "Read-only public verification helpers and the independent-process probe."
+in_gates = false
+note = "册外 CLI 登记批（2026-12-08）：恢复代公共只读验证与独立进程探针，不进门"
+```
 
 ## 四、位置写法约定（Route C 六条）
 
@@ -71,8 +75,8 @@
 ## 七、限度与欠账
 
 - 本裁定立的是约定，不声称改造已完成：文件级键生成、57 处读者改 resolve_declared、7 件扫描器改「先解析再核」、常设绊线挂 guide --check，另批进行。
-- models/* 22 串在文件级键落地前按失败关闭（declared_ambiguous）；需先裁归属（engine_models 还是 model_store）。
-- 6 个无目标位串未决（4 个 models/** blob／wiring、generated/、runtime/tests/test_page_ledger_cutover.py），待补 path-map 或定「恒等键」。
+- models/* 22 串：文件键精确命中优先于目录键，目标位取 path-map 行（17 个）；4 个未入库的模型 blob（path-map 无行，外部模型库）进例外表，由 model-assets 的政策解析。
+- 其余处置：带尾斜杠的 generated/ 先归一再对键；runtime/tests/test_page_ledger_cutover.py 是漏登的已跟踪测试件，补一行 path-map（目标 tests/runtime/ 下同名）。实施时以工具读数为准。
 - 163 个文件级键的生成另批；本单只加法源指针，不动 core/paths.toml。
 - 现有 core/paths.toml 是 27 键版；Route C 的 45 键基线需在键与读者批先合入。
 - pathreg（toolkit/shared/pathreg 的 resolve_declared）主干尚未落盘，随键与读者批一并移植。
