@@ -458,7 +458,7 @@ notes = "SQLite 单文件路径，不是目录；env 相对 cwd，政策缺省�
 [[paths]]
 id = "records_runs"
 current = "generated/taskbook"
-target = "records/runs"
+target = "records/runs/taskbook"
 layout = "both"
 base = "repo"
 env = "SIH_RECORDS_RUNS"
@@ -469,14 +469,14 @@ on_missing = "fail"
 on_conflict = "fail"
 compat_until = "P6"
 kind = "directory"
-owner = "records/runs"
+owner = "records/runs/taskbook"
 lifecycle = "append-only"
 source_state = "present"
 action = "move"
 role = "root"
 status = "draft"
 evidence = "lifecycle.csv:155; path-map.csv:274"
-notes = "任务书录音、stdout/stderr、diagnostics 等正式运行证据；不按 generated 删除。"
+notes = "任务书录音、stdout/stderr、diagnostics 等正式运行证据；不按 generated 删除。R92.1 订正：原记作 records/runs 域根、current 却挂 generated/taskbook，本批按 path-map 274 行订正为 records/runs/taskbook。"
 
 [[paths]]
 id = "state_sessions"
@@ -1107,7 +1107,7 @@ action = "move"
 role = "leaf"
 status = "draft"
 evidence = "path-map.csv:165; lifecycle.csv:30"
-notes = "派工运行账；与 records_runs（records/runs 域根）不同域，勿混。"
+notes = "派工运行账；与 records_runs（records/runs/taskbook 域）不同域，勿混。"
 
 [[paths]]
 id = "selftest_ledger"
@@ -4950,3 +4950,141 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:276; lifecycle.csv:14"
 notes = "Lean 工具链钉版本（位置随 path-map 迁 core/formal）；件级键取，不按 repo_root 拼相对名。"
+
+[[paths]]
+id = "desk_src"
+current = "toolkit/shared/desk/src"
+target = "toolkit/shared/desk/src"
+layout = "target"
+base = "repo"
+env = "SIH_DESK_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+[[paths]]
+id = "desk_tests"
+current = "toolkit/shared/desk/tests"
+target = "toolkit/shared/desk/tests"
+layout = "target"
+base = "repo"
+env = "SIH_DESK_TESTS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+[[paths]]
+id = "pathreg_src"
+current = "toolkit/shared/pathreg/src"
+target = "toolkit/shared/pathreg/src"
+layout = "target"
+base = "repo"
+env = "SIH_PATHREG_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+[[paths]]
+id = "pathreg_tests"
+current = "toolkit/shared/pathreg/tests"
+target = "toolkit/shared/pathreg/tests"
+layout = "target"
+base = "repo"
+env = "SIH_PATHREG_TESTS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+[[paths]]
+id = "root_src"
+current = "toolkit/devices/root/src"
+target = "toolkit/devices/root/src"
+layout = "target"
+base = "repo"
+env = "SIH_ROOT_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"
+
+[[paths]]
+id = "root_tests"
+current = "toolkit/devices/root/tests"
+target = "toolkit/devices/root/tests"
+layout = "target"
+base = "repo"
+env = "SIH_ROOT_TESTS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit"
+lifecycle = "source"
+source_state = "target-only"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "root-design.md:153-170"
+notes = "更正六①：共享库／设备源码面与自测面的登记键（导入位按键取，不按兄弟推）。current＝target 同位；这六个目录在准备批分支（chore/architecture-prep）尚未在位，故 source_state＝target-only（与 toolkit_shared 键同款写法）。"

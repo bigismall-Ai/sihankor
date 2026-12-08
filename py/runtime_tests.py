@@ -60,16 +60,13 @@ def owner_table_path() -> Path:
     """归属表位置：设备配置位键＋件名（不拼布局字面）。"""
     return PATHS.join(OWNER_TABLE_KEY, OWNER_TABLE_NAME)
 
-# 测试进程导入环境的固定通道目录（按归属：取已装入进程的模块自己的目录，不键拼布局）：
-#   py 面（toolkit_devices 键）：boot 单锚与共享引导所在，desk 依赖它；
-#   pathreg／desk 源码面：取已导入的共享库 pathreg 自己的目录推同树共享库落位
-#   （pathreg 由 boot.paths 放入导入面；desk 是同一 shared 树里的兄弟共享库）。
-_PATHREG_FILE = Path(pathreg.__file__).resolve()
-_PATHREG_PKG = _PATHREG_FILE.parent
-_PATHREG_SRC = _PATHREG_PKG.parent
-_PATHREG_PROJECT = _PATHREG_SRC.parent
-_SHARED_ROOT = _PATHREG_PROJECT.parent
-_DESK_SRC = _SHARED_ROOT / "desk" / "src"
+# 测试进程导入环境的固定通道目录（更正六①）：
+#   仓根＋py 面（toolkit_devices 键）：boot 单锚与共享引导所在；
+#   desk／pathreg／root 的导入位**按键取**（desk_src／pathreg_src／root_src），
+#   逐件由归属表 import_keys 给——不许按兄弟推（不再有 _SHARED_ROOT / "desk" / "src"）。
+DESK_SRC_KEY = "desk_src"
+PATHREG_SRC_KEY = "pathreg_src"
+ROOT_SRC_KEY = "root_src"
 
 
 def _runtime_tree() -> Path:
@@ -82,8 +79,7 @@ def _runtime_tree() -> Path:
 
 def _test_import_path(import_keys: list[str]) -> str:
     """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。"""
-    parts = [str(ROOT), str(PATHS.get("toolkit_devices")),
-             str(_DESK_SRC), str(_PATHREG_SRC), str(_runtime_tree())]
+    parts = [str(ROOT), str(PATHS.get("toolkit_devices")), str(_runtime_tree())]
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
     return os.pathsep.join(parts)

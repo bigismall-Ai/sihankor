@@ -328,7 +328,7 @@ class LeaseWiringTest(unittest.TestCase):
         spec = repo / "spec.md"
         spec.write_text(_GOOD_SPEC, encoding="utf-8")
         # 待开口：taskbook dispatch 的命令口无「注入假后端（runner／prober）」参数——
-        # 本考题要的是替身后端（造完工提交），登记命令口给不了（须设备开口一个注入参数）。
+        # 本件要的是替身后端（造完工提交），登记命令口给不了（须设备开口一个注入参数）。
         return taskbook.dispatch(spec, policy=tb_policy, backend="mcode-exec", seat="g",
                                   branch="law/lease", repo_dir=repo,
                                   runner=_fake_agent(repo, with_commit),
