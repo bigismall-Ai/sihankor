@@ -35,6 +35,8 @@ from ledgerdb import (  # noqa: E402
     LedgerError, append_event, canonical_json, connect, count_events, import_legacy,
     init_db, iter_events, load_policy, verify_chain,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 LEGACY_GATE = PATHS.get("gate_ledger")
 PY_DIR = str(PATHS.get("toolkit_devices"))
@@ -42,8 +44,6 @@ PY_DIR = str(PATHS.get("toolkit_devices"))
 APPEND_SCRIPT = r"""
 import sys
 sys.path.insert(0, sys.argv[1])
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
 import ledgerdb
 py_dir, db_path, stream, tag, n, ts = sys.argv[1:7]
 policy = ledgerdb.load_policy()
