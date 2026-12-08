@@ -112,7 +112,7 @@ agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 # read_mode ：legacy      ＝读旧库／旧台账（旧面一字不变）
 #             page_ledger ＝读活页账投影
 # write_mode：legacy_only ＝只写旧库（不双写）；dual_write ＝旧库＋页双写
-#             page_ledger_only ＝只写页（**本批只立值域、未接线**：被选中即装载即红）
+#             page_ledger_only ＝只写页、不开旧库（R98.5 四条流已接线；取号只来自页账自己）
 # 四条流（gate／lease／taskbook-runs／signoff）同受这两个字段管；确有分流需要时在本段
 # 里显式写数据，不许靠环境变量。
 # **本段不许缺席**（R98.4 缺席即红：法源没写就是没定，不许悄悄按旧路跑）；

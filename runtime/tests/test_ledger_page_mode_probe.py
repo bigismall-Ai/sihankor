@@ -14,7 +14,9 @@
      （≥1 次）——证明探针不是空的：第 1 条的「＝0」在旧路下会红。
 
 边界：签收流读面今天仍并读旧台账（影子期并集口径，第二段第④步 R102.1 范围），
-本件不把它算进「＝0」场景；沙箱全在临时目录，不碰生产（不读 ~/.sih、不写生产页根）。
+本件读账场景只算 gate／lease／taskbook 三读分流点；签收流只进**写**面（第③步接线的
+_append_event）。全场景（读页＋只写页）另有一条完整常设测试（FullPageModeProbe）。
+沙箱全在临时目录，不碰生产（不读 ~/.sih、不写生产页根）。
 """
 from __future__ import annotations
 
@@ -34,6 +36,7 @@ if str(TEST_DIR) not in sys.path:
 import enforcement_registry as er  # noqa: E402
 import lease as lease_mod  # noqa: E402
 import ledgerdb  # noqa: E402
+import signoff as signoff_mod  # noqa: E402
 import taskbook as taskbook_mod  # noqa: E402
 from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
 from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
@@ -200,6 +203,37 @@ class PageReadModeProbe(ProbeBase):
         self._daily_reads()
         self.assertGreaterEqual(counter["opens"], 1,
                                 "旧路读账没开旧库（探针盲了——查 watched 集）")
+
+
+class FullPageModeProbe(ProbeBase):
+    """R98.5 接线后的完整常设场景：页账模式（读页＋只写页）下，日常读账＋四条流
+    各写一笔 → 打开旧库文件次数必须是 0。"""
+
+    def test_full_page_mode_reads_and_four_writes_open_old_ledger_zero_times(self) -> None:
+        self._seed_old_ledger()
+        self._mode_set(read_mode="page_ledger", write_mode="page_ledger_only")
+        counter = self._probe()
+        self._daily_reads()
+        er.append_ledger_row({"自检": "全场景", "覆盖": "ok"})
+        lease_mod.append_event(
+            {"lease_id": "ls-full-1", "event": "sealed", "ts": "2026-12-08T00:05:00Z",
+             "branch": "law/full", "base_commit": "c" * 40, "worktree": "",
+             "holder": "probe", "sealed_at": "2026-12-08T00:05:00Z",
+             "run_id": "run-full-1", "note": "全场景"},
+            DEFAULT_LEASE, self.lease_policy)
+        run_row = {field: "" for field in self.taskbook_policy["runs"]["fields"]}
+        run_row.update({"run_id": "run-full-1", "event": "dispatched",
+                        "ts": "2026-12-08T00:06:00Z", "spec_path": "spec.md",
+                        "spec_sha256": "f" * 64, "branch": "law/full",
+                        "worktree": "", "backend": "local", "seat": "G",
+                        "session_pid": 0, "output_file": "", "note": "全场景"})
+        taskbook_mod.append_run_event(run_row, DEFAULT_RUNS, self.taskbook_policy)
+        signoff_mod._append_event(
+            self.tmp / "signoffs.ndjson",
+            {"kind": "evidence_signed", "packet_hash": "ph:" + "b" * 16,
+             "tier": "D1", "reason": "全场景"})
+        self.assertEqual(counter["opens"], 0,
+                         f"页账模式（读页＋只写页）打开了旧库文件：{counter['hits'][:4]}")
 
 
 if __name__ == "__main__":

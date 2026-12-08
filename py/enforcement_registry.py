@@ -854,12 +854,13 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
     ledger_path 缺省在调用时现取模块级 LEDGER（不在定义时绑定）——默认门禁账的判定
     与政策件声明同源，改判据走数据件不走改码。
 
-    活页账双写（F，spec-page-ledger-v1 §11）：仅当 SIH_PAGE_LEDGER ∈ {"1","on","true"}
-    时，DB 落行后再 emit 一张 gate_run 页（页根＝SIH_LEDGER_HOME）；开关缺省 off 时
-    旧行为一字不变。页发射失败即抛（不静默吞）——此时 DB 行已落，属于双写的
-    fail-closed 语义（宁可调用方看到红，也不许账面两本悄悄分叉）。
+    活页账页写（F，spec-page-ledger-v1 §11；R98.5 三态）：write_mode＝dual_write 时
+    DB 落行后再 emit 一张 gate_run 页；＝page_ledger_only 时**只发页、不开旧库**
+    （行是页草稿的原料，不落库）；＝legacy_only 时旧行为一字不变。页发射失败即抛
+    （不静默吞）——双写形态下 DB 行已落，属于双写的 fail-closed 语义（宁可调用方
+    看到红，也不许账面两本悄悄分叉）。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
+    配对护栏（2c）：页写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
     之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
     from datetime import datetime, timezone  # noqa: PLC0415
@@ -871,9 +872,14 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
     if _is_default_ledger(path):
         from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
         # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写——页根缺/不可写此刻红停，
-        # 不许留下「库已多一行、页没有」的半截写。双写没开 ⇒ 走旧路，行为一字不变。
+        # 不许留下「库已多一行、页没有」的半截写。页写没开 ⇒ 走旧路，行为一字不变。
         _writer.precheck_page_write()
         pairing.guard_ledger_write()
+        if _writer.page_only_write_enabled():
+            # 只写页账（R98.5）：门禁行不发旧库——页是唯一账面；
+            # 行号/批号只由行内容派生（batch_key_gate 取 ts＋gates_sha＋行指纹），不读旧库。
+            _page_ledger_emit_gate(row)
+            return row
         conn = _gate_conn()
         try:
             ledgerdb.append_event(conn, GATE_STREAM, GATE_KIND, row["commit"], row,
@@ -956,7 +962,7 @@ def _gate_batch_settlement(root, batch_id: str, policy: dict) -> str:
 
 
 def _page_ledger_emit_gate(row: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次门禁落行双写成 gate_run 页＋行后收口；失败即抛，不吞。
+    """页写开着（双写或只写页，R98.5）才把本次门禁行写成 gate_run 页＋行后收口；失败即抛，不吞。
 
     页面投影（政策件 [page.kinds.gate_run]）：public＝{commit,dirty,gates,gates_sha}；
     v2 脱敏后敏感面恒空 ⇒ 无抽屉、无承诺、无本机 ops。by="gate"、via="gates.py"；
@@ -965,7 +971,7 @@ def _page_ledger_emit_gate(row: dict) -> None:
     （verify 点名——不造第二份清单）。缺 SIH_LEDGER_HOME（页根）即抛——fail-closed。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     draft = _gate_page_draft(row)

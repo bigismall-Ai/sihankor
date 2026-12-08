@@ -387,14 +387,14 @@ def _batch_settlement_state(root, batch_id: str, policy: dict) -> str:
 
 
 def _page_ledger_emit_lease(draft: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次租约行双写成 lease_event 页；失败即抛，不吞。
+    """页写开着（双写或只写页，R98.5）才把本次租约行写成 lease_event 页；失败即抛，不吞。
 
     v2 脱敏：payload＝公开六键；ops＝worktree/sealed_at 进本机工作台；无抽屉无承诺。
     by="lease"、via="lease.py"；refs＝lease:<lease_id>；批键＝batch:lease:<lease_id>。
     缺 SIH_LEDGER_HOME 即抛——fail-closed，不猜路径。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     page_draft = _lease_page_draft(draft)
@@ -404,21 +404,26 @@ def _page_ledger_emit_lease(draft: dict) -> None:
 def _page_ledger_close_lease_if_terminal(draft: dict, conn) -> None:
     """终局事件（returned/cancelled/expired，闭集现读页政策件）行后批收口；失败即抛。
 
-    replay＝该租约全部账行的页草稿（自带确定性 ts/ops）——跨进程先落的事件页若缺
-    （emit 曾失败/页根后建），收口按 sid 对差补页（同字节幂等）。批已收口未增长则
-    跳过；收口后增长（不该发生：终局后工具拒绝再写）不二次收口——verify 点名。
+    双写形态（conn 非 None）：replay＝该租约全部旧账行的页草稿（自带确定性 ts/ops）
+    ——跨进程先落的事件页若缺（emit 曾失败/页根后建），收口按 sid 对差补页（同字节
+    幂等）。只写页形态（conn 为 None，R98.5）：不开旧库——页已是唯一账面，收口只建
+    清单（replay=None；发页失败即整事件失败，不存在「旧行有、页缺」的可补差）。
+    批已收口未增长则跳过；收口后增长（不该发生：终局后工具拒绝再写）不二次收口
+    ——verify 点名。
     """
     from page_ledger import writer  # noqa: PLC0415
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     lease_id = str(draft.get("lease_id", ""))
     if not lease_id or str(draft.get("event", "")) not in _lease_terminal_events(policy):
         return
-    rows = [rec.get("payload") for rec in _db_module().iter_events(conn, DB_STREAM)
-            if isinstance(rec.get("payload"), dict)
-            and str(rec["payload"].get("lease_id", "")) == lease_id]
-    drafts = [_lease_page_draft(row) for row in rows if row is not None]
+    drafts = None
+    if conn is not None:
+        rows = [rec.get("payload") for rec in _db_module().iter_events(conn, DB_STREAM)
+                if isinstance(rec.get("payload"), dict)
+                and str(rec["payload"].get("lease_id", "")) == lease_id]
+        drafts = [_lease_page_draft(row) for row in rows if row is not None]
     batch_id = writer.batch_key_lease(lease_id)
     root = writer.shadow_root()
     state = _batch_settlement_state(root, batch_id, policy)
@@ -577,8 +582,9 @@ def ledger_problems(path: Path, rows: list[dict], policy: dict) -> list[str]:
 def append_event(draft: dict, path: Path, policy: dict) -> dict:
     """追加一行租约账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
-    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    配对护栏（2c）：页写开（双写或只写页）且页根已设时，先核「库↔页根同属一对」，
+    错配在任何行写入之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    只写页形态（R98.5）：不发旧库——行只落页，返回行体（无旧库 prev/hash 可附）。
     """
     from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
     # 写页前置校验（R97.5①）：**在动库之前**（_db_conn 开库之前）核页根在位可写——
@@ -594,6 +600,13 @@ def append_event(draft: dict, path: Path, policy: dict) -> dict:
     if draft.get("event") not in policy["events"]["closed_set"]:
         raise LeaseError(f"租约账事件越闭集 {policy['events']['closed_set']}：{draft.get('event')!r}")
     if _is_db_ledger(path):
+        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+        if _writer.page_only_write_enabled():
+            # 只写页账（R98.5）：租约行只发页——不开旧库；批号只由行内容派生
+            # （batch_key_lease 取 lease_id），终局收口也只认页账自己（replay=None）。
+            _page_ledger_emit_lease(draft)
+            _page_ledger_close_lease_if_terminal(draft, conn=None)
+            return dict(draft)
         return _append_event_db(draft, path)
     path = Path(path)
     rows, problems = load_ledger(path, policy)

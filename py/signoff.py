@@ -1381,6 +1381,8 @@ def sign_d0(before: dict, after: dict, policy: dict | None = None,
 
     非法情形一律拒签、零落账（台账 append-only，不开覆写）：
     政策不在场／政策不合立制口径／档位未命中／处置非 auto。
+    只写页形态（R98.5）：不发旧台账也不读旧台账链（prev 不取）——auto_signed
+    事件只发一张 signoff_auto 页（页 source＝事件规范形指纹）。
     """
     try:
         pol = policy if policy is not None else load_policy()
@@ -1396,6 +1398,13 @@ def sign_d0(before: dict, after: dict, policy: dict | None = None,
                 "reason": f"档位 {c['tier']} 处置 {c['disposition']}（政策：非机器自动签）",
                 "tier": c["tier"], "disposition": c["disposition"]}
     packet = build_packet(before, after, c, pol)
+    if signoff_page_only_enabled():
+        # 只写页账（R98.5）：不发旧台账、也不读旧台账链（prev 不取）——事件整体
+        # 只发页；页 source＝事件规范形指纹（_canon 全文哈希，与双写同法，确定性）。
+        ev = _build_event(packet["policy"], packet["tier"], packet["disposition"],
+                          packet["basis"], packet["changes"], GENESIS)
+        _page_dual_write(ev, ledger_path)
+        return {"decision": "SIGNED", "event": ev, "packet": packet}
     events, _bad = load_events(ledger_path)
     prev = events[-1]["packet_hash"] if events else GENESIS
     ev = _build_event(packet["policy"], packet["tier"], packet["disposition"],
@@ -2853,6 +2862,18 @@ def signoff_page_enabled(environ=None) -> bool:
     return resolve_mode(environ=environ)["write_mode"] == "dual_write"
 
 
+def signoff_page_write_enabled(environ=None) -> bool:
+    """签收流页写开否（双写**或**只写页，R98.5）——前置校验／配对护栏的判据。"""
+    from page_ledger.policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] in ("dual_write", "page_ledger_only")
+
+
+def signoff_page_only_enabled(environ=None) -> bool:
+    """签收流只写页（不开旧台账）开否——R98.5；写入口据此跳过 NDJSON 追加。"""
+    from page_ledger.policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] == "page_ledger_only"
+
+
 def signoff_page_read_enabled(environ=None) -> bool:
     """签收流读面切不切页账——判据走**唯一求值点**（R97.2）。
 
@@ -3044,16 +3065,23 @@ def _append_event(ledger_path: Path, ev: dict) -> dict:
 
     v2 双写（旗 SIH_SIGNOFF_PAGE_LEDGER on 才走，缺省 off 旧路径一字不变）：落行后
     同事件发一张签收页（page_ledger.signoff_pages 映射；红即抛——影子期绝不静默掉页）。
+    只写页形态（R98.5）：不发旧台账——事件只发页，NDJSON 一字不动（页 source＝
+    事件规范形指纹，与双写同法；页是唯一账面）。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在落行之前就拒。
+    配对护栏（2c）：页写开（双写或只写页）且页根已设时，先核「库↔页根同属一对」，
+    错配在落行之前就拒。
     """
-    # 配对护栏（2c）：双写旗 on 且页根已设时，先核「库↔页根同属一对」再落任何一行
+    # 配对护栏（2c）：页写开且页根已设时，先核「库↔页根同属一对」再落任何一行
     # （2026-12-07T10:22Z 根因：副本库＋生产页根的半对会把页污染进生产页账）。
     from page_ledger import pairing as _pairing  # noqa: PLC0415 旗 off 时零导入成本
     # 写页前置校验（R97.5①）：**在落行之前**核页根在位可写（半截写防护）。
     from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
     _writer.precheck_page_write()
-    _pairing.guard_ledger_write(double_write=signoff_page_enabled())
+    _pairing.guard_ledger_write(double_write=signoff_page_write_enabled())
+    if signoff_page_only_enabled():
+        # 只写页账（R98.5）：不开旧台账（NDJSON 链 prev 也不读）——事件整体只发页。
+        _page_dual_write(ev, ledger_path)
+        return ev
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")
     if signoff_page_enabled():

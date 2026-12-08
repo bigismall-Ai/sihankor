@@ -1003,7 +1003,7 @@ def batch_settlement_state(*, root, batch_id, policy) -> str:
     return "grown"
 
 
-# ── 适配器开关三小件（缺省 off 零行为变化；spec §11） ──────────────────────
+# ── 适配器开关小件（缺省 off 零行为变化；spec §11；R98.5 起三态） ─────────
 def page_ledger_enabled(environ=None) -> bool:
     """双写开否——判据走**唯一求值点** `policy.resolve_mode()`（R97.2）。
 
@@ -1018,25 +1018,42 @@ def page_ledger_enabled(environ=None) -> bool:
     return resolve_mode(environ=environ)["write_mode"] == "dual_write"
 
 
+def page_write_enabled(environ=None) -> bool:
+    """页写开否（双写**或**只写页，R98.5）——页根前置校验与配对护栏的判据。
+
+    dual_write＝旧库＋页两本都写；page_ledger_only＝只发页、不开旧库（R98.5 只写页
+    账接线）。两者都要求页根在位可写、都受配对护栏管；legacy_only＝都不要求。
+    """
+    from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] in ("dual_write", "page_ledger_only")
+
+
+def page_only_write_enabled(environ=None) -> bool:
+    """只写页（不开旧库）开否——R98.5；四条流写入口据此跳过旧库写面。"""
+    from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] == "page_ledger_only"
+
+
 def precheck_page_write(environ=None) -> Path | None:
-    """写页前置校验（R97.5①：**在动库之前**）——双写开着时页根必须在位且可写。
+    """写页前置校验（R97.5①：**在动库之前**）——页写开着（双写或只写页）时页根必须在位可写。
 
     半截写的老形态：行先落库、随后发页时因缺页根抛 ⇒ 库已多一行、页没有。
-    本函数把「页根在位可写」这道闸**提到动库之前**：双写开着而页根缺失／不可写 ⇒
-    此刻就红停（库零行）。双写没开 ⇒ 返回 None（走旧路，行为一字不变）。
+    本函数把「页根在位可写」这道闸**提到动库之前**：页写开着而页根缺失／不可写 ⇒
+    此刻就红停（库零行；只写页形态则根本不动库）。页写没开 ⇒ 返回 None（走旧路，
+    行为一字不变）。
 
     返回校验通过的页根（调用方据此发页，不必再问一次）。
     """
-    if not page_ledger_enabled(environ=environ):
+    if not page_write_enabled(environ=environ):
         return None
     root = shadow_root(environ)
     if not root.exists():
         raise PageLedgerError(
-            f"活页账双写缺页根（{ROOT_ENV} 未设或路径不在盘）：{root}"
+            f"活页账页写缺页根（{ROOT_ENV} 未设或路径不在盘）：{root}"
             "——写页前置校验红停（动库之前）：不许留下「库已多一行、页没有」的半截写")
     if not os.access(root, os.W_OK):
         raise PageLedgerError(
-            f"活页账双写页根不可写：{root}——写页前置校验红停（动库之前）")
+            f"活页账页写页根不可写：{root}——写页前置校验红停（动库之前）")
     return root
 
 

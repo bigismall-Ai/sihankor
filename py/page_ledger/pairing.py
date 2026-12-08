@@ -185,12 +185,13 @@ def guard_ledger_write(policy: dict | None = None, db_path=None, *,
     （test_page_ledger_adapters 的 test_26 钉着这条）。配对护栏不抢那次抛——它只挡
     「页根设了但跟库不是一对」这一种错配（10:22Z 事故形态）。
 
-    ``double_write`` 缺省按 ``SIH_PAGE_LEDGER`` 现判；签收流用自己的旗，显式传进来。
+    ``double_write`` 缺省按「页写开着吗」（双写或只写页，R98.5）现判；签收流用
+    自己的面，显式传进来。
     """
     from . import writer as _writer  # noqa: PLC0415  晚加载：开关 off 时零导入成本
 
     if double_write is None:
-        double_write = _writer.page_ledger_enabled()
+        double_write = _writer.page_write_enabled()
     if not double_write:
         return
     raw_root = os.environ.get(_writer.ROOT_ENV, "")

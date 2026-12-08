@@ -1840,7 +1840,7 @@ def _taskbook_page_draft(row: dict) -> dict:
 
 
 def _page_ledger_emit_taskbook(draft: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次派工行双写成 taskbook_run 页；失败即抛，不吞。
+    """页写开着（双写或只写页，R98.5）才把本次派工行写成 taskbook_run 页；失败即抛，不吞。
 
     v2 脱敏：payload＝公开六键；ops＝spec_path/worktree/output_file/session_pid
     （＋可得的 model 面）进本机工作台；无抽屉无承诺。by="taskbook"、via="taskbook.py"；
@@ -1848,7 +1848,7 @@ def _page_ledger_emit_taskbook(draft: dict) -> None:
     后统一做，见 _page_ledger_close_run）。缺 SIH_LEDGER_HOME 即抛——fail-closed。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     page_policy = writer.load_policy()
     page_draft = _taskbook_page_draft(draft)
@@ -1878,26 +1878,30 @@ def _batch_settlement_state(root, batch_id: str, policy: dict) -> str:
 def _page_ledger_close_run(run_id: str, *, policy: dict) -> dict | None:
     """run 生命周期批收口（终局操作后调：collect 收尾 finally／cancel 落行后）。
 
-    replay＝该 run 全部账行的页草稿（自带确定性 ts/ops）——跨进程先落的事件页若缺，
-    收口按 sid 对差补页（同字节幂等）。批 empty（本操作没落任何行）不建清单；
+    双写形态：replay＝该 run 全部旧账行的页草稿（自带确定性 ts/ops）——跨进程先落
+    的事件页若缺，收口按 sid 对差补页（同字节幂等）。只写页形态（R98.5）：不开旧库
+    ——页已是唯一账面，收口只建清单（replay=None；发页失败即整事件失败，不存在
+    「旧行有、页缺」的可补差）。批 empty（本操作没落任何行）不建清单；
     settled（已收口未增长）／grown（收口后增长——P-225 式重开批）跳过不二次收口，
-    grown 的根不符红由 verify 点名。旗 off 即返回 None。
+    grown 的根不符红由 verify 点名。页写 off 即返回 None。
     """
     from page_ledger import writer  # noqa: PLC0415
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return None
     run_id = str(run_id or "")
     if not run_id:
         return None
     page_policy = writer.load_policy()
-    conn, ld, _pol = _runs_db(policy)
-    try:
-        rows = [rec.get("payload") for rec in ld.iter_events(conn, RUNS_STREAM)
-                if isinstance(rec.get("payload"), dict)
-                and str(rec["payload"].get("run_id", "")) == run_id]
-    finally:
-        conn.close()
-    drafts = [_taskbook_page_draft(row) for row in rows if row is not None]
+    drafts = None
+    if not writer.page_only_write_enabled():
+        conn, ld, _pol = _runs_db(policy)
+        try:
+            rows = [rec.get("payload") for rec in ld.iter_events(conn, RUNS_STREAM)
+                    if isinstance(rec.get("payload"), dict)
+                    and str(rec["payload"].get("run_id", "")) == run_id]
+        finally:
+            conn.close()
+        drafts = [_taskbook_page_draft(row) for row in rows if row is not None]
     batch_id = writer.batch_key_run(run_id)
     root = writer.shadow_root()
     state = _batch_settlement_state(root, batch_id, page_policy)
@@ -1919,7 +1923,7 @@ def _page_ledger_close_run(run_id: str, *, policy: dict) -> dict | None:
 #   work_dispatch（fence=lease_id，batch=batch:run:<run_id>，public 恰五键）；
 #   collect/cancel 终局 emit work_result（outcome 映射住 [work].outcomes）。
 #   goal/action 原文留在入口/派单书——页只带 work_key＋引用，无抽屉无 ops。
-#   页账旗（SIH_PAGE_LEDGER）off＝整闸旁路，旧路一字不变。
+#   页写 off（write_mode=legacy_only）＝整闸旁路，旧路一字不变。
 
 
 def _work_cfg(policy: dict) -> dict:
@@ -2027,7 +2031,7 @@ def work_gate(spec_text: str, *, policy: dict, rerun_of: str = "") -> dict | Non
     from page_ledger.errors import PageLedgerError  # noqa: PLC0415
     from page_ledger.store import PageStore  # noqa: PLC0415
     from page_ledger.work import work_key as page_work_key, work_status  # noqa: PLC0415
-    if not page_writer.page_ledger_enabled():
+    if not page_writer.page_write_enabled():
         return None
     sources = _work_sources(spec_text, policy)
     missing = [k for k in ("intent_id", "goal", "action") if not sources[k]]
@@ -2110,7 +2114,7 @@ def _cluster_route(wk: str, *, policy: dict) -> dict | None:
     from page_ledger import writer as page_writer  # noqa: PLC0415 晚加载：旗 off 零成本
     from page_ledger.cluster import route as cluster_route  # noqa: PLC0415
     from page_ledger.store import PageStore  # noqa: PLC0415
-    if not page_writer.page_ledger_enabled():
+    if not page_writer.page_write_enabled():
         return None
     try:
         root = page_writer.shadow_root()
@@ -2164,7 +2168,7 @@ def _dedupe_note(spec_text: str, *, policy: dict, repo: Path,
     exclude_wk＝本单自己的 work_key（D 闸已算出）——语料里剔除，不把自己当候选。
     """
     from page_ledger import writer as page_writer  # noqa: PLC0415 晚加载：旗 off 零成本
-    if not page_writer.page_ledger_enabled():
+    if not page_writer.page_write_enabled():
         return None
     try:
         import work_dedupe  # noqa: PLC0415
@@ -2282,7 +2286,7 @@ def _work_emit_result(d: dict, event: str, *, ts: str, policy: dict,
     from page_ledger import writer  # noqa: PLC0415
     from page_ledger.errors import PageLedgerError  # noqa: PLC0415
     from page_ledger.store import PageStore  # noqa: PLC0415
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return None
     cfg = _work_cfg(policy)
     outcomes = {str(k): str(v) for k, v in (cfg.get("outcomes") or {}).items()}
@@ -2542,9 +2546,10 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
 
     默认账 ⇒ 追加进 SQLite 流 taskbook-runs（事务排队，并行派工/收稿不撞文件）；
     显式临时路径 ⇒ 旧文件追加（既有考题零改）。旧账文件本身一字不改（只读史）。
+    只写页形态（R98.5，默认账形）：不发旧库——行只落页，不开库不导旧账。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
-    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    配对护栏（2c）：页写开（双写或只写页）且页根已设时，先核「库↔页根同属一对」，
+    错配在任何行写入之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
     from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
     # 写页前置校验（R97.5①）：**在动库之前**（_runs_db 开库之前）核页根在位可写——
@@ -2562,6 +2567,11 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
     if draft.get("event") not in runs["events"]:
         raise PolicyError(f"运行账事件越闭集 {runs['events']}：{draft.get('event')!r}")
     if _is_default_runs_path(path, policy):
+        if _writer.page_only_write_enabled():
+            # 只写页账（R98.5）：派工行只发页——不开旧库；批号只由行内容派生
+            # （batch_key_run 取 run_id），终局收口只认页账自己（replay=None）。
+            _page_ledger_emit_taskbook(draft)
+            return draft
         conn, ld, pol = _runs_db(policy)
         try:
             _ensure_legacy_imported(conn, ld, pol, Path(path))
@@ -3779,7 +3789,7 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None = None,
     merge_commit = ""
     if _work_cfg(policy).get("gate") != "off":
         from page_ledger import writer as _pw  # noqa: PLC0415
-        if _pw.page_ledger_enabled():
+        if _pw.page_write_enabled():
             ccode, cout = _git(["rev-parse", "HEAD"], main)
             if ccode == 0:
                 merge_commit = cout.strip()

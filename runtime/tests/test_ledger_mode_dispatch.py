@@ -4,8 +4,8 @@
 覆盖四组（R97.2／R97.3／R97.5）：
   A. 唯一求值点：法源 `[page.mode]` 段**缺席＝装载即红**（R98.4，两道闸各证一次）、
      段在缺键＝红、**段在→按段走**（盘上政策件驱动求值点与两面）；旧模式旗在场＝红
-     （报旗名与改法）；会话覆盖须带非空 ticket；`page_ledger_only` 被选中＝红「未接线」；
-     越闭集＝红。
+     （报旗名与改法）；会话覆盖须带非空 ticket；`page_ledger_only` 接线后放行（R98.5，
+     会话覆盖与法源段两路各证一次）；越闭集＝红。
   B. 半截写（R97.5①）：页根缺 ⇒ **动库之前**红停 ⇒ 库零行（四条流各证一次：
      gate／lease／taskbook-runs／signoff）。
   C. 读要写授权旗（R97.5②）：没设写授权旗的会话**读旧库照常读到**（只读连接不建表）。
@@ -228,12 +228,29 @@ class ResolveModeTests(EnvBase):
         self.assertEqual(mode["source"], "session")
         self.assertEqual(mode["ticket"], "T-1")
 
-    def test_unwired_write_mode_is_red(self) -> None:
+    def test_page_only_write_mode_resolves_after_wiring(self) -> None:
+        """R98.5 接线后：`page_ledger_only` 是合法值——求值点放行（不再红「未接线」）。
+
+        会话覆盖与法源段两条路各证一次（UNWIRED 名单已置空；机制留着给未来的
+        「只立值域、未接线」值）。
+        """
+        from _ledger_mode import _policy_with_mode  # noqa: PLC0415
         os.environ[page_policy.SESSION_MODE_ENV] = json.dumps(
-            {"write_mode": "page_ledger_only", "ticket": "T-1"})
-        with self.assertRaises(PageLedgerError) as ctx:
-            page_policy.resolve_mode()
-        self.assertIn("未接线", str(ctx.exception))
+            {"write_mode": "page_ledger_only", "ticket": "T-1",
+             "by": "tester", "at": "2026-12-08T00:00:00Z"})
+        mode = page_policy.resolve_mode()
+        self.assertEqual(mode["write_mode"], "page_ledger_only")
+        self.assertEqual(mode["source"], "session")
+        os.environ.pop(page_policy.SESSION_MODE_ENV)
+        doc = _policy_with_mode({"read_mode": "legacy",
+                                 "write_mode": "page_ledger_only"})
+        previous = page_policy.set_mode_policy_loader(lambda: doc)
+        try:
+            mode = page_policy.resolve_mode()
+            self.assertEqual(mode["write_mode"], "page_ledger_only")
+            self.assertEqual(mode["source"], "policy")
+        finally:
+            page_policy.set_mode_policy_loader(previous)
 
     def test_out_of_closed_set_is_red(self) -> None:
         os.environ[page_policy.SESSION_MODE_ENV] = json.dumps(

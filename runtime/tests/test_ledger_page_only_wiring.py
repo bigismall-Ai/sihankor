@@ -1,0 +1,326 @@
+#!/usr/bin/env python3
+"""只写页账接线考题面（R98.5；账本线第二段第③步）——四条流各一条「只发页、不开旧库」。
+
+每流断言四件（写一笔）：
+  1. 页多一张（该流 kind 页数 +1；gate/lease/taskbook 另核批键只由行内容派生）；
+  2. 旧库 sha256 一个字节不动（写前写后各算一次）；
+  3. 探针窗口内「打开旧库文件」次数＝0（sys.addaudithook；集＝旧库＋旁挂＋
+     仓内三份旧账 NDJSON 只读史）——取号（页号/批号）若读旧库必被计数，此即
+     「取号不读旧库」的机械证明；
+  4. 旧账文件（signoff NDJSON）不产生。
+
+形态：read_mode=page_ledger ＋ write_mode=page_ledger_only（生产切换值的组合）；
+种子（探针窗口外）＝旧库三流各一行真行 → migrate 建 genesis → freeze 出档案＋cutover
+——这与切换手册的「切之前」状态同构。
+
+边界：签收流只驱动**写入口**（_append_event／sign_d0）；签收读面今天仍并读旧台账
+（影子期并集口径）＝第二段第④步 R102.1 范围，不在本件。沙箱全在临时目录，不碰生产。
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+TEST_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(REPO / "py"))
+if str(TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(TEST_DIR))
+
+import enforcement_registry as er  # noqa: E402
+import lease as lease_mod  # noqa: E402
+import ledgerdb  # noqa: E402
+import signoff as signoff_mod  # noqa: E402
+import taskbook as taskbook_mod  # noqa: E402
+from page_ledger.migrate import freeze as freeze_old_ledger  # noqa: E402
+from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
+from page_ledger.policy import SESSION_MODE_ENV  # noqa: E402
+from page_ledger.store import PageStore  # noqa: E402
+
+LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
+TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+DEFAULT_LEASE = REPO / "core" / "law" / "lease.ndjson"
+DEFAULT_RUNS = REPO / "core" / "law" / "taskbook-runs.ndjson"
+LEGACY_SUFFIXES = ("-wal", "-shm", "-journal")
+
+ENV_KEYS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME", SESSION_MODE_ENV,
+            "SIH_PAGE_LEDGER", "SIH_PAGE_LEDGER_READ",
+            "SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
+            "SIH_LEDGER_WRITE_AUTHORIZED", "SIH_LEDGER_CUTOVER_AUTHORIZED",
+            "SIH_LEDGER_WRITER_REHEARSAL", "SIH_BATCH_ID", "SIH_SESSION_ID",
+            "SIH_DRAWER_KEY", "SIH_DRAWER_ROOT", "SIH_DRAWER_KEY_FILE",
+            "SIH_EYE_OFFLINE")
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+class PageOnlyBase(unittest.TestCase):
+    """沙箱：临时库／页根／家；种子＝三流真行＋migrate＋freeze（切换前状态同构）。"""
+
+    def setUp(self) -> None:
+        base = REPO.parent / "experiments" / "rigs" / "redesign-2026-12-05" / \
+            "ledger-mode-20261208" / "tmp-tests"
+        base.mkdir(parents=True, exist_ok=True)
+        self.tmp = Path(tempfile.mkdtemp(prefix="page-only-", dir=str(base))).resolve()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.db = self.tmp / "ledger.sqlite"
+        self.page_root = self.tmp / "pageroot"
+        self.signoff_ledger = self.tmp / "signoffs.ndjson"
+        self.lease_policy = lease_mod.load_policy(LEASE_POLICY_PATH)
+        self.taskbook_policy = taskbook_mod.load_policy(TASKBOOK_POLICY_PATH)
+        self._saved = {key: os.environ.get(key) for key in ENV_KEYS}
+        self.addCleanup(self._restore_env)
+        os.environ["SIH_LEDGER_DB"] = str(self.db)
+        os.environ["SIH_LEDGER_HOME"] = str(self.page_root)
+        self._mode = None
+        self._seed()
+
+    def _restore_env(self) -> None:
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def _mode_set(self) -> None:
+        """页账全开：read_mode=page_ledger ＋ write_mode=page_ledger_only。"""
+        from _ledger_mode import ModeSwitch  # noqa: PLC0415
+        if self._mode is None:
+            self._mode = ModeSwitch()
+            self.addCleanup(self._mode.close)
+        self._mode._install({"read_mode": "page_ledger",
+                             "write_mode": "page_ledger_only"})
+
+    def _seed(self) -> None:
+        pol = ledgerdb.load_policy()
+        conn = ledgerdb.connect(self.db, pol)
+        try:
+            ledgerdb.init_db(conn)
+            ledgerdb.append_event(conn, "gate", "gate_run", "c" * 40,
+                                  {"commit": "c" * 40, "dirty": False,
+                                   "gates": {"自检": "ok"}, "gates_sha": "e" * 16},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+            ledgerdb.append_event(conn, "lease", "sealed", "ls-seed-1",
+                                  {"lease_id": "ls-seed-1", "event": "sealed",
+                                   "ts": "2026-12-08T00:00:00Z", "branch": "law/seed",
+                                   "base_commit": "c" * 40, "worktree": "",
+                                   "holder": "seed", "sealed_at": "2026-12-08T00:00:00Z",
+                                   "run_id": "run-seed-1", "note": "种子"},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+            ledgerdb.append_event(conn, "taskbook-runs", "dispatched", "run-seed-1",
+                                  {"run_id": "run-seed-1", "event": "dispatched",
+                                   "ts": "2026-12-08T00:00:00Z",
+                                   "spec_path": "spec.md", "spec_sha256": "f" * 64,
+                                   "branch": "law/seed", "worktree": "",
+                                   "backend": "local", "seat": "G", "session_pid": 0,
+                                   "output_file": "", "note": "种子"},
+                                  ts="2026-12-08T00:00:00Z", origin="live")
+        finally:
+            conn.close()
+        previous = os.environ.get("SIH_LEDGER_CUTOVER_AUTHORIZED")
+        os.environ["SIH_LEDGER_CUTOVER_AUTHORIZED"] = "1"
+        try:
+            migrate_old_ledger(db_path=self.db, root=self.page_root,
+                               archive_path=self.tmp / "archive.ndjson")
+            freeze_old_ledger(db_path=self.db, root=self.page_root, by="moc")
+        finally:
+            if previous is None:
+                os.environ.pop("SIH_LEDGER_CUTOVER_AUTHORIZED", None)
+            else:
+                os.environ["SIH_LEDGER_CUTOVER_AUTHORIZED"] = previous
+        self.db_sha_before = _sha256_file(self.db)
+
+    # ── 读数帮手（探针窗口外调用——它们自己要开旧库／数页） ──
+    def _db_row_count(self, stream: str) -> int:
+        pol = ledgerdb.load_policy()
+        conn = ledgerdb.connect(self.db, pol, read_only=True)
+        try:
+            return ledgerdb.count_events(conn, stream)
+        finally:
+            conn.close()
+
+    def _kind_pages(self, kind: str) -> list[dict]:
+        return [page for page in PageStore(self.page_root).iter_pages()
+                if page.get("kind") == kind]
+
+    def _manifest_of_batch(self, batch_id: str) -> list[dict]:
+        manifest_kind = "batch_manifest"
+        return [page for page in PageStore(self.page_root).iter_pages()
+                if page.get("batch_id") == batch_id and page.get("kind") == manifest_kind]
+
+    def _probe(self):
+        watched = {str(self.db)}
+        watched |= {str(self.db) + suffix for suffix in LEGACY_SUFFIXES}
+        for rel in ("core/law/gate-ledger.ndjson", "core/law/lease.ndjson",
+                    "core/law/taskbook-runs.ndjson"):
+            watched.add(str(REPO / rel))
+        counter = {"opens": 0, "hits": [], "active": True}
+
+        def _normalize(path) -> str:
+            text = str(path)
+            if text.startswith("file:"):
+                text = text[len("file:"):].split("?", 1)[0]
+            return text
+
+        def hook(event, args):
+            if not counter["active"] or not args:
+                return
+            if event in ("sqlite3.connect", "open"):
+                path = _normalize(args[0])
+                if path in watched:
+                    counter["opens"] += 1
+                    counter["hits"].append(f"{event}:{path}")
+
+        sys.addaudithook(hook)
+        return counter
+
+    def _assert_no_old_ledger_touch(self, counter, *, note: str) -> None:
+        self.assertEqual(counter["opens"], 0,
+                         f"{note}：打开了旧库文件 {counter['hits'][:4]}")
+        self.assertEqual(_sha256_file(self.db), self.db_sha_before,
+                         f"{note}：旧库字节被改")
+        self.assertFalse(self.signoff_ledger.exists(),
+                         f"{note}：签收旧台账不应产生")
+
+
+class GatePageOnly(PageOnlyBase):
+
+    def test_gate_write_emits_page_only(self) -> None:
+        self._mode_set()
+        counter = self._probe()
+        row = er.append_ledger_row({"自检": "接线", "覆盖": "ok"})
+        counter["active"] = False
+        gate_pages = self._kind_pages("gate_run")
+        self.assertEqual(len(gate_pages), 1, "只写页应恰落一张 gate_run 页")
+        self.assertEqual(gate_pages[0]["public"]["commit"], row["commit"])
+        # 批键只由行内容派生（ts＋gates_sha＋行指纹）——manifest 已随单行批收口。
+        self.assertEqual(len(self._manifest_of_batch(gate_pages[0]["batch_id"])), 1,
+                         "单行批应已收口落清单")
+        self.assertEqual(self._db_row_count("gate"), 1, "旧库 gate 流行数不变（种子 1 行）")
+        self._assert_no_old_ledger_touch(counter, note="gate 只写页")
+
+
+class LeasePageOnly(PageOnlyBase):
+
+    def _draft(self, lease_id: str, event: str = "sealed") -> dict:
+        return {"lease_id": lease_id, "event": event, "ts": "2026-12-08T00:01:00Z",
+                "branch": "law/page-only", "base_commit": "c" * 40,
+                "worktree": "", "holder": "probe", "sealed_at": "2026-12-08T00:01:00Z",
+                "run_id": "run-page-only", "note": "只写页考题"}
+
+    def test_lease_write_emits_page_only_and_terminal_closes_batch(self) -> None:
+        self._mode_set()
+        counter = self._probe()
+        body = lease_mod.append_event(self._draft("ls-po-1"), DEFAULT_LEASE,
+                                      self.lease_policy)
+        self.assertEqual(body["lease_id"], "ls-po-1")
+        counter["active"] = False
+        lease_pages = [p for p in self._kind_pages("lease_event")
+                       if p.get("public", {}).get("lease_id") == "ls-po-1"]
+        self.assertEqual(len(lease_pages), 1, "只写页应恰落一张 lease_event 页")
+        # 终局事件（returned）：页-only 收口走 replay=None（不开旧库补页）。
+        counter["opens"] = 0
+        counter["hits"] = []
+        counter["active"] = True
+        lease_mod.append_event(self._draft("ls-po-1", event="returned"), DEFAULT_LEASE,
+                               self.lease_policy)
+        counter["active"] = False
+        batch_id = lease_pages[0]["batch_id"]
+        self.assertEqual(batch_id, "batch:lease:ls-po-1", "批键只由 lease_id 派生")
+        self.assertEqual(len(self._manifest_of_batch(batch_id)), 1,
+                         "终局事件后租约生命周期批应收口落清单")
+        self.assertEqual(self._db_row_count("lease"), 1, "旧库 lease 流行数不变")
+        self._assert_no_old_ledger_touch(counter, note="lease 只写页（含终局收口）")
+
+
+class TaskbookPageOnly(PageOnlyBase):
+
+    def _draft(self, run_id: str, event: str = "dispatched") -> dict:
+        row = {field: "" for field in self.taskbook_policy["runs"]["fields"]}
+        row.update({"run_id": run_id, "event": event, "ts": "2026-12-08T00:02:00Z",
+                    "spec_path": "spec.md", "spec_sha256": "f" * 64,
+                    "branch": "law/page-only", "worktree": "", "backend": "local",
+                    "seat": "G", "session_pid": 0, "output_file": "",
+                    "note": "只写页考题", "steps": []})
+        return row
+
+    def test_taskbook_write_emits_page_only_and_close_run_reads_no_db(self) -> None:
+        self._mode_set()
+        counter = self._probe()
+        row = taskbook_mod.append_run_event(self._draft("run-po-1"), DEFAULT_RUNS,
+                                            self.taskbook_policy)
+        self.assertEqual(row["run_id"], "run-po-1")
+        counter["active"] = False
+        run_pages = [p for p in self._kind_pages("taskbook_run")
+                     if p.get("public", {}).get("run_id") == "run-po-1"]
+        self.assertEqual(len(run_pages), 1, "只写页应恰落一张 taskbook_run 页")
+        self.assertEqual(run_pages[0]["batch_id"], "batch:run:run-po-1",
+                         "批键只由 run_id 派生")
+        # 收口（collect/cancel 终局后调的同一路）：只写页形态不读旧库补页。
+        counter["opens"] = 0
+        counter["hits"] = []
+        counter["active"] = True
+        result = taskbook_mod._page_ledger_close_run("run-po-1",
+                                                     policy=self.taskbook_policy)
+        counter["active"] = False
+        self.assertIsNotNone(result)
+        self.assertEqual(len(self._manifest_of_batch("batch:run:run-po-1")), 1,
+                         "run 生命周期批应收口落清单")
+        self.assertEqual(self._db_row_count("taskbook-runs"), 1, "旧库 runs 流行数不变")
+        self._assert_no_old_ledger_touch(counter, note="taskbook 只写页（含收口）")
+
+
+class SignoffPageOnly(PageOnlyBase):
+
+    def test_signoff_append_event_emits_page_only(self) -> None:
+        self._mode_set()
+        counter = self._probe()
+        ev = {"kind": "evidence_signed", "packet_hash": "ph:" + "a" * 16,
+              "tier": "D1", "reason": "只写页考题"}
+        returned = signoff_mod._append_event(self.signoff_ledger, ev)
+        counter["active"] = False
+        self.assertIs(returned, ev)
+        evidence_pages = self._kind_pages("signoff_evidence")
+        self.assertEqual(len(evidence_pages), 1, "只写页应恰落一张 signoff_evidence 页")
+        source = evidence_pages[0].get("public", {}).get("source", "")
+        self.assertTrue(source, "签收页必须带 source（事件规范形指纹）")
+        self.assertEqual(len(self._manifest_of_batch(evidence_pages[0]["batch_id"])), 1,
+                         "单页批应已收口落清单")
+        self._assert_no_old_ledger_touch(counter, note="signoff 只写页")
+
+
+class SignD0PageOnly(PageOnlyBase):
+    """sign_d0（D0 自动签第二写入口）：只写页形态不发旧台账、不读旧账链。"""
+
+    def test_sign_d0_emits_page_only(self) -> None:
+        import signoff as so
+        os.environ["SIH_EYE_OFFLINE"] = "1"
+        pol = so.load_policy()
+        before = so.repo_snapshot()
+        self.assertTrue(before.get("facts"), "repo_snapshot 快照空（夹具失效）")
+        after = copy.deepcopy(before)
+        after["facts"]["GRA-02"]["gloss"] = "谁产出过什么，以账本为准。"
+        self._mode_set()
+        counter = self._probe()
+        result = so.sign_d0(before, after, pol, self.signoff_ledger)
+        counter["active"] = False
+        self.assertEqual(result.get("decision"), "SIGNED", result.get("reason", ""))
+        auto_pages = self._kind_pages("signoff_auto")
+        self.assertEqual(len(auto_pages), 1, "只写页应恰落一张 signoff_auto 页")
+        self._assert_no_old_ledger_touch(counter, note="sign_d0 只写页")
+
+
+if __name__ == "__main__":
+    unittest.main()

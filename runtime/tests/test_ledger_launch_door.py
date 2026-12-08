@@ -114,13 +114,18 @@ class TicketAndClosedSetTests(DoorBase):
         self.assertEqual(payload.get("status"), "usage")
         self.assertIn("闭集", str(payload.get("detail")))
 
-    def test_unwired_write_mode_is_rejected(self) -> None:
+    def test_page_only_write_mode_passes_door_after_wiring(self) -> None:
+        """R98.5 接线后：`write_mode=page_ledger_only` 是合法值——正门放行（带票）。"""
         proc = self._run(["--ledger-mode", "write_mode=page_ledger_only",
-                          "--ticket", "T-1", "--", self.child])
+                          "--ticket", "T-1", "--", self.child, "no-such-subcommand"])
+        # 正门不拒：子命令收到覆盖并照常用法错退 2（末行是子命令自己的回执）。
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         payload = self._last_json(proc)
-        self.assertEqual(proc.returncode, 2)
-        self.assertEqual(payload.get("status"), "reject")
-        self.assertIn("未接线", str(payload.get("detail")))
+        self.assertEqual(payload.get("tool"), "enforcement-registry")
+        self.assertNotIn("未接线", proc.stdout + proc.stderr)
+        override = payload.get("ledger_mode_override") or {}
+        self.assertEqual(override.get("write_mode"), "page_ledger_only")
+        self.assertEqual(override.get("ticket"), "T-1")
 
 
 class ForwardingAndTraceTests(DoorBase):

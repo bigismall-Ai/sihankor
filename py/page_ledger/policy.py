@@ -114,8 +114,9 @@ DEFAULT_SESSION_ENV = SESSION_MODE_ENV
 # 留痕已印标记（同一进程只印一次：stderr 首行留给最要紧的那一行）。
 _TRACE_PRINTED: list[bool] = []
 # 未接线的模式值：被选中＝装载即红「未接线」，不许当成别的模式跑、不许静默回落。
-# （本批仍未接线；接线随 R98.5 只写页一段落，届时置空。）
-UNWIRED_WRITE_MODES: tuple[str, ...] = ("page_ledger_only",)
+# （R98.5 只写页账接线已落：page_ledger_only 四条流接齐，名单置空；机制留着——
+#  以后再有「只立值域、未接线」的值仍走这里。）
+UNWIRED_WRITE_MODES: tuple[str, ...] = ()
 
 # 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
 PAGE_VERSIONS: tuple[str, ...] = ("page-v1",)
