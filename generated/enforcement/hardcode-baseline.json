@@ -20,7 +20,7 @@
     "key_rel_composed": 0,
     "law_command": 38,
     "law_position": 9,
-    "level_count": 488,
+    "level_count": 486,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
     "position_literal": 517,
@@ -29,7 +29,7 @@
     "segment_rebuild": 741,
     "unregistered_cli": 0
   },
-  "digest": "sha256:bf084e447e7c962343659624a10ee64c08a6ec4745af59a402f43524dbad5a27",
+  "digest": "sha256:8a2526db5a0cfe246d7e932c12815dde29c786ad33e6024f7a809efe6bd81ac8",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -835,7 +835,7 @@
       "segment_rebuild": 1
     },
     "runtime/tests/test_code_probe.py": {
-      "level_count": 3,
+      "level_count": 1,
       "position_literal": 35,
       "segment_rebuild": 3
     },
@@ -1729,7 +1729,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "十二批丙路放量：runtime/tests 存量硬编码机械改写 134 件（arch/p3-b12-codemod 尖见 rev 栏）——链改按键取位与目录键子路径（keyrel 第 1 类口径），类合计 segment_rebuild 990→741、level_count 491→488、其余类不动；逐件只降、新件 0；20 件试改已亲核通过后放量",
-  "rev": "654427e95e82389d45c6fe00820144d288f8d29b",
+  "reason": "小尾巴：13 处读目录 path() 改 get（glob/iterdir 归读件位）、3 处自判存在性留 path 写明、code_probe 引导改登记形（去 4 处计数）；类合计 segment_rebuild 990→741、level_count 491→486、其余不动；逐件只降、新件 0",
+  "rev": "c7b2642b061d35eed1486ba66dc51fc24ebd98dc",
   "schema": "sihankor/hardcode-baseline@1"
 }
