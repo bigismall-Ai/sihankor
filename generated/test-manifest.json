@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "9feb93188a90adf74294a7225dc81c3d62f402aa09d95b2d6fdce7cfea99393c",
+  "owner_table_sha256": "a8ed222ae9d53f32af031bd7f8b44f8c69122b1f9ff41af35c9a1751ca888714",
   "count": 299,
   "files": [
     "runtime/tests/test_accept_env.py",
@@ -322,7 +322,7 @@
       "owner": "py/model_coverage.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_anchors_ext.py": {
       "owner": "py/enforcement_registry.py",
@@ -400,7 +400,7 @@
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_b51_wall_starvation.py": {
       "owner": "runtime/sihruntime",
@@ -418,13 +418,13 @@
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_b57_spec_vs_book.py": {
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_b59_assay_support.py": {
       "owner": "py/assay_support.py",
@@ -436,7 +436,7 @@
       "owner": "py/render_philosophy_patch.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_b61_convergence_runtime.py": {
       "owner": "runtime/sihruntime",
@@ -610,7 +610,7 @@
       "owner": "experiments/rigs/sr_judge_e2e.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_bench_batch27_failure_class.py": {
       "owner": "runtime/bench",
@@ -1180,7 +1180,7 @@
       "owner": "py/decision_registry.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_decision_registry.py": {
       "owner": "py/decision_registry.py",
@@ -1372,13 +1372,13 @@
       "owner": "core/mathematical-model",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_i2b_evidence_split.py": {
       "owner": "core/mathematical-model",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_intent_b3_metering.py": {
       "owner": "runtime/sihruntime",
@@ -1564,7 +1564,7 @@
       "owner": "experiments/exp-loop-survey",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_math_governance_b88.py": {
       "owner": "py/enforcement_registry.py",
@@ -1600,7 +1600,7 @@
       "owner": "py/model_coverage.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_mutation_policy.py": {
       "owner": "core/law/mutation-policy.toml",
@@ -1822,7 +1822,7 @@
       "owner": "runtime/proofs",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_propose_patch_rejected_final.py": {
       "owner": "runtime/sihruntime",
@@ -1888,7 +1888,7 @@
       "owner": "py/seats.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_secret_boundary.py": {
       "owner": "runtime/sihruntime/keybroker.py",
@@ -1942,7 +1942,7 @@
       "owner": "py/sync_manifest.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_task_validity.py": {
       "owner": "runtime/sihruntime",
@@ -1972,7 +1972,7 @@
       "owner": "py/taskbook.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_taskbook_merge_gate.py": {
       "owner": "py/taskbook.py",
@@ -1984,7 +1984,7 @@
       "owner": "py/taskbook.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "runtime/tests/test_taskbook_runs_db.py": {
       "owner": "py/taskbook.py",
