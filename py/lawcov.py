@@ -252,13 +252,16 @@ def _ancestors(rev: str) -> set[str]:
 def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, bool]:
     """这一笔变更是否被已签事件覆盖 ⇒ (覆盖成立, 是不是旧包)。
 
-    口径（R130.2(b)）：
-      1. **原口径**：有签收事件是在本提交**之后**进树（live）⇒ 覆盖成立；
-      2. **按内容**（新增）：签收事件的变更项内容摘要与本提交自己的 before/after
+    口径（R130.2(b)／R130.3(1)）：
+      1. **原口径（只认树内事件）**：候选的 intro commit **非空**且在本提交之后进树
+         （live）⇒ 覆盖成立——页账事件没有 intro commit（空串），**不走这条**
+         （R130.3(1) 修前空串永远不在祖先集合里 ⇒ 任何同键页账事件都被误判 live）；
+      2. **按内容**：签收事件的变更项内容摘要与本提交自己的 before/after
          对得上 ⇒ 覆盖成立——旧包冒充不了新改动（防重放不降级）；
+         **页账事件（commit 为空）只走这条**。
       3. 都不成立 ⇒ 不覆盖；若有过候选但都不 live ⇒ 标「旧包」（stale）。
     """
-    if any(c["commit"] not in before_tree for c in cands):
+    if any(c.get("commit") and c["commit"] not in before_tree for c in cands):
         return True, False
     if ch.get("before_sha") or ch.get("after_sha"):
         if any(c.get("before_sha") == ch.get("before_sha")
@@ -299,7 +302,8 @@ def analyze(base_ref: str) -> dict:
         if not ev_commits:
             # R130.2：页账形态下已签事件**不在树里**（落页账，不进 core/law/signoffs.ndjson）
             # ⇒ 没有「首次进树提交」；这类事件靠**按内容**的覆盖判（见 _covers）。
-            # 记一个空提交号（不属任何祖先集合 ⇒ 原口径的 live 规则对它不适用）。
+            # 记一个空提交号（R130.3(1)：_covers 的 live 规则只认非空提交号——
+            # 空串候选不走 live，只走按内容；空串也不再会被误判成「在祖先集合之外」）。
             ev_commits = [""]
         for commit in ev_commits:
             signed_in_range.append((ev, commit))

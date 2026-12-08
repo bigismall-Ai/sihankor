@@ -68,6 +68,51 @@ class CoversRuleTests(unittest.TestCase):
         self.assertFalse(stale)
 
 
+class PageLedgerCoversRuleTests(unittest.TestCase):
+    """R130.3(1)：页账事件（commit 空串）不走 live 规则、只走按内容覆盖。
+
+    修前实况（ZCode 探针，克隆 bfb211fa 直调 _covers）：旧页账包（签在改动之前、
+    before/after 摘要都不同）⇒ 实得 (True, False)「覆盖」——错：空串永远不在祖先
+    集合里，live 规则误判任何同键页账事件为 live。修后：空串候选跳过 live 规则。
+    """
+
+    def test_old_page_packet_with_different_digests_is_stale(self) -> None:
+        """旧页账包＋摘要不同 ⇒ 不覆盖且标旧包（修前误判覆盖）。"""
+        ch = {"fact_id": "policy:core/law/x.toml", "kinds": ["policy_changed"],
+              "before_sha": "sha-a", "after_sha": "sha-b"}
+        cands = [_cand("", before_sha="sha-x", after_sha="sha-y")]
+        covered, stale = lawcov._covers(ch, cands, {"c-parent", "c-earlier"})
+        self.assertFalse(covered, "空串不在祖先集合里，live 规则不得把它当 live")
+        self.assertTrue(stale)
+
+    def test_old_page_packet_with_matching_digests_covers(self) -> None:
+        """旧页账包＋摘要相同 ⇒ 覆盖（按内容那一条照常成立）。"""
+        ch = {"fact_id": "policy:core/law/x.toml", "kinds": ["policy_changed"],
+              "before_sha": "sha-a", "after_sha": "sha-b"}
+        cands = [_cand("", before_sha="sha-a", after_sha="sha-b")]
+        covered, stale = lawcov._covers(ch, cands, {"c-parent", "c-earlier"})
+        self.assertTrue(covered)
+        self.assertFalse(stale)
+
+    def test_page_packet_without_digests_never_covers_digest_change(self) -> None:
+        """页账包没带摘要 ⇒ 对带摘要的变更不覆盖（fail-closed，只认内容）。"""
+        ch = {"fact_id": "policy:core/law/x.toml", "kinds": ["policy_changed"],
+              "before_sha": "sha-a", "after_sha": "sha-b"}
+        covered, stale = lawcov._covers(ch, [_cand("")], {"c-parent"})
+        self.assertFalse(covered)
+        self.assertTrue(stale)
+
+    def test_tree_event_live_rule_unchanged_alongside_page_packet(self) -> None:
+        """树内事件原口径不变：非空 commit 在祖先集合之外 ⇒ 仍按 live 覆盖。"""
+        ch = {"fact_id": "policy:core/law/x.toml", "kinds": ["policy_changed"],
+              "before_sha": "sha-a", "after_sha": "sha-b"}
+        cands = [_cand("c-later", before_sha="sha-x", after_sha="sha-y"),
+                 _cand("", before_sha="sha-x", after_sha="sha-y")]
+        covered, stale = lawcov._covers(ch, cands, {"c-parent"})
+        self.assertTrue(covered)
+        self.assertFalse(stale)
+
+
 class ReadFaceTests(unittest.TestCase):
     """三：已签事件走签收件的同一个读面（撤单照旧不算覆盖）。"""
 
