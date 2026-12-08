@@ -44,7 +44,13 @@ import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑�
 import lease  # noqa: E402 租约工具执法面（py/lease.py）
 from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 
 
 def _tb_cli(*argv: str) -> dict:
@@ -327,7 +333,7 @@ class LeaseWiringTest(unittest.TestCase):
 
     def _dispatch(self, repo: Path, with_commit: bool = True) -> dict:
         import taskbook  # noqa: E402  # 待开口：任务书闸 collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：需指定沙箱 repo_dir）  # 待开口：任务书闸 collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：需指定沙箱 repo_dir） 任务书闸（接线对象）｜待开口：任务书闸 dispatch/collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：dispatch 需注入假 agent/prober、collect 需指定沙箱 repo_dir）
-        tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+        tb_policy = taskbook.load_policy(PATHS.get("core_law") / "taskbook-policy.toml")
         spec = repo / "spec.md"
         spec.write_text(_GOOD_SPEC, encoding="utf-8")
         # 待开口：taskbook dispatch 的命令口无「注入假后端（runner／prober）」参数——
@@ -370,7 +376,7 @@ class LeaseWiringTest(unittest.TestCase):
             policy = _policy()
             res = self._dispatch(repo)
             self.assertEqual(res["status"], "ok", res.get("detail"))
-            tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+            tb_policy = taskbook.load_policy(PATHS.get("core_law") / "taskbook-policy.toml")
             # 已登记命令口：taskbook collect（沙箱仓经 --repo 给）。
             cres = _tb_cli("collect", res["detail"]["run_id"], "--repo", str(repo))
             self.assertEqual(cres["status"], "ok", cres.get("detail"))
@@ -393,7 +399,7 @@ class LeaseWiringTest(unittest.TestCase):
             policy = _policy()
             res = self._dispatch(repo, with_commit=False)
             self.assertEqual(res["status"], "ok", res.get("detail"))
-            tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
+            tb_policy = taskbook.load_policy(PATHS.get("core_law") / "taskbook-policy.toml")
             # 已登记命令口：taskbook collect（沙箱仓经 --repo 给；close 有红应拒）。
             cres = _tb_cli("collect", res["detail"]["run_id"], "--repo", str(repo))
             self.assertEqual(cres["status"], "reject", "close 有红却收了稿")

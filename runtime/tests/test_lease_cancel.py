@@ -18,6 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根／路径句柄／按名取命令句柄／按名跑设备）
+PATHS = boot.paths(REPO)
 import lease  # noqa: E402
 import taskbook  # noqa: E402
 from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
@@ -26,8 +27,8 @@ from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：
 # summarize_runs／dispatch 的假后端注入无命令口）——待设备开口
 # 「可注入替身后端／可指定账路的命令口」。
 
-POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
-TB_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
+TB_POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 
 def _tb_cli(*argv: str) -> dict:

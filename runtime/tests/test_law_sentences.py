@@ -28,13 +28,19 @@ sys.path.insert(0, str(ROOT / "py"))
 sys.path.insert(0, str(ROOT))
 
 import tide_poc as tp  # noqa: E402  身份计算复用潮汐机械（权威＝Python 法源侧）
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 # 待开口：tide_poc 的函数级读面（load_records／load_and_register／
 # validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 
-MODEL = ROOT / "core" / "mathematical-model"
-PINNED = ROOT / "generated" / "model" / "identities.tsv"
-REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
+MODEL = PATHS.path("core_mathematical_model")
+PINNED = PATHS.get("generated") / "model" / "identities.tsv"
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 
 
 def books() -> dict[str, Path]:

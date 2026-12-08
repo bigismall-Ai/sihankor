@@ -16,8 +16,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import taskbook  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 MAGIC16 = "Zq7-kL2-mN9-vX4"      # 16 字符魔法串（考题里的答案）
 MAGIC_NUM = 8675309123           # 数值魔数（10 位）

@@ -35,8 +35,11 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 WRAPPER = REPO / "tools" / "ledger_writer.sh"
-POLICY = REPO / "core" / "law" / "ledger-policy.toml"
+POLICY = PATHS.get("core_law") / "ledger-policy.toml"
 FENCE_TEXT = "生产库红停未授权写：缺 SIH_LEDGER_WRITE_AUTHORIZED=1"
 HINT_MARKER = "包装提示（人话）"
 WRITE_AUTH = "SIH_LEDGER_WRITE_AUTHORIZED"

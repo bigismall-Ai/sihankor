@@ -31,13 +31,15 @@ sys.path.insert(0, str(REPO / "py"))
 
 import lease  # noqa: E402  租约执法面（py/lease.py）
 import ledgerdb  # noqa: E402  台账底座（py/ledgerdb.py，S1 基建批）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 # 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
 # count_events／iter_events／verify_chain）无命令口——CLI 注册表「ledgerdb」行
 # 只有 init／import／verify 三口（且账路只认本仓默认库）；待设备开口
 # 「可指定账路的读写命令口」。
 
-POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
-DEFAULT_LEDGER = REPO / "core" / "law" / "lease.ndjson"
+POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
+DEFAULT_LEDGER = PATHS.get("lease")
 STREAM = "lease"
 
 

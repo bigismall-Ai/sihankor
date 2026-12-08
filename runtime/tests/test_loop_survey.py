@@ -44,7 +44,12 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SURVEY = REPO / "experiments" / "exp-loop-survey"
+import sys
+sys.path.insert(0, str(REPO / "py"))
+import sys
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+SURVEY = PATHS.get("experiments") / "exp-loop-survey"
 
 #: 六张对表卡（仓名＝文件名去 .md）。
 CARDS = ("opencode", "zcode", "mcode", "pi-agent", "raven", "deepseek-harness")
@@ -256,7 +261,7 @@ class ReportStructure(unittest.TestCase):
     """③ANCHORS.md 三清单节名在位；COMPARISON.md 六仓名在位。"""
 
     def test_anchors_has_three_list_sections(self):
-        path = SURVEY / "ANCHORS.md"
+        path = PATHS.get("experiments") / "exp-loop-survey" / "ANCHORS.md"
         self.assertTrue(path.is_file(), f"报告件缺位：{path}")
         headings = [ln for ln in path.read_text(encoding="utf-8").splitlines()
                     if ln.startswith("#")]
@@ -267,7 +272,7 @@ class ReportStructure(unittest.TestCase):
                     f"ANCHORS.md 缺「{name}」节（标题行里没有）")
 
     def test_comparison_names_all_six_repos(self):
-        path = SURVEY / "COMPARISON.md"
+        path = PATHS.get("experiments") / "exp-loop-survey" / "COMPARISON.md"
         self.assertTrue(path.is_file(), f"报告件缺位：{path}")
         text = path.read_text(encoding="utf-8")
         for name in CARDS:
