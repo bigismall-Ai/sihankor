@@ -40,6 +40,12 @@ sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import coldface, context as ctxmod, reading  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 POLICY = {"source_whys": ["duplicate-identical", "cold-evidence"], "entry_cap": 12}
 
 
@@ -136,7 +142,7 @@ class ReasonCodeClosedSet(unittest.TestCase):
             "good = cc._codes_outside('{\"reason_code\": \"real\"}', closed)\n"
             "bad = cc._codes_outside('{\"reason_code\": \"bogus\"}', closed)\n"
             "print(json.dumps({'good': good, 'bad': bad}))\n"
-        ) % str(ROOT / "py")
+        ) % str(PATHS.get("toolkit_devices"))
         with tempfile.TemporaryDirectory() as tds:
             script = Path(tds) / "probe.py"
             script.write_text(driver, encoding="utf-8")

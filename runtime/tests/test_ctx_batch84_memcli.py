@@ -31,7 +31,13 @@ from sihruntime import devices  # noqa: E402
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final  # noqa: E402
 
-BIN = RUNTIME / "bin" / "sih"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+BIN = PATHS.get("file_runtime_bin_sih")
 
 CAPABILITIES = """
 [capability.writer]

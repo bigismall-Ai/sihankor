@@ -22,6 +22,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for p in (str(RUNTIME), str(REPO / "py")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -34,6 +35,8 @@ import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、�
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 法册定标后的 tool-result 单元上限（context-kinds@7，2026-11-21 用户裁定）。
 TOOL_RESULT_UNIT = 12000
@@ -172,7 +175,7 @@ class LawAndRuntimeTest(unittest.TestCase):
                          TOOL_RESULT_UNIT)
 
     def test_law_header_records_the_ruling(self):
-        text = (REPO / "core" / "law" / "context-kinds.toml").read_text(encoding="utf-8")
+        text = (PATHS.get("core_law") / "context-kinds.toml").read_text(encoding="utf-8")
         self.assertIn("min(unit_budget_tokens, budget_share × 本轮装配预算)", text)
         self.assertIn("512K", text)
         self.assertIn("1M", text)

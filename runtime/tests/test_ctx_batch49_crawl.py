@@ -39,6 +39,12 @@ sys.path.insert(0, str(RUNTIME))
 from sihruntime import webindex  # noqa: E402
 from sihruntime.canon import sha16  # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 
 class _Handler(BaseHTTPRequestHandler):
     site = None
@@ -459,7 +465,7 @@ tasks = ["self-task"]
         env["SIH_WEBINDEX_DIR"] = str(self.tmp / "sih")
         env.pop("SIH_WEBINDEX_PATH", None)
         proc = subprocess.run(
-            [sys.executable, str(RUNTIME / "bin" / "sih"), "webindex",
+            [sys.executable, str(PATHS.get("file_runtime_bin_sih")), "webindex",
              *args, "--root", str(root)],
             capture_output=True, text=True, env=env, timeout=60)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

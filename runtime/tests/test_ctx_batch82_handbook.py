@@ -24,12 +24,15 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import handbook  # noqa: E402
 from sihruntime.devices import PLATES  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-BIN = RUNTIME / "bin" / "sih"
+BIN = PATHS.get("file_runtime_bin_sih")
 
 CAPABILITIES = """
 [capability.writer]

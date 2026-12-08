@@ -32,7 +32,6 @@ from pathlib import Path
 from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent                      # sihankor/
 sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
@@ -46,6 +45,12 @@ from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import (  # noqa: E402
     ScriptedSelf, ScriptedVerifier, ScriptedWriter)
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -189,7 +194,7 @@ class InodeRegister(unittest.TestCase):
             store = Artifacts(Path(tmp) / "artifacts")
             digest = store.put({"k": "v"})
             spec = importlib.util.spec_from_file_location(
-                "sih_context_assembler_probe", ROOT / "py" / "context_assembler.py")
+                "sih_context_assembler_probe", PATHS.get("file_py_context_assembler_py"))
             mod = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(mod)
             by_path, by_inode = mod._load_inode_ledger(store.root)

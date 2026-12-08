@@ -29,6 +29,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for p in (str(RUNTIME), str(REPO / "py")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -40,6 +41,8 @@ import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、�
 # 待设备开口「可指定装配单的读命令口」。
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 法册定标值（context-kinds@8；建议值，待主编排复核）。
 VERIFY_UNIT = 12000
@@ -90,7 +93,7 @@ class VerifyResultLawTest(unittest.TestCase):
         self.assertEqual(float(reg["kinds"]["task"]["budget_share"]), 0.10)
 
     def test_law_header_records_the_ruling(self):
-        text = (REPO / "core" / "law" / "context-kinds.toml").read_text(encoding="utf-8")
+        text = (PATHS.get("core_law") / "context-kinds.toml").read_text(encoding="utf-8")
         self.assertIn("verify-result", text)
         self.assertIn("2026-11-21", text)
         self.assertIn("验收工位", text)
@@ -98,7 +101,7 @@ class VerifyResultLawTest(unittest.TestCase):
 
     def test_registry_loading_is_fail_closed_for_bad_values(self):
         """⑤ 加载即验：新类的坏值即拒载（缺字段／多字段／坏闭集值／份额越界）。"""
-        src = (REPO / "core" / "law" / "context-kinds.toml").read_text(encoding="utf-8")
+        src = (PATHS.get("core_law") / "context-kinds.toml").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as td:
             base = Path(td) / "kinds.toml"
 

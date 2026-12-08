@@ -16,6 +16,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import direction as D  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 GOAL = "G-MATH-MODEL-PARADIGM"
 TEXT = "任何改门的提交必须先跑核签门"
@@ -26,10 +28,10 @@ def _root(td: Path) -> tuple[Path, dict]:
     base = root / "core" / "law"
     base.mkdir(parents=True)
     (base / "direction-law.toml").write_text(
-        (REPO / "core" / "law" / "direction-law.toml").read_text(encoding="utf-8"),
+        (PATHS.get("core_law") / "direction-law.toml").read_text(encoding="utf-8"),
         encoding="utf-8")
     (base / "goals.toml").write_text(
-        (REPO / "core" / "law" / "goals.toml").read_text(encoding="utf-8"),
+        (PATHS.get("core_law") / "goals.toml").read_text(encoding="utf-8"),
         encoding="utf-8")
     return root, D.load_policy(base / "direction-law.toml")
 

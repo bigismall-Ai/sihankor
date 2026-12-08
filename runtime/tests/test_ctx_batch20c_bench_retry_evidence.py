@@ -40,6 +40,7 @@ from unittest import mock
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 for _p in (str(RUNTIME), str(REPO / "py")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -61,6 +62,8 @@ from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.canon import sha16  # noqa: E402
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 法册定标值（context-kinds@8；与乙的立户套件同源）。
 VERIFY_UNIT = 12000
@@ -409,7 +412,7 @@ class BenchEvidenceDeliveryTest(unittest.TestCase):
         工具，所以那条机关在 bench 线**永远不投**（这正是病根）；本批不动它，
         另开材料通道接上户。
         """
-        src = (RUNTIME / "sihruntime" / "engine.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "engine.py").read_text(encoding="utf-8")
         self.assertIn('{"present", "task_done"}.issubset', src)
         # 资格门仍在 accept-retry 机关里（没被挪走、没被放宽）。
         self.assertIn("def _retry_material", src)
