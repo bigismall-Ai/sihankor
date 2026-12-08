@@ -38,9 +38,11 @@ from bench import local_bridges as bridges_mod       # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from bench import model_assets as ma                 # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 真法源件落点（判据住数据件——结构／大小界／动作闭集全现读）。
-LAW_PATH = REPO / "core" / "law" / "model-assets.toml"
+LAW_PATH = PATHS.get("core_law") / "model-assets.toml"
 
 
 def _sha(path: Path) -> str:
@@ -455,7 +457,7 @@ class TestPyFaceGuards(unittest.TestCase):
 
     def test_tower_runner_refuses_outside_absolute(self):
         proc = subprocess.run(
-            [sys.executable, str(REPO / "py" / "chat_tower_runner.py")],
+            [sys.executable, str(PATHS.get("file_py_chat_tower_runner_py"))],
             env={**os.environ, "SIH_CHAT_TOWER_ONNX": "/etc/hosts",
                  "SIH_CHAT_TOWER_VOCAB": "/etc/hosts"},
             capture_output=True, text=True, timeout=60)
@@ -464,7 +466,7 @@ class TestPyFaceGuards(unittest.TestCase):
 
     def test_fill_runner_refuses_outside_absolute(self):
         proc = subprocess.run(
-            [sys.executable, str(REPO / "py" / "chat_fill_runner.py")],
+            [sys.executable, str(PATHS.get("file_py_chat_fill_runner_py"))],
             env={**os.environ, "SIH_CHAT_FILL_WIRING": "/etc"},
             capture_output=True, text=True, timeout=60)
         self.assertEqual(proc.returncode, 3)
@@ -483,7 +485,7 @@ class TestPyFaceGuards(unittest.TestCase):
             self.assertIsNone(refusal)
             self.assertEqual(resolved, Path("/anywhere") / "models" / "x.onnx")
         finally:
-            sys.path.remove(str(REPO / "py"))
+            sys.path.remove(str(PATHS.get("toolkit_devices")))
 
 
 # ══════════════════════════════════════════════════════════════════════
@@ -502,7 +504,7 @@ class TestModelsCli(unittest.TestCase):
         self.cli = models_cli
 
     def tearDown(self):
-        sys.path.remove(str(REPO / "py"))
+        sys.path.remove(str(PATHS.get("toolkit_devices")))
         sys.modules.pop("models", None)
         self._tmp.cleanup()
 

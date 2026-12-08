@@ -50,15 +50,17 @@ from page_ledger.dag import heads  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 TS = MS.LEGACY_TS
 BATCH = MS.LEGACY_BATCH_ID
-REAL_LEDGER = REPO / "core" / "law" / "signoffs.ndjson"
-REAL_PACKET_DIRS = (REPO / "generated" / "model" / "signoff-packets",
+REAL_LEDGER = PATHS.get("signoffs")
+REAL_PACKET_DIRS = (PATHS.get("file_generated_model_signoff_packets"),
                     REPO / "generated" / "model" / "signoff-evidence-packets")
-REAL_MANDATES = REPO / "core" / "law" / "sign-mandates.ndjson"
-REAL_SCOPE = REPO / "core" / "law" / "signoff-approval-scope.toml"
+REAL_MANDATES = PATHS.get("sign_mandates")
+REAL_SCOPE = PATHS.get("core_law") / "signoff-approval-scope.toml"
 SCOPE_APPROVED_AT = "2026-12-03"
 SCOPE_BASIS = SP.LEGACY_BASIS_MARKER
 MANDATE_ID = "m:b52f906d5e9018e0"

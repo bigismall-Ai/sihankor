@@ -37,7 +37,13 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 import runtime_tests as RT  # noqa: E402  点名器（py/runtime_tests.py）
 import taskbook as TB  # noqa: E402  任务书闸（py/taskbook.py）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 
 def load_policy() -> dict:
@@ -195,7 +201,7 @@ class TestGateDeltaNamer(NoiseBandBase):
             ledger.write_text("\n".join(json.dumps(r, ensure_ascii=False)
                                         for r in rows) + "\n", encoding="utf-8")
             proc = subprocess.run(
-                [sys.executable, str(REPO_ROOT / "py" / "runtime_tests.py"),
+                [sys.executable, str(PATHS.get("file_py_runtime_tests_py")),
                  "--gate-delta", "1", "2", "--ledger", str(ledger)],
                 cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=120)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)

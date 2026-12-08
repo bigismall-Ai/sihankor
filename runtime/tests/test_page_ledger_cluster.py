@@ -60,6 +60,8 @@ from tests.test_page_ledger_work_gate import (  # noqa: E402 同源夹具复用�
 from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同源复用
     _fake_agent, _fake_prober, _git, _sandbox,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = page_load_policy()
 PAGE_POLICY = page_load_policy()
@@ -417,7 +419,7 @@ class ClusterDispatchBase(unittest.TestCase):
         self.addCleanup(self._restore_env)
         self.setenv("SIH_LEDGER_DB", str(self.db))
         self.policy = taskbook.load_policy(
-            REPO / "core" / "law" / "taskbook-policy.toml")
+            PATHS.get("core_law") / "taskbook-policy.toml")
         self._genesis()
         self.flag_on()
         os.environ["SIH_WORK_DEDUPE_TOWER"] = "off"

@@ -48,6 +48,8 @@ from page_ledger import archive_read, writer  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 TS = "2026-12-07T00:00:00Z"
 VIA = "test_page_ledger_archive_candidates"
@@ -359,7 +361,7 @@ class CliReconcileTest(ProductionLayoutBase):
             "PATH": "/usr/bin:/bin",
             "HOME": str(self.tmp / "home"),
             "TMPDIR": str(self.tmp / "tmp"),
-            "PYTHONPATH": str(REPO / "py"),
+            "PYTHONPATH": str(PATHS.get("toolkit_devices")),
             "PYTHONDONTWRITEBYTECODE": "1",
             # 库路走显式旧库；写授权照旧给（reconcile 是读，但底座开库策略要求齐备）
             "SIH_LEDGER_DB": str(self.db),

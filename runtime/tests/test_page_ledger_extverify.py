@@ -52,6 +52,8 @@ from page_ledger.extverify import (  # noqa: E402
 from page_ledger.manifest import build_manifest  # noqa: E402
 from page_ledger.page import build_page  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 BATCH = "batch:ext-1"
@@ -373,7 +375,7 @@ class ExtverifyCliTest(ExtverifyBase):
         copied = bare / "export-copy"
         shutil.copytree(self.out, copied)
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO / "py")  # 发行时随包：只给发行包路径
+        env["PYTHONPATH"] = str(PATHS.get("toolkit_devices"))  # 发行时随包：只给发行包路径
         command = [sys.executable, "-m", "page_ledger.extverify", str(copied)]
 
         proc = subprocess.run(command, capture_output=True, text=True,

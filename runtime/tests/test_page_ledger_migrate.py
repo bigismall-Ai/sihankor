@@ -51,10 +51,12 @@ from page_ledger.migrate import (  # noqa: E402
 )
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 TS = "2026-12-03T00:00:00Z"
-LEGACY_GATE_NDJSON = REPO / "core" / "law" / "gate-ledger.ndjson"
+LEGACY_GATE_NDJSON = PATHS.get("gate_ledger")
 
 
 def run_cli(argv: list[str]) -> tuple[int, dict]:

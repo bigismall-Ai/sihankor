@@ -7,10 +7,13 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(REPO / "runtime"))
 from sihruntime import concurrency  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY = REPO / "core" / "law" / "concurrency-policy.toml"
+POLICY = PATHS.get("core_law") / "concurrency-policy.toml"
 
 
 class ConcurrencyLimitTest(unittest.TestCase):

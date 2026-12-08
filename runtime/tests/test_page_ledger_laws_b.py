@@ -43,14 +43,16 @@ import witness as wit                    # noqa: E402  同一求值器（有限�
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
 # 「可传单式单案的求值命令口」。
 from derive_check import load_book_models, model_case  # noqa: E402  整册模型装载与转种子
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-MODEL = REPO / "core" / "mathematical-model"
-LAW = REPO / "core" / "law"
-BOOK = MODEL / "ledger.toml"
-REGISTRY = LAW / "enforcement-registry.toml"
-COVERAGE = LAW / "model-coverage.toml"
-POLICY = LAW / "ledger-policy.toml"
-LEAN_PROOF = LAW / "axioms" / "PGL-04.lean"
+MODEL = PATHS.get("core_mathematical_model")
+LAW = PATHS.get("core_law")
+BOOK = PATHS.get("core_mathematical_model") / "ledger.toml"
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
+COVERAGE = PATHS.get("core_law") / "model-coverage.toml"
+POLICY = PATHS.get("core_law") / "ledger-policy.toml"
+LEAN_PROOF = PATHS.get("core_law") / "axioms" / "PGL-04.lean"
 
 PGL_IDS = ["PGL-01", "PGL-03", "PGL-04", "PGL-06", "PGL-09", "PGL-13", "PGL-14"]
 LABEL_OF = {
@@ -169,7 +171,7 @@ class BookFace(unittest.TestCase):
 
     def test_pgl03_counterexample_boundary_holds(self):
         """边界对照：不受写入路径约束的任意父关系仍可自环（反例件继续为真）。"""
-        text = (LAW / "axioms" / "PGL-03.counterexample.lean").read_text(encoding="utf-8")
+        text = (PATHS.get("core_law") / "axioms" / "PGL-03.counterexample.lean").read_text(encoding="utf-8")
         self.assertIn("self_loop_is_self_ancestor", text, "自环反例仍在盘")
         self.assertIn("pgl03_irreflexivity_not_free", text, "任意图反例仍在盘")
 
@@ -240,7 +242,7 @@ class WitnessFace(unittest.TestCase):
 
     def test_each_fact_positive_and_negative(self):
         formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
-        wdir = REPO / "py" / "witness"
+        wdir = PATHS.path("witness_fixtures")
         for fid in PGL_IDS:
             cases = []
             for path in sorted(wdir.glob(f"{fid}.toml")):
@@ -260,7 +262,7 @@ class WitnessFace(unittest.TestCase):
     def test_selftest_flip_red(self):
         """自证：每条期望取反必红（期望不承重即本面是摆设）。"""
         formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
-        wdir = REPO / "py" / "witness"
+        wdir = PATHS.path("witness_fixtures")
         for fid in PGL_IDS:
             for path in sorted(wdir.glob(f"{fid}.toml")):
                 for c in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):
@@ -314,7 +316,7 @@ class GeneratedFace(unittest.TestCase):
 
     def test_candidates_fresh(self):
         problems = er.candidates_freshness_problems(
-            REPO / "generated" / "model" / "enforcement-candidates.tsv")
+            PATHS.get("generated") / "model" / "enforcement-candidates.tsv")
         self.assertEqual(problems, [], f"候选面新鲜：{problems}")
 
     def test_intake_book_has_pgl(self):

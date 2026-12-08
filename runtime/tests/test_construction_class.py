@@ -36,6 +36,12 @@ from sihruntime.policy import load_capability_set, load_tasks   # noqa: E402
 from sihruntime.providers import PROVIDERS                      # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"
 
@@ -787,7 +793,7 @@ class Exam6SceneGuard(unittest.TestCase):
         from sihruntime.providers import make_provider
         make_provider("scripted")
         # 册子拷贝：construction 段 calls 0→1（数值住册，测试只改册不改码）。
-        real = (RUNTIME.parent / "core" / "law" / "budget-policy.toml").read_text(
+        real = (PATHS.get("core_law") / "budget-policy.toml").read_text(
             encoding="utf-8")
         block = '[scene."task.construction".run]\nbudget = { calls = 0, tokens = 0 }'
         self.assertIn(block, real)
@@ -806,7 +812,7 @@ class Exam6SceneGuard(unittest.TestCase):
         # 数据件一字不动（掐的是内存副本）。
         self.assertIn(
             block,
-            (RUNTIME.parent / "core" / "law" / "budget-policy.toml").read_text(
+            (PATHS.get("core_law") / "budget-policy.toml").read_text(
                 encoding="utf-8"))
 
 
