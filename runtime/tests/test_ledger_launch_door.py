@@ -45,6 +45,11 @@ class DoorBase(unittest.TestCase):
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONPATH": str(REPO / "py"),
         }
+        # R128.1：形态钉住（会话级覆盖＝登记过的唯一通道）要**进子进程**——
+        # 否则被测的子程序读的是法源缺省（值支一并就翻成页账形态）。
+        pinned = os.environ.get("SIH_LEDGER_MODE_SESSION")
+        if pinned:
+            env["SIH_LEDGER_MODE_SESSION"] = pinned
         env.update(env_extra or {})
         return subprocess.run([sys.executable, str(LAUNCH), *args], cwd=str(REPO),
                               env=env, capture_output=True, text=True)
