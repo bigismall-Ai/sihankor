@@ -45,7 +45,6 @@ from tests._dev_cli import dev_cli       # noqa: E402  共享帮手（经总台�
 # 「可传单式单案的求值命令口」。
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
-from tests._dev_cli import dev_cli       # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
 # 整册模型与种子 case 改经**总台**取（derive-check 开口面：books／case）——
 # 本件不再 import derive_check 的函数：那是 §3.3 的一对 cross 对，正解是
 # 「就地改写成命令级断言」（第十二批·乙一段第一对）。

@@ -31,12 +31,6 @@ PY = PATHS.get("toolkit_devices")
 
 import code_index as ci  # noqa: E402  被测设备面
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
-
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
-
 # 两条长函数体（token 数够进近似面；结构同、名字可换）。
 BODY_A = """    total = 0
     for item in items:

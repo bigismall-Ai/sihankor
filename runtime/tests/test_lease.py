@@ -44,10 +44,7 @@ import boot  # noqa: E402  唯一引导件（按名取命令句柄／按名跑�
 import lease  # noqa: E402 租约工具执法面（py/lease.py）
 from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：四处并一份）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
-
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = REPO_ROOT
 PATHS = boot.paths(REPO)
 
 POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
