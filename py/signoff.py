@@ -3164,13 +3164,35 @@ def signed_events_for_coverage() -> tuple[list[dict], list[str]]:
         decisions, failed = _sp.effective_decisions(pages, ledger_policy)
         if failed:
             return [], [f"页账撤单解析有红（fail-closed）：{next(iter(failed.values()))}"]
+        # R130.3(7)：E1 证据事件（机器证据签）的 changes 不进页 public——原文位在
+        # 页根本机索引 ops（R115.4a「只写页形态原文以 ops 为准」）。按 page_id 恢复
+        # changes，覆盖门按内容才认得住证据签；人签页原文本就不带 changes ⇒ 恢复为
+        # 空，仍由包仓权威面补齐（现状不变）。原文位读红 ⇒ 明报红（fail-closed）。
+        ops_by_page: dict[str, dict] = {}
+        index_path = root / "index.sqlite"
+        if index_path.is_file():
+            from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+            from page_ledger.index import PageIndex  # noqa: PLC0415
+            _idx = PageIndex(index_path)
+            try:
+                for page in pages:
+                    pid = page.get("page_id")
+                    if isinstance(pid, str) and pid:
+                        ops_by_page[pid] = _idx.read_ops(pid)
+            except PageLedgerError as exc:
+                return [], [f"页账原文位读红（fail-closed）：{exc}"]
+            finally:
+                _idx.close()
         for _ph, group in decisions.items():
             for page in group:
                 public = _sp._public(page)
                 old_kind = _page_old_kind(page)
+                ops = ops_by_page.get(str(page.get("page_id") or ""), {})
+                changes = ops.get("changes")
                 out.append({"kind": old_kind,
                             "packet_hash": str(public.get("packet_hash") or ""),
-                            "source": str(public.get("source") or "")})
+                            "source": str(public.get("source") or ""),
+                            "changes": changes if isinstance(changes, list) else []})
         return out, []
     events, bad = load_events(DEFAULT_LEDGER)
     if bad:

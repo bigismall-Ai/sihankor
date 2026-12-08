@@ -218,7 +218,7 @@ class PageFaceReadTests(unittest.TestCase):
     """
 
     def _sandbox_pages(self, root: Path) -> dict:
-        """沙箱页根：genesis＋两张人签页（ph:aaa…／ph:bbb…）＋撤第一张的撤单页。"""
+        """沙箱页根：genesis＋两张人签页＋一张证据页（ops 带原文）＋撤人签页的撤单页。"""
         from page_ledger import signoff_pages as SP
         from page_ledger import migrate_signoffs as MS
         from page_ledger import writer
@@ -234,10 +234,12 @@ class PageFaceReadTests(unittest.TestCase):
             return base
 
         def emit(r, **kw):
+            ops = kw.pop("ops", None)
             draft = SP.event_to_page_draft(row=r, source=SP.legacy_line_digest(r),
                                            by="moc", via=SP.VIA_SIGNOFF, ts=ts,
                                            batch_id="batch:lawcov-read-test", **kw)
-            return MS.emit_signoff_page(root=root, draft=draft, policy=pol, origin="live")
+            return MS.emit_signoff_page(root=root, draft=draft, policy=pol,
+                                        origin="live", ops=ops)
 
         ar = "ar:" + "0" * 64
         writer.emit(root=root, kind="genesis", entity_key=ar,
@@ -255,7 +257,18 @@ class PageFaceReadTests(unittest.TestCase):
         emit(row("signoff_retracted", ph_a, target={"digest": target_digest,
                                                     "kind": "human_signed"}),
              target_page_id=page_a["page_id"])
-        return {"ph_kept": ph_b, "ph_retracted": ph_a}
+        # 证据页（R130.3(7)）：changes 只进 ops 原文位（不进页 public）——
+        # 带一个 detail 摘要，供「读面恢复 changes」断言。
+        ev_changes = [{"fact_id": "terms:t-sim", "kinds": ["terms_changed"],
+                       "detail_digest": "dg:" + "d" * 16}]
+        ev_row = row("evidence_signed", "ph:" + "c" * 16,
+                     tier="E1", disposition="evidence",
+                     basis={"facts": 0, "identities_stable": 0,
+                            "evidence_digest": "ed:" + "0" * 16},
+                     changes=ev_changes, signer="signoff", reason="机器证据签（考题）")
+        emit(ev_row, ops=SP.event_to_ops(ev_row))
+        return {"ph_kept": ph_b, "ph_retracted": ph_a,
+                "ph_evidence": ev_row["packet_hash"], "ev_changes": ev_changes}
 
     def test_page_face_with_retract_pages_reads_effective_events(self) -> None:
         """页账含撤单页 ⇒ 读面照常出读数（撤掉的包不算覆盖，不再报「缺 [page] 段」）。"""
@@ -274,9 +287,14 @@ class PageFaceReadTests(unittest.TestCase):
             with pin:
                 events, bad = signoff.signed_events_for_coverage()
             self.assertEqual(bad, [], f"页账读面不应有红：{bad}")
-            hashes = {e["packet_hash"] for e in events}
-            self.assertIn(made["ph_kept"], hashes, "未撤的人签页应进覆盖事件")
-            self.assertNotIn(made["ph_retracted"], hashes, "被撤页不算覆盖")
+            by_hash = {e["packet_hash"]: e for e in events}
+            self.assertIn(made["ph_kept"], by_hash, "未撤的人签页应进覆盖事件")
+            self.assertNotIn(made["ph_retracted"], by_hash, "被撤页不算覆盖")
+            # R130.3(7)：证据事件的 changes 从原文位（ops）恢复——覆盖门按内容认得住
+            ev = by_hash.get(made["ph_evidence"])
+            self.assertIsNotNone(ev, "证据事件应进覆盖事件")
+            self.assertEqual(ev.get("changes"), made["ev_changes"],
+                             "证据事件 changes 应从原文位恢复（带 detail 摘要）")
         finally:
             if saved is None:
                 os.environ.pop("SIH_LEDGER_HOME", None)
