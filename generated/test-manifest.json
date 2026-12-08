@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "79a73bdabdacd1582f44850648e327b41165302ee6374ea558c2f92647f65254",
+  "owner_table_sha256": "df6dbdd88fed482773f30b61369a3fbf192bcd789f2739135b6a88264109cfc2",
   "count": 296,
   "files": [
     "runtime/tests/test_accept_env.py",
@@ -2043,10 +2043,10 @@
       "owner": "toolkit/shared/desk",
       "kind": "contract",
       "import_keys": [
-        "desk_src",
-        "pathreg_src"
+        "\"desk_src",
+        "pathreg_src\""
       ],
-      "dispatch": "selftest"
+      "dispatch": "cross"
     },
     "toolkit/shared/desk/tests/test_boot_channel.py": {
       "owner": "toolkit/shared/desk",
