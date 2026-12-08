@@ -60,6 +60,37 @@ GENERATED_KEYS = ("generated",)
 #: 键＋相对名基线件的伴生相对名（键＋相对名：合法读法）。
 BASELINE_PARTS = ("enforcement", "hardcode-baseline.json")
 
+#: legacy 引导两行（ZCode 裁：登记在册的例外）——每件至多一段、且只有这两行。
+LEGACY_GUIDE_LINES = (
+    "REPO = Path(__file__).resolve().parents[2]",
+    'sys.path.insert(0, str(REPO / "py"))',
+)
+#: legacy 引导段的计数口径：**按件计数封顶、不随新件增长**（每件至多一行豁免记录；
+#: 测试改经 runner 跑之后这段即删——豁免数随之减少，不许涨）。故它是「类级一条登记」，
+#: 不是逐件登记：新件带这段不新增豁免记录（不随新件增长），但同件出现第二段即红。
+#: legacy 引导两行会命中的类（只豁免这两行在这些类上的命中；别的类照判）。
+LEGACY_GUIDE_CLASSES = ("level_count", "segment_rebuild", "position_literal")
+LEGACY_GUIDE_EXEMPTION_CLASS = "legacy_guide"
+
+
+def _legacy_guide_exempt(lines: dict[str, str], used: set[str]) -> set[int]:
+    """本件可豁免的 legacy 引导行号集合（每件至多一段、每行至多一次）。
+
+    同一件里出现**第二段**引导 → 第二段不豁免（红）；引导段里多出的第三行位置字面
+    → 不在两行之列，不豁免（红）。
+    """
+    out: set[int] = set()
+    for pattern in LEGACY_GUIDE_LINES:
+        if pattern in used:
+            continue
+        for lineno, text in lines.items():
+            if text.strip() == pattern:
+                used.add(pattern)
+                out.add(lineno)
+                break
+    return out
+
+
 #: 豁免位（逐行豁免＋逐行理由）：合法登记位置与本件自测负例。
 EXEMPTIONS: tuple[dict, ...] = (
     {"file": "py/boot.py", "lines": [23],
@@ -218,6 +249,10 @@ class Ctx:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.rows, self.exceptions = key_table(root)
+        #: 被扫树上的件路径集（乙判据的「留行」证据：树上有、键表里没登记 ⇒ 表没搬它＝留）
+        self.tree_files: frozenset[str] = frozenset()
+        #: 目录粒度的搬迁行（由文件级键行机械派生：同一目录下各件搬到同一新目录 ⇒ 该目录也搬）
+        self.dir_relocations: list[tuple[str, str]] = _derive_dir_relocations(self.rows)
         self.segments = layout_segments(self.rows)
         self.law_prefixes = law_prefixes(self.rows)
         self.relocations: list[tuple[str, str]] = []
@@ -435,7 +470,11 @@ def composed_sites(tree: ast.Module, aliases: Aliases) -> list[tuple[int, str, t
 
 
 def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]]]:
-    """扫一个 Python 件：``{类: [(行号, 证据)]}``。"""
+    """扫一个 Python 件：``{类: [(行号, 证据)]}``。
+
+    legacy 引导两行（ZCode 裁的登记在册例外）：命中行若**逐字**是那两行之一，且该件
+    还没用过该行 → 豁免（每件至多一段、每行至多一次；第二段即红）。
+    """
     hits: dict[str, list[tuple[int, str]]] = {}
 
     def add(cls: str, line: int, evidence: str) -> None:
@@ -446,6 +485,10 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
     except SyntaxError as exc:
         add("level_count", 0, f"unparseable: {exc}")
         return hits
+
+    raw_lines = {i + 1: raw for i, raw in enumerate(text.splitlines())}
+    legacy_used: set[str] = set()
+    legacy_lines = _legacy_guide_exempt(raw_lines, legacy_used)
 
     aliases = Aliases()
     aliases.collect(tree)
@@ -541,6 +584,15 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
 
     for line, key, parts in composed_sites(tree, aliases):
         add("key_rel_composed", line, f"{key}+{'/'.join(parts)}")
+
+    # legacy 引导两行：命中落在那两行上 → 豁免（每件至多一段、每行至多一次）。
+    if legacy_lines:
+        for cls, items in list(hits.items()):
+            keep = [(ln, ev) for ln, ev in items if not (ln in legacy_lines and cls in LEGACY_GUIDE_CLASSES)]
+            if keep:
+                hits[cls] = keep
+            else:
+                del hits[cls]
     return hits
 
 
@@ -577,6 +629,67 @@ def _seg_prefix(prefix: str, full: str) -> bool:
     return full == prefix or full.startswith(prefix + "/")
 
 
+
+
+def _derive_dir_relocations(rows: dict[str, dict]) -> list[tuple[str, str]]:
+    """由文件级键行机械派生**父目录粒度**的搬迁行（甲判据需要「前缀被搬走」那一层）。
+
+    派生条件（机械、可复算）：
+      1. 该键行 ``current != target``（真搬）；
+      2. 源与目标的**末段同名**（``a/b/x`` → ``c/d/x`` ⇒ 父目录 ``a/b`` → ``c/d``）；
+      3. 同一父目录**至少两行**且**一致**搬到同一目标父目录（不一致或只有一行 ⇒ 不派生
+         ——无唯一去处，不猜）；
+      4. 该父目录**本身没有**键行（若已登记 ⇒ 表已对它另有说法，不派生）。
+    """
+    cands: dict[str, dict[str, int]] = {}
+    for row in rows.values():
+        cur = str(row.get("current") or "")
+        tgt = str(row.get("target") or "")
+        if not cur or not tgt or cur == tgt:
+            continue
+        cur_parts = cur.split("/")
+        tgt_parts = tgt.split("/")
+        if len(cur_parts) < 2 or len(tgt_parts) < 2:
+            continue
+        if cur_parts[-1] != tgt_parts[-1]:
+            continue
+        src_dir = "/".join(cur_parts[:-1])
+        dst_dir = "/".join(tgt_parts[:-1])
+        if src_dir == dst_dir:
+            continue
+        cands.setdefault(src_dir, {}).setdefault(dst_dir, 0)
+        cands[src_dir][dst_dir] += 1
+    registered = {str(r.get("current") or "") for r in rows.values()}
+    out: list[tuple[str, str]] = []
+    for src_dir, targets in sorted(cands.items()):
+        if src_dir in registered:
+            continue
+        best = sorted(targets.items(), key=lambda kv: (-kv[1], kv[0]))
+        if len(best) == 1 and best[0][1] >= 2:
+            out.append((src_dir, best[0][0]))
+    return out
+
+
+def _has_stay_under(ctx: "Ctx", L: str) -> bool:
+    """L 底下有没有「留」的行（乙判据：底下有留行即合法）。
+
+    留行证据两条：
+      1. 键表里登记在 L 底下、且 ``current == target`` 的行（表上明确说它不搬）；
+      2. 被扫树上有件落在 L 底下、而键表**没登记**它 ⇒ 表上没搬它＝留。
+    """
+    for row in ctx.rows.values():
+        cur = str(row.get("current") or "")
+        tgt = str(row.get("target") or cur)
+        if cur and cur != L and _seg_prefix(L, cur) and cur == tgt:
+            return True
+    registered_paths = {str(r.get("current") or "") for r in ctx.rows.values()}
+    prefix = L.rstrip("/") + "/"
+    for rel in ctx.tree_files:
+        if rel.startswith(prefix) and rel not in registered_paths:
+            return True
+    return False
+
+
 def judge_composed(key: str, parts: tuple[str, ...], ctx: Ctx) -> str | None:
     """键＋相对名位置的甲／乙严判：违规返回证据，否则 ``None``。
 
@@ -592,7 +705,7 @@ def judge_composed(key: str, parts: tuple[str, ...], ctx: Ctx) -> str | None:
     T = str(PurePosixPath(tgt).joinpath(*parts)) if parts else str(PurePosixPath(tgt))
 
     best: tuple[str, str] | None = None
-    for old, new in ctx.relocations:
+    for old, new in list(ctx.relocations) + list(ctx.dir_relocations):
         if old != new and _seg_prefix(old, L):
             if best is None or len(old) > len(best[0]):
                 best = (old, new)
@@ -605,7 +718,8 @@ def judge_composed(key: str, parts: tuple[str, ...], ctx: Ctx) -> str | None:
     under = [(str(r.get("current") or ""), str(r.get("target") or r.get("current") or ""))
              for r in ctx.rows.values()
              if str(r.get("current") or "") != L and _seg_prefix(L, str(r.get("current") or ""))]
-    if under and all(not _seg_prefix(L, new) and not _seg_prefix(T, new) for _, new in under):
+    if under and all(not _seg_prefix(T, new) for _, new in under) \
+            and not _has_stay_under(ctx, L):
         old, new = under[0]
         return (f"乙 搬完分家：代码目录 {L}／表把其下 {len(under)} 行搬走"
                 f"（如 {old}→{new}）／实去 {T}")
@@ -814,6 +928,7 @@ def file_hits(ctx: Ctx, rel: str, data: bytes) -> dict[str, int]:
 
 def tree_counts(ctx: Ctx, files: dict[str, str]) -> tuple[dict[str, int], dict[str, dict[str, int]]]:
     """逐件扫：``(类合计, 逐件逐类计数)``。"""
+    ctx.tree_files = frozenset(files)
     blobs = read_blobs(ctx.root, files)
     totals: dict[str, int] = {cls: 0 for cls in CLASSES}
     per_file: dict[str, dict[str, int]] = {}
@@ -831,6 +946,7 @@ def growth_between(ctx: Ctx, new_files: dict[str, str], old_files: dict[str, str
                    old_per_file: dict[str, dict[str, int]]) -> dict[str, list[dict]]:
     """逐件比：件级各类计数涨即红；新件有命中即红；删行不罚。"""
     out: dict[str, list[dict]] = {}
+    ctx.tree_files = frozenset(new_files)
     _, new_per_file = tree_counts(ctx, new_files)
     for rel in sorted(set(new_per_file) | set(old_per_file)):
         new_counts = new_per_file.get(rel, {})

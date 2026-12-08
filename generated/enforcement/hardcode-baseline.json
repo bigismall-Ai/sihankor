@@ -17,19 +17,19 @@
   "counts": {
     "env_override": 0,
     "getattr_fallback": 0,
-    "key_rel_composed": 7,
+    "key_rel_composed": 0,
     "law_command": 38,
     "law_position": 9,
-    "level_count": 661,
+    "level_count": 491,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 517,
-    "resolve_rel_pin": 3,
-    "root_var_concat": 61,
-    "segment_rebuild": 1114,
+    "position_literal": 520,
+    "resolve_rel_pin": 2,
+    "root_var_concat": 62,
+    "segment_rebuild": 996,
     "unregistered_cli": 0
   },
-  "digest": "sha256:654391e7fd8d0419f504362c77f06f1b1b7a2d0e64981715a10da580f5df0107",
+  "digest": "sha256:91d827b63554177405d01ff568f0b9a0a311ee8d7eeb8c64042924abdf106eb5",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -133,8 +133,7 @@
       "segment_rebuild": 2
     },
     "experiments/rigs/gen-signoff-approval-scope.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "experiments/rigs/h1-subtype/check_h1.py": {
       "level_count": 3,
@@ -215,9 +214,6 @@
     "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py": {
       "position_literal": 1
     },
-    "py/assay_support.py": {
-      "key_rel_composed": 1
-    },
     "py/budget_policy.py": {
       "segment_rebuild": 2
     },
@@ -247,25 +243,15 @@
       "position_literal": 2
     },
     "py/claim_checks.py": {
-      "level_count": 2,
-      "segment_rebuild": 8
-    },
-    "py/cli_registry.py": {
-      "resolve_rel_pin": 1
+      "segment_rebuild": 7
     },
     "py/derive_check.py": {
-      "level_count": 3
-    },
-    "py/direction.py": {
-      "key_rel_composed": 1
+      "level_count": 1
     },
     "py/enforcement_registry.py": {
       "level_count": 2,
       "position_literal": 9,
       "segment_rebuild": 5
-    },
-    "py/evolution.py": {
-      "key_rel_composed": 1
     },
     "py/eyes/__init__.py": {
       "level_count": 4,
@@ -278,10 +264,6 @@
     },
     "py/eyes/scripted.py": {
       "level_count": 1
-    },
-    "py/failure_set.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
     },
     "py/four_numbers.py": {
       "segment_rebuild": 1
@@ -316,14 +298,8 @@
     },
     "py/guide.py": {
       "level_count": 2,
-      "root_var_concat": 1,
+      "root_var_concat": 2,
       "segment_rebuild": 10
-    },
-    "py/health.py": {
-      "key_rel_composed": 1
-    },
-    "py/hold_check.py": {
-      "level_count": 2
     },
     "py/hookgate.py": {
       "level_count": 2,
@@ -352,45 +328,17 @@
       "position_literal": 2,
       "segment_rebuild": 1
     },
-    "py/kernel_check.py": {
-      "key_rel_composed": 1
-    },
-    "py/kernel_vectors.py": {
-      "level_count": 3,
-      "segment_rebuild": 1
-    },
     "py/lawcov.py": {
       "level_count": 2,
       "position_literal": 12,
       "segment_rebuild": 2
     },
-    "py/layer_loading.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
-    },
     "py/lean_sketch.py": {
       "level_count": 3,
       "segment_rebuild": 5
     },
-    "py/ledgerdb.py": {
-      "level_count": 2,
-      "root_var_concat": 1,
-      "segment_rebuild": 1
-    },
-    "py/lesion.py": {
-      "key_rel_composed": 1
-    },
-    "py/model_assets.py": {
-      "level_count": 2,
-      "segment_rebuild": 4
-    },
-    "py/model_snapshot.py": {
-      "key_rel_composed": 1
-    },
     "py/models.py": {
-      "level_count": 2,
-      "position_literal": 1,
-      "segment_rebuild": 1
+      "position_literal": 1
     },
     "py/page_ledger/migrate_signoffs.py": {
       "level_count": 2,
@@ -408,28 +356,12 @@
       "position_literal": 4,
       "segment_rebuild": 20
     },
-    "py/prop_tests.py": {
-      "level_count": 1
-    },
-    "py/queue_consume.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
-    },
-    "py/render_philosophy_patch.py": {
-      "level_count": 2
-    },
     "py/roadmap_view.py": {
       "pathreg_error_swallow": 1,
       "position_literal": 1
     },
-    "py/rt_check.py": {
-      "level_count": 3,
-      "segment_rebuild": 3
-    },
     "py/ruling.py": {
-      "level_count": 2,
-      "position_literal": 1,
-      "segment_rebuild": 2
+      "position_literal": 1
     },
     "py/seats.py": {
       "segment_rebuild": 1
@@ -440,11 +372,6 @@
       "root_var_concat": 1,
       "segment_rebuild": 14
     },
-    "py/sih.py": {
-      "level_count": 2,
-      "root_var_concat": 1,
-      "segment_rebuild": 2
-    },
     "py/symbols.py": {
       "level_count": 3,
       "segment_rebuild": 3
@@ -452,16 +379,8 @@
     "py/taskbook.py": {
       "level_count": 2,
       "position_literal": 2,
-      "root_var_concat": 3,
+      "root_var_concat": 5,
       "segment_rebuild": 16
-    },
-    "py/terms.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "py/type_negatives.py": {
-      "level_count": 3,
-      "segment_rebuild": 1
     },
     "py/view.py": {
       "level_count": 3,
@@ -533,7 +452,7 @@
     "runtime/proofs/chain-verify-family-faithful.py": {
       "level_count": 1,
       "position_literal": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/proofs/ledger-chain-faithful.py": {
       "level_count": 1,
@@ -603,10 +522,9 @@
       "segment_rebuild": 2
     },
     "runtime/sihruntime/merge_reviewer.py": {
-      "level_count": 1,
       "position_literal": 1,
       "root_var_concat": 2,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/sihruntime/named_deletion.py": {
       "level_count": 1,
@@ -639,6 +557,9 @@
     "runtime/tests/_shared_lock.py": {
       "position_literal": 1
     },
+    "runtime/tests/_tb_cli.py": {
+      "segment_rebuild": 1
+    },
     "runtime/tests/test_accept_env.py": {
       "level_count": 3,
       "position_literal": 1,
@@ -653,8 +574,7 @@
       "segment_rebuild": 21
     },
     "runtime/tests/test_anchors_ext.py": {
-      "level_count": 1,
-      "segment_rebuild": 5
+      "segment_rebuild": 4
     },
     "runtime/tests/test_approval_auth.py": {
       "level_count": 1
@@ -663,20 +583,17 @@
       "level_count": 2
     },
     "runtime/tests/test_b22_read_projection_diff.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_b25_no_production_path_writes.py": {
-      "level_count": 1,
       "position_literal": 4,
       "segment_rebuild": 1
     },
     "runtime/tests/test_b26_fix_eyes_budget.py": {
       "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_b26_recovery_generation_review.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_b26_token_ledger.py": {
@@ -700,16 +617,14 @@
     },
     "runtime/tests/test_b49_gra_negatives.py": {
       "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_b49_law_faces.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
+      "level_count": 2
     },
     "runtime/tests/test_b49_layer_loading.py": {
       "level_count": 1,
-      "root_var_concat": 3,
-      "segment_rebuild": 1
+      "root_var_concat": 3
     },
     "runtime/tests/test_b51_formal_spec.py": {
       "level_count": 1,
@@ -721,8 +636,7 @@
     "runtime/tests/test_b52_layer_predicates.py": {
       "level_count": 1,
       "position_literal": 1,
-      "root_var_concat": 1,
-      "segment_rebuild": 1
+      "root_var_concat": 1
     },
     "runtime/tests/test_b57_formal_run_copy.py": {
       "level_count": 1,
@@ -730,14 +644,13 @@
       "segment_rebuild": 1
     },
     "runtime/tests/test_b57_spec_vs_book.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_b59_assay_support.py": {
       "level_count": 1,
       "position_literal": 16,
       "root_var_concat": 2,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_b59_philosophy_patch.py": {
       "level_count": 1,
@@ -745,57 +658,46 @@
       "segment_rebuild": 4
     },
     "runtime/tests/test_b61_convergence_runtime.py": {
-      "level_count": 1,
       "position_literal": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_b61_debts.py": {
-      "level_count": 1,
       "segment_rebuild": 4
     },
     "runtime/tests/test_b61_failure_set.py": {
-      "level_count": 1,
       "position_literal": 2,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_b61_nonconv_probe.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_b61_park.py": {
-      "level_count": 1,
       "position_literal": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_b61_verify_targets.py": {
-      "level_count": 2,
+      "level_count": 1,
       "position_literal": 1,
       "segment_rebuild": 5
     },
     "runtime/tests/test_b67_roadmap_view.py": {
-      "level_count": 1,
       "position_literal": 4,
-      "segment_rebuild": 17
+      "segment_rebuild": 16
     },
     "runtime/tests/test_b75_plan_remains.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_b78_progress_mirror.py": {
-      "level_count": 1,
       "segment_rebuild": 10
     },
     "runtime/tests/test_b80_mirror_directives.py": {
-      "level_count": 1,
       "segment_rebuild": 12
     },
     "runtime/tests/test_b81_probe_channel.py": {
-      "level_count": 1,
       "position_literal": 1,
       "segment_rebuild": 13
     },
     "runtime/tests/test_b82_directive_persistence.py": {
-      "level_count": 1,
       "position_literal": 2,
       "segment_rebuild": 11
     },
@@ -811,31 +713,24 @@
       "level_count": 1
     },
     "runtime/tests/test_b86_starve_admission.py": {
-      "level_count": 1,
       "segment_rebuild": 4
     },
     "runtime/tests/test_b87_observation_truth.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_b87b_target_green_close.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_b87c_skipped_not_green.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_b87d_selfreport_no_reset.py": {
-      "level_count": 1,
       "segment_rebuild": 4
     },
     "runtime/tests/test_b87e_repeat_not_interrupted.py": {
-      "level_count": 1,
       "segment_rebuild": 4
     },
     "runtime/tests/test_b87f_final_render_keeps_source.py": {
-      "level_count": 1,
       "position_literal": 3,
       "segment_rebuild": 5
     },
@@ -846,8 +741,7 @@
     },
     "runtime/tests/test_b88b_intent_bench_binding.py": {
       "level_count": 1,
-      "position_literal": 3,
-      "segment_rebuild": 1
+      "position_literal": 3
     },
     "runtime/tests/test_bench_bank.py": {
       "level_count": 1,
@@ -940,7 +834,7 @@
       "segment_rebuild": 2
     },
     "runtime/tests/test_best_snapshot_wmin_zero.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_budget_actuals.py": {
@@ -956,15 +850,14 @@
     "runtime/tests/test_chat_budget.py": {
       "level_count": 1,
       "position_literal": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_chat_memory_canonical.py": {
       "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_chat_offline.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_code_probe.py": {
       "level_count": 3,
@@ -975,7 +868,6 @@
       "level_count": 1
     },
     "runtime/tests/test_concurrency_limit.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_construction_class.py": {
@@ -1144,9 +1036,8 @@
       "segment_rebuild": 4
     },
     "runtime/tests/test_ctx_batch87_assets.py": {
-      "level_count": 1,
       "position_literal": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ctx_batch8b_preflight.py": {
       "level_count": 2,
@@ -1179,11 +1070,10 @@
       "level_count": 2
     },
     "runtime/tests/test_cutover_preflight.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_decision_claim_golden_decode.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_decision_conflict_law.py": {
@@ -1192,8 +1082,7 @@
       "segment_rebuild": 5
     },
     "runtime/tests/test_decision_registry.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/tests/test_delivery_nudge.py": {
       "level_count": 2
@@ -1210,8 +1099,7 @@
       "level_count": 1
     },
     "runtime/tests/test_direction.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/tests/test_dispatch_contract.py": {
       "level_count": 1,
@@ -1235,7 +1123,7 @@
       "level_count": 1,
       "position_literal": 5,
       "root_var_concat": 1,
-      "segment_rebuild": 12
+      "segment_rebuild": 11
     },
     "runtime/tests/test_evolution_trigger.py": {
       "level_count": 1,
@@ -1257,8 +1145,7 @@
       "level_count": 2
     },
     "runtime/tests/test_four_numbers.py": {
-      "level_count": 1,
-      "segment_rebuild": 5
+      "segment_rebuild": 4
     },
     "runtime/tests/test_fv_phase1.py": {
       "level_count": 1,
@@ -1266,18 +1153,16 @@
       "segment_rebuild": 1
     },
     "runtime/tests/test_gate_ledger_db.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_gate_wiring.py": {
       "level_count": 1,
       "position_literal": 3,
       "root_var_concat": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_gate_wiring_laws.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+      "level_count": 1
     },
     "runtime/tests/test_gateway_diff.py": {
       "level_count": 1
@@ -1287,23 +1172,19 @@
       "segment_rebuild": 3
     },
     "runtime/tests/test_governance_acceptance.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_governance_auth.py": {
       "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_integration_readiness.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_integration_readiness_r2_r3.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_ledger_core.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_provider_adapter.py": {
@@ -1319,15 +1200,13 @@
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_replica.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_governance_replica_claims.py": {
-      "level_count": 4,
+      "level_count": 3,
       "segment_rebuild": 4
     },
     "runtime/tests/test_governance_replica_page_v2.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_guard_gateway.py": {
@@ -1336,6 +1215,10 @@
     "runtime/tests/test_guard_parity.py": {
       "level_count": 1,
       "segment_rebuild": 3
+    },
+    "runtime/tests/test_guide_registry_disk.py": {
+      "position_literal": 3,
+      "segment_rebuild": 5
     },
     "runtime/tests/test_handbook_auto_refresh.py": {
       "level_count": 1,
@@ -1352,11 +1235,9 @@
       "segment_rebuild": 24
     },
     "runtime/tests/test_i1_turn_graph_ledger.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_i2b_evidence_split.py": {
-      "level_count": 1,
       "segment_rebuild": 4
     },
     "runtime/tests/test_intent_b3_metering.py": {
@@ -1426,97 +1307,70 @@
       "segment_rebuild": 5
     },
     "runtime/tests/test_leak_screen.py": {
-      "level_count": 1,
       "position_literal": 12,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_lease.py": {
       "level_count": 1,
       "segment_rebuild": 18
     },
     "runtime/tests/test_lease_cancel.py": {
-      "level_count": 1,
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_lease_cancel_db_runs.py": {
-      "level_count": 1,
       "segment_rebuild": 6
     },
-    "runtime/tests/test_lease_ledger_db.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+    "runtime/tests/test_lease_cancel_db_runs.py": {
+      "segment_rebuild": 5
     },
-    "runtime/tests/test_ledger_baseline_snapshot.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+    "runtime/tests/test_lease_ledger_db.py": {
+      "segment_rebuild": 2
     },
     "runtime/tests/test_ledger_cutover_tool.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_ledger_first_write.py": {
       "level_count": 1,
       "segment_rebuild": 2
     },
-    "runtime/tests/test_ledger_production_preflight.py": {
-      "level_count": 1,
+    "runtime/tests/test_ledger_recovery_generation.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_ledger_recovery_generation.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
     "runtime/tests/test_ledger_state_failclosed.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledger_writer_wrapper.py": {
-      "level_count": 1,
       "segment_rebuild": 8
     },
     "runtime/tests/test_ledgerdb.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_ledgerdb_backup_guard.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_import_archive_atomicity.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_import_archive_order_properties.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_import_archive_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_import_archive_validation.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_import_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_payload_json_properties.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_readonly_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_redstop_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_ledgerdb_writable_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_lesion.py": {
       "level_count": 1,
@@ -1538,7 +1392,6 @@
       "level_count": 2
     },
     "runtime/tests/test_loop_survey.py": {
-      "level_count": 1,
       "position_literal": 4,
       "segment_rebuild": 1
     },
@@ -1546,14 +1399,13 @@
       "level_count": 1,
       "position_literal": 8,
       "root_var_concat": 2,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_memory_law.py": {
       "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_memory_quarantine.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_merge_review.py": {
@@ -1563,7 +1415,7 @@
     "runtime/tests/test_model_assets.py": {
       "level_count": 1,
       "position_literal": 8,
-      "segment_rebuild": 21
+      "segment_rebuild": 20
     },
     "runtime/tests/test_model_coverage.py": {
       "level_count": 1,
@@ -1577,8 +1429,7 @@
       "level_count": 2
     },
     "runtime/tests/test_named_deletion.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+      "level_count": 1
     },
     "runtime/tests/test_no_proposal_nudge.py": {
       "level_count": 2
@@ -1604,200 +1455,108 @@
       "segment_rebuild": 19
     },
     "runtime/tests/test_p200_resume_patch_carry.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_p200b_park_reopen.py": {
-      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_page_ledger_adapters.py": {
-      "level_count": 2,
-      "segment_rebuild": 6
+      "level_count": 1,
+      "segment_rebuild": 5
     },
     "runtime/tests/test_page_ledger_archive_candidates.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_page_ledger_archive_read_properties.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_archive_write_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_cli_auth_matrix.py": {
-      "level_count": 1,
       "segment_rebuild": 3
     },
-    "runtime/tests/test_page_ledger_cluster.py": {
-      "level_count": 1,
+    "runtime/tests/test_page_ledger_archive_write_fence.py": {
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_cli_auth_matrix.py": {
       "segment_rebuild": 2
     },
-    "runtime/tests/test_page_ledger_conflict.py": {
-      "level_count": 1,
+    "runtime/tests/test_page_ledger_cluster.py": {
       "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_cutover.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_dag.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_db_input_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_drawer.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_e2e.py": {
-      "level_count": 1,
-      "segment_rebuild": 7
+      "segment_rebuild": 6
     },
     "runtime/tests/test_page_ledger_export.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 1
+      "position_literal": 1
     },
     "runtime/tests/test_page_ledger_extverify.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_final_state_order.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_gate.py": {
-      "level_count": 1,
       "position_literal": 9,
       "root_var_concat": 1,
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_page_ledger_graph_properties.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_index_atomicity.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_index_cycle_guard.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_index_rebuild_atomicity.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+      "segment_rebuild": 5
     },
     "runtime/tests/test_page_ledger_indexboot.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
+      "level_count": 1,
+      "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_laws_b.py": {
       "level_count": 1,
       "position_literal": 9,
       "root_var_concat": 2,
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_page_ledger_manifest_checkpoint.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_migrate.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_page_ledger_migrate_api_input_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_migrate_signoffs.py": {
-      "level_count": 1,
       "segment_rebuild": 6
     },
-    "runtime/tests/test_page_ledger_page.py": {
-      "level_count": 1,
+    "runtime/tests/test_page_ledger_migrate.py": {
       "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_migrate_api_input_fence.py": {
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_migrate_signoffs.py": {
+      "segment_rebuild": 5
     },
     "runtime/tests/test_page_ledger_pairing.py": {
-      "level_count": 1,
       "position_literal": 1,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/tests/test_page_ledger_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_page_ledger_policy.py": {
-      "level_count": 1,
       "position_literal": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_read_merge.py": {
-      "level_count": 1,
       "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_readover.py": {
-      "level_count": 1
     },
     "runtime/tests/test_page_ledger_reindex_auth.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_page_ledger_repair.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+      "segment_rebuild": 2
     },
     "runtime/tests/test_page_ledger_repair_auth_fence.py": {
-      "level_count": 1,
       "position_literal": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_retire_marker_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_page_ledger_signoff_batch.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_signoff_pages.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_store.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
-    "runtime/tests/test_page_ledger_store_graph_properties.py": {
-      "level_count": 1,
+    "runtime/tests/test_page_ledger_retire_marker_fence.py": {
+      "segment_rebuild": 2
+    },
+    "runtime/tests/test_page_ledger_signoff_batch.py": {
+      "segment_rebuild": 1
+    },
+    "runtime/tests/test_page_ledger_signoff_pages.py": {
       "segment_rebuild": 1
     },
     "runtime/tests/test_page_ledger_store_path_fence.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/tests/test_page_ledger_v2_write.py": {
-      "level_count": 1,
       "position_literal": 3,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_page_ledger_work.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
+      "segment_rebuild": 3
     },
     "runtime/tests/test_page_ledger_work_gate.py": {
-      "level_count": 1,
-      "segment_rebuild": 8
+      "segment_rebuild": 7
     },
     "runtime/tests/test_pen_restriction.py": {
       "level_count": 2
@@ -1813,8 +1572,7 @@
       "segment_rebuild": 7
     },
     "runtime/tests/test_production_write_recovery_policy.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
+      "segment_rebuild": 2
     },
     "runtime/tests/test_projection_delivery.py": {
       "level_count": 2
@@ -1833,8 +1591,7 @@
       "segment_rebuild": 2
     },
     "runtime/tests/test_recovery_generation_event_uid.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_redblue_tool.py": {
       "level_count": 1,
@@ -1851,8 +1608,7 @@
     },
     "runtime/tests/test_runtime_tests_gate.py": {
       "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 1
+      "position_literal": 1
     },
     "runtime/tests/test_scorecard_stop_kind.py": {
       "level_count": 1
@@ -1867,7 +1623,7 @@
       "level_count": 1,
       "position_literal": 5,
       "root_var_concat": 1,
-      "segment_rebuild": 8
+      "segment_rebuild": 7
     },
     "runtime/tests/test_selfhost_bridge.py": {
       "level_count": 1,
@@ -1891,58 +1647,57 @@
       "segment_rebuild": 4
     },
     "runtime/tests/test_step3b_core_a_r1.py": {
-      "level_count": 3,
+      "level_count": 2,
       "segment_rebuild": 3
     },
     "runtime/tests/test_step3b_core_a_r2.py": {
-      "level_count": 3,
+      "level_count": 2,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_exporter.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_step3b_core_exporter_contract.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_i5_ref.py": {
-      "level_count": 3,
+      "level_count": 2,
       "segment_rebuild": 4
     },
     "runtime/tests/test_step3b_core_migrate_v3.py": {
-      "level_count": 3,
+      "level_count": 2,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_recovery_receipt.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
+      "level_count": 1,
+      "segment_rebuild": 1
     },
     "runtime/tests/test_step3b_core_startup_matrix.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_trusted_pages.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 3
     },
     "runtime/tests/test_step3b_core_w1.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_w3.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_core_w4.py": {
-      "level_count": 2,
+      "level_count": 1,
       "segment_rebuild": 2
     },
     "runtime/tests/test_step3b_device_controller_adapter.py": {
       "position_literal": 1
     },
     "runtime/tests/test_step3b_wiring_e2e.py": {
-      "level_count": 1,
       "position_literal": 1,
       "segment_rebuild": 1
     },
@@ -1956,7 +1711,6 @@
       "level_count": 1
     },
     "runtime/tests/test_sync_manifest.py": {
-      "level_count": 1,
       "position_literal": 14,
       "segment_rebuild": 10
     },
@@ -1974,19 +1728,14 @@
       "position_literal": 3,
       "segment_rebuild": 28
     },
-    "runtime/tests/test_taskbook_close_base.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
     "runtime/tests/test_taskbook_experiment_exam.py": {
       "level_count": 1,
       "position_literal": 14,
       "segment_rebuild": 9
     },
     "runtime/tests/test_taskbook_merge_gate.py": {
-      "level_count": 1,
       "root_var_concat": 1,
-      "segment_rebuild": 4
+      "segment_rebuild": 3
     },
     "runtime/tests/test_taskbook_profile.py": {
       "level_count": 1,
@@ -2015,23 +1764,18 @@
     "runtime/tests/test_u3_agentrt_formula_proofs.py": {
       "level_count": 1,
       "root_var_concat": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_work_dedupe.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "runtime/tests/test_workorder.py": {
       "level_count": 2
     },
     "runtime/tests/test_writer_dual_write_contract.py": {
-      "level_count": 1,
-      "segment_rebuild": 14
+      "segment_rebuild": 13
     },
     "runtime/tests/test_y1_scope_cleanup.py": {
       "level_count": 1,
       "position_literal": 2,
-      "segment_rebuild": 2
+      "segment_rebuild": 1
     },
     "runtime/tests/test_zero_crypto_gate.py": {
       "level_count": 1,
@@ -2072,7 +1816,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "第十一批 路甲 首次建基线：树尖 4cefed49 各类命中现值（影子态只报不拦）",
-  "rev": "4cefed49f3209fd7bd3efa0ccdf8633212e4c626",
+  "reason": "第十一批 路甲 建基线：树尖 4cefed49 各类命中现值（legacy 引导两行类级豁免；甲乙判据用键表 current→target＋派生父目录搬迁行；影子态只报不拦）",
+  "rev": "f23a4c581074181a65ba6693e0895287406aa531",
   "schema": "sihankor/hardcode-baseline@1"
 }

@@ -28,10 +28,12 @@ def _ctx(rows: dict[str, dict], exceptions: dict[str, dict] | None = None) -> "h
                                  for r in rows.values()
                                  if str(r.get("current") or "") not in ("", ".")}))
     ctx.law_prefixes = ()
+    ctx.tree_files = frozenset()
     ctx.relocations = [(str(r.get("current")), str(r.get("target")))
                        for r in rows.values()
                        if str(r.get("current") or "") != str(r.get("target") or "")
                        and str(r.get("current") or "")]
+    ctx.dir_relocations = hg._derive_dir_relocations(rows)
     return ctx
 
 
@@ -342,6 +344,47 @@ class ClassGrowthTest(unittest.TestCase):
     def test_deletion_not_penalized(self):
         out = hg.class_growth({"a": 1}, {"a": 5})
         self.assertEqual(out, {})
+
+
+class LegacyGuideTest(unittest.TestCase):
+    """legacy 引导两行（ZCode 裁的登记在册例外）：每件至多一段、且只有这两行。"""
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_positive_two_legacy_lines_exempt(self):
+        """正例：标准 legacy 引导两行 → 豁免（不红）。"""
+        src = ('from pathlib import Path\n'
+               'import sys\n'
+               'REPO = Path(__file__).resolve().parents[2]\n'
+               'sys.path.insert(0, str(REPO / "py"))\n'
+               'import guide\n')
+        counts = _counts(src, self.ctx)
+        self.assertEqual(counts.get("level_count", 0), 0, counts)
+        self.assertEqual(counts.get("segment_rebuild", 0), 0, counts)
+
+    def test_negative_second_guide_block_is_red(self):
+        """负例：同一件里出现第二段引导 → 红（每件至多一段）。"""
+        src = ('from pathlib import Path\n'
+               'import sys\n'
+               'REPO = Path(__file__).resolve().parents[2]\n'
+               'sys.path.insert(0, str(REPO / "py"))\n'
+               'OTHER = Path(__file__).resolve().parents[2]\n'
+               'sys.path.insert(0, str(OTHER / "py"))\n')
+        counts = _counts(src, self.ctx)
+        self.assertGreater(counts.get("level_count", 0) + counts.get("segment_rebuild", 0), 0,
+                           counts)
+
+    def test_negative_third_line_in_guide_block_is_red(self):
+        """负例：引导段里多出第三行位置字面 → 红（只有那两行豁免）。"""
+        src = ('from pathlib import Path\n'
+               'import sys\n'
+               'REPO = Path(__file__).resolve().parents[2]\n'
+               'sys.path.insert(0, str(REPO / "py"))\n'
+               'sys.path.insert(0, str(REPO / "core"))\n')
+        counts = _counts(src, self.ctx)
+        self.assertGreater(counts.get("segment_rebuild", 0), 0, counts)
 
 
 if __name__ == "__main__":
