@@ -30,7 +30,11 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
+# src 面），根与逻辑键一律经引导件取——**不数父目录、不猜布局**。
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
 MAXLEN = 128
 CROSS_BATCH = 16          # E2E v3 口径
 GATE_BATCH = 1            # X3 部署参数：批1
