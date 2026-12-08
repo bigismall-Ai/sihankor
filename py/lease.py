@@ -2,20 +2,20 @@
 """租约工具（lease）——工地（worktree）的签还执法面：现势／续约／正规取消／扫场三态。
 
 用法：
-    python3 py/lease.py status            # 全部租约现势（从账单遍推导，不设内存态）
-    python3 py/lease.py renew <lease_id>  # 续约：校验分支已对齐主分支，落 renewed 行
-    python3 py/lease.py cancel <lease_id> [--reason 理由]  # 正规取消零提交废弃工地
-    python3 py/lease.py sweep [--fix]     # 扫场三态（只报；--fix 才动，且只走既有 git 通道）
-    python3 py/lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
+    python3 lease.py status            # 全部租约现势（从账单遍推导，不设内存态）
+    python3 lease.py renew <lease_id>  # 续约：校验分支已对齐主分支，落 renewed 行
+    python3 lease.py cancel <lease_id> [--reason 理由]  # 正规取消零提交废弃工地
+    python3 lease.py sweep [--fix]     # 扫场三态（只报；--fix 才动，且只走既有 git 通道）
+    python3 lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据住 core/law/lease-policy.toml（态闭集／事件闭集／参数／扫场三态／接线／账字段闭集）；
-法条住 core/mathematical-model/lease.toml（LSE-01..06）——本件只求值，代码零私设规则
+判据住 lease-policy.toml（core_law 键；态闭集／事件闭集／参数／扫场三态／接线／账字段闭集）；
+法条住 lease.toml（core_mathematical_model 键；LSE-01..06）——本件只求值，代码零私设规则
 （闭集、阈值、处置、字段、账路全部现读政策件）。
 
-账路（S3a：租约账切库）：默认账（本仓内 canonical 账路 core/law/lease.ndjson）的读写
-走 SQLite 流「lease」（底座 py/ledgerdb.py，判据住 core/law/ledger-policy.toml）；
+账路（S3a：租约账切库）：默认账（本仓内 canonical 账路 lease.ndjson，lease 键）的读写
+走 SQLite 流「lease」（底座台账件 ledgerdb，判据住 ledger-policy.toml（core_law 键））；
 旧账文件退化为只读史（导入源＋历史），一字不改。显式临时路径（沙箱仓的账件）仍走文件
 读法——既有考题零改。首次读（流空且旧账在盘）自动 import_legacy（幂等）。库路由环境
 变量 SIH_LEDGER_DB 隔离（测试一律指临时库，不写生产库）。
@@ -42,8 +42,15 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / "core" / "law" / "lease-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+POLICY = PATHS.join("core_law", "lease-policy.toml")
 TOOL = "lease"
 
 REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring", "cancel", "ledger")
@@ -51,6 +58,14 @@ REQUIRED_SECTIONS = ("schema", "states", "events", "params", "sweep", "wiring", 
 REQUIRED_BODY_KEYS = ("lease_id", "event", "ts", "branch", "base_commit",
                        "worktree", "holder", "sealed_at", "run_id", "note")
 FIX_CHANNELS = ("git-worktree-prune", "git-worktree-remove", "git-branch-delete")
+
+
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；沙箱根复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
 
 
 class LeaseError(Exception):
@@ -208,22 +223,23 @@ def row_hash(body: dict, prev: str) -> str:
 
 
 def ledger_path(policy: dict, repo: Path) -> Path:
-    return Path(repo) / str(policy["ledger"]["path"])
+    """租约账落点：政策件登记的仓根相对串经路径源解析（登记位置串一律 resolve_declared）。"""
+    return _paths_for(repo).resolve_declared(str(policy["ledger"]["path"]))
 
 
 # ── SQLite 账面（S3a：租约账切库） ───────────────────────────────────────
 # 默认账（本仓内 canonical 账路）读写走底座流「lease」；旧账文件退化为只读史。
-# 库路判据住 core/law/ledger-policy.toml（path_env＝SIH_LEDGER_DB／default_path／
+# 库路判据住 ledger-policy.toml（core_law 键；path_env＝SIH_LEDGER_DB／default_path／
 #   journal_mode／busy_timeout）；链参数、哈希算法、流声明全部现读政策件——代码零私设规则。
 DB_STREAM = "lease"
 
 
 def _db_module():
-    """台账底座件（py/ledgerdb.py）——按需导入（缺件即红，不静默降级成文件账）。"""
+    """台账底座件（ledgerdb）——按需导入（缺件即红，不静默降级成文件账）。"""
     try:
         import ledgerdb  # noqa: PLC0415
     except ImportError as exc:  # pragma: no cover - 底座缺件属环境事故
-        raise LeaseError(f"台账底座件缺件（py/ledgerdb.py 不可导入）：{exc}") from exc
+        raise LeaseError(f"台账底座件缺件（ledgerdb 不可导入）：{exc}") from exc
     return ledgerdb
 
 
@@ -235,7 +251,7 @@ def _is_db_ledger(path: Path) -> bool:
     """
     try:
         target = Path(path).resolve()
-        root = ROOT.resolve()
+        root = REPO_ANCHOR
     except OSError:
         return False
     return target == root or root in target.parents
@@ -847,8 +863,8 @@ def _pid_alive(pid: int) -> bool:
 
 
 # —— 运行账切库（S3c）：取消前的「在跑会话」判定读 SQLite 流 taskbook-runs ——
-# 判据住 core/law/ledger-policy.toml（流声明 taskbook-runs：kind_key=event／entity_key=run_id／
-#   库路 SIH_LEDGER_DB）；底座住 py/ledgerdb.py（S1·只求值）。旧账文件降为只读史——只在
+# 判据住 ledger-policy.toml（core_law 键；流声明 taskbook-runs：kind_key=event／entity_key=run_id／
+#   库路 SIH_LEDGER_DB）；底座住台账底座件（ledgerdb，S1·只求值）。旧账文件降为只读史——只在
 #   「流无行／流里没有该 run 的 dispatched 行」时回退（S3b 之前派的老行只在文件里）。
 # 库坏（开库红／读红／政策件不合）⇒ 失败关闭：抛 LeaseError，不许当「已停」放行取消。
 RUNS_STREAM = "taskbook-runs"
@@ -911,7 +927,7 @@ def _runs_db_dispatched(run_id: str) -> list[dict]:
 def _runs_file_dispatched(repo: Path, policy: dict, run_id: str) -> list[dict]:
     """旧运行账文件面：该 run 的 dispatched 行（坏行＝失败关闭，与旧读法同一纪律）。"""
     rel = str(policy["wiring"]["taskbook_runs_path"])
-    path = repo / rel
+    path = _paths_for(repo).resolve_declared(rel)
     if not path.exists():
         return []
     dispatched: list[dict] = []
@@ -1320,7 +1336,7 @@ def main(argv: list[str]) -> int:
         return emit("reject", str(exc), 2)
     if not args:
         print(__doc__.splitlines()[0])
-        print("用法：python3 py/lease.py <status|renew|cancel|sweep|--selftest> [参数…]")
+        print("用法：python3 lease.py <status|renew|cancel|sweep|--selftest> [参数…]")
         return emit("usage", "无参即用法", 2)
     if args[0] == "--selftest":
         return selftest()

@@ -2,12 +2,12 @@
 """模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。
 
 用法：
-    python3 py/model_snapshot.py canary --base-url <URL> --model <名>
+    python3 model_snapshot.py canary --base-url <URL> --model <名>
                                   [--api-key-env <ENV名>] [--endpoint <标签>]
                                   [--note <注>] [--timeout-s <秒>] [--root <仓根>]
-    python3 py/model_snapshot.py rows [--root <仓根>]
-    python3 py/model_snapshot.py latest --model <名> [--root <仓根>]
-    python3 py/model_snapshot.py --selftest
+    python3 model_snapshot.py rows [--root <仓根>]
+    python3 model_snapshot.py latest --model <名> [--root <仓根>]
+    python3 model_snapshot.py --selftest
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -15,7 +15,7 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 服务端回包里的 `model`／`system_fingerprint`／`revision` 才是「上桌的菜」。同一份
 工单、同名模型，供应商悄悄换了快照，账面上必须看得见。
 
-机制（判据住 core/law/health-policy.toml [canary] 段，本件只求值，代码零私设闭集）：
+机制（判据住 health-policy.toml（core_law 键）[canary] 段，本件只求值，代码零私设闭集）：
   · **固定探针请求**：prompt／max_tokens／session 全住政策件（改一字即换
     probe_sha256——探针的身自己是钉住的，账上每行都带 probe_sha256 可复算）。
   · **回包身份元数据**：身份键闭集（identity_keys）内服务端给什么抄什么（原样
@@ -24,11 +24,11 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
   · **unknown 如实**：端点回包里一个身份键都没有 → 状态 unknown、指纹记 unknown
     哨兵——「端点无快照能力」与「快照是 X」分得开，不冒充已钉、不伪造。
   · **error 不更新身份**：探活失败（传输／HTTP 红）→ 状态 error——传输抖动不是
-    身份证据，各键现势身份沿用上一有效行（读面口径住 py/health.py）。
+    身份证据，各键现势身份沿用上一有效行（读面口径住健康指标面设备 health）。
   · 台账＝append-only NDJSON，字段闭集与状态闭集装载即验（fail-closed）。
   · 指纹漂移的判据面（基线冻结／人签发／漂移告警）复用 health 面——本件只产账
     （探针行）与读账（latest），不自设阈值不自判漂移。
-  · 与 runtime/sihruntime/providers.py 的 IDENTITY_KEYS／response_identity 同文
+  · 与 runtime 侧 providers 件的 IDENTITY_KEYS／response_identity 同文
     对表（两根纪律：runtime 不 import py——一致性由考题盯着）。
 
 钥匙卫生：api_key 只从 env 取（--api-key-env 指**环境变量名**），只进请求头——
@@ -46,10 +46,15 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 TOOL = "model-snapshot"
-POLICY_REL = "core/law/health-policy.toml"
+POLICY_REL = PATHS.rel("core_law", "health-policy.toml")
 OPENAI_CHAT_PATH = "/chat/completions"
 
 
@@ -216,7 +221,7 @@ def selftest(root: Path = ROOT) -> int:
 
     with __import__("tempfile").TemporaryDirectory() as tmp:
         base = Path(tmp)
-        (base / "core" / "law").mkdir(parents=True)
+        (base / PATHS.rel("core_law")).mkdir(parents=True)
         policy_src = Path(root) / POLICY_REL
         if not policy_src.is_file():
             return emit("reject", [f"政策件缺件：{policy_src}"], 1)

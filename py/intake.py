@@ -2,9 +2,9 @@
 """入库通道（intake）——把一条新公式从草稿送到「能不能入册」的判定。
 
 用法：
-    python3 py/intake.py --replay-all        # 回放现有模型：逐条重算身份并对表
-    python3 py/intake.py <draft.toml>        # 新条目干跑（不改任何文件）
-    python3 py/intake.py <draft.toml> --write  # 过闸则写回模型书＋断言＋夹具
+    python3 intake.py --replay-all        # 回放现有模型：逐条重算身份并对表
+    python3 intake.py <draft.toml>        # 新条目干跑（不改任何文件）
+    python3 intake.py <draft.toml> --write  # 过闸则写回模型书＋断言＋夹具
                                               # ＋自动生成签核包五件套（RUL signoff-packet）
 退出码：0＝过；1＝拦；2＝用法错或工具异常。
 
@@ -32,16 +32,20 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / "core" / "mathematical-model"
-LAW = ROOT / "core" / "law"
-TERMS = LAW / "terms.toml"
-CLAIMS = MODEL / "_material" / "claims.toml"
-SIG = LAW / "signature.toml"
-IDS = ROOT / "generated" / "model" / "identities.tsv"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
-sys.path.insert(0, str(PY))
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+MODEL = PATHS.get("core_mathematical_model")
+LAW = PATHS.get("core_law")
+TERMS = PATHS.join("core_law", "terms.toml")
+CLAIMS = PATHS.join("core_mathematical_model", "_material", "claims.toml")
+SIG = PATHS.join("core_law", "signature.toml")
+IDS = PATHS.join("generated", "model", "identities.tsv")
+
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc as tp  # noqa: E402
 
 BOOK = {
@@ -345,13 +349,13 @@ def main(argv: list[str]) -> int:
         import signoff as so  # 签核包五件套（RUL signoff-packet）：落盘成功自动产包
         before = so.repo_snapshot()          # 写盘前先照一张（包的 before 面）
         write_draft(draft, info)
-        print("  已写回模型书／断言／夹具；提交后跑 python3 py/gates.py 复核")
+        print("  已写回模型书／断言／夹具；提交后跑 python3 gates.py 复核")
         pol = so.load_policy()
         after = so.repo_snapshot()
         cls = so.classify(before, after, pol)
         packet = so.build_packet(before, after, cls, pol)
         ppath = so.write_packet_file(packet, draft["fact_id"], pol)
-        print(f"  签核包五件套已生成 {ppath.relative_to(ROOT)}"
+        print(f"  签核包五件套已生成 {ppath.relative_to(REPO_ANCHOR)}"
               f"（档 {packet['tier']}，处置 {packet['disposition']}，"
               f"包哈希 {packet['packet_hash'][:11]}…）")
         return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
@@ -359,7 +363,7 @@ def main(argv: list[str]) -> int:
                            "packet": {"tier": packet["tier"],
                                       "disposition": packet["disposition"],
                                       "packet_hash": packet["packet_hash"],
-                                      "path": str(ppath.relative_to(ROOT))}}, 0)
+                                      "path": str(ppath.relative_to(REPO_ANCHOR))}}, 0)
     return emit("ok", {"fact_id": draft["fact_id"], "identity": info["identity"],
                        "written": False}, 0)
 

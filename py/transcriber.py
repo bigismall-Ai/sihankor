@@ -2,22 +2,22 @@
 """誊写员（transcriber）v1——口述文本机械誊成材料断言草稿，人点头落册，人签转正。
 
 用法：
-    python3 py/transcriber.py draft <口述文本> [--out <草稿.toml>]
-    python3 py/transcriber.py --commit <草稿.toml>       # 人审改后收表落册（一律 pending）
-    python3 py/transcriber.py --sign <M-xxx> --to <公式> --by <签名人>   # 人签转 derived＋留痕
-    python3 py/transcriber.py --check                    # 自检：铭牌、事件链、账图对账、负例夹具
+    python3 transcriber.py draft <口述文本> [--out <草稿.toml>]
+    python3 transcriber.py --commit <草稿.toml>       # 人审改后收表落册（一律 pending）
+    python3 transcriber.py --sign <M-xxx> --to <公式> --by <签名人>   # 人签转 derived＋留痕
+    python3 transcriber.py --check                    # 自检：铭牌、事件链、账图对账、负例夹具
 退出码：0＝ok；1＝拦；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-设备契约（铭牌 core/law/device-plates.toml，RUL transcriber-v1）：
+设备契约（铭牌 device-plates 册（core_law 键），RUL transcriber-v1）：
   · 纯机械，不接 LLM：按句切块（。！？；与换行）、编号预填（--commit 时按册内现况重派）、
-    处置一律预填 pending、terms 对词册（core/law/terms.toml）机械切词——
+    处置一律预填 pending、terms 对词册（terms.toml，core_law 键）机械切词——
     命中在册词记入 terms（按首现序），切不出的残留片段记入 unresolved（标待补，人审处置）；
     草稿逐条带格式 lint（一句一断言、词全在册）。
   · 人点头：草稿逐条 resolved = false 出厂，人审改后翻 true，--commit 只收 resolved 的条目
     （材料册规格 §四硬规矩之二：落地前人点头确认「这确实是我要说的」）。
   · 落册一律 pending（RT-11 设备面执法）：--commit 强制 disposition = "pending"，
-    转 derived 只走 --sign（必带 --by 签名人），并向 core/law/material-events.ndjson
+    转 derived 只走 --sign（必带 --by 签名人），并向 material-events.ndjson（material_events 键）
     追加 logged 事件（RT-12 设备面执法：转移留痕可重放）。
   · 事件账 append-only、无时间戳、无随机：同一转移在相同账本头下重放，字节确定。
   · --check：铭牌在场且三格齐（NPL-01）＋事件链自洽（prev/hash、kind 闭集、签名人非空）
@@ -32,15 +32,19 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / "core" / "mathematical-model"
-LAW = ROOT / "core" / "law"
-CLAIMS = MODEL / "_material" / "claims.toml"
-TERMS = LAW / "terms.toml"
-PLATES = LAW / "device-plates.toml"
-EVENTS = LAW / "material-events.ndjson"
-DRAFT_DIR = ROOT / "generated" / "model" / "transcribe-drafts"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+MODEL = PATHS.get("core_mathematical_model")
+LAW = PATHS.get("core_law")
+CLAIMS = PATHS.join("core_mathematical_model", "_material", "claims.toml")
+TERMS = PATHS.join("core_law", "terms.toml")
+PLATES = PATHS.join("core_law", "device-plates.toml")
+EVENTS = PATHS.path("material_events")
+DRAFT_DIR = PATHS.join("generated", "model", "transcribe-drafts")
 
 TOOL = "transcriber"
 GENESIS = "0" * 16
@@ -93,7 +97,7 @@ def next_claim_id(claims: list[dict]) -> str:
 
 
 def load_formula_ids() -> set[str]:
-    sys.path.insert(0, str(PY))
+    sys.path.insert(0, str(PATHS.get("toolkit_devices")))
     import tide_poc as tp
 
     tp.reset_state()
@@ -162,8 +166,8 @@ def build_draft_rows(text: str, claims: list[dict]) -> list[dict]:
 def render_draft(rows: list[dict], source: str) -> str:
     out = ["# 誊写员草稿（生成物，人审可改；逐条 resolved = true 才能收表）",
            f"# 口述源：{source}",
-           "# 设备契约：铭牌 core/law/device-plates.toml（RUL transcriber-v1）；"
-           "落册配方：core/law/material-schema.md",
+           "# 设备契约：铭牌 device-plates 册（core_law 键）（RUL transcriber-v1）；"
+           "落册配方：material-schema.md（core_law 键）",
            "# unresolved＝机械切不出的部分（待补）：人审处置——删掉、或先入词册再切；"
            "id 为预填（--commit 时按册内现况重派）", ""]
     for r in rows:
@@ -308,7 +312,7 @@ def plate_version() -> str:
 
 def check_plate() -> list[str]:
     if not PLATES.is_file():
-        return [f"缺铭牌件 {PLATES.relative_to(ROOT)}（第一台设备走铭牌登记门）"]
+        return [f"缺铭牌件 {PLATES.relative_to(REPO_ANCHOR)}（第一台设备走铭牌登记门）"]
     doc = tomllib.loads(PLATES.read_text(encoding="utf-8"))
     row = next((p for p in doc.get("plate", []) if p.get("id") == TOOL), None)
     if row is None:
@@ -425,7 +429,7 @@ def cmd_check() -> int:
                     not plate, "；".join(plate)))
     events = load_events()
     chain = verify_events(events)
-    results.append((f"事件链自洽（{EVENTS.relative_to(ROOT)}，{len(events)} 事件）",
+    results.append((f"事件链自洽（{EVENTS.relative_to(REPO_ANCHOR)}，{len(events)} 事件）",
                     not chain, "；".join(chain[:3])))
     fids = load_formula_ids()
     recon = reconcile_events(events, load_claims(), fids)
@@ -470,9 +474,9 @@ def main(argv: list[str]) -> int:
                 mark = "待补" if r["unresolved"] else "全切"
                 print(f"  草稿 {r['id']}｜{mark}｜terms={'、'.join(r['terms']) or '∅'}"
                       f"｜待补={'、'.join(r['unresolved']) or '∅'}｜{r['text']}")
-            print(f"  已写 {out.relative_to(ROOT)}（人审改完逐条 resolved = true，"
+            print(f"  已写 {out.relative_to(REPO_ANCHOR)}（人审改完逐条 resolved = true，"
                   "再跑 --commit）")
-            return emit("ok", {"drafts": len(rows), "path": str(out.relative_to(ROOT)),
+            return emit("ok", {"drafts": len(rows), "path": str(out.relative_to(REPO_ANCHOR)),
                                "unresolved": sum(len(r["unresolved"]) for r in rows)}, 0)
         if argv[0] == "--commit":
             if len(argv) != 2:
@@ -508,7 +512,7 @@ def main(argv: list[str]) -> int:
             print(f"  {claim} 人签转 derived（落点 {fact}，签名人 {by}）；"
                   f"logged 事件 {ev['hash']} 已入账")
             return emit("ok", {"claim": claim, "fact": fact, "event": ev["hash"],
-                               "ledger": str(EVENTS.relative_to(ROOT))}, 0)
+                               "ledger": str(EVENTS.relative_to(REPO_ANCHOR))}, 0)
         if argv[0] == "--check":
             if len(argv) != 1:
                 return emit("usage", "--check", 2)

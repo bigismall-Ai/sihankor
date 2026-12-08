@@ -31,7 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 
 import work_dedupe  # noqa: E402
-from eyes import EyeAbsent  # noqa: E402
+from eyes import EyeAbsent  # noqa: E402  # 待开口：眼睛插座的缺席闭集可断言读面（EyeAbsent 缺席闭集；eyes 面无登记命令）
 
 WK_A = "wk:" + "a" * 64
 WK_B = "wk:" + "b" * 64

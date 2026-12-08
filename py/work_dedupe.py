@@ -2,15 +2,15 @@
 """工作判重语义候选器（work_dedupe）——L2 词族＋L3 塔/眼提名，**只列不判**。
 
 授权链：用户裁定 2026-12-03（活页账 v2 波次表「G 语义/cluster」）
-→ experiments/rigs/spec-page-ledger-v2.md §10 ＋ plan-page-ledger-v2-detailed.md W9
-→ 本件 → runtime/tests/test_work_dedupe.py。
+→ 活页账 v2 规格（experiments 键下）§10 ＋ 详设 W9
+→ 本件 → 判重测试件（work-dedupe 自测）。
 
 三层口径（probe 五层漏斗的同族裁剪；R-B 研究定案「AI 只提名、unknown 退人」）：
-  L2 词族：core/law/work-terms.toml 的 cn/alias 子串反查（py/probe.py probe_one
+  L2 词族：work-terms.toml（core_law 键）的 cn/alias 子串反查（近邻探针设备 probe_one
            的 hit_terms 同款形状）——新单 goal 行与既有活的 goal 行共享词族 ⇒ 候选对；
   L3 打分：候选集 ≤ [dedupe].l3_max_candidates 时——
-           · Tower.score（py/intent_chain.py，确定性，本机 ONNX）逐对打分；
-           · eye-llm-judge（py/eyes/llm.py，anchored，录音＋响应哈希）追加提名；
+           · Tower.score（意图链设备 intent_chain，确定性，本机 ONNX）逐对打分；
+           · eye-llm-judge（eyes 面 llm 件，anchored，录音＋响应哈希）追加提名；
   输出：candidates 只进派单报告附注（taskbook.dispatch 的 detail.dedupe），
        **永不单独否决/合并**——任何路由效果必须人签 cluster 页才发生。
 
@@ -19,8 +19,8 @@
   配置坏（政策件/词册不合形）＝fail-closed 抛（WorkDedupeError）——判据面不可半信。
 
 用法：
-    python3 py/work_dedupe.py "<goal 文本>" --items items.json   # 自检面
-    python3 py/work_dedupe.py --selftest                          # 夹具自检
+    python3 work_dedupe.py "<goal 文本>" --items items.json   # 自检面
+    python3 work_dedupe.py --selftest                          # 夹具自检
 stdout 末行输出单行 JSON。
 """
 from __future__ import annotations
@@ -32,9 +32,12 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-TERMS_PATH = ROOT / "core" / "law" / "work-terms.toml"
-POLICY_PATH = ROOT / "core" / "law" / "work-dedupe-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+TERMS_PATH = PATHS.join("core_law", "work-terms.toml")
+POLICY_PATH = PATHS.join("core_law", "work-dedupe-policy.toml")
 
 TOOL = "work_dedupe"
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -95,7 +98,7 @@ def load_policy(path: Path | None = None) -> dict:
 
 
 def load_terms(path: Path | None = None) -> list[dict]:
-    """装载并验 work-terms.toml；坏形即抛 WorkDedupeError（照 py/terms.py 五查同源）。"""
+    """装载并验 work-terms.toml；坏形即抛 WorkDedupeError（照词册门五查同源）。"""
     path = Path(path) if path is not None else TERMS_PATH
     if not path.is_file():
         raise WorkDedupeError(f"词册不在场（fail-closed）：{path}")
@@ -422,7 +425,7 @@ def main(argv: list[str]) -> int:
         payload = json.loads(Path(argv[idx + 1]).read_text(encoding="utf-8"))
         items = list(payload.get("items", []) if isinstance(payload, dict) else payload)
     if not query:
-        print("用法：py/work_dedupe.py \"<goal 文本>\" [--items items.json] | --selftest")
+        print("用法：work_dedupe.py \"<goal 文本>\" [--items items.json] | --selftest")
         print(json.dumps({"tool": TOOL, "status": "usage", "detail": "缺 query",
                           "forms_pending": []}, ensure_ascii=False))
         return 2

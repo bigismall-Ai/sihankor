@@ -2,19 +2,19 @@
 """覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。
 
 用法：
-    python3 py/coverage.py            # 核全部公式＋铭牌考卷
-    python3 py/coverage.py --list     # 列出覆盖状态
+    python3 coverage.py            # 核全部公式＋铭牌考卷
+    python3 coverage.py --list     # 列出覆盖状态
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
 五条规矩（fail-closed）：
   1. 材料册与见证目录必须存在；缺文件即红，不许「文件不在就跳过」。
   2. 每条公式必须「有材料锚」（claims.derived_to 指到它）且「有见证」（夹具 fact 指到它）。
-  3. 本批前存量可列 core/law/coverage.toml 的 legacy；legacy 只减不增：
+  3. 本批前存量可列 coverage.toml（core_law 键）的 legacy；legacy 只减不增：
      一旦某条已同时有材料与见证，必须从 legacy 移除。
   4. legacy 里的 id 必须在册；指向不存在的公式即红。
   5. 铭牌必有考卷（scaffold 批立，RUL scaffold-device §一末条）：device-plates.toml 每张
-     在册铭牌必须被 py/ironbird/plans.toml 至少一个组件引用；未被引用且未 sealed＝设备孤儿，
+     在册铭牌必须被铁鸟计划册（ironbird_plans 键）至少一个组件引用；未被引用且未 sealed＝设备孤儿，
      红。法源挂靠＝AUD-02（结构孤儿：在册却没人用）／AUD-05（双向对齐）孤儿纪律的设备面
      执法＋节律六「凡设备必被盯、无人盯即红」。sealed=true 是封存豁免位（退役封存例，
      只认真布尔 true，写字面量他值按未封存论红）：封存铭牌不红但计数报告。
@@ -31,14 +31,18 @@ from pathlib import Path
 
 import platec  # 铭牌索引（只读映射）：新鲜度＋impl／裁定／出处
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = ROOT / "py"
-MODEL = ROOT / "core" / "mathematical-model"
-CLAIMS = MODEL / "_material" / "claims.toml"
-WITNESS_DIR = ROOT / "py" / "witness"
-LEGACY = ROOT / "core" / "law" / "coverage.toml"
-PLATES = ROOT / "core" / "law" / "device-plates.toml"
-PLANS = ROOT / "py" / "ironbird" / "plans.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+MODEL = PATHS.get("core_mathematical_model")
+CLAIMS = PATHS.join("core_mathematical_model", "_material", "claims.toml")
+WITNESS_DIR = PATHS.get("witness_fixtures")
+LEGACY = PATHS.join("core_law", "coverage.toml")
+PLATES = PATHS.join("core_law", "device-plates.toml")
+PLANS = PATHS.get("ironbird_plans")
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -149,12 +153,12 @@ def load_plan_devices() -> tuple[set[str], list[str]]:
 
 def load_watch_refs() -> set[str]:
     """值守面真身集（数据住铭牌、真身住代码事实）：
-    gate:<名>＝py/gates.py GATES 清单里的门名；gateway:<名>＝出现在 py/ironbird/*.py 源码里的名字。
+    gate:<名>＝gates 设备 GATES 清单里的门名；gateway:<名>＝出现在铁鸟设备面（ironbird_src 键）源码里的名字。
     值守面只认真身——写了 gate:不存在的门即红（fail-closed，不给谎报值守的走私道）。"""
     refs: set[str] = set()
-    gates_src = (PY / "gates.py").read_text(encoding="utf-8")
+    gates_src = PATHS.get("gates_src").read_text(encoding="utf-8")
     refs |= {f"gate:{m}" for m in re.findall(r'\("([^"]+)",\s*"[a-z0-9-]+"', gates_src)}
-    ib = "".join(f.read_text(encoding="utf-8") for f in (PY / "ironbird").glob("*.py"))
+    ib = "".join(f.read_text(encoding="utf-8") for f in PATHS.get("ironbird_src").glob("*.py"))
     refs |= {f"gateway:{m}" for m in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", ib)}
     return refs
 
@@ -266,7 +270,7 @@ def main(argv: list[str]) -> int:
     problems += claim_errors + witness_errors + legacy_errors
     problems += plate_errors + plan_errors + orphan_problems + map_problems
     if not map_fresh:
-        problems.append("铭牌索引不新鲜（重跑 py/platec.py --write）")
+        problems.append("铭牌索引不新鲜（重跑铭牌索引设备 platec --write）")
     if map_selftest_rc != 0:
         problems.append("铭牌索引负例夹具红（platec --selftest）")
     if dangling_claim:

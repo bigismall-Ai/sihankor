@@ -2,12 +2,12 @@
 """组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。
 
 用法：
-    python3 py/witness.py                       # 跑 py/witness/*.toml 全部夹具
-    python3 py/witness.py --fact ONT-10          # 只跑一条公式的夹具
-    python3 py/witness.py --list                # 只列公式与夹具，不算
-    python3 py/witness.py --selftest            # 把每条期望取反，断言必须红
-    python3 py/witness.py --fixture <file>      # 只跑一本夹具
-    python3 py/witness.py --model-dir <dir>     # 换一本模型书（变异对照用）
+    python3 witness.py                       # 跑见证夹具目录（witness_fixtures 键）全部夹具
+    python3 witness.py --fact ONT-10          # 只跑一条公式的夹具
+    python3 witness.py --list                # 只列公式与夹具，不算
+    python3 witness.py --selftest            # 把每条期望取反，断言必须红
+    python3 witness.py --fixture <file>      # 只跑一本夹具
+    python3 witness.py --model-dir <dir>     # 换一本模型书（变异对照用）
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 做法（不另立语义）：
@@ -16,7 +16,7 @@
      逐项查（缺项即红，绝不默认成真——默认真会让夹具自己骗自己）；
   3. 求值结果必须是布尔值，跟夹具 expected 比；不一致即红。
 
-夹具 schema（py/witness/*.toml，默认整目录；入库通道按公式写一本 INT-xx.toml）：
+夹具 schema（见证夹具目录（witness_fixtures 键）的 *.toml，默认整目录；入库通道按公式写一本 INT-xx.toml）：
     [[case]]
     id = "C10-01"            # 夹具名，全局唯一
     fact = "ONT-10"          # 见证哪条公式
@@ -33,9 +33,9 @@
 
 变异对照（实测过，见本批提交信息）：
     把 ONT-10 的 ∧ 改成 ∨，见证必须红。可复现步骤（不动正本）：
-        cp -r core/mathematical-model /tmp/mut
+        cp -r <模型书目录（core_mathematical_model 键）> /tmp/mut
         sed -i '' 's/plan(c) ∧ param(c)/plan(c) ∨ param(c)/' /tmp/mut/layer-boundary.toml
-        python3 py/witness.py --model-dir /tmp/mut     # 期望：exit 1，缺验收／缺参数两条红
+        python3 witness.py --model-dir /tmp/mut     # 期望：exit 1，缺验收／缺参数两条红
 """
 from __future__ import annotations
 
@@ -47,13 +47,16 @@ from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc as tp  # noqa: E402  复用同一套 tokenizer／Parser／canonical
 
 TOOL = "witness"
-ROOT = Path(__file__).resolve().parent.parent
-MODEL_DIR = ROOT / "core" / "mathematical-model"
-WITNESS_DIR = Path(__file__).resolve().parent / "witness"
+MODEL_DIR = PATHS.get("core_mathematical_model")
+WITNESS_DIR = PATHS.get("witness_fixtures")
 FIXTURE = WITNESS_DIR / "comp.toml"   # --fixture 的单本默认；整目录见 load_cases_all
 
 
@@ -84,7 +87,7 @@ def load_formulas(model_dir: Path) -> dict[str, dict]:
 @lru_cache(maxsize=1)
 def load_constants() -> dict[str, object]:
     """读 signature.toml 的 0 元常量真实值；带 value 的非 0 元符号即拒载。"""
-    path = ROOT / "core" / "law" / "signature.toml"
+    path = PATHS.join("core_law", "signature.toml")
     with open(path, "rb") as f:
         doc = tomllib.load(f)
     out: dict[str, object] = {}

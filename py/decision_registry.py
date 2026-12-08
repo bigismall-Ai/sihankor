@@ -2,14 +2,14 @@
 """决策登记器（decision-registry）——结构化决策写入、冲突/冗余机械检查与只追加账。
 
 用法：
-    python3 py/decision_registry.py add <decision.json>
-    python3 py/decision_registry.py check
-    python3 py/decision_registry.py list
-    python3 py/decision_registry.py --selftest
+    python3 decision_registry.py add <decision.json>
+    python3 decision_registry.py check
+    python3 decision_registry.py list
+    python3 decision_registry.py --selftest
 
 decision.json 形状：{"decision_id":"D-1","scope":"build",
                      "precondition":["spec.sealed"],"effect":["run.tests"],"note":"..."}
-判据住 core/law/decision-policy.toml；账＝core/law/decisions.ndjson（append-only＋哈希链）。
+判据住 decision-policy.toml（core_law 键）；账＝decisions.ndjson（decisions 键；append-only＋哈希链）。
 """
 from __future__ import annotations
 
@@ -20,10 +20,23 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / "core" / "law" / "decision-policy.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+import pathreg  # noqa: E402  共享解析库（沙箱根也经它取键）
+PATHS = _paths(ROOT)
+POLICY = PATHS.join("core_law", "decision-policy.toml")
 TOOL = "decision-registry"
 REQUIRED_SECTIONS = ("schema", "ledger", "relations")
+
+
+def _paths_for(root: Path = ROOT):
+    """按根取逻辑句柄：生产根用本件句柄；沙箱根复用真注册表（R77.1-3）。"""
+    root = Path(root).resolve()
+    if root == ROOT:
+        return PATHS
+    return pathreg.Registry(root, registry_path=PATHS.registry_path)
 
 
 class DecisionError(Exception):
@@ -208,7 +221,7 @@ def _append(record: dict, path: Path, policy: dict) -> dict:
 
 def register(record: dict, *, policy: dict, repo: Path) -> dict:
     rec = _validate_record(record)
-    path = Path(repo) / str(policy["ledger"]["path"])
+    path = _paths_for(repo).resolve_declared(str(policy["ledger"]["path"]))
     rows, problems = load_ledger(path, policy)
     if problems:
         raise DecisionError("决策账装载红：" + "；".join(problems[:3]))
@@ -242,7 +255,7 @@ def cmd_add(policy: dict, repo: Path, argv: list[str]) -> int:
 def cmd_check(policy: dict, repo: Path, argv: list[str]) -> int:
     if argv:
         return emit("usage", "decision-registry check", 2)
-    path = repo / str(policy["ledger"]["path"])
+    path = _paths_for(repo).resolve_declared(str(policy["ledger"]["path"]))
     rows, problems = load_ledger(path, policy)
     if problems:
         return emit("reject", {"problems": problems}, 1)

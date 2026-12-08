@@ -2,8 +2,8 @@
 """设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
 
 用法：
-    python3 py/scaffold.py "<一句话规格>" [--in 输入型]... [--out 输出型] [--effect] [--name 设备名] [--out-dir 目录]
-    python3 py/scaffold.py --check [草稿目录]
+    python3 scaffold.py "<一句话规格>" [--in 输入型]... [--out 输出型] [--effect] [--name 设备名] [--out-dir 目录]
+    python3 scaffold.py --check [草稿目录]
 退出码：0＝ok；1＝check 红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending——forms_pending 列五件待签草稿）。
 
@@ -21,8 +21,8 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending——forms_pen
       5. plans-fragment.toml  PCM 最小任务（plans.toml 单设备组件片段＋predict 字段模板）
         ＋ fixtures/          夹具目录骨架（世界面＋期望面双面草案一件）
   · 人签落正门的路径（四步齐才算合入，RUL scaffold-device §一）：铭牌人签（三格齐、prov 填
-    真实出处裁定）→ 实现合入（py/ironbird/devices.py 的 REGISTRY 与
-    rust/sihankor-core/src/devices.rs 的 registry_get 双侧同批）→ 夹具填值（期望面人算并
+    真实出处裁定）→ 实现合入（ironbird 面 devices 件的 REGISTRY 与
+    真机内核 devices.rs 的 registry_get 双侧同批）→ 夹具填值（期望面人算并
     独立核验）→ 对表门绿（铁鸟门＋真机对表门重跑绿）。
   · --check：对五件模板自身做格式门（铭牌三格齐、夹具有域、plans 类型字面闭合＝全部类型
     字面落在铭牌口型闭集内、Python 片段可编译、Rust 片段带对表钩子）＋负例夹具若干证闸可杀；
@@ -36,9 +36,15 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
 TOOL = "scaffold"
-DRAFTS = ROOT / "drafts" / "scaffold"
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+#: 草稿落点＝仓根下的工作草稿目录（非册内位，非法源、非生成物面——drafts/ 已 gitignore）。
+DRAFTS = REPO_ANCHOR / "drafts" / "scaffold"
 NAME_RE = re.compile(r"[a-z][a-z0-9_]*\Z")           # 设备名＝标识符形（dev_<名>／fn dev_<名> 都要合法）
 TODO = "TODO(人填)"
 HEADER = "脚手架草稿，人审改后走正门（resolved=false 语义：待签；RUL scaffold-device）"
@@ -59,7 +65,7 @@ def _esc(s: str) -> str:
 
 # ==========================================================================
 # 一、口形：铭牌 sig 机械推与草稿门切法
-#     （权威解析器＝py/ironbird/devices.py parse_plate_sig，合入时网关实切；
+#     （权威解析器＝ironbird 面 devices 件的 parse_plate_sig，合入时网关实切；
 #      此处只造形状与查形状，同一机械规则，不构成第二语义权威）
 # ==========================================================================
 def build_sig(ins: list[str], out: str, effect: bool, spec: str) -> str:
@@ -105,10 +111,10 @@ def render_plate(name: str, sig: str, spec: str, effect: bool) -> str:
     spec_line = spec + ("（记录不重算）" if effect else "")
     return "\n".join([
         "# " + HEADER + "。",
-        "# 合入路径：人签后按 NPL-01 三格合入 core/law/device-plates.toml——prov 换真实出处裁定、",
+        "# 合入路径：人签后按 NPL-01 三格合入 device-plates 铭牌册（core_law 键）——prov 换真实出处裁定、",
         "# ruling 填裁定 slug；同口同规格登记即拒（NPL-02）由登记门执。",
-        "# 注意：铭牌合入后即被孤儿门盯（py/coverage.py 设备面执法＝AUD-02／AUD-05 孤儿纪律的",
-        "# 设备面：每张在册铭牌必须被 py/ironbird/plans.toml 至少一个组件引用，否则设备孤儿红；",
+        "# 注意：铭牌合入后即被孤儿门盯（coverage 设备面执法＝AUD-02／AUD-05 孤儿纪律的",
+        "# 设备面：每张在册铭牌必须被 ironbird 面 plans 册至少一个组件引用，否则设备孤儿红；",
         "# 本草稿第 5 件 plans-fragment.toml 就是最小考卷）。",
         "",
         "[[plate]]",
@@ -125,9 +131,9 @@ def render_device_py(name: str, sig: str, spec: str, effect: bool, out: str) -> 
     cat = "效应件" if effect else "计算件"
     port = _sig_left(sig) or ""
     L = ["# " + HEADER + "。",
-         "# 合入路径：py/ironbird/devices.py——dev_" + name + " 与 _attest_" + name + " 并入、",
+         "# 合入路径：ironbird 面 devices 件——dev_" + name + " 与 _attest_" + name + " 并入、",
          '# REGISTRY 登记 "' + name + '": dev_' + name + " 一行、attest_all 的 per 表加一行；",
-         "# 前置＝铭牌（本草稿第 1 件 plate.toml）人签合入 core/law/device-plates.toml（网关 ONT-15 对表）。",
+         "# 前置＝铭牌（本草稿第 1 件 plate.toml）人签合入 device-plates 铭牌册（网关 ONT-15 对表）。",
          ""]
     if not effect:
         L += [
@@ -205,11 +211,11 @@ def render_device_rs(name: str, sig: str, spec: str, effect: bool, out: str) -> 
     cat = "效应件" if effect else "计算件"
     port = _sig_left(sig) or ""
     L = ["// " + HEADER + "。",
-         "// 合入路径：rust/sihankor-core/src/devices.rs——dev_" + name + " 并入、registry_get 的",
+         "// 合入路径：真机内核的 devices.rs——dev_" + name + " 并入、registry_get 的",
          '// match 加 "' + name + '" => Some(dev_' + name + ') 一行；前置＝Python 侧同批合入',
          "//（双侧同批纪律：单侧扩即红，RUL rust-core-v1）。",
-         "// 对表钩子：与 py/ironbird/devices.py 的 dev_" + name + " 逐字节同口径——合入后",
-         "// 真机对表门（py/ironbird/crosscheck.py --check）必须重跑绿；测试向量照 Python 侧",
+         "// 对表钩子：与 ironbird 面 devices 件的 dev_" + name + " 逐字节同口径——合入后",
+         "// 真机对表门（crosscheck 设备 --check）必须重跑绿；测试向量照 Python 侧",
          "// 实跑产出（tests 里 hash_val_python_vectors 的向量出处规矩：期望值全部来自 Python 真产出）。",
          "",
          "/// " + name + "（" + cat + "：" + port + "）——" + spec + "。"]
@@ -256,7 +262,7 @@ def render_witness(name: str, sig: str) -> str:
     L = ["# " + HEADER + "。",
          "# 见证夹具三例（正／反／边界）——期望值 " + TODO + "：造夹具时机械算出并独立核验",
          "# （RUL iron-bird-env §二 期望面口径；预测侧读这里不跑设备）。",
-         "# 合入路径：人填值后并入设备自证（py/ironbird/devices.py 的 _attest_" + name + "）与 PCM 期望面。",
+         "# 合入路径：人填值后并入设备自证（ironbird 面 devices 件的 _attest_" + name + "）与 PCM 期望面。",
          ""]
     notes = {
         "正": "为什么这是正例（照铭牌 spec 逐句：spec 所言的行为在该输入上成立）",
@@ -292,7 +298,7 @@ def render_plans_fragment(name: str, sig: str, effect: bool, out: str) -> str:
     comp = name + "_smoke"
     L = ["# " + HEADER + "。",
          "# PCM 最小任务（RUL iron-bird-env §二）：把新设备接进一个单设备组件——合入路径",
-         "# py/ironbird/plans.toml 组件节并入、夹具草案并入 py/ironbird/fixtures/。",
+         "# ironbird 面 plans 册组件节并入、夹具草案并入 ironbird 面夹具目录。",
          "# 注意（闭集三处，扩集走正门＝人签改法源侧实现，双侧同批）：",
          "#   夹具种类闭集现＝card／clock（pcm.load_fixtures）——新种类需扩；",
          "#   预测面口径闭集＝world:file/raw/clock｜expect:normalized/hits/age/verdict",
@@ -339,7 +345,7 @@ def render_fixture_draft(name: str) -> str:
     return "\n".join([
         "# " + HEADER + "。",
         "# 夹具目录骨架（世界面＋期望面双面，RUL iron-bird-env §二）：人签后并入",
-        "# py/ironbird/fixtures/<名>.toml；注意夹具种类闭集现＝card／clock（pcm.load_fixtures）——",
+        "# ironbird 面夹具目录的 <名>.toml；注意夹具种类闭集现＝card／clock（pcm.load_fixtures）——",
         "# 新种类需人签扩展（本草稿按 card 形示范，人裁实形）。",
         "",
         "[card]",
@@ -533,7 +539,7 @@ def gate_fixture_draft(text: str) -> list[str]:
 
 
 def gate_draft_set(files: dict[str, str]) -> list[str]:
-    """五件齐＋交叉对表（plans 对铭牌、witness 对铭牌、py/rs 对铭牌 id）。"""
+    """五件齐＋交叉对表（plans 对铭牌、witness 对铭牌、两种语言面对铭牌 id）。"""
     problems: list[str] = []
     for rel in list(FIVE) + ["fixtures/"]:
         if not any(p == rel or p.startswith("fixtures/") for p in files):
@@ -656,7 +662,7 @@ def cmd_generate(argv: list[str]) -> int:
                              "概念本名人定（承已立名，立名前查词册）", 2)
     files = render_all(spec.strip(), ins, out, effect, name)
     base = Path(out_dir) if out_dir else DRAFTS / name
-    base = base if base.is_absolute() else ROOT / base
+    base = base if base.is_absolute() else REPO_ANCHOR / base
     for rel, text in files.items():
         p = base / rel
         p.parent.mkdir(parents=True, exist_ok=True)
@@ -685,7 +691,7 @@ def cmd_check(argv: list[str]) -> int:
     results: list[tuple[str, bool, str]] = []
     if argv:
         d = Path(argv[0])
-        d = d if d.is_absolute() else ROOT / d
+        d = d if d.is_absolute() else REPO_ANCHOR / d
         if not d.is_dir():
             return emit("reject", "草稿目录不在：" + str(d), 1)
         files: dict[str, str] = {}

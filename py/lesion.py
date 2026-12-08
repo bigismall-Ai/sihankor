@@ -2,14 +2,14 @@
 """病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。
 
 用法：
-    python3 py/lesion.py report <source> --evidence <ref> [--note <text>]  # 人报一手记录
-    python3 py/lesion.py list [--state <s>]                                # 聚合现势
-    python3 py/lesion.py mark <id> --state <s>                             # 状态转移
-    python3 py/lesion.py --selftest                                        # 负例自证
+    python3 lesion.py report <source> --evidence <ref> [--note <text>]  # 人报一手记录
+    python3 lesion.py list [--state <s>]                                # 聚合现势
+    python3 lesion.py mark <id> --state <s>                             # 状态转移
+    python3 lesion.py --selftest                                        # 负例自证
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据住 core/law/lesion-policy.toml（源闭集五值／条目字段闭集／状态机／聚合纪律／接线／账字段闭集）；
+判据住 lesion-policy.toml（core_law 键；源闭集五值／条目字段闭集／状态机／聚合纪律／接线／账字段闭集）；
 本件只求值，代码零私设规则（闭集、字段、转移、账路、传感器口径全部现读政策件）。
 
 纪律（照本仓红线下规矩）：
@@ -28,9 +28,12 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
 TOOL = "lesion"
-POLICY_REL = "core/law/lesion-policy.toml"
+POLICY_REL = PATHS.rel("core_law", "lesion-policy.toml")
 
 REQUIRED_SECTIONS = ("schema", "entry", "aggregate", "wiring", "ledger")
 REQUIRED_ENTRY_FIELDS = ("id", "source", "evidence_ref", "found_at", "state", "note")
@@ -335,7 +338,7 @@ def derive_human(rows: list[dict], policy: dict) -> list[dict]:
 # 四、机器四路现算（索引不是拷贝——源件是唯一真源）
 # ==========================================================================
 def _parse_mutations(path: Path) -> list[dict]:
-    """解析 .mutations 件（照 core/law/mutation-policy.toml 的 [format] 段形态）。"""
+    """解析 .mutations 件（照 mutation-policy.toml（core_law 键）的 [format] 段形态）。"""
     out: list[dict] = []
     cur: dict | None = None
     minus: list[str] = []
@@ -541,7 +544,7 @@ def selftest(root: Path = ROOT) -> int:
     checks: list[tuple[str, bool]] = []
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = base / PATHS.rel("core_law")
         law.mkdir(parents=True)
         policy_src = policy_path(root)
         if not policy_src.is_file():
@@ -549,7 +552,7 @@ def selftest(root: Path = ROOT) -> int:
         text = policy_src.read_text(encoding="utf-8")
         (law / "lesion-policy.toml").write_text(text, encoding="utf-8")
         (law / "mutations").mkdir()
-        (law / "feedback-queue.ndjson").write_text("", encoding="utf-8")
+        (law / Path(PATHS.rel("feedback_queue")).name).write_text("", encoding="utf-8")
         (law / "model-coverage.toml").write_text("", encoding="utf-8")
         (law / "enforcement-registry.toml").write_text("", encoding="utf-8")
 

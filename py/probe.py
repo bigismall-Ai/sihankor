@@ -2,17 +2,17 @@
 """近邻探针（probe）——五层漏斗＋眼睛插座把一句话或草稿对着全册公式列近邻与追加提名。
 
 用法：
-    python3 py/probe.py "<一句话>"        # 自由文本：L4 词族＋L5 定排者＋提名者（L1-L3 照试）
-    python3 py/probe.py --draft <file>    # 草稿（单条或 [[formula]] 书）：逐条走完整 L1-L5
-    python3 py/probe.py --eye <名>[,..] … # 临时换眼（只许选在册眼，选单须含恰一只定排者）
-    python3 py/probe.py --selftest        # 自检夹具（确定性、L1/L2/L3 已知对、铭牌稳定、眼睛面）
-    python3 py/probe.py --code scan       # 代码 AST 判重索引：扫 py/ 与 runtime 执行根，出 generated/code-index.json
-    python3 py/probe.py --code query <符号> # 同名/同签名/同体候选（只列不判）
-    python3 py/probe.py --code check --base <ref> # 只对相对 base 改动文件里的精确重复判红
+    python3 probe.py "<一句话>"        # 自由文本：L4 词族＋L5 定排者＋提名者（L1-L3 照试）
+    python3 probe.py --draft <file>    # 草稿（单条或 [[formula]] 书）：逐条走完整 L1-L5
+    python3 probe.py --eye <名>[,..] … # 临时换眼（只许选在册眼，选单须含恰一只定排者）
+    python3 probe.py --selftest        # 自检夹具（确定性、L1/L2/L3 已知对、铭牌稳定、眼睛面）
+    python3 probe.py --code scan       # 代码 AST 判重索引：扫 py/ 与 runtime 执行根，出 code-index.json（generated 键下）
+    python3 probe.py --code query <符号> # 同名/同签名/同体候选（只列不判）
+    python3 probe.py --code check --base <ref> # 只对相对 base 改动文件里的精确重复判红
 退出码：0＝列出；2＝用法错或工具异常。机器只列不判：本件不是闸，不拦任何东西。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
---code 模式（代码 AST 判重索引，判据住 core/law/code-probe-policy.toml）：
+--code 模式（代码 AST 判重索引，判据住 code-probe-policy.toml（core_law 键））：
   扫描 Python AST，每符号记 path/kind/name/signature_hash/ast_hash/body_hash/imports/起止行。
   * 精确重复（NPL-02：同 signature_hash ∧ 同 body_hash）⇒ check 面**红**（只对相对 base
     改动文件涉及的组——存量重复不红，避免噪音）；
@@ -27,24 +27,24 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
            约束变量照 α-归一 q0…；全册预计算骨架索引，命中报「同构换名」）；
   L4 同族：输入文本切出在册词条（terms.toml 全 cn+aliases）＋草稿符号与符号表交集，
            反查引用同词条（claims.terms）／同符号（式子 call 名）的公式清单；
-  L5 定排者：eye-ngram（字符 n-gram 余弦——L5 v1 原班迁入 py/eyes/ngram.py，行为不变，
+  L5 定排者：eye-ngram（字符 n-gram 余弦——L5 v1 原班迁入 eyes 面 ngram 件，行为不变，
            纯 Python 确定、零外部依赖、离线）；语料＝每条公式的 claims.text＋
            semantic_label＋gloss 拼串。
 
-眼睛插座（RUL eye-socket，判据住 core/law/eye-policy.toml，代码只求值）：
+眼睛插座（RUL eye-socket，判据住 eye-policy.toml（core_law 键），代码只求值）：
   角色二分——定排者（ranker）恰一只在役、必须确定性（结果可逐字节重算；非确定设备
   注册为定排者＝加载即拒）；提名者（nominator）0..N 只、允许锚定非确定（录音可回放）。
   热集＝定排者前 k 名（首名须过地板线，否则定排者面空）∪ 各提名者追加提名（去重）
   ——k 与地板线住 eye-policy，与 signoff-policy [neighbors] 同数双对表。
   probe 输出记眼睛清单（eye id＋铭牌哈希＋缺席如实记）；anchored 提名带原始响应哈希
-  （录音住 generated/model/eye-recordings/，审计回放用）。端点不可达→提名者自动缺席，
+  （录音住 eye-recordings 目录（generated 键下），审计回放用）。端点不可达→提名者自动缺席，
   probe 永不因借眼而瘫。
 
 L5 换装口径（RUL probe-layers §四）：sim_fn 可插拔，铭牌＝算法规格串哈希
 （sim_nameplate()）；v2 换分意器时换实现＋换规格串，铭牌换哈希，签核包与审计
 对铭牌即知换了装（自动对表，不静默）。
 
-给签核侧（py/signoff.py）的面：build_face／face_from_snapshot／probe_one／
+给签核侧（核签设备 signoff）的面：build_face／face_from_snapshot／probe_one／
 merged_neighbors——neighbors 节与注入防线都从这套面求值（RUL probe-layers §三）。
 """
 from __future__ import annotations
@@ -55,15 +55,17 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-LAW = ROOT / "core" / "law"
-MODEL = ROOT / "core" / "mathematical-model"
-TERMS_PATH = LAW / "terms.toml"
-SIG_PATH = LAW / "signature.toml"
-CLAIMS_PATH = MODEL / "_material" / "claims.toml"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
-sys.path.insert(0, str(PY))
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+LAW = PATHS.get("core_law")
+MODEL = PATHS.get("core_mathematical_model")
+TERMS_PATH = PATHS.join("core_law", "terms.toml")
+SIG_PATH = PATHS.join("core_law", "signature.toml")
+CLAIMS_PATH = PATHS.join("core_mathematical_model", "_material", "claims.toml")
+
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import tide_poc as tp  # noqa: E402  解析器与双规范形复用（判重口径同源，不另立一本）
 import eyes  # noqa: E402  眼睛插座（RUL eye-socket）：定排者＋提名者，判据住 eye-policy
 from eyes.ngram import NGRAM_SIZES, SIM_SPEC, cosine, ngrams, sim_fn  # noqa: E402  L5 v1 原班（行为不变）
@@ -574,7 +576,7 @@ def selftest() -> int:
     import tempfile
     with tempfile.TemporaryDirectory() as td:
         bad_pol = Path(td) / "eye-policy.toml"
-        bad_pol.write_text((LAW / "eye-policy.toml").read_text(encoding="utf-8")
+        bad_pol.write_text(PATHS.join("core_law", "eye-policy.toml").read_text(encoding="utf-8")
                            .replace('ranker = "eye-ngram"', 'ranker = "eye-llm-judge"'),
                            encoding="utf-8")
         try:
@@ -618,9 +620,9 @@ def selftest() -> int:
 
 
 def _run_code_mode(argv: list[str]) -> int:
-    """--code 模式：scan｜query｜check（判据住 core/law/code-probe-policy.toml，代码只求值）。
+    """--code 模式：scan｜query｜check（判据住 code-probe-policy.toml（core_law 键），代码只求值）。
 
-    scan  造索引并落 generated/code-index.json（生成物面，随渲重产）。
+    scan  造索引并落 code-index.json（generated 键下；生成物面，随渲重产）。
     query <符号> 同名/同签名/同体候选（只列不判）。
     check --base <ref> 只对「相对 base 涉及改动文件」的精确重复组判红（NPL-02）；
           存量重复不红；近似候选只报不红（MEM-03/NPL-03）。

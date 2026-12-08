@@ -2,15 +2,15 @@
 """红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。
 
 用法：
-    python3 py/redblue.py run <红书> <蓝书> --backend mcode-exec --cwd <dir> --out <dir>
-    python3 py/redblue.py diff <红稿> <蓝稿> --out <file>       # 重放差异对表（同两稿逐字节同）
-    python3 py/redblue.py stats [--ledger <path>]               # 累计读数（实验飞轮入口）
-    python3 py/redblue.py templates --out <dir>                # 渲红蓝任务书模板样例
-    python3 py/redblue.py --selftest                            # 负例自检（闸可杀）
+    python3 redblue.py run <红书> <蓝书> --backend mcode-exec --cwd <dir> --out <dir>
+    python3 redblue.py diff <红稿> <蓝稿> --out <file>       # 重放差异对表（同两稿逐字节同）
+    python3 redblue.py stats [--ledger <path>]               # 累计读数（实验飞轮入口）
+    python3 redblue.py templates --out <dir>                # 渲红蓝任务书模板样例
+    python3 redblue.py --selftest                            # 负例自检（闸可杀）
 退出码：0＝绿/已跑完；1＝有红（缺席行照落账，但本单不算跑成）；2＝用法错。
 stdout 末行输出单行 JSON。
 
-判据（住 core/law/redblue-tool.toml，本件只求值，代码零私设闭集）：
+判据（住 redblue-tool.toml（core_law 键），本件只求值，代码零私设闭集）：
   · 后端闭集两种（mcode-exec／zcode-prompt）：越型即拒，不许静默降级；两席同模型（同一后端同一模型号）。
   · 独立性写死：两席各起一次独立后端调用（不共享会话、不续跑），任务书零交叉引用（越界即拒），
     工具绝不把一稿内容带进另一会话——对表只在两稿都落盘之后才做。
@@ -32,9 +32,16 @@ import time
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / "core" / "law" / "redblue-tool.toml"
-LEDGER = ROOT / "core" / "law" / "redblue-runs.ndjson"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+POLICY = PATHS.join("core_law", "redblue-tool.toml")
+LEDGER = PATHS.path("redblue_runs")
+#: 账件后缀＝从在册账本键派生（不写死扩展名）。
+LEDGER_SUFFIX = Path(PATHS.rel("redblue_runs")).suffix
 TOOL = "redblue"
 
 # 差异四桶的角色名——与政策件 [diff].buckets 的键一一对应。
@@ -439,9 +446,10 @@ def run(red_book: Path, blue_book: Path, *, backend: str, cwd: str, out_dir: Pat
     prober = prober or default_prober
     timeout = int(timeout or policy["backend"]["timeout_seconds"])
     model = str(model or policy["backend"].get("model_default", ""))
-    ledger_path = Path(ledger_path) if ledger_path else ROOT / policy["ledger"]["path"]
+    ledger_path = (Path(ledger_path) if ledger_path
+                     else PATHS.resolve_declared(str(policy["ledger"]["path"])))
     recording_dir = (Path(recording_dir) if recording_dir
-                     else ROOT / policy["outputs"]["recording_dir"])
+                     else PATHS.resolve_declared(str(policy["outputs"]["recording_dir"])))
     out_dir = Path(out_dir)
     task = task or f"{Path(red_book).stem}-vs-{Path(blue_book).stem}"
 
@@ -539,7 +547,8 @@ def _write_absent_row(ledger_path: Path, policy: dict, task: str, backend: str,
 def stats(ledger_path: Path | None = None, policy: dict | None = None) -> dict:
     """累计读数：任务数／差异计数分布／每任务红蓝各自论断数（现算，不抄）。"""
     policy = policy or load_policy()
-    path = Path(ledger_path) if ledger_path else ROOT / policy["ledger"]["path"]
+    path = (Path(ledger_path) if ledger_path
+            else PATHS.resolve_declared(str(policy["ledger"]["path"])))
     rows, problems = load_ledger(path)
     buckets = list(policy["diff"]["buckets"])
     by_status: dict[str, int] = {}
@@ -597,7 +606,7 @@ def selftest() -> int:
         red.write_text("# 红\n\n1. 甲击。\n2. 乙击。\n3. 丙击。\n", encoding="utf-8")
         blue.write_text("# 蓝\n\n1. 甲论断（异）。\n4. 丁论断。\n", encoding="utf-8")
         bad.write_text("# 红\n\n附：蓝书在别处。\n", encoding="utf-8")
-        led = td / "led.ndjson"
+        led = td / ("led" + LEDGER_SUFFIX)
 
         neg("后端闭集越型即拒",
             _raises(lambda: run(red, blue, backend="nope", cwd=str(td),
@@ -720,7 +729,7 @@ def _cmd_run(rest: list[str], policy: dict) -> int:
     red_book, blue_book = Path(positional[0]), Path(positional[1])
     backend = _flag(rest, "--backend", policy["backend"]["default"])
     cwd = _flag(rest, "--cwd", str(ROOT))
-    out_dir = _flag(rest, "--out", str(ROOT / "generated" / "redblue" / "out"))
+    out_dir = _flag(rest, "--out", str(PATHS.join("generated", "redblue", "out")))
     model = _flag(rest, "--model", "")
     task = _flag(rest, "--task", "")
     timeout = _flag(rest, "--timeout", "")

@@ -2,16 +2,16 @@
 """语句链接闸（formula-link）——定理类型必须就是同一棵 AST 渲染出的公式类型。
 
 用法：
-    python3 py/formula_link.py --check NPL-02      # 验一条（前置定义层＋证明＋链接断言，跑 lean）
-    python3 py/formula_link.py --all               # 验全部带链接件的公式级证书＋负例自证
-    python3 py/formula_link.py --render NPL-02     # 只打印同一棵 AST 渲染出的类型与绑定
-    python3 py/formula_link.py --selftest          # 只跑负例（闸可杀，不自证）
+    python3 formula_link.py --check NPL-02      # 验一条（前置定义层＋证明＋链接断言，跑 lean）
+    python3 formula_link.py --all               # 验全部带链接件的公式级证书＋负例自证
+    python3 formula_link.py --render NPL-02     # 只打印同一棵 AST 渲染出的类型与绑定
+    python3 formula_link.py --selftest          # 只跑负例（闸可杀，不自证）
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 为什么要有这道闸（B1 批，2026-12-04）：
   证书门只核「定理名在证明文件里有声明」，C1 链接件只核「公式原文／定理语句／符号桥
   三处文字对得上」。两者都不核「定理的类型真的等于公式」。本条从**同一棵 AST**（与
-  py/lean_sketch.py 语义档共用的解析器与翻译器）重新渲染公式类型，再把定理当证明项
+  lean-sketch 设备语义档共用的解析器与翻译器）重新渲染公式类型，再把定理当证明项
   喂给 `example : <渲染类型> := <定理>`——Lean 只有在该类型与定理类型定义等价时才收。
   于是「把 ∧ 写成 ∨」「证成 True／证成别的命题」都当场红，且点名 fact_id。
 
@@ -33,11 +33,16 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "py"))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import lean_sketch as sketch  # noqa: E402  同一棵 AST：复用语义档解析器／翻译器，不另写一套
 
-LIND_DIR = ROOT / "core" / "law" / "axioms" / "links"
+LIND_DIR = PATHS.join("core_law", "axioms", "links")
 LINK_TABLE = "statement_link"
 TIMEOUT = 300
 AXIOM_LINE = re.compile(r"^axiom\s+(\S+)\s*(.*)$")
@@ -200,7 +205,7 @@ def prelude_paths(fact_id: str, link: dict) -> list[Path]:
         rels = [rel]
     paths: list[Path] = []
     for rel in rels:
-        path = ROOT / rel.strip()
+        path = PATHS.resolve_declared(rel.strip())
         if not path.is_file():
             raise LinkError(f"{fact_id}：定义层文件不存在：{rel}")
         paths.append(path)
@@ -232,7 +237,7 @@ def build_check_source(fact_id: str, link: dict, proof_text: str,
         f"-- ── 证明（{link.get('proof')}，原样前置）────────────────────────────",
         proof_text,
         "",
-        "-- ── 语句链接（py/formula_link.py 机械生成，勿手改）──────────────────────",
+        "-- ── 语句链接（语句链接闸机械生成，勿手改）──────────────────────",
         f"-- 同一棵 AST 渲染：{fact_id}",
         f"-- 定理类型必须定义等价于渲染类型；否则本行编译不过，整闸红。",
         f"example {head + ' ' if head else ''}: {rendered['prop']} := {apply}",
@@ -262,7 +267,7 @@ def check_fact(fact_id: str, proof_text: str | None = None,
     proof_rel = str(link.get("proof") or "").strip()
     if not proof_rel:
         raise LinkError(f"{fact_id}：链接件缺 proof")
-    proof = ROOT / proof_rel
+    proof = PATHS.resolve_declared(proof_rel)
     if proof_text is None:
         if not proof.is_file():
             raise LinkError(f"{fact_id}：证明文件不存在：{proof_rel}")
@@ -279,13 +284,13 @@ def check_fact(fact_id: str, proof_text: str | None = None,
 # --------------------------------------------------------------------------
 # 覆盖闸：进入公式级线的书，每条公式必须 linked 或 assumed（没有第三态）
 # --------------------------------------------------------------------------
-ASSUMED_PATH = ROOT / "core" / "law" / "axioms" / "links" / "ASSUMED.toml"
+ASSUMED_PATH = PATHS.join("core_law", "axioms", "links", "ASSUMED.toml")
 
 
 def load_assumed() -> tuple[list[str], dict[str, dict], list[str]]:
     """读未证登记：返回（已入线的书名, {fact_id: 条目}, 装载问题）。"""
     if not ASSUMED_PATH.is_file():
-        return [], {}, ["未证登记缺席：core/law/axioms/links/ASSUMED.toml 不在场（fail-closed）"]
+        return [], {}, ["未证登记缺席：ASSUMED.toml（links 目录，core_law 键）不在场（fail-closed）"]
     try:
         doc = tomllib.loads(ASSUMED_PATH.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError) as exc:
@@ -376,7 +381,7 @@ def constant_value_selftest() -> list[str]:
         if not prelude_rel:
             problems.append(f"{fact_id}：常量负例缺 prelude")
             continue
-        prelude = ROOT / prelude_rel
+        prelude = PATHS.resolve_declared(prelude_rel)
         if not prelude.is_file():
             problems.append(f"{fact_id}：常量负例的 prelude 不在场：{prelude_rel}")
             continue
@@ -402,7 +407,7 @@ def selftest() -> list[str]:
     else:
         problems.append("定义层负例未抓到：空 preludes 仍被接受")
     link = load_link(SELFTEST_FACT)
-    proof = ROOT / str(link.get("proof", ""))
+    proof = PATHS.resolve_declared(str(link.get("proof", "")))
     original = proof.read_text(encoding="utf-8")
 
     ok, _why, _out = check_fact(SELFTEST_FACT)
@@ -447,7 +452,7 @@ def selftest() -> list[str]:
 # --------------------------------------------------------------------------
 def certified_facts_with_links() -> list[str]:
     facts: list[str] = []
-    model_dir = ROOT / "core" / "mathematical-model"
+    model_dir = PATHS.get("core_mathematical_model")
     for path in sorted(model_dir.glob("*.toml")):
         doc = tomllib.loads(path.read_text(encoding="utf-8"))
         for cert in doc.get("formula_certificate", []):

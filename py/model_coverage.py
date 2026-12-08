@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
 
-四态（判据住 core/law/model-coverage.toml，代码只求值）：
+四态（判据住 model-coverage.toml（core_law 键），代码只求值）：
   绿(fact)     绿＝机关有法条锚（fact_id 锚到执法登记册在册法条）
-  绿(ruling)   绿＝机关有裁定锚（ruling 件真实存在于 core/law/rulings/ 且形制合格）
+  绿(ruling)   绿＝机关有裁定锚（ruling 件真实存在于 rulings 目录（core_law 键下）且形制合格）
   黄           provisional＝无数学模型但挂了通行标记（先码后法的合法过渡态，报黄提醒补法）
   红           未登记＝未经允许的代码写入（门禁拦）／幽灵登记
 
@@ -16,13 +16,13 @@
 升级义务由机器持续盯着；fact 补齐换锚后自动出队（出入队均由装载器现算，不手维护）。
 
 扫描面现算不手抄（扫描面本身闭集，声明在法源件 [scan] 段，新增机关源须先扩本门配置）：
-  ①cli-registry 全部注册工具 ②core/law 政策件的判据段名 ③登记册已声明的引擎机关。
+  ①cli-registry 全部注册工具 ②core_law 政策件的判据段名 ③登记册已声明的引擎机关。
 
 用法：
-    python3 py/model_coverage.py              # 门面：扫描现算＋四态判定
-    python3 py/model_coverage.py --inventory  # 存量盘点读数（JSON）
-    python3 py/model_coverage.py --calibrate  # 校准器：现算并重写升级清单（幂等）
-    python3 py/model_coverage.py --selftest   # 负例自证（内存坏料，不落盘）
+    python3 model_coverage.py              # 门面：扫描现算＋四态判定
+    python3 model_coverage.py --inventory  # 存量盘点读数（JSON）
+    python3 model_coverage.py --calibrate  # 校准器：现算并重写升级清单（幂等）
+    python3 model_coverage.py --selftest   # 负例自证（内存坏料，不落盘）
 退出码：0＝绿或黄（黄＝过但报）；1＝红／拒载；2＝用法错。
 """
 from __future__ import annotations
@@ -33,10 +33,15 @@ import sys
 from datetime import date, datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-LAW_PATH = ROOT / "core" / "law" / "model-coverage.toml"
-REGISTRY_PATH = ROOT / "core" / "law" / "enforcement-registry.toml"
-RULINGS_DIR = ROOT / "core" / "law" / "rulings"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+LAW_PATH = PATHS.join("core_law", "model-coverage.toml")
+REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
+RULINGS_DIR = PATHS.join("core_law", "rulings")
 
 QUEUE_BEGIN = "# ===== 数模升级清单（机器维护段）· 起 ====="
 QUEUE_END = "# ===== 数模升级清单（机器维护段）· 止 ====="
@@ -177,7 +182,7 @@ def load_law(path: Path | None = None, facts: dict[str, str] | None = None,
                     info = rulings.get(str(slug))
                     if info is None:
                         problems.append(f"{label}：裁定锚 {slug} 不在册"
-                                        f"（core/law/rulings/ 无此件——不造裁定）")
+                                        f"（rulings 目录（core_law 键下）无此件——不造裁定）")
                     elif not info.get("form_ok"):
                         problems.append(f"{label}：裁定锚 {slug} 形制不合格"
                                         "（末行缺「来源：」收尾——伪裁定拒载）")
@@ -395,7 +400,7 @@ def queue_drift(doc: dict, computed: list[dict]) -> list[str]:
 def _render_queue_segment(queue: list[dict]) -> str:
     lines = [
         QUEUE_BEGIN,
-        "# 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。",
+        "# 机器维护段——校准器现算重写（模型覆盖门 --calibrate），手改即漂移即红。",
         "# 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；",
         "# 出队＝该机关补齐 fact 锚换锚（fact 补齐即出队，不手维护）。",
     ]
@@ -467,8 +472,8 @@ def _selftest() -> list[str]:
     base = {
         "schema": {"coverages": ["modeled", "provisional"], "kinds": ["tool", "policy", "engine"],
                    "anchors": ["fact", "ruling"]},
-        "scan": {"cli_registry": "core/law/cli-registry.toml", "policy_files": [],
-                 "engine_registry": "core/law/enforcement-registry.toml"},
+        "scan": {"cli_registry": PATHS.rel("core_law", "cli-registry.toml"), "policy_files": [],
+                 "engine_registry": PATHS.rel("core_law", "enforcement-registry.toml")},
         "unit": [{"name": "x", "kind": "tool", "coverage": "modeled",
                   "anchor": "fact", "fact_id": "AGT-01"}],
     }

@@ -2,18 +2,18 @@
 """意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。
 
 法即规格、夹具即单测：本件的 predict/normalizer/update/jump 四函数逐式实现
-INT-09/10/11/12，--selftest 直接拿 py/witness/INT-09..12.toml 的夹具当单测跑。
+INT-09/10/11/12，--selftest 直接拿见证夹具目录（witness_fixtures 键）的 INT-09..12 夹具当单测跑。
 
 用法：
-    python3 py/intent_chain.py <task.json> [--ctx|--no-ctx]
+    python3 intent_chain.py <task.json> [--ctx|--no-ctx]
         # 契约面（C4-RUNNER-CONTRACT §二）。ctx 缺省开（C4 判词，见 main 注释）；
         # --no-ctx＝显式关的逃生门（两臂 C/C3 实验复跑仍可用 CLI 控制）。
-    python3 py/intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
+    python3 intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
 退出码：0＝出一行结果；1＝链内红（塔缺席／参数坏／件不合形——fail-closed）；
 2＝用法错。stdout 末行恰单行 JSON；链内中间量（后验/Z/P9/丢弃账）走 stderr。
 
-参数：core/law/intent-chain-params.toml（三档来源纪律，裁定 intent-chain-v0 §二）。
-塔：经 py/eyes/c7tower.py 三级解析复用判同塔；链对塔强依赖，缺席即红不降级。
+参数：intent-chain-params.toml（core_law 键；三档来源纪律，裁定 intent-chain-v0 §二）。
+塔：经 eyes 面 c7tower 件三级解析复用判同塔；链对塔强依赖，缺席即红不降级。
 算术：全程 Fraction（语法 v2 同桩，无浮点）——链的每步可对册内夹具验算。
 """
 from __future__ import annotations
@@ -25,10 +25,14 @@ import tomllib
 from fractions import Fraction
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-PARAMS_PATH = ROOT / "core" / "law" / "intent-chain-params.toml"
-sys.path.insert(0, str(PY))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+PARAMS_PATH = PATHS.join("core_law", "intent-chain-params.toml")
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 
 
 class ChainError(Exception):
@@ -159,7 +163,7 @@ class Tower:
 
 
 def _local_stash(keyname: str) -> str:
-    loc = ROOT / "eye-onnx.local.toml"
+    loc = PATHS.path("eye_local_darkroom")
     if loc.is_file():
         try:
             d = tomllib.loads(loc.read_text(encoding="utf-8")).get("c7", {})
@@ -234,7 +238,9 @@ def run_task(task_path: Path, ctx: bool) -> int:
     t0 = time.perf_counter()
     p = load_params()
     task = json.loads(task_path.read_text(encoding="utf-8"))
-    hist_path = (task_path.parent / task["history_ref"]).resolve()
+    # 历史档＝任务单旁边的相对名（目录由调用方给的单子定，非仓内布局位——故不走路径源）。
+    task_dir = task_path.parent
+    hist_path = (task_dir / str(task["history_ref"])).resolve()
     history = [json.loads(l) for l in hist_path.read_text(encoding="utf-8").splitlines() if l.strip()]
     target = task["target"]
     tower = Tower(p)
@@ -327,7 +333,7 @@ def run_task(task_path: Path, ctx: bool) -> int:
         if qden > 1:
             post = {c: quant(v, qden) for c, v in post.items()}
         # D5 最小执法面：U 确认线越过的后验跃迁落 intent.hypothesis.transitioned
-        # 事件（公式面 INT-25，事件型闭集在 py/tide_poc.py EVENT_TYPES）。跃迁判定与
+        # 事件（公式面 INT-25，事件型闭集在潮汐事务设备 tide-poc 的 EVENT_TYPES）。跃迁判定与
         # U 核同读 upd 意图后验。工单批（2026-11-10）：事件从链内运行日志接进正式
         # 账本 core/law/intent-events.ndjson（append-only 哈希链；账读不了/链断＝链内红
         # fail-closed）；账上不抄运行日志的 from/post/step 三键——事件体照 INT-25
@@ -411,7 +417,7 @@ def selftest() -> int:
     ok = True
     for fid, fn in (("INT-09", "predict"), ("INT-10", "normalizer"),
                     ("INT-11", "update"), ("INT-12", "jump")):
-        cases = [c for c in wt.load_cases_all(PY / "witness") if c.get("fact") == fid]
+        cases = [c for c in wt.load_cases_all(PATHS.get("witness_fixtures")) if c.get("fact") == fid]
         for c in cases:
             fns = fn_table(c)
             a = c.get("assign", {})

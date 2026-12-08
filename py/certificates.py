@@ -2,17 +2,17 @@
 """证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
 
 用法：
-    python3 py/certificates.py                     # 核全部在册证书
-    python3 py/certificates.py --selftest          # 只跑负例夹具自证（闸可杀）
-    python3 py/certificates.py --print-hash <file> # 取证明文件的 sha256
-    python3 py/certificates.py --list              # 只列证书，不跑命令
-    python3 py/certificates.py --add --axiom AX-XXXX --proof <相对路径>
+    python3 certificates.py                     # 核全部在册证书
+    python3 certificates.py --selftest          # 只跑负例夹具自证（闸可杀）
+    python3 certificates.py --print-hash <file> # 取证明文件的 sha256
+    python3 certificates.py --list              # 只列证书，不跑命令
+    python3 certificates.py --add --axiom AX-XXXX --proof <相对路径>
                                [--prover lean4|prop-tests] [--selector <测试族>]
                                [--check "<命令>"] [--force]   # 挂证书＋算 hash＋试跑
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 证据欠账面（P0.6 公理证据欠账批，P0.7 三态扩员）：正常跑门时，stdout **最后一行**固定打印
-一句三态提醒（红在前、黄在后）。档位现算自 core/law/axioms/*.toml 与各门红结果：
+一句三态提醒（红在前、黄在后）。档位现算自 axioms 目录（core_law 键下）的 *.toml 与各门红结果：
 proof／property／counterexample＝绿（有证据）；none＝黄（未验，可递延、不阻塞）；
 falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红**：黄不改变退出码；
 **红必须阻塞**（用户 2026-12-02：「人签的黄，如果被闸打回来，照样要红，而且这个红必须是
@@ -31,10 +31,11 @@ falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红*
 另加两查（P1-A 证明账本批）：
   5. #print axioms 落盘：check 绿后解析 lean stdout 的 `#print axioms` 段
      （`'名字' depends on axioms: [...]`／`'名字' does not depend on any axioms`），
-     产出 generated/lean/axioms-used.tsv（公理、定理、依赖公理、证明 sha256、渲染时间戳）。
+     产出 axioms-used.tsv（generated 键下的 lean 目录；公理、定理、依赖公理、证明 sha256、渲染时间戳）。
      证明文件里列了而输出里没有的定理 → 记 unparsed 并红（不猜、不默认空集）。
      工具链缺件时不重渲该公理行（保留上次好行，红走 env_missing 口径）。
-  6. sorry 禁令：core/law/axioms/*.lean 与 generated/lean/*.lean 里 sorry／admit
+  6. sorry 禁令：axioms 目录（core_law 键下）的 *.lean 与 generated 键下 lean 目录的
+     *.lean 里 sorry／admit
      以关键字出现即红——按 Lean 词法近似判：-- 行注释、/- -/ 块注释（可嵌套）、
      字符串字面量与 «引号标识符» 内不算；紧邻字母数字、下划线、撇号、感叹号、
      问号或点号的不算（`intent.judge.admit`、`admitFoo` 一类合法符号名放过）。
@@ -54,12 +55,12 @@ falsified＝红（被任何闸打回，阻塞、退出码 1）。**黄不是红*
   即可恢复 13/13 绿；步骤与判据见 `docs/worktree-lean-cache.md`。门判据本身不改。
 
 公式级证书的语句级链接（C1 批，2026-12-04）：`[[formula_certificate]]` 可带
-  可选字段 `link`（指向 `core/law/axioms/links/<fact_id>.link.toml` 的链接件）。
+  可选字段 `link`（指向 links 目录（core_law 键下）的 <fact_id>.link.toml 链接件）。
   证书门只核「定理名在证明文件里有声明」，分不出「公式本身被证」与「公式在某
   模型里的实例被证」；链接件把公式原文、定理语句原文与符号映射放在一起，门逐字
   对表。**缺 link＝模型级**（有证据、不进公式级数）；**有 link 而验不过＝红**
   （fail-closed，不因写了 link 就放行）。只有链接件验过的证书才算公式级。
-  格式与负例见 `core/law/axioms/CERTIFICATE-SCHEMA.md`。
+  格式与负例见 `CERTIFICATE-SCHEMA.md`（axioms 目录，core_law 键下）。
 
 挂证（--add）：算 hash、写 provenance（保留 ruling/source/scope）、当场跑一次
 check；check 红则原样回滚文件。已有证书须 --force 才覆盖。
@@ -79,20 +80,25 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-AXIOMS = ROOT / "core" / "law" / "axioms"
-MODEL_DIR = ROOT / "core" / "mathematical-model"
-GENERATED_LEAN = ROOT / "generated" / "lean"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+AXIOMS = PATHS.join("core_law", "axioms")
+MODEL_DIR = PATHS.get("core_mathematical_model")
+GENERATED_LEAN = PATHS.join("generated", "lean")
 AXIOMS_USED = GENERATED_LEAN / "axioms-used.tsv"
 TIMEOUT = 600
 
 # 公式级证书（同为 2026-12-03 P4-B 分档；T2b 扩核心档）：住模型书的
 # [[formula_certificate]]，把 fact_id 绑到证明文件里的定理。档位由 proof 路径
 # 前缀机械判定（承 RUL lean-semantic-tier §二③「证书件 proof 路径即档位」）：
-# core/law/axioms/analysis/＝分析档（可引 mathlib）；core/law/axioms/ 其余＝核心档
+# axioms/analysis/＝分析档（可引 mathlib）；axioms/ 其余＝核心档
 # （零依赖，机械扫 import）。与公理证书共用 certificate_tier，不许两套判法。
-ANALYSIS_PREFIX = "core/law/axioms/analysis/"
-CORE_PREFIX = "core/law/axioms/"
+ANALYSIS_PREFIX = PATHS.rel("core_law", "axioms", "analysis") + "/"
+CORE_PREFIX = PATHS.rel("core_law", "axioms") + "/"
 FORMULA_CERT_KEYS = ("fact_id", "theorem", "prover", "proof", "check", "hash")
 
 # 红因闭集（P1-A 红因分离）：ok／env_missing（工具链缺件，非证明失败）／
@@ -187,7 +193,7 @@ def load_formulas() -> dict[str, dict]:
 def certificate_tier(cert: dict) -> str:
     """档位现算（RUL lean-semantic-tier §二③）：proof 路径前缀即档位。
 
-    analysis/ 前缀＝分析档（可引 mathlib）；core/law/axioms/ 其余＝核心档（零依赖）。
+    analysis/ 前缀＝分析档（可引 mathlib）；axioms 目录其余＝核心档（零依赖）。
     公理证书与公式级证书共用本函数——档位不许有两套判法。
     """
     proof = str(cert.get("proof", ""))
@@ -218,7 +224,7 @@ LINK_STATUS_NONE = "none"
 LINK_STATUS_OK = "linked"
 LINK_STATUS_BROKEN = "broken"
 LINK_TABLE = "statement_link"
-LINK_DIR = "core/law/axioms/links"
+LINK_DIR = PATHS.rel("core_law", "axioms", "links")
 LINK_KEYS = ("fact_id", "theorem", "proof", "formula", "statement", "symbol_map")
 LINK_SCOPES = {LINK_STATUS_OK: "formula", LINK_STATUS_NONE: "model",
                LINK_STATUS_BROKEN: "broken"}
@@ -366,7 +372,7 @@ def evidence_tier(axiom: dict, scans: dict[str, str] | None = None,
       （scans[axiom_id] == "no_counterexample"；有限模型，不等于证明）；
     - none：无任何证据（含证书在但验书记名认不出——不猜档，按未定档记 none）。
 
-    反例搜索台账缺省空：py/derive_check.py 现扫公式推导边、不扫公理语句，
+    反例搜索台账缺省空：推导边设备（derive-check）现扫公式推导边、不扫公理语句，
     故今日公理面无此档来源（缺件即未扫，fail-closed，不默认绿）。将来 derive-check
     出公理级台账后经 scans 参数接入即可，档位逻辑不用改。
     """
@@ -582,7 +588,7 @@ def check_one(path: Path, axiom: dict, cert: dict) -> tuple[bool, dict, list[dic
         「每公理一份文件」的形态。免文件名查，改查必有 `selector`（测试族名）且该名字
         真在脚本里出现——证据指向哪个族，机械可验。不再用同名软链凑检查字面。
     """
-    proof = ROOT / cert["proof"]
+    proof = PATHS.resolve_declared(str(cert["proof"]))
     prover = str(cert.get("prover", "")).strip().lower()
     checks = {
         "proof_exists": proof.is_file(),
@@ -639,7 +645,7 @@ def check_formula_one(cert: dict, root: Path = ROOT) -> tuple[bool, dict, list[d
       · check 退出 0（CI 原样执行）；
       · #print axioms 输出里解析到该定理的依赖表（拿不到即红，不默认空集）。
     档位与公理证书同一判法（certificate_tier）：analysis/ 前缀＝分析档（可引 mathlib，
-    check 前先探 lake 包目录，缺包记 env_missing）；core/law/axioms/ 其余＝核心档
+    check 前先探 lake 包目录，缺包记 env_missing）；axioms 目录其余＝核心档
     （零依赖，机械扫 import，import Mathlib／分析档即红）。
     root 仅供负例夹具把证明放进临时目录（缺省即仓根，生产证书不传）。
     """
@@ -721,7 +727,7 @@ def check_formula_one(cert: dict, root: Path = ROOT) -> tuple[bool, dict, list[d
 
 
 def find_axiom(axiom_id: str) -> tuple[Path, dict] | None:
-    """在 core/law/axioms/*.toml 里按 axiom_id 找公理件（找不到返回 None）。"""
+    """在 axioms 目录（core_law 键下）的 *.toml 里按 axiom_id 找公理件（找不到返回 None）。"""
     for path in sorted(AXIOMS.glob("*.toml")):
         doc = tomllib.loads(path.read_text(encoding="utf-8"))
         for axiom in doc.get("axiom", []):
@@ -879,7 +885,7 @@ def probe_lake_env(command: str) -> tuple[str, str] | None:
         return None
     lake_dir = Path(parts[idx + 1])
     if not lake_dir.is_absolute():
-        lake_dir = ROOT / lake_dir
+        lake_dir = REPO_ANCHOR / lake_dir
     requires = lake_requires(lake_dir)
     if not requires:
         return None
@@ -1263,12 +1269,12 @@ def axiom_certificate_selftest() -> list[str]:
     ③证据档 selector 在位且真出现在脚本里 → 绿（放宽的是检查，不是证据）。
     """
     problems: list[str] = []
-    script = ROOT / "py" / "prop_tests.py"
+    script = PATHS.get("prop_tests_src")
     if not script.is_file():
-        return ["公理证书自测缺件：py/prop_tests.py 不在"]
+        return ["公理证书自测缺件：性质测试件（prop_tests）不在"]
     path = AXIOMS / "AX-GLOSS.toml"
     axiom = {"axiom_id": "AX-GLOSS"}
-    base = {"prover": "prop-tests", "proof": "py/prop_tests.py",
+    base = {"prover": "prop-tests", "proof": PATHS.rel("prop_tests_src"),
             "check": "true", "hash": "sha256:" + sha256(script)}
 
     ok, row, _used = check_one(path, axiom, dict(base))
@@ -1277,9 +1283,9 @@ def axiom_certificate_selftest() -> list[str]:
 
     lean = AXIOMS / "AX-APPEND.lean"
     if not lean.is_file():
-        return problems + ["公理证书自测缺件：core/law/axioms/AX-APPEND.lean 不在"]
+        return problems + ["公理证书自测缺件：AX-APPEND.lean（axioms 目录）不在"]
     ok, row, _used = check_one(path, axiom, {
-        "prover": "lean4", "proof": "core/law/axioms/AX-APPEND.lean",
+        "prover": "lean4", "proof": PATHS.rel("core_law", "axioms", "AX-APPEND.lean"),
         "check": "true", "hash": "sha256:" + sha256(lean)})
     if ok or row.get("name_matches") is not False:
         problems.append(f"公理证书夹具②失守：Lean 档文件名不符应仍红，实测 {row}")
@@ -1299,7 +1305,7 @@ def formula_certificate_selftest() -> list[str]:
     problems: list[str] = []
     proof = AXIOMS / "analysis" / "Convergence.lean"
     if not proof.is_file():
-        return ["公式级证书自测缺件：core/law/axioms/analysis/Convergence.lean 不在"]
+        return ["公式级证书自测缺件：analysis/Convergence.lean（axioms 目录）不在"]
     digest = "sha256:" + sha256(proof)
     base = {"fact_id": "CONV-01",
             "theorem": "Analysis.dist_iterate_fixedPoint_le",
@@ -1331,11 +1337,11 @@ def formula_certificate_selftest() -> list[str]:
     # 夹具⑤（T2b）：核心档公式证书指向零依赖证明 → 绿。
     core_proof = AXIOMS / "AX-APPEND.lean"
     if not core_proof.is_file():
-        return problems + ["公式级证书自测缺件：core/law/axioms/AX-APPEND.lean 不在"]
+        return problems + ["公式级证书自测缺件：AX-APPEND.lean（axioms 目录）不在"]
     core = {"fact_id": "CONV-01",
             "theorem": "del_snoc",
             "prover": "lean4",
-            "proof": "core/law/axioms/AX-APPEND.lean",
+            "proof": PATHS.rel("core_law", "axioms", "AX-APPEND.lean"),
             "check": "true",
             "hash": "sha256:" + sha256(core_proof)}
     ok, row, _used = check_formula_one(core)
@@ -1345,7 +1351,7 @@ def formula_certificate_selftest() -> list[str]:
     # 夹具⑥（T2b）：核心档证书的证明里 import Mathlib → 红（核心档命门）。
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp_root = Path(tmpdir)
-        tmp_core = tmp_root / "core" / "law" / "axioms"
+        tmp_core = tmp_root / PATHS.rel("core_law", "axioms")
         tmp_core.mkdir(parents=True)
         leaky = tmp_core / "FIX-CORE-IMPORT.lean"
         leaky.write_text("import Mathlib\n\ntheorem fixture_zero_dep : 1 = 1 := rfl\n",
@@ -1353,7 +1359,7 @@ def formula_certificate_selftest() -> list[str]:
         leaky_cert = {"fact_id": "CONV-01",
                       "theorem": "fixture_zero_dep",
                       "prover": "lean4",
-                      "proof": "core/law/axioms/FIX-CORE-IMPORT.lean",
+                      "proof": PATHS.rel("core_law", "axioms", "FIX-CORE-IMPORT.lean"),
                       "check": "true",
                       "hash": "sha256:" + sha256(leaky)}
         ok, row, _used = check_formula_one(leaky_cert, root=tmp_root)
@@ -1386,8 +1392,8 @@ def formula_certificate_selftest() -> list[str]:
     # 符号桥指空必红。真链接件落临时根，生产 links/ 目录不碰。
     rate = AXIOMS / "analysis" / "ConvergenceRate.lean"
     if not rate.is_file():
-        return problems + ["公式级证书自测缺件：core/law/axioms/analysis/ConvergenceRate.lean 不在"]
-    rel_rate = Path("core/law/axioms/analysis/ConvergenceRate.lean")
+        return problems + ["公式级证书自测缺件：analysis/ConvergenceRate.lean（axioms 目录）不在"]
+    rel_rate = Path(PATHS.rel("core_law", "axioms", "analysis", "ConvergenceRate.lean"))
     link_cert = {"fact_id": "CONV-01",
                  "theorem": "Analysis.conv01",
                  "prover": "lean4",
@@ -1490,7 +1496,7 @@ def add_certificate(argv: list[str]) -> int:
     if proof_rel_path.is_absolute():
         return emit("usage", "--proof 须给相对仓根路径", 2)
     proof_rel = str(Path(os.path.normpath(proof_arg)))
-    proof = ROOT / proof_rel
+    proof = REPO_ANCHOR / proof_rel
     if not proof.is_file():
         print(f"  证明文件不存在：{proof_rel}")
         return emit("reject", {"axiom": axiom_id, "proof": proof_rel, "why": "proof_missing"}, 1)
@@ -1556,7 +1562,7 @@ def main(argv: list[str]) -> int:
     if argv[:1] == ["--print-hash"]:
         if len(argv) != 2:
             return emit("usage", "--print-hash <file>", 2)
-        print("sha256:" + sha256(ROOT / argv[1]))
+        print("sha256:" + sha256(REPO_ANCHOR / argv[1]))
         return 0
 
     if argv[:1] == ["--add"]:

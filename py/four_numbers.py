@@ -2,20 +2,20 @@
 """四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 
 用法：
-    python3 py/four_numbers.py            # 现算四数＋语义降级＋欠账三态
-    python3 py/four_numbers.py --md       # 另出一张可贴进报告的四行 Markdown 表
-    python3 py/four_numbers.py --selftest # 负例自证：只有正例的假公式目录不进双向见证
+    python3 four_numbers.py            # 现算四数＋语义降级＋欠账三态
+    python3 four_numbers.py --md       # 另出一张可贴进报告的四行 Markdown 表
+    python3 four_numbers.py --selftest # 负例自证：只有正例的假公式目录不进双向见证
 退出码：0＝正常；1＝自证或组件失败；2＝用法错。
 stdout 末行输出单行 JSON（tool／status／detail／forms_pending）。
 
 四个数全部现算，不缓存、不抄常量：
-  1. 形状：直接调 py/lean_sketch.py 的骨架类型检查（--all），取绿本与绿本里的公式数；
+  1. 形状：直接调 lean-sketch 设备（骨架类型检查 --all），取绿本与绿本里的公式数；
      不传 --semantic 的那一趟才叫「θ 骨架」。
-  2. 双向见证：读 py/witness/*.toml 的夹具，数同一 fact 是否同时有 expected=true 与
+  2. 双向见证：读见证夹具目录（witness_fixtures 键）的夹具，数同一 fact 是否同时有 expected=true 与
      expected=false；只有单向夹具的公式不进这个数。
-  3. 推导边：import py/derive_check.py 现跑（不重写求值器），取它的 edges／red／
+  3. 推导边：import derive-check 设备现跑（不重写求值器），取它的 edges／red／
      yellow_decided／yellow_undetermined。
-  4. 机器证明：import py/certificates.py 的证据档位现算（proof／property／
+  4. 机器证明：import certificates 设备的证据档位现算（proof／property／
      counterexample／none）。**公式级有定理**只认「证书带链接件且链接件验过」——
      链接件把公式原文、定理语句与符号映射逐字对上；公理证书不算（引了已证公理
      只说明假设有证明，不说明公式成立）。**模型级定理**＝只有定理名＋证明、
@@ -42,13 +42,17 @@ import tomllib
 from collections import Counter
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-MODEL_DIR = ROOT / "core" / "mathematical-model"
-ANALYSIS_DIR = ROOT / "core" / "law" / "axioms" / "analysis"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+MODEL_DIR = PATHS.get("core_mathematical_model")
+ANALYSIS_DIR = PATHS.join("core_law", "axioms", "analysis")
 TOOL = "four-numbers"
 
-sys.path.insert(0, str(PY))
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import certificates as cert  # noqa: E402  档位与欠账三态只此一份
 import derive_check as derive  # noqa: E402  推导边求值器不重写
 import lean_sketch as sketch  # noqa: E402  骨架类型检查只此一份
@@ -66,7 +70,7 @@ def emit(status: str, detail, code: int) -> int:
 def _temp_lean_root(prefix: str) -> Path:
     """临时 Lean 根：抄一份 lean-toolchain，免得 elan 每次现找工具链（实测慢十倍）。"""
     tmp = Path(tempfile.mkdtemp(prefix=prefix))
-    toolchain = ROOT / "lean-toolchain"
+    toolchain = PATHS.join("repo_root", "lean-toolchain")
     if toolchain.is_file():
         (tmp / "lean-toolchain").write_text(toolchain.read_text(encoding="utf-8"),
                                             encoding="utf-8")
@@ -100,7 +104,7 @@ def shape_stats() -> dict:
     try:
         # lean_sketch 用 path.relative_to(ROOT) 记生成物路径；临时根只影响这一行显示。
         sketch.ROOT = tmp
-        sketch.OUT = tmp / "generated" / "lean"
+        sketch.OUT = tmp / PATHS.rel("generated", "lean")
         code, payload, _ = _run_captured(sketch, ["--all"])
     finally:
         sketch.ROOT, sketch.OUT = old_root, old_out
@@ -171,9 +175,9 @@ def theorem_selftest() -> list[dict]:
       ② link 指向的公式与模型书对不上 → 红，两端都不计；
       ③ link 齐全且语句与公式对上 → 才算公式级（正例，防闸常闭）。
     """
-    blob_proof = ROOT / "core" / "law" / "axioms" / "BLOB-01.lean"
+    blob_proof = PATHS.join("core_law", "axioms", "BLOB-01.lean")
     no_link = {"fact_id": "BLOB-01", "theorem": "Blobstore.blob01_roundtrip",
-               "prover": "lean4", "proof": "core/law/axioms/BLOB-01.lean",
+               "prover": "lean4", "proof": PATHS.rel("core_law", "axioms", "BLOB-01.lean"),
                "check": "true", "hash": "sha256:" + cert.sha256(blob_proof)}
     no_link_status, _ = cert.statement_link_status(no_link)
 
@@ -183,15 +187,15 @@ def theorem_selftest() -> list[dict]:
         tmp_root = Path(tmpdir)
         links = tmp_root / cert.LINK_DIR
         links.mkdir(parents=True)
-        rel_rate = Path("core/law/axioms/analysis/ConvergenceRate.lean")
+        rel_rate = Path(PATHS.rel("core_law", "axioms", "analysis", "ConvergenceRate.lean"))
         (tmp_root / rel_rate).parent.mkdir(parents=True)
-        (tmp_root / rel_rate).write_text((ROOT / rel_rate).read_text(encoding="utf-8"),
+        (tmp_root / rel_rate).write_text((REPO_ANCHOR / rel_rate).read_text(encoding="utf-8"),
                                          encoding="utf-8")
         # ② 链接件重录的公式与模型书不一致（CONV-01 的真公式不写，改写成恒真式）。
         (links / "CONV-01-wrong.link.toml").write_text(
             '[statement_link]\n'
             'fact_id = "CONV-01"\ntheorem = "Analysis.conv01"\n'
-            'proof = "core/law/axioms/analysis/ConvergenceRate.lean"\n'
+            f'proof = "{PATHS.rel("core_law", "axioms", "analysis", "ConvergenceRate.lean")}"\n'
             'formula = "∀ x . x = x"\nstatement = "True"\n'
             'symbol_map = [ { symbol = "finite", lean = "Set.Finite" } ]\n',
             encoding="utf-8")
@@ -218,7 +222,7 @@ def theorem_selftest() -> list[dict]:
             '{ symbol = "wf_subset", lean = "wf_subset" } ]\n',
             encoding="utf-8")
         good_cert = {**wrong_cert, "link": f"{cert.LINK_DIR}/CONV-01-good.link.toml",
-                     "hash": "sha256:" + cert.sha256(ROOT / rel_rate)}
+                     "hash": "sha256:" + cert.sha256(REPO_ANCHOR / rel_rate)}
         good_status, _ = cert.statement_link_status(good_cert, root=tmp_root)
 
     formulas = [{"fact_id": "BLOB-01", "axiom_context": []},
@@ -392,7 +396,7 @@ def semantic_stats() -> dict:
     tmp = _temp_lean_root("four-numbers-lean-sem-")
     try:
         sketch.ROOT = tmp
-        sketch.OUT = tmp / "generated" / "lean"
+        sketch.OUT = tmp / PATHS.rel("generated", "lean")
         code, payload, _ = _run_captured(sketch, ["--all", "--semantic"])
     finally:
         sketch.ROOT, sketch.OUT = old_root, old_out
@@ -475,7 +479,7 @@ def md_table(d: dict) -> str:
         "|---|---|---|",
         f"| 形状 | {shape['green_formulas']}/{shape['formulas']} 条公式"
         f"（{shape['green_books']}/{shape['books']} 本书绿） | lean_sketch 骨架类型检查 |",
-        f"| 双向见证 | {wit['both']}/{wit['facts']} 条公式 | py/witness/*.toml 正反夹具 |",
+        f"| 双向见证 | {wit['both']}/{wit['facts']} 条公式 | 见证夹具目录（witness_fixtures 键）正反夹具 |",
         f"| 推导边 | {der['edges']} 条（红 {der['red']}／已判定 {der['decided']}"
         f"／判不了 {der['undetermined']}） | derive_check 现算 |",
         f"| 公式级有定理 | {ft['formula']}/{prf['formulas']} 条公式"

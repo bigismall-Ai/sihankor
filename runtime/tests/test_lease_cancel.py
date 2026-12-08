@@ -18,7 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import lease  # noqa: E402
-import taskbook  # noqa: E402
+import taskbook  # noqa: E402  # 待开口：任务书闸 cancel/collect/append_run_event/load_runs 的沙箱仓可指读写面（登记命令 taskbook 覆盖不了：账路与仓位由沙箱定）
 
 POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TB_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"

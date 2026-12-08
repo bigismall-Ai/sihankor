@@ -2,8 +2,8 @@
 """防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。
 
 用法：
-    python3 py/header_claims.py --check     # 对表＋锚点在位＋检查真跑＋负例五型自证
-    python3 py/header_claims.py --list      # 打印每条声明与对应检查（人读，不做判定）
+    python3 header_claims.py --check     # 对表＋锚点在位＋检查真跑＋负例五型自证
+    python3 header_claims.py --list      # 打印每条声明与对应检查（人读，不做判定）
 退出码：0＝全绿；1＝有红；2＝用法错或内部异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -11,10 +11,10 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 代码里没有这条检查；头注说「全文哈希」，实现只哈希 kinds 行；头注说「加载即验未知 kind」，
 实际在装配时才验。**声明与实现各漂各的，谁都不红**——因为没有任何机器把两面对起来。
 
-判据（判据面住 core/law/header-claims.toml，实现住 py/claim_checks.py）：
+判据（判据面住 header-claims.toml（core_law 键），实现住声明检查件 claim_checks）：
   1. 每条 [[claim]] 必有 id／where／anchor／claim／check／status，键闭集、id 唯一；
   2. anchor 必须逐字出现在 where 件里——法册那句改了而本表没改＝红（声明与检查脱钩）；
-  3. check 必须登记在 py/claim_checks.py 且**本次真跑**；返回 false 或抛异常＝红；
+  3. check 必须登记在声明检查件（claim_checks）且**本次真跑**；返回 false 或抛异常＝红；
   4. 登记了却无人引用的检查也红（白写的检查＝不受门，等于假门）；
   5. [[todo]] 是明确「没做」的候办（必带 id／what／why_not／next），不是承诺——
      已实现的承诺不许留在 todo，没实现的承诺不许留在 claim。
@@ -29,11 +29,16 @@ import sys
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "py"))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 import claim_checks  # noqa: E402
 
-CLAIMS = ROOT / "core" / "law" / "header-claims.toml"
+CLAIMS = PATHS.join("core_law", "header-claims.toml")
 TOOL = "header-claims"
 
 CLAIM_KEYS = frozenset({"id", "where", "anchor", "claim", "check", "status"})
@@ -78,7 +83,7 @@ def load(path: Path = CLAIMS) -> tuple[dict, list[str]]:
 def evaluate(doc: dict, checks: dict | None = None,
              root: Path | None = None) -> list[str]:
     checks = claim_checks.CHECKS if checks is None else checks
-    root = ROOT if root is None else root
+    root = REPO_ANCHOR if root is None else root
     problems: list[str] = []
     seen: set[str] = set()
     referenced: set[str] = set()
@@ -130,7 +135,7 @@ def evaluate(doc: dict, checks: dict | None = None,
             continue
         entry = checks.get(check)
         if entry is None:
-            problems.append(f"{cid}：check {check!r} 未在 py/claim_checks.py 登记"
+            problems.append(f"{cid}：check {check!r} 未在声明检查件（claim_checks）登记"
                             f"（或实现被删）")
             continue
         referenced.add(check)
@@ -174,7 +179,7 @@ def _checks_with_product_snapshot() -> dict:
     def run_with_snapshot() -> tuple[bool, str]:
         nonlocal snapshot
         if snapshot is None:
-            snapshot = claim_checks._scan_product_roots(ROOT)
+            snapshot = claim_checks._scan_product_roots(REPO_ANCHOR)
         return fn(snapshot)
 
     checks["foreign_dependency_free"] = (desc, run_with_snapshot)
@@ -223,7 +228,7 @@ def selftest(doc: dict, checks: dict | None = None) -> list[str]:
 # 四、入口
 # ==========================================================================
 def list_claims(doc: dict) -> None:
-    print("声明 ↔ 检查（core/law/header-claims.toml 现况）：")
+    print("声明 ↔ 检查（header-claims.toml（core_law 键）现况）：")
     for row in doc.get("claim") or []:
         if not isinstance(row, dict):
             continue

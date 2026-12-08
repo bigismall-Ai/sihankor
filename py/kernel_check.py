@@ -2,16 +2,16 @@
 """内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
 
 用法：
-    python3 py/kernel_check.py            # 落盘面：build＋跑 kernel-parity 落 rust-identities.tsv
+    python3 kernel_check.py            # 落盘面：build＋跑 kernel-parity 落 rust-identities.tsv
                                          #   ＋diff identities.tsv 零差＋cargo test＋向量新鲜
-    python3 py/kernel_check.py --check    # 门禁面：双跑临时目录（两跑字节同＝确定性）
+    python3 kernel_check.py --check    # 门禁面：双跑临时目录（两跑字节同＝确定性）
                                          #   ＋盘上 rust-identities.tsv 新鲜＋diff 零差
                                          #   ＋cargo test＋向量件新鲜度，不写 generated/
 退出码：0＝内核对表绿（Rust 判卷机核心与 Python 法源逐字节一致）；1＝有差或有红；
 2＝用法错或工具异常。stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
 对表口径（RUL rust-core-v1）：权威不翻——身份计算的权威仍是 Python 法源侧
-（py/tide_poc.py）；Rust 面（rust/sihankor-core 的 lex/parse/alpha/identity）只证明
+（潮汐事务设备 tide-poc）；Rust 面（真机内核的 lex/parse/alpha/identity）只证明
 逐字节一致。四查：
   1. 构建：cargo build --release 绿；
   2. 重算：kernel-parity 读全部模型书＋公理册，重算全部公式身份（含档位）与
@@ -34,11 +34,17 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-PY = Path(__file__).resolve().parent
-CRATE = ROOT / "rust" / "sihankor-core"
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+CRATE = PATHS.get("engine_kernel")
+#: cargo 构建目录＝crate 内的 cargo 缺省位（工具链面，非仓内逻辑路径；cache_cargo 键
+#: 属政策字段未补齐的一类，本批不新增消费者）。
 RUST_BIN = CRATE / "target" / "release" / "sihankor-kernel-parity"
-GEN = ROOT / "generated" / "model"
+GEN = PATHS.join("generated", "model")
 TSV = GEN / "rust-identities.tsv"
 PY_TSV = GEN / "identities.tsv"
 VECTORS = GEN / "kernel-vectors.json"
@@ -115,18 +121,18 @@ def do_check(write: bool) -> int:
 
     # 对表：与 Python 面 identities.tsv 逐行逐字节 diff 零差
     if not PY_TSV.is_file():
-        problems.append(f"缺 {PY_TSV.relative_to(ROOT)}（Python 正脸未落盘）")
+        problems.append(f"缺 {PY_TSV.relative_to(REPO_ANCHOR)}（Python 正脸未落盘）")
     else:
         py_text = PY_TSV.read_text(encoding="utf-8")
         if py_text != t1:
             n = diff_lines(py_text, t1)
-            problems.append(f"身份对表 {n} 行不一致（权威＝Python 法源；先假定 Rust 错，对照 py/tide_poc.py 修 Rust）")
+            problems.append(f"身份对表 {n} 行不一致（权威＝Python 法源；先假定 Rust 错，对照潮汐事务设备 tide-poc 修 Rust）")
     rows = len([ln for ln in t1.splitlines() if ln.strip()]) - 1
 
     # 盘上新鲜度（门禁面）
     if not write:
         if not TSV.is_file():
-            problems.append(f"缺 {TSV.relative_to(ROOT)}（先跑 python3 py/kernel_check.py 落盘）")
+            problems.append(f"缺 {TSV.relative_to(REPO_ANCHOR)}（先跑 python3 kernel_check.py 落盘）")
         elif TSV.read_text(encoding="utf-8") != t1:
             problems.append("盘上 rust-identities.tsv 不新鲜（重跑产出与盘上不一致）")
 
@@ -137,7 +143,7 @@ def do_check(write: bool) -> int:
         problems.append(str(e))
 
     # 向量件新鲜度：Python 重产与盘上逐字节一致
-    proc = subprocess.run([sys.executable, str(PY / "kernel_vectors.py"), "--check"],
+    proc = subprocess.run([sys.executable, str(PATHS.get("kernel_vectors_src")), "--check"],
                           cwd=ROOT, capture_output=True, text=True, timeout=300)
     if proc.returncode != 0:
         problems.append("kernel-vectors.json 不新鲜或缺件：" + proc.stdout.strip()[-160:])

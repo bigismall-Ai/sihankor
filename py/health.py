@@ -2,14 +2,14 @@
 """健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。
 
 用法：
-    python3 py/health.py status [--emit-candidates <件>]   # 六指标现算＋对基线＋漂移报告
-    python3 py/health.py refreeze --dry-run                 # 产待签重冻件（不落段——机器永不自冻）
-    python3 py/health.py refreeze --signed <件>             # 校验签发件后落段＋记重冻记录
-    python3 py/health.py --selftest                         # 负例自证
+    python3 health.py status [--emit-candidates <件>]   # 六指标现算＋对基线＋漂移报告
+    python3 health.py refreeze --dry-run                 # 产待签重冻件（不落段——机器永不自冻）
+    python3 health.py refreeze --signed <件>             # 校验签发件后落段＋记重冻记录
+    python3 health.py --selftest                         # 负例自证
 退出码：0＝绿；1＝有红（漂移报警／基线过期／用法内红）；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
-判据住 core/law/health-policy.toml（指标闭集／指标口径／基线段／重冻纪律／漂移阈）；
+判据住 health-policy.toml（core_law 键；指标闭集／指标口径／基线段／重冻纪律／漂移阈）；
 本件只求值，代码零私设规则（闭集、阈值、方向、候选出口、签发纪律全部现读政策件）。
 
 纪律（照进化引擎辩论裁决修订 v2＋本仓红线下规矩）：
@@ -30,10 +30,15 @@ import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+
+ROOT = repo_root(Path(__file__))
+PATHS = _paths(ROOT)
+#: 仓根锚＝向路径源要（注册表自带的仓根锚；模块级 ROOT 变量不参与路径拼装）。
+REPO_ANCHOR = PATHS.root
+sys.path.insert(0, str(PATHS.get("toolkit_devices")))
 TOOL = "health"
-POLICY_REL = "core/law/health-policy.toml"
+POLICY_REL = PATHS.rel("core_law", "health-policy.toml")
 
 REQUIRED_SECTIONS = ("schema", "indicators", "baseline", "refreeze", "drift", "canary")
 INDICATOR_MODES = ("toml-count", "lesion-open", "gate-red-diff", "model-snapshot")
@@ -466,7 +471,7 @@ def _toml_count(root: Path, spec: dict) -> int:
 
 def _lesion_open(root: Path, spec: dict) -> int:
     """病灶台账人报一手的 open 现数（复用病灶台账的字段闭集与状态机——不另设规则）。"""
-    import lesion  # 病灶台账执法面（闭集／状态机住 core/law/lesion-policy.toml）
+    import lesion  # 病灶台账执法面（闭集／状态机住 lesion-policy.toml，core_law 键）
     pol_path = root / str(spec["policy"])
     try:
         lpol = lesion.load_policy(pol_path)
@@ -574,7 +579,7 @@ def build_candidates(drift: list[dict], policy: dict, root: Path) -> list[dict]:
     """漂移 → 病灶候选（候选态，不落账；带人确认命令）。"""
     d = policy["drift"]
     tmpl = str(policy["refreeze"]["confirm_command_template"])
-    root_suffix = "" if Path(root).resolve() == ROOT else f" --root {Path(root).resolve()}"
+    root_suffix = "" if Path(root).resolve() == REPO_ANCHOR else f" --root {Path(root).resolve()}"
     out: list[dict] = []
     for row in drift:
         name = str(row["indicator"])
@@ -693,7 +698,7 @@ def refreeze_dry_run(root: Path) -> dict:
         "# 健康指标面基线重冻待签件（待人签——机器永不自冻；人签后方可落段）。",
         "# 人签办法：只填下面 signed_by 与 signed_at 两行；其余一行不许动",
         "#   （「来源」行是正文指纹——正文一动来源行即失配，签发件当场作废）。",
-        "# 落段命令：python3 py/health.py refreeze --signed " + str(path),
+        "# 落段命令：python3 health.py refreeze --signed " + str(path),
         f"generated_at = \"{ts}\"",
         "signed_by = \"\"",
         "signed_at = \"\"",
@@ -897,7 +902,7 @@ def selftest(root: Path = ROOT) -> int:
     checks: list[tuple[str, bool]] = []
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp) / "repo"
-        law = base / "core" / "law"
+        law = base / PATHS.rel("core_law")
         law.mkdir(parents=True)
         policy_src = policy_path(root)
         if not policy_src.is_file():

@@ -311,7 +311,7 @@ class LeaseWiringTest(unittest.TestCase):
     """⑦ 接线：dispatch 建场→sealed 行；collect 合并成功→returned 行；collect 红→不落。"""
 
     def _dispatch(self, repo: Path, with_commit: bool = True) -> dict:
-        import taskbook  # noqa: E402 任务书闸（接线对象）
+        import taskbook  # noqa: E402  # 待开口：任务书闸 collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：需指定沙箱 repo_dir）  # 待开口：任务书闸 collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：需指定沙箱 repo_dir） 任务书闸（接线对象）｜待开口：任务书闸 dispatch/collect 的沙箱仓可指读面（登记命令 taskbook 覆盖不了：dispatch 需注入假 agent/prober、collect 需指定沙箱 repo_dir）
         tb_policy = taskbook.load_policy(REPO_ROOT / "core" / "law" / "taskbook-policy.toml")
         spec = repo / "spec.md"
         spec.write_text(_GOOD_SPEC, encoding="utf-8")
