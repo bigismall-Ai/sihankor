@@ -36,8 +36,14 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 import lease      # noqa: E402 租约工具执法面（py/lease.py）
 import taskbook   # noqa: E402 任务书闸执法面（py/taskbook.py）
 
-POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
-LEASE_POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
+POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
+LEASE_POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 
 # —— 夹具一：lint 正样本（施工型书：十节齐、零唠叨词、零红蓝交叉）——
 GOOD_SPEC = """# 派工合同微批 · 施工图（mcode 任务书，2026-12-01）

@@ -22,14 +22,17 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import guard as rt_guard  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 
 def _load_py_face():
     """按路径加载 py 侧副本（测试面跨面装载；代码面不跨面 import）。"""
-    path = REPO / "py" / "guard.py"
+    path = PATHS.get("file_py_guard_py")
     spec = importlib.util.spec_from_file_location("py_guard_face", path)
     module = importlib.util.module_from_spec(spec)
     sys.modules["py_guard_face"] = module
@@ -50,14 +53,14 @@ class GuardParityTest(unittest.TestCase):
     # ① 同式
 
     def test_core_sections_are_byte_identical(self):
-        a = _core_text(REPO / "py" / "guard.py")
-        b = _core_text(RUNTIME / "sihruntime" / "guard.py")
+        a = _core_text(PATHS.get("file_py_guard_py"))
+        b = _core_text(PATHS.get("runtime_sihruntime") / "guard.py")
         self.assertEqual(a, b, "两面核心段不同式了（改一面必须同批改另一面）")
 
     def test_no_cross_face_import(self):
         """代码面零跨面 import：runtime 副本不碰 py/，py 副本不碰 runtime/。"""
-        rt_src = (RUNTIME / "sihruntime" / "guard.py").read_text(encoding="utf-8")
-        py_src = (REPO / "py" / "guard.py").read_text(encoding="utf-8")
+        rt_src = (PATHS.get("runtime_sihruntime") / "guard.py").read_text(encoding="utf-8")
+        py_src = (PATHS.get("file_py_guard_py")).read_text(encoding="utf-8")
         for bad in ("import seats", "from seats import", "sihruntime"):
             self.assertNotIn(bad, rt_src, f"runtime 副本不该出现 {bad!r}")
         for bad in ("import sihruntime", "from sihruntime", "sihruntime"):

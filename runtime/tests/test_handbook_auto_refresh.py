@@ -24,11 +24,14 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import handbook  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-HOOK = REPO / "py" / "hooks" / "pre-commit"
+HOOK = PATHS.get("file_py_hooks_pre_commit")
 
 CAPABILITIES = """
 [capability.builder]

@@ -33,6 +33,12 @@ sys.path.insert(0, str(ROOT / "py"))
 sys.path.insert(0, str(ROOT))
 
 import enforcement_registry as er  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 # 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
 # 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
 # 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
@@ -45,7 +51,7 @@ import enforcement_registry as er  # noqa: E402
 
 
 def _real_registry_doc() -> dict:
-    return tomllib.loads((ROOT / "core" / "law" / "enforcement-registry.toml")
+    return tomllib.loads((PATHS.get("core_law") / "enforcement-registry.toml")
                          .read_text(encoding="utf-8"))
 
 
@@ -86,7 +92,7 @@ def _write_registry(doc: dict, td: Path) -> Path:
 
 
 def _real_model_dir() -> Path:
-    return ROOT / "core" / "mathematical-model"
+    return PATHS.get("core_mathematical_model")
 
 
 class InvariantOneRowPerFormula(unittest.TestCase):
@@ -507,7 +513,7 @@ class GateWiring(unittest.TestCase):
     """
 
     def test_gate24_in_gates_table(self):
-        src = (ROOT / "py" / "gates.py").read_text(encoding="utf-8")
+        src = (PATHS.get("gates_src")).read_text(encoding="utf-8")
         self.assertIn('("执法登记", "enforcement-registry", ["verify"])', src,
                       "执法登记门必须进 GATES 表（每批必跑）")
         sys.path.insert(0, str(ROOT / "py"))
@@ -520,18 +526,18 @@ class GateWiring(unittest.TestCase):
                          "执法登记门在 GATES 恰一次（一门一 CLI）")
 
     def test_cli_registry_row_present(self):
-        doc = tomllib.loads((ROOT / "core" / "law" / "cli-registry.toml")
+        doc = tomllib.loads((PATHS.get("core_law") / "cli-registry.toml")
                             .read_text(encoding="utf-8"))
         row = next(c for c in doc["cli"] if c["name"] == "enforcement-registry")
         self.assertTrue(row["in_gates"], "执法登记 CLI 必须 in_gates=true")
 
     def test_hook_checks_registry_schema(self):
-        src = (ROOT / "py" / "hooks" / "pre-commit").read_text(encoding="utf-8")
+        src = (PATHS.get("file_py_hooks_pre_commit")).read_text(encoding="utf-8")
         self.assertIn("enforcement_registry.py --staged", src,
                       "pre-commit 钩子面必须挂登记册 staged 校验")
 
     def test_ledger_path_committed(self):
-        self.assertTrue((ROOT / "core" / "law" / "gate-ledger.ndjson").is_file(),
+        self.assertTrue((PATHS.path("gate_ledger")).is_file(),
                         "台账必须在场且进 git")
 
 

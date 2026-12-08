@@ -36,12 +36,15 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import devices as dev  # noqa: E402
 from sihruntime.exec_audit import (  # noqa: E402
     DYNAMIC_LEDGER_SITES, EXEC2_EVENT_TYPES, RESERVED_EVENT_TYPES,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 目录级排除：构建产物与依赖，不是源码。
 #: `generated` 在列：生成物面（题库批的下载缓存与靶场落在 generated/bench/）不入
@@ -365,7 +368,7 @@ class EventClosureL1(unittest.TestCase):
 
     def test_copy_without_three_worktree_types_is_red(self):
         """夹具：把真文件抄成副本，删掉 3 型 worktree 登记 → 必红并指名。"""
-        source = (RUNTIME / "sihruntime" / "exec_audit.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_sihruntime") / "exec_audit.py").read_text(encoding="utf-8")
         removed = ('    # `worktree.*` 3 型：devices 的 worktree_create／worktree_remove 动态落账。\n'
                    '    "worktree.created", "worktree.removed", "worktree.force_removed",\n')
         self.assertIn(removed, source)
@@ -385,7 +388,7 @@ class EventClosureL1(unittest.TestCase):
 
     def test_real_whitelist_text_extracts_same_set(self):
         """同一夹具的另一半：不删 → 从真文本读出的白名单与导入常量同 → 绿。"""
-        source = (RUNTIME / "sihruntime" / "exec_audit.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_sihruntime") / "exec_audit.py").read_text(encoding="utf-8")
         parsed = _constant_from_text(source, "EXEC2_EVENT_TYPES")
         self.assertEqual(parsed, set(EXEC2_EVENT_TYPES))
         self.assertTrue(check(whitelist=parsed)["ok"])

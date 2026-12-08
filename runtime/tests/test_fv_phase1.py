@@ -39,6 +39,7 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(REPO))
 sys.path.insert(0, str(RUNTIME))
 import _control_env  # noqa: F401,E402
@@ -50,6 +51,8 @@ from sihruntime.engine import (Engine, EngineError, _fail_batch_count,  # noqa: 
 from sihruntime.exec_audit import verify_chain as audit_verify_chain  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 JUDGED_KIND = None  # setUpModule 现读政策件（事件名从法源来，不抄字面）
 
@@ -83,7 +86,7 @@ class R03WordingGuard(unittest.TestCase):
     """「连续 fail」措辞全源清零；判据口径改「累计含 fail 批数」＋不变量注释在场。"""
 
     def test_engine_copy_swapped_and_invariant_noted(self):
-        src = (RUNTIME / "sihruntime" / "engine.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_sihruntime") / "engine.py").read_text(encoding="utf-8")
         self.assertNotIn("连续 fail", src, "R-03：旧措辞须清零")
         self.assertIn("累计含 fail 批数", src, "R-03：新判据口径在场")
         self.assertIn("pass 即收工 ⇒ 累计＝连续", src, "R-03：不变量注释一行")
@@ -351,7 +354,7 @@ class R08TamperTFiveBooks(unittest.TestCase):
         if cargo is None:
             self.skipTest("cargo 不在 PATH（rust 本考题跳过，见报告偏差）")
         proc = subprocess.run(["cargo", "test", "chain_tamper_t_only_detected"],
-                              cwd=str(REPO / "rust" / "sihankor-core"),
+                              cwd=str(PATHS.get("engine_kernel")),
                               capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-500:])
 

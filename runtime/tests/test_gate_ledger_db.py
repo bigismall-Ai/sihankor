@@ -32,8 +32,10 @@ import enforcement_registry as er  # noqa: E402
 # 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import ledgerdb  # noqa: E402
 from ledgerdb import LedgerError  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-LEGACY_GATE = REPO / "core" / "law" / "gate-ledger.ndjson"
+LEGACY_GATE = PATHS.get("gate_ledger")
 
 
 def _row(commit: str, gates: dict | None = None, ts: str = "2026-12-02T00:00:00Z") -> dict:

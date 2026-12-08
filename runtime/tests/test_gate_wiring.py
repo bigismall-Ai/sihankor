@@ -33,9 +33,11 @@ import enforcement_registry as ereg  # noqa: E402 登记册工具同款读法
 # 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
 # 且都只认本仓；待设备开口「可传仓根与账路的命令口」。
 import gate_wiring as gw  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
-WIRING = REPO / "core" / "law" / "gate-wiring.toml"
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
+WIRING = PATHS.get("core_law") / "gate-wiring.toml"
 
 # 接门批前读数（批前实跑留痕，禁手抄漂移：本批接门前 scan 实测值）
 BEFORE = {"broken_total": 74, "redlist": 105, "batch": 55}

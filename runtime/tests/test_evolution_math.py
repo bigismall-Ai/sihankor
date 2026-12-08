@@ -36,20 +36,22 @@ import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
 # validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 import witness as wit  # noqa: E402  见证设备（唯一一份）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 # 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
 # EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
 # 「可传单式单案的求值命令口」。
 
-BOOK = REPO / "core" / "mathematical-model" / "evolution-control.toml"
-TIDE = REPO / "core" / "mathematical-model" / "tide-transaction.toml"
-WITNESS_DIR = REPO / "py" / "witness"
-COVERAGE = REPO / "core" / "law" / "model-coverage.toml"
-REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
-WIRING = REPO / "core" / "law" / "gate-wiring.toml"
-CHARTER = REPO / "core" / "law" / "evolution-charter.toml"
-POLICY = REPO / "core" / "law" / "evolution-policy.toml"
-LEASE_POLICY = REPO / "core" / "law" / "lease-policy.toml"
+BOOK = PATHS.get("core_mathematical_model") / "evolution-control.toml"
+TIDE = PATHS.get("core_mathematical_model") / "tide-transaction.toml"
+WITNESS_DIR = PATHS.get("witness_fixtures")
+COVERAGE = PATHS.get("core_law") / "model-coverage.toml"
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
+WIRING = PATHS.get("core_law") / "gate-wiring.toml"
+CHARTER = PATHS.get("core_law") / "evolution-charter.toml"
+POLICY = PATHS.get("core_law") / "evolution-policy.toml"
+LEASE_POLICY = PATHS.get("core_law") / "lease-policy.toml"
 
 EVC_IDS = [f"EVC-{i:02d}" for i in range(1, 9)]
 # 八法条与其执法面（法 ID 真身须在钉面件里——门跑的时候就在跑它）。
