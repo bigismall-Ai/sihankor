@@ -29,8 +29,10 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import failure_set as fs  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-ADAPTERS = REPO / "core" / "law" / "judge-adapters.toml"
+ADAPTERS = PATHS.get("core_law") / "judge-adapters.toml"
 
 
 def _report(*tests: dict) -> str:

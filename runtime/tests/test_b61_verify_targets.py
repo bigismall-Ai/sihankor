@@ -42,8 +42,10 @@ from bench import bank as bankmod  # noqa: E402
 # 「可指定模块与夹具的分命令口」。
 from bench import judge as judgemod  # noqa: E402
 from bench import verify_targets_migrate as vtm  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-ADAPTERS = REPO / "core" / "law" / "judge-adapters.toml"
+ADAPTERS = PATHS.get("core_law") / "judge-adapters.toml"
 Q1389 = REPO / "runtime" / "bench" / "questions" / "swe-rebench" / "sqlfluff__sqlfluff-1389.toml"
 
 #: 批63 机械映射（rig 牙床 map13.json 口径）里 1389 的函数组集（本批迁移的对表锚）。

@@ -38,11 +38,13 @@ REPO = RUNTIME.parent
 for _p in (str(RUNTIME), str(RUNTIME.parent)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 棋规目录（formal 面）。
-FORMAL = REPO / "core" / "formal"
+FORMAL = PATHS.path("core_formal")
 #: 仓本位棋规件（法源侧锚件——**一字不许改**，对表闸锚着它的形状）。
-SPEC = FORMAL / "closure-gate.tla"
+SPEC = PATHS.get("core_formal") / "closure-gate.tla"
 #: 机械变换脚本（批57 新建件）。
 MAKER = FORMAL / "make_run_copy.py"
 #: 已落的 TLC 运行副本（批51尾款留痕件）。

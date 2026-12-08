@@ -57,6 +57,8 @@ from bench import bank as bankmod                                # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from bench import runner as runnermod                            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 # ══════════════════════════════════════════════════════════════════════
 # 夹具：临时探活册（法册面）＋迷你题库册＋靶场
@@ -398,7 +400,7 @@ class LawFace(unittest.TestCase):
     def test_01_outer_wall_section_in_law_book(self):
         """外层墙钟判据住法册 [outer_wall]（起步量／外层预算缺省）。"""
         import tomllib
-        doc = tomllib.loads((REPO / "core" / "law" / "liveness-policy.toml")
+        doc = tomllib.loads((PATHS.get("core_law") / "liveness-policy.toml")
                             .read_text(encoding="utf-8"))
         self.assertIn("outer_wall", doc)
         self.assertEqual(int(doc["outer_wall"]["min_start_s"]), 600)
@@ -407,7 +409,7 @@ class LawFace(unittest.TestCase):
     def test_02_transport_backoff_section_in_law_book(self):
         """传输死退避基数住法册 [transport_backoff]（60s×波次）。"""
         import tomllib
-        doc = tomllib.loads((REPO / "core" / "law" / "liveness-policy.toml")
+        doc = tomllib.loads((PATHS.get("core_law") / "liveness-policy.toml")
                             .read_text(encoding="utf-8"))
         self.assertIn("transport_backoff", doc)
         self.assertEqual(int(doc["transport_backoff"]["base_s"]), 60)
@@ -851,14 +853,14 @@ class ZeroRegression(BenchCase):
 
     def test_52_judge_is_mechanical_zero_llm(self):
         """判卷零 LLM：判卷器不碰模型面（只跑命令）。"""
-        source = (RUNTIME / "bench" / "judge.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_bench") / "judge.py").read_text(encoding="utf-8")
         for token in ("providers.PROVIDERS", "make_provider", "openai-compatible"):
             self.assertNotIn(token, source, f"判卷器碰了模型面：{token}")
 
     def test_53_cli_wires_outer_budget_flag(self):
         """旗链头段：CLI 旗 `--outer-wall-budget` → `run_real_iterative(outer_wall_budget_s=…)`。"""
         import ast
-        source = (RUNTIME / "bench" / "cli.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_bench") / "cli.py").read_text(encoding="utf-8")
         tree = ast.parse(source)
         found = False
         for node in ast.walk(tree):

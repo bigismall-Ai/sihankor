@@ -23,8 +23,10 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / "py"))
 
 import assay_support  # noqa: E402  投影生成器（只读采集＋机械渲染）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-TOOL = REPO / "py" / "assay_support.py"
+TOOL = PATHS.get("assay_support_src")
 PY = sys.executable
 
 # 采集面依赖的源件（相对仓根）——牙床副本照此清单搬。

@@ -23,9 +23,14 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-BOOK = REPO / "core" / "mathematical-model" / "agent-runtime.toml"
-POLICY = REPO / "core" / "law" / "liveness-policy.toml"
-SPEC = REPO / "core" / "formal" / "closure-gate.tla"
+import sys
+sys.path.insert(0, str(REPO / "py"))
+import sys
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+BOOK = PATHS.get("core_mathematical_model") / "agent-runtime.toml"
+POLICY = PATHS.get("core_law") / "liveness-policy.toml"
+SPEC = PATHS.get("core_formal") / "closure-gate.tla"
 
 # 册侧：fact_id → 该条必须带住的语义锚（表达式里必须出现的符号/键）
 BOOK_ANCHORS = {

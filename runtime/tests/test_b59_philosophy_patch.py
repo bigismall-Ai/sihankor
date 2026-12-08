@@ -20,10 +20,13 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
-TOOL = REPO / "py" / "render_philosophy_patch.py"
-DRAFT = REPO / "experiments" / "philosophy-feedback" / "R2-assay-support.draft.md"
-TEMPLATE = REPO / "experiments" / "philosophy-feedback" / "TEMPLATE.md"
-DOCS_COPY = REPO / "docs" / "PHILOSOPHY-FEEDBACK-TEMPLATE.md"
+sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+TOOL = PATHS.get("file_py_render_philosophy_patch_py")
+DRAFT = PATHS.get("experiments") / "philosophy-feedback" / "R2-assay-support.draft.md"
+TEMPLATE = PATHS.get("experiments") / "philosophy-feedback" / "TEMPLATE.md"
+DOCS_COPY = PATHS.get("docs") / "PHILOSOPHY-FEEDBACK-TEMPLATE.md"
 REAL_TARGET = Path("/Users/moc/workspaces/SiHankor/sih-philosophy/emanation/proodos/07-on-assay.md")
 PY = sys.executable
 

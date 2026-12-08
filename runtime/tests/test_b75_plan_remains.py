@@ -28,13 +28,15 @@ sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(REPO / "runtime"))
 import plan_remains as pr  # noqa: E402
 from bench import cli as benchcli  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 # 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
 # 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 
 #: 本机接入件（机器本地·不进 git）——端点行所在处。
-KEYS_FILE = REPO / ".sih" / "keys.toml"
+KEYS_FILE = PATHS.path("state_config_secrets")
 
 #: 合规回包（照主编排 2026-11-29 实测形）。
 GOOD_PAYLOAD = {

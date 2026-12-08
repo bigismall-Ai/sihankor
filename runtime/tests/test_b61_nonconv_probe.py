@@ -27,8 +27,10 @@ for p in (str(REPO / "py"), str(REPO / "runtime")):
 
 from sihruntime.engine import Engine, Session  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-REPO_POLICY = REPO / "core" / "law" / "liveness-policy.toml"
+REPO_POLICY = PATHS.get("core_law") / "liveness-policy.toml"
 
 
 class _Rig(unittest.TestCase):
