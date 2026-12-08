@@ -11,6 +11,14 @@
 
 考法：钩子行为面在临时 fixture 仓真跑 py/hooks/pre-commit（五门用写日志的 stub，
 lean 用 stub、python3 钉到当前解释器）；投影与指纹用真 sihruntime.handbook 求值。
+
+钩子契约的每一步依赖都在 fixture 仓里有替身（真件路径下放 stub——位置惯例）：
+五门（py/signoff.py 等）＋**页根注入件**（tools/ledger_page_root.sh，R126.1 起
+钩子多的一步依赖）。注入件替身按真件旧路形态口径：**静默**（stdout 空、退出码 0）
+——真件在旧路形态（read=legacy／write=legacy_only）下就是静默退 0
+（真件唯一实现 py/ledger_page_root.py：形态判据＝法源 [page.mode]，旧路形态不打印、
+不注入、不报错）；fixture 仓无 law 件也无 py/ledger_page_root.py，故用 stub 占位。
+钩子多一步依赖、fixture 跟着补——不是把断言改弱。
 """
 from __future__ import annotations
 
@@ -164,6 +172,22 @@ def _stub_source(marker: str, code: int) -> str:
             f"sys.exit({code})\n")
 
 
+#: 页根注入件 stub（R126.1 起钩子多的一步依赖）——真件路径 **tools/ledger_page_root.sh**，
+#: 真件是 **sh 壳**（钩子以 `sh tools/ledger_page_root.sh` 调它）⇒ 替身同款是 sh 脚本、
+#: 同款落在真件的相对路径下（位置惯例同其余 stub）。
+#: 旧路形态口径（真件唯一实现 py/ledger_page_root.py 的旧路分支）：**静默**——
+#: stdout 空（钩子把 stdout 当页根收：空即不注入 SIH_LEDGER_HOME；非空即注入假页根，
+#: 那是真件旧路形态不会有的行为）、stderr 空、退出码 0（不报错）、stdin 不取。
+#: 真件旧路形态即此形状（read=legacy／write=legacy_only ⇒ 不打印、不注入、不报错）。
+#: 证据面同其余 stub：marker 写 gate-log.txt（证明这一步真跑了——日志文件不是
+#: stdout，钩子不收它，故不破坏上面的 stdout 空口径）。
+PAGE_ROOT_STUB = """#!/bin/sh
+# 夹具替身：页根注入件（旧路形态静默——stdout/stderr 空、退出码 0）。
+printf '%s\\n' 'stub-page-root' >> gate-log.txt
+exit 0
+"""
+
+
 def _write_inputs(root: Path) -> None:
     files = {
         "runtime/agents/capabilities.toml": CAPABILITIES,
@@ -208,6 +232,19 @@ def _write_py_stubs(root: Path, signoff_exit: int) -> None:
         path.write_text(_stub_source(marker, code), encoding="utf-8")
 
 
+def _write_page_root_stub(root: Path) -> None:
+    """页根注入件的替身（钩子 R126.1 起多的一步依赖）——落在真件的相对路径下。
+
+    真件 `tools/ledger_page_root.sh` 是 sh 壳（钩子以 `sh tools/ledger_page_root.sh`
+    调它），故替身同款是 sh 脚本、写在同一相对路径（位置惯例同其余 stub）。
+    形状＝真件旧路形态：静默、不注入、退出码 0（真件在 read=legacy／write=legacy_only
+    下正是此形状：不打印、不注入、不报错）。
+    """
+    path = root / "tools" / "ledger_page_root.sh"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(PAGE_ROOT_STUB, encoding="utf-8")
+
+
 def _git_env(root: Path) -> dict:
     """干净环境：剥 GIT_*（防外仓劫持）；stub bin 排 PATH 最前（lean＋python3 钉死）。"""
     stub_bin = root / "stub-bin"
@@ -233,12 +270,13 @@ def _git(root: Path, *args: str) -> str:
 
 
 def _build_fixture(case: unittest.TestCase, signoff_exit: int = 0) -> Path:
-    """fixture 仓：五门 stub＋真 handbook 投影，基线提交里手册是新鲜投影。"""
+    """fixture 仓：五门 stub＋页根注入件 stub＋真 handbook 投影，基线提交里手册是新鲜投影。"""
     td = tempfile.TemporaryDirectory()
     case.addCleanup(td.cleanup)
     root = Path(td.name)
     _write_inputs(root)
     _write_py_stubs(root, signoff_exit)
+    _write_page_root_stub(root)
     _git(root, "init")
     _git(root, "config", "user.email", "fixture@example.invalid")
     _git(root, "config", "user.name", "fixture")
@@ -306,6 +344,35 @@ class HookAutoRefreshTest(unittest.TestCase):
             src.index("py/enforcement_registry.py --staged"),
             src.index("runtime/bin/sih handbook --check"),
             "手册续鲜步必须居五门之后（不代门放行）")
+
+    def test_hook_depends_on_page_root_injector(self):
+        """钩子契约多的一步依赖＝页根注入件（R126.1）——夹具仓跟着补，契约不许悄悄少一步。
+
+        钩子在五门之前先取页根（tools/ledger_page_root.sh）：取不到／环境值与法源
+        不一致 ⇒ 明报红、不退旧面。钩子契约多这一步 ⇒ 跑钩子的夹具仓必须备同款替身
+        （本件在 fixture 仓的 tools/ledger_page_root.sh 放静默 stub）。
+        """
+        src = HOOK.read_text(encoding="utf-8")
+        self.assertIn("tools/ledger_page_root.sh", src,
+                      "钩子契约少了一步依赖：页根注入件")
+        self.assertLess(
+            src.index("tools/ledger_page_root.sh"),
+            src.index("py/signoff.py check"),
+            "页根注入件步须在五门之前（页账形态下先给页根再走门）")
+
+    def test_page_root_injector_stub_is_silent_in_legacy_form(self):
+        """注入件替身＝真件旧路形态：静默（stdout 空、stderr 空）、退出码 0。
+
+        为什么 stdout 必须空：钩子把注入件的 stdout 当页根收（`page_root="$(sh
+        tools/ledger_page_root.sh)"`）——非空即注入一个假页根（真件旧路形态不会
+        有这行为）。stderr 空＝不报错；退出码 0＝钩子不放红。
+        """
+        root = _build_fixture(self)
+        proc = subprocess.run(["sh", "tools/ledger_page_root.sh"], cwd=str(root),
+                              env=_git_env(root), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertEqual(proc.stdout, "", "注入件替身吐了东西——钩子会把它当页根收")
+        self.assertEqual(proc.stderr, "", "注入件替身报了错——真件旧路形态是静默的")
 
     def test_stale_handbook_regenerated_and_staged_only_itself(self):
         root = _build_fixture(self)
