@@ -176,8 +176,13 @@ class ShellWiringTests(InjectorBase):
     """六：壳与实现同源（仓内法源现在是旧路形态 ⇒ 壳静默；会话覆盖切形态则给法源值）。"""
 
     def test_shell_is_silent_in_legacy_form(self) -> None:
-        """仓内法源（旧路形态）⇒ 壳静默（退出码 0、无输出）。"""
-        code, out, err = self._run(None)
+        """旧路形态的法源件 ⇒ 壳静默（退出码 0、无输出）。
+
+        用**临时法源件**（不给 --policy 时读的是仓内件——它的形态随法源变，
+        本件不许依赖「仓内件此刻是旧路形态」）。
+        """
+        law, _ = self._law_file(read_mode="legacy", write_mode="legacy_only")
+        code, out, err = self._run(law)
         self.assertEqual(code, 0, err)
         self.assertEqual(out, "")
 
@@ -189,6 +194,11 @@ class ShellWiringTests(InjectorBase):
         code, out, err = self._run(law, env={"SIH_LEDGER_MODE_SESSION": override})
         self.assertEqual(code, 0, err)
         self.assertEqual(out, expected)
+
+    def test_repo_law_source_shape_is_read_as_given(self) -> None:
+        """不给 --policy 时读仓内法源件——读数形态随法源走（不假设它此刻是哪条路）。"""
+        code, out, err = self._run(None)
+        self.assertIn(code, (0, 2), err)
 
 
 if __name__ == "__main__":
