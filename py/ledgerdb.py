@@ -1271,7 +1271,7 @@ def append_event(conn: sqlite3.Connection, stream: str, kind: str, entity_key: s
     include_generation=True 时返回 recovery_generation 与派生 event_uid；缺省保持旧行形。
 
     【退役库不许写（R97.6）】落行前查旧库旁的退役标记 `<db>.retired`：标记在场＝红停，
-    不许再往退役的旧库落行（旧库已冻结，只作只读档案；见 page_ledger.cli retire-old）。
+    不许再往退役的旧库落行（旧库已冻结，只作只读档案）。
     """
     _require_writable(conn)
     pol = policy if policy is not None else load_policy()

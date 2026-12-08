@@ -36,7 +36,7 @@ class B18MergedReadProjection(ReadoverBase):
         self.flag_on()
         self.seed_genesis()
         # 旧行只进 SQLite；随后 freeze 把它们封进规范档案。
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.write_only_off()   # 只关写面（旧口径：双写旗 unset，读面旗不动）
         old_lease = self.lease_draft("ls-b18-archive")
         old_run = self.run_draft("r-b18-archive")
         old_gate = er.append_ledger_row({"B18旧档": "ok"})
@@ -131,7 +131,7 @@ class B18MergedReadProjection(ReadoverBase):
     def test_12_archive_only_streams_remain_readable_after_old_db_retire(self) -> None:
         self.flag_on()
         self.seed_genesis()
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.write_only_off()   # 只关写面（旧口径：双写旗 unset，读面旗不动）
         old_lease = self.lease_draft("ls-b18-archive-only")
         old_run = self.run_draft("r-b18-archive-only")
         old_gate = er.append_ledger_row({"B18仅档案": "ok"})

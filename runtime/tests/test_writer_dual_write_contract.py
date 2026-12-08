@@ -38,6 +38,7 @@ import ledgerdb  # noqa: E402
 import signoff  # noqa: E402
 import taskbook  # noqa: E402
 from page_ledger import writer  # noqa: E402
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 
 LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
@@ -130,8 +131,10 @@ class WriterDualWriteContract(unittest.TestCase):
             (self.root / name).mkdir()
         os.environ["SIH_LEDGER_DB"] = str(self.root / "ledger.sqlite")
         os.environ["SIH_LEDGER_HOME"] = str(self.root / "pages")
-        os.environ["SIH_PAGE_LEDGER"] = "1"
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        # 模式：双写开着——走**沙箱政策件**的 [page.mode] 段（旧旗已作废，R97.1／R97.2）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
+        self._mode_switch.on()
         os.environ["HOME"] = str(self.root / "home")
         os.environ["TMPDIR"] = str(self.root / "tmp")
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)

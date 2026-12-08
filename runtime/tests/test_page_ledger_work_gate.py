@@ -43,6 +43,8 @@ from page_ledger.dag import heads as dag_heads  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy as page_load_policy  # noqa: E402
+
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 
 from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同源复用
@@ -139,6 +141,9 @@ class GateBase(unittest.TestCase):
         self.setenv("SIH_LEDGER_DB", str(self.db))
         self.policy = taskbook.load_policy(POLICY_PATH)
         _genesis(self.page_root)
+        # 模式开关（沙箱政策件；旧旗已作废——见 runtime/tests/_ledger_mode.py）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
         self.flag_on()
 
     def _restore_env(self) -> None:
@@ -155,12 +160,13 @@ class GateBase(unittest.TestCase):
             os.environ[key] = value
 
     def flag_on(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER", "1")
+        """双写开着——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗 SIH_PAGE_LEDGER 已作废）。"""
+        self._mode_switch.on()
         self.setenv("SIH_LEDGER_HOME", str(self.page_root))
 
     def flag_off(self) -> None:
-        for key in ("SIH_PAGE_LEDGER", "SIH_LEDGER_HOME"):
-            self.setenv(key, None)
+        self._mode_switch.off()
+        self.setenv("SIH_LEDGER_HOME", None)
 
     # ── 动作 ─────────────────────────────────────────────────────────────
     def dispatch(self, spec_text: str, *, name: str = "workgate.md",

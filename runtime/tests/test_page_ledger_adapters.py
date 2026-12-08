@@ -52,6 +52,7 @@ from page_ledger.migrate import migrate as migrate_old_ledger  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 
 LEASE_POLICY_PATH = REPO / "core" / "law" / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = REPO / "core" / "law" / "taskbook-policy.toml"
@@ -85,6 +86,9 @@ class AdapterBase(unittest.TestCase):
         self.page_root = self.tmp / "pageroot"
         self.drawer_root = self.tmp / "drawer"
         self._saved = {key: os.environ.get(key) for key in ENV_KEYS}
+        # 模式开关（沙箱政策件；旧旗已作废——见 runtime/tests/_ledger_mode.py）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
         self.addCleanup(self._restore_env)
         self.setenv("SIH_LEDGER_DB", str(self.db))
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)
@@ -104,14 +108,16 @@ class AdapterBase(unittest.TestCase):
             os.environ[key] = value
 
     def flag_on(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER", "1")
+        """双写开着——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗 SIH_PAGE_LEDGER 已作废）。"""
+        self._mode_switch.on()
         self.setenv("SIH_LEDGER_HOME", str(self.page_root))
         self.setenv("SIH_BATCH_ID", "batch:adapt-1")
         self.setenv("SIH_DRAWER_KEY", KEY)
         self.setenv("SIH_DRAWER_ROOT", str(self.drawer_root))
 
     def flag_off(self) -> None:
-        for key in ("SIH_PAGE_LEDGER", "SIH_LEDGER_HOME", "SIH_BATCH_ID",
+        self._mode_switch.off()      # 模式回缺省（旧旗已作废）
+        for key in ("SIH_LEDGER_HOME", "SIH_BATCH_ID",
                     "SIH_SESSION_ID", "SIH_DRAWER_KEY", "SIH_DRAWER_ROOT",
                     "SIH_DRAWER_KEY_FILE"):
             self.setenv(key, None)
@@ -241,6 +247,7 @@ class FlagOn(AdapterBase):
     """型二/三/四/五：开关 on——脱敏双写（public＋ops）、业务批键、投影、失败关闭。"""
 
     def test_20_gate_dual_write_and_page_verifiable(self) -> None:
+        # 模式开关（沙箱政策件；旧旗已作废——见 runtime/tests/_ledger_mode.py）。
         self.flag_on()
         self.seed_genesis()
         row = er.append_ledger_row({"自检": "ok", "覆盖": "ok"})
@@ -407,14 +414,19 @@ class FlagOn(AdapterBase):
         self.assertEqual(writer.shadow_batch_id({"SIH_BATCH_ID": "batch:x"}), "batch:x")
 
     def test_26_missing_page_home_fail_closed(self) -> None:
+        """页根缺 ⇒ 红停，且**库零行**（R97.5①：半截写老形态已修——闸提到动库之前）。
+
+        旧口径（本条曾钉的）：DB 行已落、随后发页失败 ⇒ 留下「库有行、页没有」的半截。
+        新口径：写页前置校验在**动库之前**红停 ⇒ 库行数不增。
+        """
         self.flag_on()
         self.setenv("SIH_LEDGER_HOME", None)
         er.load_ledger(er.LEDGER)  # 首读触发旧账自动导入，取基线
         baseline = self.db_count("gate")
         with self.assertRaises(PageLedgerError):
             er.append_ledger_row({"自检": "ok"})
-        self.assertEqual(self.db_count("gate"), baseline + 1,
-                         "DB 行已落（双写失败不许静默吞，也不回滚旧账）")
+        self.assertEqual(self.db_count("gate"), baseline,
+                         "库零行：前置校验红停时不得动过库（旧口径是 baseline+1 的半截写）")
         self.assertEqual(self.page_count(), 0)
 
     def test_27_public_only_needs_no_drawer(self) -> None:

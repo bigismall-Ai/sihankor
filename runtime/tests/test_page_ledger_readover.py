@@ -36,6 +36,7 @@ import taskbook  # noqa: E402
 from page_ledger import writer  # noqa: E402
 from page_ledger import read as page_read  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -46,14 +47,20 @@ class ReadoverBase(AdapterBase):
     def setUp(self) -> None:
         super().setUp()
         self._saved["SIH_PAGE_LEDGER_READ"] = os.environ.get("SIH_PAGE_LEDGER_READ")
+        # 模式开关在基类 AdapterBase 建（沙箱政策件；旧旗已作废——见 _ledger_mode.py）。
         self.read_flag_on()
-        self.setenv("SIH_PAGE_LEDGER", None)  # 读旗测试默认不双写，按需 self.flag_on()
+        # 读旗测试默认不双写（模式缺省＝只写旧库），按需 self.read_flag_on()。
 
     def read_flag_on(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER_READ", "1")
+        """读面切页账——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗已作废）。
+
+        旧口径两旗独立（读切页 ≠ 双写开着）；用例里需要双写时用 flag_on() 显式开，
+        两者互不牵动——故这里只切读面，写面沿用当前值。
+        """
+        self._mode_switch.read_pages()
 
     def read_flag_off(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER_READ", None)
+        self._mode_switch.off()
 
     def set_ops(self, page_id: str, ops: dict) -> None:
         """直改本机工作台（篡改考题用；值按索引库口径 JSON 化落 TEXT）。"""
@@ -180,7 +187,7 @@ class FlagOnReadover(ReadoverBase):
 
     def test_13_fallback_to_old_db_when_pages_empty(self) -> None:
         # 只写 DB 行（双写 off）：页账缺席 ⇒ 影子期回退旧 DB。
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.off()
         self.setenv("SIH_LEDGER_HOME", str(self.tmp / "empty-pageroot"))
         lease.append_event(self.lease_draft("ls-ro-2"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
@@ -274,7 +281,7 @@ class ReconcileCli(ReadoverBase):
     def test_22_extra_live_db_row_red(self) -> None:
         self.seed_closed()
         # 旗 off 落一行 live DB 行（无页）⇒ live 行在旧库而页账缺 ⇒ 红且批缺清单。
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.off()
         lease.append_event(self.lease_draft("ls-rc-2"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         code, detail = run_cli(["reconcile", "--root", str(self.page_root),
@@ -319,7 +326,7 @@ class RetireOld(ReadoverBase):
     @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_31_retire_refused_when_divergent(self) -> None:
         self.seed_closed()
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.off()
         lease.append_event(self.lease_draft("ls-rc-9"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         code, detail = run_cli(["retire-old", "--root", str(self.page_root),

@@ -59,6 +59,14 @@ from tests.test_page_ledger_signoff_pages import (  # noqa: E402
     POLICY_META, _auto_event, _human_event, _retract_event,
 )
 from tests.test_page_ledger_migrate_signoffs import _write_ledger  # noqa: E402
+from tests._ledger_mode import ModeSwitch, mode_session  # noqa: E402
+
+
+def _session_payload() -> str:
+    """会话覆盖载荷（与正门同形状：带票的 JSON）——签收流双写开着。"""
+    return json.dumps({"write_mode": "dual_write", "ticket": "test-session",
+                       "by": "test", "at": "2026-12-08T00:00:00Z"},
+                      ensure_ascii=False, sort_keys=True)
 
 POLICY = load_policy()
 MANIFEST_KIND = "batch_manifest"
@@ -158,7 +166,10 @@ class SignoffBatchBase(unittest.TestCase):
         self._env = {key: os.environ.pop(key, None)
                      for key in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
                                  "SIH_LEDGER_HOME", "SIH_BATCH_ID")}
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        # 模式：签收流双写开着——走**沙箱政策件**的 [page.mode] 段（旧旗已作废）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
+        self._mode_switch.on()
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         self.ph = "ph:" + "1" * 16
 
@@ -288,7 +299,7 @@ class ImmediateCloseTest(SignoffBatchBase):
             "S._append_event(os.environ['W5_LEDGER'], ev)\n"
         ).format(py=str(REPO / "py"))
         env = dict(os.environ, W5_LEDGER=str(self.ledger))
-        env.setdefault("SIH_SIGNOFF_PAGE_LEDGER", "1")
+        env.setdefault("SIH_LEDGER_MODE_SESSION", _session_payload())
         env["SIH_LEDGER_HOME"] = str(self.root)
         env.pop("SIH_BATCH_ID", None)
         procs = []
