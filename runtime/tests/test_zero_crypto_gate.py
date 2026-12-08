@@ -56,6 +56,12 @@ from zero_crypto_gate import (  # noqa: E402
     validate_ref_policy,
 )
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 
 class GateLayerTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -390,7 +396,7 @@ class GateLayerTests(unittest.TestCase):
         )
         expected_targets = {
             path.resolve()
-            for path in (REPO_ROOT / "py").glob("governance_*")
+            for path in (PATHS.path("toolkit_devices")).glob("governance_*")
             if path.is_dir()
         }
         actual_targets = {

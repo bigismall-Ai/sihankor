@@ -30,9 +30,11 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
 import roadmap_view as rv  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-RENDERER = REPO / "py" / "roadmap_view.py"
-DOMAINS = REPO / "py" / "roadmap-domains.toml"
+RENDERER = PATHS.path("file_py_roadmap_view_py")
+DOMAINS = PATHS.path("roadmap_domains")
 REAL_WS = rv.find_workspace(REPO)
 
 BANNED_WORDS = ("预计", "计划", "下一步将", "将于", "即将")

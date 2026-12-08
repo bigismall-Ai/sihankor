@@ -35,6 +35,12 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import evolution  # noqa: E402 触发器工具执法面（py/evolution.py）
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 POLICY_SRC = REPO_ROOT / "core" / "law" / "evolution-policy.toml"
 LESION_POLICY_SRC = REPO_ROOT / "core" / "law" / "lesion-policy.toml"
 #: 《进化总章程》件——py/evolution.py 的 load_charter 是 fail-closed（缺件即红）。
@@ -44,7 +50,7 @@ CHARTER_SRC = REPO_ROOT / "core" / "law" / "evolution-charter.toml"
 #: 章程的锚件（章程拒载时逐个查锚件在不在盘：domains.post_hoc 的 anchor 段
 #: 只查文件在不在，gates.entry 的 anchor_file 还要查锚段在不在——缺锚即拒载）。
 ANCHOR_SRC = (
-    REPO_ROOT / "core" / "law" / "chat-memory.toml",
+    PATHS.path("state_chat_memory"),
     REPO_ROOT / "core" / "law" / "mutation-policy.toml",
 )
 

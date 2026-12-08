@@ -61,6 +61,8 @@ from page_ledger.canon import canonical_json  # noqa: E402
 from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
 GATE_CMD = ["verify", "--root", "ledger", "--require-checkpoint"]
@@ -687,7 +689,7 @@ class GateReadOnly(unittest.TestCase):
         self.assertEqual(cmd[1], "-m", "py/ 子包件必须转模块形（直跑必 ImportError）")
         self.assertEqual(cmd[2], "page_ledger.cli")
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(REPO / "py") + (
+        env["PYTHONPATH"] = str(PATHS.path("toolkit_devices")) + (
             os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
         proc = subprocess.run(cmd, cwd=str(REPO), env=env,
                               capture_output=True, text=True, timeout=300)
@@ -708,7 +710,7 @@ class GateReadOnly(unittest.TestCase):
         生产页根在诚实门后红（未切正）；本考锁「红也纯只读、两跑同读数」——
         门红不是靠写页造成的，换机/fresh clone 同样可判。
         """
-        src = REPO / "ledger"
+        src = PATHS.path("records_ledger")
         tmp = Path(tempfile.mkdtemp(prefix="page-ledger-gate-ro-"))
         self.addCleanup(shutil.rmtree, tmp, True)
         dst = tmp / "ledger"
