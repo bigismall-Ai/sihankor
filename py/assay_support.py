@@ -393,26 +393,29 @@ def collect(root: Path) -> list[dict]:
 def source_hashes(root: Path) -> dict[str, str]:
     """批源指纹：每个采集面主源件的十六位内容哈希（缺件不编造）。"""
     hand = _paths_for(root)
-    sources = [
+    # 整表同一口径（R90.2①）：本面契约是「缺件如实记缺、不编造」，
+    # 故每个源件都只解析不查件（键用 optional()、键＋相对名用 path() 拼），
+    # 由本面自己判断在不在盘、在就记哈希、不在就记「缺」——不许一半严一半宽。
+    sources: list[tuple[str, Path | None]] = [
         (hand.rel("core_law", "enforcement-registry.toml"),
-         hand.join("core_law", "enforcement-registry.toml")),
-        (hand.rel("witness_fixtures"), hand.get("witness_fixtures")),
-        (hand.rel("gates_src"), hand.get("gates_src")),
-        (hand.rel("gate_ledger"), hand.get("gate_ledger")),
-        (hand.rel("selftest_ledger"), hand.get("selftest_ledger")),
+         hand.path("core_law").joinpath("enforcement-registry.toml")),
+        (hand.rel("witness_fixtures"), hand.optional("witness_fixtures")),
+        (hand.rel("gates_src"), hand.optional("gates_src")),
+        (hand.rel("gate_ledger"), hand.optional("gate_ledger")),
+        (hand.rel("selftest_ledger"), hand.optional("selftest_ledger")),
         (hand.rel("generated", "selftest", "tide-report.md"),
-         hand.join("generated", "selftest", "tide-report.md")),
-        # 源哈希面按「在不在盘」如实记（负例④：删源件→标缺不编造），
-        # 故只解析不查件（path），不拿 get 的缺件即抛把负例变成崩溃。
-        (hand.rel("feedback"), hand.path("feedback")),
-        (hand.rel("feedback_queue"), hand.path("feedback_queue")),
+         hand.path("generated").joinpath("selftest", "tide-report.md")),
+        (hand.rel("feedback"), hand.optional("feedback")),
+        (hand.rel("feedback_queue"), hand.optional("feedback_queue")),
         (hand.rel("core_law", "feedback-policy.toml"),
-         hand.join("core_law", "feedback-policy.toml")),
-        (hand.rel("formal_tlc_b51"), hand.get("formal_tlc_b51")),
+         hand.path("core_law").joinpath("feedback-policy.toml")),
+        (hand.rel("formal_tlc_b51"), hand.optional("formal_tlc_b51")),
     ]
     out: dict[str, str] = {}
     for rel, p in sources:
-        if p.is_dir():
+        if p is None:
+            out[rel] = "缺"
+        elif p.is_dir():
             parts = []
             for f in sorted(x for x in p.rglob("*") if x.is_file()):
                 h = sha16_file(f)
