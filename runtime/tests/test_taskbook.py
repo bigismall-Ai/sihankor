@@ -36,6 +36,12 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import taskbook  # noqa: E402  任务书闸执法面（py/taskbook.py）
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
 
 # —— 夹具一：lint 正样本（语料正本 exp-budget-zero-SPEC.md 的复制件）——
@@ -194,7 +200,7 @@ class LintPositiveTest(unittest.TestCase):
             spec = Path(td) / "SPEC.md"
             spec.write_text(POSITIVE_BOOK, encoding="utf-8")
             proc = subprocess.run(
-                [sys.executable, str(REPO_ROOT / "py" / "taskbook.py"), "lint", str(spec)],
+                [sys.executable, str(PATHS.path("taskbook_src")), "lint", str(spec)],
                 capture_output=True, text=True)
         last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
         data = json.loads(last)
@@ -261,7 +267,7 @@ class LintNegativeTest(unittest.TestCase):
             spec.write_text(text, encoding="utf-8")
             before = spec.read_bytes()
             proc = subprocess.run(
-                [sys.executable, str(REPO_ROOT / "py" / "taskbook.py"), "lint", str(spec)],
+                [sys.executable, str(PATHS.path("taskbook_src")), "lint", str(spec)],
                 capture_output=True, text=True)
             self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
             self.assertEqual(spec.read_bytes(), before, "lint 不许改文件")
@@ -352,7 +358,7 @@ class ManualOnlyTest(unittest.TestCase):
     def setUp(self):
         self.policy = taskbook.load_policy()
         self.manual = self.policy.get("manual_only", [])
-        self.src = (REPO_ROOT / "py" / "taskbook.py").read_text(encoding="utf-8")
+        self.src = (PATHS.get("taskbook_src")).read_text(encoding="utf-8")
         self.policy_text = POLICY_PATH.read_text(encoding="utf-8")
 
     def test_manual_only_section_exists_and_non_empty(self):
@@ -445,7 +451,7 @@ class CloseGateTest(unittest.TestCase):
     def _close(self, wt: Path) -> dict:
         """跑 close（gates 用替身命令），回末行 JSON。"""
         proc = subprocess.run(
-            [sys.executable, str(REPO_ROOT / "py" / "taskbook.py"), "close",
+            [sys.executable, str(PATHS.path("taskbook_src")), "close",
              "--worktree", str(wt), "--gates-cmd", f"{sys.executable} {self.stub}"],
             capture_output=True, text=True)
         last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]

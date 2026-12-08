@@ -18,9 +18,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 REPO = Path(__file__).resolve().parents[2]
-TOOL = REPO / "py" / "sync_manifest.py"
+sys.path.insert(0, str(REPO / "py"))
+TOOL = PATHS.path("file_py_sync_manifest_py")
 
 
 def _git(root: Path, *args: str) -> None:

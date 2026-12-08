@@ -63,6 +63,12 @@ from sihruntime.providers import (  # noqa: E402
     IDENTITY_KEYS, OpenAICompatible, _assemble_openai_sse, _from_anthropic_message,
     _sse_events, response_identity)
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 TASKBOOK_POLICY_PATH = REPO_ROOT / "core" / "law" / "taskbook-policy.toml"
 
 # 夹具：与 test_taskbook2 同源的 lint 正样本（施工型书：十节齐、零唠叨词）。
@@ -546,7 +552,7 @@ class NoUnclosedFileGuard(unittest.TestCase):
     """
 
     GUARD_FILES = (
-        REPO_ROOT / "py" / "model_snapshot.py",
+        PATHS.path("file_py_model_snapshot_py"),
         Path(__file__).resolve(),
     )
 

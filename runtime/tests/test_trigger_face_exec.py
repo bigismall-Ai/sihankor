@@ -41,9 +41,15 @@ sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import evolution  # noqa: E402 触发面执法面（py/evolution.py）
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 POLICY_SRC = REPO_ROOT / "core" / "law" / "evolution-policy.toml"
 LEASE_SRC = REPO_ROOT / "core" / "law" / "lease-policy.toml"
-EVOLUTION_SRC = REPO_ROOT / "py" / "evolution.py"
+EVOLUTION_SRC = PATHS.path("file_py_evolution_py")
 
 # ==========================================================================
 # 预注册（开考前写死；实现须对上，不得回改本块去迎合实现）
