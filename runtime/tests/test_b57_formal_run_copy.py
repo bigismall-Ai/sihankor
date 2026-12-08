@@ -43,7 +43,7 @@ for _p in (str(RUNTIME), str(RUNTIME.parent)):
         sys.path.insert(0, _p)
 
 #: 棋规目录（formal 面）。
-FORMAL = PATHS.path("core_formal")
+FORMAL = PATHS.get("core_formal")
 #: 仓本位棋规件（法源侧锚件——**一字不许改**，对表闸锚着它的形状）。
 SPEC = PATHS.get("core_formal") / "closure-gate.tla"
 #: 机械变换脚本（批57 新建件）。

@@ -67,7 +67,7 @@ EXISTING_SUITES = ("test_judge_coverage_gate.py", "test_b88a_intent_workorder_br
 def load_formulas() -> dict[str, dict]:
     """两册公式按 fact_id 收集（真读 TOML，不抄快照）。"""
     out: dict[str, dict] = {}
-    model = PATHS.path("core_mathematical_model")
+    model = PATHS.get("core_mathematical_model")
     for book in sorted(model.glob("*.toml")):
         doc = tomllib.loads(book.read_text(encoding="utf-8"))
         for f in doc.get("formula", []):

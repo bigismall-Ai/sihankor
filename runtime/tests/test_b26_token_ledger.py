@@ -52,7 +52,7 @@ PATHS = boot.paths(REPO)
 SCAN_FILES = [
     RUNTIME / "bench" / "bank.toml",
     *sorted((RUNTIME / "agents").glob("*.toml")),
-    *sorted((PATHS.path("core_law")).glob("*.toml")),
+    *sorted((PATHS.get("core_law")).glob("*.toml")),
 ]
 
 #: 「限模型输出量」类键名（命中即点名）。

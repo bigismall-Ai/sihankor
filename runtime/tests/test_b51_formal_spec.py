@@ -362,7 +362,7 @@ class TestHonestScope(unittest.TestCase):
 
     def test_no_tlc_result_claimed(self):
         """目录里**不得**有冒充 TLC 产出的反例轨迹件（没跑过就没有）。"""
-        for path in (PATHS.path("core_formal")).iterdir():
+        for path in (PATHS.get("core_formal")).iterdir():
             self.assertNotRegex(path.name, r"(counterexample|trace|tlc-out|result)",
                                 "目录里出现了疑似 TLC 产出件——本批没跑 TLC")
 

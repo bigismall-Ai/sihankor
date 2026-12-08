@@ -96,10 +96,10 @@ class LiveReport(unittest.TestCase):
         detail = payload["detail"]
 
         formulas = 0
-        for path in sorted((PATHS.path("core_mathematical_model")).glob("*.toml")):
+        for path in sorted((PATHS.get("core_mathematical_model")).glob("*.toml")):
             formulas += len(tomllib.loads(path.read_text(encoding="utf-8")).get("formula", []))
         both: dict[str, set[bool]] = defaultdict(set)
-        for path in sorted((PATHS.path("witness_fixtures")).glob("*.toml")):
+        for path in sorted((PATHS.get("witness_fixtures")).glob("*.toml")):
             for case in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):
                 both[case["fact"]].add(bool(case["expected"]))
         double = sum(1 for expected in both.values() if expected == {True, False})

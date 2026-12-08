@@ -242,7 +242,7 @@ class WitnessFace(unittest.TestCase):
 
     def test_each_fact_positive_and_negative(self):
         formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
-        wdir = PATHS.path("witness_fixtures")
+        wdir = PATHS.get("witness_fixtures")
         for fid in PGL_IDS:
             cases = []
             for path in sorted(wdir.glob(f"{fid}.toml")):
@@ -262,7 +262,7 @@ class WitnessFace(unittest.TestCase):
     def test_selftest_flip_red(self):
         """自证：每条期望取反必红（期望不承重即本面是摆设）。"""
         formulas = {f["fact_id"]: f["expression"] for f in load_book()["formula"]}
-        wdir = PATHS.path("witness_fixtures")
+        wdir = PATHS.get("witness_fixtures")
         for fid in PGL_IDS:
             for path in sorted(wdir.glob(f"{fid}.toml")):
                 for c in tomllib.loads(path.read_text(encoding="utf-8")).get("case", []):

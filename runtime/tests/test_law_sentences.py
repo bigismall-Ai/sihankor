@@ -38,7 +38,7 @@ PATHS = boot.paths(REPO)
 # validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 
-MODEL = PATHS.path("core_mathematical_model")
+MODEL = PATHS.get("core_mathematical_model")
 PINNED = PATHS.get("generated") / "model" / "identities.tsv"
 REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 

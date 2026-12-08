@@ -396,7 +396,7 @@ class GateLayerTests(unittest.TestCase):
         )
         expected_targets = {
             path.resolve()
-            for path in (PATHS.path("toolkit_devices")).glob("governance_*")
+            for path in (PATHS.get("toolkit_devices")).glob("governance_*")
             if path.is_dir()
         }
         actual_targets = {

@@ -21,9 +21,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
-PY = ROOT / "py"
-sys.path.insert(0, str(PY))
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+ROOT = REPO
+PY = PATHS.get("toolkit_devices")
 
 import code_index as ci  # noqa: E402  被测设备面
 

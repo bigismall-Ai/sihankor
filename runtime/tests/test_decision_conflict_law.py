@@ -24,7 +24,7 @@ import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
 ROOT = Path(__file__).resolve().parents[2]
-MODEL = PATHS.path("core_mathematical_model")
+MODEL = PATHS.get("core_mathematical_model")
 BOOK = "agent-runtime.toml"
 REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 WITNESS_DIR = PATHS.get("witness_fixtures")
