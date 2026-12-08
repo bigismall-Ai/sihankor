@@ -28,8 +28,10 @@ sys.path.insert(0, str(REPO / "py"))
 
 import eyes  # noqa: E402  眼睛插座（装载面在本件，执法面在 py/eyes/llm.py）
 from eyes.llm import LlmJudge  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY_PATH = REPO / "core" / "law" / "eye-policy.toml"
+POLICY_PATH = PATHS.get("core_law") / "eye-policy.toml"
 
 
 class _TransportReached(Exception):

@@ -45,12 +45,14 @@ from bench import bank as bankmod          # noqa: E402
 from bench import runner as runnermod      # noqa: E402
 from sihruntime import providers as provmod  # noqa: E402
 from sihruntime.intentpipe import fill as fillmod  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 #: 守门考题的扫描面（工单 §考题 8 点名的三处）。
 SCAN_FILES = [
     RUNTIME / "bench" / "bank.toml",
     *sorted((RUNTIME / "agents").glob("*.toml")),
-    *sorted((REPO / "core" / "law").glob("*.toml")),
+    *sorted((PATHS.path("core_law")).glob("*.toml")),
 ]
 
 #: 「限模型输出量」类键名（命中即点名）。
@@ -383,7 +385,7 @@ class SemanticGateNoGenCap(unittest.TestCase):
 
     def test_law_file_has_no_fill_max_tokens(self):
         doc = tomllib.loads(
-            (REPO / "core" / "law" / "semantic-gate.toml").read_text(encoding="utf-8"))
+            (PATHS.get("core_law") / "semantic-gate.toml").read_text(encoding="utf-8"))
         self.assertNotIn("fill_max_tokens", doc.get("semantic") or {})
 
     def test_read_fill_shape_passes_no_limit(self):
@@ -479,7 +481,7 @@ class RepoGuardScanner(unittest.TestCase):
     def test_scanner_reaches_subtables(self):
         """扫描器得能点到子表——否则它就是个假闸（拿本件自己的值当反例验一次）。"""
         doc = tomllib.loads(
-            (REPO / "core" / "law" / "intent-pipeline-law.toml").read_text(encoding="utf-8"))
+            (PATHS.get("core_law") / "intent-pipeline-law.toml").read_text(encoding="utf-8"))
         clause = [row for row in doc.get("clause") or []
                   if str(row.get("id")) == "budget"][0]
         self.assertIn("single_case_tokens", clause)
@@ -516,7 +518,7 @@ class ExternalTierZeroMeansUnlimited(unittest.TestCase):
 
     def test_production_builder_declares_zero_external_tiers(self):
         doc = tomllib.loads(
-            (REPO / "core" / "law" / "budget-policy.toml").read_text(encoding="utf-8"))
+            (PATHS.get("core_law") / "budget-policy.toml").read_text(encoding="utf-8"))
         builder = [row for row in doc.get("agent") or []
                    if str(row.get("name")) == "builder"][0]
         self.assertEqual(builder["budget"]["external_call_tokens"], 0)

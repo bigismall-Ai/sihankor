@@ -35,9 +35,11 @@ sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(REPO))
 
 import enforcement_registry as er  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-PROOFS = REPO / "runtime" / "proofs"
-REGISTRY = REPO / "core" / "law" / "enforcement-registry.toml"
+PROOFS = PATHS.get("runtime_proofs")
+REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 
 #: 四件新锚（文件名, 末行 JSON 的 tool 名, 锚表 id）＋打样两件（回归护栏）。
 NEW_ANCHORS = [
@@ -83,7 +85,7 @@ def run_anchor(script: str, tool: str) -> dict:
 
 def run_sensor() -> dict:
     """真跑锚核验传感器（py/feedback.py verify-anchors）。"""
-    proc = subprocess.run([sys.executable, str(REPO / "py" / "feedback.py"),
+    proc = subprocess.run([sys.executable, str(PATHS.get("file_py_feedback_py")),
                            "verify-anchors"],
                           capture_output=True, text=True, timeout=300,
                           cwd=str(REPO))
@@ -260,7 +262,7 @@ class RegistryAnchorTableTwoWay(unittest.TestCase):
 class RustNegativeCase(unittest.TestCase):
     """⑥rust 本的「只篡 t」负例在场（cargo test chain_tamper_t_only_detected）。"""
 
-    RUST = REPO / "rust" / "sihankor-core"
+    RUST = PATHS.get("engine_kernel")
     NEG = "chain_tamper_t_only_detected"
 
     def test_rust_negative_case_source_present(self):
