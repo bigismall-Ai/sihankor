@@ -24,11 +24,17 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 #: 脚本件在仓内的相对位置（runtime 与 experiments/rigs 同级——考场机与主仓同构）。
-SCRIPT = ROOT.parent / "experiments" / "rigs" / "sr_judge_e2e.py"
+SCRIPT = PATHS.get("experiments") / "rigs" / "sr_judge_e2e.py"
 
 
 def load_script():

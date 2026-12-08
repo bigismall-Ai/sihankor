@@ -72,6 +72,12 @@ sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
 
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
+
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
+
 #: 卷面里的两个 F2P 节点＋一个回归节点（假名——零题目知识）。
 NODES = ["pkg/tests/test_a.py::test_one", "pkg/tests/test_a.py::test_two"]
 P2P_NODE = "pkg/tests/test_a.py::test_regress"
@@ -449,7 +455,7 @@ class SummaryTableAndBookTest(unittest.TestCase):
         for form in ("pytest", "unittest", "sympy"):
             self.assertTrue(summary[form], form)
         # 执法面**不许**出现这些形制的正则原文（判据只住数据件）。
-        source = (ROOT / "bench" / "judge.py").read_text(encoding="utf-8")
+        source = (PATHS.get("runtime_bench") / "judge.py").read_text(encoding="utf-8")
         code_lines = [ln for ln in source.splitlines()
                       if not ln.strip().startswith("#")]
         blob = "\n".join(code_lines)

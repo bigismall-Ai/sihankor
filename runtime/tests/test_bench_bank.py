@@ -31,11 +31,14 @@ from pathlib import Path
 
 RUNTIME = Path(__file__).resolve().parents[1]
 REPO = RUNTIME.parent
+sys.path.insert(0, str(REPO / "py"))
 sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import judge as judgemod        # noqa: E402
 from bench import runner as runnermod      # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 BANK_PATH = RUNTIME / "bench" / "bank.toml"
 
@@ -287,7 +290,7 @@ class JudgeBidirectional(unittest.TestCase):
 
     def test_judge_is_zero_llm(self):
         """判卷器零 LLM：判卷面不得出现任何模型端口／出网调用。"""
-        src = (RUNTIME / "bench" / "judge.py").read_text(encoding="utf-8").lower()
+        src = (PATHS.get("runtime_bench") / "judge.py").read_text(encoding="utf-8").lower()
         for word in ("model_call", "chat/completions", "openai", "anthropic",
                      "api_key", "make_provider", "urllib.request", "requests.post"):
             self.assertNotIn(word, src, f"判卷器源码出现模型／出网面词：{word}")
@@ -486,7 +489,7 @@ class GoldIsolation(unittest.TestCase):
                                          f"{q.id}: accept_cmds 含金标")
 
     def test_runner_source_declares_gold_isolation(self):
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         self.assertIn("金标", src, "跑批器源码须写死「金标绝不喂引擎」的约束")
 
 
@@ -517,7 +520,7 @@ class BenchCliSurface(unittest.TestCase):
 
     def test_cli_is_registered_in_registry(self):
         """册盘对表：bench 行在注册表里（in_gates=false 一行＋裁定口径）。"""
-        reg = (REPO / "core" / "law" / "cli-registry.toml").read_text(encoding="utf-8")
+        reg = (PATHS.get("core_law") / "cli-registry.toml").read_text(encoding="utf-8")
         self.assertIn('name = "bench"', reg)
         self.assertIn("runtime/bench/", reg)
 

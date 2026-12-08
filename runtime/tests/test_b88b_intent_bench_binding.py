@@ -39,6 +39,8 @@ from bench import runner as runnermod                     # noqa: E402
 from sihruntime import workorder as womod                # noqa: E402
 from sihruntime.artifacts import Artifacts               # noqa: E402
 from sihruntime.ledger import Ledger                     # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
 PARAMS_ENV = womod.INTENT_PARAMS_ENV
 
@@ -388,7 +390,7 @@ class BindingKeyPresence(unittest.TestCase):
     # ---- 结构核（AST）：`intent_binding` 键只写一处，且写在 `if binding:` 守卫内 ----
     def test_intent_binding_written_only_under_truthy_guard(self):
         """不许回潮成无条件写：全仓 `base["intent_binding"]` 只写一处，且守卫非空。"""
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         tree = ast.parse(src)
         guarded_hits: list[tuple[str, str]] = []
         unguarded_hits: list[str] = []
@@ -409,7 +411,7 @@ class BindingKeyPresence(unittest.TestCase):
 
     def test_guard_is_binding_truthiness(self):
         """守卫就是 `if binding:`（空绑定不进键）。"""
-        src = (RUNTIME / "bench" / "runner.py").read_text(encoding="utf-8")
+        src = (PATHS.get("runtime_bench") / "runner.py").read_text(encoding="utf-8")
         tree = ast.parse(src)
         fn = next(n for n in ast.walk(tree)
                   if isinstance(n, ast.FunctionDef) and n.name == "_apply_intent_binding")

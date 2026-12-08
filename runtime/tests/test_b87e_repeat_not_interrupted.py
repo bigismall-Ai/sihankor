@@ -29,6 +29,7 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "py"))
 for p in (str(REPO / "py"), str(REPO / "runtime"), str(REPO / "runtime" / "tests")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -38,8 +39,10 @@ import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（impo
 from sihruntime import liveness  # noqa: E402
 from sihruntime.engine import Engine, Session  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+PATHS = boot.paths(REPO)
 
-POLICY = REPO / "core" / "law" / "liveness-policy.toml"
+POLICY = PATHS.get("core_law") / "liveness-policy.toml"
 
 
 def _hist(rows):
