@@ -28,7 +28,7 @@ import desk  # noqa: E402  总台门面（导入环境由 runner 给）
 def _marker_rels() -> tuple[str, str, str]:
     """canonical marker 组合的仓根相对名（经键取，不拼布局字面）。"""
     return (desk.paths.rel("core_law", "cli-registry.toml"),
-            desk.paths.rel("toolkit_devices", "sih.py"),
+            desk.paths.rel("sih_src"),
             "lean-toolchain")
 
 
@@ -45,7 +45,7 @@ def _current_combo_in_place() -> bool:
     目标布局的 marker 组合由 root 设备持有，门面不自存第二套——换布局时这两条
     「要造完整标志根」的用例跳过（红例仍照跑）。
     """
-    return (desk.paths.join("toolkit_devices", "sih.py").is_file()
+    return (desk.paths.join("sih_src").is_file()
             and desk.paths.join("core_law", "cli-registry.toml").is_file())
 
 
@@ -87,7 +87,7 @@ class BootChannelTest(unittest.TestCase):
             sandbox = Path(tds) / "sandbox"
             sandbox.mkdir()
             # 有 py 段文件，但不是 canonical 的 sih.py → 该套组合不被认
-            other_py = desk.paths.rel("toolkit_devices", "not_sih.py")
+            other_py = desk.paths.rel("sih_src").replace("sih.py", "not_sih.py")
             _write(sandbox, (desk.paths.rel("core_law", "cli-registry.toml"),
                              other_py, "lean-toolchain"))
             with self.assertRaises(SystemExit) as ctx:
