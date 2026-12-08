@@ -276,7 +276,7 @@ else
   rehearsal=0
 fi
 
-# ── 模式：旧五枚模式旗已作废（R97.1／R97.2）——本包装**不再 export 旧旗**。
+# ── 模式：旧四枚模式旗已作废（R97.1／R97.2）——本包装**不再 export 旧旗**。
 #    双写开否由**法源政策件**的 [page.mode] 段决定；本包装只把「页根／库路」位置旗
 #    摆好（位置类旗照既有登记走，R97.4）。要临时改模式，走总台正门：
 #      sih ledger-launch --ledger-mode write_mode=dual_write --ticket <授权单号> -- <命令…>

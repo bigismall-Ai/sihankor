@@ -108,7 +108,7 @@ agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 
 [page.mode]
 # 账本读面／写面模式（R97.1）——判据住本段，**代码只求值**（唯一求值点：
-# py/page_ledger/policy.py 的 resolve_mode()）；旧五枚模式旗的环境变量写法已作废。
+# py/page_ledger/policy.py 的 resolve_mode()）；旧四枚模式旗的环境变量写法已作废（位置旗另论）。
 # read_mode ：legacy      ＝读旧库／旧台账（旧面一字不变）
 #             page_ledger ＝读活页账投影
 # write_mode：legacy_only ＝只写旧库（不双写）；dual_write ＝旧库＋页双写
