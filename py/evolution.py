@@ -1100,7 +1100,7 @@ def selftest(root: Path = ROOT) -> int:
 # 三件分工（定死）：钟管到期、watch 管到达、巡检管该不该动——三方只投事件，
 #   巡检唯一唤醒通道＝唤醒账新行。铁律：只投事件、不启 run、不自启进程。
 # 判据住 core/law/evolution-policy.toml [watch]／[timer] 段；本件只求值。
-# 投递面一律经 py/queue_consume.py 消费面（scope=wake-delivery，幂等三件引 LSE-08）。
+# 投递面一律经 queue-consume 设备消费面（scope=wake-delivery，幂等三件引 LSE-08）。
 
 GENESIS = "0000000000000000"
 WAKE_CURSOR_REL = PATHS.rel("generated", "evolution", "watch-cursor.json")

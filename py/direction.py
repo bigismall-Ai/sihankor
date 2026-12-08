@@ -425,7 +425,7 @@ def _clause_text(clause: dict) -> str:
 
 def gate_names(root: Path = ROOT) -> set[str]:
     sys.path.insert(0, str(_paths_for(root).get("toolkit_devices")))
-    import gates  # 门名真身＝py/gates.py GATES；门跑时即在跑它
+    import gates  # 门名真身＝gates 设备的 GATES 表；门跑时即在跑它
     return {name for name, _, _ in gates.GATES}
 
 

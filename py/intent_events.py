@@ -13,7 +13,7 @@
   tide_poc.py EVENT_TYPES 里 D5 意图事件族入账批已扩员的三型（册、码同名绑定）。
 
 事件体照 INT-23/24/25 见证夹具口径带 (h, kappa, state)（kappa＝精确有理串）。
-工单面消费：sihruntime/workorder.py 与 chat_entry.py 按只读面重放本账，
+工单面消费：runtime 侧工单件（workorder）与 chat_entry.py 按只读面重放本账，
 查「来源假设是否认准（state=C）」与封口时 κ（AGT-17）。两读者不 import 本件
 （runtime 不进 py/ 的 PYTHONPATH）——重放逻辑约 30 行，两侧各持一份同口径副本，
 公式与 tide_poc.append_event 逐字一致（sha16(prev|type|canon(payload))）。
@@ -33,7 +33,7 @@
     不许硬编码。幂等口径：同 h 已在账不重写 opened（判同合并 same＝并入既有假设，
     不另立假设、不写重复 opened——一意图一假设，批内多锚点与逐轮重拆都不破此口径）；
     同 h 已认准不重落 transitioned（重复确认重放语义不漂）；已 U 不重落回迁。
-    runtime 读账侧（sihruntime/workorder.py）持同式参数读法与哈希链读法（零 import，
+    runtime 读账侧（工单件 workorder）持同式参数读法与哈希链读法（零 import，
     对表测试钉同值同读数）。
 本件不设命令行入口（不是 CLI、不上 cli-registry 册）——自检经 intent-chain 的
 selftest 进程内调 _selftest()，册外 CLI 红线（自报门册盘对表）即由此起。
@@ -59,7 +59,7 @@ ACCT_SUFFIX = os.path.splitext(PATHS.rel("gate_ledger"))[1]
 LEDGER_NAME = "intent-events" + ACCT_SUFFIX
 LEDGER = PATHS.join("core_law", LEDGER_NAME)
 # 假设生命周期参数件（[hypothesis] 段：κ 两值＋状态词）——写侧现读、缺件即红。
-# 与 runtime/sihruntime/workorder.py 的同式读法零 import 对表（测试钉同值）。
+# 与 runtime 侧工单件（workorder）的同式读法零 import 对表（测试钉同值）。
 HYP_PARAMS_ENV = "SIH_INTENT_PARAMS"
 HYP_PARAMS = PATHS.join("core_law", "intent-chain-params.toml")
 GENESIS = "0" * 16

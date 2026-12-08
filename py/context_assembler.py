@@ -841,7 +841,7 @@ def _unit_gate(reg: dict, kid: str, budget: int | None,
     本函数只改「单元闸何时触发」，不改「触发后怎么办」：超限仍转指针卡（原文落物件库、
     卡带 ref／preview、kind 不换装）。
     份额覆盖表（批 15）路径同享本语义：份额取覆盖后的值（法定默认值仍住法册不动）。
-    口径与 runtime 生产侧（sihruntime/context.py 的 task_section）同式——两边同口径，
+    口径与生产侧装配件（context 设备的 task_section）同式——两边同口径，
     免得「生产侧按单元放行、装配器按份额值判超限却无 ref」的拒装（批 18 拆掉的开局闷杀）。
     """
     k = reg["kinds"][kid]
