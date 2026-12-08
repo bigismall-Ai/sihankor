@@ -51,8 +51,8 @@ class SandboxCarriesRootDevice(unittest.TestCase):
                     for name, rels in markers.items()}
             self.assertTrue(any(have.values()),
                             f"布景缺根标记组（两组都不全）：{have}；root device="
-                            f"{(tmp / 'toolkit/devices/root/src/root_resolver.py').exists()}")
-            self.assertTrue((tmp / "toolkit/devices/root/src/root_resolver.py").is_file(),
+                            f"{(tmp / boot.ROOT_DEVICE_ENTRY_REL).exists()}")
+            self.assertTrue((tmp / boot.ROOT_DEVICE_ENTRY_REL).is_file(),
                             "布景缺 root 设备入口（boot 上行找不到总台）")
 
 

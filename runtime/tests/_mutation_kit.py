@@ -25,10 +25,26 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(ROOT / "py"))
-sys.path.insert(0, str(ROOT))
+# 树锚前言（R143.1）：自本件位置上行找引导件 py/boot.py（唯一名锚），把总台的搜索路径喂上；找不到即停。
+import sys as _sys
+from pathlib import Path as _Path
+
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：上行找不到 py/boot.py")
+
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+ROOT = boot.repo_root(Path(__file__))
+for _d in boot.import_surface_dirs():
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
 
 import gates as gates_mod  # noqa: E402  GATES 门名真身（单一事实源＝py/gates.py）
 
@@ -334,13 +350,15 @@ def _stage(only: str, td: Path) -> Path:
                             "materials", ".playground", ".sessions",
                             "swebench_verified.parquet"),
                         dirs_exist_ok=True)
-    src_lt = ROOT / "lean-toolchain"
-    if src_lt.is_file():
-        shutil.copy2(src_lt, tmp / "lean-toolchain")
-    elif src_lt.is_dir():
-        shutil.copytree(src_lt, tmp / "lean-toolchain",
-                        ignore=shutil.ignore_patterns("target", "__pycache__"),
-                        dirs_exist_ok=True)
+    # 标记组与根设备入口按 root 设备的 canonical 组合补拷（单一事实源＝root 设备，
+    # R143.2①：lean-toolchain 等 marker 件是单件文件，copytree 面盖不住的从这里补）。
+    for _rels in boot.markers().values():
+        for _rel in _rels:
+            if (ROOT / _rel).is_file():
+                _dst = tmp / _rel
+                if not _dst.exists():
+                    _dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(ROOT / _rel, _dst)
     if only == "cargo":
         real_target = ROOT / "rust" / "sihankor-core" / "target"
         (tmp / "rust/sihankor-core/target").symlink_to(real_target)
