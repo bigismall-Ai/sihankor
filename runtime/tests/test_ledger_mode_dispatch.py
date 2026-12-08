@@ -166,28 +166,32 @@ class ResolveModeTests(EnvBase):
         """R98.4「段在→按段走」：盘上政策件写什么模式、求值点与两面就按什么走。
 
         与缺席红配套的另一面：法源段**在场且生效**——read_mode／write_mode 从盘上
-        政策件经真装载面（load_policy 读盘 → 求值点 → 读面／写面开关）一路取到，
-        不是常量、不是环境变量。
+        政策件经真装载面（load_policy 读盘 → resolve_mode → read_enabled／
+        page_ledger_enabled）一路取到，不是常量、不是环境变量。
+        模块对象一律**用例体内现取**：个别测试件（如 b26 恢复代审查）会在模块级
+        摘除并还原 page_ledger，顶层绑定的引用会成孤儿——用例体内 import 拿到的
+        才是当前 sys.modules 里的那一份，求值点与两面才真正同源。
         """
+        from page_ledger import policy as current_policy  # noqa: PLC0415
+        from page_ledger import read as page_read  # noqa: PLC0415
+        from page_ledger import writer as page_writer  # noqa: PLC0415
         body = POLICY_PATH.read_text(encoding="utf-8")
         body = body.replace('read_mode  = "legacy"', 'read_mode  = "page_ledger"')
         body = body.replace('write_mode = "legacy_only"', 'write_mode = "dual_write"')
         path = self.root / "policy-with-mode.toml"
         path.write_text(body, encoding="utf-8")
-        previous = page_policy.set_mode_policy_loader(
-            lambda: page_policy.load_policy(path))
+        previous = current_policy.set_mode_policy_loader(
+            lambda: current_policy.load_policy(path))
         try:
-            mode = page_policy.resolve_mode()
+            mode = current_policy.resolve_mode()
             self.assertEqual(mode["read_mode"], "page_ledger")
             self.assertEqual(mode["write_mode"], "dual_write")
             self.assertEqual(mode["source"], "policy")
             self.assertIsNone(mode["ticket"])
-            from page_ledger import read as page_read  # noqa: PLC0415
-            from page_ledger import writer as page_writer  # noqa: PLC0415
             self.assertTrue(page_read.read_enabled())
             self.assertTrue(page_writer.page_ledger_enabled())
         finally:
-            page_policy.set_mode_policy_loader(previous)
+            current_policy.set_mode_policy_loader(previous)
 
     def test_mode_section_missing_keys_is_red(self) -> None:
         """段在但缺 read_mode／write_mode ⇒ 同样装载即红（法源写作不全＝没定）。"""
@@ -235,22 +239,23 @@ class ResolveModeTests(EnvBase):
         「只立值域、未接线」值）。
         """
         from _ledger_mode import _policy_with_mode  # noqa: PLC0415
-        os.environ[page_policy.SESSION_MODE_ENV] = json.dumps(
+        from page_ledger import policy as current_policy  # noqa: PLC0415
+        os.environ[current_policy.SESSION_MODE_ENV] = json.dumps(
             {"write_mode": "page_ledger_only", "ticket": "T-1",
              "by": "tester", "at": "2026-12-08T00:00:00Z"})
-        mode = page_policy.resolve_mode()
+        mode = current_policy.resolve_mode()
         self.assertEqual(mode["write_mode"], "page_ledger_only")
         self.assertEqual(mode["source"], "session")
-        os.environ.pop(page_policy.SESSION_MODE_ENV)
+        os.environ.pop(current_policy.SESSION_MODE_ENV)
         doc = _policy_with_mode({"read_mode": "legacy",
                                  "write_mode": "page_ledger_only"})
-        previous = page_policy.set_mode_policy_loader(lambda: doc)
+        previous = current_policy.set_mode_policy_loader(lambda: doc)
         try:
-            mode = page_policy.resolve_mode()
+            mode = current_policy.resolve_mode()
             self.assertEqual(mode["write_mode"], "page_ledger_only")
             self.assertEqual(mode["source"], "policy")
         finally:
-            page_policy.set_mode_policy_loader(previous)
+            current_policy.set_mode_policy_loader(previous)
 
     def test_out_of_closed_set_is_red(self) -> None:
         os.environ[page_policy.SESSION_MODE_ENV] = json.dumps(
