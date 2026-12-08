@@ -1,7 +1,7 @@
 """反哺通道考题（震荡机制批 law/oscillation，施工图 exp-oscillation-SPEC.md）——八问先红后绿。
 
-法源：feedback-policy.toml（三针闭集／FB 项键闭集／事件闭集＋泊界迁移表／
-每批上限／人签面／闭账判据）＋ enforcement-registry.toml [redlist] 三态归因
+法源：反哺政策件（core_law 键；三针闭集／FB 项键闭集／事件闭集＋泊界迁移表／
+每批上限／人签面／闭账判据）＋ 执法登记册（core_law 键）[redlist] 三态归因
 ＋ [anchors] 忠实性锚面；判据全从法源件现读，测试里不抄闭集进断言字面量。
 
 考题八型（每型必须红得起来——断言「拒」而不是「没发生」）：
@@ -35,18 +35,29 @@ import types
 import unittest
 from pathlib import Path
 
-import boot  # noqa: E402  唯一 bootstrap（导入环境由 runner／测试命令给）
+import desk  # noqa: E402  总台门面（根／路径句柄／按名命令句柄；导入环境由 runner 给）
 
-REPO_ROOT = boot.repo_root(Path.cwd())
-PATHS = boot.paths(REPO_ROOT)
-import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
-# 归属清单 ownership.csv:161：device=feedback，current_runner=legacy unittest discover。
-# 过渡态：被测件按注册表名取；本文件仍直 import（路 B 门面到位后换成只经总台 call，
-# 用户批注二 2026-12-08：进 git 的测试只许经总台；换装由 P3-TESTKIT 同批完成）。
-_FB = boot.tool("feedback", root=REPO_ROOT)
+REPO_ROOT = desk.root()
+PATHS = desk.paths
+import pathreg  # noqa: E402  共享解析库（desk 导入时 boot.paths 已放入导入面；沙箱根经它取键）
+# 归属清单 test-ownership.csv:161：device=py/feedback.py，current_runner=legacy unittest discover。
+# 本件是 feedback 设备的自测：路径全走 desk.paths／PATHS；被测行为有登记命令覆盖的走
+# desk.call("feedback", …)；内部函数级断言保留直 import 并逐条注明「待设备开口」。
+_FB = desk.tool("feedback")
 
-import enforcement_registry as ereg  # noqa: E402  登记册（红清单差集＋锚核验通道）
-import feedback as fb  # noqa: E402  反哺通道（段一执法面）
+# 待设备开口：enforcement-registry 无 redlist_diff／anchor_slice_problems 命令口，
+# 需为该设备开一个「归因＋锚核验」登记命令（牵动 cli-registry.toml 一行与铭牌）；
+# 本批按工单保留直 import 测试内部函数。
+import enforcement_registry as ereg  # noqa: E402
+# 设备自测：feedback 自身内部函数（Ctx／read_chain／load_policy 等）无命令口，
+# 保留直 import；导入环境由 runner 给（本件 owner 设备在 py，由固定通道覆盖）。
+import feedback as fb  # noqa: E402
+
+
+def _declared(reg, rel):
+    """注册表登记串→绝对路径：优先 resolve_declared（路 A 更正 API），缺则以 resolve_rel 同口径承接。"""
+    resolver = getattr(reg, "resolve_declared", None)
+    return resolver(rel) if resolver is not None else reg.resolve_rel(rel)
 
 POLICY_PATH = PATHS.join("core_law", "feedback-policy.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
@@ -431,10 +442,11 @@ class AnchorSliceTest(unittest.TestCase):
     """⑥ 锚核验：真册真锚跑绿；篡改锚引文行→红点名；复原→绿。"""
 
     def test_real_anchors_are_green(self):
-        doc = ereg.load_registry(REGISTRY_PATH)
-        formulas = fb.book_formulas(BOOKS_DIR)
-        problems = ereg.anchor_slice_problems(doc, REPO_ROOT, formulas)
-        self.assertEqual(problems, [], f"真册真锚须绿：{problems}")
+        # 被测行为有登记命令覆盖：footer verify-anchors 跑真册真锚
+        proc = desk.call("feedback", ["verify-anchors"])
+        self.assertEqual(proc["exit"], 0, proc["stderr"])
+        self.assertEqual(proc["last_json"]["status"], "ok",
+                         proc["last_json"].get("detail"))
 
     def test_tampered_anchor_quote_is_red_then_restored(self):
         with tempfile.TemporaryDirectory() as tds:
@@ -442,7 +454,6 @@ class AnchorSliceTest(unittest.TestCase):
             reg = pathreg.Registry(root, registry_path=PATHS.registry_path)
             # 临时副本仓：真模型册＋真锚件＋真登记册（路径经沙箱注册表取）
             shutil.copytree(BOOKS_DIR, reg.path("core_mathematical_model"))
-            reg.path("runtime_proofs").mkdir(parents=True)
             reg.path("core_law").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REGISTRY_PATH, reg.join("core_law", "enforcement-registry.toml"))
             # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
@@ -451,9 +462,9 @@ class AnchorSliceTest(unittest.TestCase):
             for entry in (doc.get("anchors") or {}).get("entry") or []:
                 rel = str(entry.get("file") or "")
                 self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
-                dst = reg.resolve_declared(rel)
+                dst = _declared(reg, rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(PATHS.resolve_declared(rel), dst)
+                shutil.copyfile(_declared(PATHS, rel), dst)
             formulas = fb.book_formulas(reg.get("core_mathematical_model"))
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
@@ -480,7 +491,7 @@ class AnchorSliceTest(unittest.TestCase):
         """两件忠实性锚各自声明 covers 行（锚面在盘）。"""
         doc = ereg.load_registry(REGISTRY_PATH)
         for entry in (doc.get("anchors") or {}).get("entry") or []:
-            covers = ereg.anchor_covers_of(PATHS.resolve_declared(str(entry["file"])))
+            covers = ereg.anchor_covers_of(_declared(PATHS, str(entry["file"])))
             self.assertTrue(covers, f"锚 {entry['id']} 须有 covers 行")
             self.assertEqual({str(c["fact_id"]) for c in covers},
                              {str(x) for x in entry["covers"]},
@@ -549,9 +560,9 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         block, _ = fb.formula_block(book, str(item["fact_id"]))
         self.assertIn(str(item["quote"]), block, "真项引文须逐字在册（改册即能验漂）")
         # 针二·器械／针三·审阅档：路径在盘
-        self.assertTrue(PATHS.resolve_declared(str(item["instrument"]).split(":")[0]).exists(),
+        self.assertTrue(_declared(PATHS, str(item["instrument"]).split(":")[0]).exists(),
                         "器械路径须在盘")
-        self.assertTrue(PATHS.resolve_declared(str(item["review"]).split(":")[0]).exists(),
+        self.assertTrue(_declared(PATHS, str(item["review"]).split(":")[0]).exists(),
                         "审阅档须在盘")
         # 项内不载裁决文（纪律一）
         forbidden = set(tomllib.loads(
@@ -559,12 +570,14 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         self.assertFalse(forbidden & set(item), f"项内不许裁决文：{forbidden & set(item)}")
 
     def test_real_event_chain_is_legal(self):
-        policy, problems = fb.load_policy(POLICY_PATH)
-        self.assertEqual(problems, [], f"政策件须绿：{problems}")
+        # 被测行为有登记命令覆盖：feedback verify 跑两本只追加账链＋事件序合法性
+        proc = desk.call("feedback", ["verify"])
+        self.assertEqual(proc["exit"], 0, proc["stderr"])
+        self.assertEqual(proc["last_json"]["status"], "ok",
+                         proc["last_json"].get("detail"))
+        # 逐事件序按件判仍需事件明细：保留 read_chain（待设备开口）。
         events, problems = fb.read_chain(LEDGER_PATH)
         self.assertEqual(problems, [], f"真事件账链须绿：{problems}")
-        self.assertEqual(fb.ledger_problems(events, policy), [],
-                         "真事件账事件序须合法")
         kinds = [e["kind"] for e in events]
         # FB-001 已由用户签发兑现（2026-11-16，RUL feedback-fb-001）——事件序活断言：
         # 前缀必须停在 promoted（agent 不代裁），其后允许 executed/recheck（人签后兑现）。

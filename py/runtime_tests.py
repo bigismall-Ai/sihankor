@@ -5,12 +5,14 @@
     runtime-tests          # 门面：照覆盖面册钉面逐件真跑（每件独立进程）
     runtime-tests --stats  # 读数（钉面清单，不跑）
     runtime-tests --gate-delta <行1> <行2>   # 门禁台账任意两行现算
+    runtime-tests --gen-manifest [清单件]    # 从归属表生成显式文件清单（无通配）
+    runtime-tests --run-manifest <清单件>    # 照清单逐件一进程，输出「测试全名→结果」
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 门禁台账现算模式（--gate-delta，行1＝上版／行2＝本次）：
     逐门算三清单——Δ_hurt（上版能过这次改坏）／Δ_gap（两版都不行）／已愈（上版红本次绿）。
     行选择器＝台账行号（1 起）或 commit 前缀。纯报告：只读台账，不改任何状态。
-    手册（known-reds 手册件）与现算的优先级注记住手册件注释面：
+    手册（known-reds.toml）与现算的优先级注记住手册件注释面：
     现算为主（台账里有的红一律现算点名），手册只补账外红（环境类、台账里没有的）。
     现算连续 N 批覆盖同名红 → 该手册条目列「可删候选」（N 住册，不写死在代码里）。
 
@@ -23,33 +25,96 @@
 """
 from __future__ import annotations
 
+import csv
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
-PATHS = _paths(ROOT)
-import pathreg  # noqa: E402  共享解析库（法源登记串按键解析）
-RUNTIME_CODE = PATHS.get("runtime_sihruntime").parent  # 包所在目录＝导入位（按归属推）
+PATHS = _paths(ROOT)  # 构造时把共享库 pathreg 放入导入面
+import pathreg  # noqa: E402  共享解析库（失败关闭异常类型）
 LAW_PATH = PATHS.join("core_law", "gate-wiring.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
 POLICY_PATH = PATHS.join("core_law", "taskbook-policy.toml")
 CLI_NAME = "runtime-tests"
 
+# 归属表与清单件：归属表是 runtime-tests 设备的**配置位**数据（非判据法源、非生成物），
+# 随设备落 toolkit/devices/runtime-tests/config/（R76.1 新件落 toolkit/；设备目录仅落配置位、
+# 未建卡/铭牌/点名册登记，属后续批次）。读取位置按键给：键 ``runtime_tests_config``
+# （path-map 行由主编排补；本批先用 --owner-table 显式路径生成清单，待键到位后缺省走键）。
+OWNER_TABLE_KEY = "runtime_tests_config"
+OWNER_TABLE_NAME = "ownership.csv"
+MANIFEST = PATHS.join("generated", "test-manifest.json")
+MANIFEST_SCHEMA = "sihankor-test-manifest@1"
+
+
+def owner_table_path() -> Path:
+    """归属表位置：设备配置位键＋件名（不拼布局字面）。"""
+    return PATHS.join(OWNER_TABLE_KEY, OWNER_TABLE_NAME)
+
+# 测试进程导入环境的固定通道目录（按归属，不按相邻推父级）：
+#   py 面（toolkit_devices 键）：boot 单锚与共享引导所在，desk 依赖它；
+#   desk 门面目录（toolkit_shared 键＋相对名）：测试 import desk 的导入位；
+#   pathreg 包目录的 src（toolkit_shared 键＋相对名）：共享解析库导入位。
+_DESK_SRC = ("toolkit_shared", "desk", "src")
+_PATHREG_SRC = ("toolkit_shared", "pathreg", "src")
+
+
+def _runtime_tree() -> Path:
+    """runtime 树＝包键 ``runtime_sihruntime`` 的父目录（按归属：包所在目录＝包的父目录）。
+
+    不按现行相邻推（``tests`` 的父级）——目标布局挪树后那样会坏。
+    """
+    return PATHS.get("runtime_sihruntime").parent
+
+
+def _test_import_path(import_keys: list[str]) -> str:
+    """测试进程 PYTHONPATH：仓根＋固定通道＋按键补目录（不按件加 owner 设备目录）。"""
+    parts = [str(ROOT), str(PATHS.get("toolkit_devices")),
+             str(PATHS.join(*_DESK_SRC)), str(PATHS.join(*_PATHREG_SRC))]
+    try:
+        parts.append(str(_runtime_tree()))
+    except pathreg.PathregError:
+        # 路 A 更正顶点给 runtime_sihruntime 键；此前（本件先落地时）缺该键即跳过——
+        # 只为不阻断不依赖 runtime 树的件（如 test_feedback），不静默改判任何行为。
+        pass
+    for key in import_keys:
+        parts.append(str(PATHS.get(key)))
+    return os.pathsep.join(parts)
+
+
+def _known_red_file(rel_in_runtime: str) -> Path:
+    """红名单条目的件路径：``tests/…`` 形经 ``tests`` 键组合（目标布局同样对）。"""
+    head, _, tail = rel_in_runtime.partition("/")
+    if head == "tests" and tail:
+        return PATHS.join("tests", *tail.split("/"))
+    return PATHS.get("tests") / rel_in_runtime
+
 
 def ledger_path() -> Path:
-    """门禁台账路径（判据住法源侧政策件 [close].ledger_path，不写死）。"""
+    """门禁台账路径（判据住法源侧政策件 [close].ledger_path，不写死）。
+
+    注册表登记的是仓根相对串：按 ``PATHS.resolve_declared`` 归到键解析（路 A 更正 API；
+    本件先落地时缺该 API 则以 ``resolve_rel`` 同一口径承接，不做「仓根 / rel」）。
+    """
     try:
         doc = tomllib.loads(POLICY_PATH.read_text(encoding="utf-8"))
         rel = str((doc.get("close") or {}).get("ledger_path") or "").strip()
     except (OSError, ValueError, tomllib.TOMLDecodeError):
         rel = ""
-    return PATHS.path("gate_ledger") if not rel else PATHS.resolve_declared(rel)
+    if not rel:
+        return PATHS.path("gate_ledger")
+    resolve_declared = getattr(PATHS, "resolve_declared", None)
+    if resolve_declared is not None:
+        return resolve_declared(rel)
+    return PATHS.resolve_rel(rel)
 
 
 def load_ledger_rows(path: Path) -> list[dict]:
@@ -144,7 +209,10 @@ def load_pin(path: Path = LAW_PATH) -> tuple[list[str], list[str]]:
         if not isinstance(pin, list) or not pin:
             return [], [f"覆盖面册门 {g.get('name')!r} 缺 pin（钉面清单空＝门跑不了任何东西）"]
         for p in pin:
-            if not PATHS.resolve_declared(p).is_file():
+            resolve_declared = getattr(PATHS, "resolve_declared", None)
+            target = (resolve_declared(p) if resolve_declared is not None
+                      else PATHS.resolve_rel(p))
+            if not Path(target).is_file():
                 problems.append(f"钉面件不在盘：{p}")
         return [str(p) for p in pin], problems
     return [], [f"覆盖面册无 cli={CLI_NAME} 的门段（本门判据缺位）"]
@@ -159,8 +227,8 @@ def run_one(rel: str) -> tuple[bool, str]:
     # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     proc = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
-        cwd=str(RUNTIME_CODE), env=env, capture_output=True, text=True, timeout=600)
+        [sys.executable, "-m", "unittest", "discover", "-s", str(PATHS.get("tests")), "-p", name],
+        cwd=str(_runtime_tree()), env=env, capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return proc.returncode == 0, (tail[-1][:160] if tail else "")
 
@@ -173,7 +241,7 @@ def env_readings() -> dict:
     blobstore 导入失败（路径不通／库坏）＝zstd false，门本身不因此崩。
     """
     out = {"python": sys.version.split()[0], "zstd": False}
-    runtime_dir = str(RUNTIME_CODE)
+    runtime_dir = str(_runtime_tree())
     inserted = runtime_dir not in sys.path
     if inserted:
         sys.path.insert(0, runtime_dir)
@@ -212,24 +280,25 @@ def witnessed(rel: str) -> list[str]:
 
 
 def _canon(rel: str) -> str:
-    """钉面形与册条形归一到册条形（批61 归并 F1 修）。
+    """钉面名→红名单册条形（更正二：经 resolve_declared 解析成 tests 键下的件）。
 
-    钉面 relpath 是仓根形（运行时树前缀＋tests/…；照门接线册钉面口径），红名单
-    条目是运行时树形 `tests/…`（照 load_known_reds 验盘口径）——文件粒度点名
-    前先归一，否则两形永不相交、钉面红一律误报「新增红」
-    （ACCEPT-B61-FINAL 项8 实锤：batch82 在册红被报新增红）。
-
-    归一口径（更正二）：先把仓根相对串经键解析成件，再相对 `tests` 键取余段
-    （两种布局都成立；不按现行目录剥前缀）。
+    钉面 relpath 是仓根形，红名单条目是测试面键内形。经 ``resolve_declared`` 把
+    钉面名落到 ``tests`` 键下，再取该键内相对名拼回册条形——不剥前缀、不数层级。
+    解析不了则原样返回（不猜）。
     """
+    tests_dir = PATHS.get("tests")
     try:
-        return PATHS.resolve_declared(rel).relative_to(PATHS.get("tests")).as_posix()
-    except (pathreg.PathregError, ValueError, OSError):
+        resolve_declared = getattr(PATHS, "resolve_declared", None)
+        resolved = (resolve_declared(rel) if resolve_declared is not None
+                    else PATHS.resolve_rel(rel))
+        inner = resolved.relative_to(tests_dir)
+    except (pathreg.PathregError, ValueError):
         return rel
+    return "tests/" + inner.as_posix()
 
 
 def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
-    """已知红名单装载（批61 件7；判据住 known-reds 手册件）。
+    """已知红名单装载（批61 件7；判据住数据件 known-reds.toml，件位由调用方给）。
 
     门级条目（gate:前缀）留档不验盘；家族条目验考题件在盘（查无此件＝条目
     腐烂，点名器拒载 fail-closed）。
@@ -252,7 +321,7 @@ def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
             known[test] = dict(row)
             continue
         rel = test.split("::", 1)[0]
-        if not (RUNTIME_CODE / rel).is_file():
+        if not _known_red_file(rel).is_file():
             problems.append(f"红名单条目腐烂（考题件不在盘）：{test}")
             continue
         known[test] = dict(row)
@@ -334,9 +403,150 @@ def gate_delta_mode(sel1: str, sel2: str, known_path: str,
     return 0
 
 
+def _emit_status(status: str, detail, code: int) -> int:
+    print(json.dumps({"tool": "runtime-tests", "status": status,
+                      "detail": detail, "forms_pending": []}, ensure_ascii=False))
+    return code
+
+
+def gen_manifest(owner_table: Path | None = None, out: Path | None = None) -> int:
+    """从归属表生成显式文件清单（无通配；按归属表行序；重跑幂等）。"""
+    if owner_table:
+        table = Path(owner_table)
+    else:
+        try:
+            table = owner_table_path()
+        except pathreg.PathregError as exc:
+            return _emit_status("reject", {"manifest": f"归属表位置未登记：{exc}"}, 1)
+    target = Path(out) if out else MANIFEST
+    try:
+        table.resolve().relative_to(ROOT)
+        table_rel = table.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        table_rel = str(table)
+    try:
+        text = table.read_text(encoding="utf-8")
+    except OSError as exc:
+        return _emit_status("reject", {"manifest": f"归属表读不了：{exc}"}, 1)
+    rows = csv.DictReader(text.splitlines())
+    files: list[str] = []
+    entries: dict[str, dict] = {}
+    fixtures: list[str] = []
+    for row in rows:
+        rel = str((row or {}).get("path") or "").strip()
+        if not rel:
+            continue
+        kind = str((row or {}).get("kind") or "").strip()
+        keys = [k.strip() for k in str((row or {}).get("import_keys") or "").split(",") if k.strip()]
+        rec = {"owner": str((row or {}).get("owner") or ""), "kind": kind,
+               "import_keys": keys}
+        if kind == "fixture":
+            fixtures.append(rel)
+        else:
+            files.append(rel)
+            entries[rel] = rec
+    doc = {
+        "schema": MANIFEST_SCHEMA,
+        "generated_by": "runtime-tests --gen-manifest",
+        "owner_table": table_rel,
+        "owner_table_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "count": len(files),
+        "files": files,
+        "entries": entries,
+        "fixtures": fixtures,
+    }
+    target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"  清单生成：{target}（件 {len(files)}＋夹具 {len(fixtures)}）")
+    return _emit_status("ok", {"manifest": str(target), "count": len(files),
+                               "fixtures": len(fixtures)}, 0)
+
+
+_START_RE = re.compile(r"^\S+ \((?P<fid>[^)]+)\)")
+_RESULT_RE = re.compile(r"\.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)")
+
+
+def _parse_verbose(stdout: str) -> list[tuple[str, str]]:
+    """解析 unittest -v 输出为「测试全名→ok/FAIL/SKIP」表（不 import 测试件）。"""
+    out: list[tuple[str, str]] = []
+    pending = ""
+    for line in stdout.splitlines():
+        m = _START_RE.match(line.strip())
+        if m:
+            pending = m.group("fid")
+        r = _RESULT_RE.search(line)
+        if r and pending:
+            word = r.group(1)
+            verdict = "ok" if word in ("ok", "expected failure") else (
+                "SKIP" if word == "skipped" else "FAIL")
+            out.append((pending, verdict))
+            pending = ""
+    return out
+
+
+def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tuple[str, str]], str]:
+    """一件测试文件＝一个独立进程（cwd＝仓根，解释器固定，导入环境按键给）。"""
+    try:
+        target = PATHS.resolve_rel(rel)
+    except pathreg.PathregError as exc:
+        return False, [], str(exc)
+    name = target.name
+    env = dict(os.environ)
+    env["PYTHONPATH"] = _test_import_path(import_keys)
+    env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
+    proc = subprocess.run(
+        [sys.executable, "-m", "unittest", "discover", "-s", str(PATHS.get("tests")),
+         "-p", name, "-v"],
+        cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
+    pairs = _parse_verbose(proc.stdout + "\n" + proc.stderr)
+    return proc.returncode == 0, pairs, (proc.stderr or "").strip()
+
+
+def run_manifest(path: str) -> int:
+    """照清单逐件一进程跑，stdout 输出「测试全名→ok/FAIL」表；末行单行 JSON。"""
+    try:
+        doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return _emit_status("usage", {"manifest": f"清单读不了：{exc}"}, 2)
+    files = doc.get("files")
+    if not isinstance(files, list) or not files:
+        return _emit_status("usage", {"manifest": "清单无 files[]（显式文件表）"}, 2)
+    entries = doc.get("entries") or {}
+    rows = 0
+    failed: list[str] = []
+    for rel in files:
+        rec = entries.get(rel) or {}
+        keys = rec.get("import_keys") or []
+        ok, pairs, err = _run_file_verbose(str(rel), list(keys))
+        if not pairs:
+            print(f"  {rel} → FAIL")
+            failed.append(str(rel))
+            continue
+        for fid, verdict in pairs:
+            rows += 1
+            print(f"  {fid} → {verdict}")
+            if verdict != "ok" and verdict != "SKIP":
+                failed.append(fid)
+    print(f"  {len(files)} 件清单：{rows} 条用例，失败 {len(failed)}")
+    status = "ok" if not failed else "reject"
+    _emit_status(status, {"manifest": path, "files": len(files), "cases": rows,
+                          "failed": failed}, 0 if not failed else 1)
+    return 0 if not failed else 1
+
+
 def main(argv: list[str]) -> int:
     known_path = ""
     ledger_override = ""
+    owner_table_override = ""
+    if "--owner-table" in argv:
+        i = argv.index("--owner-table")
+        try:
+            owner_table_override = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                              "detail": "--owner-table 需要文件路径",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
+        argv = argv[:i] + argv[i + 2:]
     if "--ledger" in argv:
         i = argv.index("--ledger")
         try:
@@ -367,11 +577,28 @@ def main(argv: list[str]) -> int:
                               "forms_pending": []}, ensure_ascii=False))
             return 2
         return gate_delta_mode(sel1, sel2, known_path, ledger_override)
+    if "--gen-manifest" in argv:
+        i = argv.index("--gen-manifest")
+        out = argv[i + 1] if i + 1 < len(argv) else ""
+        return gen_manifest(owner_table=Path(owner_table_override) if owner_table_override else None,
+                            out=Path(out) if out else None)
+    if "--run-manifest" in argv:
+        i = argv.index("--run-manifest")
+        try:
+            manifest_path = argv[i + 1]
+        except IndexError:
+            print(json.dumps({"tool": "runtime-tests", "status": "usage",
+                              "detail": "--run-manifest 需要清单件路径",
+                              "forms_pending": []}, ensure_ascii=False))
+            return 2
+        return run_manifest(manifest_path)
     if argv not in ([], ["--stats"]):
         print(json.dumps({"tool": "runtime-tests", "status": "usage",
                           "detail": "runtime_tests.py [--stats] "
-                                    "[--known-reds py/known-reds.toml] "
-                                    "[--gate-delta <行1> <行2>] [--ledger <件>]",
+                                    "[--known-reds <件>] "
+                                    "[--gate-delta <行1> <行2>] [--ledger <件>] "
+                                    "[--gen-manifest [清单件]] [--owner-table <件>] "
+                                    "[--run-manifest <清单件>]",
                           "forms_pending": []}, ensure_ascii=False))
         return 2
 
