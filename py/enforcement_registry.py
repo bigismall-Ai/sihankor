@@ -185,8 +185,10 @@ def anchor_slice_problems(doc: dict, root: Path = ROOT,
 
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": "enforcement-registry", "status": status,
-                      "detail": detail, "forms_pending": []}, ensure_ascii=False))
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": "enforcement-registry", "status": status,
+                                 "detail": detail, "forms_pending": []})
+    print(json.dumps(payload, ensure_ascii=False))
     return code
 
 
@@ -864,6 +866,10 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
            "gates": dict(results), "gates_sha": gates_sha()}
     path = Path(ledger_path) if ledger_path is not None else Path(LEDGER)
     if _is_default_ledger(path):
+        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+        # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写——页根缺/不可写此刻红停，
+        # 不许留下「库已多一行、页没有」的半截写。双写没开 ⇒ 走旧路，行为一字不变。
+        _writer.precheck_page_write()
         pairing.guard_ledger_write()
         conn = _gate_conn()
         try:

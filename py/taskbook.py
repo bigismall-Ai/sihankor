@@ -106,8 +106,9 @@ class PolicyError(Exception):
 
 def emit(op: str, status: str, detail, code: int, extra: dict | None = None) -> int:
     """末行单行 JSON：tool/op/status 齐（detail 装明细；extra 装顶层键如 violations 列表）。"""
-    payload = {"tool": TOOL, "op": op, "status": status, "detail": detail,
-               "forms_pending": []}
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": TOOL, "op": op, "status": status,
+                                 "detail": detail, "forms_pending": []})
     if extra:
         payload.update(extra)
     print(json.dumps(payload, ensure_ascii=False))
@@ -2556,6 +2557,9 @@ def append_run_event(draft: dict, path: Path, policy: dict) -> dict:
     if _is_default_runs_path(path, policy):
         conn, ld, pol = _runs_db(policy)
         try:
+            # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写（半截写防护）。
+            from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+            _writer.precheck_page_write()
             _ensure_legacy_imported(conn, ld, pol, Path(path))
             ts = str(draft.get("ts") or "")
             ld.append_event(conn, RUNS_STREAM, str(draft.get("event")),

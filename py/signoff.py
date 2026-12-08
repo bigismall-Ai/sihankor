@@ -255,8 +255,10 @@ BASIS_DIGEST_KEYS = frozenset({
 
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
-                      "forms_pending": []}, ensure_ascii=False))
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": TOOL, "status": status, "detail": detail,
+                                 "forms_pending": []})
+    print(json.dumps(payload, ensure_ascii=False))
     return code
 
 
@@ -2842,17 +2844,23 @@ _SIGNOFF_PAGE_ENABLE = ("1", "on", "true")
 
 
 def signoff_page_enabled(environ=None) -> bool:
-    """双写旗：SIH_SIGNOFF_PAGE_LEDGER ∈ {1,on,true} 才开；缺省（含其他值）＝off。"""
-    env = os.environ if environ is None else environ
-    value = env.get(SIGNOFF_PAGE_FLAG_ENV)
-    return isinstance(value, str) and value.strip() in _SIGNOFF_PAGE_ENABLE
+    """签收流双写开否——判据走**唯一求值点** `page_ledger.policy.resolve_mode()`（R97.2）。
+
+    旧口径（读 SIH_SIGNOFF_PAGE_LEDGER 环境变量）已作废；旧旗仍在环境里 ⇒ 求值点红停。
+    缺省（法源段缺席）＝今天的行为：只写旧台账（不双写）。
+    """
+    from page_ledger.policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] == "dual_write"
 
 
 def signoff_page_read_enabled(environ=None) -> bool:
-    """读分流旗：SIH_SIGNOFF_PAGE_READ ∈ {1,on,true} 才开；缺省＝off（读旧台账）。"""
-    env = os.environ if environ is None else environ
-    value = env.get(SIGNOFF_PAGE_READ_ENV)
-    return isinstance(value, str) and value.strip() in _SIGNOFF_PAGE_ENABLE
+    """签收流读面切不切页账——判据走**唯一求值点**（R97.2）。
+
+    旧口径（读 SIH_SIGNOFF_PAGE_READ 环境变量）已作废；旧旗仍在环境里 ⇒ 求值点红停。
+    缺省（法源段缺席）＝今天的行为：读旧台账（旧面一字不变）。
+    """
+    from page_ledger.policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["read_mode"] == "page_ledger"
 
 
 def _page_decision_to_old_kind(decision: str) -> str:
@@ -3042,6 +3050,9 @@ def _append_event(ledger_path: Path, ev: dict) -> dict:
     # 配对护栏（2c）：双写旗 on 且页根已设时，先核「库↔页根同属一对」再落任何一行
     # （2026-12-07T10:22Z 根因：副本库＋生产页根的半对会把页污染进生产页账）。
     from page_ledger import pairing as _pairing  # noqa: PLC0415 旗 off 时零导入成本
+    # 写页前置校验（R97.5①）：**在落行之前**核页根在位可写（半截写防护）。
+    from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    _writer.precheck_page_write()
     _pairing.guard_ledger_write(double_write=signoff_page_enabled())
     with open(ledger_path, "a", encoding="utf-8") as f:
         f.write(_canon(ev) + "\n")

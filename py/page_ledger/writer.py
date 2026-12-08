@@ -1005,10 +1005,38 @@ def batch_settlement_state(*, root, batch_id, policy) -> str:
 
 # ── 适配器开关三小件（缺省 off 零行为变化；spec §11） ──────────────────────
 def page_ledger_enabled(environ=None) -> bool:
-    """SIH_PAGE_LEDGER ∈ {"1","on","true"} 才开双写；缺省（含其他任何值）＝off。"""
-    env = os.environ if environ is None else environ
-    value = env.get(FLAG_ENV)
-    return isinstance(value, str) and value.strip() in ENABLE_VALUES
+    """双写开否——判据走**唯一求值点** `policy.resolve_mode()`（R97.2）。
+
+    旧口径（读 SIH_PAGE_LEDGER 环境变量）已作废：模式由法源 `[page.mode]` 段决定，
+    会话级覆盖只认 `SIH_LEDGER_MODE_SESSION` 一个登记过的变量（总台正门写入）。
+    旧旗仍在环境里 ⇒ 求值点红停（有人 export 了旧旗以为双写开着，其实没开——拒比忽略老实）。
+
+    缺省（法源段缺席）＝今天的行为：只写旧库（不双写）。
+    """
+    from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["write_mode"] == "dual_write"
+
+
+def precheck_page_write(environ=None) -> Path | None:
+    """写页前置校验（R97.5①：**在动库之前**）——双写开着时页根必须在位且可写。
+
+    半截写的老形态：行先落库、随后发页时因缺页根抛 ⇒ 库已多一行、页没有。
+    本函数把「页根在位可写」这道闸**提到动库之前**：双写开着而页根缺失／不可写 ⇒
+    此刻就红停（库零行）。双写没开 ⇒ 返回 None（走旧路，行为一字不变）。
+
+    返回校验通过的页根（调用方据此发页，不必再问一次）。
+    """
+    if not page_ledger_enabled(environ=environ):
+        return None
+    root = shadow_root(environ)
+    if not root.exists():
+        raise PageLedgerError(
+            f"活页账双写缺页根（{ROOT_ENV} 未设或路径不在盘）：{root}"
+            "——写页前置校验红停（动库之前）：不许留下「库已多一行、页没有」的半截写")
+    if not os.access(root, os.W_OK):
+        raise PageLedgerError(
+            f"活页账双写页根不可写：{root}——写页前置校验红停（动库之前）")
+    return root
 
 
 def shadow_root(environ=None):

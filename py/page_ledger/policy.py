@@ -23,8 +23,10 @@ policy 参数既接受 load_policy 返回的全文（含 "page" 键），也接�
 """
 from __future__ import annotations
 
+import json
 import os
 import pwd
+import sys
 import tomllib
 from pathlib import Path
 
@@ -68,6 +70,9 @@ PAGE_KEYS: tuple[str, ...] = (
     "checkpoint_every_batches", "by_names", "human_names", "agent_names",
     "drawer", "export", "kinds", "production",
 )
+# [page] 段**可选**键（缺席＝取缺省；代码先落、法源后签的过渡口径）。
+#   mode＝账本读面／写面模式（R97.1）；值域越闭集＝装载即红，不静默回落。
+PAGE_OPTIONAL_KEYS: tuple[str, ...] = ("mode",)
 # 每 kind 必带键闭集（事件型 kind 另加 terminal_events/conflict_pairs）。
 KIND_KEYS: tuple[str, ...] = (
     "semantic_fields", "decision_fields", "public_fields", "sensitive_fields",
@@ -80,6 +85,36 @@ EXPORT_KEYS: tuple[str, ...] = ("forbidden_patterns",)
 # 代码与包装脚本都不许再写一份常量（重复常量就是下一次「两个真相」的种子）。
 # home＝生产对**按哪个家展开**（绝不按进程 HOME：HOME 可被重定向，护栏不许被环境摆动）。
 PRODUCTION_KEYS: tuple[str, ...] = ("home", "page_root", "db_path")
+
+# ── 账本读面／写面模式（R97.1；判据住法源数据件，代码只求值） ─────────────
+# 旧**模式**旗（已作废）：SIH_PAGE_LEDGER／SIH_PAGE_LEDGER_READ／SIH_SIGNOFF_PAGE_LEDGER／
+# SIH_SIGNOFF_PAGE_READ。模式不再由环境变量决定：环境里有任一枚即红（报出旗名与改法
+# 「走法源或 sih ledger-launch」）——有人 export 了旧旗以为双写开着，其实没开；拒比忽略老实。
+#
+# 位置旗（SIH_LEDGER_HOME／SIH_LEDGER_DB）**不在此列**：页根与库路是「账在哪」，照既有
+# 登记走（R97.4：位置类旗不改语义、没登记的名字不许读）；它们决定页落哪、库落哪，不决定模式。
+# 经总台正门时位置旗必须走正门选项（--ledger-page-root／--ledger-db），继承来的由正门拒。
+OLD_MODE_ENV_FLAGS: tuple[str, ...] = (
+    "SIH_PAGE_LEDGER", "SIH_PAGE_LEDGER_READ",
+    "SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
+)
+# 会话级覆盖的**唯一**通道（总台正门 ledger-launch 写入；程序本体只认这一个变量）。
+SESSION_MODE_ENV = "SIH_LEDGER_MODE_SESSION"
+# [page.mode] 段键闭集：两个模式字段 + 会话通道的登记名（本批**不预置分流段**——
+# 四条流同受两个字段管；确有分流需要时在本段里显式写数据，不许靠环境变量）。
+MODE_KEYS: tuple[str, ...] = ("read_mode", "write_mode", "session_env")
+# 模式值域闭集。
+READ_MODES: tuple[str, ...] = ("legacy", "page_ledger")
+WRITE_MODES: tuple[str, ...] = ("legacy_only", "dual_write", "page_ledger_only")
+# 缺省值＝今天的行为（读旧库、只写库）；段缺席＝取缺省（代码先落、法源后签的过渡口径）。
+DEFAULT_READ_MODE = "legacy"
+DEFAULT_WRITE_MODE = "legacy_only"
+DEFAULT_SESSION_ENV = SESSION_MODE_ENV
+# 留痕已印标记（同一进程只印一次：stderr 首行留给最要紧的那一行）。
+_TRACE_PRINTED: list[bool] = []
+# 未接线的模式值（本批只立值域）：被选中＝装载即红「未接线」，不许当成别的模式跑、
+# 不许静默回落。接线排在「半途状态怎么收」之前，另立一批。
+UNWIRED_WRITE_MODES: tuple[str, ...] = ("page_ledger_only",)
 
 # 常量闭集（v1 只认这一套；改算法＝改版本，不在 v1 内静默扩）。
 PAGE_VERSIONS: tuple[str, ...] = ("page-v1",)
@@ -114,7 +149,156 @@ def load_policy(path=None) -> dict:
     return doc
 
 
-# ── 求值 ──────────────────────────────────────────────────────────────────
+# ── 求值点：账本读面／写面模式（R97.2：唯一一处求值） ─────────────────────
+def resolve_mode(policy=None, *, environ=None) -> dict:
+    """求值账本读面／写面模式——**唯一求值点**（R97.2）。
+
+    判据源（顺序）：
+      1. 法源数据件 `core/law/ledger-policy.toml` 的 `[page.mode]` 段（缺省＝今天的行为：
+         read_mode=legacy／write_mode=legacy_only；段缺席＝取缺省，代码先落、法源后签）。
+      2. 会话级覆盖：**只认** `SIH_LEDGER_MODE_SESSION` 一个登记过的变量（总台正门
+         `ledger-launch` 写入；内容带 read_mode／write_mode／ticket／by／at）。
+         覆盖必须带**非空 ticket**（没有＝红）——没有票的覆盖不许生效。
+
+    旧五枚模式旗（SIH_PAGE_LEDGER／SIH_PAGE_LEDGER_READ／SIH_SIGNOFF_PAGE_LEDGER／
+    SIH_SIGNOFF_PAGE_READ／SIH_LEDGER_HOME）**彻底不读**：环境里有任一枚即红
+    （报出旗名与改法「走法源或 sih ledger-launch」）——有人 export 了旧旗以为双写开着，
+    其实没开；拒比忽略老实。
+
+    返回 {"read_mode": str, "write_mode": str, "source": "policy"|"session",
+          "ticket": str|None}。
+    """
+    env = os.environ if environ is None else environ
+    _reject_old_mode_flags(env)
+    doc = load_policy() if policy is None else policy
+    page = _page_section(doc)
+    mode = page.get("mode")
+    if not isinstance(mode, dict):
+        mode = {}
+    read_mode = str(mode.get("read_mode") or DEFAULT_READ_MODE)
+    write_mode = str(mode.get("write_mode") or DEFAULT_WRITE_MODE)
+    session_env = str(mode.get("session_env") or DEFAULT_SESSION_ENV)
+    if read_mode not in READ_MODES:
+        raise PageLedgerError(
+            f"[page.mode].read_mode 越闭集 {list(READ_MODES)}：{read_mode!r}")
+    if write_mode not in WRITE_MODES:
+        raise PageLedgerError(
+            f"[page.mode].write_mode 越闭集 {list(WRITE_MODES)}：{write_mode!r}")
+    if write_mode in UNWIRED_WRITE_MODES:
+        raise PageLedgerError(
+            f"[page.mode].write_mode={write_mode!r} 未接线（本批只立值域）"
+            "——红停，不许当成别的模式跑、不许静默回落")
+    source = "policy"
+    ticket = None
+    raw = str(env.get(session_env, "") or "").strip()
+    if raw:
+        override = _parse_session_override(raw, session_env)
+        if override.get("read_mode"):
+            value = str(override["read_mode"])
+            if value not in READ_MODES:
+                raise PageLedgerError(
+                    f"{session_env} 的 read_mode 越闭集 {list(READ_MODES)}：{value!r}")
+            read_mode = value
+        if override.get("write_mode"):
+            value = str(override["write_mode"])
+            if value not in WRITE_MODES:
+                raise PageLedgerError(
+                    f"{session_env} 的 write_mode 越闭集 {list(WRITE_MODES)}：{value!r}")
+            if value in UNWIRED_WRITE_MODES:
+                raise PageLedgerError(
+                    f"{session_env} 的 write_mode={value!r} 未接线（本批只立值域）"
+                    "——红停，不许当成别的模式跑、不许静默回落")
+            write_mode = value
+        ticket = str(override.get("ticket") or "").strip()
+        if not ticket:
+            raise PageLedgerError(
+                f"{session_env} 的会话覆盖缺 ticket（必须非空）——红停："
+                "会话级覆盖必须凭授权单号（--ticket）才生效")
+        source = "session"
+        _print_session_trace(env, override, ticket, read_mode, write_mode)
+    return {"read_mode": read_mode, "write_mode": write_mode,
+            "source": source, "ticket": ticket}
+
+
+def _print_session_trace(env, override: dict, ticket: str, read_mode: str,
+                         write_mode: str) -> None:
+    """会话级覆盖的留痕：stderr 首行印一行 `[账本模式·会话级覆盖] …`。
+
+    总台正门把留痕行放进 `SIH_LEDGER_MODE_TRACE`（子进程 env）；本函数在读到覆盖时
+    把它印到 stderr（**首行**＝最要紧的一行）。印过即止（同一进程多次求值不重复印）。
+    """
+    line = str(env.get("SIH_LEDGER_MODE_TRACE", "") or "").strip()
+    if not line:
+        by = str(override.get("by") or "未署actor")
+        at = str(override.get("at") or "")
+        line = (f"[账本模式·会话级覆盖] ticket={ticket} "
+                f"read_mode={read_mode} write_mode={write_mode} by={by} at={at}")
+    if _TRACE_PRINTED:
+        return
+    print(line, file=sys.stderr, flush=True)
+    _TRACE_PRINTED.append(True)
+
+
+def session_override_receipt(environ=None) -> dict:
+    """回执里的会话级覆盖字段（R97.3）：有覆盖⇒{"ledger_mode_override": {...}}；无⇒{}。
+
+    子程序**不用改回执逻辑**：回执 emit 时把这件并进 payload 即可（并法见调用点注释）。
+    """
+    env = os.environ if environ is None else environ
+    raw = str(env.get(DEFAULT_SESSION_ENV, "") or "").strip()
+    if not raw:
+        return {}
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    return {"ledger_mode_override": {
+        "read_mode": payload.get("read_mode"),
+        "write_mode": payload.get("write_mode"),
+        "ticket": payload.get("ticket"),
+        "by": payload.get("by"),
+        "at": payload.get("at"),
+    }}
+
+
+def receipt_with_mode(payload: dict, environ=None) -> dict:
+    """回执载荷并入会话级覆盖字段（有覆盖才并；无覆盖⇒原样返回）。
+
+    子程序回执行**不用改**：调用点只需把本件的结果并进 payload（见各 emit 处注释）。
+    """
+    extra = session_override_receipt(environ)
+    if extra:
+        payload.update(extra)
+    return payload
+
+
+def _reject_old_mode_flags(env) -> None:
+    """环境里有旧五枚模式旗任一即红（报出旗名与改法）——旧旗彻底不读、不静默忽略。"""
+    for name in OLD_MODE_ENV_FLAGS:
+        if name in env:
+            raise PageLedgerError(
+                f"旧模式旗已作废：{name}（不再由环境变量决定读面／写面）——"
+                "改法：走法源 core/law/ledger-policy.toml 的 [page.mode] 段，"
+                "或经正门 sih ledger-launch --ledger-mode 键=值 --ticket <授权单号>")
+
+
+def _parse_session_override(raw: str, env_name: str) -> dict:
+    """解析会话覆盖载荷（JSON 对象）：read_mode／write_mode／ticket／by／at。"""
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise PageLedgerError(f"{env_name} 内容不是合法 JSON：{exc}") from exc
+    if not isinstance(payload, dict):
+        raise PageLedgerError(f"{env_name} 内容必须是 JSON 对象")
+    extra = sorted(set(payload) - {"read_mode", "write_mode", "ticket", "by", "at"})
+    if extra:
+        raise PageLedgerError(f"{env_name} 多键 {extra}（键闭集）")
+    return payload
+
+
+# ── 求值：模式来源（法源段 ／ 会话覆盖） ────────────────────────────────
 def _page_section(policy) -> dict:
     """取 [page] 段：接受全文（有 "page" 键）或段本身（有 "kinds" 键）。"""
     if not isinstance(policy, dict):
@@ -284,7 +468,7 @@ def _production_problems(page: dict, doc: dict) -> list[str]:
 def _page_problems(page: dict, doc: dict | None = None) -> list[str]:
     problems: list[str] = []
     missing = [k for k in PAGE_KEYS if k not in page]
-    extra = sorted(set(page) - set(PAGE_KEYS))
+    extra = sorted(set(page) - set(PAGE_KEYS) - set(PAGE_OPTIONAL_KEYS))
     if missing:
         problems.append(f"[page] 缺键 {missing}")
     if extra:
@@ -369,7 +553,39 @@ def _page_problems(page: dict, doc: dict | None = None) -> list[str]:
         if extra:
             problems.append(f"[page.export] 多键 {extra}（键闭集）")
         _name_list(export, "forbidden_patterns", "[page.export]", problems)
+    problems.extend(_mode_problems(page))
     problems.extend(_production_problems(page, doc if isinstance(doc, dict) else {}))
+    return problems
+
+
+def _mode_problems(page: dict) -> list[str]:
+    """验 [page.mode] 段：键闭集＋值域闭集；**未接线的值域＝装载即红**（不许静默回落）。
+
+    段缺席＝取缺省（代码先落、法源后签的过渡口径）——不报错。
+    """
+    if "mode" not in page:
+        return []
+    mode = page.get("mode")
+    if not isinstance(mode, dict):
+        return ["[page.mode] 不是表"]
+    problems: list[str] = []
+    missing = [k for k in MODE_KEYS if k not in mode]
+    extra = sorted(set(mode) - set(MODE_KEYS))
+    if missing:
+        problems.append(f"[page.mode] 缺键 {missing}")
+    if extra:
+        problems.append(f"[page.mode] 多键 {extra}（键闭集）")
+    read_mode = mode.get("read_mode")
+    if read_mode is not None and read_mode not in READ_MODES:
+        problems.append(f"[page.mode].read_mode 越闭集 {list(READ_MODES)}：{read_mode!r}")
+    write_mode = mode.get("write_mode")
+    if write_mode is not None:
+        if write_mode not in WRITE_MODES:
+            problems.append(f"[page.mode].write_mode 越闭集 {list(WRITE_MODES)}：{write_mode!r}")
+        elif write_mode in UNWIRED_WRITE_MODES:
+            problems.append(
+                f"[page.mode].write_mode={write_mode!r} 未接线（本批只立值域）"
+                "——装载即红，不许当成别的模式跑、不许静默回落")
     return problems
 
 

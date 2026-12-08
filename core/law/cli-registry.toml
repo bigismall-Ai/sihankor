@@ -256,6 +256,13 @@ usage = "统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发�
 in_gates = false
 note = "壳本身；自指无碍（转发给自己即无参用法清单）"
 
+[[cli]]
+name = "ledger-launch"
+path = "py/ledger_launch.py"
+usage = "账本模式正门（ledger-launch）——起子程序前算模式、查继承环境、留痕。"
+in_gates = false
+note = "账本线正门（会话级覆盖须凭票；旧模式旗与继承位置旗一律先拒）"
+
 # ——  指针行（scope="runtime"：他窗在制、未收编，不经本仓壳调用）——
 
 [[cli]]

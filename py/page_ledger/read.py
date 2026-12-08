@@ -77,10 +77,13 @@ OPS_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
 
 
 def read_enabled(environ=None) -> bool:
-    """SIH_PAGE_LEDGER_READ ∈ {"1","on","true"} 才切页账读源；缺省（含其他值）＝off。"""
-    env = os.environ if environ is None else environ
-    value = env.get(READ_FLAG_ENV)
-    return isinstance(value, str) and value.strip() in ENABLE_VALUES
+    """读面切不切页账——判据走**唯一求值点** `policy.resolve_mode()`（R97.2）。
+
+    旧口径（读 SIH_PAGE_LEDGER_READ 环境变量）已作废；旧旗仍在环境里 ⇒ 求值点红停。
+    缺省（法源段缺席）＝今天的行为：读旧库（旧面一字不变）。
+    """
+    from .policy import resolve_mode  # noqa: PLC0415 晚加载：避免装载期循环
+    return resolve_mode(environ=environ)["read_mode"] == "page_ledger"
 
 
 def page_root(environ=None) -> Path:

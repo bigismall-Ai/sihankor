@@ -58,8 +58,10 @@ class LeaseError(Exception):
 
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
-                      "forms_pending": []}, ensure_ascii=False))
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": TOOL, "status": status, "detail": detail,
+                                 "forms_pending": []})
+    print(json.dumps(payload, ensure_ascii=False))
     return code
 
 
@@ -307,6 +309,9 @@ def _append_event_db(draft: dict, path: Path) -> dict:
     """默认账写面：底座追加（只追加＋事务排队；并发写靠写锁排队）。"""
     ldb = _db_module()
     with _db_conn(path) as (conn, pol):
+        # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写（半截写防护）。
+        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+        _writer.precheck_page_write()
         rec = ldb.append_event(conn, DB_STREAM, str(draft["event"]),
                                str(draft.get("lease_id", "")), dict(draft),
                                ts=str(draft.get("ts") or ""), origin="live", policy=pol)

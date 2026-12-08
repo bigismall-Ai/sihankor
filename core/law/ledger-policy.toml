@@ -106,6 +106,22 @@ by_names = ["moc","gate","lease","taskbook","worker","queue","ci","integrator","
 human_names = ["moc"]
 agent_names = ["ZCode","mcode","opencode","Qwen","d"]
 
+[page.mode]
+# 账本读面／写面模式（R97.1）——判据住本段，**代码只求值**（唯一求值点：
+# py/page_ledger/policy.py 的 resolve_mode()）；旧五枚模式旗的环境变量写法已作废。
+# read_mode ：legacy      ＝读旧库／旧台账（旧面一字不变）
+#             page_ledger ＝读活页账投影
+# write_mode：legacy_only ＝只写旧库（不双写）；dual_write ＝旧库＋页双写
+#             page_ledger_only ＝只写页（**本批只立值域、未接线**：被选中即装载即红）
+# 四条流（gate／lease／taskbook-runs／signoff）同受这两个字段管；确有分流需要时在本段
+# 里显式写数据，不许靠环境变量。
+# 缺省＝今天的行为（读旧库、只写库）；本段缺席＝取缺省（代码先落、法源后签的过渡口径）。
+# 会话级覆盖只认 session_env 登记的那**一个**变量（总台正门 ledger-launch 写入），
+# 且覆盖必须带非空 ticket（没有＝红）——没有票的覆盖不许生效。
+read_mode  = "legacy"
+write_mode = "legacy_only"
+session_env = "SIH_LEDGER_MODE_SESSION"
+
 [page.production]
 # 生产对（2c 批，2026-12-07）：活页账「行要写进的库」与「页要落进的页根」的**唯一出处**。
 # 判据住本件，代码与包装脚本只求值（`py/page_ledger/pairing.py` 与
