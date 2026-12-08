@@ -754,6 +754,138 @@ def _latest_asset_signatures(events: list[dict], packets: dict[str, tuple[str, d
     return latest
 
 
+# ── 页账读面统一件（R115.2／R115.4b）──────────────────────────────────────
+# read_mode=page_ledger 时，签收读面的一切状态（授权状、撤单目标、资产签线）
+# 都从页账（＋包仓）还原——core/law/signoffs.ndjson 与 sign-mandates.ndjson 是
+# 旧账，页账模式不读不写（legacy 读法一字不改，R98.6）。
+
+
+def _page_signoff_pages(root, policy: dict | None = None) -> list[dict]:
+    """页账签收页（store 迭代序＝落盘序；读面统一来源）。"""
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    pol = policy if policy is not None else load_policy()
+    store = PageStore(Path(root), policy=pol)
+    return [page for page in store.iter_pages()
+            if page.get("kind") in _sp.PAGE_KINDS]
+
+
+def _page_old_kind(page) -> str:
+    """页 → 旧行 kind（OLD_KIND_MAP 反查：页 kind＋decision/verdict/process）。"""
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    public = page.get("public") or {}
+    kind = page.get("kind")
+    for old, mapped in _sp.OLD_KIND_MAP.items():
+        if mapped.get("kind") != kind:
+            continue
+        if all(public.get(field) == want
+               for field, want in mapped.items() if field != "kind"):
+            return old
+    return ""
+
+
+def _page_mandate_rows(root, policy: dict | None = None,
+                       mandate_packet_dirs=()) -> tuple[list[dict], list[str]]:
+    """页账授权状状态行（R115.4b）——granted/revoked 由 live 人签页＋授权状包还原。
+
+    grant 的授权人签页 packet_hash 须指到授权状包（kind=mandate）；revoke 的指到
+    mandate_revoke 包（按 mandate_id 关联原 grant）。used＝signoff_delegated 页按
+    public.mandate_id 现算（页级撤单生效集剔除）。**切换前（legacy 迁移页）的授权
+    状不在本面**——其 used 基线在已封存旧账，页态无从核，宁拒不超授（fail-closed）：
+    页账形态下请重新授权（grant 走页即新授权）。
+    """
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    from page_ledger.store import PageStore  # noqa: PLC0415
+    pol = policy if policy is not None else load_policy()
+    pages = _page_signoff_pages(root, pol)
+    stores = ([_scan_mandate_packets(Path(d)) for d in mandate_packet_dirs]
+              if mandate_packet_dirs else [_scan_mandate_packets()])
+    packets: dict[str, dict] = {}
+    for st in stores:
+        for _h, (_tag, doc) in st.items():
+            if doc.get("kind") in MANDATE_PACKET_KINDS:
+                packets[str(doc.get("packet_hash"))] = doc
+    retracted_pids, _src, _fail = _sp.effective_retractions(pages, policy=pol)
+    problems: list[str] = []
+    used_by_mandate: dict[str, int] = {}
+    for page in pages:
+        if page.get("kind") != "signoff_delegated":
+            continue
+        if page.get("page_id") in retracted_pids:
+            continue
+        mid = str((page.get("public") or {}).get("mandate_id") or "")
+        if mid:
+            used_by_mandate[mid] = used_by_mandate.get(mid, 0) + 1
+    revoked: set[str] = set()
+    rows: list[dict] = []
+    for page in pages:
+        if page.get("kind") != "signoff_human":
+            continue
+        if page.get("page_id") in retracted_pids:
+            continue
+        public = page.get("public") or {}
+        packet_hash = str(public.get("packet_hash") or "")
+        doc = packets.get(packet_hash)
+        if not isinstance(doc, dict):
+            continue                      # 普通人签页（非授权状包）——不属本面
+        mid = str(doc.get("mandate_id") or "")
+        if not mid:
+            problems.append(f"授权状包缺 mandate_id（packet_hash={packet_hash[:14]}…）")
+            continue
+        if doc.get("kind") == "mandate_revoke":
+            revoked.add(mid)
+            continue
+        rows.append({
+            "mandate_id": mid, "event": "granted",
+            "principal": str(doc.get("principal") or ""),
+            "delegate": str(doc.get("delegate") or ""),
+            "scope": list(doc.get("scope") or []),
+            "signals": list(doc.get("signals") or []),
+            "axioms": list(doc.get("axioms") or []),
+            "from": str(doc.get("from") or ""), "to": str(doc.get("to") or ""),
+            "max_uses": doc.get("max_uses"),
+            "used": used_by_mandate.get(mid, 0),
+            "reason": str(doc.get("reason") or ""),
+            "packet_hash": packet_hash, "prev": GENESIS, "hash": "",
+        })
+    for row in rows:
+        if row["mandate_id"] in revoked:
+            row["event"] = "revoked"
+    return rows, problems
+
+
+def _page_root_configured(environ=None) -> bool:
+    """页根是否已配置（SIH_LEDGER_HOME 非空——页账分支的在场条件）。"""
+    env = os.environ if environ is None else environ
+    return bool(str(env.get("SIH_LEDGER_HOME", "") or "").strip())
+
+
+def _is_default_old_ledger(path) -> bool:
+    """显式旧签收台账判定：path＝缺省 core/law/signoffs.ndjson 才算「生产旧台账」。
+
+    R115.2 的页账分支只对**缺省旧台账**收口——显式路径（测试/沙箱临时台账）照旧
+    走 legacy 读法（那不是生产旧账，读写皆属本面）。
+    """
+    try:
+        return Path(path).expanduser().resolve() == DEFAULT_LEDGER.resolve()
+    except OSError:
+        return False
+
+
+def _is_default_mandate_ledger(path) -> bool:
+    """显式授权状旧账判定（R115.2）：path＝缺省 sign-mandates.ndjson 才算生产旧账。"""
+    try:
+        return Path(path).expanduser().resolve() == DEFAULT_MANDATE_LEDGER.resolve()
+    except OSError:
+        return False
+
+
+def page_read_page_root(policy: dict | None = None) -> Path:
+    """页账读面的页根（read_mode=page_ledger；SIH_LEDGER_HOME 现读，fail-closed）。"""
+    from page_ledger import read as page_read  # noqa: PLC0415
+    return page_read.page_root()
+
+
 def check_assets(declaration_path: Path | None = None,
                  ledger_path: Path = DEFAULT_LEDGER,
                  packet_dir: Path | None = None,
@@ -779,9 +911,28 @@ def check_assets(declaration_path: Path | None = None,
         return [f"资产声明不可载：{e}"], []
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
-    events, bad = load_events(ledger_path)
-    problems = list(bad)
-    retracted, _src, _fail = _resolve_retractions(events)
+    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
+            and _page_root_configured()):
+        # 页账读面（R115.2）：签线从页账 human 页还原（页级撤单生效集剔除）——
+        # 不读旧签收台账；event_line 报页序（拓扑序＝因果序）。只对缺省旧台账收口。
+        from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+        pages = _page_signoff_pages(page_read_page_root(), pol)
+        retracted_pids, _src, _fail = _sp.effective_retractions(pages, policy=pol)
+        events = []
+        retracted = set()
+        for i, page in enumerate(pages):
+            public = page.get("public") or {}
+            okind = _page_old_kind(page)
+            events.append({"kind": okind or "",
+                           "packet_hash": str(public.get("packet_hash") or ""),
+                           "page_id": page.get("page_id")})
+            if page.get("page_id") in retracted_pids:
+                retracted.add(i)
+        problems = []
+    else:
+        events, bad = load_events(ledger_path)
+        problems = list(bad)
+        retracted, _src, _fail = _resolve_retractions(events)
     latest = _latest_asset_signatures(events, packets, retracted)
     rows: list[dict] = []
     for aid in sorted(entries):
@@ -2097,10 +2248,18 @@ def grant_mandate(principal: str, delegate: str, scope: list[str], signals: list
         return {"decision": "REFUSED", "reason": "缺授权人（--by）"}
     if principal == delegate:
         return {"decision": "REFUSED", "reason": "自己不能给自己授权（principal＝delegate）"}
-    mandates, problems = load_mandates(ledger_path)
-    if problems:
+    if (signoff_page_read_enabled() and _is_default_old_ledger(signoff_ledger)
+            and _is_default_mandate_ledger(ledger_path) and _page_root_configured()):
+        # 页账读面（R115.4b）：授权状状态从页账＋授权状包还原，不读授权状旧账。
+        from page_ledger import read as page_read  # noqa: PLC0415
+        store_dir = packet_store if packet_store is not None else DEFAULT_MANDATE_PACKET_STORE
+        mandates, mandate_problems = _page_mandate_rows(
+            page_read.page_root(), pol, mandate_packet_dirs=(str(store_dir),))
+    else:
+        mandates, mandate_problems = load_mandates(ledger_path)
+    if mandate_problems:
         return {"decision": "REFUSED",
-                "reason": f"授权状账本已有坏行（先修账再授权）：{problems[0]}"}
+                "reason": f"授权状账本已有坏行（先修账再授权）：{mandate_problems[0]}"}
     if any(m["delegate"] == principal for m in mandates if m["event"] == "granted"):
         return {"decision": "REFUSED",
                 "reason": f"{principal} 是在册代签者（不许套娃：代签者不得再授权给第三方）"}
@@ -2138,8 +2297,11 @@ def grant_mandate(principal: str, delegate: str, scope: list[str], signals: list
         return {"decision": "REFUSED", "reason": "授权状包不合规：" + "；".join(bad)}
     path = write_mandate_packet(packet, pol, packet_store)
 
-    events, _bad = load_events(signoff_ledger)
-    prev = events[-1]["packet_hash"] if events else GENESIS
+    if signoff_page_only_enabled():
+        prev = GENESIS            # 页-only：不发旧台账，链头不取（R115.2）
+    else:
+        events, _bad = load_events(signoff_ledger)
+        prev = events[-1]["packet_hash"] if events else GENESIS
     human = {"kind": "human_signed",
              "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
              "packet_hash": packet["packet_hash"], "signer": principal,
@@ -2148,6 +2310,16 @@ def grant_mandate(principal: str, delegate: str, scope: list[str], signals: list
              "prev": prev}
     _append_event(signoff_ledger, human)
 
+    if signoff_page_only_enabled():
+        # 页-only：授权状状态在页（授权人签页＋包），授权状旧账不再写（R115.4b）。
+        line = {"mandate_id": mid, "event": "granted", "principal": principal,
+                "delegate": delegate, "scope": scope, "signals": signals,
+                "axioms": axioms, "from": from_, "to": to, "max_uses": max_uses,
+                "used": 0, "reason": reason, "packet_hash": packet["packet_hash"]}
+        return {"decision": "GRANTED", "mandate": line, "packet": packet,
+                "packet_path": str(path.relative_to(ROOT))
+                if path.is_relative_to(ROOT) else str(path),
+                "human_event": human}
     last = mandates[-1]["hash"] if mandates else GENESIS
     line = _append_mandate(ledger_path, {
         "mandate_id": mid, "event": "granted", "principal": principal,
@@ -2189,29 +2361,50 @@ def revoke_mandate(mandate_id: str, by: str, reason: str,
                 "reason": f"只有 principal（{g['principal']}）能撤销；收到 {by!r}"}
     if not str(reason).strip():
         return {"decision": "REFUSED", "reason": "缺撤因（撤销必须写为什么）"}
-    events, _bad = load_events(signoff_ledger)
-    retracted, _src, _fail = _resolve_retractions(events)
-    used = mandate_uses(events, mandate_id, retracted)
+    if (signoff_page_read_enabled() and _is_default_old_ledger(signoff_ledger)
+            and _is_default_mandate_ledger(ledger_path) and _page_root_configured()):
+        from page_ledger import read as page_read  # noqa: PLC0415
+        store_dir = packet_store if packet_store is not None else DEFAULT_MANDATE_PACKET_STORE
+        mandates, _mandate_problems = _page_mandate_rows(
+            page_read.page_root(), pol, mandate_packet_dirs=(str(store_dir),))
+        used = next((row["used"] for row in mandates
+                     if row["mandate_id"] == mandate_id), 0)
+    else:
+        mandates, _problems = load_mandates(ledger_path)
+        events, _bad = load_events(signoff_ledger)
+        retracted, _src, _fail = _resolve_retractions(events)
+        used = mandate_uses(events, mandate_id, retracted)
     packet = build_mandate_packet(mandate_id, g["principal"], g["delegate"],
                                   g["scope"], g["signals"], g["axioms"],
                                   g["from"], g["to"], g["max_uses"], reason,
                                   pol, kind="mandate_revoke")
     path = write_mandate_packet(packet, pol, packet_store)
-    prev = events[-1]["packet_hash"] if events else GENESIS
+    if signoff_page_only_enabled():
+        prev = GENESIS            # 页-only：不发旧台账，链头不取（R115.2）
+    else:
+        prev = events[-1]["packet_hash"] if events else GENESIS
     human = {"kind": "human_signed",
              "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
              "packet_hash": packet["packet_hash"], "signer": g["principal"],
              "reason": f"撤销授权状 {mandate_id}（立即生效）：{reason}",
              "prev": prev}
     _append_event(signoff_ledger, human)
-    last = mandates[-1]["hash"] if mandates else GENESIS
-    line = _append_mandate(ledger_path, {
-        "mandate_id": mandate_id, "event": "revoked", "principal": g["principal"],
-        "delegate": g["delegate"], "scope": g["scope"], "signals": g["signals"],
-        "axioms": g["axioms"], "from": g["from"], "to": g["to"],
-        "max_uses": g["max_uses"], "used": used, "reason": reason,
-        "packet_hash": g["packet_hash"], "prev": last, "hash": "",
-    })
+    if signoff_page_only_enabled():
+        # 页-only：撤销状态在页（撤销人签页＋mandate_revoke 包），旧账不再写（R115.4b）。
+        line = {"mandate_id": mandate_id, "event": "revoked",
+                "principal": g["principal"], "delegate": g["delegate"],
+                "scope": g["scope"], "signals": g["signals"], "axioms": g["axioms"],
+                "from": g["from"], "to": g["to"], "max_uses": g["max_uses"],
+                "used": used, "reason": reason, "packet_hash": g["packet_hash"]}
+    else:
+        last = mandates[-1]["hash"] if mandates else GENESIS
+        line = _append_mandate(ledger_path, {
+            "mandate_id": mandate_id, "event": "revoked", "principal": g["principal"],
+            "delegate": g["delegate"], "scope": g["scope"], "signals": g["signals"],
+            "axioms": g["axioms"], "from": g["from"], "to": g["to"],
+            "max_uses": g["max_uses"], "used": used, "reason": reason,
+            "packet_hash": g["packet_hash"], "prev": last, "hash": "",
+        })
     return {"decision": "REVOKED", "mandate": line, "packet": packet,
             "packet_path": str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else str(path)}
 
@@ -2307,10 +2500,18 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
         return {"decision": "REFUSED", "reason": "缺 actor（代签者必须署名）"}
     if not str(reason).strip():
         return {"decision": "REFUSED", "reason": "缺理由（代签也必须写为什么）"}
-    mandates, problems = load_mandates(mandate_ledger)
-    if problems:
-        return {"decision": "REFUSED",
-                "reason": f"授权状账本已有坏行（fail-closed）：{problems[0]}"}
+    if signoff_page_read_enabled():
+        # 页账读面（R115.4b）：授权状状态从页账＋授权状包还原（不读授权状旧账）。
+        from page_ledger import read as page_read  # noqa: PLC0415
+        store_dir = (packet_dir if packet_dir is not None
+                     else DEFAULT_MANDATE_PACKET_STORE)
+        mandates, _mandate_problems = _page_mandate_rows(
+            page_read.page_root(), pol, mandate_packet_dirs=(str(store_dir),))
+    else:
+        mandates, problems = load_mandates(mandate_ledger)
+        if problems:
+            return {"decision": "REFUSED",
+                    "reason": f"授权状账本已有坏行（fail-closed）：{problems[0]}"}
     st = mandate_state(mandates, today).get(mandate_id)
     if st is None:
         return {"decision": "REFUSED", "reason": f"授权状 {mandate_id} 不在账"}
@@ -2321,9 +2522,26 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
     if str(actor).strip() != g["delegate"]:
         return {"decision": "REFUSED",
                 "reason": f"actor {actor!r} 不是授权状点名 delegate（{g['delegate']}）"}
-    events, _bad = load_events(ledger_path)
-    retracted, _src, _fail = _resolve_retractions(events)
-    used = mandate_uses(events, mandate_id, retracted)
+    if (signoff_page_read_enabled() and _is_default_mandate_ledger(mandate_ledger)
+            and _is_default_old_ledger(ledger_path) and _page_root_configured()):
+        # R115.2：页账单源——一包一决与 used 都从页账行（kind 反查＋packet_hash）。
+        from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+        pages = _page_signoff_pages(page_read.page_root(), pol)
+        retracted_pids, _src, _fail = _sp.effective_retractions(pages, policy=pol)
+        events = []
+        for page in pages:
+            if page.get("page_id") in retracted_pids:
+                continue
+            okind = _page_old_kind(page)
+            ph = str((page.get("public") or {}).get("packet_hash") or "")
+            if okind and ph:
+                events.append({"kind": okind, "packet_hash": ph})
+        used = next((row["used"] for row in mandates
+                     if row["mandate_id"] == mandate_id), 0)
+    else:
+        events, _bad = load_events(ledger_path)
+        retracted, _src, _fail = _resolve_retractions(events)
+        used = mandate_uses(events, mandate_id, retracted)
     if used >= g["max_uses"]:
         return {"decision": "REFUSED",
                 "reason": f"授权状 {mandate_id} 已用满（{used}/{g['max_uses']}）"}
@@ -2411,7 +2629,13 @@ def delegated_sign(packet_hash: str, mandate_id: str, actor: str, reason: str,
                 and ev.get("packet_hash") == packet_hash:
             return {"decision": "REFUSED",
                     "reason": f"包 {tag} 已有 {ev.get('kind')} 事件（一包一决，不改口）"}
-    prev = events[-1]["packet_hash"] if events else GENESIS
+    if signoff_page_only_enabled():
+        prev = GENESIS            # 页-only：不发旧台账，链头不取（R115.2）
+    elif signoff_page_read_enabled():
+        old_events, _bad = load_events(ledger_path)   # 双写过渡：接旧台账链（写面必需）
+        prev = old_events[-1]["packet_hash"] if old_events else GENESIS
+    else:
+        prev = events[-1]["packet_hash"] if events else GENESIS
     ev = {"kind": DELEGATED_KIND,
           "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
           "tier": tier, "disposition": doc.get("disposition"),
@@ -3178,6 +3402,50 @@ def retract_event(target_ref: str, by: str, reason: str,
         return {"decision": "REFUSED", "reason": "缺签发人（撤单不得无名）"}
     if not str(reason).strip():
         return {"decision": "REFUSED", "reason": "缺撤因（撤单必须留一句为什么，台账不收空头支票）"}
+    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
+            and _page_root_configured()):
+        # 页账撤单（R115.2）：目标从页账找——public.source＝行指纹、packet_hash/kind
+        # 在页 public；撤单页经双写径落页（撤单页 attests 指向被撤页）。只对缺省旧
+        # 台账收口（显式临时台账照旧）。
+        from page_ledger import read as page_read  # noqa: PLC0415
+        from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+        pages = _page_signoff_pages(page_read.page_root(), pol)
+        retracted_pids, _src, fails = _sp.effective_retractions(pages, policy=pol)
+        ref = str(target_ref).strip()
+        rows = []
+        for page in pages:
+            public = page.get("public") or {}
+            okind = _page_old_kind(page)
+            ph = str(public.get("packet_hash") or "")
+            digest = str(public.get("source") or "")
+            if okind and ph and digest:
+                rows.append({"kind": okind, "packet_hash": ph, "digest": digest,
+                             "page_id": page.get("page_id")})
+        if ref.startswith("ev:"):
+            matches = [row for row in rows if row["digest"] == ref]
+        elif ref.startswith("ph:"):
+            matches = [row for row in rows if row["packet_hash"] == ref]
+        else:
+            return {"decision": "REFUSED",
+                    "reason": "引用须为行指纹（ev:<16hex>，事件规范形哈希）或 packet_hash（ph:…）"}
+        if not matches:
+            return {"decision": "REFUSED", "reason": f"引用对不上任何台账行：{ref}"}
+        live = [row for row in matches
+                if row["page_id"] not in retracted_pids and row["kind"] != RETRACT_KIND]
+        if not live:
+            return {"decision": "REFUSED",
+                    "reason": "该行已被撤过（重复撤）或撤单不可撤（翻案走裁定）"}
+        if len(live) > 1:
+            return {"decision": "REFUSED",
+                    "reason": f"引用不唯一（{len(live)} 行同指纹／同包）——换行指纹（ev:…）逐行撤"}
+        row = live[0]
+        ev = {"kind": RETRACT_KIND,
+              "policy": {"id": pol["policy"]["id"], "version": pol["_version"]},
+              "packet_hash": row["packet_hash"],
+              "target": {"digest": row["digest"], "kind": row["kind"]},
+              "signer": str(by).strip(), "reason": str(reason).strip(), "prev": GENESIS}
+        _append_event(ledger_path, ev)
+        return {"decision": "RETRACTED", "event": ev, "target_kind": row["kind"]}
     if not ledger_path.exists():
         return {"decision": "REFUSED", "reason": f"台账不在场：{ledger_path}"}
     events, _bad = load_events(ledger_path)
@@ -3761,6 +4029,53 @@ def audit_voluntary(ev: dict, doc: dict, pol: dict,
     return problems
 
 
+def _check_from_pages(*, policy: dict, packet_dir: Path | None,
+                      evidence_packet_dir: Path | None, assets_path: Path | None,
+                      asset_root: Path | None) -> tuple[list[str], dict]:
+    """页账体检（R115.2）：签收页全量 verifier ＋ 授权状页态 ＋ 资产页账签线。
+
+    - 红单＝verify_signoff_pages（页模型/撤单生效集/一包一决/来源行/包仓四查）
+      ＋授权状页态红（_page_mandate_rows）＋资产漂移（check_assets 页账签线）；
+    - 不读旧签收台账与授权状旧账；旧台账六红线（prev 链/行数/归因）审计的是
+      已封存旧账——切前体检已核，切后体检对象＝页账本（detail.page_mode=True）；
+    - 授权状 delegated 页的 mandate_ledger 核（六之授权状 granted 行）由页态
+      _page_mandate_rows 承接（mandate_ledger 旧账不传）。
+    """
+    root = page_read_page_root(policy)
+    pages = _page_signoff_pages(root, policy)
+    from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    reds, stats = _sp.verify_signoff_pages(
+        pages, policy=policy,
+        packet_dirs=[packet_dir] if packet_dir is not None else [])
+    store_dir = packet_dir if packet_dir is not None else DEFAULT_MANDATE_PACKET_STORE
+    mandate_rows, mandate_problems = _page_mandate_rows(
+        root, policy, mandate_packet_dirs=(str(store_dir),))
+    reds += [f"授权状页态：{p}" for p in mandate_problems]
+    asset_problems, asset_rows = check_assets(
+        declaration_path=assets_path, ledger_path=None,
+        packet_dir=packet_dir, policy=policy, root=asset_root)
+    reds += asset_problems
+    detail = {"page_mode": True, "pages": len(pages),
+              "signoff_pages": stats.get("pages", 0),
+              "decisions_effective": stats.get("decisions_effective", 0),
+              "retracts": stats.get("retracts", 0),
+              "mandates": len(mandate_rows),
+              "mandate_active": sum(1 for row in mandate_rows
+                                    if row.get("event") == "granted"),
+              "assets": {"total": len(asset_rows),
+                         "signed": sum(1 for row in asset_rows
+                                       if row["status"] == "signed"),
+                         "drift": sum(1 for row in asset_rows
+                                      if row["status"] == "drift"),
+                         "missing": sum(1 for row in asset_rows
+                                        if row["status"] == "missing"),
+                         "unsigned": sum(1 for row in asset_rows
+                                         if row["status"] == "unsigned"),
+                         "rows": asset_rows, "problems": asset_problems},
+              "events": 0}
+    return reds, detail
+
+
 def check(ledger_path: Path = DEFAULT_LEDGER,
           policy: dict | None = None,
           packet_dir: Path | None = None,
@@ -3800,6 +4115,17 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
         pol = policy if policy is not None else load_policy()
     except PolicyError as e:
         return [f"政策件不可载：{e}"], {"events": 0}
+    if (signoff_page_read_enabled() and _is_default_old_ledger(ledger_path)
+            and _page_root_configured()):
+        # 页账体检（R115.2）：GRA-14 体检对象切到页账——不读旧签收台账。
+        # （只对缺省旧台账收口；显式临时台账＝测试/沙箱本面照旧。页根未配置
+        #   （如 GRA-14 提交钩子的仓内语境）＝审计对象只能是仓内旧台账——回旧面。）
+        # 旧台账六红线审计的是已封存的旧账（切前体检已核）；切后体检对象＝页账本。
+        return _check_from_pages(
+            policy=pol, packet_dir=packet_dir,
+            evidence_packet_dir=(evidence_packet_dir if evidence_packet_dir is not None
+                                 else None),
+            assets_path=assets_path, asset_root=asset_root)
     autos = auto_tiers(pol)
     evtiers = evidence_tiers(pol)
     fingerprints = known_fingerprints(pol)

@@ -983,9 +983,10 @@ class Gra14UntouchedTest(unittest.TestCase):
     """
 
     def test_old_check_ignores_flags(self):
-        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
-        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE_READ
-        os.environ["SIH_LEDGER_HOME"] = "/nonexistent-v2e-guard"
+        """旧面 GRA-14 显式钉 legacy 会话（R98.7 生产值笔后缺省 check 走页账体检；
+        旧面考「真实台账旧读数＝行数现算」经显式 legacy 会话）。"""
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_EXPLICIT
+        os.environ.pop("SIH_LEDGER_HOME", None)
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
         try:
