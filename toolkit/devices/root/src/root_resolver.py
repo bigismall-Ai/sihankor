@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Pilot root resolver (ARCH-PREP P2-04).
+"""Root resolver —— 根判别的唯一实现（P3 通道定型，R77.1-1）。
 
-Subset of the P3-03 design (root-design.md / drafts/root-compat.toml) for the
-pilot packaging rehearsal. It resolves the repository root and the current
-layout from: explicit CLI value > SIH_REPO_ROOT > cwd marker > module marker >
-fail-closed. It never falls back to a guessed parent, the home directory or a
-Git superproject, and it never repairs or creates anything.
+根解析顺序：显式 CLI 值 > ``SIH_REPO_ROOT`` > cwd marker > module marker > 失败关闭。
+cwd 与模块位置找到不同根即红；从不回退到猜父目录、家目录或 git 上级仓；从不修复
+或创建任何东西。
 
-Deliberate pilot limits (recorded in the P2-04 report):
-    * toolkit/shared/pathreg is not created here (outside the P2-04 write
-      scope); this resolver is pilot-local until the editor authorises the
-      shared parser.
-    * Only the root-resolution subset is implemented. Path-key resolution,
-      alias emission and production consumers stay with P3-03/P5.
-    * The four preserved environment variables are reported (set/blank only),
-      never reinterpreted and never opened.
+本设备同时是共享库 ``pathreg`` 落位的唯一告知方（``PATHREG_SRC_REL``，本件唯一
+布局字面锚）；引导件 ``py/boot.py`` 只按 root 设备入口装载本件，不另存锚。
+marker 组合（``MARKER_SETS``）是本设备 canonical 事实源，共享库不再复制一份。
+
+保留环境变量只报告「设／空」，不重解释、不打开。
 """
 from __future__ import annotations
 

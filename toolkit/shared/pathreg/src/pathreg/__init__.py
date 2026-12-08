@@ -154,6 +154,41 @@ class Registry:
         joined = current.joinpath(*parts) if parts else current
         return joined.as_posix()
 
+    def resolve_declared(self, rel: str) -> Path:
+        """把**法源件／注册表里登记的仓根相对串**按键解析（R77.1-2 执行细则）。
+
+        命中规则：等于某文件键的 ``current``，或落在某目录键的 ``current`` 之下
+        （取最长前缀）→ 用该键解析（环境变量覆盖、布局切换都跟着键走）。
+        对不上任何键 → 失败关闭（未登记位置，逼着加键）。不许再手拼「仓根 / 串」。
+        """
+        text = str(rel).strip()
+        posix = PurePosixPath(text)
+        if not text or posix.is_absolute() or "\\" in text or ".." in posix.parts:
+            raise PathregError("invalid_input", f"非法仓根相对串 {rel!r}")
+        best: tuple[int, str, str] | None = None  # (匹配长度, 键, 余下相对串)
+        for key, row in self._rows.items():
+            current = PurePosixPath(str(row.get("current") or "."))
+            if current == PurePosixPath("."):
+                continue  # 整仓根键不参与逐件对号
+            kind = str(row.get("kind") or "directory")
+            if kind == "file":
+                if posix == current:
+                    return self.get(key)
+                continue
+            if posix == current or current in posix.parents:
+                remainder = "/".join(posix.parts[len(current.parts):])
+                size = len(current.parts)
+                if best is None or size > best[0]:
+                    best = (size, key, remainder)
+        if best is None:
+            raise PathregError(
+                "declared_unregistered",
+                f"登记的仓根相对串 {rel!r} 对不上任何逻辑键（先加键再消费）",
+            )
+        _, key, remainder = best
+        base = self.get(key)
+        return base.joinpath(*remainder.split("/")) if remainder else base
+
     def resolve_rel(self, rel: str) -> Path:
         """把一条**仓根相对 POSIX 串**（如注册表 ``path`` 列）解析成绝对路径。
 

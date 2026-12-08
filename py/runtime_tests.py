@@ -28,14 +28,14 @@ import os
 import subprocess
 import sys
 import tomllib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
 
 ROOT = repo_root(Path(__file__))
 PATHS = _paths(ROOT)
-RUNTIME = PATHS.get("tests").parent  # 运行时树＝测试键的父级（不按布局名拼）
-_RUNTIME_PREFIX = Path(RUNTIME).relative_to(ROOT).parts[0] + "/"  # 钉面仓根形前缀（现算）
+RUNTIME_CODE = PATHS.get("runtime_sihruntime").parent  # 包所在目录＝导入位（按归属推）
+_RUNTIME_PREFIX = PurePosixPath(PATHS.rel("runtime_sihruntime")).parts[0] + "/"
 LAW_PATH = PATHS.join("core_law", "gate-wiring.toml")
 REGISTRY_PATH = PATHS.join("core_law", "enforcement-registry.toml")
 POLICY_PATH = PATHS.join("core_law", "taskbook-policy.toml")
@@ -49,7 +49,7 @@ def ledger_path() -> Path:
         rel = str((doc.get("close") or {}).get("ledger_path") or "").strip()
     except (OSError, ValueError, tomllib.TOMLDecodeError):
         rel = ""
-    return PATHS.path("gate_ledger") if not rel else ROOT / rel
+    return PATHS.path("gate_ledger") if not rel else PATHS.resolve_declared(rel)
 
 
 def load_ledger_rows(path: Path) -> list[dict]:
@@ -160,7 +160,7 @@ def run_one(rel: str) -> tuple[bool, str]:
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", name],
-        cwd=str(RUNTIME), env=env, capture_output=True, text=True, timeout=600)
+        cwd=str(RUNTIME_CODE), env=env, capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return proc.returncode == 0, (tail[-1][:160] if tail else "")
 
@@ -173,7 +173,7 @@ def env_readings() -> dict:
     blobstore 导入失败（路径不通／库坏）＝zstd false，门本身不因此崩。
     """
     out = {"python": sys.version.split()[0], "zstd": False}
-    runtime_dir = str(RUNTIME)
+    runtime_dir = str(RUNTIME_CODE)
     inserted = runtime_dir not in sys.path
     if inserted:
         sys.path.insert(0, runtime_dir)
@@ -246,7 +246,7 @@ def load_known_reds(path: Path) -> tuple[dict[str, dict], list[str]]:
             known[test] = dict(row)
             continue
         rel = test.split("::", 1)[0]
-        if not (RUNTIME / rel).is_file():
+        if not (RUNTIME_CODE / rel).is_file():
             problems.append(f"红名单条目腐烂（考题件不在盘）：{test}")
             continue
         known[test] = dict(row)

@@ -442,7 +442,7 @@ class AnchorSliceTest(unittest.TestCase):
             reg = pathreg.Registry(root, registry_path=PATHS.registry_path)
             # 临时副本仓：真模型册＋真锚件＋真登记册（路径经沙箱注册表取）
             shutil.copytree(BOOKS_DIR, reg.path("core_mathematical_model"))
-            (reg.path("tests").parent / "proofs").mkdir(parents=True)
+            reg.path("runtime_proofs").mkdir(parents=True)
             reg.path("core_law").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REGISTRY_PATH, reg.join("core_law", "enforcement-registry.toml"))
             # 副本仓装**登记册声明的全部锚件**（锚表加一件、锚件没跟上就红——
@@ -451,9 +451,9 @@ class AnchorSliceTest(unittest.TestCase):
             for entry in (doc.get("anchors") or {}).get("entry") or []:
                 rel = str(entry.get("file") or "")
                 self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
-                dst = root / rel
+                dst = reg.resolve_declared(rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(REPO_ROOT / rel, dst)
+                shutil.copyfile(PATHS.resolve_declared(rel), dst)
             formulas = fb.book_formulas(reg.get("core_mathematical_model"))
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [],
                              "副本仓初始须绿")
@@ -480,7 +480,7 @@ class AnchorSliceTest(unittest.TestCase):
         """两件忠实性锚各自声明 covers 行（锚面在盘）。"""
         doc = ereg.load_registry(REGISTRY_PATH)
         for entry in (doc.get("anchors") or {}).get("entry") or []:
-            covers = ereg.anchor_covers_of(REPO_ROOT / str(entry["file"]))
+            covers = ereg.anchor_covers_of(PATHS.resolve_declared(str(entry["file"])))
             self.assertTrue(covers, f"锚 {entry['id']} 须有 covers 行")
             self.assertEqual({str(c["fact_id"]) for c in covers},
                              {str(x) for x in entry["covers"]},
@@ -549,9 +549,9 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         block, _ = fb.formula_block(book, str(item["fact_id"]))
         self.assertIn(str(item["quote"]), block, "真项引文须逐字在册（改册即能验漂）")
         # 针二·器械／针三·审阅档：路径在盘
-        self.assertTrue((REPO_ROOT / str(item["instrument"]).split(":")[0]).exists(),
+        self.assertTrue(PATHS.resolve_declared(str(item["instrument"]).split(":")[0]).exists(),
                         "器械路径须在盘")
-        self.assertTrue((REPO_ROOT / str(item["review"]).split(":")[0]).exists(),
+        self.assertTrue(PATHS.resolve_declared(str(item["review"]).split(":")[0]).exists(),
                         "审阅档须在盘")
         # 项内不载裁决文（纪律一）
         forbidden = set(tomllib.loads(

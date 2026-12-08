@@ -3,7 +3,11 @@
 These tests use only temporary trees under TMPDIR; they never touch production
 paths, ledgers, databases or another session's worktree. Sandbox marker trees are
 built from the device's own ``MARKER_SETS``（不在此抄第二份组合名），仓内源件位置
-一律由件自身或逻辑键得来，不手拼布局段（R77.1-3）。
+一律由逻辑键得来，不手拼布局段、不数层级、不改 sys.path（R77.1-3；更正一）。
+
+跑法（导入环境由命令给；cwd＝仓根，resolve 从这里向上认根）::
+
+    env PYTHONPATH=toolkit/devices/root/src python3 -m unittest discover -s toolkit/devices/root/tests
 """
 from __future__ import annotations
 
@@ -16,18 +20,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-HERE = Path(os.path.abspath(__file__))
-DEVICE = Path(os.path.dirname(os.path.dirname(HERE)))
-
-sys.path.insert(0, str(DEVICE / "src"))
-import root_resolver  # noqa: E402  同件进程内导入（resolve_paths 转发共享 pathreg）
-
-RESOLVER = Path(root_resolver.__file__).resolve()
-REPO = next(p for p in (DEVICE, *DEVICE.parents)
-            if all((p / rel).is_file() for rel in root_resolver.MARKER_SETS["current"]))
-
-PATHS = root_resolver.resolve_paths(root=REPO)
-DEVICE_REL = RESOLVER.relative_to(REPO)
+import root_resolver  # noqa: E402  导入环境由跑测试的命令给（PYTHONPATH=<device src>）
 
 
 def _env() -> dict[str, str]:
@@ -36,6 +29,12 @@ def _env() -> dict[str, str]:
         env.pop(key, None)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     return env
+
+
+RESOLVER = Path(root_resolver.__file__).resolve()
+REPO = Path(root_resolver.resolve(env=_env(), cwd=Path.cwd())["repo_root"])
+PATHS = root_resolver.resolve_paths(root=REPO)
+DEVICE_REL = RESOLVER.relative_to(REPO)
 
 
 def _last_json(stdout: str) -> dict:
@@ -255,7 +254,8 @@ class ResolvePathsTests(unittest.TestCase):
         self.assertTrue(src.is_dir())
         # 共享库的包就在那里；消费者只经此函数拿导入位，不另存落位字面。
         import pathreg  # noqa: PLC0415  resolve_paths 已把它放进导入面
-        self.assertEqual(Path(os.path.dirname(os.path.dirname(os.path.abspath(pathreg.__file__)))), src)
+        self.assertEqual(str(Path(pathreg.__file__).resolve()).startswith(str(src)), True,
+                         f"pathreg 模块须从告知位导入：{pathreg.__file__} vs {src}")
 
     def test_resolve_rel_rejects_escaping_paths(self):
         reg = root_resolver.resolve_paths(root=REPO)
