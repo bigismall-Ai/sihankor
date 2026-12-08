@@ -3,8 +3,9 @@
 
 覆盖四组（R97.2／R97.3／R97.5）：
   A. 唯一求值点：法源 `[page.mode]` 段**缺席＝装载即红**（R98.4，两道闸各证一次）、
-     段在缺键＝红；旧模式旗在场＝红（报旗名与改法）；会话覆盖须带非空 ticket；
-     `page_ledger_only` 被选中＝红「未接线」；越闭集＝红。
+     段在缺键＝红、**段在→按段走**（盘上政策件驱动求值点与两面）；旧模式旗在场＝红
+     （报旗名与改法）；会话覆盖须带非空 ticket；`page_ledger_only` 被选中＝红「未接线」；
+     越闭集＝红。
   B. 半截写（R97.5①）：页根缺 ⇒ **动库之前**红停 ⇒ 库零行（四条流各证一次：
      gate／lease／taskbook-runs／signoff）。
   C. 读要写授权旗（R97.5②）：没设写授权旗的会话**读旧库照常读到**（只读连接不建表）。
@@ -160,6 +161,33 @@ class ResolveModeTests(EnvBase):
         finally:
             page_policy.set_mode_policy_loader(previous)
         self.assertIn("page.mode", str(ctx.exception))
+
+    def test_mode_section_on_file_drives_both_faces(self) -> None:
+        """R98.4「段在→按段走」：盘上政策件写什么模式、求值点与两面就按什么走。
+
+        与缺席红配套的另一面：法源段**在场且生效**——read_mode／write_mode 从盘上
+        政策件经真装载面（load_policy 读盘 → 求值点 → 读面／写面开关）一路取到，
+        不是常量、不是环境变量。
+        """
+        body = POLICY_PATH.read_text(encoding="utf-8")
+        body = body.replace('read_mode  = "legacy"', 'read_mode  = "page_ledger"')
+        body = body.replace('write_mode = "legacy_only"', 'write_mode = "dual_write"')
+        path = self.root / "policy-with-mode.toml"
+        path.write_text(body, encoding="utf-8")
+        previous = page_policy.set_mode_policy_loader(
+            lambda: page_policy.load_policy(path))
+        try:
+            mode = page_policy.resolve_mode()
+            self.assertEqual(mode["read_mode"], "page_ledger")
+            self.assertEqual(mode["write_mode"], "dual_write")
+            self.assertEqual(mode["source"], "policy")
+            self.assertIsNone(mode["ticket"])
+            from page_ledger import read as page_read  # noqa: PLC0415
+            from page_ledger import writer as page_writer  # noqa: PLC0415
+            self.assertTrue(page_read.read_enabled())
+            self.assertTrue(page_writer.page_ledger_enabled())
+        finally:
+            page_policy.set_mode_policy_loader(previous)
 
     def test_mode_section_missing_keys_is_red(self) -> None:
         """段在但缺 read_mode／write_mode ⇒ 同样装载即红（法源写作不全＝没定）。"""
