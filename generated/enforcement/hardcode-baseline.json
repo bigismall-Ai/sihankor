@@ -20,16 +20,16 @@
     "key_rel_composed": 0,
     "law_command": 38,
     "law_position": 9,
-    "level_count": 486,
+    "level_count": 485,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 517,
+    "position_literal": 482,
     "resolve_rel_pin": 2,
     "root_var_concat": 59,
-    "segment_rebuild": 741,
+    "segment_rebuild": 737,
     "unregistered_cli": 0
   },
-  "digest": "sha256:8a2526db5a0cfe246d7e932c12815dde29c786ad33e6024f7a809efe6bd81ac8",
+  "digest": "sha256:61c60f57e9b81cc0c45ae3f3c1d7f3f0d709be02b25b1f3e127c5097c7949aea",
   "files": {
     "core/formal/make_run_copy.py": {
       "level_count": 1
@@ -834,11 +834,6 @@
     "runtime/tests/test_chat_offline.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_code_probe.py": {
-      "level_count": 1,
-      "position_literal": 35,
-      "segment_rebuild": 3
-    },
     "runtime/tests/test_coldface_precise.py": {
       "level_count": 1
     },
@@ -1438,8 +1433,7 @@
     "runtime/tests/test_page_ledger_laws_b.py": {
       "level_count": 1,
       "position_literal": 9,
-      "root_var_concat": 2,
-      "segment_rebuild": 1
+      "root_var_concat": 2
     },
     "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
       "segment_rebuild": 2
@@ -1729,7 +1723,7 @@
       "segment_rebuild": 1
     }
   },
-  "reason": "小尾巴：13 处读目录 path() 改 get（glob/iterdir 归读件位）、3 处自判存在性留 path 写明、code_probe 引导改登记形（去 4 处计数）；类合计 segment_rebuild 990→741、level_count 491→486、其余不动；逐件只降、新件 0",
-  "rev": "c7b2642b061d35eed1486ba66dc51fc24ebd98dc",
+  "reason": "第十二批甲段2(b)：code_probe 沙箱布局行逐行豁免（ZCode 批准·理由=测试沙箱内的微缩仓布局，非本仓位置）——重生成底数，类合计只降不升",
+  "rev": "dfbf99ebd8c15f8e91228b4acc9fa279e336fe6d",
   "schema": "sihankor/hardcode-baseline@1"
 }
