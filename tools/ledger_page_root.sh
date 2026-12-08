@@ -1,7 +1,7 @@
 #!/bin/sh
 # 页根注入件的壳（R126.1）——只读解析器，零写面。
 #
-# 用法：sh tools/ledger_page_root.sh
+# 用法：sh tools/ledger_page_root.sh [--policy <法源件路径>]
 #   stdout：页根一行（法源 core/law/ledger-policy.toml 的 [page.production].page_root，
 #           按**声明的 home** 展开——绝不读进程 HOME）；旧路形态＝静默（stdout 空）。
 #   stderr：明报红（取不到／环境值不一致）——原样透传给调用方（不许被壳吃掉）。
@@ -31,7 +31,7 @@ for py in $candidates; do
   command -v "$py" >/dev/null 2>&1 || [ -x "$py" ] || continue
   # 每个候选真跑一次：拿到退出码 0／2／3 才算可用（读不出＝换下一个，
   # 不把「解释器缺 tomllib」当成「法源缺段」——两件红的修法不同）。
-  out="$(PYTHONPATH="$repo_root/py" "$py" "$repo_root/py/ledger_page_root.py" 2>"$errfile")"
+  out="$(PYTHONPATH="$repo_root/py" "$py" "$repo_root/py/ledger_page_root.py" "$@" 2>"$errfile")"
   status=$?
   case "$status" in
     0|2|3)
