@@ -83,9 +83,20 @@ def _last_json(stdout: str) -> dict:
     raise AssertionError(f"命令无回执行：stdout={stdout!r}")
 
 
+#: 沙盒约定随调用传给被总台起的设备（B-035）：本件考的是**旧路**运行账（`--ledger`
+#: 指替身账路），模式须钉 legacy。进程内没有装载缝可依，子进程按法源缺省（页账写路）
+#: 会因缺页根 fail-closed；用账本线自己的递票通道（唯一登记变量，带非空票）把形态
+#: 随调用带过去——设备怎么读票一个字不动。
+_DEVICE_TICKET = json.dumps({"read_mode": "legacy", "write_mode": "legacy_only",
+                             "ticket": "b035-taskbook-openings", "by": "test",
+                             "at": "2026-12-09T00:00:00Z"},
+                            ensure_ascii=False, sort_keys=True)
+_DEVICE_ENV = {"SIH_LEDGER_MODE_SESSION": _DEVICE_TICKET}
+
+
 def _run(*argv: str) -> dict:
-    """经总台跑 taskbook；回执＝末行 JSON＋exit＋stderr。"""
-    res = call(TOOL, [str(a) for a in argv])
+    """经总台跑 taskbook；回执＝末行 JSON＋exit＋stderr（沙盒约定随调用带过去）。"""
+    res = call(TOOL, [str(a) for a in argv], env=_DEVICE_ENV)
     return {"exit": res["exit"], "json": _last_json(res["stdout"]),
             "stdout": res["stdout"], "stderr": res["stderr"]}
 

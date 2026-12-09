@@ -39,8 +39,14 @@ def _tb_cli(*argv: str) -> dict:
 
     实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本
     会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。
+
+    **沙盒约定随调用带过去（B-035）**：本件钉 legacy（读旧库、只写旧库）——进程内
+    那条装载缝只对本进程有效，子进程按法源缺省（页账写路）走会因缺页根 fail-closed。
+    故起设备时把同一形态经账本线自己的递票通道（带非空票）带过去；设备怎么读票不动。
     """
-    return tb_cli(*argv)
+    with _session_pin(read_mode="legacy", write_mode="legacy_only",
+                      ticket="b035-lease-cancel"):
+        return tb_cli(*argv)
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -90,6 +96,7 @@ _TEST_DIR = Path(__file__).resolve().parent
 if str(_TEST_DIR) not in sys.path:
     sys.path.insert(0, str(_TEST_DIR))
 from _ledger_mode import ModeSwitch as _ModeSwitch  # noqa: E402
+from _ledger_mode import session_pin as _session_pin  # noqa: E402  递票通道（带票、子进程可继承）
 
 
 def _pin_legacy_mode(testcase) -> None:
