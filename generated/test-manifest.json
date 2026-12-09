@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "cfe17c747dbbb8403b316c909bb904581aa9702bf24a96cfac86dba179195506",
-  "count": 391,
+  "owner_table_sha256": "a815ea3fa87997845d84b819d86019c0869fb36e42c131756eef32313cede4e9",
+  "count": 392,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -83,6 +83,7 @@
     "toolkit/devices/chat-entry/tests/unit/test_chat_budget.py",
     "toolkit/devices/chat-entry/tests/unit/test_chat_memory_canonical.py",
     "toolkit/devices/chat-entry/tests/unit/test_chat_offline.py",
+    "toolkit/devices/cli/tests/unit/test_desk_gateway.py",
     "toolkit/devices/code-index/tests/contracts/test_code_probe.py",
     "engine/runtime/tests/properties/test_coldface_precise.py",
     "engine/runtime/sihruntime/tests/unit/test_concurrency_limit.py",
@@ -414,7 +415,7 @@
       "owner": "py/model_coverage.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py": {
       "owner": "py/enforcement_registry.py",
@@ -492,7 +493,7 @@
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_b51_wall_starvation.py": {
       "owner": "runtime/sihruntime",
@@ -510,13 +511,13 @@
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "tests/acceptance/core-core-formal/test_b57_spec_vs_book.py": {
       "owner": "core/formal",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/assay-support/tests/unit/test_b59_assay_support.py": {
       "owner": "py/assay_support.py",
@@ -528,7 +529,7 @@
       "owner": "py/render_philosophy_patch.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_b61_convergence_runtime.py": {
       "owner": "runtime/sihruntime",
@@ -702,7 +703,7 @@
       "owner": "experiments/rigs/sr_judge_e2e.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch27_failure_class.py": {
       "owner": "runtime/bench",
@@ -865,6 +866,15 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
+    },
+    "toolkit/devices/cli/tests/unit/test_desk_gateway.py": {
+      "owner": "py/desk_gateway.py",
+      "kind": "contract",
+      "import_keys": [
+        "desk_src",
+        "pathreg_src"
+      ],
+      "dispatch": "integration"
     },
     "toolkit/devices/code-index/tests/contracts/test_code_probe.py": {
       "owner": "py/code_index.py",
@@ -1272,7 +1282,7 @@
       "owner": "py/decision_registry.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py": {
       "owner": "py/decision_registry.py",
@@ -1419,7 +1429,7 @@
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_gateway_diff.py": {
-      "owner": "runtime/sihruntime/gateway.py",
+      "owner": "engine/runtime/sihruntime/tools.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1431,7 +1441,7 @@
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_guard_gateway.py": {
-      "owner": "runtime/sihruntime/gateway.py",
+      "owner": "engine/runtime/sihruntime/tools.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1464,13 +1474,13 @@
       "owner": "core/mathematical-model",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "tests/acceptance/core-core-mathematical-model/test_i2b_evidence_split.py": {
       "owner": "core/mathematical-model",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_intent_b3_metering.py": {
       "owner": "runtime/sihruntime",
@@ -1656,7 +1666,7 @@
       "owner": "experiments/exp-loop-survey",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py": {
       "owner": "py/enforcement_registry.py",
@@ -1692,7 +1702,7 @@
       "owner": "py/model_coverage.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "tests/acceptance/core-core-law-mutation-policy-toml/test_mutation_policy.py": {
       "owner": "core/law/mutation-policy.toml",
@@ -1914,7 +1924,7 @@
       "owner": "runtime/proofs",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_propose_patch_rejected_final.py": {
       "owner": "runtime/sihruntime",
@@ -1980,7 +1990,7 @@
       "owner": "py/seats.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py": {
       "owner": "runtime/sihruntime/keybroker.py",
@@ -2034,7 +2044,7 @@
       "owner": "py/sync_manifest.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/contracts/test_task_validity.py": {
       "owner": "runtime/sihruntime",
@@ -2064,7 +2074,7 @@
       "owner": "py/taskbook.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py": {
       "owner": "py/taskbook.py",
@@ -2076,7 +2086,7 @@
       "owner": "py/taskbook.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py": {
       "owner": "py/taskbook.py",
@@ -2132,7 +2142,7 @@
       "import_keys": [
         "root_src"
       ],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/shared/desk/tests/test_desk.py": {
       "owner": "toolkit/shared/desk",
@@ -2150,7 +2160,7 @@
         "desk_src",
         "pathreg_src"
       ],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/shared/pathreg/tests/test_pathreg.py": {
       "owner": "toolkit/shared/pathreg",
@@ -2158,61 +2168,61 @@
       "import_keys": [
         "pathreg_src"
       ],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/ledgerdb/tests/contracts/test_ledgerdb_openings.py": {
       "owner": "py/ledgerdb.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/lease/tests/contracts/test_lease_openings.py": {
       "owner": "py/lease.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_openings.py": {
       "owner": "py/taskbook.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_enforcement_registry_openings.py": {
       "owner": "py/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/intake/tests/contracts/test_intake_openings.py": {
       "owner": "py/intake.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/lesion/tests/contracts/test_lesion_openings.py": {
       "owner": "py/lesion.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/derive-check/tests/contracts/test_derive_check_openings.py": {
       "owner": "py/derive_check.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/runtime-tests/tests/contracts/test_ownership_dispatch_consistency.py": {
       "owner": "runtime/tests",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/runtime-entry/tests/contracts/test_entry_positions.py": {
       "owner": "runtime/tests",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "toolkit/devices/gates/tests/contracts/test_gates.py": {
       "owner": "py/gates.py",
@@ -2248,7 +2258,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_b26_recovery_generation_review.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2362,7 +2372,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_ledger_first_write.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2392,7 +2402,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_ledgerdb_backup_guard.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2614,7 +2624,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_signoff_read_reuse.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2734,7 +2744,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_writer_dual_write_contract.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2752,7 +2762,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "selftest"
+      "dispatch": "integration"
     }
   },
   "fixtures": [
