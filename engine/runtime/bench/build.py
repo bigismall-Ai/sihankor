@@ -203,9 +203,9 @@ def build(bank_path: Path=DEFAULT_BANK, *, dry_run: bool=False) -> dict:
     install_by_repo = dict(env_spec.get('install_by_repo') or {})
     install_by_version = dict(env_spec.get('install_by_repo_version') or {})
     install_by_year = dict(env_spec.get('install_by_repo_year') or {})
-    gold_dir = BENCH_DIR / 'gold' / 'swe-lite'
-    mat_dir = BENCH_DIR / 'materials' / 'swe-lite'
-    questions_dir = BENCH_DIR / 'questions' / 'swe-lite'
+    gold_dir = _wake.path('bench_data') / 'gold' / 'swe-lite'
+    mat_dir = _wake.path('bench_data') / 'materials' / 'swe-lite'
+    questions_dir = _wake.path('bench_data') / 'questions' / 'swe-lite'
     records = []
     for row in picked:
         iid = str(row['instance_id'])

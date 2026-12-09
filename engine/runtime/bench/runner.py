@@ -511,10 +511,14 @@ def engine_material(question) -> dict:
     cmds = [str(c) for c in judge_spec.get('accept_cmds') or []]
     return {'task': str(text or ''), 'gate': str(judge_spec.get('gate') or ''), 'selector': ' '.join(nodes), 'accept_cmds': cmds, 'source': source, 'env_form': str(env.get('form') or '')}
 
+def _bench_data_root() -> Path:
+    """题库数据根（题面／金标／材料）：按键取（B-25）。"""
+    return _wake.path('bench_data')
+
 def gold_files(question) -> list[Path]:
     """题目的金标面（补丁件／实现目录）——只在判卷与自验面用。"""
     material = dict(getattr(question, 'material', None) or (question.get('material') if isinstance(question, dict) else {}) or {})
-    root = BENCH_DIR
+    root = _bench_data_root()
     out: list[Path] = []
     for key in ('gold', 'gold_dir'):
         rel = str(material.get(key) or '').strip()
@@ -526,7 +530,7 @@ def test_material_file(question) -> Path | None:
     """题目的验收测试件（进靶场、给被考方看；不是金标答案）。"""
     material = dict(getattr(question, 'material', None) or (question.get('material') if isinstance(question, dict) else {}) or {})
     rel = str(material.get('test_patch') or '').strip()
-    return BENCH_DIR / rel if rel else None
+    return _bench_data_root() / rel if rel else None
 
 def overview(bank) -> dict:
     """题库总览：题数／出处／类别／环境态。"""
@@ -786,7 +790,7 @@ def _prepare_local_venv(question, target: Path, *, force: bool=False) -> dict:
     test_patch_rel = str(question.material.get('test_patch') or '')
     patch_sha = ''
     if test_patch_rel:
-        patch_path = BENCH_DIR / test_patch_rel
+        patch_path = _bench_data_root() / test_patch_rel
         if not patch_path.is_file():
             return {'status': 'error', 'id': question.id, 'range': str(target), 'steps': steps, 'error': f'测试材料不在场：{patch_path}'}
         patch_sha = _sha256_file(patch_path)
@@ -1176,7 +1180,7 @@ def _test_patch_source(question) -> tuple[str, str, str]:
     if raw.strip():
         if '\n' in raw or raw.lstrip().startswith(('diff ', '--- ', '+++ ')):
             return (raw, 'material.test_patch（全文）', '')
-        path = BENCH_DIR / raw.strip()
+        path = _bench_data_root() / raw.strip()
         if path.is_file():
             return (path.read_text(encoding='utf-8'), f'material.test_patch（路径 {raw.strip()}）', '')
         alt = _material_path(material, 'test_patch_path')
@@ -1193,7 +1197,7 @@ def _material_path(material: dict, key: str) -> Path | None:
     rel = str(material.get(key) or '').strip()
     if not rel:
         return None
-    path = BENCH_DIR / rel
+    path = _bench_data_root() / rel
     return path if path.is_file() else None
 
 def _apply_test_patch_in_container(question, container: str) -> dict:
@@ -1422,12 +1426,12 @@ def _apply_gold(work: Path, question) -> dict:
     patch_rel = str(material.get('gold') or '')
     dir_rel = str(material.get('gold_dir') or '')
     if patch_rel:
-        path = BENCH_DIR / patch_rel
+        path = _bench_data_root() / patch_rel
         if not path.is_file():
             return {'applied': False, 'error': f'金标件不在场：{path}'}
         return judgemod.apply_patch(work, path.read_text(encoding='utf-8'))
     if dir_rel:
-        src = BENCH_DIR / dir_rel
+        src = _bench_data_root() / dir_rel
         if not src.is_dir():
             return {'applied': False, 'error': f'金标目录不在场：{src}'}
         for item in sorted(src.rglob('*')):
@@ -1460,7 +1464,7 @@ def _gold_rel_files(question) -> list[str]:
     dir_rel = str(material.get('gold_dir') or '')
     if not dir_rel:
         return []
-    src = BENCH_DIR / dir_rel
+    src = _bench_data_root() / dir_rel
     if not src.is_dir():
         return []
     return [str(item.relative_to(src)) for item in sorted(src.rglob('*')) if item.is_file()]
@@ -1508,7 +1512,7 @@ def selfcheck_one(bank, qid: str, *, allow_docker: bool=False) -> dict:
         patch_text = ''
         patch_rel = str((question.material or {}).get('gold') or '')
         if patch_rel:
-            patch_text = (BENCH_DIR / patch_rel).read_text(encoding='utf-8')
+            patch_text = (_bench_data_root() / patch_rel).read_text(encoding='utf-8')
         gold_rel_files = _gold_rel_files(question)
         break_points = judgemod.wrong_patch_candidates(work, patch_text, gold_rel_files)
         wrong = None

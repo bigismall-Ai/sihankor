@@ -35,6 +35,7 @@ FIXED_INPUTS = (('runtime_config', 'capabilities.toml'), ('runtime_config', 'pla
 SIGNED_KINDS = frozenset({'human_signed', 'auto_signed'})
 SECTIONS = ('## 1. 概览', '## 2. 能力面表', '## 3. 工具表', '## 4. 法条表', '## 5. 渲染策略表', '## 6. 判据注册表', '## 7. 待签清单', '## 8. 资产表', '## 9. 题库跑批器', '## 10. 轮次预算与收口参数')
 BENCH_INPUT = ('bank_assets', 'bank.toml')
+BENCH_DATA = ('bench_data',)
 BENCH_QUESTIONS_DIR = ('datasets_bench',)
 
 class HandbookError(Exception):
@@ -447,7 +448,7 @@ def _bench_rows(root: Path) -> list[dict]:
     for row in index:
         if not isinstance(row, dict):
             continue
-        book = bench.parent / str(row.get('book') or '')
+        book = _paths_for(root).join(*BENCH_DATA, *str(row.get('book') or '').split('/'))
         question = _read_toml(book).get('question') or {}
         if not isinstance(question, dict):
             continue

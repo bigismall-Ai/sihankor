@@ -29,12 +29,13 @@ import json
 import sys
 import tomllib
 
+import desk_wake as _wake  # 唤醒面：位置按键取（R197）
 import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 from dataclasses import dataclass, field
 from pathlib import Path
 
 BENCH_DIR = Path(__file__).resolve().parent
-DEFAULT_BANK = BENCH_DIR / "bank.toml"
+DEFAULT_BANK = _wake.path_join('bank_assets', 'bank.toml')
 
 #: 题册一件的字段闭集（记录的结构面；类别／环境形等**判据闭集**在册子里现读）。
 QUESTION_FIELDS = ("id", "source", "category", "judge", "env", "enabled")
@@ -381,9 +382,15 @@ def count_axes(bank) -> list[dict]:
 
 def load_bank(path: Path | None = None) -> Bank:
     """装载题库（册子 + 题目册），逐题验口径；任一题不合即拒载（fail-closed）。"""
-    bank_path = Path(path) if path is not None else DEFAULT_BANK
+    # 数据根规矩（B-25）：缺省册 ⇒ 数据根＝`bench_data` 键（题面／金标／材料都在那儿）；
+    # 调用方自带册子 ⇒ 数据根＝该册所在目录（老规矩：自带的小册子照旧自带题面）。
+    if path is None:
+        bank_path = DEFAULT_BANK
+        root = _wake.path('bench_data')
+    else:
+        bank_path = Path(path)
+        root = bank_path.parent
     doc = _read_toml(bank_path)
-    root = bank_path.parent
 
     schema_raw = _require_table(doc.get("schema"), "册子 [schema]")
     schema: dict = {}

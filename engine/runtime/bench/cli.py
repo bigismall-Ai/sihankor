@@ -39,7 +39,7 @@ def _emit(out, status: str, detail: dict) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """构造解析器（子命令面：list／prepare／selfcheck／run／scorecard）。"""
     parser = argparse.ArgumentParser(prog='sih bench', description=__doc__)
-    parser.add_argument('--bank', default=str(bankmod.DEFAULT_BANK), help='题库册路径（缺省 runtime/bench/bank.toml）')
+    parser.add_argument('--bank', default=str(bankmod.DEFAULT_BANK), help='题库册路径（缺省按键取 bank_assets/bank.toml）')
     sub = parser.add_subparsers(dest='op', required=True)
     sub.add_parser('list', help='题库总览：题数／出处／类别／环境态')
     sp = sub.add_parser('prepare', help='按环境形备靶场')

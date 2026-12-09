@@ -46,6 +46,7 @@ encode '\xf4'`——与补丁对错无关）。本件按**词形白名单**（�
 """
 from __future__ import annotations
 
+import desk_wake as _wake  # 唤醒面：位置按键取（R197）
 import argparse
 import hashlib
 import json
@@ -61,7 +62,7 @@ if str(RUNTIME) not in sys.path:
 from bench.swebench import image_map  # noqa: E402
 
 #: 题册落盘根（与 self／swe-lite 卷同面：`bench/questions/<考场>/<id>.toml`）。
-QUESTIONS_DIR = BENCH_DIR / "questions" / "swebench-verified"
+QUESTIONS_DIR = _wake.path('bench_data') / 'questions' / 'swebench-verified'
 
 #: 出处前缀（`bank.py` 的 `venue` 按 origin 前缀归考场）。
 ORIGIN_PREFIX = "swe-bench-verified"
@@ -550,8 +551,8 @@ def convert(rows: list[dict], out_dir: Path = QUESTIONS_DIR, *,
             include_hints: bool = False, dry_run: bool = False) -> dict:
     """全量转换：parquet 行 → 题目册（＋金标面／测试材料落盘，供对账）。"""
     out_dir = Path(out_dir)
-    gold_dir = BENCH_DIR / "gold" / "swebench-verified"
-    mat_dir = BENCH_DIR / "materials" / "swebench-verified"
+    gold_dir = _wake.path('bench_data') / 'gold' / 'swebench-verified'
+    mat_dir = _wake.path('bench_data') / 'materials' / 'swebench-verified'
     written = 0
     for row in rows:
         record = build_record(row, include_hints=include_hints)
