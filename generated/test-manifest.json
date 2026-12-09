@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "6af567bd84242c951b739e22077e81959fe6974b5013bbc4f74e73fa82c86044",
-  "count": 304,
+  "owner_table_sha256": "074c2ef24b8105d4a4cc076106590f6323ae81a90ad76ecb7b409a5632792549",
+  "count": 391,
   "files": [
     "runtime/tests/test_accept_env.py",
     "runtime/tests/test_accept_retry_loop.py",
@@ -308,7 +308,94 @@
     "runtime/tests/test_entry_positions.py",
     "runtime/tests/test_gates.py",
     "runtime/tests/test_runtime_cli_grade.py",
-    "runtime/tests/test_import_surface_dirs.py"
+    "runtime/tests/test_import_surface_dirs.py",
+    "runtime/tests/test_b18_read_projection.py",
+    "runtime/tests/test_b22_read_projection_diff.py",
+    "runtime/tests/test_b25_no_production_path_writes.py",
+    "runtime/tests/test_b26_recovery_generation_review.py",
+    "runtime/tests/test_b29_step3b_wiring.py",
+    "runtime/tests/test_best_snapshot_wmin_zero.py",
+    "runtime/tests/test_cutover_preflight.py",
+    "runtime/tests/test_decision_claim_golden_decode.py",
+    "runtime/tests/test_governance_acceptance.py",
+    "runtime/tests/test_governance_auth.py",
+    "runtime/tests/test_governance_integration_readiness.py",
+    "runtime/tests/test_governance_integration_readiness_r2_r3.py",
+    "runtime/tests/test_governance_ledger_core.py",
+    "runtime/tests/test_governance_provider_adapter.py",
+    "runtime/tests/test_governance_provider_adapter_rereview.py",
+    "runtime/tests/test_governance_recovery.py",
+    "runtime/tests/test_governance_replica.py",
+    "runtime/tests/test_governance_replica_claims.py",
+    "runtime/tests/test_governance_replica_page_v2.py",
+    "runtime/tests/test_guide_registry_disk.py",
+    "runtime/tests/test_ledger_baseline_snapshot.py",
+    "runtime/tests/test_ledger_cutover_tool.py",
+    "runtime/tests/test_ledger_first_write.py",
+    "runtime/tests/test_ledger_production_preflight.py",
+    "runtime/tests/test_ledger_recovery_generation.py",
+    "runtime/tests/test_ledger_state_failclosed.py",
+    "runtime/tests/test_ledger_writer_wrapper.py",
+    "runtime/tests/test_ledgerdb_backup_guard.py",
+    "runtime/tests/test_ledgerdb_import_archive_atomicity.py",
+    "runtime/tests/test_ledgerdb_import_archive_order_properties.py",
+    "runtime/tests/test_ledgerdb_import_archive_path_fence.py",
+    "runtime/tests/test_ledgerdb_import_archive_validation.py",
+    "runtime/tests/test_ledgerdb_import_path_fence.py",
+    "runtime/tests/test_ledgerdb_payload_json_properties.py",
+    "runtime/tests/test_ledgerdb_readonly_path_fence.py",
+    "runtime/tests/test_ledgerdb_redstop_fence.py",
+    "runtime/tests/test_ledgerdb_writable_path_fence.py",
+    "runtime/tests/test_page_ledger_archive_candidates.py",
+    "runtime/tests/test_page_ledger_archive_read_properties.py",
+    "runtime/tests/test_page_ledger_archive_write_fence.py",
+    "runtime/tests/test_page_ledger_cli_auth_matrix.py",
+    "runtime/tests/test_page_ledger_db_input_fence.py",
+    "runtime/tests/test_page_ledger_final_state_order.py",
+    "runtime/tests/test_page_ledger_freeze_recovery.py",
+    "runtime/tests/test_page_ledger_graph_properties.py",
+    "runtime/tests/test_page_ledger_index_atomicity.py",
+    "runtime/tests/test_page_ledger_index_cycle_guard.py",
+    "runtime/tests/test_page_ledger_index_rebuild_atomicity.py",
+    "runtime/tests/test_page_ledger_indexboot.py",
+    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py",
+    "runtime/tests/test_page_ledger_migrate_api_input_fence.py",
+    "runtime/tests/test_page_ledger_pairing.py",
+    "runtime/tests/test_page_ledger_path_fence.py",
+    "runtime/tests/test_page_ledger_read_merge.py",
+    "runtime/tests/test_page_ledger_reindex_auth.py",
+    "runtime/tests/test_page_ledger_repair.py",
+    "runtime/tests/test_page_ledger_repair_auth_fence.py",
+    "runtime/tests/test_page_ledger_retire_marker_fence.py",
+    "runtime/tests/test_page_ledger_signoff_batch.py",
+    "runtime/tests/test_page_ledger_store_graph_properties.py",
+    "runtime/tests/test_page_ledger_store_path_fence.py",
+    "runtime/tests/test_production_write_recovery_policy.py",
+    "runtime/tests/test_recovery_generation_event_uid.py",
+    "runtime/tests/test_runtime_bootstrap_forms.py",
+    "runtime/tests/test_signoff_read_reuse.py",
+    "runtime/tests/test_step3b_adjudication.py",
+    "runtime/tests/test_step3b_committed_projection_adapter.py",
+    "runtime/tests/test_step3b_core_a_r1.py",
+    "runtime/tests/test_step3b_core_a_r2.py",
+    "runtime/tests/test_step3b_core_exporter.py",
+    "runtime/tests/test_step3b_core_exporter_contract.py",
+    "runtime/tests/test_step3b_core_i5_ref.py",
+    "runtime/tests/test_step3b_core_migrate_v3.py",
+    "runtime/tests/test_step3b_core_recovery_receipt.py",
+    "runtime/tests/test_step3b_core_startup_matrix.py",
+    "runtime/tests/test_step3b_core_trusted_pages.py",
+    "runtime/tests/test_step3b_core_w1.py",
+    "runtime/tests/test_step3b_core_w3.py",
+    "runtime/tests/test_step3b_core_w4.py",
+    "runtime/tests/test_step3b_device_controller_adapter.py",
+    "runtime/tests/test_step3b_grant_consumer_adapter.py",
+    "runtime/tests/test_step3b_ledger_appender_adapter.py",
+    "runtime/tests/test_step3b_wiring_e2e.py",
+    "runtime/tests/test_test_bootstrap_forms.py",
+    "runtime/tests/test_writer_dual_write_contract.py",
+    "runtime/tests/test_y1_scope_cleanup.py",
+    "runtime/tests/test_zero_crypto_gate.py"
   ],
   "entries": {
     "runtime/tests/test_accept_env.py": {
@@ -2051,8 +2138,8 @@
       "owner": "toolkit/shared/desk",
       "kind": "contract",
       "import_keys": [
-        "\"desk_src",
-        "pathreg_src\""
+        "desk_src",
+        "pathreg_src"
       ],
       "dispatch": "cross"
     },
@@ -2144,6 +2231,528 @@
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
+    },
+    "runtime/tests/test_b18_read_projection.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_b22_read_projection_diff.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_b25_no_production_path_writes.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_b26_recovery_generation_review.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_b29_step3b_wiring.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_best_snapshot_wmin_zero.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_cutover_preflight.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_decision_claim_golden_decode.py": {
+      "owner": "toolkit/devices/governance-replica/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_acceptance.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_auth.py": {
+      "owner": "toolkit/devices/governance-auth/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_integration_readiness.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_integration_readiness_r2_r3.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_ledger_core.py": {
+      "owner": "toolkit/devices/governance-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_provider_adapter.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_provider_adapter_rereview.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_recovery.py": {
+      "owner": "toolkit/devices/governance-recovery/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_replica.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_replica_claims.py": {
+      "owner": "toolkit/devices/governance-replica/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_governance_replica_page_v2.py": {
+      "owner": "toolkit/devices/governance-replica/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_guide_registry_disk.py": {
+      "owner": "toolkit/devices/guide/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledger_baseline_snapshot.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledger_cutover_tool.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_ledger_first_write.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "runtime/tests/test_ledger_production_preflight.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledger_recovery_generation.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledger_state_failclosed.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledger_writer_wrapper.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_ledgerdb_backup_guard.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_import_archive_atomicity.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_import_archive_order_properties.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_import_archive_path_fence.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_import_archive_validation.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_import_path_fence.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_payload_json_properties.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_readonly_path_fence.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_redstop_fence.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_ledgerdb_writable_path_fence.py": {
+      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_archive_candidates.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_archive_read_properties.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_archive_write_fence.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_cli_auth_matrix.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_db_input_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_final_state_order.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_freeze_recovery.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_graph_properties.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_index_atomicity.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_index_cycle_guard.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_index_rebuild_atomicity.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_indexboot.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_migrate_api_input_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_pairing.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_path_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_read_merge.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_reindex_auth.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_repair.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_repair_auth_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_retire_marker_fence.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_signoff_batch.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_store_graph_properties.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_page_ledger_store_path_fence.py": {
+      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_production_write_recovery_policy.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_recovery_generation_event_uid.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_runtime_bootstrap_forms.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_signoff_read_reuse.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_adjudication.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_committed_projection_adapter.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_a_r1.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_a_r2.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_exporter.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_exporter_contract.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_i5_ref.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_migrate_v3.py": {
+      "owner": "toolkit/devices/governance-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_recovery_receipt.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_startup_matrix.py": {
+      "owner": "toolkit/devices/governance-ledger/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_trusted_pages.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_w1.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_w3.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_core_w4.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_device_controller_adapter.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_grant_consumer_adapter.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_ledger_appender_adapter.py": {
+      "owner": "toolkit/devices/governance-integration/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_step3b_wiring_e2e.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_test_bootstrap_forms.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "runtime/tests/test_writer_dual_write_contract.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_y1_scope_cleanup.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "runtime/tests/test_zero_crypto_gate.py": {
+      "owner": "engine/runtime/tests/unit",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [
@@ -2152,6 +2761,7 @@
     "runtime/tests/_mutation_kit.py",
     "runtime/tests/_shared_lock.py",
     "runtime/tests/_tb_cli.py",
-    "runtime/tests/_dev_cli.py"
+    "runtime/tests/_dev_cli.py",
+    "runtime/tests/_face.py"
   ]
 }
