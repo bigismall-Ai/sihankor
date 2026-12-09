@@ -35,8 +35,8 @@ from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import RenderError, ScriptedVerifier, ScriptedWriter
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
-DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'
+DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
+DEFAULT_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 TREE = {'nodes': [{'id': 'root', 'title': '修登录超时的回退路径', 'leaf': False}, {'id': 'a', 'title': '定位超时分支', 'leaf': False}, {'id': 'a1', 'title': '读 retry 实现', 'leaf': True}, {'id': 'b', 'title': '补上回退', 'leaf': True}], 'edges': [{'from': 'root', 'to': 'a'}, {'from': 'a', 'to': 'a1'}, {'from': 'root', 'to': 'b'}]}
 
 def big_tree(branches: int=3, leaves: int=100) -> dict:

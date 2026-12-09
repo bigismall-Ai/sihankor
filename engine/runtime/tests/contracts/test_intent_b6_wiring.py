@@ -227,8 +227,8 @@ class WorkcardBudget(unittest.TestCase):
         """
         from sihruntime.tools import DEFAULT_EXTERNAL_CALL_TOKENS
         from sihruntime.policy import load_agents, load_capability_set
-        caps, _notice = load_capability_set(RUNTIME / 'agents')
-        legacy = load_agents(RUNTIME / 'agents' / 'agents.toml')
+        caps, _notice = load_capability_set_wake.path('runtime_config')
+        legacy = load_agents(_wake.path_join('runtime_config', 'agents.toml'))
         for name, table in (('capabilities', caps), ('agents(alias)', legacy)):
             tokens = int(table['preflight']['budget']['tokens'])
             self.assertTrue(tokens == 0 or tokens >= DEFAULT_EXTERNAL_CALL_TOKENS, f'{name}: preflight 工牌付不起一次外部调用')

@@ -45,10 +45,10 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-REAL_BANK = _wake.path('runtime_bench') / 'bank.toml'
+REAL_BANK = _wake.path_join('bank_assets', 'bank.toml')
 REAL_MANIFEST = _wake.path('core_law') / 'budget-policy.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_ALIAS = RUNTIME / 'agents' / 'agents.toml'
+REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
 RULING_QUOTE_ZERO = '预算不可越的数值可以改成 0，就是不设预算。'
 RULING_QUOTE_UNIFY = '所有的跟预算相关的地方的预算需要归一到某一个具体的设置'
 RULING_DATE = '2026-11-14'

@@ -45,7 +45,7 @@ from sihruntime.providers import PROVIDERS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_PLAN = RUNTIME / 'agents' / 'plan.toml'
+REAL_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 PLAN_TMPL = '[plan.nudge]\ndescription = "无提案收口夹具：单步调查"\nprofile = "long_horizon_bugfix"\n{ratio_line}\n[[plan.nudge.step]]\nid = "investigate"\ncapability = "implementer"\nneeds = []\n'
 BASELINE_SHA256 = '8a0c18ab8992cf7801302b52a6c5ee19eb32015dcdf7af8baa1f6d6283e57756'
 

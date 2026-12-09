@@ -54,8 +54,8 @@ REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_BOOK = _wake.path('core_law') / 'budget-policy.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_ALIAS = RUNTIME / 'agents' / 'agents.toml'
-REAL_TASKS = RUNTIME / 'agents' / 'tasks.toml'
+REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
+REAL_TASKS = _wake.path_join('runtime_config', 'tasks.toml')
 SIX_AGENTS = ('writer', 'writer_self', 'applier', 'verifier', 'builder', 'preflight')
 RULING_QUOTE = '轮数上限也是要取消的'
 RULING_DATE = '2026-11-25'
@@ -172,7 +172,7 @@ class InnerLimitsZeroed(unittest.TestCase):
     def test_no_positive_max_turns_left_in_agents_dir(self):
         """考题 1e：runtime/agents/ 下不得再有正数 max_turns（按工单硬读数）。"""
         hits = []
-        for path in sorted((RUNTIME / 'agents').glob('*.toml')):
+        for path in sorted(_wake.path('runtime_config').glob('*.toml')):
             for idx, ln in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
                 if ln.strip().startswith('max_turns = '):
                     try:
