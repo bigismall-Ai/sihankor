@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import hmac
+import importlib
 import json
 import os
 import subprocess
@@ -1507,7 +1508,12 @@ def cmd_grade(args) -> int:
     退出码：0＝官方成绩单出得来；1＝官方判卷红／没补丁可交；2＝用法错。
     """
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from bench.swebench import official_grade as og
+    # 按名取模块（B023 审改：importlib.import_module 走 sys.modules 优先——
+    # 考试面以「同名替身注入 sys.modules」替身判卷面（test_runtime_cli_grade 的
+    # 既有契约）；from 包 import 属性的取法在替身注入后被包属性上的真模块遮住
+    # （整套里判卷面真件先被 import 过＝属性已绑真件），主入口就会拿到真件。
+    # 生产无注入时 import_module 与旧取法等价（同一模块、同一语义）。
+    og = importlib.import_module("bench.swebench.official_grade")
 
     if getattr(args, "install", False):
         # 装包是考场机 ops 活（走真装；不代装、不悄悄装）。
