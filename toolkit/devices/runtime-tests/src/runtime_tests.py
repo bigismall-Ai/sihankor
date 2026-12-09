@@ -677,7 +677,10 @@ def gen_manifest(owner_table: Path | None=None, out: Path | None=None) -> int:
     target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'  清单生成：{target}（件 {len(files)}＋夹具 {len(fixtures)}）')
     return _emit_status('ok', {'manifest': str(target), 'count': len(files), 'fixtures': len(fixtures)}, 0)
-_START_RE = re.compile(r'^\S+ \((?P<fid>[^)]+)\)')
+#: 件名行＝「<方法名> (<件全名>)」；件全名必带点（module.Class.method）——
+#: 否则 Python 回溯里的「Traceback (most recent call last):」会被当成件名行，
+#: 把待判定的例顶掉（判定词随后落到别的 id 上）。
+_START_RE = re.compile(r'^\S+ \((?P<fid>[^)]+\.[^)]+)\)')
 _RESULT_RE = re.compile(r'\.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)')
 #: 主题色尾随码（unittest 在 TTY 下把判定词包上色码；解析前剥掉）。
 _ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
