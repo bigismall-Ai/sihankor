@@ -154,7 +154,7 @@ note = "门「视图」（--check）"
 [[cli]]
 name = "pcm"
 path = "toolkit/devices/ironbird/src/ironbird/pcm.py"
-import_name = "pcm"
+import_name = "ironbird.pcm"
 entry = "main"
 usage = "铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。"
 in_gates = true
@@ -163,7 +163,7 @@ note = "门「铁鸟」（--check）"
 [[cli]]
 name = "crosscheck"
 path = "toolkit/devices/ironbird/src/ironbird/crosscheck.py"
-import_name = "crosscheck"
+import_name = "ironbird.crosscheck"
 entry = "main"
 usage = "真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。"
 in_gates = true
@@ -348,7 +348,7 @@ note = "指针行：主检出未跟踪目录（他窗在制），本 worktree �
 [[cli]]
 name = "bench"
 path = "engine/runtime/bench/cli.py"
-import_name = "cli"
+import_name = "bench.cli"
 entry = "main"
 usage = "题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。"
 in_gates = false
@@ -358,7 +358,7 @@ note = "题库批（RUL bench-law，待签）＋语义闸首装批（RUL semanti
 [[cli]]
 name = "bench-report"
 path = "engine/runtime/bench/report.py"
-import_name = "report"
+import_name = "bench.report"
 entry = "main"
 usage = "日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。"
 in_gates = false
@@ -530,7 +530,7 @@ note = "门「接门」（接门批新增：法条被门接住须同时过三关
 [[cli]]
 name = "page-ledger"
 path = "toolkit/devices/ledger/src/page_ledger/cli.py"
-import_name = "cli"
+import_name = "page_ledger.cli"
 entry = "main"
 usage = "活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。"
 in_gates = true
@@ -629,7 +629,7 @@ note = "S1 施工微批（用户裁定 2026-12-02「台账需要优化，并行�
 [[cli]]
 name = "page-ledger-extverify"
 path = "toolkit/devices/ledger/src/page_ledger/extverify.py"
-import_name = "extverify"
+import_name = "page_ledger.extverify"
 entry = "main"
 usage = "活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。"
 in_gates = false
@@ -655,7 +655,7 @@ note = "门「语句链接」（B1 批，2026-12-04）：证书门只核「定�
 [[cli]]
 name = "governance-verify-readiness"
 path = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py"
-import_name = "verify_readiness"
+import_name = "governance_integration.verify_readiness"
 entry = "main"
 usage = "Machine-readable V1 readiness verification and anti-false-green probes."
 in_gates = false
@@ -663,7 +663,7 @@ note = "册外 CLI 登记批（2026-12-08）：治理集成就绪验证；只读
 [[cli]]
 name = "governance-migrate-v3"
 path = "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py"
-import_name = "migrate_v3"
+import_name = "governance_ledger.migrate_v3"
 entry = "main"
 usage = "Explicit, fail-closed migration for legacy governance ledgers."
 in_gates = false
@@ -671,7 +671,7 @@ note = "册外 CLI 登记批（2026-12-08）：旧治理账本显式迁移；写
 [[cli]]
 name = "governance-recovery-verify"
 path = "toolkit/devices/governance-recovery/src/governance_recovery/verify.py"
-import_name = "verify"
+import_name = "governance_recovery.verify"
 entry = "main"
 usage = "Read-only public verification helpers and the independent-process probe."
 in_gates = false

@@ -148,18 +148,20 @@ class WakeContextTest(unittest.TestCase):
         self.assertEqual(desk_wake.path('core_law').name, 'law')
 
 class ApiFaceTest(unittest.TestCase):
-    """face=api 真通：同进程按文件位置装载入口、经单子调、拿回信封（至少 3 台设备）。"""
-    DEVICES = ('four-numbers', 'terms', 'plate-map')
+    """face=api 真通：同进程按**包名**导入入口、经单子调、拿回信封（5 台设备）。"""
+    DEVICES = ('four-numbers', 'terms', 'plate-map', 'bench', 'bench-report')
 
-    def test_api_face_calls_three_devices(self):
+    def test_api_face_calls_devices(self):
         seen = []
         for name in self.DEVICES:
             env = dg.call({'tool': name, 'face': 'api', 'payload': {'project_dir': PROJECT, 'argv': []}})
             self.assertEqual(env['status'], 'ok', (name, env.get('reason')))
             self.assertEqual(env['route'], 'api')
-            self.assertIsInstance(env['device_envelope'], dict, name)
             seen.append(name)
-        self.assertEqual(len(seen), 3)
+        # 覆盖 bench 里两台（bench／bench-report）＋三台基础件
+        self.assertIn('bench', seen)
+        self.assertIn('bench-report', seen)
+        self.assertEqual(len(seen), 5)
 
     def test_api_face_rejects_unknown_tool(self):
         env = dg.call({'tool': 'no-such-device', 'face': 'api', 'payload': {'project_dir': PROJECT, 'argv': []}})

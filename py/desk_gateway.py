@@ -50,6 +50,7 @@ MSG_PROJDIR_MISSING = ("调用单缺 payload.project_dir："
 MSG_NO_ROSTER = "台账无名册：%s——先点名"
 MSG_DEVICE_MISSING = "设备未装：%s——名册登记位在盘上缺席"
 MSG_ROSTER_BAD = "名册不合写法：%s"
+MSG_API_IMPORT = "设备 %s 的包名 %r 导不进来（导入面缺位）：%s"
 MSG_API_UNSUPPORTED = ("设备 %s 名册缺 import_name／entry 栏"
                        "——face=api 不可用（先补栏再调）")
 MSG_TIMEOUT = "超时（%ss）：设备进程被停"
@@ -150,7 +151,8 @@ def _surface(project_dir: Path) -> None:
     现布局下与 ``py/`` 单目录等价；搬后布局下是 ``toolkit/devices/*/src`` 一簇。
     """
     boot = _boot()
-    dirs = [str(project_dir / "py"), *boot.import_surface_dirs(project_dir)]
+    dirs = [str(project_dir / "py"), *boot.import_surface_dirs(project_dir),
+            str(project_dir / "engine" / "runtime")]
     for d in reversed(dirs):
         if d not in sys.path:
             sys.path.insert(0, d)
@@ -225,18 +227,16 @@ def _load_entry(name: str, row: dict, project_dir: Path):
     认错件；按文件位置装载与引导件同款（boot.py 的先例），同名不撞。``import_name``
     只作登记身份（人工可读），不参与装载。
     """
+    import_name = str(row.get("import_name") or "").strip()
     entry = str(row.get("entry") or "").strip()
-    if not entry:
+    if not import_name or not entry:
         raise DeskError(MSG_API_UNSUPPORTED % name)
-    target = _cli_registry().resolve_declared(str(row["path"]), root=project_dir)
-    if not target.is_file():
-        raise DeskError(MSG_DEVICE_MISSING % name)
-    spec = importlib.util.spec_from_file_location(
-        f"_desk_entry_{name.replace('-', '_')}", target)
-    if spec is None or spec.loader is None:
-        raise DeskError(MSG_DEVICE_MISSING % name)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    # 按**包名**导入（R188d）：点号形跟着登记面走，不靠文件位置——入口件里的相对导入
+    # （`from . import …`）只有按包导入才成立。
+    try:
+        module = importlib.import_module(import_name)
+    except ImportError as exc:
+        raise DeskError(MSG_API_IMPORT % (name, import_name, exc)) from None
     func = getattr(module, entry, None)
     if not callable(func):
         raise DeskError(MSG_API_UNSUPPORTED % name)
@@ -249,7 +249,10 @@ def _call_api(name: str, payload: dict, project_dir: Path, roster: Path | None):
     if row is None:
         raise DeskError(MSG_NO_ROSTER % name)
     func = _load_entry(name, row, project_dir)
-    result = func(**payload)
+    try:
+        result = func(**payload)
+    except SystemExit as exc:            # 设备自己 sys.exit(N)：照 CLI 面口径记退码
+        return {"__exit__": int(exc.code or 0)}
     return result if isinstance(result, dict) else {"result": result}
 
 
@@ -355,8 +358,12 @@ def _route(spec, started):
             body.pop("project_dir", None)
             body.pop("return_streams", None)
             result = _call_api(tool, body, project_dir, roster)
+            code = 0
+            if isinstance(result, dict) and "__exit__" in result:
+                code = int(result.pop("__exit__"))
+                result = None
             return _envelope(_OK, device=tool, route=route, device_envelope=result,
-                             device_exit_code=0, duration=elapsed())
+                             device_exit_code=code, duration=elapsed())
         handle = _locate(tool, project_dir, roster)
         proc = _call_cli(handle, cli_pkg, project_dir)
     except DeskError as exc:
