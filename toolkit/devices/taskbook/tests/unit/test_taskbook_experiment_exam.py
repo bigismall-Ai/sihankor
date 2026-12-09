@@ -99,7 +99,7 @@ class TestExamRunRootSplit(TaskbookExperimentExamBase):
         """①d experiments 考卷被 close 识别并真跑（走仓根，不误用 runtime 根）。"""
         with tempfile.TemporaryDirectory() as td:
             root = self._sandbox(Path(td))
-            exam_files = ['experiments/rigs/arm-x/test_probe_experiment.py']
+            exam_files = [_wake.rel('experiments', 'rigs', 'arm-x', 'test_probe_experiment.py')]
             res = TB.check_exam_run(self.policy, root, exam_files)
             self.assertTrue(res['ok'], f"experiments 考卷没跑绿：{res.get('detail')}")
             self.assertIn('test_probe_experiment:绿', res['detail'])
