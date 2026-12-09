@@ -219,6 +219,10 @@ _LEDGER_ENV_NAMES: set[str] | None = None
 LEDGER_ENV_UNREGISTERED: list[str] = []
 
 
+class LedgerEnvError(Exception):
+    """清洗名单取不出来（登记面读不出）——失败关闭：该件记红，不起测试子进程。"""
+
+
 def _ledger_env_names() -> set[str]:
     """要清掉的「账本与位置类」环境变量名——**从登记面与设备码取，不手写清单**。
 
@@ -235,16 +239,16 @@ def _ledger_env_names() -> set[str]:
     kind = _re.compile(r"LEDGER|SIGNOFF|PAGE|CUTOVER|WRITER|AUTHORIZED")
     try:
         doc = tomllib.loads((_wake.path('core_law').parent / 'paths.toml').read_text(encoding='utf-8'))
-        for row in doc.get('paths') or []:
-            for field in ('env', 'legacy_env'):
-                raw = row.get(field)
-                values = [raw] if isinstance(raw, str) else list(raw or [])
-                for value in values:
-                    name = str(value or '').strip()
-                    if name and kind.search(name):
-                        names.add(name)
-    except Exception:                                             # noqa: BLE001 登记面读不出＝后面照常量清
-        pass
+    except Exception as exc:                                     # noqa: BLE001 登记面读不出＝记违例
+        raise LedgerEnvError(f"登记面读不出（core/paths.toml）：{exc}") from None
+    for row in doc.get('paths') or []:
+        for field in ('env', 'legacy_env'):
+            raw = row.get(field)
+            values = [raw] if isinstance(raw, str) else list(raw or [])
+            for value in values:
+                name = str(value or '').strip()
+                if name and kind.search(name):
+                    names.add(name)
     try:
         import page_ledger.policy as plp
         names.update(str(x) for x in plp.OLD_MODE_ENV_FLAGS)
@@ -277,6 +281,9 @@ def _ledger_env_names() -> set[str]:
             except OSError:
                 continue
             for token in _re.findall(r'\bSIH_[A-Z0-9_]+\b', text):
+                # 只收**完整**变量名：每段非空（末段不许是残段，如 SIH_LEDGER_）
+                if not _re.fullmatch(r'SIH_[A-Z0-9]+(?:_[A-Z0-9]+)*', token):
+                    continue
                 if kind.search(token):
                     names.add(token)
     except Exception:                                             # noqa: BLE001
@@ -322,6 +329,10 @@ def _ledger_child_env(rel: str) -> tuple[dict, str]:
     返回 ``(env_patch, problem)``：``env_patch`` 里值为 ``None`` 表示**从子进程环境里删掉**
     该变量（``ledger=none`` 的负例要的正是「账本没给」）；``problem`` 非空＝该件违例记红。
     """
+    try:
+        names = _ledger_env_names()
+    except LedgerEnvError as exc:
+        return ({}, f"违例：{exc}")
     decl, why = _wake_decl(rel)
     if decl is None:
         return ({}, why or "违例：__wake__ 缺失")
@@ -331,7 +342,7 @@ def _ledger_child_env(rel: str) -> tuple[dict, str]:
         made = desk_gateway.make_test_ledger(ROOT)
         patch = {k: made["env"].get(k) for k in LEDGER_ENV_KEYS}
         patch["SIH_DESK_LEDGER"] = json.dumps(made["ctx"], ensure_ascii=False)
-        patch["SIH_DESK_TICKET"] = made["env"].get("SIH_LEDGER_MODE_SESSION")
+        patch["SIH_DESK_TICKET"] = str(made.get("ticket") or "")   # 只递票的 id 串（整张票走 SIH_LEDGER_MODE_SESSION）
         return (patch, "")
     if ledger == "none":
         patch = {k: None for k in LEDGER_ENV_KEYS}

@@ -285,7 +285,7 @@ def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     if ledger:
         run_env["SIH_DESK_LEDGER"] = json.dumps(ledger, ensure_ascii=False)
         if ledger.get("ticket"):
-            run_env["SIH_DESK_TICKET"] = str(ledger["ticket"])
+            run_env["SIH_DESK_TICKET"] = str(ledger.get("ticket") or "")
     run_env.update({str(k): str(v) for k, v in (cli_pkg.get("env") or {}).items()})
     timeout = cli_pkg.get("timeout")
     limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
@@ -473,7 +473,7 @@ if __name__ == "__main__":
 # 测试账本沙盒（R175／A-10 §六；总台侧唯一建设点）
 
 
-def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
+def make_test_ledger(project_dir, *, identity: str = "runner") -> dict:
     """建一个测试账本沙盒，回 ``{"ctx": 四键, "env": 传输形三变量, "root": 沙盒根}``。
 
     六条硬约束逐条在此落（A-10 §六）：
@@ -532,7 +532,7 @@ def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
                                                  sort_keys=True)}
     env.pop("SIH_LEDGER_WRITE_AUTHORIZED", None)                          # ④
     _TEST_LEDGER_ROOTS.append(base)
-    return {"ctx": ctx, "env": env, "root": str(base)}
+    return {"ctx": ctx, "env": env, "root": str(base), "ticket": ticket["ticket"]}
 
 
 #: 本轮跑测建过的沙盒根（跑完默认清；--keep-sandboxes 留）。
