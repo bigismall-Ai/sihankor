@@ -140,14 +140,24 @@ def canonical_capability(name: str) -> str:
 
 SIH_WRAPPER = '''#!/usr/bin/env python3
 """fixture sih：直连真 handbook（只绕过 cli 大门——本考盯钩子与投影，不盯 cli）。"""
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from sihruntime import handbook
-argv = sys.argv[1:]
+import sys as _sys
+from pathlib import Path as _Path
+
+# 树锚前言（R143.1 同款习语）：fixture 仓自带总台登记面（_face.stage_host_face
+# 搬入），自本件位置上行找 py/boot.py（唯一名锚）喂搜索路径；找不到即停。
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：fixture 未带总台登记面")
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+from sihruntime import handbook  # noqa: E402
+argv = _sys.argv[1:]
 if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main
     argv = argv[1:]
-sys.exit(handbook.main(argv))
+_sys.exit(handbook.main(argv))
 '''
 
 #: 五门 stub（marker 写进 gate-log.txt——$() 会吞 stdout，日志文件是「门跑过了」的实证）。
@@ -168,6 +178,13 @@ def _stub_source(marker: str, code: int) -> str:
 
 
 def _write_inputs(root: Path) -> None:
+    # 总台登记面先行（B023 步2：引导件＋键表＋根设备＋根标记——被测 handbook 链
+    # 在夹具仓里 import boot／按键取位的面）。一份实现＝_face.stage_host_face。
+    tests_home = str(Path(__file__).resolve().parent)
+    if tests_home not in sys.path:
+        sys.path.insert(0, tests_home)
+    import _face  # noqa: PLC0415  共享搬运件（_mutation_kit._stage 同调它）
+    _face.stage_host_face(root)
     files = {
         "runtime/agents/capabilities.toml": CAPABILITIES,
         "runtime/agents/plan.toml": PLAN,
@@ -267,7 +284,9 @@ class BudgetPolicyFingerprintTest(unittest.TestCase):
     """预算册是手册真实输入：在册、进指纹、进正文。"""
 
     def test_budget_policy_is_fixed_input(self):
-        self.assertIn("core/law/budget-policy.toml", handbook.FIXED_INPUTS)
+        # FIXED_INPUTS 的表示形自 B019 起为「(键, 键内相对…)」对——语义不变：
+        # 预算册必须在册（键 core_law／budget-policy.toml）且进 input_files 实点。
+        self.assertIn(("core_law", "budget-policy.toml"), handbook.FIXED_INPUTS)
         rels = {path.relative_to(REPO).as_posix()
                 for path in handbook.input_files(REPO)}
         self.assertIn("core/law/budget-policy.toml", rels)
