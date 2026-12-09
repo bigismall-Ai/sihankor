@@ -42,6 +42,7 @@ from page_ledger.extverify import SNAPSHOT_FILENAME, load_snapshot, main, parse_
 from page_ledger.manifest import build_manifest
 from page_ledger.page import build_page
 from page_ledger.policy import load_policy
+from desk_gateway import _WAKE_BOOTSTRAP  # 总台正门的子进程唤醒引导（B-069：起设备经总台；引导只此一份，不另抄）
 REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 BATCH = 'batch:ext-1'

@@ -27,15 +27,19 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from desk_gateway import _WAKE_BOOTSTRAP  # 总台正门的子进程唤醒引导（B-069：起设备经总台；引导只此一份，不另抄）
 ROOT = _wake.project_dir()
 ENTRY = ROOT / 'tools' / 'ledger_first_write.py'
 PY = sys.executable
 
 def _run(cwd: Path, args: list[str], env_extra: dict[str, str]) -> subprocess.CompletedProcess:
     env = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'PYTHONDONTWRITEBYTECODE': '1'}
-    env.pop('PYTHONPATH', None)
+    # B-069：子进程经**总台正门的唤醒引导**起（引导码取自总台那一份，不另抄）——
+    # 旧写法把导入面指望 cwd 与老 py 面：现布局下 desk_wake 取不到，且本件在
+    # 导入期要项目目录（未唤醒＝失败关闭），故唤醒上下文由总台给。
+    env['SIH_DESK_PROJECT_DIR'] = str(ROOT)
     env.update(env_extra)
-    return subprocess.run([PY, str(ENTRY), *args], cwd=str(cwd), env=env, capture_output=True, text=True)
+    return subprocess.run([PY, '-c', _WAKE_BOOTSTRAP, str(ENTRY), *args], cwd=str(cwd), env=env, capture_output=True, text=True)
 
 def _last_json(proc: subprocess.CompletedProcess) -> dict:
     lines = [l for l in proc.stdout.strip().splitlines() if l.strip()]

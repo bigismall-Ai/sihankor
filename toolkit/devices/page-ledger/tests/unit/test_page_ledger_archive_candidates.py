@@ -44,6 +44,7 @@ from page_ledger import archive_read, writer
 from page_ledger.canon import canonical_json
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
+from desk_gateway import _WAKE_BOOTSTRAP  # 总台正门的子进程唤醒引导（B-069：起设备经总台；引导只此一份，不另抄）
 from datetime import datetime, timedelta, timezone
 REPO = _wake.project_dir(Path(__file__))
 TS = (datetime.now(timezone.utc) - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -261,10 +262,17 @@ class CliReconcileTest(ProductionLayoutBase):
     """
 
     def _run_cli(self, argv: list[str]) -> tuple[int, dict]:
-        env = {'PATH': '/usr/bin:/bin', 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp / 'tmp'), 'PYTHONPATH': str(_wake.path('toolkit_devices')), 'PYTHONDONTWRITEBYTECODE': '1', 'SIH_LEDGER_DB': str(self.db), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'}
+        env = {'PATH': '/usr/bin:/bin', 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp / 'tmp'), 'PYTHONDONTWRITEBYTECODE': '1', 'SIH_LEDGER_DB': str(self.db), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'}
+        # B-069：子进程经**总台正门的唤醒引导**起（引导码取自总台那一份，不另抄）——
+        # 旧写法按老模块名 `python3 -m page_ledger.cli` 起且 PYTHONPATH 指老目录
+        # （toolkit_devices）：现布局下包取不到，且本件导入期要项目目录（未唤醒＝失败关闭）。
+        env['SIH_DESK_PROJECT_DIR'] = str(REPO)
         for name in ('home', 'tmp'):
             (self.tmp / name).mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run([sys.executable, '-B', '-m', 'page_ledger.cli', *argv], capture_output=True, text=True, env=env, cwd=str(REPO))
+        # 包式设备（入口件用相对 import）按**包名**导入才成立：薄壳在沙盒里现造（不进 git）。
+        shim = self.tmp / 'run_page_ledger_cli.py'
+        shim.write_text("import sys\nfrom page_ledger.cli import main\nraise SystemExit(main(sys.argv[1:]))\n", encoding='utf-8')
+        proc = subprocess.run([sys.executable, '-B', '-c', _WAKE_BOOTSTRAP, str(shim), *argv], capture_output=True, text=True, env=env, cwd=str(REPO))
         lines = [line for line in proc.stdout.splitlines() if line.strip()]
         try:
             payload = json.loads(lines[-1])
