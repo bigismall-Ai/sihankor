@@ -388,7 +388,9 @@ class BenchInnerBudgetOff(unittest.TestCase):
     def test_bank_declares_inner_budget_off(self):
         """册子 [run] 现读：内层写作预算走指针（数值住法源册 core/law/budget-policy.toml）。"""
         self.assertEqual(self.bank.run['writer_budget_pointer'], 'budget-policy:scene.bench.writer')
-        real = bankmod.load_bank(REAL_BANK)
+        # B-077：真题库走**缺省装载**（册＝bank_assets 键、题面数据根＝bench_data 键）——
+        # 传路径会把数据根切成册子所在目录，题面件（datasets/bench/questions/…）取不到
+        real = bankmod.load_bank()
         self.assertEqual(real.run['writer_budget_pointer'], 'budget-policy:scene.bench.writer')
         self.assertEqual(runnermod.writer_budget_override(real), {'calls': 0, 'tokens': 0})
 

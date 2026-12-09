@@ -534,7 +534,9 @@ class BenchScene(unittest.TestCase):
         """runner 读册：内层写作预算＝册 [scene.bench.writer]（calls/tokens 双 0）。"""
         override = runnermod.writer_budget_override(self.bank)
         self.assertEqual(override, PRE_MIGRATION_SCENES['bench.writer'])
-        real = bankmod.load_bank(REAL_BANK)
+        # B-077：真题库走**缺省装载**（册＝bank_assets 键、题面数据根＝bench_data 键）——
+        # 传路径会把数据根切成册子所在目录，题面件（datasets/bench/questions/…）取不到
+        real = bankmod.load_bank()
         self.assertEqual(runnermod.writer_budget_override(real), PRE_MIGRATION_SCENES['bench.writer'])
 
     def test_inner_writer_budget_is_zero_in_bench_run(self):
