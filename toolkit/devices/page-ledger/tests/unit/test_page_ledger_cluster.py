@@ -46,7 +46,7 @@ from page_ledger.page import build_page, validate_page
 from page_ledger.policy import load_policy as page_load_policy
 from page_ledger.store import PageStore
 from contracts.test_page_ledger_work_gate import WORK_SPEC
-from tests.test_taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
+from _taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
 from tests._ledger_mode import ModeSwitch
 POLICY = page_load_policy()
 PAGE_POLICY = page_load_policy()
