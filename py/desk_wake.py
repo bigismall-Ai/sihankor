@@ -17,6 +17,9 @@ from __future__ import annotations
 from pathlib import Path
 
 TOOL = "desk-wake"
+
+#: 账本语境键闭集（总台唤醒时给；进程内取法只有一处：ledger_ctx()）。
+LEDGER_CTX_KEYS = ("page_root", "db_path", "read_mode", "write_mode")
 VERSION = "desk-wake@v3-draft-2026-12-09"
 
 MSG_NOT_WOKEN = ("未被总台唤醒：缺唤醒上下文（项目目录／路径面）——工具不许自己找仓根，"
@@ -146,5 +149,9 @@ def is_exception(text: str) -> bool:
 
 
 def ledger_ctx() -> dict:
-    """账本语境（R175 的测试账本／沙盒页根随唤醒给）。"""
-    return dict(_STATE.get("ledger") or {})
+    """账本语境（R175 的测试账本／沙盒页根随唤醒给）。
+
+    键闭集＝:data:`LEDGER_CTX_KEYS`（page_root／db_path／read_mode／write_mode）；
+    总台建沙盒后整份塞进来，测试进程只许从这里取，不读继承环境。
+    """
+    return {k: v for k, v in (_STATE.get("ledger") or {}).items() if k in LEDGER_CTX_KEYS}

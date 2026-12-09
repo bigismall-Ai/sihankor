@@ -457,3 +457,57 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# ---------------------------------------------------------------------------
+# 测试账本沙盒（R175／A-10 §六；总台侧唯一建设点）
+
+
+def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
+    """建一个测试账本沙盒，回 ``{"ctx": 四键, "env": 传输形三变量, "root": 沙盒根}``。
+
+    六条硬约束逐条在此落（A-10 §六）：
+      ① 沙盒根 ``tempfile.mkdtemp`` 后 ``resolve()``，父链逐层 ``lstat``——有符号链接即拒；
+      ② 建前用 ``pairing.production_pair``／``is_production_root``／``is_production_db`` 反查，
+         命中生产即抛错（**不落盘**）；
+      ③ 页根与库按同一口径配对，且 ``page_root != db_path``；
+      ④ **不设** ``SIH_LEDGER_WRITE_AUTHORIZED``；
+      ⑤ 页根／库只从本函数产出的账本语境出，不从继承环境出（调用方负责清继承值）；
+      ⑥ 测跑身份一律 ``sim-*``（票里的 ``by``／``ticket``）。
+
+    沙盒一律在树外（系统临时目录）；只做身份比对，不读生产件内容。
+    """
+    import json as _json
+    import tempfile as _tempfile
+    from pathlib import Path as _Path
+
+    import page_ledger.pairing as pairing  # noqa: PLC0415 惰性：只有真建沙盒才装
+    import page_ledger.policy as plp  # noqa: PLC0415
+
+    policy = plp.load_policy()
+    base = _Path(_tempfile.mkdtemp(prefix="sih-test-ledger-")).resolve()   # ①
+    for node in (base, *base.parents):                                    # ① 父链 lstat
+        if node.is_symlink():
+            raise DeskError(f"测试账本沙盒拒建：父链含符号链接 {node}")
+    page_root = base / "pages"
+    db_path = base / "ledger.sqlite"
+    if page_root == db_path:                                              # ③
+        raise DeskError("测试账本沙盒拒建：页根与库同一路径")
+    try:                                                                  # ②
+        if pairing.is_production_root(policy, page_root) or \
+                pairing.is_production_db(policy, db_path):
+            raise DeskError("测试账本沙盒拒建：沙盒位命中生产页根／生产库（不落盘）")
+    except DeskError:
+        raise
+    except Exception as exc:                                              # 判据缺件＝fail-closed
+        raise DeskError(f"测试账本沙盒拒建：配对护栏判不出（{exc}）") from None
+    page_root.mkdir(parents=True, exist_ok=True)
+    ticket = {"read_mode": "page_ledger", "write_mode": "dual_write",
+              "ticket": f"sim-{identity}", "by": f"sim-{identity}",
+              "at": "2026-12-09T00:00:00Z"}
+    ctx = {"page_root": str(page_root), "db_path": str(db_path),
+           "read_mode": ticket["read_mode"], "write_mode": ticket["write_mode"]}
+    env = {"SIH_LEDGER_HOME": str(page_root), "SIH_LEDGER_DB": str(db_path),
+           "SIH_LEDGER_MODE_SESSION": _json.dumps(ticket, ensure_ascii=False,
+                                                 sort_keys=True)}
+    env.pop("SIH_LEDGER_WRITE_AUTHORIZED", None)                          # ④
+    return {"ctx": ctx, "env": env, "root": str(base)}

@@ -25,6 +25,7 @@ PYTHONPATH 指向仓根＋共享库导入面＋清单行 import_keys 指到的�
 """
 from __future__ import annotations
 import desk_wake as _wake
+import ast
 import csv
 import hashlib
 import json
@@ -207,6 +208,66 @@ def load_pin(path: Path=LAW_PATH) -> tuple[list[str], list[str]]:
         return ([str(p) for p in pin], problems)
     return ([], [f'覆盖面册无 cli={CLI_NAME} 的门段（本门判据缺位）'])
 
+LEDGER_ENV_KEYS = ("SIH_LEDGER_HOME", "SIH_LEDGER_DB", "SIH_LEDGER_MODE_SESSION")
+WAKE_LEDGER_VALUES = ("sandbox", "none")
+
+
+def _wake_decl(rel: str) -> tuple[dict | None, str]:
+    """读测试件的模块级 ``__wake__``（ast 取字面量；**不 import 测试件**）。"""
+    try:
+        target = _wake.resolve_declared(rel)
+    except pathreg.PathregError as exc:
+        return (None, f"违例：件位解析不成（{exc}）")
+    if not target.is_file():
+        return (None, f"违例：测试件不在盘：{rel}")
+    try:
+        tree = ast.parse(target.read_text(encoding="utf-8", errors="replace"))
+    except SyntaxError as exc:
+        return (None, f"违例：测试件语法坏（{exc.lineno}）")
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id == "__wake__":
+            try:
+                value = ast.literal_eval(node.value)
+            except (ValueError, SyntaxError):
+                return (None, "违例：__wake__ 不是字面量")
+            return (value if isinstance(value, dict) else None,
+                    "" if isinstance(value, dict) else "违例：__wake__ 不是 dict")
+    return (None, "违例：缺 __wake__（测试参数不自包含）")
+
+
+def _ledger_child_env(rel: str) -> tuple[dict, str]:
+    """按测试件自述给子进程的账本环境。
+
+    返回 ``(env_patch, problem)``：``env_patch`` 里值为 ``None`` 表示**从子进程环境里删掉**
+    该变量（``ledger=none`` 的负例要的正是「账本没给」）；``problem`` 非空＝该件违例记红。
+    """
+    decl, why = _wake_decl(rel)
+    if decl is None:
+        return ({}, why or "违例：__wake__ 缺失")
+    ledger = str(decl.get("ledger") or "")
+    if ledger == "sandbox":
+        import desk_gateway  # noqa: PLC0415 经总台建沙盒（总台侧唯一建设点）
+        made = desk_gateway.make_test_ledger(ROOT)
+        patch = {k: made["env"].get(k) for k in LEDGER_ENV_KEYS}
+        patch["SIH_DESK_LEDGER"] = json.dumps(made["ctx"], ensure_ascii=False)
+        return (patch, "")
+    if ledger == "none":
+        patch = {k: None for k in LEDGER_ENV_KEYS}
+        patch["SIH_DESK_LEDGER"] = None
+        return (patch, "")
+    return ({}, f"违例：__wake__.ledger={ledger!r} 不在闭集 {WAKE_LEDGER_VALUES}")
+
+
+def _apply_patch(env: dict, patch: dict) -> dict:
+    out = dict(env)
+    for key, value in patch.items():
+        if value is None:
+            out.pop(key, None)
+        else:
+            out[key] = value
+    return out
+
 def run_one(rel: str) -> tuple[bool, str]:
     """一件钉面＝一个独立进程的真跑（cwd＝运行时树，导入环境与 runner 同一套）。"""
     name = Path(rel).name
@@ -214,8 +275,12 @@ def run_one(rel: str) -> tuple[bool, str]:
     env['PYTHONPATH'] = _test_import_path([], start_dir=_wake.path('tests'))
     env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env.get('PATH', '')
     argv = ['discover', '-s', str(_wake.path('tests')), '-p', name]
+    patch, why = _ledger_child_env(rel)
+    if why:
+        return (False, why)
     proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(_runtime_tree()),
-                          env=_wake_env(env, ROOT), capture_output=True, text=True, timeout=600)
+                          env=_wake_env(_apply_patch(env, patch), ROOT), capture_output=True,
+                          text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return (proc.returncode == 0, tail[-1][:160] if tail else '')
 
@@ -491,8 +556,12 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     start = target.parent if target.is_file() else _wake.path('tests')
     env['PYTHONPATH'] = _test_import_path(import_keys, start_dir=start)
     argv = ['discover', '-s', str(start), '-t', str(start), '-p', name, '-v']
+    patch, why = _ledger_child_env(rel)
+    if why:
+        return (False, [], why)
     proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(ROOT),
-                          env=_wake_env(env, ROOT), capture_output=True, text=True, timeout=600)
+                          env=_wake_env(_apply_patch(env, patch), ROOT), capture_output=True,
+                          text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + '\n' + proc.stderr)
     return (proc.returncode == 0, pairs, (proc.stderr or '').strip())
 

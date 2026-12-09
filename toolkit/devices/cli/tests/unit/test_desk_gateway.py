@@ -8,6 +8,7 @@ from __future__ import annotations
 import desk_wake as _wake
 import json
 import subprocess
+import pathlib
 import sys
 import tempfile
 import unittest
@@ -167,6 +168,71 @@ class ApiFaceTest(unittest.TestCase):
         env = dg.call({'tool': 'no-such-device', 'face': 'api', 'payload': {'project_dir': PROJECT, 'argv': []}})
         self.assertEqual(env['status'], 'error')
         self.assertIn('台账无名册', env['reason'])
+class TestLedgerSandbox(unittest.TestCase):
+    """R175 测试账本·总台侧：沙盒六条约束＋跑测器按 __wake__ 递账本。"""
+
+    def test_make_test_ledger_six_constraints(self):
+        import desk_wake
+        made = dg.make_test_ledger(REPO)
+        ctx = made['ctx']
+        self.assertEqual(set(ctx), set(desk_wake.LEDGER_CTX_KEYS))
+        self.assertNotEqual(ctx['page_root'], ctx['db_path'])
+        for key in ('page_root', 'db_path'):
+            p = pathlib.Path(ctx[key])
+            self.assertFalse(str(p).startswith(str(REPO)), key)      # 树外
+            self.assertFalse(p.is_symlink(), key)
+        for node in pathlib.Path(ctx['page_root']).parents:          # 父链无符号链接
+            self.assertFalse(node.is_symlink(), str(node))
+        self.assertNotIn('SIH_LEDGER_WRITE_AUTHORIZED', made['env'])
+        ticket = json.loads(made['env']['SIH_LEDGER_MODE_SESSION'])
+        self.assertTrue(str(ticket['by']).startswith('sim-'))
+        self.assertNotEqual(ticket['read_mode'], '')
+
+    def test_runner_sandbox_patch(self):
+        import runtime_tests as rt
+        file = 'engine/runtime/tests/unit/test_accept_env.py'
+        patch, why = rt._ledger_child_env(file)
+        self.assertEqual(why, '')
+        for key in ('SIH_LEDGER_HOME', 'SIH_LEDGER_DB', 'SIH_LEDGER_MODE_SESSION'):
+            self.assertTrue(patch.get(key))
+        self.assertTrue(str(patch['SIH_LEDGER_HOME']).find(str(REPO)) != 0)
+        self.assertIn('SIH_DESK_LEDGER', patch)
+
+    def test_runner_none_clears_env(self):
+        import runtime_tests as rt
+        original = rt._wake_decl
+        rt._wake_decl = lambda rel: ({'tool': 'runtime-tests', 'ledger': 'none'}, '')
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._wake_decl = original
+        self.assertEqual(why, '')
+        for key in ('SIH_LEDGER_HOME', 'SIH_LEDGER_DB', 'SIH_LEDGER_MODE_SESSION'):
+            self.assertIsNone(patch[key])
+
+    def test_runner_missing_wake_is_violation(self):
+        import runtime_tests as rt
+        original = rt._wake_decl
+        rt._wake_decl = lambda rel: (None, '违例：缺 __wake__（测试参数不自包含）')
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._wake_decl = original
+        self.assertEqual(patch, {})
+        self.assertIn('违例', why)
+
+    def test_runner_bad_ledger_value_is_violation(self):
+        import runtime_tests as rt
+        original = rt._wake_decl
+        rt._wake_decl = lambda rel: ({'ledger': 'prod'}, '')
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._wake_decl = original
+        self.assertEqual(patch, {})
+        self.assertIn('闭集', why)
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
