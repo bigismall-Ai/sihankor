@@ -42,6 +42,7 @@ from page_ledger.extverify import SNAPSHOT_FILENAME, load_snapshot, main, parse_
 from page_ledger.manifest import build_manifest
 from page_ledger.page import build_page
 from page_ledger.policy import load_policy
+from desk_gateway import _WAKE_BOOTSTRAP  # 总台正门的子进程唤醒引导（B-069：起设备经总台；引导只此一份，不另抄）
 REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 BATCH = 'batch:ext-1'
@@ -272,8 +273,15 @@ class ExtverifyCliTest(ExtverifyBase):
         copied = bare / 'export-copy'
         shutil.copytree(self.out, copied)
         env = dict(os.environ)
-        env['PYTHONPATH'] = str(_wake.path('toolkit_devices'))
-        command = [sys.executable, '-m', 'page_ledger.extverify', str(copied)]
+        # B-069：子进程经**总台正门的唤醒引导**起（引导码取自总台那一份，不另抄）——
+        # 旧写法按老模块名 `-m page_ledger.extverify` 起且 PYTHONPATH 指老目录
+        # （toolkit_devices）：现布局下包取不到，且本件导入期要项目目录（未唤醒＝失败关闭）。
+        env['PYTHONPATH'] = str(_wake.path_unchecked('py_face'))
+        env['SIH_DESK_PROJECT_DIR'] = str(REPO)
+        # 包式设备（入口件用相对 import）按**包名**导入才成立：薄壳在沙盒里现造（不进 git）。
+        shim = bare / 'run_page_ledger_extverify.py'
+        shim.write_text("import sys\nfrom page_ledger.extverify import main\nraise SystemExit(main(sys.argv[1:]))\n", encoding='utf-8')
+        command = [sys.executable, '-c', _WAKE_BOOTSTRAP, str(shim), str(copied)]
         proc = subprocess.run(command, capture_output=True, text=True, env=env, cwd=str(bare), timeout=120)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         payload = json.loads(proc.stdout.strip().splitlines()[-1])
