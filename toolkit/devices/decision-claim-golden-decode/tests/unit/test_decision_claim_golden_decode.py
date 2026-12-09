@@ -1,4 +1,12 @@
-"""Independent CCR golden decoder tests, including first-implementation parity."""
+"""Independent CCR golden decoder tests（本设备的自测）。
+
+H-01（收编第一批）：本件随「金标解码器」设备搬进
+``toolkit/devices/decision-claim-golden-decode/tests/unit/``——它测的就是这台设备。
+
+与**第一实现**的对表那一条不在本件：跨设备零 import（不许 import 治理件），
+改由治理设备那边**经总台**起本设备取读数后对表
+（``toolkit/devices/governance-replica/tests/unit/test_decision_claim_golden_parity.py``）。
+"""
 from __future__ import annotations
 import desk_wake as _wake
 import ast
@@ -11,13 +19,12 @@ import tempfile
 import unittest
 from pathlib import Path
 REPO = _wake.project_dir(Path(__file__))
-CLAIMS_ROOT = _wake.path('toolkit_devices') / 'governance_replica'
-PY_DIR = _wake.path('toolkit_devices')
-TOOLS_DIR = REPO / 'tools'
-sys.path.insert(0, str(TOOLS_DIR))
+#: 治理包目录（决策声明 schema/golden 所在）——**按键取**。
+CLAIMS_ROOT = _wake.path('governance_replica_src') / 'governance_replica'
+#: 本设备源码件（自测按这把钥匙读源码——不塞 sys.path、不跨家取件）。
+DECODER_SRC = _wake.path('decision_claim_golden_decode_src')
 ARTIFACTS = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6'
 import decision_claim_golden_decode as independent
-from governance_replica.claims import DecisionClaimContract, DecisionClaimV2, decode_decision_claim
 FAIL_CLOSED_ERRORS = (independent.ContractError, KeyError, StopIteration)
 
 def canonical_json(value) -> bytes:
@@ -37,7 +44,6 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.contract = independent.GoldenContract.load(ARTIFACTS, CLAIMS_ROOT)
-        cls.first_contract = DecisionClaimContract.load()
         cls.vectors = independent.decode_all(cls.contract)
         cls.by_id = {vector.id: vector for vector in cls.vectors}
 
@@ -55,22 +61,8 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
         self.assertTrue(all((vector.canonical_bytes for vector in self.vectors)))
         self.assertTrue(all((item['matches_golden'] for item in report['vectors'])))
 
-    def test_decision_claim_results_match_first_implementation(self) -> None:
-        cases = independent.decode_golden(self.contract.claims)
-        self.assertEqual(len(cases), 4)
-        for case in cases:
-            with self.subTest(case=case.name):
-                first = decode_decision_claim(case.canonical_bytes, self.first_contract)
-                self.assertEqual(case.claim.to_dict(), first.to_dict())
-                self.assertEqual(case.claim.conclusion_bytes, first.conclusion_bytes)
-                self.assertEqual(case.claim.to_bytes(), first.to_bytes())
-                if case.claim.supersedes is None:
-                    self.assertIsNone(first.supersedes)
-                else:
-                    self.assertEqual(case.claim.supersedes.to_dict(), first.supersedes.to_dict())
-
     def test_source_is_standard_library_only(self) -> None:
-        tree = ast.parse(TOOLS_DIR.joinpath('decision_claim_golden_decode.py').read_text())
+        tree = ast.parse(DECODER_SRC.read_text(encoding='utf-8'))
         imports: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -287,7 +279,7 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
             independent.decode_claim(canonical_json(top_level), self.contract.claims)
 
     def test_first_implementation_objects_are_not_imported_by_decoder(self) -> None:
-        tree = ast.parse(TOOLS_DIR.joinpath('decision_claim_golden_decode.py').read_text())
+        tree = ast.parse(DECODER_SRC.read_text(encoding='utf-8'))
         imported_roots: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):

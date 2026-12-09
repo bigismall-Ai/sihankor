@@ -1,0 +1,16 @@
+{
+  "schema_version": "z7-dependency-list/v1",
+  "repo_root": "../../../..",
+  "dependency_roots": [
+    "toolkit/devices/governance-acceptance/src",
+    "toolkit/devices/governance-auth/src",
+    "toolkit/devices/governance-integration/src",
+    "toolkit/devices/governance-ledger/src",
+    "toolkit/devices/governance-provider-adapter/src",
+    "toolkit/devices/governance-recovery/src",
+    "toolkit/devices/governance-replica/src"
+  ],
+  "dependency_manifests": [],
+  "distributions": [],
+  "stdlib_only": true
+}

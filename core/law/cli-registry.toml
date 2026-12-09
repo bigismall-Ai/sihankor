@@ -667,3 +667,23 @@ entry = "main"
 usage = "Read-only public verification helpers and the independent-process probe."
 in_gates = false
 note = "册外 CLI 登记批（2026-12-08）：恢复代公共只读验证与独立进程探针，不进门"
+
+# ——  收编第一批（H-01，2026-12-10）：tools/ 独立脚本拆一部分、收编一部分 ——
+
+[[cli]]
+name = "zero-crypto-gate"
+path = "toolkit/devices/zero-crypto-gate/src/run_zero_crypto_gate.py"
+import_name = "run_zero_crypto_gate"
+entry = "main"
+usage = "Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory."
+in_gates = false
+note = "H-01 收编第一批：Z7 零密码学闸新立成设备（原 tools/ 两脚本 ＋ 三份冻结清单随设备走）；只读扫目标包，不碰生产"
+
+[[cli]]
+name = "decision-claim-golden-decode"
+path = "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py"
+import_name = "decision_claim_golden_decode"
+entry = "main"
+usage = "Independent, standard-library-only CCR v0.4 golden decoder."
+in_gates = false
+note = "H-01 收编第一批：金标解码器新立成小设备（独立第二实现：只用标准库、不 import 治理件、不算摘要）"

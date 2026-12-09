@@ -75,6 +75,8 @@ type-negatives = "file_py_type_negatives_py"
 view = "file_py_view_py"
 witness = "file_py_witness_py"
 work-dedupe = "file_py_work_dedupe_py"
+zero-crypto-gate = "zero_crypto_gate_src"
+decision-claim-golden-decode = "decision_claim_golden_decode_src"
 
 # 测试侧共享夹具的家（R125.3）：装配面装本键的**父目录**（＝`tests` 包根）——当前＝runtime（tests 包根）、
 # 目标＝toolkit/devices/runtime-tests（tests 包根）；夹具件本身随测试设备搬，只留一个家。

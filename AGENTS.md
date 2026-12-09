@@ -13,8 +13,8 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／datasets／docs／engine／experiments／generated／py／records／runtime／state／tests／toolkit／tools（另 README.md、sih）
 - core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、context-slots.toml、coverage.toml、decision-policy.toml、device-plates.toml、direction-law.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、expr-gap.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、goals.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-approval-scope.toml、signoff-policy.toml、sorts.toml、symbol-map.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、work-dedupe-policy.toml、work-terms.toml、workorder-policy.toml＋子目录 axioms、directions、mutations、plates、rebases、rulings；core/mathematical-model/：15 本模型书＋_material/
-- 设备面：登记面 65 台（toolkit/registry.toml，src 位置按键取）；设备代码 164 件（各设备 src/ 下 .py）；共享库 5 件（toolkit/shared/）
-- 引擎：engine/runtime 305 件（.py）、engine/kernel（真机内核，Rust）
+- 设备面：登记面 67 台（toolkit/registry.toml，src 位置按键取）；设备代码 167 件（各设备 src/ 下 .py）；共享库 5 件（toolkit/shared/）
+- 引擎：engine/runtime 304 件（.py）、engine/kernel（真机内核，Rust）
 - generated/：assay-support／enforcement／handbook／ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
 ## 五条红线（只给指针，不抄原文）
@@ -32,7 +32,7 @@
 - 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：32 道（GATES 现数，名册在册的 gates 设备）
-- CLI：69 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：71 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -72,7 +72,7 @@
 31. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
 32. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
 
-命令（69 件仓内＋3 行指针）：
+命令（71 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -142,6 +142,8 @@
 - governance-verify-readiness Machine-readable V1 readiness verification and anti-false-green probes.
 - governance-migrate-v3 Explicit, fail-closed migration for legacy governance ledgers.
 - governance-recovery-verify Read-only public verification helpers and the independent-process probe.
+- zero-crypto-gate Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory.
+- decision-claim-golden-decode Independent, standard-library-only CCR v0.4 golden decoder.
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

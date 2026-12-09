@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory."""
+"""Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory.
+
+本件＝「零密码学闸」设备（zero-crypto-gate）的**跑批入口**；判据实现在同设备的
+``zero_crypto_gate``（**包内模块**——同设备内互相 import 不算设备间引用）。
+三份冻结清单随设备走在本件旁边（键表里各有键：目标清单／依赖清单／产物清单）。
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Sequence
 
-TOOLS = Path(__file__).resolve().parent
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
-
-from zero_crypto_gate import (  # noqa: E402
+from zero_crypto_gate import (
     GateConfigError,
     LAYER_ORDER,
     load_gate_config,
     run_layered_gate,
 )
+
+#: 本设备的 src 目录（三份冻结清单随件走，键表里另有三个件级键）。
+SRC_DIR = Path(__file__).resolve().parent
 
 
 def _print_json(payload: Any) -> None:
@@ -31,20 +34,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--target-manifest",
         type=Path,
-        default=TOOLS / "zero_crypto_targets.json",
-        help="explicit Z7 target manifest (default: tools/zero_crypto_targets.json)",
+        default=SRC_DIR / "zero_crypto_targets.json",
+        help="explicit Z7 target manifest (default: the frozen target list shipped with this device)",
     )
     parser.add_argument(
         "--dependency-list",
         type=Path,
-        default=TOOLS / "zero_crypto_dependencies.json",
-        help="explicit Z7 dependency list (default: tools/zero_crypto_dependencies.json)",
+        default=SRC_DIR / "zero_crypto_dependencies.json",
+        help="explicit Z7 dependency list (default: the frozen dependency list shipped with this device)",
     )
     parser.add_argument(
         "--artifact-inventory",
         type=Path,
         default=None,
-        help="frozen schema/golden inventory (default with the default target manifest: tools/zero_crypto_artifact_inventory.json)",
+        help="frozen schema/golden inventory (default with the default target manifest: the frozen inventory shipped with this device)",
     )
     parser.add_argument(
         "--target-id",
@@ -55,8 +58,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         artifact_inventory = args.artifact_inventory
-        if artifact_inventory is None and args.target_manifest.resolve() == (TOOLS / "zero_crypto_targets.json").resolve():
-            artifact_inventory = TOOLS / "zero_crypto_artifact_inventory.json"
+        if artifact_inventory is None and args.target_manifest.resolve() == (SRC_DIR / "zero_crypto_targets.json").resolve():
+            artifact_inventory = SRC_DIR / "zero_crypto_artifact_inventory.json"
         config = load_gate_config(
             args.target_manifest,
             args.dependency_list,
