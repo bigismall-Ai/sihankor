@@ -50,9 +50,10 @@ from _face import stage_host_face  # noqa: E402  总台登记面搬运（一份�
 
 import gates as gates_mod  # noqa: E402  GATES 门名真身（单一事实源＝py/gates.py）
 
-POLICY = ROOT / "core" / "law" / "mutation-policy.toml"
-MUTATIONS_DIR = ROOT / "core" / "law" / "mutations"
-REGISTRY = ROOT / "core" / "law" / "enforcement-registry.toml"
+_LAW = _PATHS.get("core_law")
+POLICY = _LAW / "mutation-policy.toml"
+MUTATIONS_DIR = _LAW / "mutations"
+REGISTRY = _LAW / "enforcement-registry.toml"
 
 #: 非门禁验证面（政策面集的固定成员；判据住政策件 [registry] 段的断言句）。
 EXTRA_FACES = ("判卷", "词典守卫")
@@ -342,10 +343,10 @@ def _stage(only: str, td: Path) -> Path:
     # _stage 与各夹具都调它，不许各夹具各抄）：引导件的家＋键表＋根设备与共享库
     # ＋runtime 树（符号表 code_ref 判存在）＋generated＋根标记组（含单件文件），
     # 位置一律按键取；bench 大数据面不进布景（IGNORE 同口径）。cargo 另带 rust 面。
-    extra = (ROOT / "rust",) if only == "cargo" else ()
+    extra = (_PATHS.get("engine_kernel").parent,) if only == "cargo" else ()
     stage_host_face(tmp, extra_dirs=extra)
     if only == "cargo":
-        real_target = ROOT / "rust" / "sihankor-core" / "target"
+        real_target = _PATHS.get("cache_cargo")
         (tmp / "rust/sihankor-core/target").symlink_to(real_target)
     return tmp
 
