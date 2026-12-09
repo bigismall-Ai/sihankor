@@ -210,6 +210,49 @@ class RunnerWakeBootstrapExams(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-2000:])
         self.assertIn('test_child_awake', proc.stdout + proc.stderr)
 
+class HomeTestsRootExams(unittest.TestCase):
+    """R209：测试子进程的搜索路径装**本家**的 tests 根（家由归属表说了算）。"""
+
+    OWN = 'toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py'
+    OTHER = 'toolkit/devices/lease/tests/unit/test_lease.py'
+
+    def _path_for(self, rel: str) -> str:
+        return rtmod._test_import_path([], start_dir=Path(rel).parent, rel=rel)
+
+    def test_72_own_home_tests_root_is_installed(self):
+        """同家跨目录取得到：自己那个家的 tests 根进了子进程搜索路径。"""
+        roots, why = rtmod.home_tests_roots(self.OWN)
+        self.assertEqual(why, '')
+        self.assertTrue(roots, '本家 roots 为空')
+        self.assertIn(str(roots[0]), self._path_for(self.OWN))
+
+    def test_73_other_home_is_not_installed(self):
+        """别家的取不到（负例：证明确实没开跨家的路）。"""
+        other, why = rtmod.home_tests_roots(self.OTHER)
+        self.assertEqual(why, '')
+        self.assertTrue(other)
+        self.assertNotIn(str(other[0]), self._path_for(self.OWN))
+
+    def test_74_no_ownership_row_is_red(self):
+        """没有归属行 ⇒ 不加，且记红（家不许测试件自报）。"""
+        roots, why = rtmod.home_tests_roots('no/such/test_file.py')
+        self.assertEqual(roots, [])
+        self.assertIn('归属', why)
+
+    def test_75_cross_context_row_gets_two_homes(self):
+        """归属表写两个家（cross-context）的，两个都加。"""
+        rows = rtmod.ownership_rows()
+        cross = [rel for rel, row in rows.items()
+                 if str(row.get('owner') or '').startswith('cross-context:')]
+        self.assertTrue(cross, '归属表里没有 cross-context 行')
+        for rel in cross:
+            roots, why = rtmod.home_tests_roots(rel)
+            self.assertEqual(why, '', rel)
+            self.assertTrue(roots, rel)
+            for root in roots:
+                self.assertTrue(root.is_dir(), f'{rel}：家根不在盘 {root}')
+                self.assertIn(str(root), self._path_for(rel))
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

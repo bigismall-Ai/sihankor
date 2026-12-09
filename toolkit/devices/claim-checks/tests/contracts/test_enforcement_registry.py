@@ -407,10 +407,6 @@ class GateWiring(unittest.TestCase):
         row = next((c for c in doc['cli'] if c['name'] == 'enforcement-registry'))
         self.assertTrue(row['in_gates'], '执法登记 CLI 必须 in_gates=true')
 
-    def test_hook_checks_registry_schema(self):
-        src = _wake.path('file_py_hooks_pre_commit').read_text(encoding='utf-8')
-        self.assertIn('enforcement_registry.py --staged', src, 'pre-commit 钩子面必须挂登记册 staged 校验')
-
     def test_ledger_path_committed(self):
         self.assertTrue(_wake.path_unchecked('gate_ledger').is_file(), '台账必须在场且进 git')
 

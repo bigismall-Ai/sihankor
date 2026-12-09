@@ -203,11 +203,32 @@ def _load_rows(roster: Path | None, project_dir: Path):
     return rows
 
 
+def _import_name_of(name: str, project_dir: Path, roster: Path | None) -> str:
+    """名册行的 ``import_name`` 栏（包式设备起法用；没登／读不出＝空串⇒照旧按文件起）。"""
+    try:
+        rows = _load_rows(roster, project_dir)
+    except DeskError:
+        return ""
+    row = _cli_registry().find(rows, name)
+    return str((row or {}).get("import_name") or "").strip()
+
+
+def _is_package_entry(path: Path) -> bool:
+    """入口件是否住在包里（父目录有 ``__init__.py``）——包式设备用相对 import，按文件跑必红。
+
+    判法只看**同目录的件名**（不拼位置串——位置知识不进代码）。
+    """
+    try:
+        return any(child.name == "__init__.py" for child in path.parent.iterdir())
+    except OSError:
+        return False
+
+
 def _locate(name: str, project_dir: Path, roster: Path | None):
     reg = _cli_registry()
     if roster is None:
         try:
-            return reg.locate(name, root=project_dir)
+            handle = reg.locate(name, root=project_dir)
         except SystemExit as exc:
             text = str(exc)
             if "未登记命令" in text:
@@ -215,6 +236,9 @@ def _locate(name: str, project_dir: Path, roster: Path | None):
             if "命令件缺件" in text:
                 raise DeskError(MSG_DEVICE_MISSING % name, detail=text) from None
             raise DeskError(MSG_ROSTER_BAD % text, detail=text) from None
+        handle = dict(handle)
+        handle["import_name"] = _import_name_of(name, project_dir, roster)
+        return handle
     rows = _load_rows(roster, project_dir)
     row = reg.find(rows, name)
     if row is None:
@@ -223,7 +247,8 @@ def _locate(name: str, project_dir: Path, roster: Path | None):
     if not target.is_file():
         raise DeskError(MSG_DEVICE_MISSING % name)
     return {"name": name, "rel": str(row["path"]), "path": target,
-            "interpreter": sys.executable}
+            "interpreter": sys.executable,
+            "import_name": str(row.get("import_name") or "").strip()}
 
 
 def _load_entry(name: str, row: dict, project_dir: Path):
@@ -301,6 +326,15 @@ def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     argv = list(cli_pkg["argv"])
     run_env = dict(os.environ)
     run_env["SIH_DESK_PROJECT_DIR"] = str(project_dir)
+    # 包式设备（入口件住在包里、用相对 import）按名册的 import_name 栏用 -m 起
+    # （按文件跑必红：相对 import 没有包上下文）；没登 import_name 的照旧按文件起。
+    target = str(handle["path"])
+    mode = "file"
+    import_name = str(handle.get("import_name") or "")
+    if import_name and _is_package_entry(Path(target)):
+        target = import_name
+        mode = "module"
+    run_env["SIH_DESK_SPAWN_MODE"] = mode
     if ledger:
         run_env["SIH_DESK_LEDGER"] = json.dumps(ledger, ensure_ascii=False)
         if ledger.get("ticket"):
@@ -310,7 +344,7 @@ def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
     try:
         return subprocess.run([str(handle["interpreter"]), "-c", _WAKE_BOOTSTRAP,
-                               str(handle["path"]), *argv],
+                               target, *argv],
                               cwd=str(project_dir), env=run_env, capture_output=True,
                               text=True, timeout=limit)
     except subprocess.TimeoutExpired as exc:

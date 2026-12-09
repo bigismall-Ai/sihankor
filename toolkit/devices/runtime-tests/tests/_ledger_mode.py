@@ -29,7 +29,8 @@ import json
 import os
 from pathlib import Path
 REPO = _wake.project_dir()
-LEDGER_POLICY = REPO / 'core' / 'law' / 'ledger-policy.toml'
+# 政策件位一律按键取（core_law 键＋一段件名——不写死仓内位置串）
+LEDGER_POLICY = _wake.path_join('core_law', 'ledger-policy.toml')
 try:
     from page_ledger.policy import SESSION_MODE_ENV as _POLICY_SESSION_ENV
     SESSION_ENV = _POLICY_SESSION_ENV

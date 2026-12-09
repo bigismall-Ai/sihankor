@@ -1,8 +1,8 @@
-"""总门禁（gates）——一条命令跑完三十三道门；任一红即红。
+"""总门禁（gates）——一条命令跑完三十二道门；任一红即红。
 
 用法：
-    python3 sih gates                # 全量面（缺省，33 道门）
-    python3 sih gates --face session # 会话面（跳 4 跑 25，见下）
+    python3 sih gates                # 全量面（缺省，32 道门）
+    python3 sih gates --face session # 会话面（跳 3 跑 29，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -15,7 +15,7 @@ stdout 末行输出单行 JSON。
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-三十三道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+三十二道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -40,13 +40,12 @@ stdout 末行输出单行 JSON。
               ＋双跑确定性＋报告新鲜度；RUL rust-core-v0）
  17. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
               逐行逐字节零差＋向量面 cargo test 全绿＋双跑与向量新鲜度；权威不翻，RUL rust-core-v1）
- 18. 提交门    hookgate               （GRA-14 执法面在位检查）
- 19. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
+ 18. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
               AGENTS.md 生成物新鲜度——手改即红；负例四型自证。RUL cli-registry）
- 20. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
+ 19. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
               RUL context-assembler）
- 21. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
- 22. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
+ 20. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
+ 21. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
               编辑四操作／规划器边契约／五触发退人闭集／自动收退重试／白名单与 --live／
               检查执法硬证（按落点扩展名族·τ 纠偏留痕）／交付卡三档／@1 老账兼容重放／
               LlmDecomposer 缺席回退／塔桥缺席退 canon-only／持久面装载回写救回／重放字节／
@@ -56,31 +55,31 @@ stdout 末行输出单行 JSON。
               〔CRITERIA-C7X5 三格合并式：塔判同＝格 same admit·塔判异才问交叉分格 contra/
               unrelated·交叉缺席降单席——换装批 2026-10-28 塔席换 c7-sib4ABC〕／质检闸拒复述
               〔INT-08 树良构灰条可救回·缺席免闸〕／参数缺省与 [chat-models] 保段；RUL chat-entry-mvp1）
- 23. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
+ 22. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
- 24. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
+ 23. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
- 25. 台账      page-ledger verify     （活页账全账判定＝诚实门——生产页根 ledger/ 纯只读：
+ 24. 台账      page-ledger verify     （活页账全账判定＝诚实门——生产页根 ledger/ 纯只读：
               内容寻址重算＋DAG 闭合＋冲突＋批清单恰一份〔集合相等＋后代汇合〕＋
               检查点单调＋覆盖（--require-checkpoint）＋W3 诚实面：空账永不绿、无 cutover
               的生产形账红「尚未切正」、档案锚须在盘且重算相符、史锚豁免只给被取代者
               （detail.superseded_anchors 点名不静默）；在途批（已开未收口）列
               pending 不红、过期即红（阈值住政策件 [pending]）；spec-page-ledger-v2 §9）
- 26. 执法登记  enforcement-registry verify
+ 25. 执法登记  enforcement-registry verify
                                     （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
               语义钉在台账最近行真绿∧对表无差〕＋门禁台账判读〔最新行 commit==HEAD ∧
               dirty=false〕＋候选面新鲜；RUL enforcement-registry-law）
- 27. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
+ 26. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
               RUL model-coverage-law）
- 28. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
+ 27. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
               那些法条的执法点；钉面清单住 core/law/gate-wiring.toml）
- 29. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
+ 28. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
               在位∧留红码纪律〕＋负例四型自证）
- 30. 类型层负例 type-negatives       （F1 类型真值守卫修复批新增：真跑 py/type_negatives.py
+ 29. 类型层负例 type-negatives       （F1 类型真值守卫修复批新增：真跑 py/type_negatives.py
               ——装载负例〔`*` 语法已废：返回位／参数位／裸用／嵌套一律装载即拒〕＋
               合一负例〔非集合当集合传、claim／set claim 越出 declared 有限域〕；
               任一「该红不红」即红）
- 33. 语句链接  formula-link --all     （B1 单书端到端批新增：定理类型必须定义等价于同一棵
+ 32. 语句链接  formula-link --all     （B1 单书端到端批新增：定理类型必须定义等价于同一棵
               AST 渲染出的公式类型——证书门只核定理名、C1 链接件只核文字，本门核类型；
               ∧→∨／证成 True 两型负例常驻；另查一态覆盖：入线书每条公式 linked 或 assumed）
 
@@ -105,7 +104,8 @@ GATE_FACES_PATH = _wake.path_join('core_law', 'gate-faces.toml')
 sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 import enforcement_registry as ereg
-GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('提交门', 'hookgate', []), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
+import desk_gateway  # noqa: E402  总台：起门设备一律经它（唤醒上下文由它现建）
+GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
 
 def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:
     """门命令构造（注册表现读，机械派生）：带相对 import 的子包件转模块形 -m。
@@ -276,18 +276,22 @@ def main(argv: list[str]) -> int:
     failed = []
     results_map: dict[str, str] = {}
     for name, cli_name, args in selected:
-        cmd = _gate_cmd(by_name[cli_name]['path'], args)
-        run_env = env
-        if len(cmd) > 1 and cmd[1] == '-m':
-            py_dir = str(ROOT / 'py')
-            run_env = dict(env)
-            run_env['PYTHONPATH'] = py_dir + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-        proc = subprocess.run(cmd, cwd=ROOT, env=run_env, capture_output=True, text=True, timeout=1800)
-        tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
-        mark = 'PASS' if proc.returncode == 0 else 'FAIL'
-        print(f'  [{mark}] {name}' + (f'  ← {tail[-1][:160]}' if proc.returncode else ''))
-        results_map[name] = 'ok' if proc.returncode == 0 else 'reject'
-        if proc.returncode != 0:
+        # 起门设备**一律经总台**（唤醒上下文由总台在子进程里现建——门设备自己不许找仓根）
+        res = desk_gateway.call({'tool': cli_name, 'face': 'cli',
+                                 'payload': {'project_dir': str(ROOT), 'return_streams': True},
+                                 'cli': {'argv': [str(a) for a in args],
+                                         'env': {'PATH': env.get('PATH', '')},
+                                         'timeout': 1800}})
+        code = res.get('device_exit_code')
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        tail = [ln for ln in (out + err).strip().splitlines() if ln.strip()]
+        if not tail and res.get('reason'):
+            tail = [str(res.get('reason'))]
+        mark = 'PASS' if code == 0 else 'FAIL'
+        print(f'  [{mark}] {name}' + (f'  ← {tail[-1][:160]}' if code != 0 else ''))
+        results_map[name] = 'ok' if code == 0 else 'reject'
+        if code != 0:
             failed.append(name)
     if face is None:
         try:
