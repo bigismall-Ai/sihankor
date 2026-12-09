@@ -127,10 +127,10 @@ EXEMPTIONS: tuple[dict, ...] = (
      "reason": "本设备自测负例逐件登记（负例故意含违规写法）"},
     {"file": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
      "reason": "本设备本体逐件登记（判据实现含判据字面与示例）"},
-    {"file": "runtime/tests/test_gates.py",
+    {"file": "toolkit/devices/gates/tests/contracts/test_gates.py",
      "lines": [96, 97, 199],
      "reason": "门表转换读面的**被测字面量**（测试数据：'py/…' 形正是被转换的对象，改了就测不到；第十二批乙一段·18 对消解·断言搬进 gates 自测面）"},
-    {"file": "runtime/tests/test_code_probe.py",
+    {"file": "toolkit/devices/code-index/tests/contracts/test_code_probe.py",
      "lines": [63, 86, 87, 92, 94, 98, 102, 103, 107, 115, 116, 125, 133, 134, 135, 137, 142, 143, 145, 149, 150, 154, 155, 158, 167, 168, 172, 180, 181, 189, 208, 211],
      "reason": "测试沙箱内的微缩仓布局，非本仓位置（ZCode 批准·第十二批甲段 2(b)；该件 37 处命中全在沙箱布局行——行号随件变，件一改须重核本行）"},
 )
