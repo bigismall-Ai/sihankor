@@ -109,12 +109,29 @@ import sys
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'ASSET_DECLARATION': lambda: _wake.path_join('dir_core', 'assets.toml'),
+        'DEFAULT_EVIDENCE_PACKET_STORE': lambda: _wake.path('file_generated_model_signoff_evidence_packets'),
+        'DEFAULT_LEDGER': lambda: _wake.path('signoffs'),
+        'DEFAULT_MANDATE_LEDGER': lambda: _wake.path('sign_mandates'),
+        'DEFAULT_MANDATE_PACKET_STORE': lambda: _wake.path('file_generated_model_signoff_packets'),
+        'DEFAULT_POLICY': lambda: _wake.path_join('dir_core', 'signoff-policy.toml'),
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'REBASE_DIR': lambda: _wake.path_join('dir_core', 'rebases'),
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-LAW = _wake.path('dir_core') / 'law'
-DEFAULT_POLICY = _wake.path_join('dir_core', 'signoff-policy.toml')
-DEFAULT_LEDGER = _wake.path('signoffs')
 TOOL = 'signoff'
 GENESIS = '0' * 16
 EVENT_KEYS = frozenset({'kind', 'policy', 'tier', 'disposition', 'basis', 'changes', 'prev', 'packet_hash'})
@@ -149,9 +166,6 @@ MANDATE_FORBIDDEN = frozenset({'mandate', 'revoke', 'retract', 'axiom'})
 MANDATE_KEYS = frozenset({'mandate_id', 'event', 'principal', 'delegate', 'scope', 'signals', 'axioms', 'from', 'to', 'max_uses', 'used', 'reason', 'packet_hash', 'prev', 'hash'})
 MANDATE_PACKET_KEYS = frozenset({'kind', 'mandate_id', 'principal', 'delegate', 'scope', 'signals', 'axioms', 'from', 'to', 'max_uses', 'reason', 'policy', 'packet_hash'})
 MANDATE_PACKET_KINDS = frozenset({'mandate', 'mandate_revoke'})
-DEFAULT_MANDATE_LEDGER = _wake.path('sign_mandates')
-DEFAULT_MANDATE_PACKET_STORE = _wake.path('file_generated_model_signoff_packets')
-DEFAULT_EVIDENCE_PACKET_STORE = _wake.path('file_generated_model_signoff_evidence_packets')
 DELEGATED_BASE_KEYS = frozenset({'kind', 'policy', 'tier', 'disposition', 'basis', 'changes', 'prev', 'packet_hash', 'mandate', 'mandate_id', 'actor', 'reason'})
 DELEGATED_EVENT_KEYS = DELEGATED_BASE_KEYS | {'evidence'}
 LEGACY_DELEGATED_BASE_KEYS = DELEGATED_BASE_KEYS - {'mandate_id'}
@@ -386,7 +400,6 @@ def packet_tiers(pol: dict) -> dict[str, dict]:
 def evidence_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝evidence 的档位（现行＝E1；内容类机器凭证据包签，由政策求值）。"""
     return {t['id']: t for t in pol['tier'] if t['disposition'] == 'evidence'}
-ASSET_DECLARATION = _wake.path_join('dir_core', 'assets.toml')
 ASSET_WHOLE_FILE = '<whole-file>'
 ASSET_PREFIX = 'assert:'
 
@@ -1208,7 +1221,6 @@ def sign_d0(before: dict, after: dict, policy: dict | None=None, ledger_path: Pa
 def packet_store(policy: dict | None=None) -> Path:
     pol = policy if policy is not None else load_policy()
     return ROOT / pol['packet']['store']
-REBASE_DIR = _wake.path_join('dir_core', 'rebases')
 _REBASE_KEYS = ('fact_id', 'old', 'new', 'reason', 'ruling')
 
 def _evidence_affected(changes: list[dict]) -> list[str]:

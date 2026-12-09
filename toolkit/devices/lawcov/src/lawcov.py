@@ -44,9 +44,21 @@ import tarfile
 import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 sys.path.insert(0, str(_wake.path('py_face')))
 import signoff
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'lawcov'
 DEFAULT_BASE = '9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b'
 LAW_FACE = (('core/mathematical-model', '公式本体：模型书 *.toml 是 fact 的唯一定义面；_material 材料锚同批'), ('core/law/signature.toml', '符号表：type／term／status 变即公式解释面变（政策 symbols_changed）'), ('core/law/sorts.toml', '种类册：Lean 语义域与参数序（政策 sorts_changed）'), ('core/law/terms.toml', '词册：公式人话 gloss 的用词面（政策 terms_changed）'), ('core/law/expr-gap.toml', '类型缺口台账：未定型公式的挂账面（N1 收口对象）'), ('core/law/axioms', '公理册：axiom_context 指纹的来源（政策 axioms_changed）'), ('core/law/rebases', '身份变更申报：改既有公式必须留一张，改它就是改追溯链'), ('core/law/rulings', '裁定：签发即生效／待签即草稿，机制所依法源依据'), ('core/law/signoff-policy.toml', '核签判据自身（档位／容许变更种类）'), ('core/law/gate-wiring.toml', '门与验收口径接线（政策政策面）'), ('core/law/*-policy.toml', '其余政策件：判据住数据件，改判据即改法源'))

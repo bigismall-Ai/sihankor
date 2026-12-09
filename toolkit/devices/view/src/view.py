@@ -29,14 +29,26 @@ import sys
 import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-LAW = _wake.path('dir_core') / 'law'
-TEMPLATE = _wake.path_join('dir_core', 'view-template.toml')
-OUT = _wake.path('generated') / 'view' / 'index.html'
 sys.path.insert(0, str(PY))
 import tide_poc as tp
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'MODEL': lambda: _wake.path('dir_core') / 'mathematical-model',
+        'OUT': lambda: _wake.path('generated') / 'view' / 'index.html',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'TEMPLATE': lambda: _wake.path_join('dir_core', 'view-template.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'view'
 KINDS = frozenset({'cards', 'alerts', 'book', 'material'})
 SECTION_KEYS = {kind: {'id', 'kind', 'title'} if kind != 'book' else {'id', 'kind', 'title', 'book'} for kind in KINDS}

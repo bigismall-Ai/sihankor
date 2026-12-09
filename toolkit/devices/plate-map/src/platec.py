@@ -29,14 +29,26 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'MAP': lambda: _wake.path('generated') / 'model' / 'plate-map.tsv',
+        'PLATES': lambda: _wake.path('dir_core') / 'law' / 'device-plates.toml',
+        'PLATES_DIR': lambda: _wake.path('dir_core') / 'law' / 'plates',
+        'POLICY': lambda: _wake.path('dir_core') / 'law' / 'plate-policy.toml',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'RULINGS': lambda: _wake.path('dir_core') / 'law' / 'rulings',
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
-PLATES = _wake.path('dir_core') / 'law' / 'device-plates.toml'
-PLATES_DIR = _wake.path('dir_core') / 'law' / 'plates'
 KEY_ORDER = ('id', 'impl', 'spec_sections', 'watch', 'sig', 'spec', 'prov', 'ruling')
-RULINGS = _wake.path('dir_core') / 'law' / 'rulings'
-MAP = _wake.path('generated') / 'model' / 'plate-map.tsv'
-POLICY = _wake.path('dir_core') / 'law' / 'plate-policy.toml'
 TOOL = 'plate-map'
 REQUIRED = ('id', 'sig', 'spec', 'prov', 'ruling', 'impl', 'spec_sections')
 SLUG = re.compile('^[a-z0-9][a-z0-9-]*$')

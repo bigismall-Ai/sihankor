@@ -28,14 +28,26 @@ import pwd
 import sys
 import tomllib
 from pathlib import Path
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'POLICY_PATH': lambda: _wake.path('dir_core') / 'law' / 'ledger-policy.toml',
+        'ROOT': lambda: _wake.project_dir(),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 try:
     from .errors import PageLedgerError
 except ImportError:
 
     class PageLedgerError(RuntimeError):
         """活页账失败关闭（fail-closed）——判据不合即拒，不猜、不兜底、不静默降级。"""
-ROOT = _wake.project_dir()
-POLICY_PATH = _wake.path('dir_core') / 'law' / 'ledger-policy.toml'
 KINDS: tuple[str, ...] = ('gate_run', 'lease_event', 'taskbook_run', 'work_dispatch', 'work_result', 'batch_manifest', 'checkpoint', 'conflict_resolved', 'genesis', 'cutover', 'signoff_human', 'signoff_auto', 'signoff_evidence', 'signoff_delegated', 'signoff_process', 'signoff_retract')
 CUTOVER_STREAMS: tuple[str, ...] = ('gate', 'lease', 'taskbook-runs')
 WATERMARK_KEYS: tuple[str, ...] = ('stream', 'rows', 'legacy_rows', 'max_seq', 'last_hash')

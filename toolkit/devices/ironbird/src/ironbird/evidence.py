@@ -20,13 +20,25 @@ import sys
 from pathlib import Path
 IRONBIRD = Path(__file__).resolve().parent
 sys.path.insert(0, str(IRONBIRD.parent))
-ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
 sys.path.insert(0, str(IRONBIRD))
 import devices as dev
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'PLATES_PATH': lambda: _wake.path('dir_core') / 'law' / 'device-plates.toml',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 PRODUCER = 'independent_verifier'
 EVIDENCE_RULING = 'preflight-screws'
-PLATES_PATH = _wake.path('dir_core') / 'law' / 'device-plates.toml'
 
 def load_plate() -> dict | None:
     """读本件铭牌（NPL-01 三格）：铭牌册里 ruling=preflight-screws 的 independent_verifier 行。"""

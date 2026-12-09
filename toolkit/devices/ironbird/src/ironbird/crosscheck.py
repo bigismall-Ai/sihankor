@@ -24,17 +24,29 @@ import tempfile
 from pathlib import Path
 IRONBIRD = Path(__file__).resolve().parent
 sys.path.insert(0, str(IRONBIRD.parent))
-ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
 sys.path.insert(0, str(IRONBIRD))
 import gateway as gw
 import pcm as pcm_mod
-GEN = _wake.path('generated') / 'ironbird'
-CROSSCHECK = _wake.path_join('generated', 'crosscheck.md')
-RUST_LEDGER = _wake.path('file_generated_ironbird_rust_ledger_ndjson')
-RUST_REPORT = _wake.path_join('generated', 'rust-report.md')
-CRATE = _wake.path('engine_kernel')
-RUST_BIN = CRATE / 'target' / 'release' / 'sihankor-pcm'
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'CRATE': lambda: _wake.path('engine_kernel'),
+        'CROSSCHECK': lambda: _wake.path_join('generated', 'crosscheck.md'),
+        'GEN': lambda: _wake.path('generated') / 'ironbird',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'RUST_BIN': lambda: CRATE / 'target' / 'release' / 'sihankor-pcm',
+        'RUST_LEDGER': lambda: _wake.path('file_generated_ironbird_rust_ledger_ndjson'),
+        'RUST_REPORT': lambda: _wake.path_join('generated', 'rust-report.md'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'crosscheck'
 
 def emit(status: str, detail, code: int) -> int:

@@ -26,16 +26,28 @@ import tomllib
 from pathlib import Path
 IRONBIRD = Path(__file__).resolve().parent
 sys.path.insert(0, str(IRONBIRD.parent))
-ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
 sys.path.insert(0, str(IRONBIRD))
 import devices as dev
 import evidence as evidence_dev
 import gateway as gw
-GEN = _wake.path('generated') / 'ironbird'
-REPORT = _wake.path_join('generated', 'report.md')
-LEDGER_FILE = _wake.path('file_generated_ironbird_ledger_ndjson')
-REWORK_LOG = _wake.path('file_generated_ironbird_rework_log_ndjson')
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'GEN': lambda: _wake.path('generated') / 'ironbird',
+        'LEDGER_FILE': lambda: _wake.path('file_generated_ironbird_ledger_ndjson'),
+        'REPORT': lambda: _wake.path_join('generated', 'report.md'),
+        'REWORK_LOG': lambda: _wake.path('file_generated_ironbird_rework_log_ndjson'),
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 FIXTURES_DIR = IRONBIRD / 'fixtures'
 TOOL = 'pcm'
 KINDS = ('序列', '哈希', '闭合', '验收')

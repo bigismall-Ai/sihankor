@@ -60,17 +60,29 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-LAW = _wake.path('dir_core') / 'law'
-SIG = _wake.path_join('dir_core', 'signature.toml')
-SORTS = _wake.path_join('dir_core', 'sorts.toml')
-OUT = _wake.path('generated') / 'lean'
 TOOL = 'lean_sketch'
 TIMEOUT = 300
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'MODEL': lambda: _wake.path('dir_core') / 'mathematical-model',
+        'OUT': lambda: _wake.path('generated') / 'lean',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'SIG': lambda: _wake.path_join('dir_core', 'signature.toml'),
+        'SORTS': lambda: _wake.path_join('dir_core', 'sorts.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 PRELUDE_CLASH = {'id': 'id_unit', 'inline': 'u_inline', 'measure': 'u_measure', 'control': 'u_control', 'λ': 'lam'}
 LEAN_RESERVED = {'match', 'section', 'end', 'fun', 'let', 'in', 'where', 'do', 'if', 'then', 'else', 'have', 'show', 'by', 'from', 'open', 'namespace', 'structure', 'class', 'instance', 'theorem', 'lemma', 'def', 'axiom', 'variable', 'universe', 'import', 'private', 'protected', 'noncomputable', 'partial', 'mutual', 'deriving', 'extends', 'example', 'abbrev', 'opaque', 'constant', 'attribute', 'macro', 'syntax', 'notation', 'infix', 'prefix', 'postfix', 'elab', 'with', 'at', 'this', 'Type', 'Prop', 'Sort', 'sorry', 'admit', 'calc', 'suffices', 'obtain', 'rcases', 'rintro', 'intro', 'exact', 'apply', 'rw', 'simp', 'unfold', 'fold', 'specialize', 'generalize', 'clear', 'rename_i', 'case', 'next', 'all_goals', 'any_goals', 'focus', 'try', 'repeat', 'first', 'iterate', 'assumption', 'contradiction', 'exfalso', 'by_contra', 'by_cases', 'split', 'constructor', 'injection', 'inversion', 'subst', 'omega', 'linarith', 'ring', 'norm_num', 'decide', 'native_decide', 'rfl', 'trivial', 'tauto', 'aesop', 'dsimp', 'change', 'refine', 'convert', 'ext', 'funext', 'propext', 'Quot', 'Classical', 'unsafe', 'inductive', 'coinductive', 'export', 'scoped', 'local'}
 PRELUDE_CLASH.update({name: f'u_{name}' for name in LEAN_RESERVED})

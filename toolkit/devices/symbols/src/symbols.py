@@ -44,17 +44,29 @@ import sys
 import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-LAW = _wake.path('dir_core') / 'law'
-SIG = _wake.path_join('dir_core', 'signature.toml')
-SYMBOL_MAP = _wake.path_join('dir_core', 'symbol-map.toml')
-EXPR_GAP = _wake.path_join('dir_core', 'expr-gap.toml')
-TERMS = _wake.path_join('dir_core', 'terms.toml')
-OUT = _wake.path('generated') / 'model' / 'symbols.tsv'
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'EXPR_GAP': lambda: _wake.path_join('dir_core', 'expr-gap.toml'),
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'MODEL': lambda: _wake.path('dir_core') / 'mathematical-model',
+        'OUT': lambda: _wake.path('generated') / 'model' / 'symbols.tsv',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'SIG': lambda: _wake.path_join('dir_core', 'signature.toml'),
+        'SYMBOL_MAP': lambda: _wake.path_join('dir_core', 'symbol-map.toml'),
+        'TERMS': lambda: _wake.path_join('dir_core', 'terms.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'symbols'
 KINDS = ('predicate', 'function', 'meta', 'unknown')
 STATUSES = ('proposed', 'stable')

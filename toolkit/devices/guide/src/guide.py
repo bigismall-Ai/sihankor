@@ -29,20 +29,32 @@ import sys
 import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import gates as gates_mod
 import certificates as cert_mod
 import signoff as signoff_mod
 import hold_check as hold_mod
-LAW = _wake.path('dir_core') / 'law'
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-TEMPLATE = _wake.path_join('dir_core', 'agents-template.toml')
-IDENTITIES = _wake.path('generated') / 'model' / 'identities.tsv'
-CLAIMS = _wake.path_join('dir_core', '_material') / 'claims.toml'
-PLATES = _wake.path_join('dir_core', 'device-plates.toml')
-AGENTS = _wake.path('file_repo_agents_md')
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'AGENTS': lambda: _wake.path('file_repo_agents_md'),
+        'CLAIMS': lambda: _wake.path_join('dir_core', '_material') / 'claims.toml',
+        'IDENTITIES': lambda: _wake.path('generated') / 'model' / 'identities.tsv',
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'MODEL': lambda: _wake.path('dir_core') / 'mathematical-model',
+        'PLATES': lambda: _wake.path_join('dir_core', 'device-plates.toml'),
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'TEMPLATE': lambda: _wake.path_join('dir_core', 'agents-template.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'guide'
 SECTION_KINDS = ('intro', 'roots', 'redlines', 'numbers', 'commands', 'clone')
 PROSE_KINDS = ('intro', 'roots', 'clone')
