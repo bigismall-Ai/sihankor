@@ -218,7 +218,7 @@ def authority_findings(cwd: Path=ROOT, rev: str | None=None) -> list[str]:
     return []
 
 def map_path_for(root: Path=ROOT) -> Path:
-    return root / str(load_policy(root).get('map', _wake.rel('generated', 'model/plate-map.tsv')))
+    return root / str(load_policy(root).get('map', _wake.rel('generated', 'model', 'plate-map.tsv')))
 
 def parts(root: Path=ROOT, map_path: Path | None=None, rev: str | None='HEAD') -> tuple[list[str], bool, bool, str]:
     """（语义红单，索引新鲜，聚合面新鲜，索引正文）——语义与新鲜度分开，--write 只认语义。"""

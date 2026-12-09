@@ -55,7 +55,7 @@ def load_fixtures() -> dict:
             kind, name = ('clock', p.stem)
         else:
             raise ValueError(f'夹具 {p.name} 既非卡也非钟（缺 card／clock 节）')
-        out[name] = {'kind': kind, 'doc': doc, 'name': name, 'rel': _wake.rel('py', f'ironbird/fixtures/{p.name}'), 'path': p}
+        out[name] = {'kind': kind, 'doc': doc, 'name': name, 'rel': _wake.rel('ironbird_fixtures', p.name), 'path': p}
     if not out:
         raise ValueError(f'夹具目录为空：{FIXTURES_DIR}')
     return out

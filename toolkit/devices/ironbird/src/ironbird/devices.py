@@ -257,7 +257,7 @@ def _attest_read_bytes(fixtures, run) -> list[tuple[str, bool, str]]:
     bad = []
     for name, doc in _cards(fixtures):
         want = doc['card']['raw'].encode('utf-8')
-        src = {'文件源': Val('文件源', {'path': _wake.rel('py', f'ironbird/fixtures/{name}.toml'), 'name': name})}
+        src = {'文件源': Val('文件源', {'path': _wake.rel('ironbird_fixtures', f'{name}.toml'), 'name': name})}
         v = run(dict(src), {})
         v2 = run(dict(src), {})
         if not (isinstance(v.data['raw'], bytes) and v.data['raw'] == want and (canon_val(v) == canon_val(v2))):

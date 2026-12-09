@@ -21,8 +21,8 @@ from __future__ import annotations
 import desk_wake as _wake
 import tomllib
 from pathlib import Path
-LAW_REL = 'core/mathematical-model/memory.toml'
-POLICY_REL = 'core/law/memory-policy.toml'
+LAW_REL = _wake.rel('core_mathematical_model', 'memory.toml')
+POLICY_REL = _wake.rel('core_law', 'memory-policy.toml')
 FORMULA_SECTION = 'formula'
 
 class NamedDeletionError(Exception):

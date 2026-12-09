@@ -929,7 +929,7 @@ def cmd_webindex(args) -> int:
 
 
 def cmd_handbook(args) -> int:
-    """机械投影运行时手册：默认写 docs/HANDBOOK.md，`--check` 逐字节对表。"""
+    """机械投影运行时手册：默认写 generated/handbook/HANDBOOK.md，`--check` 逐字节对表。"""
     from . import handbook
 
     root = Path(args.handbook_root) if args.handbook_root else handbook.repo_root()
@@ -1095,8 +1095,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="只出报告 JSON（键闭集）")
     p.set_defaults(func=cmd_audit)
 
-    p = sub.add_parser("handbook", help="机械投影运行时手册（docs/HANDBOOK.md）")
-    p.add_argument("--out", default=None, help="输出路径（默认 docs/HANDBOOK.md）")
+    p = sub.add_parser("handbook", help="机械投影运行时手册（generated/handbook/HANDBOOK.md）")
+    p.add_argument("--out", default=None, help="输出路径（默认 generated/handbook/HANDBOOK.md）")
     p.add_argument("--check", action="store_true",
                    help="现算与盘上逐字节比较，不一致退出 1")
     p.add_argument("--root", dest="handbook_root", default=None,
