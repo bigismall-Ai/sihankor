@@ -7,9 +7,10 @@
 stdout 末行输出单行 JSON。
 
 双面（自举二批 law/selfhost-bridge，2026-11-15）：会话分支真跑真提交的真活管
-线里，四道门对会话工作树**天然红**——执法登记（门禁台账锚 HEAD∧干净树）、
-核签与提交门（签核随数据件改动漂移）、自报（投影新鲜度）——它们只在合并时
-点有意义。跳过清单住数据件 core/law/gate-faces.toml（[face.session] skip），
+线里，三道门对会话工作树**天然红**——执法登记（门禁台账锚 HEAD∧干净树）、
+核签（签核随数据件改动漂移）、自报（投影新鲜度）——它们只在合并时
+点有意义（**提交门已退役**——用户令，2026-12-09；门面册的跳过清单照
+core/law/gate-faces.toml 逐字点名）。跳过清单住数据件 core/law/gate-faces.toml（[face.session] skip），
 装载即验（点名不存在的门＝拒载）；会话面输出明标「会话面：跳过 N 道（合并
 时点跑全量面）」，且**不落门禁台账行**（会话克隆里的台账行无执法位、还会污
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
@@ -106,28 +107,6 @@ import cli_registry as cr
 import enforcement_registry as ereg
 import desk_gateway  # noqa: E402  总台：起门设备一律经它（唤醒上下文由它现建）
 GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
-
-def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:
-    """门命令构造（注册表现读，机械派生）：带相对 import 的子包件转模块形 -m。
-
-    判据从件身现读：py/ 子包件头部用 `from .`／`from ..` 相对 import 的
-    （如 py/page_ledger/cli.py）直跑必 ImportError——机械转
-    `python3 -m <包.件>`（模块名由注册表路径派生，PYTHONPATH=py 由跑门循环补）；
-    无相对 import 的子包件（如 py/ironbird/pcm.py，自带直跑引导）照旧直跑，
-    既有门行为逐字节不变。
-    """
-    path = ROOT / rel_path
-    parts = Path(rel_path).parts
-    if parts and parts[0] == 'py' and (len(parts) > 2):
-        try:
-            text = path.read_text(encoding='utf-8')
-        except OSError:
-            text = ''
-        head = text[:8192]
-        if any((line.startswith(('from .', 'from ..')) for line in head.splitlines())):
-            module = '.'.join(Path(rel_path).with_suffix('').parts[1:])
-            return [sys.executable, '-m', module, *args]
-    return [sys.executable, str(path), *args]
 
 def alignment_problems(rows: list[dict], gates=None) -> list[str]:
     """双向对齐查：注册表 in_gates=true 的行必须恰好被 GATES 引用一次（纯函数，gates 参数供负例）。"""
