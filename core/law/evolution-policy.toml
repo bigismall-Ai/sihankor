@@ -29,7 +29,7 @@ superseded = []                      # 修订链（首版零条）
 # dedupe：建议单带病灶指纹（源＋证据引用派生），同日重入不产重复建议。
 #   scope="day"＝同一天内同指纹只产一份；跨天同病灶可再产（病灶仍在 open 时）。
 # 建议单落 generated/evolution/suggestions/（生成物，随批重渲）；两份运行账住法源侧
-#   （core/law/evolution.ndjson＝建议账；core/law/evolution-dispatch.ndjson＝派单账）。
+#   （records/ledger/evolution/evolution.ndjson＝建议账；records/ledger/evolution-dispatch/evolution-dispatch.ndjson＝派单账）。
 
 [patrol]
 sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red"]
@@ -37,8 +37,8 @@ human_source = "human-report"
 states = ["open"]
 dedupe = { key = "fingerprint", scope = "day" }
 suggestion_dir = "generated/evolution/suggestions"
-suggestion_ledger = "core/law/evolution.ndjson"
-dispatch_ledger = "core/law/evolution-dispatch.ndjson"
+suggestion_ledger = "records/ledger/evolution/evolution.ndjson"
+dispatch_ledger = "records/ledger/evolution-dispatch/evolution-dispatch.ndjson"
 suggestion_fields = ["id", "fingerprint", "lesion_id", "source", "evidence_ref",
                      "severity", "priority", "law_touch", "action", "spec_path",
                      "day", "ts", "expect_sha256", "stub_path", "stub_sha256"]

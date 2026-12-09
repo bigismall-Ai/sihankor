@@ -125,7 +125,7 @@ genesis = "0000000000000000"
 capacity_per_key = 8
 slot_ttl_hours = 2
 events = ["enqueued", "admitted", "cancelled", "released"]
-ledger_path = "core/law/queue.ndjson"
+ledger_path = "records/ledger/queue/queue.ndjson"
 ledger_fields = ["key", "event", "seq", "target", "ts", "note", "prev", "hash"]
 genesis = "0000000000000000"
 note = "未校准 v1：Load Port 槽数蓝本——每键队列容量与排队位寿命皆保守缺省，待数据校准。"
@@ -142,7 +142,7 @@ note = "未校准 v1：Load Port 槽数蓝本——每键队列容量与排队�
 [consume]
 scope_closed_set = ["internal-consume", "wake-delivery"]
 statuses = ["completed", "dispatched", "conflict"]
-ledger_path = "core/law/consume.ndjson"
+ledger_path = "records/ledger/consume/consume.ndjson"
 ledger_fields = ["scope", "key", "req_hash", "status", "result", "source_event",
                  "ts", "note", "prev", "hash"]
 genesis = "0000000000000000"

@@ -71,7 +71,7 @@ note = "数模升级清单现数（凡 anchor=ruling 的机关自动进队——
 
 [indicators.model_snapshot_drift]
 mode = "model-snapshot"
-ledger = "core/law/model-snapshots.ndjson"
+ledger = "records/ledger/model-snapshots/model-snapshots.ndjson"
 note = "模型快照漂移现数（金丝雀台账现算，零手抄）：每「端点#模型」取最新有效探针行（ok／unknown；error 行不更新状态——传输抖动不是身份证据），最新指纹 ≠ 冻结基线期望的键数。unknown（端点不给身份）与无数据不算漂移——不冒充已钉，另在 status 的 snapshots 面如实报。"
 
 # ==========================================================================
@@ -124,7 +124,7 @@ note = "基线锚在法源侧：values＝五指标冻结值；fingerprint_files 
 [refreeze]
 pending_dir = "core/law/pending"
 pending_prefix = "health-refreeze-"
-record_path = "core/law/health-refreeze.ndjson"
+record_path = "records/ledger/health-refreeze/health-refreeze.ndjson"
 # P0-5：重冻记录随快照期望扩两格（old/new_model_snapshots）——期望变更同走人签，
 #   旧期望留在记录里不抹（与 old_values 同款留痕）。
 record_fields = ["ts", "signed_by", "signed_at", "old_values", "new_values", "old_fingerprints", "new_fingerprints", "old_red_set", "new_red_set", "old_model_snapshots", "new_model_snapshots", "source_line"]
@@ -178,7 +178,7 @@ note = "劣化幅度 ≥ warn_delta 即报（warn_delta＝允许的劣化格数�
 # 钥匙卫生：探针的 api_key 只从 env 取（--api-key-env 指名），不落账不落盘不进回执。
 
 [canary]
-ledger = "core/law/model-snapshots.ndjson"
+ledger = "records/ledger/model-snapshots/model-snapshots.ndjson"
 identity_keys = ["model", "system_fingerprint", "revision"]
 statuses = ["ok", "unknown", "error"]
 fields = ["ts", "endpoint", "model", "status", "identity", "fingerprint", "probe_sha256", "note"]
