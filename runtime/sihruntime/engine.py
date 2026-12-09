@@ -1206,7 +1206,7 @@ class Engine:
         self.signers_path = Path(signers_path or os.environ.get("SIH_SIGNERS")
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
-                                or _PATHS.join("runtime_config", "plates.lock.json"))
+                                or (self.root / "agents" / "plates.lock.json"))
         # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。不给＝现读默认
         # 位置（环境变量 > 仓根 `.sih/` > 家目录 `.sih/`）。
         self.approval_keys = Path(approval_keys) if approval_keys else None
