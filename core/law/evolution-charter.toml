@@ -192,7 +192,7 @@ note = "观察原语声明：watch 是观察面原语（不是 timer kind——[
 [same_origin]
 expect_section_heading = "## 预注册预期"
 expect_pin_field = "expect_sha256"
-stub_dir = "generated/evolution/stubs"
+stub_dir = "state/evolution/stubs"
 stub_pin_field = "stub_sha256"
 stub_rule = "must-exist-unchanged"
 stub_may_add = true
