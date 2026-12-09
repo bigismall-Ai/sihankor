@@ -670,11 +670,14 @@ def selftest() -> int:
         books.mkdir(parents=True)
         (books / 'demo.toml').write_text('[[formula]]\nfact_id = "D-01"\nsemantic_label = "样例法"\nexpression = "p(x) → q(x)"\ngloss = "样例。"\n\n[[formula]]\nfact_id = "D-02"\nsemantic_label = "样例法二"\nexpression = "r(x) → s(x)"\ngloss = "样例二。"\n', encoding='utf-8')
         (tmp / 'evidence.md').write_text('证据件。\n', encoding='utf-8')
-        law_dir = _wake.path_unchecked('core_law')
+        # R-03：搬前此处取**沙箱**里的 core_law 面（sandbox.path/sandbox.join）——唤醒面
+        # 全改（32a424fd）把它机械改成 _wake.path_unchecked/_wake.path_join（＝真仓面），
+        # 沙箱自检便往真仓里 mkdir/copyfile/write_text ⇒ 照搬前源码恢复（只恢复，不改别的）
+        law_dir = sandbox.path('core_law')
         law_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(POLICY, _wake.path_join('core_law', 'feedback-policy.toml'))
-        _wake.path_unchecked('feedback_queue').write_text('', encoding='utf-8')
-        _wake.path_unchecked('feedback').write_text('', encoding='utf-8')
+        shutil.copyfile(POLICY, sandbox.join('core_law', 'feedback-policy.toml'))
+        sandbox.path('feedback_queue').write_text('', encoding='utf-8')
+        sandbox.path('feedback').write_text('', encoding='utf-8')
         ctx = Ctx(root=tmp, paths=sandbox)
         policy, pproblems = load_policy(ctx.policy)
         item = {'fact_id': 'D-01', 'book': 'demo.toml', 'quote': 'p(x) → q(x)', 'instrument': '', 'review': 'evidence.md'}
