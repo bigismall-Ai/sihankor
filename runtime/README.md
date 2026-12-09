@@ -32,11 +32,14 @@ python3 bin/sih rollback <会话号>           # 回滚到会话起点（原仓�
 python3 bin/sih view <会话号>               # 时间线
 ```
 
-跑测试（20 例）：
+跑测试（20 例；经跑测器，单件一进程。裸起 `cd runtime && python3 -m unittest …`
+按设计不再支持——测试件的根与导入环境由跑测器给，测试件自己不找根，R143.3）：
 
 ```bash
-cd runtime
-python3 -m unittest discover -s tests -v
+# 从仓根跑（清单经 --gen-manifest 现算；或自写 sihankor-test-manifest@1 清单件）
+python3 py/runtime_tests.py --gen-manifest
+python3 py/runtime_tests.py --run-manifest generated/test-manifest.json
+# 只跑一件：写一份只含该件的清单（files[] 给仓根相对位），再 --run-manifest
 ```
 
 ---
