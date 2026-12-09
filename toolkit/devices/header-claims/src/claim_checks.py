@@ -210,7 +210,9 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
     counterfeit = sum((int(e['payload'].get('tokens', e['payload'].get('input_tokens', 0))) for e in events if e['payload'].get('actor') == 'a'))
     if expected == counterfeit:
         return (False, 'py 侧口径镜与自报面不可分辨（负例失效＝假门）')
-    proc = subprocess.run([sys.executable, '-I', '-c', _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(ereg.ROOT / 'runtime'), boot_home=str(Path(boot.__file__).resolve().parent)), json.dumps(events)], capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
+    # 子进程用 `-I`（隔离：不继承 PYTHONPATH）⇒ 导入位只能**显式**给；runtime 树
+    # 搬后位＝engine/runtime（按键取，不写字面位置——搬家后旧位 runtime/ 已不在盘）。
+    proc = subprocess.run([sys.executable, '-I', '-c', _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(_wake.path('engine_runtime')), boot_home=str(Path(boot.__file__).resolve().parent)), json.dumps(events)], capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
     if proc.returncode != 0:
         return (False, f'网关复算跑不了（rc={proc.returncode}）：{proc.stderr[-200:]}')
     try:
