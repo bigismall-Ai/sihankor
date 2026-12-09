@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lawcov
 import signoff
 from _ledger_mode import session_pin
-POLICY_REL = 'core/law/ledger-policy.toml'
+POLICY_REL = _wake.rel('core_law', 'ledger-policy.toml')
 
 def _canon(obj) -> str:
     return json.dumps(obj, ensure_ascii=False, sort_keys=True)

@@ -292,7 +292,7 @@ class ClosureSurface(unittest.TestCase):
         scan = l1.scan_repository()
         leaked = sorted((t for t in scan['literals'] if t.startswith('intent.hypothesis.')))
         self.assertEqual(leaked, [], 'intent.hypothesis.* 进了 exec2 字面量面——照登记法走（白名单＋动态点）')
-        ours = [d for d in scan['dynamic'] if d['file'] in ('py/intent_events.py', 'py/chat_entry.py')]
+        ours = [d for d in scan['dynamic'] if d['file'] in (_wake.rel('py_face', 'intent_events.py'), _wake.rel('py_face', 'chat_entry.py'))]
         self.assertEqual(ours, [], 'py 侧出现未登记动态 append 点——侧账写点须保持 append_event 形')
 if __name__ == '__main__':
     unittest.main()

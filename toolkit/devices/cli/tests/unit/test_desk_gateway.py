@@ -190,7 +190,7 @@ class TestLedgerSandbox(unittest.TestCase):
 
     def test_runner_sandbox_patch(self):
         import runtime_tests as rt
-        file = 'engine/runtime/tests/unit/test_accept_env.py'
+        file = _wake.rel('tests', 'unit', 'test_accept_env.py')
         patch, why = rt._ledger_child_env(file)
         self.assertEqual(why, '')
         for key in ('SIH_LEDGER_HOME', 'SIH_LEDGER_DB', 'SIH_LEDGER_MODE_SESSION'):

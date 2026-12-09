@@ -32,8 +32,8 @@ import sys
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ROOT = REPO
-REGISTRY_REL = '.sih/seats.toml'
-KEYS_REL = '.sih/keys.toml'
+REGISTRY_REL = _wake.rel('state_config_seats')
+KEYS_REL = _wake.rel('state_config_secrets')
 FIXTURE_ACCESS = '[opencode-go]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = ""\napi_key       = ""\ndefault_model = "fx-model"\n\n[opencode-go.model."fx-model"]\nnote = "主力"\n\n[minimax]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = "https://api.minimax.cn/v1"\napi_key       = ""\ndefault_model = "fx-model"\nauth_env      = "MINIMAX_API_KEY"\n\n[minimax.model."fx-model"]\nnote = "主力"\n\n[local-qwen]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = "http://127.0.0.1:8220/v1"\napi_key       = ""\ndefault_model = "fx-model"\n\n[local-qwen.model."fx-model"]\nnote = "主力"\n\n# 批 62：providers.toml 新增第四行 opendesign-go（wire/stream 由 provider 行声明）\n# ——夹具接入件是 providers 行的**镜像**，新行落地后镜像也得跟着长一段（否则\n# 「provider 引用未注册接入段」这条对表差异是镜像失真，不是真的缺段）。\n[opendesign-go]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = "https://amr-link.open-design.ai/v1"\napi_key       = ""\ndefault_model = "fx-model"\nauth_env      = "OPENDESIGN_GO_KEY"\n\n[opendesign-go.model."fx-model"]\nnote = "主力"\n'
 FIXTURE_SEATS = '[seats]\nchat-decomposer = "opencode-go"\nchat-worker     = "opencode-go"\neye-llm         = "opencode-go"\nengine          = "minimax"\n'
 

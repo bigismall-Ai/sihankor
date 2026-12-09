@@ -41,7 +41,7 @@ POLICY_SRC = _wake.path('core_law') / 'evolution-policy.toml'
 LEASE_SRC = _wake.path('core_law') / 'lease-policy.toml'
 EVOLUTION_SRC = _wake.path('file_py_evolution_py')
 PRE = {'watch_exactly_once': {'wake_rows': 1, 'replay_wake_rows': 1, 'replay_decision': 'replayed'}, 'debounce': {'lines': 5, 'wake_rows': 1, 'consume_rows': 1}, 'timer_due': {'fired': 1, 'wake_rows': 1, 'delivered': True, 'settled_rows': 1, 'run_started': False}, 'self_excitation': {'rejected': True}, 'delivery_closed': {'closed_books_unchanged': True, 'policy_rejected': True}, 'catch_up': {'fired': 1, 'missed': True, 'pending_over_cap': 1, 'overflow_reported': True, 'wake_rows': 1}, 'watchdog': {'missed_heartbeat': 1, 'wake_rows': 1, 'missed': True, 'process_autostart': False}, 'cursor_no_replay': {'second_run_facts': 0, 'wake_rows': 1}, 'quiet_hours': {'wake_rows': 1, 'delivered': False, 'consume_rows': 0}, 'daily_cap': {'wake_rows': 1, 'delivered': False, 'reason': '日额满'}, 'load_negative': {'rejected': 3, 'required_sections': ['watch', 'timer']}}
-CLOSED_DELIVERY_BOOKS = ('core/law/lesions.ndjson', 'core/law/taskbook-runs.ndjson', 'core/law/material-events.ndjson')
+CLOSED_DELIVERY_BOOKS = ('core/law/lesions.ndjson', _wake.rel('core_law', 'taskbook-runs.ndjson'), _wake.rel('core_law', 'material-events.ndjson'))
 FORBIDDEN_TOKENS = ('start_run', 'subprocess', 'Popen', 'os.system', 'os.exec', 'start_new_session', 'fork(')
 
 def _policy_text(quiet: str | None=None) -> str:
@@ -186,7 +186,7 @@ class SelfExcitationGateTest(unittest.TestCase):
             with self.assertRaises(evolution.EvolutionError):
                 evolution.load_policy(law / 'evolution-policy.toml')
             policy = evolution.load_policy(POLICY_SRC)
-            policy['watch']['sources'] = ['core/law/evolution-wake.ndjson']
+            policy['watch']['sources'] = [_wake.rel('core_law', 'evolution-wake.ndjson')]
             with self.assertRaises(evolution.EvolutionError):
                 evolution._scan_sources(base, policy, {})
             self.assertEqual(PRE['self_excitation']['rejected'], True)

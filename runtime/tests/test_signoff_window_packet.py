@@ -21,7 +21,7 @@ from pathlib import Path
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import signoff
-POLICY_REL = 'core/law/ledger-policy.toml'
+POLICY_REL = _wake.rel('core_law', 'ledger-policy.toml')
 
 def _snap(policies: dict, **extra) -> dict:
     snap = {'facts': {}, 'axioms': {}, 'symbols': {}, 'sorts': {}, 'term_table': {}, 'policies': policies, 'claims': [], 'materials': {}, 'rules': [], 'identities': {}, 'terms': {}, 'kinds': {}, 'plates': {}, 'seats': {}}

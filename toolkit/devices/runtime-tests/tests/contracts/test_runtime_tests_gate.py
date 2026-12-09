@@ -26,7 +26,7 @@ from unittest import mock
 import runtime_tests as rt
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-PIN = 'runtime/tests/test_lease.py'
+PIN = _wake.rel('file_runtime_tests_test_lease_py')
 
 def _run_gate(argv: list[str]) -> tuple[int, dict]:
     """跑门（打桩在调用方），取 stdout 末行单行 JSON 与退出码。"""

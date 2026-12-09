@@ -36,7 +36,7 @@ class PredictionFaceTest(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.wt = Path(self._tmp.name)
-        self.chk = {'id': 'prediction_reconcile', 'kind': 'prediction_reconcile', 'sidecar_dir': 'generated/predictions'}
+        self.chk = {'id': 'prediction_reconcile', 'kind': 'prediction_reconcile', 'sidecar_dir': _wake.rel('generated', 'predictions')}
         self.prior = [{'id': 'gates_compare', 'kind': 'gates_twice', 'second': ['聊天口'], 'baseline': ['聊天口']}]
 
     def tearDown(self) -> None:

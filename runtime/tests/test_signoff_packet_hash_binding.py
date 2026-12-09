@@ -16,7 +16,7 @@ from pathlib import Path
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import signoff
-POLICY_REL = 'core/law/ledger-policy.toml'
+POLICY_REL = _wake.rel('core_law', 'ledger-policy.toml')
 
 def _snap(policies: dict, **extra) -> dict:
     """最小快照（够 build_packet 用；不读盘上模型书，跑得快）。"""

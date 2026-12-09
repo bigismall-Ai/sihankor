@@ -103,7 +103,7 @@ class FormatEnforcement(unittest.TestCase):
 
     def test_non_unique_anchor_is_red(self):
         bad = 'mutation x\ndetects 词册\ntarget core/law/terms.toml\n- status = "proposed"\n- \n+ status = "stable"\n+ \n'
-        text = kit.ROOT.joinpath('core/law/terms.toml').read_text(encoding='utf-8')
+        text = _wake.path_join('core_law', 'terms.toml').read_text(encoding='utf-8')
         self.assertGreater(kit.count_block(text, ['status = "proposed"']), 1, '夹具自检：该块本就多次出现')
         with tempfile.TemporaryDirectory() as td:
             d = Path(td)
