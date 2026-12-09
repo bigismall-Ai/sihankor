@@ -282,15 +282,26 @@ class TestBootstrapForms(unittest.TestCase):
         tests 键目录，不再只扫一个键目录（搬后测试件散在三处目录）。
 
         期望值＝「登记了的测试件数 − 避让清单里的件数」——两数都现算（归属表＋
-        不碰清单位），不写死数字（B-05 第四段）。
+        不碰清单位），不写死数字（B-05 第四段）。另核两件：
+        ①扫面覆盖件数 ≥ 期望值（扫面不许只覆盖一个键目录）；
+        ②登记形件数 ≥ 登记面里「钉了跑测器且不在避让清单」的测试件数（登记形大面
+        不许塌缩——下限由表算，不写死）。
         """
         registered = _registered_test_rows()
         expected = len(registered) - len(SKIP_TEST_NAMES)
         scope = sorted(set(_registered_test_positions())
                        | {p for p in TESTS_DIR.glob("*.py")})
+        scanned = [p for p in scope if p.name != "__init__.py"]
+        self.assertGreaterEqual(
+            len(scanned), expected,
+            f"扫面未覆盖登记面（扫到 {len(scanned)} 件 < 期望 {expected}＝登记测试件数 "
+            f"{len(registered)} − 避让清单件数 {len(SKIP_TEST_NAMES)}）")
+        floor = len([r for r in registered
+                     if "run_one" in (r.get("current_runner") or "")
+                     and Path(r.get("path") or "").name not in SKIP_NAMES])
         relist = 0
-        for p in scope:
-            if p.name == "__init__.py" or p.name in EXEMPT:
+        for p in scanned:
+            if p.name in EXEMPT:
                 continue
             src = p.read_text(encoding="utf-8", errors="replace")
             if "boot.repo_root(Path(__file__))" not in src.split('"""')[0] and \
@@ -298,9 +309,9 @@ class TestBootstrapForms(unittest.TestCase):
                 continue
             relist += 1
         self.assertGreaterEqual(
-            relist, expected,
-            f"登记形件数异常少（{relist} < 期望 {expected}＝登记测试件数 {len(registered)}"
-            f" − 避让清单件数 {len(SKIP_TEST_NAMES)}）——绊线口径或大面回退")
+            relist, floor,
+            f"登记形件数异常少（{relist} < 下限 {floor}＝表里钉了跑测器且不在避让清单的"
+            f"登记测试件数）——绊线口径或大面回退")
 
     def test_03_tripwire_catches_a_bad_header(self):
         """绊线自证：造一个旧形坏例（数父目录＋插引导面）必须红；看完即撤。
