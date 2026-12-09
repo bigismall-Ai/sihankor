@@ -26,7 +26,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
-import test_bench_real as BR
+import _bench_real as BR
 from bench import runner as runnermod
 from sihruntime import providers
 from sihruntime.ledger import Ledger

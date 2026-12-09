@@ -2,7 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import test_selfhost_bridge as B
+import _selfhost_bridge as B
 from sihruntime.engine import Engine
 
 class TestCtxDefault(unittest.TestCase):

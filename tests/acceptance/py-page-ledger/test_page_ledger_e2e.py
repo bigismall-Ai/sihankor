@@ -44,57 +44,11 @@ from page_ledger.writer import close_batch
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 from page_ledger.work import work_key as compute_work_key
+# 共用帮手（跑 CLI／落页／落 cutover 页）已搬进**唯一登记的夹具家**
+# （R204：测试件不许 import 别的家的测试件；被多家共用的那部分住夹具家）。
+from _page_ledger_e2e import (BATCH, KEY, POLICY, TS, TEST_NOW, emit_cutover,
+                             fixture_ts, run_cli, write_page)
 REPO = _wake.project_dir(Path(__file__))
-POLICY = load_policy()
-TEST_NOW = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(minutes=10)
-
-def fixture_ts(offset_seconds: int=0) -> str:
-    return (TEST_NOW + timedelta(seconds=offset_seconds)).strftime('%Y-%m-%dT%H:%M:%SZ')
-TS = fixture_ts()
-BATCH = 'batch:e2e-1'
-KEY = bytes.fromhex('ab' * 32)
-
-def run_cli(argv: list[str]) -> tuple[int, dict]:
-    """跑 cli.main(argv)，捕获输出，返回（退出码, 末行 JSON）。"""
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-        code = cli.main(argv)
-    lines = [line for line in out.getvalue().splitlines() if line.strip()]
-    return (code, json.loads(lines[-1]))
-
-def write_page(root: Path, page: dict) -> Path:
-    """测试用落页小件（store.write＋index.upsert，与 writer.emit 同序）。"""
-    store = PageStore(root, policy=POLICY)
-    path = store.write(page)
-    index = PageIndex(root / 'index.sqlite')
-    try:
-        index.upsert(page, str(path))
-    finally:
-        index.close()
-    return path
-
-def emit_cutover(root: Path, genesis_page: dict, *, parents=None, ts: str=TS, name: str='epoch-e2e.ndjson', close: bool=True) -> dict:
-    """诚实门（W3）前置：落一张 cutover 冻结水位线页＋在盘档案（显式 opt-in 才摊平）。
-
-    与 migrate.freeze 同形：档案内容寻址、水位三流齐、refs 记 `page:<genesis>`。
-    close=True 时立即收口（清单＋检查点，让该页被覆盖）；close=False 只发页。
-    """
-    directory = root.parent / 'archive'
-    directory.mkdir(parents=True, exist_ok=True)
-    archive_path = directory / name
-    body = b'{"stream":"gate","seq":1}\n'
-    archive_path.write_bytes(body)
-    archive_root = 'ar:' + hashlib.sha256(body).hexdigest()
-    rows = len(body.splitlines())
-    watermarks = [{'stream': stream, 'rows': rows, 'legacy_rows': rows, 'max_seq': rows, 'last_hash': 'GENESIS-LEDGER'} for stream in ('gate', 'lease', 'taskbook-runs')]
-    public = {'archive_root': archive_root, 'archive_page_count': rows, 'frozen_at': ts, 'watermarks': watermarks}
-    refs = [f'archive:{archive_root}', f"page:{genesis_page['page_id']}"]
-    batch_id = f'batch:cutover:{ts}:{archive_root[3:15]}'
-    page = writer.emit(root=root, kind='cutover', entity_key=archive_root, semantic_key={'archive_root': archive_root}, decision=dict(public), payload=dict(public), parents=parents if parents is not None else dag.heads(list(PageStore(root, policy=POLICY).iter_pages())), refs=refs, by='moc', via='page_ledger e2e', batch_id=batch_id, ts=ts, policy=POLICY)
-    if close:
-        close_batch(root=root, batch_id=batch_id, by='moc', via='page_ledger e2e', ts=ts, policy=POLICY)
-    return {'cutover': page, 'archive': archive_path, 'archive_root': archive_root}
-
 class E2eBase(unittest.TestCase):
     """共用夹具：一个临时根＋一只临时抽屉（钥与根都显式给，不碰家目录）。"""
 

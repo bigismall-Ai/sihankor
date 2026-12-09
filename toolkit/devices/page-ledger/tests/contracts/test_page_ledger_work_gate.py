@@ -45,7 +45,7 @@ from page_ledger.policy import load_policy as page_load_policy
 from tests._ledger_mode import ModeSwitch
 from tests._ledger_mode import mode_session
 from page_ledger.store import PageStore
-from tests.test_taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
+from _taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 PAGE_POLICY = page_load_policy()
 

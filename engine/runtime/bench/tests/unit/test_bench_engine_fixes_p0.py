@@ -33,7 +33,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-import test_bench_real as BR
+import _bench_real as BR
 from sihruntime import context as ctxmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import sha16

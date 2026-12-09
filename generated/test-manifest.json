@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "ee7b307ae4f8b3e37b2844f270349a445933caeb804dc85b1a5ff9921073105c",
+  "owner_table_sha256": "81a30a89ec9199af67c3b673d54b2990303ca4650494e0bd48aa512a29477402",
   "count": 392,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -2773,6 +2773,19 @@
     "toolkit/devices/runtime-tests/tests/_tb_cli.py",
     "toolkit/devices/runtime-tests/tests/_dev_cli.py",
     "toolkit/devices/runtime-tests/tests/_face.py",
-    "toolkit/devices/runtime-tests/tests/_ledger_mode.py"
+    "toolkit/devices/runtime-tests/tests/_ledger_mode.py",
+    "toolkit/devices/runtime-tests/tests/_bench_real.py",
+    "toolkit/devices/runtime-tests/tests/_selfhost_bridge.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_e2e.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_adapters.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_readover.py",
+    "toolkit/devices/runtime-tests/tests/_b42_liveness_e2e.py",
+    "toolkit/devices/runtime-tests/tests/_step3b_ledger_appender_adapter.py",
+    "toolkit/devices/runtime-tests/tests/_health.py",
+    "toolkit/devices/runtime-tests/tests/_taskbook2.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_signoff_pages.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_migrate_signoffs.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_cutover.py",
+    "toolkit/devices/runtime-tests/tests/_event_closure.py"
   ]
 }

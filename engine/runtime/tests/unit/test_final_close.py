@@ -2,7 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import test_selfhost_bridge as B
+import _selfhost_bridge as B
 from sihruntime.engine import Engine
 TASKS_STAMP = '[task."task.construction"]\ndescription = "收口自动交卷夹具"\nplan    = "recreate_loop"\nprofile = "long_horizon_bugfix"\ngate    = "command"\ncommand = "true"\nwo_targets_open = true\nrender_cmds = ["cp out.txt stamp.txt"]\n'
 

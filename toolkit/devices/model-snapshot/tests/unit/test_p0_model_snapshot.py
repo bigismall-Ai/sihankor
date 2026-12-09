@@ -44,7 +44,7 @@ sys.path.insert(0, str(REPO_ROOT / 'py'))
 import health
 import model_snapshot
 import taskbook
-import test_health as TH
+import _health as TH
 from sihruntime.tools import Tools
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger

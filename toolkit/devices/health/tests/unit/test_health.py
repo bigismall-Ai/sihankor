@@ -30,28 +30,12 @@ import unittest
 from pathlib import Path
 import health
 import lesion
+from _health import _sandbox
 REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
-HEALTH_POLICY_SRC = _wake.path('core_law') / 'health-policy.toml'
-LESION_POLICY_SRC = _wake.path('core_law') / 'lesion-policy.toml'
-PRE = {'indicators': {'yellow_count': 3, 'broken_count': 2, 'lesion_open': 1, 'gate_red_drift': 1, 'ruling_backlog': 5, 'model_snapshot_drift': 0}, 'after_source_change': {'yellow_count': 4}, 'drift_indicator': 'lesion_open', 'drift_delta': 1, 'threshold': 1, 'fingerprint_file': _wake.rel('core_law', 'model-coverage.toml'), 'forged_legal_id': 'le-forged'}
-_FIX_MC = '[registry]\nschema = "model-coverage@1"\n\n[[unit]]\nname = "tool-alpha"\nkind = "tool"\ncoverage = "provisional"\nsince = "2026-11-20"\nreason = "夹具：待补数学模型"\n\n[[unit]]\nname = "tool-beta"\nkind = "tool"\ncoverage = "provisional"\nsince = "2026-11-20"\nreason = "夹具：待补数学模型"\n\n[[unit]]\nname = "tool-gamma"\nkind = "tool"\ncoverage = "provisional"\nsince = "2026-11-20"\nreason = "夹具：待补数学模型"\n\n[[unit]]\nname = "tool-green"\nkind = "tool"\ncoverage = "modeled"\nanchor = "ruling"\nruling = "bench-law"\nsince = "2026-11-20"\n\n[[upgrade_queue]]\nname = "tool-alpha"\nruling = "bench-law"\nsince = "2026-11-20"\nstatus = "待签"\n\n[[upgrade_queue]]\nname = "tool-beta"\nruling = "bench-law"\nsince = "2026-11-20"\nstatus = "待签"\n\n[[upgrade_queue]]\nname = "tool-gamma"\nruling = "bench-law"\nsince = "2026-11-20"\nstatus = "待签"\n\n[[upgrade_queue]]\nname = "tool-delta"\nruling = "bench-law"\nsince = "2026-11-20"\nstatus = "待签"\n\n[[upgrade_queue]]\nname = "tool-eps"\nruling = "bench-law"\nsince = "2026-11-20"\nstatus = "待签"\n'
+PRE = {'indicators': {'yellow_count': 3, 'broken_count': 2, 'lesion_open': 1, 'gate_red_drift': 1, 'ruling_backlog': 5, 'model_snapshot_drift': 0}, 'after_source_change': {'yellow_count': 4}, 'drift_indicator': 'lesion_open', 'drift_delta': 1, 'threshold': 1, 'fingerprint_file': 'core/law/model-coverage.toml', 'forged_legal_id': 'le-forged'}
 _FIX_MC_EXTRA = '\n[[unit]]\nname = "tool-delta"\nkind = "tool"\ncoverage = "provisional"\nsince = "2026-11-20"\nreason = "夹具：改源文件后新增的黄牌（证明指标是现算不是快照）"\n'
-_FIX_REG = '[registry]\nschema = "enforcement-registry@1"\n\n[[entry]]\nfact_id = "AGT-01"\nstatus = "enforced"\n\n[[entry]]\nfact_id = "AGT-02"\nstatus = "broken"\n\n[[entry]]\nfact_id = "AGT-03"\nstatus = "broken"\n\n[[entry]]\nfact_id = "AGT-04"\nstatus = "pure_law"\n'
-_FIX_GATE_LEDGER = json.dumps({'ts': '2026-11-20T00:00:00Z', 'commit': '0' * 40, 'dirty': False, 'gates': {'自检': 'ok', '自报': 'reject', '接门': 'ok'}}, ensure_ascii=False) + '\n'
 
-def _sandbox(tmp: Path) -> Path:
-    """造沙箱仓：真政策件（照抄仓内真件）＋夹具源件。"""
-    root = tmp / 'repo'
-    law = root / 'core' / 'law'
-    law.mkdir(parents=True)
-    shutil.copy(HEALTH_POLICY_SRC, law / 'health-policy.toml')
-    shutil.copy(LESION_POLICY_SRC, law / 'lesion-policy.toml')
-    (law / 'model-coverage.toml').write_text(_FIX_MC, encoding='utf-8')
-    (law / 'enforcement-registry.toml').write_text(_FIX_REG, encoding='utf-8')
-    (law / 'gate-ledger.ndjson').write_text(_FIX_GATE_LEDGER, encoding='utf-8')
-    lesion.report(root=root, source='human-report', evidence='runtime/tests/test_health.py:夹具', note='夹具人报')
-    return root
 
 def _policy_text(root: Path) -> str:
     return (root / 'core' / 'law' / 'health-policy.toml').read_text(encoding='utf-8')

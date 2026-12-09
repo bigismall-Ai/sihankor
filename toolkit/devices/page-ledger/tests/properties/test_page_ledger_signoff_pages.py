@@ -41,9 +41,8 @@ from page_ledger import signoff_pages as SP
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
+from _page_ledger_signoff_pages import POLICY_META, _auto_event, _canon, _human_event, _retract_event, _sha16
 POLICY = load_policy()
-SIGNOFF_POL = S.load_policy()
-POLICY_META = {'id': SIGNOFF_POL['policy']['id'], 'version': SIGNOFF_POL['_version']}
 TS = '2026-12-03T00:00:00Z'
 
 def _session(read_mode: str | None=None, write_mode: str | None=None) -> str:
@@ -62,26 +61,14 @@ BATCH = 'batch:signoff-test'
 REAL_LEDGER = _wake.path('signoffs')
 _DIGEST_KEYS = ('identities_digest', 'closure_digest', 'dedup_digest', 'lint_digest', 'rt_digest', 'neighbors_digest')
 
-def _canon(obj) -> str:
-    return json.dumps(obj, ensure_ascii=False, sort_keys=True)
 
-def _sha16(text: str) -> str:
-    import hashlib
-    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
 
 def _write_ledger(path: Path, rows: list[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(''.join((_canon(r) + '\n' for r in rows)), encoding='utf-8')
 
-def _auto_event(prev: str, *, packet_hash: str | None=None) -> dict:
-    body = {'policy': dict(POLICY_META), 'tier': 'D0', 'disposition': 'auto', 'basis': {'facts': 1, 'identities_stable': 1, **{k: 'd' + '0' * 15 for k in _DIGEST_KEYS}}, 'changes': [{'fact_id': 'T-1', 'kinds': ['gloss']}]}
-    return {'kind': 'auto_signed', 'policy': body['policy'], 'tier': 'D0', 'disposition': 'auto', 'basis': body['basis'], 'changes': body['changes'], 'prev': prev, 'packet_hash': packet_hash or 'ph:' + _sha16(_canon(body))}
 
-def _human_event(prev: str, packet_hash: str, signer: str='moc', reason: str='人签理由') -> dict:
-    return {'kind': 'human_signed', 'policy': dict(POLICY_META), 'packet_hash': packet_hash, 'signer': signer, 'reason': reason, 'prev': prev}
 
-def _retract_event(prev: str, target_digest: str, target_kind: str, packet_hash: str, signer: str='moc') -> dict:
-    return {'kind': 'signoff_retracted', 'policy': dict(POLICY_META), 'packet_hash': packet_hash, 'target': {'digest': target_digest, 'kind': target_kind}, 'signer': signer, 'reason': '误签撤单', 'prev': prev}
 _MACHINE_OLD_KINDS = ('neighbor_escalated', 'signoff_blocked_neighbor', 'neighbor_disposition', 'auto_signed', 'evidence_signed', 'drift_attributed')
 
 def _draft(row: dict, **kw) -> dict:

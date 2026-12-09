@@ -10,6 +10,8 @@ import json
 import os
 import struct
 import subprocess
+import desk_gateway as _desk
+from types import SimpleNamespace
 import sys
 import tempfile
 import unittest
@@ -803,10 +805,16 @@ class VerifyReadinessCliTests(unittest.TestCase):
             command.extend(['--signoff', str(root / 'signoff.json')])
         if with_resume:
             command.extend(['--resume-evidence', str(root / 'resume-evidence.json')])
-        env = os.environ.copy()
-        env['PYTHONPATH'] = str(PY_DIR)
-        env['PYTHONDONTWRITEBYTECODE'] = '1'
-        completed = subprocess.run(command, cwd=REPO, env=env, capture_output=True, text=True, timeout=30, check=False)
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建）：
+        # 测试件不自己拼 PYTHONPATH——导入面由总台给。
+        res = _desk.spawn({'module': 'governance_integration.verify_readiness',
+                           'argv': [str(a) for a in command[3:]],
+                           'env': {'PYTHONDONTWRITEBYTECODE': '1'},
+                           'cwd': str(REPO)})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        completed = SimpleNamespace(returncode=int(res.get('device_exit_code') or 0),
+                                    stdout=stdout, stderr=stderr)
         self.assertTrue(completed.stdout.strip(), completed.stderr)
         return (completed, json.loads(completed.stdout))
 

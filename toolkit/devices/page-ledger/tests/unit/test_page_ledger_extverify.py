@@ -22,6 +22,7 @@
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
 import contextlib
 import hashlib
 import io
@@ -272,19 +273,19 @@ class ExtverifyCliTest(ExtverifyBase):
         bare.mkdir()
         copied = bare / 'export-copy'
         shutil.copytree(self.out, copied)
-        env = dict(os.environ)
-        # B-069：子进程经**总台正门的唤醒引导**起（引导码取自总台那一份，不另抄）——
-        # 旧写法按老模块名 `-m page_ledger.extverify` 起且 PYTHONPATH 指老目录
-        # （toolkit_devices）：现布局下包取不到，且本件导入期要项目目录（未唤醒＝失败关闭）。
-        env['PYTHONPATH'] = str(_wake.path_unchecked('py_face'))
-        env['SIH_DESK_PROJECT_DIR'] = str(REPO)
-        # 包式设备（入口件用相对 import）按**包名**导入才成立：薄壳在沙盒里现造（不进 git）。
-        shim = bare / 'run_page_ledger_extverify.py'
-        shim.write_text("import sys\nfrom page_ledger.extverify import main\nraise SystemExit(main(sys.argv[1:]))\n", encoding='utf-8')
-        command = [sys.executable, '-c', _WAKE_BOOTSTRAP, str(shim), str(copied)]
-        proc = subprocess.run(command, capture_output=True, text=True, env=env, cwd=str(bare), timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建）：
+        # 测试件不自己拼 PYTHONPATH——导入面由总台给（仓根不进 PYTHONPATH，
+        # 政策只从导出物快照读，裸跑复算一致）。
+        def _bare_run() -> tuple[int, str, str]:
+            res = _desk.spawn({'module': 'page_ledger.extverify', 'argv': [str(copied)],
+                               'env': {'PYTHONPATH': '', 'PYTHONDONTWRITEBYTECODE': '1'},
+                               'cwd': str(bare)})
+            return (int(res.get('device_exit_code') or 0),
+                    (res.get('streams') or {}).get('stdout', '') or '',
+                    (res.get('streams') or {}).get('stderr', '') or '')
+        code, stdout, stderr = _bare_run()
+        self.assertEqual(code, 0, stdout + stderr)
+        payload = json.loads(stdout.strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'ok')
         self.assertEqual(payload['detail']['problems'], [])
         self.assertEqual(payload['detail']['pages'], 7)
@@ -294,9 +295,9 @@ class ExtverifyCliTest(ExtverifyBase):
             if record['kind'] == 'gate_run' and record['public']['commit'] == 'c1':
                 record['public']['dirty'] = True
         write_records(copied, records)
-        proc = subprocess.run(command, capture_output=True, text=True, env=env, cwd=str(bare), timeout=120)
-        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+        code, stdout, stderr = _bare_run()
+        self.assertEqual(code, 1, stdout + stderr)
+        payload = json.loads(stdout.strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'red')
         self.assertTrue(any(('page_id 与页体重算不符' in p for p in payload['detail']['problems'])))
 

@@ -45,6 +45,7 @@ from page_ledger.dag import heads
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
+from _page_ledger_migrate_signoffs import _write_ledger
 REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 TS = MS.LEGACY_TS
@@ -82,12 +83,6 @@ def _delegated_event(prev: str, packet_hash: str) -> dict:
     """delegated 行（packet_hash 按旧面证据体公式重算，行面零红）。"""
     body = {'policy': {'id': 'signoff-policy', 'version': 'sp:fixture'}, 'tier': 'E1', 'disposition': 'evidence', 'basis': {'facts': 2, 'identities_stable': 2}, 'changes': [{'fact_id': 'T-2', 'kinds': ['expression']}], 'evidence_digest': 'ed:' + 'e' * 16}
     return {'kind': 'delegated_signed', 'policy': body['policy'], 'tier': 'E1', 'disposition': 'evidence', 'basis': body['basis'], 'changes': body['changes'], 'evidence': {'digest': body['evidence_digest'], 'items': {}}, 'mandate': {'id': 'm:' + 'a' * 16, 'principal': 'moc', 'delegate': 'd'}, 'actor': 'd', 'reason': '授权范围内代签', 'prev': prev, 'packet_hash': 'ph:' + _sha16(_canon(body))}
-
-def _write_ledger(path: Path, rows: list[dict]) -> bytes:
-    raw = ''.join((_canon(row) + '\n' for row in rows)).encode('utf-8')
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(raw)
-    return raw
 
 def _write_scope(path: Path, digests: list[str], *, through_line: int=1, count: int | None=None, extra: str='') -> Path:
     """写一份批准范围名单（夹具用；形制与 core/law/signoff-approval-scope.toml 同）。"""

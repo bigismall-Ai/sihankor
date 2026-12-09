@@ -26,7 +26,7 @@ from page_ledger.checkpoint import build_checkpoint, checkpoint_heads, uncovered
 from page_ledger.errors import PageLedgerError
 from page_ledger.manifest import build_manifest, verify_manifest
 from page_ledger.page import build_page
-from tests.test_page_ledger_dag import POLICY, TS, TS2, make_gate, make_genesis, page_id
+from unit.test_page_ledger_dag import POLICY, TS, TS2, make_gate, make_genesis, page_id
 REPO = _wake.project_dir(Path(__file__))
 
 class ManifestTest(unittest.TestCase):
