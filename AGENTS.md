@@ -1,28 +1,28 @@
 # 司衡仓 AGENTS（代理须知）
 
-> 生成物·勿手改·python3 py/guide.py --agents 重渲（RUL cli-registry；叙述与版面住 core/law/agents-template.toml——改叙述走模板随裁定，数字渲染时机械抽取）。
+> 生成物·勿手改·python3 sih guide --agents 重渲（RUL cli-registry；叙述与版面住 core/law/agents-template.toml——改叙述走模板随裁定，数字渲染时机械抽取）。
 
 ## 这是什么仓
 
-一句话：公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉。本仓（sihankor）＝数学模型驱动范式的法源与执法面：判据（公理册、模型书、词册、铭牌、政策、模板、裁定）住 core/law/ 与 core/mathematical-model/，执法工具住 py/，真机内核住 rust/，生成物住 generated/（勿手改）。工作方式＝工具出题、人（或代理）填表、工具机械收表；一切门禁 fail-closed：缺件即红，不跳过不默认。
+一句话：公式是唯一说了算的东西；代码只是执法；人话只是解释；一切实测对不上的法，按制度回炉。本仓（sihankor）＝数学模型驱动范式的法源与执法面：判据（公理册、模型书、词册、铭牌、政策、模板、裁定）住 core/law/ 与 core/mathematical-model/；执法代码搬后按设备本位住 toolkit/devices/<设备>/src（共享库 toolkit/shared/，引擎 engine/，引导件与仓务总台住 py/）；记录根 records/，数据集 datasets/，生成物 generated/（勿手改）。工作方式＝工具出题、人（或代理）填表、工具机械收表；一切门禁 fail-closed：缺件即红，不跳过不默认。
 
-## 两根结构（法源根 core/ 与执行根 py/·rust/）
+## 结构（法源根 core/；执行面＝总台＋设备＋引擎）
 
-两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下模型书与材料册），改判据走法源（随裁定、随签核），不走改码；py/ 与 rust/ 是执行根——代码只求值、零私设规则，Python 面与 Rust 面对表一致（铁鸟对真机）。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
+两根：core/ 是法源根——判据住数据件（law/ 下公理册 axioms/、裁定 rulings/、词册、符号表、铭牌、政策、模板、注册表；mathematical-model/ 下模型书与材料册），改判据走法源（随裁定、随签核），不走改码；执行面不是一处而是按设备本位——设备住 toolkit/devices/<设备>/src（模块名不变，本机一台只干一道工序）、共享库住 toolkit/shared/、引擎住 engine/、引导件与仓务总台住 py/；设备代码只求值、零私设规则，Python 面与真机内核（engine/kernel）对表一致。两根之间零走私：执法不自立判据、法源不含代码。generated/ 是生成物面——由工具随批重渲（视图、账本、报告、身份表），手改即门红。
 
 地图（机械扫，今日盘况）：
-- 仓根：core／docs／evidence／experiments／generated／lean／ledger／models／py／records／runtime／rust／toolkit／tools（另 BACKLOG.md、README.md、ROADMAP.md、SPEC-generic-types.md、lean-toolchain、siinfer-disk-migration.sh）
-- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、chat-memory.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、context-slots.toml、coverage.toml、decision-policy.toml、device-plates.toml、direction-law.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、expr-gap.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、goals.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-approval-scope.toml、signoff-policy.toml、sorts.toml、symbol-map.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、work-dedupe-policy.toml、work-terms.toml、workorder-policy.toml＋子目录 axioms、directions、mutations、plates、rebases、rulings；core/mathematical-model/：15 本模型书＋_material/
-- py/：75 件（含统一入口 sih 与共享加载器）；py/ironbird/：5 件（设备/网关/夹具在内）
-- rust/：sihankor-core（真机内核）
-- generated/：assay-support／enforcement／evolution／ironbird／lean／model／redblue／selftest／taskbook／view（生成物勿手改，随批重渲）
+- 仓根：core／datasets／docs／engine／experiments／generated／py／records／runtime／state／tests／toolkit／tools（另 README.md、sih）
+- core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、context-slots.toml、coverage.toml、decision-policy.toml、device-plates.toml、direction-law.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、expr-gap.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、goals.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-approval-scope.toml、signoff-policy.toml、sorts.toml、symbol-map.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、work-dedupe-policy.toml、work-terms.toml、workorder-policy.toml＋子目录 axioms、directions、mutations、plates、rebases、rulings；core/mathematical-model/：15 本模型书＋_material/
+- py/：5 件（含统一入口 sih 与共享加载器）；py/ironbird/：0 件（设备/网关/夹具在内）
+- rust/：（真机内核）
+- generated/：assay-support／enforcement／handbook／ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
 ## 五条红线（只给指针，不抄原文）
 
 - **判据住法源侧数据件，代码只求值** → core/law/（模板 view-template.toml、政策 signoff-policy.toml、注册表 cli-registry.toml、铭牌 device-plates.toml）；RUL view-template、signoff-d0、cli-registry
 - **零指纹漂移——公式、公理、生成物事实面不手改** → generated/model/identities.tsv 与 generated/ 全目录（随渲重产）；RUL structure-and-rt、rust-core-v1
-- **每笔提交门禁全绿（GRA-14：没有已签核包不许提交）** → py/hooks/pre-commit（快速面）与 py/gates.py（全量面）；RUL first-flight
-- **每法有消费者、每检查有反例（闸可杀，不自证）** → 各门自带负例夹具（py/rt_check.py、py/view.py、py/gates.py 对齐查自测）；RUL structure-and-rt、iron-bird-env
+- **每笔提交门禁（旧提交钩子已随搬家退役、不再维护；新的提交闸口径待用户定——**待定**）** → 旧件已搬去 toolkit/devices/hookgate/hooks（本工作树里 git 不再跑它们）；RUL first-flight（历史）；新闸**待定**，不代用户宣布替代闸
+- **每法有消费者、每检查有反例（闸可杀，不自证）** → 各门自带负例夹具（名册在册的 rt-check／view／gates 设备，位置按键表取）；RUL structure-and-rt、iron-bird-env
 - **人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕** → core/law/rulings/（裁定正文只由设备渲，RUL ruling-normalizer）与 core/law/axioms/*.lean（证明，RUL lean-auto）
 
 ## 今日现数（机械抽取，勿抄进别处）
@@ -39,39 +39,39 @@
 统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
 门（33 道，按跑序——门与注册表双向对齐，gates 自检执法）：
-1. 自检 ← tide-poc（py/tide_poc.py）
-2. 裁定 ← ruling（py/ruling.py）
-3. 证书 ← certificates（py/certificates.py）
-4. 见证 ← witness（py/witness.py）
-5. 推导 ← derive-check（py/derive_check.py）
-6. 覆盖 ← coverage（py/coverage.py）
-7. 合拢 ← rt-check（py/rt_check.py）
-8. 词册 ← terms（py/terms.py）
-9. 符号 ← symbols（py/symbols.py）
-10. 核签 ← signoff（py/signoff.py）
-11. 誊写 ← transcriber（py/transcriber.py）
-12. Lean ← lean-sketch（py/lean_sketch.py）
-13. 通道 ← intake（py/intake.py）
-14. 视图 ← view（py/view.py）
-15. 铁鸟 ← pcm（py/ironbird/pcm.py）
-16. 真机对表 ← crosscheck（py/ironbird/crosscheck.py）
-17. 内核对表 ← kernel-check（py/kernel_check.py）
-18. 提交门 ← hookgate（py/hookgate.py）
-19. 自报 ← guide（py/guide.py）
-20. 装配 ← context-assembler（py/context_assembler.py）
-21. 意图链 ← intent-chain（py/intent_chain.py）
-22. 聊天口 ← chat-entry（py/chat_entry.py）
-23. 严酷 ← severity（py/severity.py）
-24. 防漂 ← header-claims（py/header_claims.py）
-25. 台账 ← page-ledger（py/page_ledger/cli.py）
-26. 执法登记 ← enforcement-registry（py/enforcement_registry.py）
-27. 模型覆盖 ← model-coverage（py/model_coverage.py）
-28. 真机运行时 ← runtime-tests（py/runtime_tests.py）
-29. 接门 ← gate-wiring（py/gate_wiring.py）
-30. 类型层负例 ← type-negatives（py/type_negatives.py）
-31. 法源覆盖 ← lawcov（py/lawcov.py）
-32. 方向受理 ← direction（py/direction.py）
-33. 语句链接 ← formula-link（py/formula_link.py）
+1. 自检 ← tide-poc（toolkit/devices/tide-poc/src/tide_poc.py）
+2. 裁定 ← ruling（toolkit/devices/ruling/src/ruling.py）
+3. 证书 ← certificates（toolkit/devices/certificates/src/certificates.py）
+4. 见证 ← witness（toolkit/devices/witness/src/witness.py）
+5. 推导 ← derive-check（toolkit/devices/derive-check/src/derive_check.py）
+6. 覆盖 ← coverage（toolkit/devices/coverage/src/coverage.py）
+7. 合拢 ← rt-check（toolkit/devices/rt-check/src/rt_check.py）
+8. 词册 ← terms（toolkit/devices/terms/src/terms.py）
+9. 符号 ← symbols（toolkit/devices/symbols/src/symbols.py）
+10. 核签 ← signoff（toolkit/devices/signoff/src/signoff.py）
+11. 誊写 ← transcriber（toolkit/devices/transcriber/src/transcriber.py）
+12. Lean ← lean-sketch（toolkit/devices/lean-sketch/src/lean_sketch.py）
+13. 通道 ← intake（toolkit/devices/intake/src/intake.py）
+14. 视图 ← view（toolkit/devices/view/src/view.py）
+15. 铁鸟 ← pcm（toolkit/devices/ironbird/src/ironbird/pcm.py）
+16. 真机对表 ← crosscheck（toolkit/devices/ironbird/src/ironbird/crosscheck.py）
+17. 内核对表 ← kernel-check（toolkit/devices/kernel-check/src/kernel_check.py）
+18. 提交门 ← hookgate（toolkit/devices/hookgate/src/hookgate.py）
+19. 自报 ← guide（toolkit/devices/guide/src/guide.py）
+20. 装配 ← context-assembler（toolkit/devices/context-assembler/src/context_assembler.py）
+21. 意图链 ← intent-chain（toolkit/devices/intent-chain/src/intent_chain.py）
+22. 聊天口 ← chat-entry（toolkit/devices/chat/src/chat_entry.py）
+23. 严酷 ← severity（toolkit/devices/severity/src/severity.py）
+24. 防漂 ← header-claims（toolkit/devices/header-claims/src/header_claims.py）
+25. 台账 ← page-ledger（toolkit/devices/ledger/src/page_ledger/cli.py）
+26. 执法登记 ← enforcement-registry（toolkit/devices/enforcement-registry/src/enforcement_registry.py）
+27. 模型覆盖 ← model-coverage（toolkit/devices/model-coverage/src/model_coverage.py）
+28. 真机运行时 ← runtime-tests（toolkit/devices/runtime-tests/src/runtime_tests.py）
+29. 接门 ← gate-wiring（toolkit/devices/gate-wiring/src/gate_wiring.py）
+30. 类型层负例 ← type-negatives（toolkit/devices/type-negatives/src/type_negatives.py）
+31. 法源覆盖 ← lawcov（toolkit/devices/lawcov/src/lawcov.py）
+32. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
+33. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
 
 命令（70 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
@@ -150,4 +150,4 @@
 
 ## 克隆者须知
 
-克隆后第一件事：git config core.hooksPath py/hooks（提交执法面在位——没有已签核包的提交进不了仓，RUL first-flight）。自验一条命令：python3 py/gates.py（全套门禁；证书门要 PATH 有 lean、真机对表与内核对表门要 PATH 有 cargo——gates 自动找 ~/.elan/bin 与 ~/.cargo/bin）。统一入口：python3 py/sih.py 无参即列全部命令。runtime/ 目录是另一作用域（他窗在制、未跟踪），本仓工具不碰。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血，不存在「AGENTS 里的旧数字」。
+克隆后先看现势：旧提交钩子（py/hooks 两件）已随搬家退役、不再维护，本仓**不再**要求 git config core.hooksPath；新的提交闸口径**待用户定**（待定），本件不替你宣布替代闸或绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
