@@ -39,8 +39,7 @@ from page_ledger.errors import PageLedgerError
 from page_ledger.migrate import MIGRATED_STREAMS, freeze, migrate
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 TS = '2026-12-03T00:00:00Z'
 LEGACY_GATE_NDJSON = _wake.path('gate_ledger')

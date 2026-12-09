@@ -42,8 +42,7 @@ import _control_env
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine, fold
 from sihruntime.policy import PolicyError, load_capability_set, load_plan, parse_ratio
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_PLAN = RUNTIME / 'agents' / 'plan.toml'

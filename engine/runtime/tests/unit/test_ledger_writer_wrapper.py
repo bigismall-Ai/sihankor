@@ -32,9 +32,8 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-import boot
 WRAPPER = REPO / 'tools' / 'ledger_writer.sh'
 POLICY = _wake.path('core_law') / 'ledger-policy.toml'
 FENCE_TEXT = '生产库红停未授权写：缺 SIH_LEDGER_WRITE_AUTHORIZED=1'

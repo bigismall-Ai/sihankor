@@ -9,8 +9,7 @@ import unittest
 import ast
 from pathlib import Path
 import roadmap_view as rv
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RENDERER = _wake.path('file_py_roadmap_view_py')
 DOMAINS = _wake.path('roadmap_domains')
 REAL_WS = rv.find_workspace(REPO)

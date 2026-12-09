@@ -36,9 +36,8 @@ import os
 import re
 import tomllib
 from pathlib import Path
-from boot import repo_root
 ADAPTERS_ENV = 'SIH_JUDGE_ADAPTERS'
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 ADAPTERS = _wake.path_join('core_law', 'judge-adapters.toml')
 _TOOL = 'failure_set'
 

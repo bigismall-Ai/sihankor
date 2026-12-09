@@ -43,8 +43,7 @@ import chat_entry as ce
 import intent_events as ie
 from sihruntime import workorder as womod
 from sihruntime.engine import Engine, EngineError
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 INTENT_OPENED = 'intent.hypothesis.opened'
 INTENT_KAPPA = 'intent.hypothesis.kappa_changed'

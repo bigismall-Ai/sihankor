@@ -10,8 +10,7 @@ import unittest
 from pathlib import Path
 from governance_replica.claims import DECISION_CLAIM_SCHEMA, GOLDEN_FILENAME, SCHEMA_FILENAME, DecisionClaimContract, DecisionClaimContractError, DecisionClaimDecodeError, DecisionClaimGate, DecisionClaimRecord, DecisionClaimReferenceError, DecisionClaimV2, DecisionSlotV2, DeviceEventRef, decode_decision_claim, encode_decision_claim, validate_human_approval_metadata
 from governance_replica.contracts import EventRef
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 
 def canonical_json(value) -> bytes:

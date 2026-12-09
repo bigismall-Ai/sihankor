@@ -40,8 +40,7 @@ import sys
 import tomllib
 from collections import Counter
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 SELFTEST_LEDGER = _wake.path_unchecked('selftest_ledger')
 from ruling import check_all as check_ruling_format
 MODEL_DIR = _wake.path('core_mathematical_model')

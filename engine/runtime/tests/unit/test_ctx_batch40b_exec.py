@@ -32,8 +32,7 @@ from sihruntime.engine import Engine, fold
 from sihruntime.gateway import ApprovalRequired, Gateway
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 NEW_TOOLS = ('shell', 'background_job', 'ask_user')
 

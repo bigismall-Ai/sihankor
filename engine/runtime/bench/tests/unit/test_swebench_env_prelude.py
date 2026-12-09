@@ -43,8 +43,7 @@ from unittest import mock
 from bench import judge as judgemod
 from bench import runner as runnermod
 from bench.swebench import convert as conv
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 DJANGO_EVAL_SCRIPT = "#!/bin/bash\nset -uxo pipefail\nsource /opt/miniconda3/bin/activate\nconda activate testbed\ncd /testbed\ngit config --global --add safe.directory /testbed\nexport PYTHONWARNINGS='ignore::UserWarning'\nsed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen\nlocale-gen\nexport LANG=en_US.UTF-8\nexport LANGUAGE=en_US:en\nexport LC_ALL=en_US.UTF-8\ngit checkout 8b854225b4bf1a6bf1c1e0aa0eeb0bd0a4d0d3c -- tests/dbshell/\npip install -e .\ngit status --porcelain\n: '>>>>> Start Test Output'\n./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql\n: '>>>>> End Test Output'\n"
 ASTROPY_EVAL_SCRIPT = "#!/bin/bash\nsource /opt/miniconda3/bin/activate\nconda activate testbed\ncd /testbed\n: '>>>>> Start Test Output'\npytest -rA astropy/cosmology/tests/test_thing.py\n: '>>>>> End Test Output'\n"

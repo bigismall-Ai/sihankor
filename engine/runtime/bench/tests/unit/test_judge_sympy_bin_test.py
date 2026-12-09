@@ -41,8 +41,7 @@ import sys
 import unittest
 from pathlib import Path
 from bench import judge as judgemod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 SYMPY_BIN_TEST_OUTPUT = 'test_point E\ntest_point3D ok\ntest_x [FAIL]\n'
 SYMPY_BIN_TEST_TIMING_OUTPUT = 'test_point E (0.05 seconds)\ntest_point3D ok (0.12 seconds)\ntest_x [FAIL] (0.00 seconds)\n'

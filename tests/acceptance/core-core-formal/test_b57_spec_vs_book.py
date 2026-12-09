@@ -22,8 +22,7 @@ import unittest
 from pathlib import Path
 import sys
 import sys
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 BOOK = _wake.path('core_mathematical_model') / 'agent-runtime.toml'
 POLICY = _wake.path('core_law') / 'liveness-policy.toml'
 SPEC = _wake.path('core_formal') / 'closure-gate.tla'

@@ -18,8 +18,7 @@ import sys
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 POLICY = _wake.path_join('core_law', 'decision-policy.toml')
 TOOL = 'decision-registry'

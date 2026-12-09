@@ -42,8 +42,7 @@ from sihruntime.engine import PEN_RESTRICT_NOTICE, Engine
 from sihruntime.exec_audit import EXEC2_EVENT_TYPES
 from sihruntime.gateway import PEN_RESTRICT_MARK, PEN_RESTRICT_TOOL, restricted_tools
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ZERO_HIT_DETAIL = 'old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；引用与文件对不上时，大段修改请改用 write_file 整文件落笔（选笔规则），或先重读目标文件段再引用'
 MULTI_HIT_DETAIL = 'old 片段出现 2 次，必须恰好一次（模糊回退也未命中唯一窗口）；请加长 old 片段使其在文件中唯一'

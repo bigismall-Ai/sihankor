@@ -26,8 +26,7 @@ import sys
 import tomllib
 from itertools import combinations
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import tide_poc as tp
 OUT_DEFAULT = _wake.resolve_declared('/'.join(['generated', 'model', 'kernel-vectors.json']))

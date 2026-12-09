@@ -25,8 +25,7 @@ import _control_env
 from sihruntime import devices
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BIN = _wake.path('file_runtime_bin_sih')
 CAPABILITIES = '\n[capability.writer]\ncharter = "实施工：先看再改。"\nprovider = "test-b84-final"\nmodel = "demo"\ntools = ["read_file"]\nbudget = { calls = 4, tokens = 8000, context_tokens = 8000 }\nmax_turns = 1\n'

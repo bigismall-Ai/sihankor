@@ -31,8 +31,7 @@ import re
 import sys
 from datetime import date, datetime
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 LAW_PATH = _wake.path_join('core_law', 'model-coverage.toml')
 REGISTRY_PATH = _wake.path_join('core_law', 'enforcement-registry.toml')

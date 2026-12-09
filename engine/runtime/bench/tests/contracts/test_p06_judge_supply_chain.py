@@ -36,8 +36,7 @@ from bench import bank as bankmod
 from bench import judge as judgemod
 from bench import runner as runnermod
 from bench import supplychain as scm
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 GOLD_PATCH = 'diff --git a/pkg/mod.py b/pkg/mod.py\n--- a/pkg/mod.py\n+++ b/pkg/mod.py\n@@ -1,2 +1,2 @@\n-def f():\n-    return 0\n+def f():\n+    return 1\n'
 TEST_PATCH = 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\n--- a/pkg/tests/test_a.py\n+++ b/pkg/tests/test_a.py\n@@ -0,0 +1,3 @@\n+def test_one():\n+    assert True\n'

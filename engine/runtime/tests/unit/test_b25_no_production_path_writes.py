@@ -18,8 +18,7 @@ from pathlib import Path
 from typing import Iterable
 import sys
 import sys
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME_TESTS = _wake.path_unchecked('tests')
 ALLOW_MARKER = re.compile('^#\\s*b25-allow-production-write:\\s*(\\S.*)$')
 PRODUCTION_ABSOLUTE = re.compile('^/Users/moc/\\.sih(?:/|$)')

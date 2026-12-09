@@ -18,8 +18,7 @@ import tomllib
 import unittest
 from pathlib import Path
 import formula_link as fl
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BOOK = _wake.path('core_mathematical_model') / 'agent-runtime.toml'
 FACTS = ('AGT-25', 'AGT-29', 'AGT-32', 'AGT-38', 'AGT-43')

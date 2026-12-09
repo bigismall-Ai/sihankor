@@ -31,8 +31,7 @@ from sihruntime.engine import Engine
 from sihruntime.intentpipe import fill as fill_mod
 from bench import runner as runnermod
 import _control_env
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SECRET = 'b84-fixture-secret-9f2c7a'
 TASK = '修登录超时的回退路径'

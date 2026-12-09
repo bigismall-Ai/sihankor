@@ -28,9 +28,8 @@ import subprocess
 import tomllib
 from datetime import datetime
 from pathlib import Path
-import boot
 RUNTIME = _wake.path('engine_runtime')
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path_join('core_law', 'judge-supply-chain.toml')
 ROOT_ENV = 'SIH_BENCH_ROOT'
 DEFAULT_ROOT = _wake.path_unchecked('bench_generated_compat')

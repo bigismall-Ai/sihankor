@@ -35,7 +35,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import taskbook
 from page_ledger import writer
@@ -47,7 +47,6 @@ from page_ledger.policy import load_policy as page_load_policy
 from page_ledger.store import PageStore
 from tests.test_page_ledger_work_gate import WORK_SPEC
 from tests.test_taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
-import boot
 from tests._ledger_mode import ModeSwitch
 POLICY = page_load_policy()
 PAGE_POLICY = page_load_policy()

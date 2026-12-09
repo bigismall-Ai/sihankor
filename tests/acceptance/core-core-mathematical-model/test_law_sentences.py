@@ -24,7 +24,7 @@ import unittest
 from pathlib import Path
 import tide_poc as tp
 import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
 MODEL = _wake.path('core_mathematical_model')

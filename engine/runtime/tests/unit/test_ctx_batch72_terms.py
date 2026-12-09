@@ -28,8 +28,7 @@ import unittest
 from pathlib import Path
 from sihruntime import termcodec, webindex
 from sihruntime.canon import sha16
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DOCS = [('https://legal.example/a', '合同与刑法', '本合同自签订之日起生效。刑法第二百六十四条规定盗窃罪的量刑。'), ('https://legal.example/b', '刑法修正案', '中华人民共和国刑法修正案对相关条文作了修改；合同条款照旧有效。'), ('https://legal.example/c', '算法说明', 'graph traversal algorithm and quick_sort implementation notes。')]
 

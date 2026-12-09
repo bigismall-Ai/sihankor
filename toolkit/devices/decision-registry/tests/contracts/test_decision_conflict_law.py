@@ -15,8 +15,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = REPO
 MODEL = _wake.path('core_mathematical_model')
 BOOK = 'agent-runtime.toml'

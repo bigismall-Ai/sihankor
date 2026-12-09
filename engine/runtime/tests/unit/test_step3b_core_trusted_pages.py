@@ -19,8 +19,7 @@ from governance_recovery import RecoveryProtocol
 from governance_recovery.markers import load_markers
 from governance_replica.freeze import CHECKPOINT_SCOPE, LedgerControlLedger
 from governance_replica.pages import decode_event_page, event_payload, serialize_event_page
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_trusted_pages.py' / 'A-R4'
 

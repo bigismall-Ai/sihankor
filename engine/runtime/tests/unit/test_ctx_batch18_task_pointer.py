@@ -26,8 +26,7 @@ from sihruntime import context as ctxmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.devices import expand
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENT = {'id': 'writer', 'charter': '写手', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['read_file', 'expand'], 'budget': {'calls': 30, 'tokens': 200000, 'context_tokens': 4000}}
 TASK_UNIT = int(ctxmod.registry()['kinds']['task']['unit_budget_tokens'])

@@ -39,8 +39,7 @@ from sihruntime.canon import sha16
 from sihruntime.devices import IMPL, PLATES, DeviceError, glob_paths, webindex as webindex_device, websearch, webfetch
 from sihruntime.gateway import Gateway
 from sihruntime.providers import ENGINE_ONLY_TOOLS, TOOL_SCHEMAS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ENV_KEYS = ('SIH_SEARCH_URL', 'SIH_SEARCH_BACKEND', 'SIH_SEARCH_RERANK', 'TAVILY_API_KEY', 'BRAVE_API_KEY', 'EXA_API_KEY', 'SERPER_API_KEY', 'SIH_WEBINDEX_PATH', 'SIH_WEBINDEX_TRUST', 'HOME')
 

@@ -50,8 +50,7 @@ from sihruntime.gateway import Gateway, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_capability_set, load_tasks
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_BOOK = _wake.path('core_law') / 'budget-policy.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES

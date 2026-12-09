@@ -46,7 +46,6 @@ from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import ProviderError, make_provider, normalize_reasoning_effort, host_broker, host_key_map, resolve_api_key, render_request, renderer_version as provider_renderer_version, transport_error_excerpt, transport_error_kind, WIRE_OPENAI, WIRE_KINDS
 from .keybroker import BrokerError, KeyBroker
-import boot
 RUNTIME = Path(__file__).resolve().parent.parent
 DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
 DEFAULT_CAPABILITIES = _wake.path_join('runtime_config', 'capabilities.toml')
@@ -832,7 +831,7 @@ class Engine:
         （现布局＝agents、目标布局＝config，随布局自动对）——旧缺省逐字节复现。
         """
         try:
-            repo = boot.repo_root(self.root)
+            repo = _wake.project_dir(self.root)
         except SystemExit:
             repo = None
         if repo is not None and Path(repo).resolve() == self.root.resolve():

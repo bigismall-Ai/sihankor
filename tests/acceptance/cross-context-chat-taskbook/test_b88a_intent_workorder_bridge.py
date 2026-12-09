@@ -31,8 +31,7 @@ from pathlib import Path
 import chat_entry as ce
 import intent_events as ie
 from sihruntime import workorder as womod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 INTENT = '给 demo.py 加乘法并补测试'
 OLD_BASELINE_SEALED_HASH = '39f689f04ead52f6'

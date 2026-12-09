@@ -13,8 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import taskbook
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 MAGIC16 = 'Zq7-kL2-mN9-vX4'
 MAGIC_NUM = 8675309123

@@ -26,8 +26,7 @@ from sihruntime.gateway import Gateway
 from sihruntime.ledger import Ledger
 from bench import runner as runnermod
 from bench import judge as judgemod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_POLICY = _wake.path('core_law') / 'liveness-policy.toml'
 POLICY_TMPL = '[meta]\nschema = "sih-liveness-policy@1"\n\n[liveness]\njob_stall_s = {job_stall_s}\nseat_stall_s = {seat_stall_s}\nbatch_stall_s = {batch_stall_s}\nround_stall_s = {round_stall_s}\nround_notice_stall_s = {round_notice_stall_s}\n\n[cancel]\ncancel_marker = "{cancel_marker}"\n\n[probe]\nttl_s = {probe_ttl}\n\n[patch_lock]\nmode = "{patch_mode}"\ntest_path_patterns = ["tests/**", "**/tests/**", "**/test/**", "**/test_*.py", "**/conftest.py"]\n\n[nonconvergence]\nnudge_after = {nudge_after}\nclose_after = {close_after}\ntools = ["run_tests"]\ncount_as_judged = {count_as_judged}\nwrapup_after = {wrapup_after}\n'

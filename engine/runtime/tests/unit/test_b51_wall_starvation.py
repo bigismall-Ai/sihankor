@@ -50,8 +50,7 @@ from sihruntime import providers
 from bench import bank as bankmod
 from bench import runner as runnermod
 from test_b42_liveness_e2e import _make_range, _write_mini_bank
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SLACK_S = 4.0
 WALL_BUDGET_S = 4

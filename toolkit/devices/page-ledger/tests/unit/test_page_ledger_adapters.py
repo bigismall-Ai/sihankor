@@ -31,7 +31,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 TEST_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / 'py'))
 if str(TEST_DIR) not in sys.path:
@@ -48,7 +48,6 @@ from page_ledger.migrate import migrate as migrate_old_ledger
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 from tests.test_page_ledger_e2e import run_cli
-import boot
 from tests._ledger_mode import ModeSwitch
 LEASE_POLICY_PATH = _wake.path('core_law') / 'lease-policy.toml'
 TASKBOOK_POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'

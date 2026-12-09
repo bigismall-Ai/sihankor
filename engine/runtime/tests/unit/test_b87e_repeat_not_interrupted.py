@@ -31,8 +31,7 @@ import _control_env
 from sihruntime import liveness
 from sihruntime.engine import Engine, Session
 from sihruntime.artifacts import Artifacts
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY = _wake.path('core_law') / 'liveness-policy.toml'
 
 def _hist(rows):

@@ -35,8 +35,7 @@ from sihruntime.canon import canonical_json
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine, fold
 from sihruntime.policy import PolicyError, load_agents, load_capability_set, load_plan, load_tasks
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
 INTENT_OPENED = 'intent.hypothesis.opened'

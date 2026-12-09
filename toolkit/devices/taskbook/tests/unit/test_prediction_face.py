@@ -23,8 +23,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import taskbook as TB
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 ROSTER = TB._prediction_gate_roster()
 SPEC_WITH_PRED = '# 预测面批 · 施工图（考题夹具）\n\n> 你在 /tmp/xxx（git worktree，基线 abc1234，分支 law/x）干活。\n> 一句话目标：**给施工单加预测面。**\n> 用户裁定原话（2026-12-03）：「全部通过」。\n> 先读：py/taskbook.py。\n\n## 预测\n\n预测：覆盖：绿\n预测：聊天口：绿\n'

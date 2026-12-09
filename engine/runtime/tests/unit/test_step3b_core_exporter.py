@@ -15,8 +15,7 @@ from governance_ledger.contracts import DEFAULT_EVENT_TYPE
 from governance_replica.contracts import Checkpoint, EventPackage
 from governance_replica.exporter import EVENT_PACKAGE_SCHEMA_V2, ExportError, LedgerPackageExporter, V2EventPackage
 from governance_replica.page_v2 import EVENT_PAGE_V2_MAGIC, EVENT_PAGE_V2_SCHEMA, HEADER_KEYS, PROJECTED_EVENT_PAGE_V2_MAGIC, PROJECTED_EVENT_PAGE_V2_SCHEMA, EventPageV2Contract, decode_event_page_v2
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_exporter.py' / 'A-F2'
 

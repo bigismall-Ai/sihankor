@@ -29,7 +29,7 @@ import time
 import tomllib
 from pathlib import Path
 import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path_join('core_law', 'merge-review-policy.toml')
 for _d in boot.import_surface_dirs():
     if _d not in sys.path:

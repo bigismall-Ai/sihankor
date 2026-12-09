@@ -32,7 +32,7 @@ import unittest
 from pathlib import Path
 import contextlib
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 from page_ledger import policy as page_policy
 import enforcement_registry as er
@@ -42,7 +42,6 @@ import taskbook
 from page_ledger import pairing
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
-import boot
 POLICY_PATH = _wake.path('core_law') / 'ledger-policy.toml'
 POLICY_TEXT = POLICY_PATH.read_text(encoding='utf-8')
 TS = '2026-12-07T00:00:00Z'

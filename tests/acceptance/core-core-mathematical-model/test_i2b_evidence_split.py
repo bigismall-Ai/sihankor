@@ -18,8 +18,7 @@ import unittest
 from pathlib import Path
 import sys
 import sys
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 LAW = _wake.path('core_law')
 MODEL = _wake.path('core_mathematical_model')
 WITNESS = _wake.path('witness_fixtures')

@@ -18,8 +18,7 @@ import unittest
 from pathlib import Path
 import sys
 import sys
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 LAW = _wake.path('core_law')
 MODEL = _wake.path('core_mathematical_model')
 TURN_COUNT = {'ctx': 'id -> count -> set content', 'sections': 'id -> count -> set content', 'ctx_version': 'id -> count -> content', 'spent': 'id -> count -> count', 'turn_at': 'id -> count', 'turn_no': 'id -> count -> count', 'ctx_recorded': 'id -> count', 'changed': 'content -> count', 'selected': 'content -> count', 'dropped': 'content -> count', 'payload': 'id -> count -> content', 'payload_hash': 'id -> count -> content', 'recorded': 'id -> count -> content', 'cold_face': 'id -> count -> set content', 'query': 'set claim -> count', 'handoff': 'id -> id -> count', 'call_in_turn': 'count -> id', 'result_in_turn': 'count -> id', 'calls_in_turn': 'id -> count -> count', 'responded_tokens': 'id -> count -> count', 'stable_prefix': 'id -> count -> set content', 'last_progress': 'id -> count -> time', 'advanced': 'content -> count', 'silent': 'count', 'nudged_window': 'count', 'stalled': 'id -> count -> time', 'stall_threshold': 'id -> time', 'intent.P_post': 'count -> id -> state -> real', 'intent.P_pred': 'count -> id -> state -> real', 'intent.P_s': 'count -> state -> real', 'intent.P_upd': 'count -> id -> state -> real', 'intent.Z': 'count -> real', 'intent.log_odds': 'count -> state -> state -> real'}

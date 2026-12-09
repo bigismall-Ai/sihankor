@@ -41,8 +41,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.providers import RenderError, build_messages, render_request
 from sihruntime.renderpolicy import RenderPolicyError
 from sihruntime.renderpolicy import load as load_policy
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LEGACY_BODY_SHA256 = 'd2d7b75fa968e24e8f08253a3dfc032d43a73ccbba5c844a05094582d5fd55f8'
 LEGACY_LOCATOR_BODY_SHA256 = '941531b8b313f4efddadeaa230186775947a127c2b0151adafb451732f623b37'

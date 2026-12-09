@@ -40,8 +40,7 @@ import unittest
 from pathlib import Path
 import sys
 from bench import judge as judgemod
-import boot
-RIG = boot.repo_root(Path(__file__))
+RIG = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 PRE_COPY = ROOT / '.b63-pre' / 'judge-pre.py'
 TRUNC_933 = 'test/dialects/postgres_test.py::test_space_is_not_reserved[SELECT'

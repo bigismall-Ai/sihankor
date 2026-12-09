@@ -30,8 +30,7 @@ import tempfile
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 TOOL = 'lesion'
 POLICY_REL = _wake.rel('core_law', 'lesion-policy.toml')
 REQUIRED_SECTIONS = ('schema', 'entry', 'aggregate', 'wiring', 'ledger')

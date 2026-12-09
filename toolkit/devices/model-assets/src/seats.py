@@ -47,8 +47,7 @@ import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 
 def _paths_for(root: Path):
@@ -226,7 +225,7 @@ def load_policy(path: Path=POLICY_FILE) -> dict:
     validate_policy(doc, path)
     doc['_version'] = policy_version(doc, text)
     doc['_path'] = path
-    doc['_root'] = repo_root(Path(path))
+    doc['_root'] = _wake.project_dir(Path(path))
     return doc
 
 def _value_kind_ok(value, kinds: list[str]) -> bool:

@@ -13,8 +13,7 @@ from pathlib import Path
 from governance_replica import page_v2
 from governance_replica.claims import DeviceEventRef
 from governance_replica.page_v2 import CHECKPOINT_REF_SCOPE, CONTENT_TYPES, EVENT_PAGE_V2_MAGIC, EVENT_PAGE_V2_SCHEMA, HEADER_KEYS, INVENTORY_REF_SCOPE, NATIVE_ONLY_EVIDENCE_SCOPE, PACKAGE_REF_SCOPE, PRODUCTION_EVIDENCE_SCOPE, ControlRef, EventPageV2Contract, PageV2ContractError, PageV2DecodeError, PageV2ReferenceError, ProjectedPageEvidence, assert_production_evidence, decode_control_refs, decode_event_page_v2, reference_scope, validate_page_set
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 CONTRACT_ROOT = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts'
 

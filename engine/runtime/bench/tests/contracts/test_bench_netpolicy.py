@@ -45,8 +45,7 @@ from bench import judge as judgemod
 from bench import netpolicy
 from bench import bank as bankmod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 OFFICIAL_CMD = 'pytest -rA pkg/tests/test_a.py'
 PYTEST_RA_OUTPUT = 'pkg/tests/test_a.py::test_one PASSED                                  [100%]\nPASSED pkg/tests/test_a.py::test_one\n1 passed in 0.01s\n'

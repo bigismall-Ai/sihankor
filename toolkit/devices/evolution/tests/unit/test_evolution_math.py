@@ -28,8 +28,7 @@ import unittest
 from pathlib import Path
 import tide_poc as tp
 import witness as wit
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LAW_REL_PARTS = Path(_wake.rel('core_law')).parts
 from tests._dev_cli import dev_cli

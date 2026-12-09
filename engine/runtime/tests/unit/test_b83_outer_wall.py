@@ -44,8 +44,7 @@ from sihruntime import liveness
 from sihruntime import providers
 from bench import bank as bankmod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 POLICY_TMPL = '[meta]\nschema = "sih-liveness-policy@1"\n\n[liveness]\njob_stall_s = 3600\nseat_stall_s = 1800\nbatch_stall_s = 1800\nround_stall_s = 1800\nround_notice_stall_s = 1200\n\n[cancel]\ncancel_marker = "{cancel_marker}"\ncancel_payload = "cancel requested"\nsigterm_payload = "sigterm"\n\n[probe]\nttl_s = 300\n\n[patch_lock]\nmode = "block"\ntest_path_patterns = ["tests/**", "**/tests/**", "**/test/**", "**/test_*.py", "**/conftest.py"]\n\n[nonconvergence]\nnudge_after = {nudge_after}\nclose_after = {close_after}\ntools = ["run_tests"]\ncount_as_judged = true\nwrapup_after = 2\n\n[convergence]\nenabled = true\nw_min = 0\nclose_window_mult = 2\ncount_as_judged = true\n\n[outer_wall]\nmin_start_s = {min_start_s}\nouter_budget_s = 0\n\n[transport_backoff]\nbase_s = {backoff_base_s}\n'
 

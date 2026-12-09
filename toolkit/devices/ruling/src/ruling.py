@@ -23,8 +23,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 RULINGS = _wake.path_join('core_law', 'rulings')
 CORE_TREES = tuple((_wake.path(k) for k in ('core_law', 'core_mathematical_model'))) + (_wake.project_dir() / pathreg.REGISTRY_REL,)

@@ -32,8 +32,7 @@ import tempfile
 import tomllib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from boot import repo_root as _boot_repo_root
-ROOT = _boot_repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 TOOL = 'evolution'
 POLICY_REL = _wake.rel('core_law', 'evolution-policy.toml')
@@ -295,7 +294,7 @@ def load_charter(path: Path, root: Path | None=None) -> dict:
     missing = [s for s in CHARTER_REQUIRED_SECTIONS if s not in doc]
     if missing:
         raise EvolutionError(f"章程缺段：{'、'.join(missing)}（fail-closed，不跳过）")
-    repo = Path(root) if root else _boot_repo_root(Path(path))
+    repo = Path(root) if root else _wake.project_dir(Path(path))
     _check_domains(doc['domains'], repo)
     _check_gates(doc['gates'], repo)
     _check_idle(doc['idle'])

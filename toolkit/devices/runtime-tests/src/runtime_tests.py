@@ -34,8 +34,8 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from boot import import_surface_dirs, repo_root
-ROOT = repo_root(Path(__file__))
+from boot import import_surface_dirs
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 LAW_PATH = _wake.path_join('core_law', 'gate-wiring.toml')
 REGISTRY_PATH = _wake.path_join('core_law', 'enforcement-registry.toml')

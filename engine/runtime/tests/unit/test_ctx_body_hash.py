@@ -39,8 +39,7 @@ from sihruntime.canon import canonical_json
 from sihruntime.engine import Engine
 from sihruntime.ledger import Ledger
 from sihruntime.providers import OpenAICompatible, ScriptedSelf, ScriptedVerifier, ScriptedWriter
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 HEX64 = re.compile('^[0-9a-f]{64}$')
 HEX16 = re.compile('^[0-9a-f]{16}$')

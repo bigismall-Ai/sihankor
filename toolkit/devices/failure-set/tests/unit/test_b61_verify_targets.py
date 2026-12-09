@@ -32,8 +32,7 @@ import failure_set as fs
 from bench import bank as bankmod
 from bench import judge as judgemod
 from bench import verify_targets_migrate as vtm
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ADAPTERS = _wake.path('core_law') / 'judge-adapters.toml'
 Q1389 = REPO / 'runtime' / 'bench' / 'questions' / 'swe-rebench' / 'sqlfluff__sqlfluff-1389.toml'
 MAP13_1389_GROUPS = {'test/cli/commands_test.py::test__cli__command_fix_stdin', 'test/cli/commands_test.py::test__cli__command_fix_stdin_error_exit_code'}

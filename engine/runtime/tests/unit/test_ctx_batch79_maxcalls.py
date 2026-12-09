@@ -20,8 +20,7 @@ from pathlib import Path
 from sihruntime import engine as enginemod
 from sihruntime.engine import max_calls_per_turn
 from test_ctx_batch78_batchcalls import _batch, _call, _final, _EngineCase
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 class _EnvCase(unittest.TestCase):

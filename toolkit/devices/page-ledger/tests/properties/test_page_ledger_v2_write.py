@@ -43,8 +43,7 @@ from page_ledger.init import init_root
 from page_ledger.manifest import verify_manifest
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 TS = '2026-12-03T00:00:00Z'
 PY_DIR = _wake.path('toolkit_devices')

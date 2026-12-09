@@ -26,8 +26,7 @@ import tomllib
 import tokenize
 from collections import Counter, defaultdict
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 
 def _paths_for(root: Path=ROOT):

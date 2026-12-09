@@ -30,8 +30,7 @@ import unittest
 from pathlib import Path
 import health
 import lesion
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 HEALTH_POLICY_SRC = _wake.path('core_law') / 'health-policy.toml'
 LESION_POLICY_SRC = _wake.path('core_law') / 'lesion-policy.toml'

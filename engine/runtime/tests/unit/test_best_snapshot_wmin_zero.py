@@ -24,8 +24,7 @@ from sihruntime import convergence as conv
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session
 from bench.runner import build_park_legacy, session_conv_best_ref
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 FIXTURES = Path(__file__).parent / 'fixtures' / 'best-snapshot-smoke15'
 TARGET = 'test/rules/std_L016_L36_combo.py::test__rules__std_L016_L036_long_line_fix2'
 BASE = '512530b1be31673329a94886cd94f6aa02bbca13'

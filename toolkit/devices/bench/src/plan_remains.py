@@ -41,8 +41,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 SIH_KEYS_REL = '.sih/keys.toml'
 ACCT_SUFFIX = os.path.splitext(_wake.rel('gate_ledger'))[1]
 REMAINS_NAME = 'remains' + ACCT_SUFFIX

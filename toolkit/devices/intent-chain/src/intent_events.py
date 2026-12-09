@@ -45,8 +45,7 @@ import sys
 import tomllib
 from fractions import Fraction
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 LEDGER_ENV = 'SIH_INTENT_EVENTS'
 ACCT_SUFFIX = os.path.splitext(_wake.rel('gate_ledger'))[1]

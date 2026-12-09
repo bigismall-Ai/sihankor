@@ -26,8 +26,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from sihruntime import devices
 from sihruntime.devices import DeviceError, memory
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 T0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 POLICY = _wake.path('core_law') / 'memory-policy.toml'

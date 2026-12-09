@@ -27,8 +27,7 @@ import unittest
 from pathlib import Path
 import budget_policy
 import chat_worker as cw
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BOOK = _wake.path('core_law') / 'budget-policy.toml'
 SCENE = 'chat.session'

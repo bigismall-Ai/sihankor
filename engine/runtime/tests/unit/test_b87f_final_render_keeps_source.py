@@ -44,8 +44,7 @@ from unittest import mock
 import _control_env
 from sihruntime.canon import sha16
 from sihruntime.engine import Engine
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 CAPS = REPO / 'runtime' / 'agents' / 'capabilities.toml'
 ALIAS = REPO / 'runtime' / 'agents' / 'agents.toml'
 MAGIC = 'MAGIC_UTILS_BODY'

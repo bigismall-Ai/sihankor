@@ -21,8 +21,7 @@ from pathlib import Path
 from sihruntime import workorder as womod
 from sihruntime.engine import DEFAULT_TASKS, Engine
 from sihruntime.providers import PROVIDERS
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = REPO_ROOT
 INTENT_OPENED = 'intent.hypothesis.opened'

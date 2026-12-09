@@ -87,8 +87,7 @@ import sys
 import tomllib
 import unicodedata
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REGISTRY = _wake.path_join('core_law', 'context-kinds.toml')
 SLOTS = _wake.path_join('core_law', 'context-slots.toml')
 TOOL = 'context-assembler'

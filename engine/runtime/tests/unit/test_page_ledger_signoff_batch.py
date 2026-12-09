@@ -39,7 +39,7 @@ import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import signoff as S
 from page_ledger import cli
@@ -53,7 +53,6 @@ from page_ledger.store import PageStore
 from tests.test_page_ledger_e2e import emit_cutover
 from tests.test_page_ledger_signoff_pages import POLICY_META, _auto_event, _human_event, _retract_event
 from tests.test_page_ledger_migrate_signoffs import _write_ledger
-import boot
 from tests._ledger_mode import ModeSwitch, mode_session
 
 def _session_payload() -> str:

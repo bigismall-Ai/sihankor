@@ -23,8 +23,7 @@ from sihruntime.ledger import Ledger, LedgerError
 from sihruntime.policy import PolicyError, load_agents, load_plan
 from sihruntime.providers import OpenAICompatible
 from _approval_keys import install_keyring, sign_for
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENTS = {'writer': {'id': 'writer', 'charter': '写手', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['read_file', 'propose_patch'], 'budget': {'calls': 10, 'tokens': 8000, 'context_tokens': 4000}, 'max_turns': 4}, 'verifier': {'id': 'verifier', 'charter': '验收员', 'provider': 'scripted-verifier', 'model': 'demo', 'tools': ['read_file', 'run_tests'], 'budget': {'calls': 10, 'tokens': 8000, 'context_tokens': 4000}, 'max_turns': 4}, 'applier': {'id': 'applier', 'charter': '落盘员', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['apply_patch', 'git_tree', 'git_commit', 'git_rollback'], 'budget': {'calls': 6, 'tokens': 100, 'context_tokens': 500}, 'max_turns': 1}}
 

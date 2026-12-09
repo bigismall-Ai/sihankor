@@ -29,8 +29,7 @@ from sihruntime import engine as engine_mod
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session, _intent_usage, spend_total
 from sihruntime.providers import ScriptedWriter
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TREE = {'nodes': [{'id': 'root', 'title': '修登录超时的回退路径', 'leaf': False}, {'id': 'a', 'title': '定位超时分支', 'leaf': True}], 'edges': [{'from': 'root', 'to': 'a'}]}
 AGENTS = '[agent.preflight]\ncharter = "零模型工具步演员：只递设备，不调模型。"\nprovider = "scripted-writer"\nmodel = "demo"\ntools = ["intent_decompose"]\nbudget = { calls = 2, tokens = 1000000, context_tokens = 2000 }\nmax_turns = 1\n\n[agent.writer]\ncharter = "写手（本夹具不跑这一面）。"\nprovider = "scripted-writer"\nmodel = "demo"\ntools = ["read_file"]\nbudget = { calls = 2, tokens = 50000, context_tokens = 32000 }\nmax_turns = 2\n\n[agent.applier]\ncharter = "落盘员（本夹具不跑这一面）。"\nprovider = "scripted-writer"\nmodel = "demo"\ntools = ["apply_patch"]\nbudget = { calls = 2, tokens = 2000, context_tokens = 2000 }\nmax_turns = 1\n\n[agent.verifier]\ncharter = "验收员（本夹具不跑这一面）。"\nprovider = "scripted-verifier"\nmodel = "demo"\ntools = ["run_tests"]\nbudget = { calls = 2, tokens = 5000, context_tokens = 4000 }\nmax_turns = 1\n'

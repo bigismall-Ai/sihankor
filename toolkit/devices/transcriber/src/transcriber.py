@@ -30,8 +30,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 MODEL = _wake.path('core_mathematical_model')
 LAW = _wake.path('core_law')

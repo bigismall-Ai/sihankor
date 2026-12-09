@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """入库通道开口考题面（test_intake_openings）——开口两面的自测。
 
 两型（P4-B12·K-P2·intake）：
@@ -12,45 +11,18 @@
 替身草稿一律落临时目录（不碰仓内任何件）；check 面只读，不许落件。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-from boot import call  # noqa: E402  唯一引导件（按名跑设备）
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-REPO = boot.repo_root(Path(__file__))
-
-TOOL = "intake"
-
-# 一条能过闸的草稿（字段闭集照 intake 干跑面：fact_id／expression／gloss／
-# axiom_context／claim／[[case]]）。编号前缀取 EVI（BOOK 里有归宿）。
-DRAFT_OK = """fact_id = "EVI-99"
-semantic_label = "开口自证条目"
-expression = "ev(z, claim) = pass"
-gloss = "开口自证：证据判一条断言为过。"
-axiom_context = ["AX-PAIRING", "AX-HASH"]
-derived_from = []
-claim = "开口自证：证据判一条断言为过。"
-terms = []
-[[case]]
-id = "EVI-99-1"
-expected = true
-note = "开口自证夹具"
-[case.assign]
-z = "z1"
-claim = "c1"
-"""
-
-# 一条必被拦的草稿：编号前缀不在册（BOOK 无此归宿）＋缺人话＋缺断言＋缺夹具。
-DRAFT_BAD = """fact_id = "ZZZ-01"
-expression = "ev(z, claim) = pass"
-"""
-
+from boot import call
+REPO = _wake.project_dir(Path(__file__))
+TOOL = 'intake'
+DRAFT_OK = 'fact_id = "EVI-99"\nsemantic_label = "开口自证条目"\nexpression = "ev(z, claim) = pass"\ngloss = "开口自证：证据判一条断言为过。"\naxiom_context = ["AX-PAIRING", "AX-HASH"]\nderived_from = []\nclaim = "开口自证：证据判一条断言为过。"\nterms = []\n[[case]]\nid = "EVI-99-1"\nexpected = true\nnote = "开口自证夹具"\n[case.assign]\nz = "z1"\nclaim = "c1"\n'
+DRAFT_BAD = 'fact_id = "ZZZ-01"\nexpression = "ev(z, claim) = pass"\n'
 
 def _last_json(stdout: str) -> dict:
     for line in reversed(stdout.splitlines()):
@@ -58,111 +30,103 @@ def _last_json(stdout: str) -> dict:
         if not text:
             continue
         return json.loads(text)
-    raise AssertionError(f"命令无回执行：stdout={stdout!r}")
-
+    raise AssertionError(f'命令无回执行：stdout={stdout!r}')
 
 def _run(*argv: str) -> dict:
     """经总台跑 intake；回执＝末行 JSON＋exit＋stdout＋stderr。"""
     res = call(TOOL, [str(a) for a in argv])
-    return {"exit": res["exit"], "json": _last_json(res["stdout"]),
-            "stdout": res["stdout"], "stderr": res["stderr"]}
-
+    return {'exit': res['exit'], 'json': _last_json(res['stdout']), 'stdout': res['stdout'], 'stderr': res['stderr']}
 
 class OpeningsBase(unittest.TestCase):
     """共用夹具：临时替身草稿（不碰仓内任何件）。"""
 
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp(prefix="intake-openings-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix='intake-openings-'))
         self.addCleanup(shutil.rmtree, self.tmp, True)
-        self.ok_draft = self.tmp / "draft-ok.toml"
-        self.ok_draft.write_text(DRAFT_OK, encoding="utf-8")
-        self.bad_draft = self.tmp / "draft-bad.toml"
-        self.bad_draft.write_text(DRAFT_BAD, encoding="utf-8")
+        self.ok_draft = self.tmp / 'draft-ok.toml'
+        self.ok_draft.write_text(DRAFT_OK, encoding='utf-8')
+        self.bad_draft = self.tmp / 'draft-bad.toml'
+        self.bad_draft.write_text(DRAFT_BAD, encoding='utf-8')
 
     def check(self, draft: Path) -> dict:
-        return _run("check", "--draft", str(draft))
-
+        return _run('check', '--draft', str(draft))
 
 class BookFaceTest(OpeningsBase):
     """型一：book 读面。"""
 
     def test_10_book_maps_prefix_to_book_file(self):
-        res = _run("book")
-        self.assertEqual(res["exit"], 0, res["stdout"])
-        detail = res["json"]["detail"]
-        self.assertEqual(res["json"]["status"], "ok")
-        self.assertEqual(detail["count"], len(detail["books"]))
-        # 归属书表本体：前缀 → 书册文件（PGL 归宿 ledger.toml 是册内钉死的行）
-        self.assertEqual(detail["books"]["PGL"], "ledger.toml")
-        self.assertEqual(detail["books"]["ONT"], "layer-boundary.toml")
-        self.assertIn("ledger.toml", detail["book_files"])
+        res = _run('book')
+        self.assertEqual(res['exit'], 0, res['stdout'])
+        detail = res['json']['detail']
+        self.assertEqual(res['json']['status'], 'ok')
+        self.assertEqual(detail['count'], len(detail['books']))
+        self.assertEqual(detail['books']['PGL'], 'ledger.toml')
+        self.assertEqual(detail['books']['ONT'], 'layer-boundary.toml')
+        self.assertIn('ledger.toml', detail['book_files'])
 
     def test_11_book_rejects_extra_argument(self):
         """负例：book 是零参命令——多给参数即用法错（退 2），不许当没看见。"""
-        res = _run("book", "多余")
-        self.assertEqual(res["exit"], 2, res["stdout"])
-        self.assertEqual(res["json"]["status"], "usage")
+        res = _run('book', '多余')
+        self.assertEqual(res['exit'], 2, res['stdout'])
+        self.assertEqual(res['json']['status'], 'usage')
 
     def test_12_book_creates_no_file(self):
         """只读面：不许在盘上落件。"""
-        before = sorted(p.name for p in self.tmp.iterdir())
-        _run("book")
-        after = sorted(p.name for p in self.tmp.iterdir())
-        self.assertEqual(before, after, "只读面竟在盘上落了件")
-
+        before = sorted((p.name for p in self.tmp.iterdir()))
+        _run('book')
+        after = sorted((p.name for p in self.tmp.iterdir()))
+        self.assertEqual(before, after, '只读面竟在盘上落了件')
 
 class CheckFaceTest(OpeningsBase):
     """型二：check 读面（判一条草稿能不能入册）。"""
 
     def test_20_check_passes_valid_draft(self):
         res = self.check(self.ok_draft)
-        self.assertEqual(res["exit"], 0, res["stdout"])
-        self.assertEqual(res["json"]["status"], "ok")
-        detail = res["json"]["detail"]
-        self.assertEqual(detail["problems"], [])
-        self.assertTrue(detail["info"]["identity"], "过闸草稿该给身份")
+        self.assertEqual(res['exit'], 0, res['stdout'])
+        self.assertEqual(res['json']['status'], 'ok')
+        detail = res['json']['detail']
+        self.assertEqual(detail['problems'], [])
+        self.assertTrue(detail['info']['identity'], '过闸草稿该给身份')
 
     def test_21_check_rejects_draft_with_problems(self):
         """负例（真能杀）：草稿有红单即拦（退 1，status=reject），不许放行。"""
         res = self.check(self.bad_draft)
-        self.assertNotEqual(res["exit"], 0, "有红单的草稿竟绿了")
-        self.assertEqual(res["exit"], 1)
-        self.assertEqual(res["json"]["status"], "reject")
-        self.assertTrue(res["json"]["detail"]["problems"], "有红单却没带 problems")
+        self.assertNotEqual(res['exit'], 0, '有红单的草稿竟绿了')
+        self.assertEqual(res['exit'], 1)
+        self.assertEqual(res['json']['status'], 'reject')
+        self.assertTrue(res['json']['detail']['problems'], '有红单却没带 problems')
 
     def test_22_check_rejects_missing_draft_file(self):
         """负例：草稿缺件即用法错（退 2）——不许当空草稿过闸。"""
-        res = _run("check", "--draft", str(self.tmp / "no-such-draft.toml"))
-        self.assertEqual(res["exit"], 2, res["stdout"])
-        self.assertEqual(res["json"]["status"], "usage")
+        res = _run('check', '--draft', str(self.tmp / 'no-such-draft.toml'))
+        self.assertEqual(res['exit'], 2, res['stdout'])
+        self.assertEqual(res['json']['status'], 'usage')
 
     def test_23_check_rejects_broken_toml(self):
         """负例：坏 TOML 即用法错（退 2）——不许当空草稿过闸。"""
-        broken = self.tmp / "broken.toml"
-        broken.write_text("fact_id = \"EVI-99\n", encoding="utf-8")
-        res = _run("check", "--draft", str(broken))
-        self.assertEqual(res["exit"], 2, res["stdout"])
-        self.assertEqual(res["json"]["status"], "usage")
+        broken = self.tmp / 'broken.toml'
+        broken.write_text('fact_id = "EVI-99\n', encoding='utf-8')
+        res = _run('check', '--draft', str(broken))
+        self.assertEqual(res['exit'], 2, res['stdout'])
+        self.assertEqual(res['json']['status'], 'usage')
 
     def test_24_check_requires_draft_argument(self):
         """负例：缺 --draft 即用法错（退 2）——不许读 stdin 或猜路径。"""
-        res = _run("check")
-        self.assertEqual(res["exit"], 2, res["stdout"])
-        self.assertEqual(res["json"]["status"], "usage")
+        res = _run('check')
+        self.assertEqual(res['exit'], 2, res['stdout'])
+        self.assertEqual(res['json']['status'], 'usage')
 
     def test_25_check_rejects_unknown_flag(self):
         """负例：不认的参数即用法错（退 2）——不许静默忽略。"""
-        res = _run("check", "--draft", str(self.ok_draft), "--write")
-        self.assertEqual(res["exit"], 2, res["stdout"])
-        self.assertEqual(res["json"]["status"], "usage")
+        res = _run('check', '--draft', str(self.ok_draft), '--write')
+        self.assertEqual(res['exit'], 2, res['stdout'])
+        self.assertEqual(res['json']['status'], 'usage')
 
     def test_26_check_never_writes(self):
         """只读面：check 不许落件（与位置参数形的写面 `--write` 相对）。"""
-        before = sorted(p.name for p in self.tmp.iterdir())
+        before = sorted((p.name for p in self.tmp.iterdir()))
         self.check(self.ok_draft)
-        after = sorted(p.name for p in self.tmp.iterdir())
-        self.assertEqual(before, after, "只读面竟在盘上落了件")
-
-
-if __name__ == "__main__":
+        after = sorted((p.name for p in self.tmp.iterdir()))
+        self.assertEqual(before, after, '只读面竟在盘上落了件')
+if __name__ == '__main__':
     unittest.main()

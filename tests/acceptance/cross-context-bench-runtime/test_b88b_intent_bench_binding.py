@@ -32,8 +32,7 @@ from bench import runner as runnermod
 from sihruntime import workorder as womod
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 PARAMS_ENV = womod.INTENT_PARAMS_ENV
 TREE_SHA = '0123456789abcdef'

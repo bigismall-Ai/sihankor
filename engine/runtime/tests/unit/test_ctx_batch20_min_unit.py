@@ -23,8 +23,7 @@ import context_assembler as ca
 from sihruntime import context as ctxmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL_RESULT_UNIT = 12000
 TOOL_RESULT_SHARE = 0.16

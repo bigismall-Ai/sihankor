@@ -50,8 +50,7 @@ from sihruntime import liveness
 from sihruntime import mirror as mirrormod
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session, fold
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 class _Rig(unittest.TestCase):
     """真会话＋真引擎方法面（免全量初始化：只测观测与收卷面）。"""

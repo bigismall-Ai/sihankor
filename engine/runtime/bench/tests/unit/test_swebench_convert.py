@@ -28,8 +28,7 @@ from pathlib import Path
 from bench import bank as bankmod
 from bench.swebench import convert as conv
 from bench.swebench import image_map as imap
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 SCHEMA = {'categories': ['bugfix_nodes', 'bugfix', 'gui_web', 'recreate'], 'env_forms': ['local-venv', 'remote-docker'], 'gates': ['nodes_pass', 'command'], 'source_fields': ['origin', 'license', 'fingerprint'], 'gate_params': {'nodes_pass': ['fail_to_pass'], 'command': ['accept_cmds']}, 'env_params': {'local-venv': ['repo_url', 'base_commit', 'install_cmd'], 'remote-docker': ['host', 'image']}}
 TRICKY_PATCH = 'diff --git a/x.py b/x.py\n--- a/x.py\n+++ b/x.py\n@@ -1,3 +1,4 @@\n+    s = "a\\tb\\n"\n+    t = \'single\'\n+    u = """triple"""\n+    v = "中文注释"\n'

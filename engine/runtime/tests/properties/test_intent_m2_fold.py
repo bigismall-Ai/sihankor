@@ -21,8 +21,7 @@ from pathlib import Path
 import _control_env
 from sihruntime.intentpipe import cards, compress, contract, fill, fold
 from sihruntime.intentpipe import pipeline
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 PACKAGE = _wake.path('runtime_sihruntime') / 'intentpipe'
 

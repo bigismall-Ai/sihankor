@@ -22,8 +22,7 @@ import governance_auth as i3
 import governance_provider_adapter as i6
 from governance_auth import AuthorizationRequest, Decision, DecisionStatus, Grant, ManualProvider, ProviderDescription, RiskLevel
 from governance_provider_adapter import AdapterSlot, AdapterState, FallbackForbiddenError, ProviderV4Error, SecretMaterialError, decode_provider_v4, encode_provider_v4, provider_v4_approval_policy, validate_provider_v4
-import boot
-WORKTREE_ROOT = boot.repo_root(Path(__file__))
+WORKTREE_ROOT = _wake.project_dir(Path(__file__))
 PY_ROOT = _wake.path('toolkit_devices')
 
 class ReviewExternalProvider:

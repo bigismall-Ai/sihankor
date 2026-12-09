@@ -21,8 +21,7 @@ import unittest
 from pathlib import Path
 from sihruntime.engine import Engine, Session
 from sihruntime.artifacts import Artifacts
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 REPO_POLICY = _wake.path('core_law') / 'liveness-policy.toml'
 
 class _Rig(unittest.TestCase):

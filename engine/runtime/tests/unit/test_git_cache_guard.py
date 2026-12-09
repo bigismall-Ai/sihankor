@@ -18,8 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from sihruntime.devices import CACHE_PATTERNS, DeviceError, cache_ignore_guard, cache_ignore_status, git_commit, git_tree, snapshot_tree
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _run_git(repo: Path, *args: str) -> str:

@@ -30,8 +30,7 @@ import sys
 import time
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 POLICY = _wake.path_join('core_law', 'redblue-tool.toml')
 LEDGER = _wake.path_unchecked('redblue_runs')

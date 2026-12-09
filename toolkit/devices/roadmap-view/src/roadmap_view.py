@@ -31,8 +31,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root as _boot_repo_root
-ROOT = _boot_repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 TOOL = 'roadmap-view'
 DOMAINS_FILE = 'roadmap-domains.toml'

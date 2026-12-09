@@ -8,8 +8,7 @@ import urllib.error
 from pathlib import Path
 import plan_remains as pr
 from bench import cli as benchcli
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 KEYS_FILE = _wake.path_unchecked('state_config_secrets')
 GOOD_PAYLOAD = {'model_remains': [{'model_name': 'general', 'current_interval_remaining_percent': 99, 'current_weekly_remaining_percent': 19, 'end_time': 1764500000000, 'weekly_end_time': 1765100000000, 'current_interval_total_count': 0, 'current_interval_usage_count': 0, 'current_weekly_total_count': 0, 'current_weekly_usage_count': 0}], 'base_resp': {'status_code': 0}}
 ACCESS_WITH_URL = '[minimax]\nvendor        = "MiniMax"\nprotocol      = "openai-compatible"\nbase_url      = "https://api.minimax.cn/v1"\napi_key       = "sk-fixture-key"\ndefault_model = "MiniMax-M3.1-Flash"\nremains_url   = "https://www.minimaxi.com/v1/api/openplatform/coding_plan/remains"\n'

@@ -44,8 +44,7 @@ from sihruntime.gateway import Gateway, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
 from bench import bank as bankmod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ESTIMATE_OVER_MARK = 'budget_estimate_over'
 ESTIMATE_OVER_NOTICE = '预算预警'

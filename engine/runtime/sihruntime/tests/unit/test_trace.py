@@ -29,8 +29,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.engine import STALL_NUDGE_MARK
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REJECT_DETAIL = 'old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；引用与文件对不上时，大段修改请改用 write_file 整文件落笔（选笔规则），或先重读目标文件段再引用'
 EXCERPT = 'E   AssertionError: usage 进 stderr'

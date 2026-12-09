@@ -28,8 +28,7 @@ import enforcement_registry as er
 import tide_poc as tp
 import witness as wit
 from tests._dev_cli import dev_cli
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 MODEL = _wake.path('core_mathematical_model')
 LAW = _wake.path('core_law')

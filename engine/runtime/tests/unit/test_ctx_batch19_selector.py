@@ -26,8 +26,7 @@ from sihruntime.gateway import Gateway
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_agents, load_plan
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TEST_BODY = 'def test_red():\n    assert 1 == 2\n\n\ndef test_green():\n    assert 1 == 1\n'
 

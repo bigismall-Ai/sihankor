@@ -30,8 +30,7 @@ import sys
 import unittest
 from pathlib import Path
 from bench import judge as judgemod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 NODE_SHORT = 'tests/test_config/test_config.py::test_translation_progress_classes_command_line'
 NODE_FALSE = NODE_SHORT + '_false'

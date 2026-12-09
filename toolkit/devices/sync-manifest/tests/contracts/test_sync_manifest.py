@@ -18,8 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TOOL = _wake.path('file_py_sync_manifest_py')
 
 def _git(root: Path, *args: str) -> None:

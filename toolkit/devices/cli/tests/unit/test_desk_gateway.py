@@ -13,9 +13,8 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-import boot
-REPO = boot.repo_root(Path(__file__))
-import pathreg  # noqa: E402 沙盒面 seam（测试自建）
+REPO = _wake.project_dir(Path(__file__))
+import pathreg
 import desk_gateway as dg
 PROJECT = str(REPO)
 

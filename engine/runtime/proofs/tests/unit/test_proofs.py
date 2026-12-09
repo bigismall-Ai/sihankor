@@ -11,8 +11,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
 SPECS = [('accept-gate-faithful.py', 'accept-gate-faithful'), ('ledger-chain-faithful.py', 'ledger-chain-faithful')]
 

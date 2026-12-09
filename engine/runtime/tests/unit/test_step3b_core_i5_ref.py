@@ -17,8 +17,7 @@ import governance_recovery
 from governance_ledger import Ledger
 from governance_recovery.markers import BACKUP_INTENT, MarkerError, append_marker, load_markers, marker_path
 from governance_replica.freeze import CHECKPOINT_SCOPE, ControlLedgerError, LedgerControlLedger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'A-R5'
 ISOLATED_ROOT = FIX_TMP / 'test_step3b_core_i5_ref'

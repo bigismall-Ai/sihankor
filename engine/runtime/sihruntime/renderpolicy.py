@@ -17,7 +17,6 @@ import desk_wake as _wake
 import os
 import tomllib
 from pathlib import Path
-import boot
 DEFAULT_PATH = _wake.path_join('runtime_config', 'render_policy.toml')
 ENV_PATH = 'SIH_RENDER_POLICY'
 MESSAGE_SLOTS = ('system', 'user', 'user_prefix', 'history')

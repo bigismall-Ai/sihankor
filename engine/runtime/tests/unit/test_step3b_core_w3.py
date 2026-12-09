@@ -12,8 +12,7 @@ from governance_integration.contracts import LEDGER_CONTROL_AUTHORITY, PRODUCTIO
 from governance_integration.device_controller import CheckpointAuthorityAdapter, DeviceControllerAdapter
 from governance_ledger import Ledger
 from governance_replica.freeze import CONTROL_DB_VERSION, CHECKPOINT_SCOPE, ControlLedgerError, LedgerControlLedger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_w3.py'
 

@@ -47,8 +47,7 @@ from sihruntime.policy import PolicyError, load_agents, load_capability_set
 from sihruntime.providers import PROVIDERS
 from bench import bank as bankmod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_BANK = _wake.path('runtime_bench') / 'bank.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES

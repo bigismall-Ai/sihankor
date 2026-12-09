@@ -24,8 +24,7 @@ import unittest
 from pathlib import Path
 import eyes
 from eyes.llm import LlmJudge
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 POLICY_PATH = _wake.path('core_law') / 'eye-policy.toml'
 

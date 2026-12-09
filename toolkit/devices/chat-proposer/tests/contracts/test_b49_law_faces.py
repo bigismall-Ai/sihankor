@@ -33,8 +33,7 @@ from sihruntime.devices import PLATES, DeviceError, git_commit, snapshot_tree
 from sihruntime.engine import Engine, Session
 from sihruntime.gateway import Gateway
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _git(cwd: Path, *args: str) -> str:

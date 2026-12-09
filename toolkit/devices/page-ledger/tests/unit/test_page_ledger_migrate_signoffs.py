@@ -45,8 +45,7 @@ from page_ledger.dag import heads
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 TS = MS.LEGACY_TS
 BATCH = MS.LEGACY_BATCH_ID

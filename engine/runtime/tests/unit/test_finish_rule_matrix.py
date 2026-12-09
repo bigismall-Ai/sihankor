@@ -26,8 +26,7 @@ import unittest
 from pathlib import Path
 import _control_env
 from sihruntime.engine import Engine, wo_event_kinds
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _git(cwd: Path, *args: str) -> str:

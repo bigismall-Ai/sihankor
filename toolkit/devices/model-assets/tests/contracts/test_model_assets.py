@@ -31,7 +31,7 @@ from pathlib import Path
 from bench import local_bridges as bridges_mod
 from bench import model_assets as ma
 import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LAW_PATH = _wake.path('core_law') / 'model-assets.toml'
 

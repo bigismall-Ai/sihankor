@@ -16,8 +16,7 @@ TEST_DIR = Path(__file__).resolve().parent
 from _shared_lock import shared_test_lock
 from governance_ledger.store import SCHEMA as V1_SCHEMA, integrity_problems
 from governance_ledger.migrate_v3 import CONTROL_TABLE_SQL, MigrationFailure, migrate_v3
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_migrate_v3.py'
 ISOLATED_ROOT = Path(os.environ.get('SIH_LEDGER_HOME', str(FIX_TMP / 'A-R3-zero-digest')))

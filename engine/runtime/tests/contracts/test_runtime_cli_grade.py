@@ -26,8 +26,7 @@ import types
 import unittest
 from pathlib import Path
 from unittest import mock
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 import sihruntime.cli as sihcli
 DIFF_A = 'diff --git a/astropy/astropy/modeling/fitting.py b/astropy/astropy/modeling/fitting.py\nindex 3333333..4444444 100644\n--- a/astropy/astropy/modeling/fitting.py\n+++ b/astropy/astropy/modeling/fitting.py\n@@ -10,3 +10,3 @@\n-    old = 3\n+    new = 4\n'

@@ -14,8 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import direction as D
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 GOAL = 'G-MATH-MODEL-PARADIGM'
 TEXT = '任何改门的提交必须先跑核签门'
 

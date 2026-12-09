@@ -40,8 +40,7 @@ from sihruntime.engine import Engine, fold
 from sihruntime.providers import PROVIDERS, _final
 from sihruntime import context as ctxmod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 for p in (str(_wake.path('toolkit_devices')),):
     if p not in sys.path:

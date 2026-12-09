@@ -10,8 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 CLAIMS_ROOT = _wake.path('toolkit_devices') / 'governance_replica'
 PY_DIR = _wake.path('toolkit_devices')
 TOOLS_DIR = REPO / 'tools'

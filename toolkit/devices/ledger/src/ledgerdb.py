@@ -51,8 +51,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from ledgerdb_backup_guard import authorized_backup
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path_join('core_law', 'ledger-policy.toml')
 REQUIRED_DB_KEYS = ('path_env', 'default_path', 'journal_mode', 'busy_timeout_ms')
 OPTIONAL_DB_KEYS = ('setup_retry_attempts', 'setup_retry_backoff_ms')

@@ -15,9 +15,8 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
-import boot
 import guide
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 _KEY_ROWS = {str(r['id']): r for r in tomllib.loads(_wake.registry_path().read_text(encoding='utf-8'))['paths']}
 PY_REL = _wake.rel('toolkit_devices')
 DEV_REL = str(_KEY_ROWS['toolkit_devices']['target'])

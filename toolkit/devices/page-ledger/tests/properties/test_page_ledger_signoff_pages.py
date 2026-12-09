@@ -33,7 +33,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import signoff as S
 from page_ledger import migrate_signoffs as MS
@@ -41,7 +41,6 @@ from page_ledger import signoff_pages as SP
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
-import boot
 POLICY = load_policy()
 SIGNOFF_POL = S.load_policy()
 POLICY_META = {'id': SIGNOFF_POL['policy']['id'], 'version': SIGNOFF_POL['_version']}

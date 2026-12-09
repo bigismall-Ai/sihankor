@@ -45,8 +45,7 @@ from page_ledger.canon import canonical_json
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from datetime import datetime, timedelta, timezone
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TS = (datetime.now(timezone.utc) - timedelta(hours=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
 VIA = 'test_page_ledger_archive_candidates'
 STREAMS = ('gate', 'lease', 'taskbook-runs')

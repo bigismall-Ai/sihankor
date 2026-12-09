@@ -20,13 +20,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(REPO_ROOT / 'py'))
 import ledgerdb
 import taskbook
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-import boot
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 STREAM = 'taskbook-runs'
 _TEST_DIR = Path(__file__).resolve().parent

@@ -27,8 +27,7 @@ from pathlib import Path
 from unittest.mock import patch
 import ledgerdb
 from ledgerdb import LedgerError, append_event, canonical_json, connect, count_events, import_legacy, init_db, iter_events, load_policy, verify_chain
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 LEGACY_GATE = _wake.path('gate_ledger')
 PY_DIR = str(_wake.path('toolkit_devices'))
 APPEND_SCRIPT = '\nimport sys\nsys.path.insert(0, sys.argv[1])\nimport ledgerdb\npy_dir, db_path, stream, tag, n, ts = sys.argv[1:7]\npolicy = ledgerdb.load_policy()\nconn = ledgerdb.connect(db_path, policy)\nledgerdb.init_db(conn)\nfor i in range(int(n)):\n    ledgerdb.append_event(conn, stream, "gate_run", tag + "-" + str(i),\n                          {"tag": tag, "i": i}, ts=ts, origin="live",\n                          dedup_key=tag + ":" + str(i), policy=policy)\nconn.close()\n'

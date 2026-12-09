@@ -17,8 +17,7 @@ import unittest
 from pathlib import Path
 import context_assembler as ca
 from sihruntime.engine import Engine
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BUDGET = 32000
 LONG_SHARES = {'tool-result': 0.42, 'repo-map': 0.01, 'snippet': 0.01, 'skill': 0.01, 'tool-def': 0.01, 'progress-doc': 0.01}

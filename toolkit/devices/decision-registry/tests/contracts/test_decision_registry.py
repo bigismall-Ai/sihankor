@@ -7,8 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import decision_registry as dr
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path('core_law') / 'decision-policy.toml'
 
 def _repo(tmp: Path) -> Path:

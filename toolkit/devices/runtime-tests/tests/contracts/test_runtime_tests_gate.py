@@ -24,8 +24,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 import runtime_tests as rt
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 PIN = 'runtime/tests/test_lease.py'
 

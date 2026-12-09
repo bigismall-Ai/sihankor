@@ -24,8 +24,7 @@ import unittest
 from pathlib import Path
 from sihruntime import handbook
 from sihruntime.devices import PLATES
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BIN = _wake.path('file_runtime_bin_sih')
 CAPABILITIES = '\n[capability.writer]\ncharter = "写手"\nprovider = "p"\nmodel = "m"\ntools = ["read_file"]\nbudget = { calls = 1, tokens = 2, context_tokens = 3 }\nmax_turns = 1\n\n[capability.newthing]\ncharter = "新能力面"\nprovider = "p"\nmodel = "m"\ntools = ["read_file", "search"]\nbudget = { calls = 9, tokens = 90, context_tokens = 9 }\nmax_turns = 2\n'

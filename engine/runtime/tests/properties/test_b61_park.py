@@ -46,8 +46,7 @@ from sihruntime.engine import Engine, Session, fold
 from sihruntime.ledger import Ledger
 from bench import runner as rn
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 class _CaptureProvider:
     """不收工具、直接交卷：只为把开档走通（不真调模型——判卷零 LLM 面）。"""

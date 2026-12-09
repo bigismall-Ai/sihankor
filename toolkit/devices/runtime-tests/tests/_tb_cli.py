@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """共享帮手 `_tb_cli`——经总台跑 taskbook 子命令（四处重复并成这一份）。
 
 P3-B11-OPENINGS 第一批：taskbook 开口（替身后端注入＋可指定账路）配套。
@@ -23,17 +22,12 @@ test_page_ledger_readover／test_page_ledger_work_gate）各抄了一份同款�
 
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import sys
 from pathlib import Path
-
-
-from tests._dev_cli import dev_cli  # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-REPO = boot.repo_root(Path(__file__))
-
-TOOL = "taskbook"
-
+from tests._dev_cli import dev_cli
+REPO = _wake.project_dir(Path(__file__))
+TOOL = 'taskbook'
 
 def tb_cli(*argv: str) -> dict:
     """经总台（boot.call）跑 taskbook 子命令；回执四格（exit／status／detail／stderr）。
@@ -42,4 +36,3 @@ def tb_cli(*argv: str) -> dict:
     （实现并入共享帮手 `_dev_cli`——第十一批四处抄一份会各自漂，第十二批并一份。）
     """
     return dev_cli(TOOL, *argv)
-

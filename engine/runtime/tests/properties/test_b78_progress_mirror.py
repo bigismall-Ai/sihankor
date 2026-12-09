@@ -44,8 +44,7 @@ from sihruntime import renderpolicy
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import sha16
 from sihruntime.engine import Engine, Session, fold
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 REPO_LAW = _wake.path('core_law')
 REPO_POLICY = _wake.path('core_law') / 'liveness-policy.toml'
 EXPECTED_SHARES = {'progress-mirror': 0.05, 'intent': 0.01, 'handoff-shared': 0.01, 'intent-history': 0.01, 'task': 0.1, 'tool-result': 0.16, 'verify-result': 0.12, 'history': 0.03, 'snippet': 0.07, 'progress-doc': 0.05}

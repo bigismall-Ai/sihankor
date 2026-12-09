@@ -19,8 +19,7 @@ import sys
 import unittest
 from pathlib import Path
 from boot import call
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TOOL = 'derive-check'
 READ_ONLY_DIRS = (_wake.rel('core_mathematical_model'), _wake.rel('witness_fixtures'), str(Path(_wake.rel('generated')) / 'model'))
 

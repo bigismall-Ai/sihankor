@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。
 协议与来历（chat-entry 拆解检出接线批）：聊天口的判同塔跑在服务进程带不起 onnxruntime 的
 python 里——用子进程桥隔离依赖：服务进程（chat_entry/chat_web）经 TowerBridge 启动
@@ -21,19 +20,14 @@ onnx/vocab（换装前共席位兜底）→ 清单缺省 core/law/model-assets.t
 经 TowerBridge 程序调用；铭牌随 chat-entry 批注）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import sys
 from pathlib import Path
-
 MAXLEN = 128
 BATCH = 16
-# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
-# src 面），根与逻辑键一律经引导件取——**不数父目录、不猜布局**。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-ROOT = boot.repo_root(Path(__file__))
-
+ROOT = _wake.project_dir(Path(__file__))
 
 def _resolve() -> tuple[str, str]:
     """模型件解析（五级·模型资产入仓批 2026-11-14）：env SIH_CHAT_TOWER_* → 接入件
@@ -44,47 +38,44 @@ def _resolve() -> tuple[str, str]:
     try:
         law = ma.load_law()
     except ma.ModelAssetError as exc:
-        print(f"指纹清单不可用：{exc}", file=sys.stderr, flush=True)
+        print(f'指纹清单不可用：{exc}', file=sys.stderr, flush=True)
         law = None
-    raw = ma.chat_raw_values("tower")
+    raw = ma.chat_raw_values('tower')
     root = ma.models_root(law) if law is not None else ma.REPO
     out: list[str] = []
-    for role in ("tower_onnx", "tower_tok"):
-        value = raw.get(role, "")
+    for role in ('tower_onnx', 'tower_tok'):
+        value = raw.get(role, '')
         if law is not None:
             path, refusal = ma.resolve_asset(law, role, raw=value, root=root)
             if refusal or path is None:
-                print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}",
-                      file=sys.stderr, flush=True)
+                print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}", file=sys.stderr, flush=True)
                 return None
             value = str(path)
         out.append(value)
-    return out[0], out[1]
-
+    return (out[0], out[1])
 
 def main() -> int:
     resolved = _resolve()
     if resolved is None:
         return 3
     onnx, vocab = resolved
-    if not onnx or not vocab or not Path(onnx).is_file() or not Path(vocab).is_file():
-        print("判同塔模型件不在场（env/接入件/暗格/清单五级皆无或不齐）", file=sys.stderr, flush=True)
+    if not onnx or not vocab or (not Path(onnx).is_file()) or (not Path(vocab).is_file()):
+        print('判同塔模型件不在场（env/接入件/暗格/清单五级皆无或不齐）', file=sys.stderr, flush=True)
         return 3
     try:
         import numpy as np
         import onnxruntime as ort
         from tokenizers import BertWordPieceTokenizer
     except ImportError as e:
-        print(f"判同塔依赖不在（onnxruntime/tokenizers/numpy）：{e}", file=sys.stderr, flush=True)
+        print(f'判同塔依赖不在（onnxruntime/tokenizers/numpy）：{e}', file=sys.stderr, flush=True)
         return 3
     ort.set_default_logger_severity(3)
     so = ort.SessionOptions()
     so.intra_op_num_threads = 2
     so.inter_op_num_threads = 1
     so.enable_cpu_mem_arena = False
-    sess = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
-    tok = BertWordPieceTokenizer(vocab, lowercase=False, clean_text=True,
-                                 strip_accents=None, handle_chinese_chars=True)
+    sess = ort.InferenceSession(onnx, so, providers=['CPUExecutionProvider'])
+    tok = BertWordPieceTokenizer(vocab, lowercase=False, clean_text=True, strip_accents=None, handle_chinese_chars=True)
 
     def embed(texts: list[str]):
         ids = np.zeros((len(texts), MAXLEN), dtype=np.int64)
@@ -92,45 +83,41 @@ def main() -> int:
         for i, t in enumerate(texts):
             seq = tok.encode(t).ids[:MAXLEN]
             if len(seq) == MAXLEN:
-                seq = seq[: MAXLEN - 1] + [102]
-            ids[i, : len(seq)] = seq
-            am[i, : len(seq)] = 1
+                seq = seq[:MAXLEN - 1] + [102]
+            ids[i, :len(seq)] = seq
+            am[i, :len(seq)] = 1
         out = []
         for i in range(0, len(texts), BATCH):
             b = slice(i, i + BATCH)
-            feed = {"input_ids": ids[b], "attention_mask": am[b],
-                    "token_type_ids": np.zeros_like(ids[b])}
+            feed = {'input_ids': ids[b], 'attention_mask': am[b], 'token_type_ids': np.zeros_like(ids[b])}
             out.append(np.asarray(sess.run(None, feed)[0], dtype=np.float64))
         return np.concatenate(out, axis=0)
-
-    for line in sys.stdin:                          # 长活：逐行一问一答（会话期复用一桥）
+    for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
         try:
             req = json.loads(line)
-            pairs = req.get("pairs", []) if isinstance(req, dict) else None
+            pairs = req.get('pairs', []) if isinstance(req, dict) else None
             if not isinstance(pairs, list):
-                raise ValueError("pairs 不是列表")
-            flat, keep = [], []
+                raise ValueError('pairs 不是列表')
+            flat, keep = ([], [])
             for pair in pairs:
                 if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                    raise ValueError(f"对子形不合：{pair!r}")
+                    raise ValueError(f'对子形不合：{pair!r}')
                 flat.extend((str(pair[0]), str(pair[1])))
                 keep.append(True)
             if not flat:
-                print(json.dumps({"scores": []}), flush=True)
+                print(json.dumps({'scores': []}), flush=True)
                 continue
             vecs = embed(flat)
             scores = []
             for i in range(0, len(flat), 2):
                 d = float((vecs[i] * vecs[i + 1]).sum())
                 scores.append(round(min(1.0, max(0.0, d)), 6))
-            print(json.dumps({"scores": scores}), flush=True)
-        except Exception as e:                       # 桥不死：单请求如实答错
-            print(json.dumps({"error": str(e)}), flush=True)
+            print(json.dumps({'scores': scores}), flush=True)
+        except Exception as e:
+            print(json.dumps({'error': str(e)}), flush=True)
     return 0
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())

@@ -23,8 +23,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import redblue
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 RED_BOOK = '# 红队攻击书 · 夹具\n\n## 三、逐击\n\n1. 机制一：收工闸判的是「有没有任何一条判卷 pass」。\n2. 机制二：锁只护住了写，没护住算 prev/t/hash 这一步。\n3. 机制三：终局 reason 的 N 与列出的命令条数对不上。\n'
 BLUE_BOOK = '# 蓝队防守书 · 夹具\n\n## 三、逐条论断\n\n1. 防守论断一：判卷口径与终局 reason 两本账须能机械对表。\n4. 防守论断四：并发写面须有性质测试兜底。\n'

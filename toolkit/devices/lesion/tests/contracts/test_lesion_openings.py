@@ -20,8 +20,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from boot import call
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TOOL = 'lesion'
 LAW_PARTS = Path(_wake.rel('core_law')).parts
 POLICY_SRC = _wake.path('core_law') / 'lesion-policy.toml'

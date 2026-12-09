@@ -21,12 +21,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import enforcement_registry as er
 import ledgerdb
 from ledgerdb import LedgerError
-import boot
 LEGACY_GATE = _wake.path('gate_ledger')
 
 def _row(commit: str, gates: dict | None=None, ts: str='2026-12-02T00:00:00Z') -> dict:

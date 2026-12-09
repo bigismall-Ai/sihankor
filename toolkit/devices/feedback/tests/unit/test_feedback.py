@@ -44,12 +44,11 @@ import types
 import unittest
 from pathlib import Path
 import boot
-REPO_ROOT = boot.repo_root()
+REPO_ROOT = _wake.project_dir()
 import pathreg
 import enforcement_registry as ereg
 import feedback as fb
-REPO = boot.repo_root(Path(__file__))
-# 测试自建句柄（沙盒面 seam；被测件本身已改 `_wake` 取值面）
+REPO = _wake.project_dir(Path(__file__))
 PATHS = pathreg.Registry(REPO)
 
 def _declared(reg, rel):

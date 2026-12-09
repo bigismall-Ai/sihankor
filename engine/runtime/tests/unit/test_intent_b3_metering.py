@@ -29,8 +29,7 @@ from sihruntime.engine import Engine, Session, fold, resolve_fixture, spend_tota
 from sihruntime.gateway import DEFAULT_EXTERNAL_CALL_TOKENS, DEFAULT_EXTERNAL_SESSION_TOKENS, Gateway, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENTS_BASIC = '[agent.writer]\ncharter = "写手：先看再改。"\nprovider = "b3-capture"\nmodel = "demo"\ntools = ["read_file", "search"]\nbudget = { calls = 20, tokens = 1000000, context_tokens = 8000 }\nmax_turns = 2\n'
 PLAN_ONE_STEP = '[plan.p]\ndescription = "B3 夹具：单步立即交卷"\n\n[[plan.p.step]]\nid = "investigate"\nagent = "writer"\nneeds = []\n'

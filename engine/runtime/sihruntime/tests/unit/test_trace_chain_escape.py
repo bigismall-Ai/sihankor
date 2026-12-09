@@ -29,8 +29,7 @@ from sihruntime import trace
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ACTOR = 'writer'
 MULTI_LINE_EXCERPT = 'E   AssertionError: expected "base\\n" != "GOOD\\n"\nE    +  where "base\\n" = <Result at 0x7f>.text'

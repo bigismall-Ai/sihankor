@@ -25,8 +25,7 @@ from sihruntime.devices import _git_porcelain, _tree_digest, expand, locator_ent
 from sihruntime.engine import Engine, Session, fold
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS, _final, _tool
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ALLOWED_REASONS = {'堆栈命中', '同文件符号', '导入邻居'}
 

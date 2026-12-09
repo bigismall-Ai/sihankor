@@ -27,8 +27,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import lesion
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 POLICY_SRC = _wake.path('core_law') / 'lesion-policy.toml'
 PRE = {'source_closed_set': ['model-coverage-yellow', 'registry-broken', 'autopsy-finding', 'mutation-red', 'human-report'], 'entry_fields': ['id', 'source', 'evidence_ref', 'found_at', 'state', 'note'], 'states': ['open', 'dispatched', 'cleared', 'withdrawn'], 'legal_chain': ['open', 'dispatched', 'cleared'], 'illegal_transition': ('cleared', 'open'), 'aggregate_fixture': {'yellow': 3, 'broken': 2, 'human': 1, 'total': 6}, 'aggregate_after_source_change': {'yellow': 4, 'broken': 2, 'human': 1, 'total': 7}}

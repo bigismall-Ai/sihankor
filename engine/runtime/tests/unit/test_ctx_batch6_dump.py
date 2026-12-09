@@ -19,8 +19,7 @@ from sihruntime.canon import canonical_json, sha16
 from sihruntime.devices import PLATES
 from sihruntime.gateway import Gateway, Reject
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENT = {'id': 'writer', 'charter': '写手', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['read_file', 'dump', 'expand'], 'budget': {'calls': 30, 'tokens': 200000, 'context_tokens': 4000}}
 

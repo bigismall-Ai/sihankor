@@ -44,8 +44,7 @@ from sihruntime.engine import Engine, EngineError, _fail_batch_count, spend_tota
 from sihruntime.exec_audit import verify_chain as audit_verify_chain
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger, LedgerError
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 JUDGED_KIND = None
 

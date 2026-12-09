@@ -17,8 +17,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from sihruntime.intentpipe import adapter, compress, contract
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def small_tree():

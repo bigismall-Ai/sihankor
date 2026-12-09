@@ -34,8 +34,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Session
 from sihruntime.ledger import Ledger
 import runtime_tests as rtmod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 def _git(repo: Path, *argv: str) -> None:
     subprocess.run(['git', '-C', str(repo), *argv], check=True, capture_output=True, text=True)

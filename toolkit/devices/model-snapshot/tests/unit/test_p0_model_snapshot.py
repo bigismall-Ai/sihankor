@@ -37,7 +37,7 @@ import tempfile
 import unittest
 from pathlib import Path
 RUNTIME = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(RUNTIME))
 sys.path.insert(0, str(RUNTIME / 'tests'))
 sys.path.insert(0, str(REPO_ROOT / 'py'))
@@ -49,9 +49,8 @@ from sihruntime.gateway import Gateway
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger
 from sihruntime.providers import IDENTITY_KEYS, OpenAICompatible, _assemble_openai_sse, _from_anthropic_message, _sse_events, response_identity
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-import boot
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
 TASKBOOK_POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'

@@ -23,8 +23,7 @@ import csv
 import os
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TESTS_DIR = _wake.path('tests')
 OWNER_TABLE = _wake.path_join('runtime_tests_config', 'ownership.csv')
 SKIP_NAMES = {'_ledger_mode.py', 'test_b18_read_projection.py', 'test_ctx_batch87_assets.py', 'test_dispatch_contract.py', 'test_gate_ledger_db.py', 'test_handbook_auto_refresh.py', 'test_lawcov_coverage.py', 'test_lawcov_page_root_wiring.py', 'test_lease.py', 'test_lease_cancel.py', 'test_lease_cancel_db_runs.py', 'test_lease_ledger_db.py', 'test_ledger_first_write.py', 'test_ledger_launch_door.py', 'test_ledger_mode_dispatch.py', 'test_ledger_page_mode_probe.py', 'test_ledger_page_only_wiring.py', 'test_ledger_page_root_injector.py', 'test_ledger_writer_wrapper.py', 'test_ledgerdb_redstop_fence.py', 'test_p05_signoff_scope.py', 'test_p0_model_snapshot.py', 'test_page_ledger_adapters.py', 'test_page_ledger_cluster.py', 'test_page_ledger_export.py', 'test_page_ledger_pairing.py', 'test_page_ledger_readover.py', 'test_page_ledger_repair_auth_fence.py', 'test_page_ledger_signoff_batch.py', 'test_page_ledger_signoff_pages.py', 'test_page_ledger_work_gate.py', 'test_secret_boundary.py', 'test_signoff_packet_hash_binding.py', 'test_signoff_window_packet.py', 'test_taskbook2.py', 'test_taskbook_experiment_exam.py', 'test_taskbook_runs_db.py', 'test_writer_dual_write_contract.py', 'test_lawcov_packet_audit.py', 'test_page_ledger_cutover.py'}

@@ -28,8 +28,7 @@ import sys
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 POLICY = _wake.path_join('core_law', 'lease-policy.toml')
 TOOL = 'queue-consume'
 REQUIRED_SECTIONS = ('schema', 'states', 'events', 'params', 'sweep', 'wiring', 'ledger', 'queue', 'consume')

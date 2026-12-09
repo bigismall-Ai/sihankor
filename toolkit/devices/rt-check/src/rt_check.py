@@ -39,8 +39,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 PY = _wake.path('toolkit_devices')
 MODEL = _wake.path('core_mathematical_model')
 CLAIMS = MODEL / '_material' / 'claims.toml'

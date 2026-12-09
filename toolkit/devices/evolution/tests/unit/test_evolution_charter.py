@@ -28,8 +28,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import evolution
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 LAW = _wake.path('core_law')
 POLICY_SRC = _wake.path('core_law') / 'evolution-policy.toml'

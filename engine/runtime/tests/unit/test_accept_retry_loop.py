@@ -50,8 +50,7 @@ from sihruntime.canon import canonical_json
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine, fold
 from sihruntime.policy import PolicyError, load_capability_set, load_plan
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 INTENT_OPENED = 'intent.hypothesis.opened'
 INTENT_TRANSITIONED = 'intent.hypothesis.transitioned'

@@ -37,8 +37,7 @@ from unittest import mock
 from bench import bank as bankmod
 from bench import cli as climod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LAW_PATH = _wake.path('core_law') / 'semantic-gate.toml'
 BRIDGE_ENVS = ('SIH_TOWER_PYTHON', 'SIH_CHAT_FILL_PYTHON', 'SIH_CHAT_TOWER_ONNX', 'SIH_CHAT_TOWER_VOCAB', 'SIH_CHAT_FILL_WIRING')

@@ -31,8 +31,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import taskbook
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 POSITIVE_BOOK = '# 预算零值批 · 施工图（mcode 任务书，2026-11-14）\n\n> 你在 /Users/moc/workspaces/SiAgent/sihankor-wt-budget（git worktree，基线 2511cf4，分支 law/budget-zero）干活。\n> 一句话目标：**立「budget 数值 0＝不设预算」语义（AGT-06 该档不执法），并把 bench 跑题场景的内层写作预算掐掉（0 化，外层护栏 150 万字/60 轮独扛收口）。**\n> 用户裁定原话（2026-11-14）：「预算不可越的数值可以改成 0，就是不设预算。」\n> 先读：runtime/sihruntime/gateway.py:234 _spent_tokens、runtime/bench/bank.toml [run]、runtime/bench/runner.py run_real 的外层护栏面。\n\n## 设计（定死，别另起）\n\n1. **语义立法**：工牌 budget 任一档数值 **0＝该档不设**；正值行为逐字节不变。\n2. **gateway 两处短路**：tokens 判定与 calls 判定改 0 值不执法。\n\n## 执行受阻协议\n\n宿主闸挡解释器时：静态施工＋考题齐交付＋标注预期红绿点，验证归主编排补跑；绕行命令\n`uv run --no-project --python-preference only-system python3` 优先用。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_budget_zero.py）\n\n①tokens=0：全程无 AGT-06 拒；\n②calls=0：同理调用次数不拒；\n③正值行为逐字节不变。\n\n## 验收（照抄进报告）\n\n先红后绿双阶段；`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归；AGENTS/HANDBOOK 重渲有 diff 补笔提交（最终提交之后跑）。\n\n## 边界\n\n不 push、不合并、不 sign；不动 _spent_tokens 计数口径。commit（--no-verify）：`feat: 预算零值语义——budget 档 0=不设`\n\n## 报告格式\n\n①先红后绿摘录（文件:行） ②改动清单 ③五考题实跑 ④验收照抄（含补笔证明） ⑤偏差如实 ⑥遗留\n'

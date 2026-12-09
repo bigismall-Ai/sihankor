@@ -24,8 +24,7 @@ import tomllib
 import unittest
 from pathlib import Path
 import tide_poc
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REVERSE_HINTS = ('reverse', 'rev_', 'inverted', 'backward', 'upstream_index')
 

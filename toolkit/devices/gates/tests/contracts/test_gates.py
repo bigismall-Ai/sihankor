@@ -26,8 +26,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 GATE_CMD = ['verify', '--root', 'ledger', '--require-checkpoint']
 
 def _fake_run(returncodes):

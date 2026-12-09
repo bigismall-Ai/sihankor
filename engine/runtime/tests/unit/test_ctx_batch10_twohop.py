@@ -16,8 +16,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from sihruntime.devices import locator_entries, preflight
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ENTRY_KEYS = {'path', 'symbol', 'lineno', 'span', 'reason'}
 REASONS = {'堆栈命中', '导入邻居', '调用图2跳', '任务词命中'}

@@ -35,7 +35,6 @@ sys.path.insert(0, str(REPO / 'py'))
 sys.path.insert(0, str(RUNTIME))
 from sihruntime import shell_sandbox
 from sihruntime.devices import DeviceError, background_job, shell
-import boot
 _TIGHT_LIMITS = '\n[schema]\nid = "shell-isolation-policy-tight"\n[limits]\nmemory_mb = 1024\ncpu_seconds = 1\nmax_processes = 4\nmax_output_bytes = 4096\nwall_clock_s = 20\n[platforms]\nmacos = "sandbox-exec"\nlinux = "bwrap"\nother = "unsupported"\n[paths]\ndenied_read_roots = ["/etc", "/private/etc"]\ntemp_roots = ["/private/tmp", "/tmp"]\nwrite_allow_literals = ["/dev/null"]\nimmutable_law_regexes = ["^.*/core/law(/.*)?$"]\n[profiles.macos]\ntemplate = """\n(version 1)\n(allow default)\n(deny network*)\n(deny file-write*)\n(allow file-write* __WRITE_WORKSPACE__ __WRITE_SCOPE__ __WRITE_LITERALS__)\n(deny file-write* __WRITE_DENY__)\n(deny file-read* __READ_HOME__)\n(allow file-read* __READ_SCOPE__)\n"""\n[backends.bwrap]\nkind = "argv"\nexe = "bwrap"\nunshare_all = true\ndie_with_parent = true\nro_bind_roots = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/etc"]\nroot_only_bind_roots = ["/root"]\nbind_roots = []\nlaw_ro_bind = true\nproc = "/proc"\ndev = "/dev"\n'
 _NO_BACKEND = _TIGHT_LIMITS.replace('macos = "sandbox-exec"', 'macos = "not-a-backend"')
 _BROKEN = '[schema]\nid = "broken"\n'

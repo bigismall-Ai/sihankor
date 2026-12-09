@@ -24,8 +24,7 @@ from pathlib import Path
 from unittest import mock
 from sihruntime import domainpacks, search_backends, webindex
 from sihruntime.devices import websearch
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_ROOT = Path(os.environ.get('SIH_REAL_ROOT', '/Users/moc/workspaces/SiAgent/experiments/domainpacks'))
 TASK_TOML = '\nid = "{id}"\nquestion = "这条自测任务问什么？请说明判据。"\ntask_class = "task.recreate"\ngate = "command"\nstandard = "silver"\nconfidence = "high"\nprovenance = ["https://example.test/source"]\n\n[gate_params]\ncommand = \'test -f answer.md\'\n'

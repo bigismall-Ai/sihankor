@@ -19,8 +19,7 @@ import tomllib
 import unittest
 from pathlib import Path
 import lease
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path('core_law') / 'lease-policy.toml'
 LEDGER = _wake.path_unchecked('lease')
 

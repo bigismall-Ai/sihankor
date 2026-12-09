@@ -38,8 +38,7 @@ import sys
 import unittest
 from pathlib import Path
 from sihruntime import coldface
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 POLICY = {'source_whys': ['duplicate-identical', 'cold-evidence'], 'entry_cap': 12}
 REAL_OUT_HASH = '601f210a8aa54696'

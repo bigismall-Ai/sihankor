@@ -39,8 +39,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 PYLINT_7114_REPO = REPO / 'generated' / 'bench' / 'ranges' / 'swe-lite__pylint-dev__pylint-7114' / 'repo'
 

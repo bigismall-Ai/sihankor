@@ -19,8 +19,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 import sys
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 _spec = importlib.util.spec_from_file_location('model_coverage', _wake.path('file_py_model_coverage_py'))
 mc = importlib.util.module_from_spec(_spec)
 assert _spec.loader is not None

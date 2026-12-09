@@ -24,8 +24,7 @@ from sihruntime.canon import sha16
 from sihruntime.engine import Engine, PREFLIGHT_PLAN
 from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
 DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'

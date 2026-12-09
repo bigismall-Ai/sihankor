@@ -9,8 +9,7 @@ import fcntl
 import os
 import tomllib
 from pathlib import Path
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 POLICY = _wake.path_join('core_law', 'concurrency-policy.toml')
 
 class ConcurrencyError(Exception):

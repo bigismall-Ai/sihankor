@@ -50,8 +50,7 @@ from sihruntime import mirror as mirrormod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.engine import Engine, Session, fold
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 REPO_LAW = _wake.path('core_law')
 LAW_BOOK = _wake.path('core_law') / 'liveness-policy.toml'
 RENDERER = _wake.path('runtime_sihruntime') / 'directive.py'

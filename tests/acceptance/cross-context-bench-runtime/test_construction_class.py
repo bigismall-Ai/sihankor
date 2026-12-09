@@ -31,8 +31,7 @@ from sihruntime.ledger import Ledger
 from sihruntime.policy import load_capability_set, load_tasks
 from sihruntime.providers import PROVIDERS
 from _approval_keys import install_keyring, sign_for
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 INTENT_OPENED = 'intent.hypothesis.opened'
 INTENT_TRANSITIONED = 'intent.hypothesis.transitioned'

@@ -33,104 +33,86 @@ files.<key>）＞ 清单缺省（core/law/model-assets.toml——模型资产入
 test_semantic_gate.py 有静态绊线＋动态零调用断言钉着）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import os
 import threading
 import tomllib
 from pathlib import Path
-
-import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
-REPO = boot.repo_root(Path(__file__))
-
-#: 塔缺席闭集（照 py/chat_entry.py TOWER_ABSENT；模型资产入仓批扩「指纹不符」——
-#: 守卫拒载/缺件/指纹不符共用的装载校验缺席值）。
-TOWER_ABSENT = ("判同塔不在场", "指纹不符")
-
-#: 填卡缺席闭集（照 py/chat_entry.py FillBridge 的缺席映射；模型资产入仓批扩「指纹不符」）。
-FILL_ABSENT = ("端点未配置", "端点报错", "端点不可达", "响应不合形", "指纹不符")
-
+REPO = _wake.project_dir(Path(__file__))
+TOWER_ABSENT = ('判同塔不在场', '指纹不符')
+FILL_ABSENT = ('端点未配置', '端点报错', '端点不可达', '响应不合形', '指纹不符')
 
 class BridgeAbsent(Exception):
     """桥缺席（原因取缺席闭集——塔单值／填卡四值；粘滞面由各桥自管）。"""
 
-
 def load_keys_doc(keys_rel: str) -> dict:
     """接入件现读（一段＝一条通道；缺件/坏件＝空册——缺席路径，不猜）。"""
-    path = REPO / str(keys_rel or "")
+    path = REPO / str(keys_rel or '')
     if not path.is_file():
         return {}
     try:
-        return tomllib.loads(path.read_text(encoding="utf-8"))
+        return tomllib.loads(path.read_text(encoding='utf-8'))
     except (OSError, tomllib.TOMLDecodeError, ValueError):
         return {}
 
-
 def _section_files(keys_doc: dict, section: str) -> dict:
     seg = keys_doc.get(section) if isinstance(keys_doc.get(section), dict) else {}
-    files = seg.get("files") if isinstance(seg.get("files"), dict) else {}
+    files = seg.get('files') if isinstance(seg.get('files'), dict) else {}
     return files
-
 
 def resolve_tower_files(bridge_cfg: dict, env: dict, keys_doc: dict) -> dict:
     """判同塔模型件路径（env＞接入件＞缺席）：{"onnx": …, "vocab": …}（缺席＝空串）。"""
-    tf = bridge_cfg.get("tower_files") or {}
-    files = _section_files(keys_doc, str(tf.get("section") or ""))
+    tf = bridge_cfg.get('tower_files') or {}
+    files = _section_files(keys_doc, str(tf.get('section') or ''))
     out = {}
-    for store, env_name, key in (("onnx", tf.get("env_onnx"), tf.get("onnx")),
-                                 ("vocab", tf.get("env_vocab"), tf.get("vocab"))):
-        value = str(env.get(str(env_name), "") or "").strip()
+    for store, env_name, key in (('onnx', tf.get('env_onnx'), tf.get('onnx')), ('vocab', tf.get('env_vocab'), tf.get('vocab'))):
+        value = str(env.get(str(env_name), '') or '').strip()
         if not value:
-            value = str(files.get(str(key), "") or "").strip()
+            value = str(files.get(str(key), '') or '').strip()
         out[store] = value
     return out
 
-
 def resolve_fill_wiring(bridge_cfg: dict, env: dict, keys_doc: dict) -> str:
     """填卡器 wiring 路径（env＞接入件＞缺席；缺席＝空串）。"""
-    ff = bridge_cfg.get("fill_files") or {}
-    files = _section_files(keys_doc, str(ff.get("section") or ""))
-    value = str(env.get(str(ff.get("env_wiring")), "") or "").strip()
+    ff = bridge_cfg.get('fill_files') or {}
+    files = _section_files(keys_doc, str(ff.get('section') or ''))
+    value = str(env.get(str(ff.get('env_wiring')), '') or '').strip()
     if not value:
-        value = str(files.get(str(ff.get("wiring")), "") or "").strip()
+        value = str(files.get(str(ff.get('wiring')), '') or '').strip()
     return value
 
-
-def _load_face(bridge_cfg: dict, env: dict, face_key: str,
-               raw_by_role: dict[str, str]) -> tuple[dict | None, dict[str, Path], list[str]]:
+def _load_face(bridge_cfg: dict, env: dict, face_key: str, raw_by_role: dict[str, str]) -> tuple[dict | None, dict[str, Path], list[str]]:
     """装载即验（法源 [bridge.models] 声明才验——判据住数据件）。
 
     返回 (law|None, 逐角色锚定路径, 红行清单)。law=None＝配置未声明模型资产面
     （政策面 load_policy 对真链 fail-closed 钉着必声明；直构桥不声明＝旧裸链照旧）。
     红行非空＝拒载点名（stderr）＋缺席值取法源 [guard].absent_value。
     """
-    models_cfg = bridge_cfg.get("models")
+    models_cfg = bridge_cfg.get('models')
     if not isinstance(models_cfg, dict) or not models_cfg:
-        return None, {}, []
+        return (None, {}, [])
     from . import model_assets as ma
-    law_path = Path(str(models_cfg.get("assets_law") or "").strip())
+    law_path = Path(str(models_cfg.get('assets_law') or '').strip())
     law = ma.load_law(law_path if law_path.is_absolute() else REPO / law_path)
-    absent = law["absent_value"]
+    absent = law['absent_value']
     if absent not in TOWER_ABSENT and absent not in FILL_ABSENT:
-        raise ma.ModelAssetError(
-            f"法源件 [guard].absent_value 越缺席闭集：{absent!r}（拒载 fail-closed）")
-    face = str(models_cfg.get(face_key) or "").strip()
+        raise ma.ModelAssetError(f'法源件 [guard].absent_value 越缺席闭集：{absent!r}（拒载 fail-closed）')
+    face = str(models_cfg.get(face_key) or '').strip()
     if not face:
-        raise ma.ModelAssetError(f"政策件 [bridge.models].{face_key} 缺（消费面须现读）")
+        raise ma.ModelAssetError(f'政策件 [bridge.models].{face_key} 缺（消费面须现读）')
     root = ma.models_root(law, env)
     resolved: dict[str, Path] = {}
     problems: list[str] = []
     for role, raw in raw_by_role.items():
-        path, refusal = ma.resolve_asset(law, role, raw=str(raw or ""), root=root)
+        path, refusal = ma.resolve_asset(law, role, raw=str(raw or ''), root=root)
         if refusal or path is None:
-            problems.append(refusal or f"{role}：解析不出")
+            problems.append(refusal or f'{role}：解析不出')
         else:
             resolved[role] = path
-    for line in ma.verify_face(law, face, root=root,
-                               resolved={r: str(p) for r, p in resolved.items()}):
+    for line in ma.verify_face(law, face, root=root, resolved={r: str(p) for r, p in resolved.items()}):
         problems.append(line)
-    return law, resolved, problems
-
+    return (law, resolved, problems)
 
 class TowerLinkBridge:
     """判同塔桥客户端：长活子进程（解释器跑法源 [bridge].tower_runner 指的 runner
@@ -138,19 +120,18 @@ class TowerLinkBridge:
     塔分同口径）。懒启动＋缺席粘滞＋逐问互斥＋select 读超时（照 py/chat_entry.py
     TowerBridge 纪律）；起不来／EOF／答非所问／读超时＝BridgeAbsent（闭集单值）。"""
 
-    def __init__(self, bridge_cfg: dict, *, env: dict | None = None):
+    def __init__(self, bridge_cfg: dict, *, env: dict | None=None):
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
-        self.runner = REPO / str(self.cfg.get("tower_runner") or "")
-        self.timeout = float(self.cfg.get("tower_read_timeout") or 120)
+        self.runner = REPO / str(self.cfg.get('tower_runner') or '')
+        self.timeout = float(self.cfg.get('tower_read_timeout') or 120)
         self.proc = None
-        self.absent = False                          # 缺席粘滞（首败即定，本实例不回）
-        self._lock = threading.Lock()                # 逐问互斥（共享桥）
+        self.absent = False
+        self._lock = threading.Lock()
 
     def _python(self) -> str:
-        name = str(self.cfg.get("tower_python_env") or "")
-        return (self.env.get(name, "").strip()
-                or str(self.cfg.get("tower_python_default") or "").strip())
+        name = str(self.cfg.get('tower_python_env') or '')
+        return self.env.get(name, '').strip() or str(self.cfg.get('tower_python_default') or '').strip()
 
     def _ensure(self) -> None:
         """懒启动：解释器不在／模型件不齐＝缺席（不冒充、不硬起）。
@@ -165,33 +146,27 @@ class TowerLinkBridge:
         if not python or not Path(python).is_file():
             self.absent = True
             raise BridgeAbsent(TOWER_ABSENT[0])
-        files = resolve_tower_files(self.cfg, self.env,
-                                    load_keys_doc(self.cfg.get("keys_rel")))
-        tf = self.cfg.get("tower_files") or {}
-        law, resolved, problems = _load_face(
-            self.cfg, self.env, "tower_face",
-            {str(tf.get("onnx") or ""): files["onnx"],
-             str(tf.get("vocab") or ""): files["vocab"]})
+        files = resolve_tower_files(self.cfg, self.env, load_keys_doc(self.cfg.get('keys_rel')))
+        tf = self.cfg.get('tower_files') or {}
+        law, resolved, problems = _load_face(self.cfg, self.env, 'tower_face', {str(tf.get('onnx') or ''): files['onnx'], str(tf.get('vocab') or ''): files['vocab']})
         if problems:
             self.absent = True
             from . import model_assets as ma
             ma.refuse_named(problems)
-            raise BridgeAbsent(law["absent_value"] if law else TOWER_ABSENT[-1])
+            raise BridgeAbsent(law['absent_value'] if law else TOWER_ABSENT[-1])
         if law is not None:
-            onnx, vocab = str(resolved[str(tf.get("onnx"))]), str(resolved[str(tf.get("vocab"))])
+            onnx, vocab = (str(resolved[str(tf.get('onnx'))]), str(resolved[str(tf.get('vocab'))]))
         else:
             absent_keys = [k for k, v in files.items() if not v or not Path(v).is_file()]
             if absent_keys:
                 self.absent = True
                 raise BridgeAbsent(TOWER_ABSENT[0])
-            onnx, vocab = files["onnx"], files["vocab"]
+            onnx, vocab = (files['onnx'], files['vocab'])
         child_env = dict(self.env)
-        child_env[str(tf.get("env_onnx") or "")] = onnx
-        child_env[str(tf.get("env_vocab") or "")] = vocab
+        child_env[str(tf.get('env_onnx') or '')] = onnx
+        child_env[str(tf.get('env_vocab') or '')] = vocab
         try:
-            self.proc = _sp.Popen([python, str(self.runner)],
-                                  stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
-                                  env=child_env)
+            self.proc = _sp.Popen([python, str(self.runner)], stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE, env=child_env)
         except OSError:
             self.absent = True
             raise BridgeAbsent(TOWER_ABSENT[0]) from None
@@ -209,26 +184,24 @@ class TowerLinkBridge:
                 raise BridgeAbsent(TOWER_ABSENT[0])
             self._ensure()
             try:
-                req = json.dumps({"pairs": [[str(a), str(b)] for a, b in pairs]},
-                                 ensure_ascii=False) + "\n"
-                self.proc.stdin.write(req.encode("utf-8"))
+                req = json.dumps({'pairs': [[str(a), str(b)] for a, b in pairs]}, ensure_ascii=False) + '\n'
+                self.proc.stdin.write(req.encode('utf-8'))
                 self.proc.stdin.flush()
                 ready, _, _ = select.select([self.proc.stdout], [], [], self.timeout)
                 if not ready:
-                    raise self._fail()               # 读超时
+                    raise self._fail()
                 line = self.proc.stdout.readline()
                 if not line:
-                    raise self._fail()               # 桥死（EOF）
-                doc = json.loads(line.decode("utf-8"))
-                out = doc.get("scores") if isinstance(doc, dict) else None
-                if not isinstance(out, list) or len(out) != len(pairs) or "error" in doc:
-                    raise self._fail()               # 答非所问／单请求报错
+                    raise self._fail()
+                doc = json.loads(line.decode('utf-8'))
+                out = doc.get('scores') if isinstance(doc, dict) else None
+                if not isinstance(out, list) or len(out) != len(pairs) or 'error' in doc:
+                    raise self._fail()
                 return [float(x) for x in out]
             except BridgeAbsent:
                 raise
             except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError):
                 raise self._fail() from None
-
 
 class FillCardBridge:
     """填卡桥客户端（FT-9A 本地拆解）：长活子进程（解释器跑法源 [bridge].fill_runner
@@ -238,21 +211,20 @@ class FillCardBridge:
     解释器不在／模型件不在＝「端点未配置」；桥死＝「端点报错」；读超时＝「端点不可达」；
     越形＝「响应不合形」。"""
 
-    def __init__(self, bridge_cfg: dict, *, env: dict | None = None):
+    def __init__(self, bridge_cfg: dict, *, env: dict | None=None):
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
-        self.runner = REPO / str(self.cfg.get("fill_runner") or "")
-        self.timeout = float(self.cfg.get("fill_read_timeout") or 180)
+        self.runner = REPO / str(self.cfg.get('fill_runner') or '')
+        self.timeout = float(self.cfg.get('fill_read_timeout') or 180)
         self.proc = None
-        self.absent = False                          # 缺席粘滞
-        self._absent_reason = ""
-        self.hello: dict | None = None               # 握手面（load_sec/face 自报）
+        self.absent = False
+        self._absent_reason = ''
+        self.hello: dict | None = None
         self._lock = threading.Lock()
 
     def _python(self) -> str:
-        name = str(self.cfg.get("fill_python_env") or "")
-        return (self.env.get(name, "").strip()
-                or str(self.cfg.get("fill_python_default") or "").strip())
+        name = str(self.cfg.get('fill_python_env') or '')
+        return self.env.get(name, '').strip() or str(self.cfg.get('fill_python_default') or '').strip()
 
     def _fail(self, reason: str) -> BridgeAbsent:
         self.absent = True
@@ -272,42 +244,36 @@ class FillCardBridge:
             return
         python = self._python()
         if not python or not Path(python).is_file():
-            raise self._fail("端点未配置")           # 解释器不在（env 未设且缺省不在本机）
-        wiring = resolve_fill_wiring(self.cfg, self.env,
-                                     load_keys_doc(self.cfg.get("keys_rel")))
-        ff = self.cfg.get("fill_files") or {}
-        law, resolved, problems = _load_face(
-            self.cfg, self.env, "fill_face",
-            {str(ff.get("wiring") or ""): wiring})
+            raise self._fail('端点未配置')
+        wiring = resolve_fill_wiring(self.cfg, self.env, load_keys_doc(self.cfg.get('keys_rel')))
+        ff = self.cfg.get('fill_files') or {}
+        law, resolved, problems = _load_face(self.cfg, self.env, 'fill_face', {str(ff.get('wiring') or ''): wiring})
         if problems:
             from . import model_assets as ma
             ma.refuse_named(problems)
-            raise self._fail(law["absent_value"] if law else FILL_ABSENT[-1])
+            raise self._fail(law['absent_value'] if law else FILL_ABSENT[-1])
         if law is not None:
-            wiring = str(resolved[str(ff.get("wiring"))])
-        if not wiring or not (Path(wiring) / "fill_ort_server.py").is_file():
-            raise self._fail("端点未配置")           # 模型件不在（三级解析皆空或缺件）
+            wiring = str(resolved[str(ff.get('wiring'))])
+        if not wiring or not (Path(wiring) / 'fill_ort_server.py').is_file():
+            raise self._fail('端点未配置')
         child_env = dict(self.env)
-        child_env[str(ff.get("env_wiring") or "")] = wiring
+        child_env[str(ff.get('env_wiring') or '')] = wiring
         try:
-            self.proc = _sp.Popen([python, str(self.runner)],
-                                  stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE,
-                                  env=child_env)
+            self.proc = _sp.Popen([python, str(self.runner)], stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE, env=child_env)
         except OSError:
-            raise self._fail("端点未配置") from None
+            raise self._fail('端点未配置') from None
         ready, _, _ = select.select([self.proc.stdout], [], [], self.timeout)
         if not ready:
-            raise self._fail("端点不可达")           # 握手超时（装载久卡）
+            raise self._fail('端点不可达')
         line = self.proc.stdout.readline()
         if not line:
-            raise self._fail("端点报错")             # 桥死（EOF——起即崩）
+            raise self._fail('端点报错')
         try:
-            doc = json.loads(line.decode("utf-8"))
+            doc = json.loads(line.decode('utf-8'))
         except (json.JSONDecodeError, UnicodeDecodeError):
-            raise self._fail("端点报错") from None
-        if not isinstance(doc, dict) or doc.get("hello") is not True:
-            # error 行＝模型件不在（三级解析皆空）——照 chat FillBridge 对位
-            raise self._fail("端点未配置")
+            raise self._fail('端点报错') from None
+        if not isinstance(doc, dict) or doc.get('hello') is not True:
+            raise self._fail('端点未配置')
         self.hello = doc
 
     def generate(self, prompt: str) -> dict:
@@ -315,30 +281,26 @@ class FillCardBridge:
         import select
         with self._lock:
             if self.absent:
-                raise BridgeAbsent(self._absent_reason or "端点报错")
+                raise BridgeAbsent(self._absent_reason or '端点报错')
             self._ensure()
             try:
-                req = json.dumps({"prompt": str(prompt)}, ensure_ascii=False) + "\n"
-                self.proc.stdin.write(req.encode("utf-8"))
+                req = json.dumps({'prompt': str(prompt)}, ensure_ascii=False) + '\n'
+                self.proc.stdin.write(req.encode('utf-8'))
                 self.proc.stdin.flush()
                 ready, _, _ = select.select([self.proc.stdout], [], [], self.timeout)
                 if not ready:
-                    raise self._fail("端点不可达")
+                    raise self._fail('端点不可达')
                 line = self.proc.stdout.readline()
                 if not line:
-                    raise self._fail("端点报错")     # 桥死（EOF——中途崩）
-                doc = json.loads(line.decode("utf-8"))
-                if not isinstance(doc, dict) or doc.get("ok") is not True or \
-                        not isinstance(doc.get("content"), str):
-                    raise self._fail("响应不合形" if isinstance(doc, dict)
-                                     and doc.get("ok") is False
-                                     and "error" not in doc else "端点报错")
+                    raise self._fail('端点报错')
+                doc = json.loads(line.decode('utf-8'))
+                if not isinstance(doc, dict) or doc.get('ok') is not True or (not isinstance(doc.get('content'), str)):
+                    raise self._fail('响应不合形' if isinstance(doc, dict) and doc.get('ok') is False and ('error' not in doc) else '端点报错')
                 return doc
             except BridgeAbsent:
                 raise
             except (OSError, json.JSONDecodeError, UnicodeDecodeError, ValueError):
-                raise self._fail("端点报错") from None
-
+                raise self._fail('端点报错') from None
 
 class BridgeSet:
     """闸消费的桥对：.tower（判同塔打分）＋.fill（FT-9A 生成）。判桥三桥之一在册

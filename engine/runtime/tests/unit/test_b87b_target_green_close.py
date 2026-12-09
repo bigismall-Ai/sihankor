@@ -34,8 +34,7 @@ from sihruntime import convergence as convmod
 from sihruntime import providers as providersmod
 from sihruntime.canon import sha16
 from sihruntime.engine import Engine, fold
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 class TargetOutcomeExams(unittest.TestCase):
     """① `face_of` 的目标口径（机械判据；真工件逐字形态）。"""

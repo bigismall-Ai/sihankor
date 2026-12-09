@@ -17,8 +17,7 @@ import csv
 import sys
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 SHARED = {'boot', 'pathreg', 'desk', 'root_resolver'}
 BASE_OWNER = {'boot', 'pathreg', 'desk', 'root_resolver'}
 OWNER_TABLE_KEY = 'runtime_tests_config'

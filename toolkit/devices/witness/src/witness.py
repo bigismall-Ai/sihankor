@@ -45,8 +45,7 @@ import tomllib
 from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import tide_poc as tp
 TOOL = 'witness'

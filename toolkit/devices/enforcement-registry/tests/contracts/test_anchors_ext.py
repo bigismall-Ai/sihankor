@@ -30,7 +30,7 @@ import unittest
 from pathlib import Path
 import enforcement_registry as er
 import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
 REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
 NEW_ANCHORS = [('budget-gate-faithful.py', 'budget-gate-faithful', 'budget-gate'), ('workorder-seal-faithful.py', 'workorder-seal-faithful', 'workorder-seal'), ('workorder-open-faithful.py', 'workorder-open-faithful', 'workorder-open'), ('chain-verify-family-faithful.py', 'chain-verify-family-faithful', 'chain-verify-family')]

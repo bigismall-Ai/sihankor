@@ -32,8 +32,7 @@ from sihruntime.engine import Engine, PREFLIGHT_PLAN, fold
 from sihruntime.ledger import Ledger
 from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import PROVIDERS, TOOL_SCHEMAS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
 DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'

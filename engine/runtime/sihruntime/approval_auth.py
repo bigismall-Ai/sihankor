@@ -44,8 +44,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from .canon import canonical_json
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 LAW = _wake.path('core_law')
 POLICY_FILE = LAW / 'approval-auth-policy.toml'
 

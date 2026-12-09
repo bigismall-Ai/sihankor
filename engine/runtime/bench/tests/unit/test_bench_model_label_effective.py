@@ -36,8 +36,7 @@ from pathlib import Path
 from unittest import mock
 import test_bench_real as BR
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SEAT_FLASH = 'deepseek-v4.1-flash'
 ENV_ECO = 'deepseek-v4.1-flash-eco'

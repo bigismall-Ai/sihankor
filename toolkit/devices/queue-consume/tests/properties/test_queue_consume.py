@@ -26,8 +26,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import queue_consume as qc
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 POLICY_PATH = _wake.path('core_law') / 'lease-policy.toml'
 

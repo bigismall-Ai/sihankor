@@ -18,8 +18,7 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 import four_numbers as fn
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 def _run(*args: str) -> tuple[int, list[str]]:
     env = dict(os.environ)

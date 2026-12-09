@@ -25,8 +25,7 @@ import unittest
 from pathlib import Path
 import cli_registry as cr
 import gate_wiring as gw
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
 WIRING = _wake.path('core_law') / 'gate-wiring.toml'

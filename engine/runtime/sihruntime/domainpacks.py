@@ -47,7 +47,6 @@ import math
 import os
 import re
 import tomllib
-import boot
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path

@@ -21,8 +21,7 @@ from sihruntime import context as ctxmod
 from sihruntime.devices import LOCATOR_MAX_ENTRIES, import_neighbor_entries, locator_entries, preflight
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final, _tool
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ENTRY_KEYS = {'path', 'symbol', 'lineno', 'span', 'reason'}
 

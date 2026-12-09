@@ -13,74 +13,63 @@
 
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import copy
 import sys
 import unittest
 from pathlib import Path
-
-
-from page_ledger.errors import PageLedgerError  # noqa: E402
-from page_ledger.work import normalize, work_key, work_status  # noqa: E402
-
-from tests.test_page_ledger_dag import (  # noqa: E402
-    POLICY, TS, TS2, WK, make_dispatch, make_genesis, make_result, page_id,
-)
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-REPO = boot.repo_root(Path(__file__))
-
+from page_ledger.errors import PageLedgerError
+from page_ledger.work import normalize, work_key, work_status
+from tests.test_page_ledger_dag import POLICY, TS, TS2, WK, make_dispatch, make_genesis, make_result, page_id
+REPO = _wake.project_dir(Path(__file__))
 
 class NormalizeTest(unittest.TestCase):
     """一：规范形。"""
 
     def test_nfkc_fullwidth_to_halfwidth(self) -> None:
-        self.assertEqual(normalize("ＡＢＣ　１２３"), "abc 123")
+        self.assertEqual(normalize('ＡＢＣ\u3000１２３'), 'abc 123')
 
     def test_casefold(self) -> None:
-        self.assertEqual(normalize("Straße"), "strasse")
-        self.assertEqual(normalize("Résumé"), "résumé")
+        self.assertEqual(normalize('Straße'), 'strasse')
+        self.assertEqual(normalize('Résumé'), 'résumé')
 
     def test_whitespace_collapse(self) -> None:
-        self.assertEqual(normalize("  do   the\tthing \n now  "), "do the thing now")
+        self.assertEqual(normalize('  do   the\tthing \n now  '), 'do the thing now')
 
     def test_trailing_punctuation_strip(self) -> None:
-        self.assertEqual(normalize("done."), "done")
-        self.assertEqual(normalize("done!!"), "done")
-        self.assertEqual(normalize("done 。"), "done")
-        self.assertEqual(normalize("done . ,"), "done")
-        self.assertEqual(normalize("…"), "")
+        self.assertEqual(normalize('done.'), 'done')
+        self.assertEqual(normalize('done!!'), 'done')
+        self.assertEqual(normalize('done 。'), 'done')
+        self.assertEqual(normalize('done . ,'), 'done')
+        self.assertEqual(normalize('…'), '')
 
     def test_internal_punctuation_kept(self) -> None:
-        self.assertEqual(normalize("fix: a, b"), "fix: a, b")
+        self.assertEqual(normalize('fix: a, b'), 'fix: a, b')
 
     def test_non_string_raises(self) -> None:
         with self.assertRaises(PageLedgerError):
             normalize(None)
 
-
 class WorkKeyTest(unittest.TestCase):
     """二：工作号公式。"""
 
     def test_same_normalized_text_same_key(self) -> None:
-        first = work_key("int-1", "Do  the Thing!!", "  RUN  ")
-        second = work_key("int-1", "do the thing", "run")
+        first = work_key('int-1', 'Do  the Thing!!', '  RUN  ')
+        second = work_key('int-1', 'do the thing', 'run')
         self.assertEqual(first, second)
 
     def test_different_action_different_key(self) -> None:
-        self.assertNotEqual(work_key("int-1", "goal", "run"),
-                            work_key("int-1", "goal", "stop"))
+        self.assertNotEqual(work_key('int-1', 'goal', 'run'), work_key('int-1', 'goal', 'stop'))
 
     def test_different_intent_different_key(self) -> None:
-        self.assertNotEqual(work_key("int-1", "goal", "run"),
-                            work_key("int-2", "goal", "run"))
+        self.assertNotEqual(work_key('int-1', 'goal', 'run'), work_key('int-2', 'goal', 'run'))
 
     def test_key_format(self) -> None:
-        self.assertRegex(work_key("int-1", "goal", "run"), r"^wk:[0-9a-f]{64}$")
+        self.assertRegex(work_key('int-1', 'goal', 'run'), '^wk:[0-9a-f]{64}$')
 
     def test_empty_intent_rejected(self) -> None:
         with self.assertRaises(PageLedgerError):
-            work_key("", "goal", "run")
-
+            work_key('', 'goal', 'run')
 
 class WorkStatusTest(unittest.TestCase):
     """三～五：四态、坏形、顺序杆切换。"""
@@ -89,66 +78,55 @@ class WorkStatusTest(unittest.TestCase):
         self.g = make_genesis()
 
     def test_none(self) -> None:
-        self.assertEqual(work_status([self.g], WK, POLICY), "none")
+        self.assertEqual(work_status([self.g], WK, POLICY), 'none')
 
     def test_active(self) -> None:
         dispatch = make_dispatch((page_id(self.g),))
-        self.assertEqual(work_status([self.g, dispatch], WK, POLICY), "active")
+        self.assertEqual(work_status([self.g, dispatch], WK, POLICY), 'active')
 
     def test_done(self) -> None:
         dispatch = make_dispatch((page_id(self.g),))
-        result = make_result((page_id(dispatch),), outcome="done")
-        self.assertEqual(
-            work_status([self.g, dispatch, result], WK, POLICY), "done")
+        result = make_result((page_id(dispatch),), outcome='done')
+        self.assertEqual(work_status([self.g, dispatch, result], WK, POLICY), 'done')
 
     def test_conflict_multiple_active_different_fence(self) -> None:
         first = make_dispatch((page_id(self.g),), fence=1)
         second = make_dispatch((page_id(self.g),), fence=2, ts=TS2)
-        self.assertEqual(
-            work_status([self.g, first, second], WK, POLICY), "conflict")
+        self.assertEqual(work_status([self.g, first, second], WK, POLICY), 'conflict')
 
     def test_active_same_fence_not_conflict(self) -> None:
         first = make_dispatch((page_id(self.g),), fence=1)
         second = make_dispatch((page_id(self.g),), fence=1, ts=TS2)
-        self.assertEqual(
-            work_status([self.g, first, second], WK, POLICY), "active")
+        self.assertEqual(work_status([self.g, first, second], WK, POLICY), 'active')
 
     def test_sequential_different_fence_not_conflict(self) -> None:
         first = make_dispatch((page_id(self.g),), fence=1)
         second = make_dispatch((page_id(first),), fence=2)
-        self.assertEqual(
-            work_status([self.g, first, second], WK, POLICY), "active")
+        self.assertEqual(work_status([self.g, first, second], WK, POLICY), 'active')
 
     def test_conflict_concurrent_results_different_outcome(self) -> None:
-        first = make_result((page_id(self.g),), outcome="done")
-        second = make_result((page_id(self.g),), outcome="failed", ts=TS2)
-        self.assertEqual(
-            work_status([self.g, first, second], WK, POLICY), "conflict")
+        first = make_result((page_id(self.g),), outcome='done')
+        second = make_result((page_id(self.g),), outcome='failed', ts=TS2)
+        self.assertEqual(work_status([self.g, first, second], WK, POLICY), 'conflict')
 
     def test_same_outcome_different_ref_is_done(self) -> None:
-        first = make_result((page_id(self.g),), outcome="done",
-                            result_ref="commit:x")
-        second = make_result((page_id(self.g),), outcome="done",
-                             result_ref="commit:y", commit="y", ts=TS2)
-        self.assertEqual(
-            work_status([self.g, first, second], WK, POLICY), "done")
+        first = make_result((page_id(self.g),), outcome='done', result_ref='commit:x')
+        second = make_result((page_id(self.g),), outcome='done', result_ref='commit:y', commit='y', ts=TS2)
+        self.assertEqual(work_status([self.g, first, second], WK, POLICY), 'done')
 
     def test_unknown_bad_key_shape(self) -> None:
-        self.assertEqual(work_status([self.g], "not-a-work-key", POLICY), "unknown")
+        self.assertEqual(work_status([self.g], 'not-a-work-key', POLICY), 'unknown')
 
     def test_unknown_invalid_page(self) -> None:
         dispatch = make_dispatch((page_id(self.g),))
         broken = copy.deepcopy(dispatch)
-        broken["public"]["status"] = 42
-        self.assertEqual(
-            work_status([self.g, broken], WK, POLICY), "unknown")
+        broken['public']['status'] = 42
+        self.assertEqual(work_status([self.g, broken], WK, POLICY), 'unknown')
 
     def test_other_work_key_ignored(self) -> None:
-        other = "wk:" + "e" * 64
+        other = 'wk:' + 'e' * 64
         dispatch = make_dispatch((page_id(self.g),), wk=other)
-        self.assertEqual(work_status([self.g, dispatch], WK, POLICY), "none")
-        self.assertEqual(work_status([self.g, dispatch], other, POLICY), "active")
-
-
-if __name__ == "__main__":
+        self.assertEqual(work_status([self.g, dispatch], WK, POLICY), 'none')
+        self.assertEqual(work_status([self.g, dispatch], other, POLICY), 'active')
+if __name__ == '__main__':
     unittest.main()

@@ -33,8 +33,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 FORMAL = _wake.path('core_formal')
 SPEC = _wake.path('core_formal') / 'closure-gate.tla'

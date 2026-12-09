@@ -46,8 +46,7 @@ from pathlib import Path
 from unittest import mock
 from bench import judge as judgemod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 OFFICIAL_ACTIVATE = 'source /opt/miniconda3/bin/activate && conda activate testbed'
 OFFICIAL_PYTHON = '/opt/miniconda3/envs/testbed/bin/python'

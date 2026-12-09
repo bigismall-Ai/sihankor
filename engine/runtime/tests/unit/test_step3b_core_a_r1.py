@@ -12,8 +12,7 @@ TEST_DIR = Path(__file__).resolve().parent
 from _shared_lock import shared_test_lock
 from governance_ledger import AppendRequest, Ledger, LedgerError
 from governance_replica.freeze import LedgerControlLedger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_a_r1.py'
 

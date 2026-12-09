@@ -26,8 +26,7 @@ from sihruntime.devices import PLATES
 from sihruntime.engine import Engine
 from sihruntime.policy import PolicyError, load_tasks
 from sihruntime.providers import ENGINE_ONLY_TOOLS, TOOL_SCHEMAS, OpenAICompatible, ProviderError, _final, render_request, tool_specs
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 GOLDEN_BODY_SHA256 = '84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db023261d'
 GOLDEN_RENDERER_VERSION = '5e565aec2f2858dc'

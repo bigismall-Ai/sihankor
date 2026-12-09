@@ -30,8 +30,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 TERMS_PATH = _wake.path_join('core_law', 'work-terms.toml')
 POLICY_PATH = _wake.path_join('core_law', 'work-dedupe-policy.toml')
 TOOL = 'work_dedupe'

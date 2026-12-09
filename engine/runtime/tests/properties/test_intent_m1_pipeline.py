@@ -24,8 +24,7 @@ import unittest
 from pathlib import Path
 import _control_env
 from sihruntime.intentpipe import attach, cards, contract, fill, pipeline, tree as treemod, validate
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 PACKAGE = _wake.path('runtime_sihruntime') / 'intentpipe'
 M1_MODULES = ('tree.py', 'cards.py', 'fill.py', 'validate.py', 'attach.py', 'pipeline.py')

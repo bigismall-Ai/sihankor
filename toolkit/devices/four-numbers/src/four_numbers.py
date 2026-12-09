@@ -40,8 +40,7 @@ import tempfile
 import tomllib
 from collections import Counter
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 MODEL_DIR = _wake.path('core_mathematical_model')
 ANALYSIS_DIR = _wake.path_join('core_law', 'axioms', 'analysis')

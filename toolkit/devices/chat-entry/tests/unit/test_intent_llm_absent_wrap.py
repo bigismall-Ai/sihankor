@@ -33,8 +33,7 @@ import unittest
 from pathlib import Path
 import chat_entry as ce
 import chat_proposer
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ABSENT_INTENT = '给工具库加一个 slugify 函数并附三个单元测试用例'
 

@@ -13,8 +13,7 @@ from governance_ledger import AppendRequest, Ledger, LedgerError
 from governance_ledger.contracts import DEFAULT_EVENT_TYPE, EXTERNAL_RESOLUTION_EVENT_TYPE, coerce_request
 from governance_ledger.store import SCHEMA, connect
 from governance_replica.freeze import LedgerControlLedger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'A-R3-r20-align' / 'test_step3b_core_w1.py'
 

@@ -11,8 +11,7 @@ WORKSPACE = Path(__file__).resolve().parents[3]
 from _shared_lock import shared_test_lock
 from governance_ledger import AppendRequest, Ledger, LedgerError
 from governance_ledger.store import SCHEMA as V1_SCHEMA
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 ISOLATED_ROOT = Path(os.environ.get('SIH_LEDGER_HOME', str(WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'A-R3-r20')))
 

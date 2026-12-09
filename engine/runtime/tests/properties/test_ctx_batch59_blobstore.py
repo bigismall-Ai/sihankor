@@ -23,8 +23,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from sihruntime import blobstore, docstore, termcodec
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 class BlobStoreTests(unittest.TestCase):

@@ -22,9 +22,8 @@ from pathlib import Path
 from typing import Callable
 import context_assembler as ca
 import boot
-from boot import repo_root
 TOOL = 'claim-checks'
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME_SRC = _wake.path('runtime_sihruntime')
 REASON_CODE_LITERAL_RE = 'reason_code["\']?\\s*[:=]\\s*["\']([^"\']+)["\']'
 REJECT_RULE_RE = 'raise Reject\\(["\']([A-Z0-9-]+)["\']'

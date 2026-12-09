@@ -19,8 +19,7 @@ import _control_env
 from sihruntime import context as ctxmod
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final, _tool
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SOURCE = "def value():\n    raise ValueError('boom')\n\ndef helper():\n    return 1\n\nCONSTANT = 7\n\ndef tail():\n    return CONSTANT\n"
 CHANGED_SOURCE = SOURCE.replace("raise ValueError('boom')", 'return 0  # 改过了')

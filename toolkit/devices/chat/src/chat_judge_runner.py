@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {"argmaxes": [int, ...]}＝c7x5 三类头；gate → {"logits": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。
 双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）
 → stdout 逐行回 JSON 响应（cross → {"argmaxes": [int, ...]}；gate → {"logits": [float, ...]}）。
@@ -24,21 +23,16 @@ stderr 一行（桥外翻译为缺席）。坏请求照答错误（塔桥同款�
 CLI 注册表收编为非门行（桥件非人面 CLI，经 JudgeBridge 程序调用；铭牌随 chat-entry 批注）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import os
 import sys
 from pathlib import Path
-
-# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
-# src 面），根与逻辑键一律经引导件取——**不数父目录、不猜布局**。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 MAXLEN = 128
-CROSS_BATCH = 16          # E2E v3 口径
-GATE_BATCH = 1            # X3 部署参数：批1
-
+CROSS_BATCH = 16
+GATE_BATCH = 1
 
 def _resolve() -> dict | None:
     """模型件解析（模型资产入仓批 2026-11-14 五级）：env SIH_CHAT_C7X_*/SIH_CHAT_GATE_*
@@ -48,9 +42,9 @@ def _resolve() -> dict | None:
     try:
         law = ma.load_law()
     except ma.ModelAssetError as exc:
-        print(f"指纹清单不可用：{exc}", file=sys.stderr, flush=True)
+        print(f'指纹清单不可用：{exc}', file=sys.stderr, flush=True)
         law = None
-    raw = ma.chat_raw_values("judge")
+    raw = ma.chat_raw_values('judge')
     if law is None:
         return dict(raw)
     root = ma.models_root(law)
@@ -58,29 +52,26 @@ def _resolve() -> dict | None:
     for role, value in raw.items():
         path, refusal = ma.resolve_asset(law, role, raw=value, root=root)
         if refusal or path is None:
-            print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}",
-                  file=sys.stderr, flush=True)
+            print(f"[model-assets] 拒载点名：{refusal or role + ' 解析不出'}", file=sys.stderr, flush=True)
             return None
         out[role] = str(path)
     return out
 
-
 class Cross:
     """交叉席（C7X5-CROSS fp32）——逐字承 e2e_ort_worker_v3.C7X 交叉段（argmax 消费面）。"""
-
-    role = "cross"
+    role = 'cross'
 
     def __init__(self, onnx: str, tokjson: str):
-        import numpy as np                                  # noqa: F401
+        import numpy as np
         import onnxruntime as ort
         from tokenizers import Tokenizer
         so = ort.SessionOptions()
-        so.intra_op_num_threads = 2                          # 交叉席双线程（v3 实测口径）
+        so.intra_op_num_threads = 2
         so.inter_op_num_threads = 1
-        so.enable_cpu_mem_arena = False                      # 批口红线＋arena 关（RSS 实测依据）
-        self.s = ort.InferenceSession(onnx, so, providers=["CPUExecutionProvider"])
+        so.enable_cpu_mem_arena = False
+        self.s = ort.InferenceSession(onnx, so, providers=['CPUExecutionProvider'])
         self.tok = Tokenizer.from_file(tokjson)
-        self.tok.enable_truncation(max_length=MAXLEN, strategy="longest_first")
+        self.tok.enable_truncation(max_length=MAXLEN, strategy='longest_first')
         self.tok.enable_padding(length=MAXLEN)
         self.names = [i.name for i in self.s.get_inputs()]
 
@@ -100,14 +91,12 @@ class Cross:
                 tt[j, :L] = e.type_ids[:L]
             feed = {n: arr for n, arr in zip(self.names, (ids, am, tt))}
             out = self.s.run(None, feed)[0]
-            argmaxes.extend(int(np.asarray(out[j]).argmax()) for j in range(len(chunk)))
+            argmaxes.extend((int(np.asarray(out[j]).argmax()) for j in range(len(chunk))))
         return argmaxes
-
 
 class Gate:
     """质检闸（ft10dv2 fp16）——逐字承 e2e_ort_worker_v3.Gate（X3 部署形：批1×arena关×intra4×串行）。"""
-
-    role = "gate"
+    role = 'gate'
 
     def __init__(self, onnx: str, tokjson: str):
         import onnxruntime as ort
@@ -116,10 +105,10 @@ class Gate:
         so.intra_op_num_threads = 4
         so.inter_op_num_threads = 1
         so.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        providers = [("CPUExecutionProvider", {"enable_cpu_mem_arena": "0"})]
+        providers = [('CPUExecutionProvider', {'enable_cpu_mem_arena': '0'})]
         self.s = ort.InferenceSession(onnx, so, providers=providers)
         self.tok = Tokenizer.from_file(tokjson)
-        self.tok.enable_truncation(max_length=MAXLEN, strategy="longest_first")
+        self.tok.enable_truncation(max_length=MAXLEN, strategy='longest_first')
         self.tok.enable_padding(length=MAXLEN)
         self.names = [i.name for i in self.s.get_inputs()]
 
@@ -139,70 +128,64 @@ class Gate:
                 tt[j, :L] = e.type_ids[:L]
             feed = {n: arr for n, arr in zip(self.names, (ids, am, tt))}
             out = self.s.run(None, feed)[0]
-            logits.extend(float(x) for x in np.asarray(out, dtype=np.float64).ravel())
+            logits.extend((float(x) for x in np.asarray(out, dtype=np.float64).ravel()))
         return logits
-
 
 def main() -> int:
     try:
-        import numpy as np                                    # noqa: F401
-        import onnxruntime as ort                             # noqa: F401
-        from tokenizers import Tokenizer                      # noqa: F401
+        import numpy as np
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
     except ImportError as e:
-        print(f"判同/闸桥依赖不在（onnxruntime/tokenizers/numpy）：{e}", file=sys.stderr, flush=True)
+        print(f'判同/闸桥依赖不在（onnxruntime/tokenizers/numpy）：{e}', file=sys.stderr, flush=True)
         return 3
     ort.set_default_logger_severity(3)
     cfg = _resolve()
     if cfg is None:
-        return 3                               # 守卫拒载已点名（stderr）——不冒充起桥
+        return 3
     engines = {}
     absent = {}
-    for cls, onnx_key, tok_key, label in (
-            (Cross, "cross_onnx", "cross_tok", "交叉席"),
-            (Gate, "gate_onnx", "gate_tok", "质检闸")):
-        onnx, tokjson = cfg[onnx_key], cfg[tok_key]
-        if not onnx or not tokjson or not Path(onnx).is_file() or not Path(tokjson).is_file():
-            absent[cls.role] = f"{label}模型件不在场（env/接入件/暗格/参数件/清单五级皆空或不齐）"
+    for cls, onnx_key, tok_key, label in ((Cross, 'cross_onnx', 'cross_tok', '交叉席'), (Gate, 'gate_onnx', 'gate_tok', '质检闸')):
+        onnx, tokjson = (cfg[onnx_key], cfg[tok_key])
+        if not onnx or not tokjson or (not Path(onnx).is_file()) or (not Path(tokjson).is_file()):
+            absent[cls.role] = f'{label}模型件不在场（env/接入件/暗格/参数件/清单五级皆空或不齐）'
             continue
         try:
             engines[cls.role] = cls(onnx, tokjson)
-        except Exception as e:                                # noqa: BLE001
-            absent[cls.role] = f"{label}装载失败：{type(e).__name__}: {e}"
+        except Exception as e:
+            absent[cls.role] = f'{label}装载失败：{type(e).__name__}: {e}'
     if not engines:
-        print("；".join(absent.values()) or "判同/闸桥无角色可起", file=sys.stderr, flush=True)
+        print('；'.join(absent.values()) or '判同/闸桥无角色可起', file=sys.stderr, flush=True)
         return 3
-    print(json.dumps({"hello": True, "roles": sorted(engines),
-                      "absent": {k: v for k, v in absent.items()}}), flush=True)
-    for line in sys.stdin:                                    # 长活：逐行一问一答
+    print(json.dumps({'hello': True, 'roles': sorted(engines), 'absent': {k: v for k, v in absent.items()}}), flush=True)
+    for line in sys.stdin:
         line = line.strip()
         if not line:
             continue
-        if line == "PING":
-            print(json.dumps({"pong": True}), flush=True)
+        if line == 'PING':
+            print(json.dumps({'pong': True}), flush=True)
             continue
         try:
             req = json.loads(line)
-            role = req.get("role") if isinstance(req, dict) else None
-            pairs = req.get("pairs", []) if isinstance(req, dict) else None
-            if role not in ("cross", "gate"):
-                raise ValueError(f"role 不在闭集 cross|gate：{role!r}")
+            role = req.get('role') if isinstance(req, dict) else None
+            pairs = req.get('pairs', []) if isinstance(req, dict) else None
+            if role not in ('cross', 'gate'):
+                raise ValueError(f'role 不在闭集 cross|gate：{role!r}')
             if not isinstance(pairs, list):
-                raise ValueError("pairs 不是列表")
+                raise ValueError('pairs 不是列表')
             flat = []
             for pair in pairs:
                 if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                    raise ValueError(f"对子形不合：{pair!r}")
+                    raise ValueError(f'对子形不合：{pair!r}')
                 flat.append((str(pair[0]), str(pair[1])))
             if role in absent:
-                print(json.dumps({"error": absent[role]}, ensure_ascii=False), flush=True)
+                print(json.dumps({'error': absent[role]}, ensure_ascii=False), flush=True)
                 continue
             out = engines[role].score(flat)
-            key = "argmaxes" if role == "cross" else "logits"
+            key = 'argmaxes' if role == 'cross' else 'logits'
             print(json.dumps({key: out}, ensure_ascii=False), flush=True)
-        except Exception as e:                                # noqa: BLE001  桥不死
-            print(json.dumps({"error": str(e)}, ensure_ascii=False), flush=True)
+        except Exception as e:
+            print(json.dumps({'error': str(e)}, ensure_ascii=False), flush=True)
     return 0
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     sys.exit(main())

@@ -28,8 +28,7 @@ import tempfile
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 TOOL = 'health'

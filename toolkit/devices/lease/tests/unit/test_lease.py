@@ -35,9 +35,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(REPO_ROOT / 'py'))
-import boot
 import lease
 from tests._tb_cli import tb_cli
 REPO = REPO_ROOT

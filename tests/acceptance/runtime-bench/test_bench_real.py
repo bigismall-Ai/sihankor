@@ -38,8 +38,7 @@ from pathlib import Path
 from bench import bank as bankmod
 from bench import cli as climod
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 FIXTURE_PROVIDER = 'scripted-writer'
 DRY_GOLDEN_LINES = ['run self/slugify（干跑档·零模型）：model_absent', '  任务类别：task.recreate｜判据：command', '  节点选择器：—', '  模型调用：0｜tokens：0', '  缺席/回退：模型缺席：未知模型端口：bench-absent-provider']

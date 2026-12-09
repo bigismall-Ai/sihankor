@@ -15,8 +15,7 @@ from sihruntime import devices as devicesmod
 from sihruntime import exec_audit as EA
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TABLE = {'read_file': {'effect': False, 'risk': 'auto'}, 'run_tests': {'effect': True, 'risk': 'auto'}, 'git_tree': {'effect': True, 'risk': 'auto'}, 'git_commit': {'effect': True, 'risk': 'packet'}}
 EPOCH = 'exec@2:' + sha16(canonical_json(TABLE))

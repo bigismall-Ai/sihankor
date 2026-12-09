@@ -25,8 +25,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-REPO = repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 DEFAULT_LAW = _wake.path_join('core_law', 'model-assets.toml')
 KEYS_PATH = _wake.path_unchecked('state_config_secrets')
 DARK_PATH = _wake.path_unchecked('eye_local_darkroom')

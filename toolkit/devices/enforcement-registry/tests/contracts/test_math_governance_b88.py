@@ -26,8 +26,7 @@ import tomllib
 import unittest
 from pathlib import Path
 import enforcement_registry as er
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 FORMULA_TOTAL = 262
 PREFIX_SHA256 = {'core/mathematical-model/agent-runtime.toml': ('\n# ── AGT-40 ', 'dd57000a800587613c5e9950c6f432469e1376b1a87a05837bc624f7de2caa6b'), 'core/mathematical-model/intent.toml': ('\n# ── INT-27 ', '7ef775d307141a41dc306f54fea67fa170873414fa13cd2dd9acd0c0b9ea7e08')}

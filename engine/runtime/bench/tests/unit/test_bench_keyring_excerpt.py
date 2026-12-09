@@ -33,8 +33,7 @@ from unittest import mock
 import sys
 from sihruntime import approval_auth
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _clear_keyring_env(case: unittest.TestCase) -> None:

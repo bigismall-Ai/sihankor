@@ -20,8 +20,7 @@ from sihruntime import context as ctxmod
 from sihruntime.devices import extract_test_evidence, preflight, run_tests
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TEST_SOURCE = 'from pkg.mod import normalize\n\n\ndef test_trim_spaces():\n    cases = [\n        ("  a  ", "a"),\n        (" b", "b"),\n        ("c ", "c"),\n        ("  d  ", "d"),\n        (" e ", "e"),\n    ]\n    for got, want in cases:\n        assert normalize(got) == want\n    more = [("  f  ", "f")]\n    assert normalize("  x  ") == "y"\n\n\ndef test_other_marker():\n    assert normalize(" z ") == "z"\n'
 PASSING_TEST_SOURCE = 'from pkg.mod import normalize\n\n\ndef test_other_marker():\n    assert normalize(" z ") == "z"\n'

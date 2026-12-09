@@ -34,7 +34,6 @@ REPO = RUNTIME.parent
 sys.path.insert(0, str(REPO / 'py'))
 sys.path.insert(0, str(RUNTIME))
 from sihruntime import handbook
-import boot
 HOOK = _wake.path('file_py_hooks_pre_commit')
 CAPABILITIES = '\n[capability.builder]\ncharter = "构建工（fixture）"\nprovider = "p"\nmodel = "m"\ntools = ["read_file"]\nbudget_pointer = "budget-policy:agent.builder"\nmax_turns = 3\n'
 BUDGETPOL = '\n[meta]\nruling_date = "2026-12-01"\nruling_quotes = ["fixture 拍数，非真裁定。"]\ncalibration = "fixture 未校准"\nzero_semantics = "0＝不设（fixture 同口径）"\n\n[[agent]]\nname = "builder"\nbudget = { calls = 7, tokens = 70, context_tokens = 700 }\n'

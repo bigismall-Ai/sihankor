@@ -17,8 +17,7 @@ import unittest
 from pathlib import Path
 from sihruntime import termcodec, webindex
 from sihruntime.canon import sha16
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 VOCAB = [('unittest.mock', []), ('patch', []), ('Patch', []), ('PATCH', []), ('monkeypatch', []), ('刑法', ['刑法修正案'])]
 

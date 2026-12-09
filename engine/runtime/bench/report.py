@@ -23,19 +23,10 @@ import re
 import sys
 import sys as _sys
 from pathlib import Path as _Path
-for _cand in _Path(__file__).resolve().parents:
-    if (_cand / 'py' / 'boot.py').is_file():
-        if str(_cand / 'py') not in _sys.path:
-            _sys.path.insert(0, str(_cand / 'py'))
-        break
-else:
-    raise SystemExit('boot_not_found：上行找不到 py/boot.py')
-import boot
 from datetime import datetime
 from pathlib import Path
-import boot
 RUNTIME = _wake.path('engine_runtime')
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 from bench import bank as bankmod

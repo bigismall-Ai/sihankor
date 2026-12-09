@@ -33,8 +33,7 @@ from sihruntime.devices import DeviceError, intent_decompose
 from sihruntime.engine import Engine
 from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import RenderError, ScriptedVerifier, ScriptedWriter
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
 DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'

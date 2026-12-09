@@ -11,8 +11,7 @@ import unittest
 from pathlib import Path
 from _shared_lock import shared_test_lock
 from governance_ledger import AppendRequest, Ledger, LedgerError, WriterLocked, can_satisfy_production_gate, production_only, require_production_gate
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 CHILD_EXTERNAL_SCRIPT = '\nimport os\nimport sys\nsys.path.insert(0, sys.argv[1])\nfrom governance_ledger import Ledger\nledger = Ledger(sys.argv[2], writer_id="device-A", stream_id="governance")\nresult = ledger.append(\n    {\n        "op_id": "external-crash",\n        "actor": "executor",\n        "device": "device-A",\n        "content": {"action": "write-production"},\n        "class": "production",\n        "object_key": "production-object",\n        "expected_version": 0,\n        "external": True,\n        "state": "APPLYING",\n    },\n    auth_ref="grant-external-crash",\n)\nif not result.created or result.state != "APPLYING":\n    os._exit(3)\nos._exit(0)\n'
 CHILD_HOLD_SCRIPT = '\nimport sys\nimport time\nfrom pathlib import Path\nsys.path.insert(0, sys.argv[1])\nfrom governance_ledger import Ledger\nledger = Ledger(sys.argv[2], writer_id="device-A", stream_id="governance")\nPath(sys.argv[3]).write_text("ready", encoding="utf-8")\ntime.sleep(30)\n'

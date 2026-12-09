@@ -50,8 +50,7 @@ from sihruntime.context import verify_session
 from sihruntime.engine import Engine
 from sihruntime.ledger import Ledger
 from sihruntime.providers import ScriptedSelf, ScriptedVerifier, ScriptedWriter
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REJECT_DETAIL = '旧文件哈希对不上：\n文件已被改动，"拒绝覆盖"'
 BOUNCE_NOTICE = f'【打回·补丁没能落盘】apply_patch 拒收：{REJECT_DETAIL}。请按目标文件的当前现状重新 propose_patch。'

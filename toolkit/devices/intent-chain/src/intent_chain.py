@@ -23,8 +23,7 @@ import time
 import tomllib
 from fractions import Fraction
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 PARAMS_PATH = _wake.path_join('core_law', 'intent-chain-params.toml')
 sys.path.insert(0, str(_wake.path('toolkit_devices')))

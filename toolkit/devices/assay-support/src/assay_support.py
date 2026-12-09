@@ -31,8 +31,7 @@ import sys
 import tomllib
 from collections import Counter
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 TOOL = 'assay-support'
 OUT_PARTS = ('generated', 'assay-support', 'report.md')
 OUT_REL = _wake.rel(*OUT_PARTS)

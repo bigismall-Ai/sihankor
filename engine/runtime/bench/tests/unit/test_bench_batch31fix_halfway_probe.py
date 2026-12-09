@@ -67,8 +67,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from bench import judge as judgemod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 NODES = ['pkg/tests/test_a.py::test_one', 'pkg/tests/test_a.py::test_two']
 P2P_NODE = 'pkg/tests/test_a.py::test_regress'

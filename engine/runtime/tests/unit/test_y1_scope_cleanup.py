@@ -13,8 +13,7 @@ import unittest
 from pathlib import Path
 import lean_sketch as ls
 import witness as wit
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 NEGATIVE_DIR = _wake.path('toolkit_devices') / 'type_negatives' / 'constants'
 CONSTANT_NAMES = ('pass', 'fail', 'unknown', 'real', 'audit', 'control', 'calibration', 'deny', 'ask', 'allow', 'artifact_types', 'sign_policy_set', 'forms', 'scopes', 'pre_approval_ports')

@@ -27,8 +27,7 @@ import sys
 import unittest
 from pathlib import Path
 from bench import judge as judgemod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 ANSI_PYTEST_RA_OUTPUT = '============================= test session starts ==============================\ncollected 3 items\n\x1b[32mPASSED\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_is_fits_gh_14305\x1b[0m                                 [ 33%]\n\x1b[31mFAILED\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_read_never_ends\x1b[0m                                 [ 66%]\n\x1b[31mERROR\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_boom\x1b[0m                                           [100%]\n=========================== short test summary info ============================\n\x1b[32mPASSED\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_is_fits_gh_14305\x1b[0m\n\x1b[31mFAILED\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_read_never_ends\x1b[0m\n\x1b[31mERROR\x1b[0m astropy/io/fits/tests/test_connect.py::\x1b[1mtest_boom\x1b[0m\n'
 PLAIN_PYTEST_RA_OUTPUT = '============================= test session starts ==============================\ncollected 3 items\nPASSED astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305                                 [ 33%]\nFAILED astropy/io/fits/tests/test_connect.py::test_read_never_ends                                 [ 66%]\nERROR astropy/io/fits/tests/test_connect.py::test_boom                                           [100%]\n=========================== short test summary info ============================\nPASSED astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305\nFAILED astropy/io/fits/tests/test_connect.py::test_read_never_ends\nERROR astropy/io/fits/tests/test_connect.py::test_boom\n'

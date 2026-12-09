@@ -28,8 +28,7 @@ from pathlib import Path
 from unittest import mock
 import claim_checks as cc
 import header_claims as hc
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
 CLAIMS = _wake.path('core_law') / 'header-claims.toml'

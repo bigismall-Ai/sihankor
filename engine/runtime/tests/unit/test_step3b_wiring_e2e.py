@@ -34,8 +34,7 @@ from governance_replica.pages import event_payload, serialize_event_page
 from governance_recovery import RecoveryProtocol, bind_checkpoint_ref, read_active
 from governance_recovery.markers import BACKUP_INTENT, MarkerError, append_marker, load_markers, marker_path
 from _shared_lock import shared_test_lock
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 SHARED_WIRING_ENV = 'SIH_GOVERNANCE_V04_WIRING'
 FIX_TMP = Path('/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/fix-tmp')

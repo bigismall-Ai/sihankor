@@ -22,8 +22,7 @@ import desk_wake as _wake
 import hashlib
 import json
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 AGENTS = _wake.project_dir() / 'AGENTS.md'
 TOOL = 'hold-check'
 PROBE_LEN = 12

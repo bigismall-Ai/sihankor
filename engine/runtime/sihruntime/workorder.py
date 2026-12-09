@@ -30,8 +30,7 @@ import re
 import tomllib
 from pathlib import Path
 from .canon import canonical_json, sha16
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 POLICY_ENV = 'SIH_WORKORDER_POLICY'
 POLICY_PATH = _wake.path_join('core_law', 'workorder-policy.toml')
 LEGACY_WHITELIST_ENV = 'SIH_WO_LEGACY_WHITELIST'

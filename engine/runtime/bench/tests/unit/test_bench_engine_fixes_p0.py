@@ -42,8 +42,7 @@ from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS, RenderError, build_messages
 from sihruntime.renderpolicy import load as load_render_policy
 from bench import runner as runnermod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TASK = '按上轮遗产继续修 normalize（P0 夹具）'
 LEGACY = {'from_sid': 'sP0OLD', 'f_traj': [{'face': 'fail', 'n': 1, 'digest': 'd0', 'f': ['test/a.py::t1']}], 'window': 1, 'best_ref': 'artifact:bestp0.json', 'best_n': 1, 'conclusions': '上轮定位到 normalize 分支'}

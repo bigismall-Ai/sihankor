@@ -26,8 +26,7 @@ import tomllib
 import unittest
 from pathlib import Path
 import failure_set as fs
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ADAPTERS = _wake.path('core_law') / 'judge-adapters.toml'
 
 def _report(*tests: dict) -> str:

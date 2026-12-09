@@ -58,8 +58,7 @@ from unittest import mock
 from bench import judge as judgemod
 from bench import runner as runnermod
 from bench.swebench import convert as conv
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 DJANGO_EVAL_SCRIPT = '#!/bin/bash\nsource /opt/miniconda3/bin/activate\nconda activate testbed\ncd /testbed\ngit checkout 8b854225b4bf1a6bf1c1e0aa0eeb0bd0a4d0d3c -- tests/dbshell/\n>>>>> Start Test Output\n./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql\n>>>>> End Test Output\n'
 SYMPY_EVAL_SCRIPT = '#!/bin/bash\nsource /opt/miniconda3/bin/activate\nconda activate testbed\ncd /testbed\n>>>>> Start Test Output\nbin/test -C --verbose sympy/geometry/tests/test_point.py\n>>>>> End Test Output\n'

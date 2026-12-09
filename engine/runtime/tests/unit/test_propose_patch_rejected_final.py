@@ -36,8 +36,7 @@ import _control_env
 from sihruntime.canon import sha16
 from sihruntime.engine import Engine, fold
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BAD_OLD = 'NOPE-NOT-IN-FILE'
 

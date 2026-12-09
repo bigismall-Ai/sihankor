@@ -33,8 +33,7 @@ import unittest
 from pathlib import Path
 import _control_env
 from sihruntime import convergence as convmod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 TARGET = 'tests/test_utils.py::test_from_iso_datetime'
 RESULT_SKIPPED = {'passed': True, 'returncode': 0, 'acceptance_green': True, 'summary': ['SKIPPED tests/test_utils.py::test_from_iso_datetime', 'PASSED tests/test_utils.py::test_other', '================= 1 passed, 1 skipped in 0.10s ==================']}
 RESULT_PASSED = {'passed': True, 'returncode': 0, 'acceptance_green': True, 'summary': ['PASSED tests/test_utils.py::test_from_iso_datetime', '================= 1 passed, 1 skipped in 0.10s ==================']}

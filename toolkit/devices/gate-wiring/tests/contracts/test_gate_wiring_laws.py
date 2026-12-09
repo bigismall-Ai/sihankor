@@ -17,8 +17,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.gateway import Gateway, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, _validate_capability
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _gateway(tmp: Path, agents: dict | None=None) -> Gateway:

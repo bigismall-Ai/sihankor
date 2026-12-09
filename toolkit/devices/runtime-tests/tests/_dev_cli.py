@@ -25,7 +25,7 @@ import json
 import sys
 from pathlib import Path
 import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 
 def _last_json(stdout: str) -> dict:
     """末行单行 JSON 对象；解析不出／不是对象＝当场断言失败（带 stderr 由调用方补）。"""

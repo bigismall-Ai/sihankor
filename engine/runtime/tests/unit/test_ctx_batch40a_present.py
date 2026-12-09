@@ -29,8 +29,7 @@ from sihruntime.devices import DeviceError, present, task_done
 from sihruntime.engine import Engine, fold
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BASE = 'old content\n'
 

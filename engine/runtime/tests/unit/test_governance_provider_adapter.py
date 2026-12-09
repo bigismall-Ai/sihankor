@@ -23,8 +23,7 @@ from governance_auth import AuthorizationError, AuthorizationRequest, Authorizat
 import governance_auth.contracts as i3_contracts
 import governance_provider_adapter as i6
 from governance_provider_adapter import AdapterSlot, AdapterState, FallbackForbiddenError, ProviderV4Error, SecretMaterialError, SlotClosedError, assert_no_secret_material, decode_provider_v4, encode_provider_v4, load_provider_v4_golden, provider_v4_approval_policy, provider_v4_control_rejection, provider_v4_from_decision, provider_v4_from_description, provider_v4_integration_boundary, provider_v4_lifecycle, validate_provider_v4
-import boot
-WORKTREE_ROOT = boot.repo_root(Path(__file__))
+WORKTREE_ROOT = _wake.project_dir(Path(__file__))
 PY_ROOT = _wake.path('toolkit_devices')
 
 class FakeExternalProvider:

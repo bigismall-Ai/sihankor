@@ -29,8 +29,7 @@ from pathlib import Path
 from sihruntime import context as ctxmod
 from sihruntime import devices
 from sihruntime.devices import DeviceError, memory
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 T0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 AGENT = {'id': 'writer', 'charter': '写手：先看再改。', 'tools': []}

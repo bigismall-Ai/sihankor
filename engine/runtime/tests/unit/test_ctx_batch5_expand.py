@@ -19,8 +19,7 @@ from sihruntime.canon import sha16
 from sihruntime.devices import EXPAND_MAX_CHARS, EXPAND_MAX_LINES, PLATES, document_text, expand
 from sihruntime.gateway import Gateway, Reject
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENT = {'id': 'writer', 'charter': '写手', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['read_file', 'expand'], 'budget': {'calls': 30, 'tokens': 200000, 'context_tokens': 4000}}
 

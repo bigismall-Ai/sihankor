@@ -49,8 +49,7 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 from sihruntime import providers
 from sihruntime.ledger import Ledger
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 F2P_RED = {'node': 'tests/test_x.py::test_y', 'status': 'failed', 'summary': ['E   TypeError: boom', 'FAILED tests/test_x.py::test_y'], 'failure_excerpt': "E   TypeError: unsupported operand type(s) for +: 'int' and 'str'\n", 'evidence_ref': 'artifact:abc123.json'}
 F2P_GREEN = {'node': 'tests/test_x.py::test_ok', 'status': 'passed', 'summary': ['ok']}

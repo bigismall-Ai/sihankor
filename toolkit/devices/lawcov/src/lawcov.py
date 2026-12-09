@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。
 
 用法：
@@ -35,7 +34,7 @@ human_signed／evidence_signed／delegated_signed，且未被 signoff_retracted 
   · 合并提交照算：相对第一父的整批变更都要有覆盖——这正是 merge 绕过钩子的口。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import io
 import json
 import os
@@ -44,138 +43,78 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
-
-# 引导（登记形·R129.1 第二步）：本件自己的目录进 sys.path（现布局＝py 面；目标布局＝本设备
-# src 面），根与逻辑键一律经引导件取——**不数父目录、不猜布局**。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-ROOT = boot.repo_root(Path(__file__))
-sys.path.insert(0, str(ROOT / "py"))
-import signoff  # noqa: E402  变更集语义只此一处（compute_signals／撤单解析）
-
-TOOL = "lawcov"
-
-# 基线缺省＝总审计 A3 的固定起点（9b8b65c4 之前签过的包一律算「基线前旧包」，
-# 不许拿来覆盖基线后的法源改动）。可用 --base／LAWCOV_BASE 改；改基线须在报告
-# 或裁定里写明理由——基线本身是「从哪一版法源开始要求覆盖」的治理口径。
-DEFAULT_BASE = "9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b"
-
-# 法源面（代码常量＋逐条理由；可配置的是基线，面清单改动须随本件一起过裁定）。
-# 口径：凡是「公式本体／符号解释／种类语义／核签与门禁判据／裁定／身份变更申报」
-# 的仓内文件都算法源面——改它们就可能改公式身份或符号含义，必须有人签或证据签覆盖。
-LAW_FACE = (
-    ("core/mathematical-model", "公式本体：模型书 *.toml 是 fact 的唯一定义面；_material 材料锚同批"),
-    ("core/law/signature.toml", "符号表：type／term／status 变即公式解释面变（政策 symbols_changed）"),
-    ("core/law/sorts.toml", "种类册：Lean 语义域与参数序（政策 sorts_changed）"),
-    ("core/law/terms.toml", "词册：公式人话 gloss 的用词面（政策 terms_changed）"),
-    ("core/law/expr-gap.toml", "类型缺口台账：未定型公式的挂账面（N1 收口对象）"),
-    ("core/law/axioms", "公理册：axiom_context 指纹的来源（政策 axioms_changed）"),
-    ("core/law/rebases", "身份变更申报：改既有公式必须留一张，改它就是改追溯链"),
-    ("core/law/rulings", "裁定：签发即生效／待签即草稿，机制所依法源依据"),
-    ("core/law/signoff-policy.toml", "核签判据自身（档位／容许变更种类）"),
-    ("core/law/gate-wiring.toml", "门与验收口径接线（政策政策面）"),
-    ("core/law/*-policy.toml", "其余政策件：判据住数据件，改判据即改法源"),
-)
-
-SIGNED_KINDS = frozenset({"human_signed", "evidence_signed", "delegated_signed"})
-# D0 残差：纯标签／人话不算「公式身份／符号变更」，不要求签核覆盖（政策也如此）。
-EXEMPT_ONLY_KINDS = frozenset({"label", "gloss"})
-
+ROOT = _wake.project_dir(Path(__file__))
+sys.path.insert(0, str(ROOT / 'py'))
+import signoff
+TOOL = 'lawcov'
+DEFAULT_BASE = '9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b'
+LAW_FACE = (('core/mathematical-model', '公式本体：模型书 *.toml 是 fact 的唯一定义面；_material 材料锚同批'), ('core/law/signature.toml', '符号表：type／term／status 变即公式解释面变（政策 symbols_changed）'), ('core/law/sorts.toml', '种类册：Lean 语义域与参数序（政策 sorts_changed）'), ('core/law/terms.toml', '词册：公式人话 gloss 的用词面（政策 terms_changed）'), ('core/law/expr-gap.toml', '类型缺口台账：未定型公式的挂账面（N1 收口对象）'), ('core/law/axioms', '公理册：axiom_context 指纹的来源（政策 axioms_changed）'), ('core/law/rebases', '身份变更申报：改既有公式必须留一张，改它就是改追溯链'), ('core/law/rulings', '裁定：签发即生效／待签即草稿，机制所依法源依据'), ('core/law/signoff-policy.toml', '核签判据自身（档位／容许变更种类）'), ('core/law/gate-wiring.toml', '门与验收口径接线（政策政策面）'), ('core/law/*-policy.toml', '其余政策件：判据住数据件，改判据即改法源'))
+SIGNED_KINDS = frozenset({'human_signed', 'evidence_signed', 'delegated_signed'})
+EXEMPT_ONLY_KINDS = frozenset({'label', 'gloss'})
 
 class LawcovError(Exception):
     """工具异常（git 读不了／快照算不出）——失败关闭，调用方判红。"""
 
-
-def _git(*args: str, cwd: Path | None = None, binary: bool = False):
-    proc = subprocess.run(["git", *args], cwd=str(cwd or ROOT),
-                          capture_output=True, text=not binary)
+def _git(*args: str, cwd: Path | None=None, binary: bool=False):
+    proc = subprocess.run(['git', *args], cwd=str(cwd or ROOT), capture_output=True, text=not binary)
     if proc.returncode != 0:
-        err = proc.stderr if not binary else proc.stderr.decode("utf-8", "replace")
+        err = proc.stderr if not binary else proc.stderr.decode('utf-8', 'replace')
         raise LawcovError(f"git {' '.join(args)} 失败：{err.strip()[:400]}")
     return proc.stdout
 
-
 def _rev(ref: str) -> str:
-    return _git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-
+    return _git('rev-parse', '--verify', f'{ref}^{{commit}}').strip()
 
 def law_face_paths() -> list[str]:
     return [path for path, _why in LAW_FACE]
-
 
 def _is_law_face(rel: str) -> bool:
     """机械判定一份仓内路径是否落在法源面（用于报告文件名，不用于 git 过滤）。"""
     import fnmatch
     for pat, _why in LAW_FACE:
-        if fnmatch.fnmatch(rel, pat) or rel == pat or rel.startswith(pat.rstrip("/*") + "/"):
+        if fnmatch.fnmatch(rel, pat) or rel == pat or rel.startswith(pat.rstrip('/*') + '/'):
             return True
     return False
-
-
-# ---------------------------------------------------------------------------
-# 快照：在临时树里用「该提交自己的 py 代码」算法源快照（避免新代码读旧法）
-# ---------------------------------------------------------------------------
-_DRIVER = (
-    "import json,sys\n"
-    "import signoff\n"
-    "s = signoff.repo_snapshot()\n"
-    "s['terms'] = sorted(s['terms'])\n"
-    "json.dump(s, sys.stdout, ensure_ascii=False, sort_keys=True)\n"
-)
-
+_DRIVER = "import json,sys\nimport signoff\ns = signoff.repo_snapshot()\ns['terms'] = sorted(s['terms'])\njson.dump(s, sys.stdout, ensure_ascii=False, sort_keys=True)\n"
 
 def _extract_tree(rev: str, dest: Path) -> None:
-    data = _git("archive", rev, "py", "core", binary=True)
+    data = _git('archive', rev, 'py', 'core', binary=True)
     with tarfile.open(fileobj=io.BytesIO(data)) as tf:
         tf.extractall(dest)
 
-
 def snapshot(rev: str) -> dict:
     """取某提交的法源快照（facts／axioms／terms／term_table／symbols／sorts／policies）。"""
-    with tempfile.TemporaryDirectory(prefix="lawcov-") as tmp:
+    with tempfile.TemporaryDirectory(prefix='lawcov-') as tmp:
         dest = Path(tmp)
         _extract_tree(rev, dest)
         env = dict(os.environ)
-        env["PYTHONPATH"] = str(dest / "py")
-        proc = subprocess.run([sys.executable, "-c", _DRIVER], cwd=str(dest),
-                              env=env, capture_output=True, text=True, timeout=300)
+        env['PYTHONPATH'] = str(dest / 'py')
+        proc = subprocess.run([sys.executable, '-c', _DRIVER], cwd=str(dest), env=env, capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
-            raise LawcovError(
-                f"{rev[:8]} 法源快照算不出（用该提交自身代码）："
-                f"{(proc.stderr or proc.stdout).strip().splitlines()[-1][:300]}")
+            raise LawcovError(f'{rev[:8]} 法源快照算不出（用该提交自身代码）：{(proc.stderr or proc.stdout).strip().splitlines()[-1][:300]}')
         snap = json.loads(proc.stdout)
-    snap["terms"] = set(snap.get("terms", []))
+    snap['terms'] = set(snap.get('terms', []))
     return snap
-
 
 def _gated_changes(before: dict, after: dict) -> list[dict]:
     """快照差 → 需要覆盖的变更项（fact_id＋kind；纯 label/gloss 不进门面）。"""
     _signals, changes = signoff.compute_signals(before, after)
     out = []
     for ch in changes:
-        kinds = [k for k in ch["kinds"] if k not in EXEMPT_ONLY_KINDS]
+        kinds = [k for k in ch['kinds'] if k not in EXEMPT_ONLY_KINDS]
         if kinds:
-            item = {"fact_id": ch["fact_id"], "kinds": sorted(kinds)}
-            # R130.2(b)：本提交自己的内容摘要（政策项 before/after sha）——
-            # 用来判「签是不是覆盖这一笔内容」（旧包冒充不了新改动）。
-            if "before_sha" in ch or "after_sha" in ch:
-                item["before_sha"] = ch.get("before_sha")
-                item["after_sha"] = ch.get("after_sha")
-            # R130.3(5)：**全部各项**再带 detail 摘要——与包面 R130.1 用**同一个
-            # 函数**（signoff._hash_bearing_change）算，页账事件按内容覆盖时
-            # 非政策项（facts／axioms／symbols／sorts／terms）同键同摘要才盖得住
-            # （修前只认政策项的 before/after ⇒ 页账形态下非政策项恒红，签了也红）。
-            dig = signoff._hash_bearing_change(ch).get("detail_digest")
+            item = {'fact_id': ch['fact_id'], 'kinds': sorted(kinds)}
+            if 'before_sha' in ch or 'after_sha' in ch:
+                item['before_sha'] = ch.get('before_sha')
+                item['after_sha'] = ch.get('after_sha')
+            dig = signoff._hash_bearing_change(ch).get('detail_digest')
             if dig:
-                item["detail_digest"] = dig
+                item['detail_digest'] = dig
             out.append(item)
     return out
 
-
-# ---------------------------------------------------------------------------
-# 签核台账：已签且未撤的事件；事件「首次进树」的提交
-# ---------------------------------------------------------------------------
-def _packet_change_index(stores: list | None = None) -> dict[str, list[dict]]:
+def _packet_change_index(stores: list | None=None) -> dict[str, list[dict]]:
     """已签包的变更清单索引（packet_hash → changes）——**只收四查过的包**。
 
     人签事件（human_signed）按 schema 只记 packet_hash，不重复记 changes；包仓里的
@@ -195,26 +134,22 @@ def _packet_change_index(stores: list | None = None) -> dict[str, list[dict]]:
         stores = [signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE]
     for store in stores:
         try:
-            is_evidence = (Path(store).resolve()
-                           == signoff.DEFAULT_EVIDENCE_PACKET_STORE.resolve())
+            is_evidence = Path(store).resolve() == signoff.DEFAULT_EVIDENCE_PACKET_STORE.resolve()
         except OSError:
             is_evidence = False
-        checker = (signoff.check_evidence_packet_file
-                   if is_evidence else signoff.check_packet_file)
+        checker = signoff.check_evidence_packet_file if is_evidence else signoff.check_packet_file
         for _ph, (_tag, doc) in signoff.scan_packets(Path(store)).items():
             problems = checker(doc, _tag, pol)
             if problems:
                 bad.append(f"包 {_tag} 四查红：{'；'.join(problems[:2])}")
                 continue
-            ph = doc.get("packet_hash")
-            changes = doc.get("changes")
+            ph = doc.get('packet_hash')
+            changes = doc.get('changes')
             if isinstance(ph, str) and isinstance(changes, list):
                 out.setdefault(ph, changes)
     if bad:
-        raise LawcovError("签核包仓读红（fail-closed，四查不过的包不进覆盖判）："
-                          + "；".join(bad[:3]))
+        raise LawcovError('签核包仓读红（fail-closed，四查不过的包不进覆盖判）：' + '；'.join(bad[:3]))
     return out
-
 
 def _signed_events() -> tuple[list[dict], dict[str, str]]:
     """已签事件——**走签收件同一个读面**（R130.2(a)）：页账形态读页、旧路形态读旧台账。
@@ -223,44 +158,39 @@ def _signed_events() -> tuple[list[dict], dict[str, str]]:
     """
     events, bad = signoff.signed_events_for_coverage()
     if bad:
-        raise LawcovError(f"签收已签事件读红（fail-closed）：{bad[0]}")
+        raise LawcovError(f'签收已签事件读红（fail-closed）：{bad[0]}')
     packet_changes = _packet_change_index()
     signed = []
     for e in events:
-        if e.get("kind") not in SIGNED_KINDS:
+        if e.get('kind') not in SIGNED_KINDS:
             continue
         ev = dict(e)
-        if not ev.get("changes"):          # 人签事件：变更清单取包内权威面
-            ev["changes"] = packet_changes.get(ev.get("packet_hash", ""), [])
+        if not ev.get('changes'):
+            ev['changes'] = packet_changes.get(ev.get('packet_hash', ''), [])
         signed.append(ev)
-    return signed, {e.get("packet_hash", ""): e for e in signed}
-
+    return (signed, {e.get('packet_hash', ''): e for e in signed})
 
 def _event_intro_commits(base: str) -> dict[str, list[str]]:
     """packet_hash → 首次出现该行的提交（在 base..HEAD 的台账改动提交里逐版对表）。"""
-    commits = _git("log", "--full-history", "--reverse", "--format=%H",
-                   f"{base}..HEAD", "--", "core/law/signoffs.ndjson").split()
+    commits = _git('log', '--full-history', '--reverse', '--format=%H', f'{base}..HEAD', '--', 'core/law/signoffs.ndjson').split()
     intro: dict[str, list[str]] = {}
     seen: set[str] = set()
-    # 基线时点已在台账里的行＝「基线前旧包」，绝不算本次覆盖；只认基线之后
-    # 新追加的行。少了这一步，range 内第一笔台账提交会把全部历史行误记成新包
-    # （合成实验实锤：撤掉覆盖包后反而变绿）。
     try:
-        base_text = _git("show", f"{base}:core/law/signoffs.ndjson")
+        base_text = _git('show', f'{base}:core/law/signoffs.ndjson')
     except LawcovError:
-        base_text = ""
+        base_text = ''
     for line in base_text.splitlines():
         if not line.strip():
             continue
         try:
-            ph = json.loads(line).get("packet_hash", "")
+            ph = json.loads(line).get('packet_hash', '')
         except json.JSONDecodeError:
             continue
         if ph:
             seen.add(ph)
     for commit in commits:
         try:
-            text = _git("show", f"{commit}:core/law/signoffs.ndjson")
+            text = _git('show', f'{commit}:core/law/signoffs.ndjson')
         except LawcovError:
             continue
         hashes = []
@@ -268,23 +198,17 @@ def _event_intro_commits(base: str) -> dict[str, list[str]]:
             if not line.strip():
                 continue
             try:
-                hashes.append(json.loads(line).get("packet_hash", ""))
+                hashes.append(json.loads(line).get('packet_hash', ''))
             except json.JSONDecodeError:
-                hashes.append("")
-        current = set(h for h in hashes if h)
+                hashes.append('')
+        current = set((h for h in hashes if h))
         for ph in sorted(current - seen):
             intro.setdefault(ph, []).append(commit)
         seen |= current
     return intro
 
-
 def _ancestors(rev: str) -> set[str]:
-    return set(_git("rev-list", rev).split())
-
-
-# ---------------------------------------------------------------------------
-# 主判据
-# ---------------------------------------------------------------------------
+    return set(_git('rev-list', rev).split())
 
 def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, bool]:
     """这一笔变更是否被已签事件覆盖 ⇒ (覆盖成立, 是不是旧包)。
@@ -301,80 +225,56 @@ def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, b
          任一对得上即覆盖（修前只认政策项 ⇒ 页账形态下非政策项恒不覆盖）。
       3. 都不成立 ⇒ 不覆盖；若有过候选但都不 live ⇒ 标「旧包」（stale）。
     """
-    if any(c.get("commit") and c["commit"] not in before_tree for c in cands):
-        return True, False
-    if ch.get("before_sha") or ch.get("after_sha"):
-        if any(c.get("before_sha") == ch.get("before_sha")
-               and c.get("after_sha") == ch.get("after_sha") for c in cands):
-            return True, False
-    dig = ch.get("detail_digest")
-    if dig and any(c.get("detail_digest") == dig for c in cands):
-        return True, False
-    return False, bool(cands)
-
+    if any((c.get('commit') and c['commit'] not in before_tree for c in cands)):
+        return (True, False)
+    if ch.get('before_sha') or ch.get('after_sha'):
+        if any((c.get('before_sha') == ch.get('before_sha') and c.get('after_sha') == ch.get('after_sha') for c in cands)):
+            return (True, False)
+    dig = ch.get('detail_digest')
+    if dig and any((c.get('detail_digest') == dig for c in cands)):
+        return (True, False)
+    return (False, bool(cands))
 
 def analyze(base_ref: str) -> dict:
     base = _rev(base_ref)
-    head = _rev("HEAD")
+    head = _rev('HEAD')
     try:
-        _git("merge-base", "--is-ancestor", base, head)
+        _git('merge-base', '--is-ancestor', base, head)
     except LawcovError:
-        raise LawcovError(f"基线 {base_ref} 不是 HEAD 的祖先（基线选错或历史被改写）")
-
+        raise LawcovError(f'基线 {base_ref} 不是 HEAD 的祖先（基线选错或历史被改写）')
     commits = []
-    # --full-history：默认 git log 的路径历史简化会把「与第二父同树」的 merge
-    # 提交省掉（L2 的 2f14016d 正是这种）——merge 必须照算，所以关掉简化。
-    raw = _git("log", "--full-history", "--reverse",
-               "--format=%H%x00%P%x00%s",
-               f"{base}..HEAD", "--", *law_face_paths()).splitlines()
+    raw = _git('log', '--full-history', '--reverse', '--format=%H%x00%P%x00%s', f'{base}..HEAD', '--', *law_face_paths()).splitlines()
     for line in raw:
         if not line.strip():
             continue
-        parts = line.split("\x00")
+        parts = line.split('\x00')
         if len(parts) < 3:
             continue
-        commits.append({"commit": parts[0], "parents": parts[1].split(),
-                        "subject": parts[2]})
-
+        commits.append({'commit': parts[0], 'parents': parts[1].split(), 'subject': parts[2]})
     signed, _by_hash = _signed_events()
     intro = _event_intro_commits(base)
     signed_in_range = []
     for ev in signed:
-        ph = ev.get("packet_hash", "")
+        ph = ev.get('packet_hash', '')
         ev_commits = intro.get(ph, [])
         if not ev_commits:
-            # R130.2：页账形态下已签事件**不在树里**（落页账，不进 core/law/signoffs.ndjson）
-            # ⇒ 没有「首次进树提交」；这类事件靠**按内容**的覆盖判（见 _covers）。
-            # 记一个空提交号（R130.3(1)：_covers 的 live 规则只认非空提交号——
-            # 空串候选不走 live，只走按内容；空串也不再会被误判成「在祖先集合之外」）。
-            ev_commits = [""]
+            ev_commits = ['']
         for commit in ev_commits:
             signed_in_range.append((ev, commit))
-    # 同一包只留首次进树提交即可；多提交重复出现不影响覆盖判定。
     index: dict[tuple[str, str], list[dict]] = {}
     for ev, commit in signed_in_range:
-        for ch in ev.get("changes") or []:
-            for kind in ch.get("kinds") or []:
-                index.setdefault((ch.get("fact_id", ""), kind), []).append(
-                    {"ph": ev.get("packet_hash", ""), "commit": commit,
-                     "kind": ev.get("kind"),
-                     # R130.2(b)：签收事件的变更项带内容摘要（政策项 before/after sha）——
-                     # 用来判「这个签是不是覆盖**这一笔内容**」。
-                     "before_sha": ch.get("before_sha"),
-                     "after_sha": ch.get("after_sha"),
-                     # R130.3(5)：包内各项的 detail 摘要（R130.1 面，包哈希已绑）——
-                     # 已签事件自己不带 changes 时由 _packet_change_index 按包补齐。
-                     "detail_digest": ch.get("detail_digest")})
-
+        for ch in ev.get('changes') or []:
+            for kind in ch.get('kinds') or []:
+                index.setdefault((ch.get('fact_id', ''), kind), []).append({'ph': ev.get('packet_hash', ''), 'commit': commit, 'kind': ev.get('kind'), 'before_sha': ch.get('before_sha'), 'after_sha': ch.get('after_sha'), 'detail_digest': ch.get('detail_digest')})
     snap_cache: dict[str, dict] = {}
     anc_cache: dict[str, set[str]] = {}
     results = []
     uncovered_total = 0
     for item in commits:
-        commit = item["commit"]
-        if not item["parents"]:
-            continue                      # 根提交无第一父，跳过（基线之前的历史不在判内）
-        parent = item["parents"][0]
+        commit = item['commit']
+        if not item['parents']:
+            continue
+        parent = item['parents'][0]
         if commit not in snap_cache:
             snap_cache[commit] = snapshot(commit)
         if parent not in snap_cache:
@@ -385,40 +285,28 @@ def analyze(base_ref: str) -> dict:
         if parent not in anc_cache:
             anc_cache[parent] = _ancestors(parent)
         before_tree = anc_cache[parent]
-        files = _git("diff", "--name-only", parent, commit, "--",
-                     *law_face_paths()).splitlines()
+        files = _git('diff', '--name-only', parent, commit, '--', *law_face_paths()).splitlines()
         missing = []
         stale = {}
         for ch in changes:
-            for kind in ch["kinds"]:
-                cands = index.get((ch["fact_id"], kind), [])
+            for kind in ch['kinds']:
+                cands = index.get((ch['fact_id'], kind), [])
                 covered, is_stale = _covers(ch, cands, before_tree)
                 if covered:
                     continue
                 if is_stale:
-                    stale[(ch["fact_id"], kind)] = sorted(
-                        {(c["ph"], c["kind"]) for c in cands})
-                missing.append({"fact_id": ch["fact_id"], "kind": kind})
+                    stale[ch['fact_id'], kind] = sorted({(c['ph'], c['kind']) for c in cands})
+                missing.append({'fact_id': ch['fact_id'], 'kind': kind})
         if missing:
             uncovered_total += len(missing)
-            results.append({**item, "parent": parent, "files": files,
-                            "missing": missing, "stale": {
-                                f"{fid}[{kind}]": v
-                                for (fid, kind), v in stale.items()}})
+            results.append({**item, 'parent': parent, 'files': files, 'missing': missing, 'stale': {f'{fid}[{kind}]': v for (fid, kind), v in stale.items()}})
         else:
-            results.append({**item, "parent": parent, "files": files,
-                            "missing": [], "stale": {}})
-    return {"base": base, "head": head, "commits": len(commits),
-            "red_commits": [r for r in results if r["missing"]],
-            "green_commits": [r for r in results if not r["missing"]],
-            "uncovered_total": uncovered_total}
-
+            results.append({**item, 'parent': parent, 'files': files, 'missing': [], 'stale': {}})
+    return {'base': base, 'head': head, 'commits': len(commits), 'red_commits': [r for r in results if r['missing']], 'green_commits': [r for r in results if not r['missing']], 'uncovered_total': uncovered_total}
 
 def _emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
-                      "forms_pending": []}, ensure_ascii=False))
+    print(json.dumps({'tool': TOOL, 'status': status, 'detail': detail, 'forms_pending': []}, ensure_ascii=False))
     return code
-
 
 def _wire_page_root() -> None:
     """lawcov 命令入口经注入件取页根（R130.3(2)）——页根只由法源给，与钩子／正门同款。
@@ -434,10 +322,9 @@ def _wire_page_root() -> None:
       · 页账形态下页根取不到（法源缺段／件坏／路径不合形）⇒ 明报红，不退旧面
         （旧台账已封存）。
     """
-    import ledger_page_root  # noqa: PLC0415  与钩子同款（py/ 同包直取）
-    from page_ledger import policy as page_policy  # noqa: PLC0415  唯一求值点
-    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
-
+    import ledger_page_root
+    from page_ledger import policy as page_policy
+    from page_ledger.errors import PageLedgerError
     doc = ledger_page_root.load_law_doc()
     mode = page_policy.resolve_mode(policy=doc)
     if not ledger_page_root.mode_touches_pages(mode):
@@ -445,48 +332,37 @@ def _wire_page_root() -> None:
     try:
         root = ledger_page_root.resolve_page_root(doc=doc)
     except PageLedgerError as exc:
-        raise LawcovError(
-            f"页账形态下页根取不到（经注入件，不退旧面）：{exc}"
-            "——核 core/law/ledger-policy.toml 的 [page.production]"
-            "（home／page_root／db_path 三键在位、page_root 按声明 home 展开）") from exc
-    env_value = str(os.environ.get(ledger_page_root.PAGE_ROOT_ENV, "") or "").strip()
+        raise LawcovError(f'页账形态下页根取不到（经注入件，不退旧面）：{exc}——核 core/law/ledger-policy.toml 的 [page.production]（home／page_root／db_path 三键在位、page_root 按声明 home 展开）') from exc
+    env_value = str(os.environ.get(ledger_page_root.PAGE_ROOT_ENV, '') or '').strip()
     if env_value:
         try:
             same = ledger_page_root._physical(env_value) == ledger_page_root._physical(root)
         except OSError:
             same = False
         if not same:
-            raise LawcovError(
-                f"环境里的 {ledger_page_root.PAGE_ROOT_ENV} 与法源页根不一致"
-                f"（不许静默二选一）：环境＝{env_value}，法源＝{root}"
-                "——撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致")
+            raise LawcovError(f'环境里的 {ledger_page_root.PAGE_ROOT_ENV} 与法源页根不一致（不许静默二选一）：环境＝{env_value}，法源＝{root}——撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致')
     os.environ[ledger_page_root.PAGE_ROOT_ENV] = str(root)
 
-
-def _print_report(report: dict, json_face: bool = False) -> None:
-    red = report["red_commits"]
-    print(f"法源覆盖（lawcov）：基线 {report['base'][:8]}..{report['head'][:8]}，"
-          f"动了法源面的提交 {report['commits']} 笔")
-    print(f"  判据：每个变更项（fact_id＋kind）须有一条已签事件（human／evidence／"
-          f"delegated，未撤）的 changes 覆盖，且该事件是改动之后才进树的；"
-          f"merge 提交照算")
+def _print_report(report: dict, json_face: bool=False) -> None:
+    red = report['red_commits']
+    print(f"法源覆盖（lawcov）：基线 {report['base'][:8]}..{report['head'][:8]}，动了法源面的提交 {report['commits']} 笔")
+    print(f'  判据：每个变更项（fact_id＋kind）须有一条已签事件（human／evidence／delegated，未撤）的 changes 覆盖，且该事件是改动之后才进树的；merge 提交照算')
     if not red:
         print(f"  [绿] {len(report['green_commits'])} 笔法源提交的变更全部有签核包覆盖")
     for r in red:
         print(f"  [红] {r['commit'][:8]} {r['subject']}")
         print(f"       改过的法源件：{', '.join(r['files']) or '（无）'}")
-        for m in r["missing"]:
+        for m in r['missing']:
             key = f"{m['fact_id']}[{m['kind']}]"
-            print(f"       缺包：{key} —— 无已签事件的 changes 覆盖")
-            st = r["stale"].get(key)
+            print(f'       缺包：{key} —— 无已签事件的 changes 覆盖')
+            st = r['stale'].get(key)
             if st:
-                names = "、".join(f"{ph}（{kind}）" for ph, kind in st[:3])
-                print(f"             同键旧包只在改动前已进树，不能覆盖本次：{names}")
+                names = '、'.join((f'{ph}（{kind}）' for ph, kind in st[:3]))
+                print(f'             同键旧包只在改动前已进树，不能覆盖本次：{names}')
     if red:
         print(f"  法源覆盖 红：{len(red)} 笔提交、{report['uncovered_total']} 项变更无签核包覆盖")
     if json_face:
         print(json.dumps(report, ensure_ascii=False, indent=1))
-
 
 def _window(args: list[str]) -> int:
     """列窗口（起点..终点）内每笔法源提交的**原始变更项**（R130.3(8)，JSON）。
@@ -497,13 +373,12 @@ def _window(args: list[str]) -> int:
     commits:[{commit, parent, changes:[…原始项…]}]}, forms_pending}。
     """
     if not args:
-        return _emit("usage", "window 用法：lawcov.py window <起点提交> [终点提交＝HEAD]", 2)
+        return _emit('usage', 'window 用法：lawcov.py window <起点提交> [终点提交＝HEAD]', 2)
     try:
         start = _rev(args[0])
-        end = _rev(args[1]) if len(args) > 1 else _rev("HEAD")
-        _git("merge-base", "--is-ancestor", start, end)
-        raw = _git("log", "--full-history", "--reverse", "--format=%H %P",
-                   f"{start}..{end}", "--", *law_face_paths())
+        end = _rev(args[1]) if len(args) > 1 else _rev('HEAD')
+        _git('merge-base', '--is-ancestor', start, end)
+        raw = _git('log', '--full-history', '--reverse', '--format=%H %P', f'{start}..{end}', '--', *law_face_paths())
         commits = []
         cache: dict[str, dict] = {}
         for line in raw.splitlines():
@@ -511,67 +386,53 @@ def _window(args: list[str]) -> int:
                 continue
             parts = line.split()
             if len(parts) < 2:
-                # R145-D①：窗口内出现无父提交（根提交/孤儿历史）＝窗口选错或历史
-                # 被改写——失败关闭单行 JSON（analyze() 同面同防护），不裸崩。
-                return _emit("reject", {
-                    "error": f"窗口内含无父提交（根提交）：{parts[0][:12]}——"
-                             "window 的起点必须在仓库根之后（孤儿历史并入请先核历史）"}, 1)
-            commit, parent = parts[0], parts[1]
+                return _emit('reject', {'error': f'窗口内含无父提交（根提交）：{parts[0][:12]}——window 的起点必须在仓库根之后（孤儿历史并入请先核历史）'}, 1)
+            commit, parent = (parts[0], parts[1])
             if parent not in cache:
                 cache[parent] = snapshot(parent)
             if commit not in cache:
                 cache[commit] = snapshot(commit)
             _signals, changes = signoff.compute_signals(cache[parent], cache[commit])
             if changes:
-                commits.append({"commit": commit, "parent": parent, "changes": changes})
+                commits.append({'commit': commit, 'parent': parent, 'changes': changes})
     except LawcovError as exc:
-        print(f"  [FAIL] window（失败关闭）：{exc}")
-        return _emit("reject", {"error": str(exc)}, 1)
-    return _emit("ok", {"window": [start, end], "commits": commits}, 0)
-
+        print(f'  [FAIL] window（失败关闭）：{exc}')
+        return _emit('reject', {'error': str(exc)}, 1)
+    return _emit('ok', {'window': [start, end], 'commits': commits}, 0)
 
 def main(argv: list[str]) -> int:
     args = list(argv)
-    command = "check"
-    if args and not args[0].startswith("-"):
+    command = 'check'
+    if args and (not args[0].startswith('-')):
         command = args.pop(0)
-    if command == "window":
-        return _window(args)          # 位置参数（起点／终点）不走旗解析
-    base = os.environ.get("LAWCOV_BASE") or DEFAULT_BASE
+    if command == 'window':
+        return _window(args)
+    base = os.environ.get('LAWCOV_BASE') or DEFAULT_BASE
     json_face = False
     while args:
         a = args.pop(0)
-        if a in ("--json",):
+        if a in ('--json',):
             json_face = True
-        elif a == "--base" and args:
+        elif a == '--base' and args:
             base = args.pop(0)
-        elif a.startswith("--base="):
-            base = a.split("=", 1)[1]
+        elif a.startswith('--base='):
+            base = a.split('=', 1)[1]
         else:
-            return _emit("usage", f"不认得参数 {a!r}", 2)
-
-    if command == "list-face":
+            return _emit('usage', f'不认得参数 {a!r}', 2)
+    if command == 'list-face':
         for path, why in LAW_FACE:
-            print(f"{path}\t{why}")
-        return _emit("ok", {"law_face": law_face_paths()}, 0)
-    if command != "check":
-        return _emit("usage", f"不认得子命令 {command!r}", 2)
-
+            print(f'{path}\t{why}')
+        return _emit('ok', {'law_face': law_face_paths()}, 0)
+    if command != 'check':
+        return _emit('usage', f'不认得子命令 {command!r}', 2)
     try:
-        _wire_page_root()          # R130.3(2)：页根只由法源给（页账形态经注入件取）
+        _wire_page_root()
         report = analyze(base)
     except LawcovError as exc:
-        print(f"  [FAIL] 法源覆盖（失败关闭）：{exc}")
-        return _emit("reject", {"error": str(exc), "base": base}, 1)
+        print(f'  [FAIL] 法源覆盖（失败关闭）：{exc}')
+        return _emit('reject', {'error': str(exc), 'base': base}, 1)
     _print_report(report, json_face=json_face)
-    red = report["red_commits"]
-    return _emit("ok" if not red else "reject", {
-        "base": report["base"], "head": report["head"],
-        "commits": report["commits"],
-        "red_commits": [r["commit"] for r in red],
-        "uncovered": report["uncovered_total"],
-    }, 0 if not red else 1)
-
-
-if __name__ == "__main__":
+    red = report['red_commits']
+    return _emit('ok' if not red else 'reject', {'base': report['base'], 'head': report['head'], 'commits': report['commits'], 'red_commits': [r['commit'] for r in red], 'uncovered': report['uncovered_total']}, 0 if not red else 1)
+if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))

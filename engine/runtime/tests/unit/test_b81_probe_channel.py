@@ -47,8 +47,7 @@ from sihruntime import mirror as mirrormod
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session, fold
 from sihruntime.providers import TOOL_SCHEMAS
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 REPO_LAW = _wake.path('core_law')
 LAW_BOOK = _wake.path('core_law') / 'liveness-policy.toml'
 WORKORDER_PROBE_SENTENCE = '可见套件全绿不等于任务完成（验收在扣发面）——用 write_probe 写个探针验证你的理解，再用 run_probe 跑它拿读数'

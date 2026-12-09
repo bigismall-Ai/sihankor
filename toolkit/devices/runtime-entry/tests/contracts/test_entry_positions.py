@@ -15,7 +15,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import boot
 PY_FACE = _wake.path('toolkit_devices')

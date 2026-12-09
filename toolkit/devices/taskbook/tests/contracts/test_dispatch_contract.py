@@ -28,13 +28,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(REPO_ROOT / 'py'))
 import lease
 import taskbook
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-import boot
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'

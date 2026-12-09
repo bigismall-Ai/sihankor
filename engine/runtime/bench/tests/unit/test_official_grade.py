@@ -35,8 +35,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from bench.swebench import official_grade as og
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 ROOT = _wake.path('engine_runtime')
 DIFF_A = 'diff --git a/astropy/astropy/modeling/fitting.py b/astropy/astropy/modeling/fitting.py\nindex 1111111..2222222 100644\n--- a/astropy/astropy/modeling/fitting.py\n+++ b/astropy/astropy/modeling/fitting.py\n@@ -1,3 +1,3 @@\n-    old = 1\n+    new = 2\n'
 DIFF_B = 'diff --git a/django/django/db/models/fields/__init__.py b/django/django/db/models/fields/__init__.py\nindex 3333333..4444444 100644\n--- a/django/django/db/models/fields/__init__.py\n+++ b/django/django/db/models/fields/__init__.py\n@@ -10,3 +10,3 @@\n-    old = 3\n+    new = 4\n'

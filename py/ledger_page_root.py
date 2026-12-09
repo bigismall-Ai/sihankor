@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """页根注入件（R126.1）——**页根的唯一出处＝法源**。
 
 为什么有本件：页账形态下各入口（提交钩子／正门／包装器）都要页根；页根若来自
@@ -28,28 +27,23 @@
 零写面：本件只读政策件与文件系统元数据，不建目录、不开库、不落写。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import os
 import sys
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT / "py") not in sys.path:
-    sys.path.insert(0, str(ROOT / "py"))
-
+ROOT = _wake.project_dir()
+if str(ROOT / 'py') not in sys.path:
+    sys.path.insert(0, str(ROOT / 'py'))
 EXIT_OK = 0
 EXIT_NO_ROOT = 2
 EXIT_MISMATCH = 3
-
-PAGE_ROOT_ENV = "SIH_LEDGER_HOME"
-
+PAGE_ROOT_ENV = 'SIH_LEDGER_HOME'
 
 def _physical(path: str | Path) -> Path:
     """物理同一性（展开 ~ 按进程 HOME——只用于**比对**环境里那个值；注入值来自法源）。"""
     return Path(path).expanduser().resolve()
 
-
-def load_law_doc(policy_path: str | None = None) -> dict:
+def load_law_doc(policy_path: str | None=None) -> dict:
     """读法源件（政策＋生产对）：给路径读那件，否则读仓内件（经装载缝优先）。
 
     装载缝在场上（测试/演练注入）就用注入的那份——与模式求值同源（R126.1(b)）。
@@ -59,7 +53,6 @@ def load_law_doc(policy_path: str | None = None) -> dict:
         return page_policy.load_policy(policy_path)
     from page_ledger import writer as _writer
     return _writer._mode_policy_doc()
-
 
 def resolve_page_root(*, doc=None):
     """法源解析出的生产页根（Path）；取不到 ⇒ 抛 PageLedgerError。
@@ -73,70 +66,51 @@ def resolve_page_root(*, doc=None):
     try:
         root, _db = production_pair(doc)
     except PageLedgerError as exc:
-        raise PageLedgerError(f"法源页根读不出：{exc}") from exc
+        raise PageLedgerError(f'法源页根读不出：{exc}') from exc
     return Path(root)
-
 
 def mode_touches_pages(mode: dict) -> bool:
     """该形态是否要碰页账（页账形态＝读页或只写页）；纯旧路形态＝False（注入件静默）。"""
-    return not (mode.get("read_mode") == "legacy"
-                and mode.get("write_mode") == "legacy_only")
+    return not (mode.get('read_mode') == 'legacy' and mode.get('write_mode') == 'legacy_only')
 
-
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None=None) -> int:
     from page_ledger import policy as page_policy
     from page_ledger.errors import PageLedgerError
-
     args = list(argv if argv is not None else sys.argv[1:])
     policy_path = None
     while args:
         arg = args.pop(0)
-        if arg == "--policy":
+        if arg == '--policy':
             if not args:
-                sys.stderr.write("[页根注入] --policy 缺值\n")
+                sys.stderr.write('[页根注入] --policy 缺值\n')
                 return EXIT_NO_ROOT
             policy_path = args.pop(0)
         else:
-            sys.stderr.write(f"[页根注入] 不认得参数：{arg!r}\n")
+            sys.stderr.write(f'[页根注入] 不认得参数：{arg!r}\n')
             return EXIT_NO_ROOT
-
-    # (b) 形态＝现行同一个解析器（含会话覆盖）——本件不另写判断。
     try:
         doc = load_law_doc(policy_path)
         mode = page_policy.resolve_mode(policy=doc)
     except PageLedgerError as exc:
-        sys.stderr.write(f"[页根注入] 账本模式求值红（形态判不出）：{exc}\n")
+        sys.stderr.write(f'[页根注入] 账本模式求值红（形态判不出）：{exc}\n')
         return EXIT_NO_ROOT
     if not mode_touches_pages(mode):
-        return EXIT_OK          # (d) 旧路形态：静默（不打印、不注入、不报错）
-
-    # (a) 页根＝法源 [page.production]（按声明 home 展开）。
+        return EXIT_OK
     try:
         root = resolve_page_root(doc=doc)
     except PageLedgerError as exc:
-        sys.stderr.write(
-            f"[页根注入] 页账形态下页根取不到（明报红，不退旧面）：{exc}\n"
-            "  修法：核 core/law/ledger-policy.toml 的 [page.production]"
-            "（home／page_root／db_path 三键在位、page_root 按声明 home 展开）。\n")
+        sys.stderr.write(f'[页根注入] 页账形态下页根取不到（明报红，不退旧面）：{exc}\n  修法：核 core/law/ledger-policy.toml 的 [page.production]（home／page_root／db_path 三键在位、page_root 按声明 home 展开）。\n')
         return EXIT_NO_ROOT
-
-    # (c) 环境里另有一个不一致的 SIH_LEDGER_HOME ⇒ 红（不许静默二选一）。
-    env_value = str(os.environ.get(PAGE_ROOT_ENV, "") or "").strip()
+    env_value = str(os.environ.get(PAGE_ROOT_ENV, '') or '').strip()
     if env_value:
         try:
             same = _physical(env_value) == _physical(root)
         except OSError:
             same = False
         if not same:
-            sys.stderr.write(
-                f"[页根注入] 环境里的 {PAGE_ROOT_ENV} 与法源页根不一致（明报红，不许静默二选一）：\n"
-                f"  环境＝{env_value}\n  法源＝{root}\n"
-                "  修法：撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致。\n")
+            sys.stderr.write(f'[页根注入] 环境里的 {PAGE_ROOT_ENV} 与法源页根不一致（明报红，不许静默二选一）：\n  环境＝{env_value}\n  法源＝{root}\n  修法：撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致。\n')
             return EXIT_MISMATCH
-
     print(str(root))
     return EXIT_OK
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     raise SystemExit(main(sys.argv[1:]))

@@ -42,8 +42,7 @@ from page_ledger.extverify import SNAPSHOT_FILENAME, load_snapshot, main, parse_
 from page_ledger.manifest import build_manifest
 from page_ledger.page import build_page
 from page_ledger.policy import load_policy
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 BATCH = 'batch:ext-1'
 PAGES_NAME = 'pages.jsonl'

@@ -19,8 +19,7 @@ import _control_env
 from sihruntime.devices import read_file as device_read_file
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final, _tool
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LINES = 420
 SOURCE = ''.join((f'row {i}: value = {i}\n' for i in range(1, LINES + 1)))

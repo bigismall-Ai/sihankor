@@ -9,8 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from governance_ledger import Ledger
 from governance_replica import ByteReconciler, DecisionClaim, DecisionSlot, EventRef, FreezeFailed, FreezeReceipt, LedgerPackageExporter, ReconcileRequest, ReconcileState, ReplicaFreezer, ReplicaFrozen, decode_event_page, serialize_event_page
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 
 class RejectingFreezer:

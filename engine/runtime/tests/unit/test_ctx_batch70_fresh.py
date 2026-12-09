@@ -29,8 +29,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from sihruntime import domainpacks, freshpack, webindex
 from sihruntime.canon import sha16
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 def _ts(days_ago: float=0.0) -> str:

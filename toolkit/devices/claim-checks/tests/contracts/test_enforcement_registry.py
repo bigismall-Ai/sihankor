@@ -28,8 +28,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 import enforcement_registry as er
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
 

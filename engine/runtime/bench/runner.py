@@ -51,9 +51,8 @@ import uuid
 from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
-import boot
 RUNTIME = _wake.path('engine_runtime')
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 from sihruntime import liveness

@@ -34,8 +34,7 @@ from sihruntime.gateway import ApprovalRequired, Gateway
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_tasks
 from _approval_keys import install_keyring, sign_for
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
 AGENTS = {'applier': {'tools': ['run_tests', 'git_status'], 'budget': {'calls': 20, 'tokens': 1000}}}

@@ -13,7 +13,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import boot
 import runtime_tests as rt

@@ -20,8 +20,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 TERMS = _wake.path_join('core_law', 'terms.toml')
 CLAIMS = _wake.path_join('core_mathematical_model', '_material', 'claims.toml')
 TOOL = 'terms'

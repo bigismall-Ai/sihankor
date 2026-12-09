@@ -19,7 +19,7 @@ import boot
 
 def root(start=None):
     """仓根：一律转发 boot.repo_root(start)（本模块不存 marker、不数层级）。"""
-    return boot.repo_root(start)
+    return _wake.project_dir(start)
 
 def tool(name):
     """按名取命令句柄（转发 boot.tool → cli_registry.locate）。"""

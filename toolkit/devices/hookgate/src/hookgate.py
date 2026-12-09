@@ -5,8 +5,7 @@ from __future__ import annotations
 import desk_wake as _wake
 import json, os, subprocess, sys
 from pathlib import Path
-from boot import repo_root as _repo_root
-ROOT = _repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 HOOK_KEY = 'file_py_hooks_pre_commit'
 
 def main() -> int:

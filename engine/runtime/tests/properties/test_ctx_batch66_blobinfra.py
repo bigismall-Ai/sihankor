@@ -33,8 +33,7 @@ from unittest import mock
 from sihruntime import blobstore
 from sihruntime.artifacts import ArtifactError, Artifacts
 from sihruntime.canon import canonical_json, sha16
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
 class _StoreFixture(unittest.TestCase):

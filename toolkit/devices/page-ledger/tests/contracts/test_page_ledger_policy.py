@@ -27,8 +27,7 @@ from pathlib import Path
 import ledgerdb
 from page_ledger.policy import KINDS, MERGE_MODES, REF_PREFIXES, PageLedgerError, decision_fields, kind_rule, load_policy, public_fields, semantic_fields
 from page_ledger.public import scan_export, split_public
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 POLICY_PATH = _wake.path('core_law') / 'ledger-policy.toml'
 KIND_SET = set(KINDS)
 

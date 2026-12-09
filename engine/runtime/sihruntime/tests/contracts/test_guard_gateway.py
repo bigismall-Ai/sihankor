@@ -32,8 +32,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.gateway import ApprovalRequired, Gateway, Reject
 from sihruntime.ledger import Ledger
 from _approval_keys import install_keyring, sign_for
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SECRET = 'sk-abcdefghijklmnopqrstuvwx'
 

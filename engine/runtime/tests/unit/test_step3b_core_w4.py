@@ -19,8 +19,7 @@ from governance_integration.contracts import AuthorizationRequest as Integration
 from governance_integration.grant_consumer import GrantConsumerAdapter, RecoverySwitchAdapter
 from governance_recovery import RecoveryProtocol, read_active
 from governance_recovery.markers import load_markers
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_w4.py'
 ACTORS = {'preparer': 'alice', 'approver': 'bob', 'switcher': 'carol', 'verifier': 'dave', 'closer': 'erin'}

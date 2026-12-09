@@ -15,8 +15,7 @@ import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
 from pathlib import Path
-import boot
-REPO_ROOT = boot.repo_root(Path(__file__))
+REPO_ROOT = _wake.project_dir(Path(__file__))
 PROVIDER_V4_SCHEMA = _wake.path('toolkit_devices') / 'governance_provider_adapter' / 'provider-v4.schema.json'
 PROVIDER_V4_GOLDEN = _wake.path('toolkit_devices') / 'governance_provider_adapter' / 'provider-v4.golden.json'
 REPO = REPO_ROOT
@@ -29,7 +28,6 @@ DECISION_CLAIM_SCHEMA = EXTERNAL_ARTIFACTS / 'schemas' / 'decision_claim_v2.sche
 DECISION_CLAIM_GOLDEN = EXTERNAL_ARTIFACTS / 'decision_claim_v2.golden.json'
 from run_zero_crypto_gate import main as run_gate_main
 from zero_crypto_gate import DEFAULT_REF_POLICY, LAYER_ORDER, GateConfig, GateConfigError, OpaqueRef, RefInputError, RefKind, RefObservation, SqliteCheckpointStore, TargetSpec, check_ref_conflicts, load_gate_config, main as ref_gate_main, run_layered_gate, validate_ref_policy
-import boot
 
 class GateLayerTests(unittest.TestCase):
 

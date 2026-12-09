@@ -24,8 +24,7 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 import pathreg
 POLICY = _wake.path_join('core_law', 'severe-testing.toml')
 LEDGER = _wake.path_unchecked('severe_tests')

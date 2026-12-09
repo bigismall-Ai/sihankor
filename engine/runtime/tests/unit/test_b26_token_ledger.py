@@ -41,8 +41,7 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 from sihruntime import providers as provmod
 from sihruntime.intentpipe import fill as fillmod
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 SCAN_FILES = [RUNTIME / 'bench' / 'bank.toml', *sorted((RUNTIME / 'agents').glob('*.toml')), *sorted(_wake.path('core_law').glob('*.toml'))]
 GEN_CAP_KEYS = {'max_tokens', 'fill_max_tokens', 'max_output_tokens', 'max_completion_tokens', 'generation_tokens'}

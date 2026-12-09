@@ -15,8 +15,7 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 from governance_integration import FINAL_WIRING_STATUS, PRODUCTION_UNFREEZE_ENABLED, RESUME_EVIDENCE_SCHEMA, OpaqueRef, ProjectionError, ProjectionExportRequest, RawEventRow, ResumeAuthorizationEvidence, V04Signoff, WriteAssertions, assess_readiness, assess_resume_authorization, project_committed, required_artifacts, run_callable_probe, verify_readiness
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
 
 def _complete_root(root: Path) -> None:

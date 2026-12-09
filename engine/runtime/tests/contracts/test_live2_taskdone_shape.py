@@ -24,8 +24,7 @@ from pathlib import Path
 import _control_env
 from sihruntime import providers
 from sihruntime.devices import PLATES, task_done_notice
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 POSITIVE_BARE = '"validation": ["a1b2c3d4e5f60718"]'
 POSITIVE_LABELLED = '"validation": [{"label": "pytest", "out_hash": "a1b2c3d4e5f60718"}]'

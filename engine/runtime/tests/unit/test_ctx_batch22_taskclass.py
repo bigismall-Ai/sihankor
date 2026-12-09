@@ -23,8 +23,7 @@ from sihruntime import gates as gatesmod
 from sihruntime.cli import build_parser
 from sihruntime.engine import Engine, fold
 from sihruntime.policy import PolicyError, load_tasks
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
 OPENED_KEYS_BEFORE = {'task', 'plan', 'source', 'base_commit', 'branch', 'arm', 'ctx_schema', 'ctx_profile', 'constraints', 'test_selector', 'provider', 'provider_base', 'model'}

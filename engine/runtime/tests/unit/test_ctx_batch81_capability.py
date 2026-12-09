@@ -23,8 +23,7 @@ import _control_env
 from sihruntime.engine import Engine
 from sihruntime.policy import PolicyError, canonical_capability, load_capabilities, load_capability_set, load_plan, resolve_capability
 from sihruntime.providers import PROVIDERS, _final
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_CAPABILITIES = RUNTIME / 'agents' / 'capabilities.toml'
 DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'

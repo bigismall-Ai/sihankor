@@ -75,7 +75,6 @@ import time
 import tomllib
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
-import boot
 POLICY = ROOT / 'core' / 'law' / 'taskbook-policy.toml'
 TOOL = 'taskbook'
 ANTIPATTERN_KINDS = ('wordlist', 'slot_missing', 'slot_element', 'redblue_cross')

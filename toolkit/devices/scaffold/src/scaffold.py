@@ -34,8 +34,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 TOOL = 'scaffold'
 REPO_ANCHOR = _wake.project_dir()
 DRAFTS = REPO_ANCHOR / 'drafts' / 'scaffold'

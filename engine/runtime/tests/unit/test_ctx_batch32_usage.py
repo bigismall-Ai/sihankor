@@ -36,8 +36,7 @@ from sihruntime.gateway import Gateway
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_tasks
 from sihruntime.providers import PROVIDERS, OpenAICompatible, ProviderError, _final, render_request
-import boot
-REPO = boot.repo_root(Path(__file__))
+REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
 SNAPSHOT_BODY_HASH = 'c29856843532dee1cdb6f8cef588db53e0e6669e88973b837cb9ef7213ac2436'

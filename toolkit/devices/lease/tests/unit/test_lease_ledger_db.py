@@ -23,11 +23,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import lease
 import ledgerdb
-import boot
 POLICY_PATH = _wake.path('core_law') / 'lease-policy.toml'
 DEFAULT_LEDGER = _wake.path('lease')
 STREAM = 'lease'

@@ -24,7 +24,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import enforcement_registry as er
 import lease
@@ -32,7 +32,6 @@ import ledgerdb
 import signoff
 import taskbook
 from page_ledger import writer
-import boot
 from tests._ledger_mode import ModeSwitch
 LEASE_POLICY_PATH = _wake.path('core_law') / 'lease-policy.toml'
 TASKBOOK_POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'

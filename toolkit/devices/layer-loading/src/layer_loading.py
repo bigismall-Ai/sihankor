@@ -25,8 +25,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 LAW_PATH = _wake.path_join('core_law', 'layer-boundary-loading.toml')
 CHECK_KEYS: dict[str, set[str]] = {'class': {'kind', 'name'}, 'method': {'kind', 'class', 'name'}, 'param': {'kind', 'class', 'method', 'name'}, 'import': {'kind', 'name'}, 'use': {'kind', 'name', 'in_class', 'in_method', 'min', 'max', 'outside_max'}, 'attr_use': {'kind', 'name', 'in_class', 'in_method', 'min', 'max', 'outside_max'}, 'subscript': {'kind', 'name', 'in_class', 'in_method', 'min', 'max', 'outside_max'}, 'before': {'kind', 'first', 'second', 'in_class', 'in_method'}}
 SYMBOL_RE = re.compile('[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*')

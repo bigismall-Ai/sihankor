@@ -19,8 +19,7 @@ import desk_wake as _wake
 import sys
 import tomllib
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import lean_sketch as L
 import witness as W

@@ -24,8 +24,7 @@ from sihruntime import workorder as womod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.ledger import Ledger
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 AGENT = {'id': 'writer', 'charter': '你是写手。', 'tools': ['read_file']}
 TASK = '把 calc.py 的加法修对'

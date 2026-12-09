@@ -30,9 +30,8 @@ import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
-REPO = Path(__file__).resolve().parents[2]
+REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-import boot
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
 _REPO_ROOT = Path(__file__).resolve().parents[2]

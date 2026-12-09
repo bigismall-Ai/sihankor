@@ -31,8 +31,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from boot import repo_root
-ROOT = repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 REPO_ANCHOR = _wake.project_dir()
 CRATE = _wake.path('engine_kernel')
 RUST_BIN = CRATE / 'target' / 'release' / 'sihankor-kernel-parity'

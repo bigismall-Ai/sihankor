@@ -62,8 +62,7 @@ from . import directive as directivemod
 from . import mirror
 from . import projection
 from .devices import PLATES, document_text, memory_retrieve, memory_section_text
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 LAW_MODULE = Path(os.environ.get('SIH_CONTEXT_ASSEMBLER', _wake.path('file_py_context_assembler_py')))
 KINDS = Path(os.environ.get('SIH_CONTEXT_KINDS', _wake.path_join('core_law', 'context-kinds.toml')))
 ESTIMATOR = 'est:chars4@1'

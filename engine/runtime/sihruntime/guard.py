@@ -29,7 +29,6 @@ def _repo_root() -> Path:
         if (candidate / 'core' / 'law').is_dir():
             return candidate
     raise GuardError(f'找不到仓根（往上没有 core/law）：{here}')
-import boot
 ROOT = _repo_root()
 LAW = ROOT / 'core' / 'law'
 SECRETS_FILE = LAW / 'guard-secrets.toml'

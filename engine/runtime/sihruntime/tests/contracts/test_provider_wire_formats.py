@@ -22,8 +22,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 from sihruntime import providers
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
 OPENAI_RAW = {'model': 'deepseek-v4.1-flash', 'choices': [{'index': 0, 'message': {'role': 'assistant', 'content': '看完了。', 'tool_calls': [{'id': 'call_0', 'type': 'function', 'function': {'name': 'read_file', 'arguments': '{"path": "a.txt"}'}}]}, 'finish_reason': 'tool_calls'}], 'usage': {'prompt_tokens': 11, 'completion_tokens': 7, 'total_tokens': 18}}

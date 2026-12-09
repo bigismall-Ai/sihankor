@@ -44,8 +44,7 @@ from sihruntime.engine import Engine
 from sihruntime.gateway import Gateway
 from sihruntime.ledger import Ledger
 from bench import runner as runnermod
-import boot
-ROOT = boot.repo_root(Path(__file__))
+ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REQUEST = {'task': 't', 'history': [], 'charter': 'c', 'tools': [], 'agent': 'builder', 'turn': 0, 'step': 's'}
 
