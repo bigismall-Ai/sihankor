@@ -17,7 +17,7 @@ class CtxProfileTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.engine = Engine(Path(cls.tmp.name), agents_path=RUNTIME / 'agents' / 'agents.go.toml')
+        cls.engine = Engine(Path(cls.tmp.name), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'))
 
     @classmethod
     def tearDownClass(cls):

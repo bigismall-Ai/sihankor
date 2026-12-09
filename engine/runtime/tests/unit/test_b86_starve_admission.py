@@ -44,7 +44,7 @@ from sihruntime.engine import Engine, Session, fold
 REPO = _wake.project_dir(Path(__file__))
 REPO_LAW = _wake.path('core_law')
 LAW_BOOK = _wake.path('core_law') / 'liveness-policy.toml'
-RENDER_POLICY = REPO / 'runtime' / 'agents' / 'render_policy.toml'
+RENDER_POLICY = _wake.path_join('runtime_config', 'render_policy.toml')
 KINDS = _wake.path('core_law') / 'context-kinds.toml'
 
 def _law() -> dict:

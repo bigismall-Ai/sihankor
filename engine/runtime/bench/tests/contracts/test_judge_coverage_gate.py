@@ -382,7 +382,7 @@ class ScopeGuard(unittest.TestCase):
         字段闭集在册），所以子串守卫（"coverage" 不许出现）不再成立；守卫
         升级成**段守卫**：bank.toml 不许有 [coverage] 段（判据不许搬进册子）。
         """
-        doc = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         self.assertNotIn('coverage', doc, '生产 bank.toml 不该出现 coverage 段')
 
     def test_failure_class_five_way_closed_set_unchanged(self):

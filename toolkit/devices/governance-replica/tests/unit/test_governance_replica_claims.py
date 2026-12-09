@@ -113,7 +113,7 @@ class GovernanceReplicaClaimsTest(unittest.TestCase):
             DecisionClaimV2(slot=claim.slot, conclusion_type='text', conclusion_bytes=b'accept', supersedes=EventRef('orders', 1))
 
     def test_missing_schema_or_golden_fails_closed(self) -> None:
-        package_dir = Path(__file__).resolve().parents[2] / 'py' / 'governance_replica'
+        package_dir = _wake.path_join('governance_replica_src', 'governance_replica')
         for present_name, missing_name in ((SCHEMA_FILENAME, GOLDEN_FILENAME), (GOLDEN_FILENAME, SCHEMA_FILENAME)):
             with self.subTest(missing=missing_name):
                 with tempfile.TemporaryDirectory(prefix='claims-contract-') as temporary:
@@ -125,7 +125,7 @@ class GovernanceReplicaClaimsTest(unittest.TestCase):
                         DecisionClaimGate(contract_root=root)
 
     def test_incomplete_golden_fails_closed(self) -> None:
-        package_dir = Path(__file__).resolve().parents[2] / 'py' / 'governance_replica'
+        package_dir = _wake.path_join('governance_replica_src', 'governance_replica')
         with tempfile.TemporaryDirectory(prefix='claims-golden-') as temporary:
             root = Path(temporary)
             shutil.copyfile(package_dir / SCHEMA_FILENAME, root / SCHEMA_FILENAME)
@@ -136,7 +136,7 @@ class GovernanceReplicaClaimsTest(unittest.TestCase):
                 DecisionClaimContract.load(root)
 
     def test_contract_removed_after_gate_load_fails_closed(self) -> None:
-        package_dir = Path(__file__).resolve().parents[2] / 'py' / 'governance_replica'
+        package_dir = _wake.path_join('governance_replica_src', 'governance_replica')
         with tempfile.TemporaryDirectory(prefix='claims-changing-') as temporary:
             root = Path(temporary)
             shutil.copyfile(package_dir / SCHEMA_FILENAME, root / SCHEMA_FILENAME)

@@ -784,7 +784,7 @@ class ProviderAdapterTests(unittest.TestCase):
         self.assertNotIn('policy says no', repr(decision))
 
     def test_package_has_no_sdk_or_manual_provider_implementation(self):
-        package = PY_ROOT / 'governance_provider_adapter'
+        package = _wake.path_join('governance_provider_adapter_src', 'governance_provider_adapter')
         forbidden_imports = {'cryptography', 'Crypto', 'hashlib', 'hmac', 'ssl', 'jwt', 'nacl', 'requests', 'httpx', 'boto3'}
         for path in package.glob('*.py'):
             tree = ast.parse(path.read_text(encoding='utf-8'))
@@ -824,7 +824,7 @@ class ProviderV4ContractTests(unittest.TestCase):
         self.assertEqual(encode_provider_v4(value).decode('utf-8'), self.golden[vector_id]['canonical_text'])
 
     def test_golden_vectors_decode_and_independently_reencode(self):
-        schema_path = PY_ROOT / 'governance_provider_adapter' / 'provider-v4.schema.json'
+        schema_path = _wake.path_join('governance_provider_adapter_src', 'governance_provider_adapter') / 'provider-v4.schema.json'
         schema = json.loads(schema_path.read_text(encoding='utf-8'))
         expected_ids = {'describe', 'approval_policy', 'allow', 'deny', 'unknown', 'grant_binding', 'generation_failure', 'generation_reopen', 'generation_close', 'open_timeout', 'authorize_timeout', 'late_result_rejected', 'fallback_forbidden', 'retry_forbidden', 'integration_boundary', 'rejection_rejected', 'rejection_timeout', 'rejection_unconfirmed'}
         self.assertEqual(set(self.golden), expected_ids)
@@ -1054,7 +1054,7 @@ class ProviderV4ContractTests(unittest.TestCase):
                 self.assertEqual(caught.exception.reason_code, 'UNKNOWN_FIELD')
 
     def test_schema_golden_and_package_remain_zero_digest_and_secret_free(self):
-        package = PY_ROOT / 'governance_provider_adapter'
+        package = _wake.path_join('governance_provider_adapter_src', 'governance_provider_adapter')
         schema_text = (package / 'provider-v4.schema.json').read_text(encoding='utf-8')
         golden = load_provider_v4_golden()
         assert_no_secret_material(golden)

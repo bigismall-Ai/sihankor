@@ -350,7 +350,7 @@ class SummaryTableAndBookTest(unittest.TestCase):
 
     def test_missing_summary_table_is_rejected(self):
         """㉒ 数据件缺 `[machine.summary]` → 拒载（fail-closed——不默认、不猜）。"""
-        book = (ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8')
+        book = (_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8')
         lines = book.splitlines()
         cut: list[str] = []
         skipping = False

@@ -20,7 +20,7 @@ class ProviderRegistryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.engine = Engine(Path(cls.tmp.name), agents_path=RUNTIME / 'agents' / 'agents.go.toml')
+        cls.engine = Engine(Path(cls.tmp.name), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'))
 
     @classmethod
     def tearDownClass(cls):
@@ -42,7 +42,7 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(prov.model, 'MiniMax-M3.1-Flash')
 
     def test_override_wins_over_card(self):
-        eng = Engine(Path(self.tmp.name), agents_path=RUNTIME / 'agents' / 'agents.go.toml', provider_override='local-qwen')
+        eng = Engine(Path(self.tmp.name), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'), provider_override='local-qwen')
         prov = eng._provider({'provider': 'opencode-go', 'model': 'whatever'})
         self.assertEqual(prov.base_url, 'http://10.0.2.6:8220/v1')
         self.assertEqual(prov.api_key, '')
@@ -52,7 +52,7 @@ class ProviderRegistryTest(unittest.TestCase):
         （重思考单回合超 120s 全局缺省即 AGT-05 判死，cageq3 实证）；不声明
         timeout_s 的卡照旧 120s（旧行为逐字节不变）。"""
         from sihruntime.providers import OpenAICompatible
-        eng = Engine(Path(self.tmp.name), agents_path=RUNTIME / 'agents' / 'agents.go.toml', provider_override='local-qwen')
+        eng = Engine(Path(self.tmp.name), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'), provider_override='local-qwen')
         prov = eng._provider({'provider': 'opencode-go', 'model': 'whatever'})
         self.assertEqual(prov.timeout, 900)
         captured = {}
@@ -69,7 +69,7 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(captured['timeout'], 120)
 
     def test_unknown_name_still_falls_back_to_env_path(self):
-        eng = Engine(Path(self.tmp.name), agents_path=RUNTIME / 'agents' / 'agents.go.toml', provider_options={'openai-compatible': {'base_url': 'http://example.invalid/v1', 'api_key': 'k'}})
+        eng = Engine(Path(self.tmp.name), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'), provider_options={'openai-compatible': {'base_url': 'http://example.invalid/v1', 'api_key': 'k'}})
         prov = eng._provider({'provider': 'openai-compatible', 'model': 'm'})
         self.assertEqual(prov.base_url, 'http://example.invalid/v1')
 
@@ -81,7 +81,7 @@ class ProviderOverrideB6Test(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
 
     def _engine(self, **kw):
-        return Engine(Path(self.tmp.name), agents_path=RUNTIME / 'agents' / 'capabilities.toml', **kw)
+        return Engine(Path(self.tmp.name), agents_path=_wake.path_join('runtime_config', 'capabilities.toml'), **kw)
 
     def test_override_openai_compatible_beats_scripted_card(self):
         from sihruntime.providers import OpenAICompatible

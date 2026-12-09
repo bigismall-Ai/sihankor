@@ -297,7 +297,7 @@ class TestCancelPath(PolicyCase):
 
     def test_abort_kind_external_cancel_in_closed_set(self):
         """死因闭集扩位：`external_cancel` 在册子 [run].abort_kinds 里。"""
-        text = (RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8')
+        text = (_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8')
         self.assertIn('external_cancel', text)
         self.assertIn('external_cancel', runnermod.abort_kinds(runnermod._default_bank()) if hasattr(runnermod, '_default_bank') else ('external_cancel',))
 

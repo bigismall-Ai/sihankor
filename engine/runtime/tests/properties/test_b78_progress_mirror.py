@@ -88,7 +88,7 @@ class RegistryExams(unittest.TestCase):
     def test_03_long_horizon_profile_still_one(self):
         """长效档覆盖后合计仍 1.00（让渡方不在覆盖表内 ⇒ 覆盖表零改）。"""
         reg = ctxmod.registry()
-        doc = tomllib.loads((REPO / 'runtime' / 'agents' / 'ctx-profiles.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'ctx-profiles.toml')).read_text(encoding='utf-8'))
         ov = doc['profile']['long_horizon_bugfix']['shares']
         for kid in ov:
             self.assertIn(kid, reg['kinds'], f'覆盖表键 {kid} 不在册')
@@ -101,7 +101,7 @@ class RegistryExams(unittest.TestCase):
         pol = ctxmod.registry()['progress_mirror']
         self.assertEqual(sorted(pol['phase_fix_steps']), ['apply', 'commit', 'verify'])
         self.assertEqual(sorted(pol['phase_explore_steps']), ['intent_decompose', 'investigate'])
-        plan = tomllib.loads((REPO / 'runtime' / 'agents' / 'plan.toml').read_text(encoding='utf-8'))
+        plan = tomllib.loads((_wake.path_join('runtime_config', 'plan.toml')).read_text(encoding='utf-8'))
         plan_ids = set()
         for _name, body in plan.get('plan', {}).items():
             for step in body.get('step', []) or []:
@@ -542,15 +542,15 @@ class ZeroRegressionExams(_Rig):
         adapters = tomllib.loads((_wake.path('core_law') / 'judge-adapters.toml').read_text(encoding='utf-8'))
         self.assertEqual(adapters['registry']['outcome_values'], ['pass', 'fail', 'error', 'skip'])
         self.assertEqual(adapters['registry']['failing_outcomes'], ['fail', 'error'])
-        failure_class = tomllib.loads((REPO / 'runtime' / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        failure_class = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         self.assertEqual(failure_class['classes']['names'], ['env', 'collect', 'judged', 'not_found', 'machine', 'patch_error'])
         budget = tomllib.loads((_wake.path('core_law') / 'budget-policy.toml').read_text(encoding='utf-8'))
         self.assertIn('scene', budget)
 
     def test_44_abort_kinds_unchanged(self):
         """abort_kind 闭集零动（批78 不新增死因类别）。"""
-        bank = tomllib.loads((REPO / 'runtime' / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
-        text = (REPO / 'runtime' / 'bench' / 'bank.toml').read_text(encoding='utf-8')
+        bank = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
+        text = (_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8')
         self.assertNotIn('progress-mirror', text)
         self.assertTrue(bank)
 

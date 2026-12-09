@@ -51,7 +51,7 @@ def _table_rows(section: str) -> list[str]:
 def _write_minimal(root: Path) -> None:
     import _face
     _face.stage_host_face(root)
-    files = {'runtime/agents/capabilities.toml': CAPABILITIES, 'runtime/agents/plan.toml': PLAN, 'runtime/agents/tasks.toml': TASKS, 'runtime/agents/render_policy.toml': RENDER, 'core/mathematical-model/context.toml': CONTEXT, 'core/mathematical-model/blobstore.toml': BLOB, 'core/law/signoffs.ndjson': '', 'core/law/signoff-policy.toml': SIGNPOL, 'core/law/assets.toml': '', 'core/law/budget-policy.toml': BUDGETPOL, 'runtime/bench/bank.toml': BENCH_BANK, 'runtime/bench/questions/probe.toml': BENCH_QUESTION}
+    files = {'runtime/agents/capabilities.toml': CAPABILITIES, 'runtime/agents/plan.toml': PLAN, 'runtime/agents/tasks.toml': TASKS, 'runtime/agents/render_policy.toml': RENDER, 'core/mathematical-model/context.toml': CONTEXT, 'core/mathematical-model/blobstore.toml': BLOB, 'core/law/signoffs.ndjson': '', 'core/law/signoff-policy.toml': SIGNPOL, 'core/law/assets.toml': '', 'core/law/budget-policy.toml': BUDGETPOL, 'core/evaluation/bank/bank.toml': BENCH_BANK, 'runtime/bench/questions/probe.toml': BENCH_QUESTION}
     for rel, content in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -103,7 +103,7 @@ class ShareOverrideTest(unittest.TestCase):
 
     def test_engine_reads_shares_from_profile(self):
         with tempfile.TemporaryDirectory() as td:
-            engine = Engine(Path(td), agents_path=RUNTIME / 'agents' / 'agents.go.toml')
+            engine = Engine(Path(td), agents_path=_wake.path_join('runtime_config', 'agents.go.toml'))
             plan = engine.plans['fix_bug']
             shares = engine._ctx_shares(plan)
             self.assertEqual(shares['tool-result'], 0.42)

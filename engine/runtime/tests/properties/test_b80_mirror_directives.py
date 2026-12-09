@@ -73,9 +73,9 @@ class LawBookExams(unittest.TestCase):
     def test_02_thresholds_same_family_same_value(self):
         """阈值**同源复用**：四个值同族同值取自既有先例（本批新增数值 0 个）。"""
         sec = tomllib.loads(LAW_BOOK.read_text(encoding='utf-8'))['mirror_directive']
-        plan = tomllib.loads((REPO / 'runtime' / 'agents' / 'plan.toml').read_text(encoding='utf-8'))
-        tasks = tomllib.loads((REPO / 'runtime' / 'agents' / 'tasks.toml').read_text(encoding='utf-8'))
-        caps = tomllib.loads((REPO / 'runtime' / 'agents' / 'capabilities.toml').read_text(encoding='utf-8'))
+        plan = tomllib.loads((_wake.path_join('runtime_config', 'plan.toml')).read_text(encoding='utf-8'))
+        tasks = tomllib.loads((_wake.path_join('runtime_config', 'tasks.toml')).read_text(encoding='utf-8'))
+        caps = tomllib.loads((_wake.path_join('runtime_config', 'capabilities.toml')).read_text(encoding='utf-8'))
         live = tomllib.loads(LAW_BOOK.read_text(encoding='utf-8'))
         self.assertEqual(int(sec['explore_deadline_turn']), int(plan['plan']['recreate_loop']['artifact_deadline_turn']), '探查期限与 artifact_deadline_turn 不同族同值')
         self.assertEqual(int(sec['explore_deadline_turn']), int(tasks['task']['task.recreate']['artifact_deadline_turn']))
@@ -406,11 +406,11 @@ class ZeroRegressionExams(_Rig):
         adapters = tomllib.loads((_wake.path('core_law') / 'judge-adapters.toml').read_text(encoding='utf-8'))
         self.assertEqual(adapters['registry']['outcome_values'], ['pass', 'fail', 'error', 'skip'])
         self.assertEqual(adapters['registry']['failing_outcomes'], ['fail', 'error'])
-        failure_class = tomllib.loads((REPO / 'runtime' / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        failure_class = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         self.assertEqual(failure_class['classes']['names'], ['env', 'collect', 'judged', 'not_found', 'machine', 'patch_error'])
         budget = tomllib.loads((_wake.path('core_law') / 'budget-policy.toml').read_text(encoding='utf-8'))
         self.assertIn('scene', budget)
-        bank = tomllib.loads((REPO / 'runtime' / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        bank = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         self.assertTrue(bank)
 
     def test_53_no_new_ledger_event_type(self):

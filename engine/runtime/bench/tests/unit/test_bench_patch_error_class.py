@@ -213,14 +213,14 @@ class PatchErrorDataFileDisciplineTest(unittest.TestCase):
 
     def test_data_file_has_no_repo_or_task_literals(self):
         """册子里不许出现仓名（marshmallow）或题号（1079）——零题目知识。"""
-        doc_text = (ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8').lower()
+        doc_text = (_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8').lower()
         self.assertNotIn('marshmallow', doc_text)
         self.assertNotIn('1079', doc_text)
 
     def test_path_forms_cover_three_shapes(self):
         """路径形制三形在册：CPython 形＋pytest 形帧＋pytest 形 E 帧
         （带异常类型形——AttributeError／TypeError／NameError）。"""
-        attrib = tomllib.loads((ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))['collect']['attribution']
+        attrib = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))['collect']['attribution']
         forms = [str(f) for f in attrib['path_forms']]
         self.assertTrue(any(('File "' in f for f in forms)), forms)
         self.assertTrue(any((':\\d+:' in f for f in forms)), forms)
@@ -233,7 +233,7 @@ class PatchErrorPolicyInDataFileTest(unittest.TestCase):
     """⑤：判据住数据件——闭集／标签／资格／落点／映射全现读本件（码里零字面量）。"""
 
     def _doc(self) -> dict:
-        return tomllib.loads((ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        return tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
 
     def test_patch_error_is_in_the_closed_set_appended_last(self):
         """六类闭集：`patch_error` 在册（末尾追加）；既有五类名字与顺序一字不动。"""

@@ -424,7 +424,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(set(PLATES), set(TOOL_SCHEMAS) | set(ENGINE_ONLY_TOOLS))
 
     def test_builder_badge_only(self):
-        doc = tomllib.loads((RUNTIME / 'agents' / 'agents.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'agents.toml')).read_text(encoding='utf-8'))
         builder = doc['agent']['builder']['tools']
         for name in self.NEW:
             self.assertIn(name, builder)
@@ -434,7 +434,7 @@ class Wiring(unittest.TestCase):
                 self.assertNotIn(name, tools)
 
     def test_task_recreate_points_at_builder_plan(self):
-        doc = tomllib.loads((RUNTIME / 'agents' / 'tasks.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'tasks.toml')).read_text(encoding='utf-8'))
         self.assertEqual(doc['task']['task.recreate']['plan'], 'recreate_loop')
 
     def test_ledger_summary_has_url_status_sha16(self):

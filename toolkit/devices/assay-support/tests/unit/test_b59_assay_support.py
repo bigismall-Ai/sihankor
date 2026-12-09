@@ -23,7 +23,7 @@ REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL = _wake.path('assay_support_src')
 PY = sys.executable
-NEEDED_FILES = ['core/law/enforcement-registry.toml', 'core/law/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
+NEEDED_FILES = ['core/law/enforcement-registry.toml', 'records/ledger/gate/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
 NEEDED_DIRS = ['py/witness', 'core/formal']
 
 def make_bed(tmp: Path) -> Path:

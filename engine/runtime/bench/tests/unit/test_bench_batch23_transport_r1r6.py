@@ -292,7 +292,7 @@ class SwitchFlipTest(unittest.TestCase):
     def test_ctx_first_switch_is_off_by_default(self):
         """⑫ `ctx_first = false`（撤回）——引擎加载后 recreate_loop 上也是 false。"""
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'agents' / 'plan.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'plan.toml')).read_text(encoding='utf-8'))
         plan = doc['plan']['recreate_loop']
         self.assertIs(plan.get('ctx_first'), False, plan)
         with tempfile.TemporaryDirectory() as tmp:
@@ -303,13 +303,13 @@ class SwitchFlipTest(unittest.TestCase):
         """⑫b SWE 跑批走的 fix_bug_pre 计划上没有 ctx_first 键——这是「翻了也对
         跑分无作用」的机械事实，锁住以免将来有人以为翻开关就接上了。"""
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'agents' / 'plan.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'plan.toml')).read_text(encoding='utf-8'))
         self.assertNotIn('ctx_first', doc['plan']['fix_bug_pre'], doc['plan']['fix_bug_pre'])
 
     def test_intent_loop_seat_is_absent_by_default(self):
         """⑬ `intent_loop_seat = ""`（撤回）——恢复 2026-11-18 裁定的「缺席」缺省。"""
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         seat_name = str((doc.get('run') or {}).get('intent_loop_seat') or '')
         self.assertEqual(seat_name, '', seat_name)
 
@@ -323,13 +323,13 @@ class SwitchFlipTest(unittest.TestCase):
         """⑬c 真实断点记录：bugfix_nodes 类任务绑的是 fix_bug_pre，不是带拆解步的
         intent_pre——bench 跑批完全不经过意图拆解。改绑计划前本考题必须保持为真。"""
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'agents' / 'tasks.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'tasks.toml')).read_text(encoding='utf-8'))
         self.assertEqual(doc['task']['bugfix_nodes']['plan'], 'fix_bug_pre', doc['task']['bugfix_nodes'])
 
     def test_freeze_split_stays_off(self):
         """⑭ `freeze_split` 留关 → 回归面照旧（不拆批）。"""
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         self.assertFalse((doc.get('run') or {}).get('freeze_split', False), doc.get('run'))
 if __name__ == '__main__':
     unittest.main()
