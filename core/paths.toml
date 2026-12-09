@@ -5932,3 +5932,26 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:398; path-map.csv:406"
 notes = "B-25 追加：题库数据根（questions／gold／materials 的上一级）；env／legacy_env 留空。"
+
+[[paths]]
+id = "judge_src"
+current = "toolkit/devices/judge/src"
+target = "toolkit/devices/judge/src"
+layout = "target"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/judge"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:judge（设备面未登记；B-25 验收阻塞缺口，照 governance 六台形补）"
+notes = "B-25 补登：judge 设备 src 目录键（收单验 load_bank 所需 failure_set；env 留空）。"
