@@ -15,6 +15,7 @@ R209）：**测试件不许 import 别的家的测试件**；被多家共用的�
 """
 from __future__ import annotations
 import contextlib
+import hashlib
 import io
 import json
 import os
