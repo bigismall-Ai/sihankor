@@ -23,8 +23,8 @@ REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL = _wake.path('assay_support_src')
 PY = sys.executable
-NEEDED_FILES = ['core/law/enforcement-registry.toml', 'core/law/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
-NEEDED_DIRS = ['py/witness', 'core/formal']
+NEEDED_FILES = ['core/law/enforcement-registry.toml', _wake.path("gate_ledger"), _wake.path("feedback"), _wake.path("feedback_queue"), 'core/law/feedback-policy.toml', _wake.path("gates_src"), _wake.path("selftest_ledger"), 'generated/selftest/tide-report.md']
+NEEDED_DIRS = [_wake.path("witness_fixtures"), 'core/formal']
 
 def make_bed(tmp: Path) -> Path:
     """牙床：把采集面依赖的源件搬进临时仓根（只读源件原样拷贝，不改仓内真件）。"""
@@ -96,11 +96,11 @@ class AssaySupportTest(unittest.TestCase):
     def test_negative_delete_source_marks_missing_no_fabrication(self) -> None:
         """负例二：删反馈账 →该面标缺，且缺格表点名缺什么；不得补数。"""
         root = make_bed(self.tmp)
-        (root / 'core/law/feedback.ndjson').unlink()
+        (root / _wake.path("feedback")).unlink()
         out = self.tmp / 'missing.md'
         text = render(root, out)
         self.assertIn('缺格', text, '删源后无缺格标记')
-        self.assertIn('core/law/feedback.ndjson', text, '缺格未点名源路径')
+        self.assertIn(_wake.path("feedback"), text, '缺格未点名源路径')
         self.assertNotIn('五段全穿 2 件', text, '删源后仍吐真读数＝编造')
         self.assertIn('反馈五段管道穿越实数', text, '该面整段消失（应标缺）')
 

@@ -211,7 +211,7 @@ class SandboxE2ETests(WiringBase):
         law.write_text(text, encoding='utf-8')
 
     def _lawcov(self, s: Path, base: str, env_extra=None):
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'check', '--base', base], s, env_extra=env_extra, check=False)
+        proc = self._sh([sys.executable, _wake.path("file_py_lawcov_py"), 'check', '--base', base], s, env_extra=env_extra, check=False)
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1]) if lines else {}
         return (proc.returncode, payload, proc.stdout)
@@ -219,7 +219,7 @@ class SandboxE2ETests(WiringBase):
     def test_window_subcommand_lists_per_commit_changes(self) -> None:
         """R130.3(8)：`lawcov.py window <起点> <终点>` 逐笔列变更项（造包的机械取法）。"""
         s = self._build_sandbox()
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'window', s['base'], s['flip']], s['repo'])
+        proc = self._sh([sys.executable, _wake.path("file_py_lawcov_py"), 'window', s['base'], s['flip']], s['repo'])
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1])
         self.assertEqual(payload.get('status'), 'ok', payload)
@@ -252,7 +252,7 @@ class SandboxE2ETests(WiringBase):
         self._sh(['git', 'checkout', '-q', '-f', '--detach', s['flip']], s['repo'])
         self._sh(['git', '-c', 'user.name=sim-e2e', '-c', 'user.email=sim-e2e@localhost', 'merge', '-q', '--allow-unrelated-histories', '-X', 'ours', orphan_root], s['repo'])
         merged = self._sh(['git', 'rev-parse', 'HEAD'], s['repo']).stdout.strip()
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'window', s['base'], merged], s['repo'], check=False)
+        proc = self._sh([sys.executable, _wake.path("file_py_lawcov_py"), 'window', s['base'], merged], s['repo'], check=False)
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1]) if lines else {}
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
@@ -276,7 +276,7 @@ class SandboxE2ETests(WiringBase):
         self.assertEqual(payload.get('status'), 'reject', out)
         self.assertEqual(payload['detail']['red_commits'], [s['flip']], out)
         self.assertNotIn('无页根', out, '页根应经注入件取到，不许报缺页根')
-        proc = self._sh([sys.executable, 'py/signoff.py', 'sign', packet_hash, '--by', 'sim-e2e', '--reason', '明标演练签（R130.3(2) 端到端考题，非真人签）'], s['repo'], env_extra={'SIH_LEDGER_HOME': str(page), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
+        proc = self._sh([sys.executable, _wake.path("file_py_signoff_py"), 'sign', packet_hash, '--by', 'sim-e2e', '--reason', '明标演练签（R130.3(2) 端到端考题，非真人签）'], s['repo'], env_extra={'SIH_LEDGER_HOME': str(page), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
         self.assertIn('"status": "ok"', proc.stdout, proc.stdout[-400:])
         self.assertIn('human_signed', proc.stdout, proc.stdout[-400:])
         code, payload, out = self._lawcov(s['repo'], s['base'])

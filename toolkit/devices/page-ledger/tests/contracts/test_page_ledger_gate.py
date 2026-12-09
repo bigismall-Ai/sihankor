@@ -477,7 +477,7 @@ class GateRegistration(unittest.TestCase):
         for pin in sec['pin']:
             self.assertTrue((REPO / pin).is_file(), f'钉面件不在盘：{pin}')
         self.assertIn('py/page_ledger/cli.py', sec['pin'], '钉面须含门真跑的 verify 接线本体')
-        self.assertIn('runtime/tests/test_page_ledger_gate.py', sec['pin'], '钉面须含本考题面（六负例＋诚实门＋注册面）')
+        self.assertIn(_wake.path("file_runtime_tests_test_page_ledger_gate_py"), sec['pin'], '钉面须含本考题面（六负例＋诚实门＋注册面）')
         self.assertIn('py/page_ledger/migrate.py', sec['pin'], '钉面须含 freeze 本体（cutover 页/档案锚写者）')
         self.assertIn('runtime/tests/test_page_ledger_cutover.py', sec['pin'], '钉面须含冻结考题面（archive_check 四态/史锚口径）')
         self.assertIn('诚实门', sec['note'], '台账段 note 须写明诚实门口径')

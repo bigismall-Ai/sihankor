@@ -76,11 +76,11 @@ def _build_mini_root(base: Path) -> Path:
 
 def _bridge_cfg(law_path: Path) -> dict:
     """塔桥配置（法源 [bridge] 同构——models 段指微缩清单）。"""
-    return {'tower_runner': 'py/chat_tower_runner.py', 'tower_python_env': 'SIH_TOWER_PYTHON', 'tower_python_default': sys.executable, 'tower_read_timeout': 5, 'keys_rel': '.sih/keys.toml', 'tower_files': {'env_onnx': 'SIH_CHAT_TOWER_ONNX', 'env_vocab': 'SIH_CHAT_TOWER_VOCAB', 'section': 'chat-tower', 'onnx': 'tower_onnx', 'vocab': 'tower_tok'}, 'models': {'assets_law': str(law_path), 'tower_face': 'tower'}}
+    return {'tower_runner': _wake.path("file_py_chat_tower_runner_py"), 'tower_python_env': 'SIH_TOWER_PYTHON', 'tower_python_default': sys.executable, 'tower_read_timeout': 5, 'keys_rel': '.sih/keys.toml', 'tower_files': {'env_onnx': 'SIH_CHAT_TOWER_ONNX', 'env_vocab': 'SIH_CHAT_TOWER_VOCAB', 'section': 'chat-tower', 'onnx': 'tower_onnx', 'vocab': 'tower_tok'}, 'models': {'assets_law': str(law_path), 'tower_face': 'tower'}}
 
 def _fill_cfg(law_path: Path) -> dict:
     """填卡桥配置（法源 [bridge] 同构）。"""
-    return {'fill_runner': 'py/chat_fill_runner.py', 'fill_python_env': 'SIH_CHAT_FILL_PYTHON', 'fill_python_default': sys.executable, 'fill_read_timeout': 5, 'keys_rel': '.sih/keys.toml', 'fill_files': {'env_wiring': 'SIH_CHAT_FILL_WIRING', 'section': 'chat-fill', 'wiring': 'fill_wiring'}, 'models': {'assets_law': str(law_path), 'fill_face': 'fill'}}
+    return {'fill_runner': _wake.path("file_py_chat_fill_runner_py"), 'fill_python_env': 'SIH_CHAT_FILL_PYTHON', 'fill_python_default': sys.executable, 'fill_read_timeout': 5, 'keys_rel': '.sih/keys.toml', 'fill_files': {'env_wiring': 'SIH_CHAT_FILL_WIRING', 'section': 'chat-fill', 'wiring': 'fill_wiring'}, 'models': {'assets_law': str(law_path), 'fill_face': 'fill'}}
 
 class TestRealLawCoherent(unittest.TestCase):
     """真清单装载＋自洽：角色唯一／路径仓内相对／大小界与 in_git 对表。"""

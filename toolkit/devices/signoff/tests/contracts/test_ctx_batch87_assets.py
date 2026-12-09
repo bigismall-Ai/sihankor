@@ -27,7 +27,7 @@ import signoff
 from sihruntime import handbook
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
-PROD_LEDGER = REPO / 'core/law/signoffs.ndjson'
+PROD_LEDGER = REPO / _wake.path("signoffs")
 
 def _decl(path: Path, *, aid: str='A1', rel: str='data.toml', pointer: str='profile.p.tokens', value=32000) -> Path:
     text = f'[[asset]]\nid = "{aid}"\npath = "{rel}"\npointer = "{pointer}"\nvalue = {json.dumps(value)}\nbasis = "夹具：临时读数"\nnote = "临时夹具"\n'

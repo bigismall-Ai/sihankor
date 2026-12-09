@@ -123,13 +123,13 @@ class GateRunnerExam(unittest.TestCase):
     """门跑实证：接门两门真跑（真机运行时门跑钉面考题；接门门跑覆盖面核验）。"""
 
     def test_runtime_gate_runs(self):
-        proc = subprocess.run([sys.executable, 'py/runtime_tests.py', '--stats'], cwd=str(REPO), capture_output=True, text=True, timeout=120)
+        proc = subprocess.run([sys.executable, _wake.path("file_py_runtime_tests_py"), '--stats'], cwd=str(REPO), capture_output=True, text=True, timeout=120)
         self.assertEqual(proc.returncode, 0, f'真机运行时门读数面红：{proc.stdout[-400:]}')
         payload = json.loads([ln for ln in proc.stdout.splitlines() if ln.startswith('{')][-1])
         self.assertGreaterEqual(payload['detail']['count'], 20, '钉面件数太少（覆盖面不够）')
 
     def test_wiring_gate_runs(self):
-        proc = subprocess.run([sys.executable, 'py/gate_wiring.py'], cwd=str(REPO), capture_output=True, text=True, timeout=120)
+        proc = subprocess.run([sys.executable, _wake.path("file_py_gate_wiring_py")], cwd=str(REPO), capture_output=True, text=True, timeout=120)
         self.assertEqual(proc.returncode, 0, f'接门门红：{proc.stdout[-400:]}')
         payload = json.loads([ln for ln in proc.stdout.splitlines() if ln.startswith('{')][-1])
         self.assertGreaterEqual(payload['detail']['machine_nails'], 30, '机核钉太少')

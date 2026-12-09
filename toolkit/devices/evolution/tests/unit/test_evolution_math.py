@@ -194,8 +194,8 @@ class EvolutionMathTest(unittest.TestCase):
         self.assertIsNotNone(gate, '覆盖面册缺「真机运行时」门段')
         pin = gate.get('pin') or []
         runs = gate.get('runs') or []
-        self.assertIn('runtime/tests/test_evolution_math.py', pin, '考题面未挂进钉面')
-        for runner in ('py/lesion.py', 'py/health.py', 'py/evolution.py'):
+        self.assertIn(_wake.path("file_runtime_tests_test_evolution_math_py"), pin, '考题面未挂进钉面')
+        for runner in (str(_wake.path("lesion_src")), str(_wake.path("file_py_health_py")), str(_wake.path("file_py_evolution_py"))):
             self.assertIn(runner, runs, f'执法面 {runner} 未挂进 runs')
         registry = read_toml(REGISTRY)
         rows = {e['fact_id']: e for e in registry.get('entry', [])}
