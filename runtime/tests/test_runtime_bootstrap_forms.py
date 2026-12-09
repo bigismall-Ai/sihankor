@@ -114,10 +114,7 @@ _WHITELIST = {
         "连写 .parent": "树锚（＝runtime 树根，非找仓根）：本件非 C1（树内相对），转写候统一批",
     },
     "sihruntime/exec_audit.py": {
-        "连写 .parent": "树锚（＝runtime 树根）：agents/roster/reports 数据位在树内，非找仓根",
-    },
-    "sihruntime/domainpacks.py": {
-        "连写 .parent": "树锚（＝runtime 树根）：tasks.toml 数据位在树内，非找仓根",
+        "连写 .parent": "树锚（＝runtime 树根）：reports/frozen 数据位在树内，非找仓根（agents 位已改 runtime_config 键）",
     },
     "bench/swebench/official_grade.py": {
         "两步找仓根（VAR = VAR.parent）": "树内一级（bench 目录→runtime 树，非找仓根）",
