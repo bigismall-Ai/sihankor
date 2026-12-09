@@ -21,8 +21,8 @@ from pathlib import Path
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 REPO_ROOT = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO_ROOT)
-PROVIDER_V4_SCHEMA = PATHS.get("toolkit_devices") / "py" / "governance_provider_adapter" / "py" / "governance_provider_adapter" / "provider-v4.schema.json"
-PROVIDER_V4_GOLDEN = PATHS.get("toolkit_devices") / "py" / "governance_provider_adapter" / "py" / "governance_provider_adapter" / "provider-v4.golden.json"
+PROVIDER_V4_SCHEMA = PATHS.get("toolkit_devices") / "governance_provider_adapter" / "provider-v4.schema.json"
+PROVIDER_V4_GOLDEN = PATHS.get("toolkit_devices") / "governance_provider_adapter" / "provider-v4.golden.json"
 REPO = REPO_ROOT
 TOOLS = REPO_ROOT / "tools"
 ARTIFACT_INVENTORY = TOOLS / "zero_crypto_artifact_inventory.json"

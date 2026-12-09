@@ -20,7 +20,7 @@ import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 RUNTIME = PATHS.get("engine_runtime")
-NEGATIVE_DIR = PATHS.get("toolkit_devices") / "py" / "type_negatives" / "py" / "type_negatives" / "constants"
+NEGATIVE_DIR = PATHS.get("toolkit_devices") / "type_negatives" / "constants"
 
 CONSTANT_NAMES = (
     "pass", "fail", "unknown", "real", "audit", "control", "calibration",
