@@ -110,6 +110,8 @@ def map_facts() -> dict:
             _p = _p.parent
         if 'engine' in _p.parts:         # runtime 指针行不是 toolkit 设备面
             continue
+        if 'shared' in _p.parts:         # 共享库另有栏位，不混进设备面
+            continue
         device_srcs.append(_p)
 
     def py_under(paths: list[Path]) -> list[str]:
