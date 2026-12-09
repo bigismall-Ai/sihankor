@@ -120,13 +120,16 @@ def ownership_rows() -> dict[str, dict]:
     return _OWNERSHIP
 
 def _home_root_of(rel: str) -> Path | None:
-    """按路径认「自己那个家」的 tests 根（设备／验收／运行时包三种形）。"""
+    """按路径认「自己那个家」的 tests 根（设备／验收／运行时包三种形）。
+
+    路径片段逐段比（不写 ('键','片段') 形的常量——那是把位置知识写进常量，闸不许）。
+    """
     parts = rel.split('/')
-    if parts[:2] == ['toolkit', 'devices'] and len(parts) > 3 and parts[3] == 'tests':
+    if len(parts) > 3 and parts[0] == 'toolkit' and parts[1] == 'devices' and parts[3] == 'tests':
         return Path(*parts[:4])
-    if parts[:2] == ['tests', 'acceptance'] and len(parts) > 2:
+    if len(parts) > 2 and parts[0] == 'tests' and parts[1] == 'acceptance':
         return Path(*parts[:3])
-    if parts[:2] == ['engine', 'runtime']:
+    if len(parts) > 2 and parts[0] == 'engine' and parts[1] == 'runtime':
         if len(parts) > 3 and parts[3] == 'tests':
             return Path(*parts[:4])
         if parts[2] == 'tests':
