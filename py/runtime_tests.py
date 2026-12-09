@@ -82,8 +82,18 @@ def _test_import_path(import_keys: list[str]) -> str:
     导入面目录集＝装配面（按登记面取）装好的那些目录——设备 ``src/`` 目录与共享夹具
     的家都在里面（R114.2／R125.3）；**不逐键拼、不写死键名**。现布局下它＝``py/``，
     与改前逐字节相同。
+
+    另喂两个键位目录（位置一律按键取，B-05 第一段）：
+      * ``tests``——测试件自己所在的目录（现布局＝runtime/tests）；
+      * ``runtime_tests_fixtures``——跑测器设备自有的测试目录（测试辅助件的家：
+        ``_control_env``／``_face``／``_mutation_kit``／``_tb_cli`` 等按搬家表搬去
+        那里后，测试件靠**同目录裸导入**找它们；不喂＝搬后 50 余件报
+        ``No module named '_control_env'``）。
+    两个目录用 ``path()`` 取（只解析不查件）：现布局下夹具目录不在盘（辅助件还没
+    搬），PYTHONPATH 里带一条不存在的目录无害，缺件照旧由导入报错如实现。
     """
-    parts = [str(ROOT), *import_surface_dirs(ROOT), str(_runtime_tree())]
+    parts = [str(ROOT), *import_surface_dirs(ROOT), str(_runtime_tree()),
+             str(PATHS.path("tests")), str(PATHS.path("runtime_tests_fixtures"))]
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
     return os.pathsep.join(parts)
@@ -502,10 +512,14 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     # discover 起点＝该件自己的目录（按件一进程；测试面之外的门/库自测件也能经 runner 跑，
     # 不再假定所有件都住在 tests 键目录下）。件不在盘（例如测试用 SIH_TESTS_ROOT 指到
     # 临时测试目录）时退回 tests 键目录——仍由 discover 按件名找件，找不到即 0 例失败。
+    # **顶层目录同指该件自己的目录**（-t）：目录是包结构时（带 __init__.py）discover 会
+    # 按包路径导入（模块名带包前缀）→ 例 ID 变样、且包导入不成时**收不到例**；-t 把顶层
+    # 钉成该件自己的目录后，模块名＝件名去扩展名（不带包前缀），例 ID 与改前逐字相同
+    # （B-05 第一段）。
     start = target.parent if target.is_file() else PATHS.get("tests")
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", str(start),
-         "-p", name, "-v"],
+         "-t", str(start), "-p", name, "-v"],
         cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + "\n" + proc.stderr)
     return proc.returncode == 0, pairs, (proc.stderr or "").strip()

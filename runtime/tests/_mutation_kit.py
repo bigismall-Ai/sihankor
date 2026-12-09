@@ -46,7 +46,7 @@ for _d in boot.import_surface_dirs():
     if _d not in sys.path:
         sys.path.insert(0, _d)
 
-from tests._face import stage_host_face  # noqa: E402  总台登记面搬运（一份实现，B023）
+from _face import stage_host_face  # noqa: E402  总台登记面搬运（一份实现，B023；同目录裸导入——跑测器已喂该目录）
 
 import gates as gates_mod  # noqa: E402  GATES 门名真身（单一事实源＝py/gates.py）
 
