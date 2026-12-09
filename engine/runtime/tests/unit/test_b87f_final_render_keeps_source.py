@@ -218,7 +218,7 @@ class FinalRenderExams(unittest.TestCase):
         """**判据面零改动**：本补六不碰任何判定面文件。"""
         import subprocess
         out = subprocess.run(['git', '-C', str(REPO), 'diff', '--name-only', 'HEAD'], capture_output=True, text=True, check=False).stdout.split()
-        judged = [f for f in out if f.startswith('engine/runtime/sihruntime/convergence.py') or f.startswith('engine/runtime/sihruntime/liveness.py') or f.startswith('runtime/sihruntime/gates.py')]
+        judged = [f for f in out if f.startswith(_wake.rel('runtime_sihruntime', 'convergence.py')) or f.startswith(_wake.rel('runtime_sihruntime', 'liveness.py')) or f.startswith(_wake.rel('runtime_sihruntime', 'gates.py'))]
         self.assertEqual(judged, [], f'判据面被动了（补六不许改判定面）：{judged}')
 if __name__ == '__main__':
     unittest.main()

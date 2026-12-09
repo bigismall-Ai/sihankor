@@ -675,7 +675,7 @@ class ZeroRegressionExams(_Rig):
         这是「零回归：无指令会话逐字节不变」的最强形态——不是「看着没变」，是
         **比着没变**（照批81 test_58 同款）。
         """
-        proc = subprocess.run(['git', 'show', 'HEAD:engine/runtime/sihruntime/mirror.py'], cwd=str(REPO), capture_output=True, text=True)
+        proc = subprocess.run(['git', 'show', 'HEAD:' + _wake.rel('runtime_sihruntime', 'mirror.py')], cwd=str(REPO), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, f'取不到改前 HEAD 版 mirror.py：{proc.stderr[:200]}')
         with tempfile.TemporaryDirectory() as tds:
             pre_path = Path(tds) / 'mirror_pre.py'
