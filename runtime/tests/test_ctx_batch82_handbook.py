@@ -17,6 +17,7 @@ import json
 import re
 import shutil
 import subprocess
+import os
 import sys
 import tempfile
 import unittest
@@ -173,9 +174,6 @@ def _table_rows(section: str) -> list[str]:
 def _write_minimal(root: Path) -> None:
     # 总台登记面先行（B023 步2）：render(root) 经 boot.paths(root) 取该根自己的
     # 键表——夹具必须带键表＋引导件＋根设备＋根标记。一份实现＝_face.stage_host_face。
-    tests_home = str(Path(__file__).resolve().parent)
-    if tests_home not in sys.path:
-        sys.path.insert(0, tests_home)
     import _face  # noqa: PLC0415  共享搬运件（_mutation_kit._stage 同调它）
     _face.stage_host_face(root)
     files = {

@@ -180,9 +180,6 @@ def _stub_source(marker: str, code: int) -> str:
 def _write_inputs(root: Path) -> None:
     # 总台登记面先行（B023 步2：引导件＋键表＋根设备＋根标记——被测 handbook 链
     # 在夹具仓里 import boot／按键取位的面）。一份实现＝_face.stage_host_face。
-    tests_home = str(Path(__file__).resolve().parent)
-    if tests_home not in sys.path:
-        sys.path.insert(0, tests_home)
     import _face  # noqa: PLC0415  共享搬运件（_mutation_kit._stage 同调它）
     _face.stage_host_face(root)
     files = {
