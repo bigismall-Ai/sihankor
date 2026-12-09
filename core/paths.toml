@@ -5262,3 +5262,47 @@ action = "leave"
 status = "draft"
 evidence = "core/law/cli-registry.toml（ledger-launch 行）；path-map.csv 无 py/ledger_launch.py 行＝留原位"
 notes = "引导件与常驻件的家（表里无行的件留在原位）；补键使登记册按前缀可解析。"
+
+[[paths]]
+# B-047 步一：搬家后新落位（只追加；旧键一字不改）
+id = "bank_assets"
+current = "core/evaluation/bank"
+target = "core/evaluation/bank"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/evaluation"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "path-map.csv（runtime/bench → core/evaluation/bank；runtime/bench/config 随 bench 设备）"
+notes = "题库资产（bank.toml／failure-class／judge-network 原 runtime/bench 落位）"
+
+[[paths]]
+# B-047 步一：搬家后新落位（只追加；旧键一字不改）
+id = "bench_config"
+current = "engine/runtime/bench/config"
+target = "engine/runtime/bench/config"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/runtime/bench"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "path-map.csv（runtime/bench → core/evaluation/bank；runtime/bench/config 随 bench 设备）"
+notes = "判卷政策数据件（failure-class.toml／judge-network.toml）"
