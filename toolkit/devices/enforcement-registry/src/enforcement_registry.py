@@ -322,8 +322,8 @@ def _symbols_in(path: Path) -> set[str] | None:
 def enforcer_problems(row: dict, root: Path=ROOT) -> list[str]:
     """三查①执法点在场：file:symbol 逐个解析，文件缺／符号不在顶层即红。
 
-    两种合法形：file:symbol（AST 顶层符号）与整文件路径（非 .py 执法面如 py/hooks/pre-commit
-    shell 钩子——无符号可解，只验在场）；plate:<id> 引用形（真身由覆盖门盯）。"""
+    两种合法形：file:symbol（AST 顶层符号）与整文件路径（非 .py 执法面——无符号可解，
+    只验在场）；plate:<id> 引用形（真身由覆盖门盯）。"""
     problems: list[str] = []
     for ref in row.get('enforcers') or []:
         if isinstance(ref, str) and ref.startswith('plate:'):
