@@ -5934,6 +5934,52 @@ evidence = "path-map.csv:398; path-map.csv:406"
 notes = "B-25 追加：题库数据根（questions／gold／materials 的上一级）；env／legacy_env 留空。"
 
 [[paths]]
+id = "eyes_src"
+current = "toolkit/devices/eyes/src"
+target = "toolkit/devices/eyes/src"
+layout = "target"
+base = "repo"
+env = "SIH_EYES_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/eyes"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "T-06 订正登记面：eyes 设备面 src 目录键（照 judge_src 形；登记面原行指包内件 file_py_eyes_scripted_py，装配面据此只装到包目录本身，import eyes 落空）"
+notes = "T-06 补登（2026-12-09）：eyes 设备 src 目录键——设备面是**包式**（src/eyes/…），登记面须指到 src 目录本身，装配面才装得对（import eyes 落空＝装少了上一级）。"
+
+[[paths]]
+id = "ironbird_pkg_src"
+current = "toolkit/devices/ironbird/src"
+target = "toolkit/devices/ironbird/src"
+layout = "target"
+base = "repo"
+env = "SIH_IRONBIRD_PKG_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/ironbird"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "T-06 订正登记面：ironbird 设备面 src 目录键（登记面原行指包内件 file_py_ironbird_pcm_py，装配面据此只装到包目录本身，import ironbird.pcm 落空）；既有 ironbird_src 键是覆盖门用的设备面目录，不动"
+notes = "T-06 补登（2026-12-09）：ironbird 设备 src 目录键（与 eyes_src 同款）——设备面是**包式**（src/ironbird/…），登记面须指到 src 目录本身。"
+
+[[paths]]
 id = "judge_src"
 current = "toolkit/devices/judge/src"
 target = "toolkit/devices/judge/src"
