@@ -208,7 +208,7 @@ class RunnerWakeBootstrapExams(unittest.TestCase):
                                    '-p', 'test_mp_wake_case.py', '-v'],
                                   cwd=str(REPO), env=env, capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-2000:])
-        self.assertIn('test_child_awake', proc.stdout)
+        self.assertIn('test_child_awake', proc.stdout + proc.stderr)
 
 if __name__ == '__main__':
     unittest.main()
