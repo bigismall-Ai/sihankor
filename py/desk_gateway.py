@@ -35,7 +35,9 @@ TOOL = "desk-gateway"
 VERSION = "desk-gateway@v4-moved-2026-12-09"
 
 FACE_VALUES = ("api", "cli", "auto")
-TIMEOUT_CAP = 300.0
+#: 总台的**超时上限**（R217）：门跑测器明写 1800 秒——上限不得低于它，
+#: 否则总台会**悄悄截住**调用方的意图（旧口径 300 就是这么截的）。
+TIMEOUT_CAP = 1800.0
 TAIL_BYTES = 2000
 
 MSG_SPEC_NOT_DICT = ("调用单须为 dict（五键 tool／payload／face／registry／cli，"
@@ -48,7 +50,9 @@ MSG_CLI_NOT_DICT = "cli 须为 dict（argv／env／timeout），实得 %s"
 MSG_CLI_ARGV_BAD = "cli.argv 须为 list[str]（子进程令牌表，接在命令件之后；可为空＝无参）"
 MSG_CLI_MISSING = "face=cli 而无 cli.argv——直调面须给 argv（非空 list[str]）"
 MSG_CLI_ENV_BAD = "cli.env 须为 dict[str, str]（沙盒约定随调用传：会话票／页根／库位）"
-MSG_CLI_TIMEOUT_BAD = "cli.timeout 须为正数（秒；上限 300）"
+MSG_CLI_TIMEOUT_BAD = "cli.timeout 须为正数（秒；上限 1800）"
+MSG_TIMEOUT_OVER_CAP = ("超时请求超过总台上限：请求 %ss＞上限 %ss——不悄悄截"
+                       "（要更长的上限请改总台合同）")
 MSG_REGISTRY_BAD = "registry 须为非空 str（名册件路径覆写）"
 MSG_PROJDIR_MISSING = ("调用单缺 payload.project_dir："
                        "项目目录由调用方给（设备不自己找仓根）")
@@ -341,7 +345,9 @@ def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
             run_env["SIH_DESK_TICKET"] = str(ledger.get("ticket") or "")
     run_env.update({str(k): str(v) for k, v in (cli_pkg.get("env") or {}).items()})
     timeout = cli_pkg.get("timeout")
-    limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
+    limit = None if timeout is None else float(timeout)
+    if limit is not None and limit > TIMEOUT_CAP:
+        raise DeskError(MSG_TIMEOUT_OVER_CAP % (limit, TIMEOUT_CAP))
     try:
         return subprocess.run([str(handle["interpreter"]), "-c", _WAKE_BOOTSTRAP,
                                target, *argv],
@@ -384,6 +390,8 @@ def _validate(spec):
                                     or not isinstance(timeout, (int, float))
                                     or timeout <= 0):
             raise DeskError(MSG_CLI_TIMEOUT_BAD)
+        if timeout is not None and float(timeout) > TIMEOUT_CAP:
+            raise DeskError(MSG_TIMEOUT_OVER_CAP % (float(timeout), TIMEOUT_CAP))
     elif face == "cli":
         raise DeskError(MSG_CLI_MISSING)
     project_dir = payload.get("project_dir")
@@ -478,7 +486,7 @@ MSG_SPAWN_MULTI_TARGET = "起子进程只许给一个目标：tool／file／modu
 MSG_SPAWN_ARGV_BAD = "argv 须为 list[str]（子进程令牌表，接在目标之后）"
 MSG_SPAWN_ENV_BAD = "env 须为 dict[str, str]（追加给子进程的环境；值为 None＝从子进程环境里删掉）"
 MSG_SPAWN_CWD_BAD = "cwd 须为非空 str（子进程工作目录）"
-MSG_SPAWN_TIMEOUT_BAD = "timeout 须为正数（秒；上限 300）"
+MSG_SPAWN_TIMEOUT_BAD = "timeout 须为正数（秒；上限 1800）"
 MSG_SPAWN_STDIN_BAD = "stdin 须为 str（喂给子进程的标准输入；不给＝空输入）"
 MSG_SPAWN_FILE_MISSING = "起子进程的目标件不在盘：%s"
 MSG_SPAWN_NOT_AWOKEN = ("本进程未被总台唤醒：起子进程要先有唤醒上下文"
@@ -546,6 +554,8 @@ def _spawn_route(spec, started):
                                 or not isinstance(timeout, (int, float))
                                 or timeout <= 0):
         raise DeskError(MSG_SPAWN_TIMEOUT_BAD)
+    if timeout is not None and float(timeout) > TIMEOUT_CAP:
+        raise DeskError(MSG_TIMEOUT_OVER_CAP % (float(timeout), TIMEOUT_CAP))
     stdin = spec.get("stdin")
     if stdin is not None and not isinstance(stdin, str):
         raise DeskError(MSG_SPAWN_STDIN_BAD)
@@ -571,7 +581,9 @@ def _spawn_route(spec, started):
             run_env.pop(str(key), None)      # 值为 None＝从子进程环境里删掉
         else:
             run_env[str(key)] = str(value)
-    limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
+    limit = None if timeout is None else float(timeout)
+    if limit is not None and limit > TIMEOUT_CAP:
+        raise DeskError(MSG_TIMEOUT_OVER_CAP % (limit, TIMEOUT_CAP))
     try:
         proc = subprocess.run([sys.executable, "-c", _WAKE_BOOTSTRAP, target, *argv],
                               cwd=str(cwd or project_dir), env=run_env,
@@ -601,7 +613,7 @@ def spawn(spec: dict) -> dict:
       ``module`` —— 模块名（点号形）；按模块跑；
       ``code``   —— 源码串；按源码跑；
       四者恰给一个；另可给 ``argv``（令牌表）／``env``（追加环境；值为 None＝删掉）／
-      ``cwd``（工作目录）／``stdin``（喂给子进程的标准输入）／``timeout``（秒，上限 300）／
+      ``cwd``（工作目录）／``stdin``（喂给子进程的标准输入）／``timeout``（秒，上限 1800）／
       ``project_dir``（缺省取本进程的唤醒上下文）。
 
     回执＝信封（同 :func:`call` 形状）：``status``／``device_exit_code``／``streams``

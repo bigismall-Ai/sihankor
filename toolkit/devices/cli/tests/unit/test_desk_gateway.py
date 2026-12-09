@@ -420,6 +420,43 @@ class SpawnFaceTest(unittest.TestCase):
         self.assertEqual(res['reason'], dg.MSG_SPAWN_NOT_AWOKEN)
 
 
+class TimeoutCapTest(unittest.TestCase):
+    """R217：总台的**超时上限**＝1800 秒（门跑测器明写的那个数）。
+
+    旧口径上限 300 会**悄悄截住**调用方的意图（截成 300 跑，调用方看不出）；
+    新口径：上限提到 1800，且**请求超上限时明拒**（回执里写清上限是多少），
+    不悄悄截。cli 面（名册五键调用单）与 spawn 面（器件子进程面）同口径。
+    """
+
+    def test_timeout_at_cap_is_accepted(self):
+        """请求 1800（恰在上限）照过——传给子进程的超时就是 1800，没被截。"""
+        fake = subprocess.CompletedProcess(['x'], 0, '{"status": "ok"}\n', '')
+        with mock.patch.object(dg.subprocess, 'run', return_value=fake) as run:
+            env = dg.call(spec(cli={'argv': ['--x'], 'timeout': dg.TIMEOUT_CAP}))
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(run.call_args[1]['timeout'], dg.TIMEOUT_CAP)
+        # spawn 面同口径：1800 照过
+        with mock.patch.object(dg.subprocess, 'run', return_value=fake) as run:
+            res = dg.spawn({'file': str(Path(dg.__file__)), 'timeout': dg.TIMEOUT_CAP})
+        self.assertEqual(res['status'], 'ok')
+        self.assertEqual(run.call_args[1]['timeout'], dg.TIMEOUT_CAP)
+
+    def test_timeout_over_cap_is_refused(self):
+        """请求超上限**明拒**：回执的 reason 写清请求值与上限值，不悄悄截。"""
+        over = dg.TIMEOUT_CAP + 1
+        env = dg.call(spec(cli={'argv': ['--x'], 'timeout': over}))
+        self.assertEqual(env['status'], 'error')
+        self.assertEqual(env['reason'],
+                         dg.MSG_TIMEOUT_OVER_CAP % (float(over), dg.TIMEOUT_CAP))
+        self.assertIn(str(int(dg.TIMEOUT_CAP)), env['reason'])
+        # spawn 面同口径：超上限也明拒
+        res = dg.spawn({'file': str(Path(dg.__file__)), 'timeout': over})
+        self.assertEqual(res['status'], 'error')
+        self.assertEqual(res['reason'],
+                         dg.MSG_TIMEOUT_OVER_CAP % (float(over), dg.TIMEOUT_CAP))
+
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

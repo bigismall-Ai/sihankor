@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Callable
 import context_assembler as ca
 import boot
+import desk_gateway  # noqa: E402 总台：起器件子进程一律经它（唤醒上下文由它现建）
 TOOL = 'claim-checks'
 ROOT = _wake.project_dir(Path(__file__))
 RUNTIME_SRC = _wake.path('runtime_sihruntime')
@@ -210,13 +211,23 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
     counterfeit = sum((int(e['payload'].get('tokens', e['payload'].get('input_tokens', 0))) for e in events if e['payload'].get('actor') == 'a'))
     if expected == counterfeit:
         return (False, 'py 侧口径镜与自报面不可分辨（负例失效＝假门）')
-    proc = subprocess.run([sys.executable, '-I', '-c', _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(_wake.path('engine_runtime')), boot_home=str(Path(boot.__file__).resolve().parent)), json.dumps(events)], capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
-    if proc.returncode != 0:
-        return (False, f'网关复算跑不了（rc={proc.returncode}）：{proc.stderr[-200:]}')
+    # 子进程**经总台起**（唤醒上下文是进程内状态、不随环境继承——测试件／设备自己
+    # 起子进程必然 not_woken：runtime 件在 import 期就要仓根）；总台在子进程里
+    # 现建唤醒上下文并给导入面（runtime 树位按键取，不写字面位置）。
+    res = desk_gateway.spawn({
+        'code': _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(_wake.path('engine_runtime')), boot_home=str(Path(boot.__file__).resolve().parent)),
+        'argv': [json.dumps(events)],
+        'cwd': str(ereg.ROOT),
+    })
+    code = int(res.get('device_exit_code') or 0)
+    stdout = (res.get('streams') or {}).get('stdout', '') or ''
+    stderr = (res.get('streams') or {}).get('stderr', '') or ''
+    if code != 0:
+        return (False, f'网关复算跑不了（rc={code}）：{stderr[-200:]}')
     try:
-        got = int(proc.stdout.strip().splitlines()[-1])
+        got = int(stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return (False, f'网关复算输出读不了：{proc.stdout[-120:]!r}')
+        return (False, f'网关复算输出读不了：{stdout[-120:]!r}')
     ok = got == expected
     detail = f"合成账本逐条相加＝{expected}；网关 _spent_tokens＝{got}；自报面（99999 当账）＝{counterfeit}——{('一致' if ok else '不一致')}"
     return (ok, detail)
@@ -224,12 +235,43 @@ FOREIGN_PY_MODULES = frozenset({'briefing', 'nomenclator', 'voyage'})
 FOREIGN_REF_RE = re.compile('sia[-_]harness|bin/(?:sia|components)')
 FOREIGN_DEP_RE = re.compile('\\bpath\\s*=')
 
+def _docstring_nodes(tree: ast.AST) -> set[int]:
+    """本棵树里**所有 docstring 节点**的 id 集（模块／类／函数的文档串）。
+
+    H-9 声明：「叙述性提及与数据件分类标签不算依赖」（core/law/header-claims.toml
+    的 H-9 条；同口径见本检 docstring）。**docstring 是叙述**（散文），不是调用
+    ——产品件在文档串里提一句预研仓的先例，不构成依赖。
+
+    判法照 Python 语义：模块／类／函数体的第一条字符串常量语句即 docstring
+    （不是「所有字符串常量」——真调用里的字符串常量照旧判红）。
+    """
+    ids: set[int] = set()
+
+    def mark(body):
+        if not body:
+            return
+        first = body[0]
+        if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)):
+            ids.add(id(first.value))
+
+    mark(getattr(tree, 'body', []))
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            mark(node.body)
+    return ids
+
 def _py_foreign_hits(text: str) -> list[tuple[int, str]]:
-    """一段 Python 源码的越界依赖（AST 判 import；字符串常量判仓名／命令路径）。"""
+    """一段 Python 源码的越界依赖（AST 判 import；字符串常量判仓名／命令路径）。
+
+    **docstring 里的叙述性提及不算**（H-9 声明）：docstring 节点跳过；其余
+    字符串常量照旧判（真调用里的命令路径常量仍红）。
+    """
     try:
         tree = ast.parse(text)
     except SyntaxError as e:
         return [(e.lineno or 0, f'解析失败（{e.msg}）——没法证明干净')]
+    docstrings = _docstring_nodes(tree)
     hits: list[tuple[int, str]] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -241,15 +283,72 @@ def _py_foreign_hits(text: str) -> list[tuple[int, str]]:
             if root in FOREIGN_PY_MODULES:
                 hits.append((node.lineno, f'from {node.module} import …'))
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if id(node) in docstrings:
+                continue          # docstring＝叙述性提及（H-9 声明：不连坐）
             m = FOREIGN_REF_RE.search(node.value)
             if m:
                 hits.append((node.lineno, f'引用 {m.group(0)}'))
     return hits
 
+def _line_comment_at(code: str) -> int | None:
+    """行内 `//` 注释的起点（引号里的 `//` 不算）；没有则 None。"""
+    quote = ''
+    i = 0
+    while i < len(code):
+        ch = code[i]
+        if quote:
+            if ch == '\\':
+                i += 2
+                continue
+            if ch == quote:
+                quote = ''
+        else:
+            if ch in ('"', "'"):
+                quote = ch
+            elif ch == '/' and code[i + 1:i + 2] == '/':
+                return i
+        i += 1
+    return None
+
+def _code_lines(text: str) -> list[tuple[int, str]]:
+    """只给**代码行**（叙述性注释剥掉）：行号＋行文。
+
+    H-9 声明：「叙述性提及…不算依赖」——注释里提一句预研仓的命令路径不是调用。
+    Rust 的 `//` 行注释与 `/* … */` 块注释是叙述；引号里的 `//` 不算注释
+    （`"http://…"` 照旧是代码）。
+    """
+    out: list[tuple[int, str]] = []
+    in_block = False
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        code = raw
+        if in_block:
+            end = code.find('*/')
+            if end < 0:
+                continue
+            code = code[end + 2:]
+            in_block = False
+        start = code.find('/*')
+        if start >= 0:
+            end = code.find('*/', start + 2)
+            if end < 0:
+                code = code[:start]
+                in_block = True
+            else:
+                code = code[:start] + code[end + 2:]
+        cut = _line_comment_at(code)
+        if cut is not None:
+            code = code[:cut]
+        if code.strip():
+            out.append((lineno, code))
+    return out
+
 def _text_foreign_hits(text: str) -> list[tuple[int, str]]:
-    """非 Python 源码（.rs／钩子脚本）按行判仓名与命令路径。"""
+    """非 Python 源码（.rs／钩子脚本）按**代码行**判仓名与命令路径。
+
+    注释里的叙述性提及不算依赖（H-9 声明）；代码行里的照旧判红。
+    """
     hits: list[tuple[int, str]] = []
-    for lineno, line in enumerate(text.splitlines(), 1):
+    for lineno, line in _code_lines(text):
         m = FOREIGN_REF_RE.search(line)
         if m:
             hits.append((lineno, f'引用 {m.group(0)}'))
@@ -315,12 +414,20 @@ def foreign_dependency_free(product_hits: list[str] | None=None) -> tuple[bool, 
         (td / 'py' / 'bad_call.py').write_text(bad_call, encoding='utf-8')
         (td / 'rust' / 'bad_use.rs').write_text(bad_use, encoding='utf-8')
         (td / 'py' / 'good.py').write_text('import json\njson.dumps({})\n', encoding='utf-8')
+        # 叙述型坏料：docstring 里提一句预研仓命令路径——**不是依赖**，不得被抓
+        (td / 'py' / 'narrative.py').write_text('"""与预研件一致的三条：入口自定位（``bin/sia:9`` 先例）。"""\n', encoding='utf-8')
         probes = _scan_product_roots(td)
     caught_import = any(('import briefing' in p for p in probes))
     caught_call = any(('bin/' in p for p in probes))
     caught_use = any(('sia_' in p for p in probes))
+    caught_narrative = any(('narrative.py' in p for p in probes))
     ok_neg = caught_import and caught_call and caught_use and (len(probes) == 3)
     ok_pos = _py_foreign_hits('import json\njson.dumps({})\n') == []
-    ok = not hits and ok_neg and ok_pos
-    detail = f"产品仓 py/、rust/ 代码件命中 {len(hits)} 处{('：' + str(hits[:3]) if hits else '')}；负例三型（import／命令路径／use）＝{ok_neg}（抓到 {len(probes)} 处）；正常件放行＝{ok_pos}"
+    ok_narrative = (not caught_narrative) and _py_foreign_hits(
+        '"""与预研件一致的三条：入口自定位（``bin/sia:9`` 先例）。"""\n') == []
+    ok = not hits and ok_neg and ok_pos and ok_narrative
+    detail = (f"产品仓 py/、rust/ 代码件命中 {len(hits)} 处"
+              f"{('：' + str(hits[:3]) if hits else '')}；负例三型（import／命令路径／use）＝{ok_neg}"
+              f"（抓到 {len(probes)} 处）；正常件放行＝{ok_pos}；"
+              f"叙述性提及（docstring／注释）不算依赖＝{ok_narrative}")
     return (ok, detail)
