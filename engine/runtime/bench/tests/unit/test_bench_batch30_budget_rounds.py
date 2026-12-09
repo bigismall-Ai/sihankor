@@ -100,7 +100,8 @@ def _load_py_face(name: str, filename: str):
     py_dir = str(_wake.path('toolkit_devices'))
     if py_dir not in sys.path:
         sys.path.insert(0, py_dir)
-    spec = importlib.util.spec_from_file_location(f'py_face_{name}', REPO / 'py' / filename)
+    # B-079：py 面（chat 设备 src）现位按登记键取——老位 py/ 已搬
+    spec = importlib.util.spec_from_file_location(f'py_face_{name}', _wake.path('file_py_chat_worker_py').parent / filename)
     module = importlib.util.module_from_spec(spec)
     sys.modules[f'py_face_{name}'] = module
     spec.loader.exec_module(module)
