@@ -24,6 +24,7 @@
   5. 绊线：guard.blocked 事件体只记 {kind, rule_id, len_bucket}——绝不落对象哈希或原文。
 """
 from __future__ import annotations
+import desk_wake as _wake
 
 import hashlib
 import json
@@ -49,7 +50,7 @@ ACTIONS_FILE = LAW / "guard-actions.toml"
 CASES_FILE = LAW / "guard-cases.toml"
 POLICY_FILE = LAW / "guard-policy.toml"
 SEATS_POLICY = LAW / "seat-policy.toml"
-LOCK_FILE = ROOT / "runtime" / "agents" / "guard-lexicon.lock.json"
+LOCK_FILE = _wake.path_join('runtime_config', 'guard-lexicon.lock.json')
 
 TOOL = "guard"
 LOCK_SCHEMA = "guard-lexicon-lock@1"

@@ -39,6 +39,7 @@
 → runtime/tests/test_page_ledger_migrate_signoffs.py（考题面）。
 """
 from __future__ import annotations
+import desk_wake as _wake
 
 import hashlib
 import json
@@ -59,7 +60,7 @@ from .signoff_pages import (
 from .store import PageStore
 from .writer import batch_settlement_state, close_batch, emit
 
-DEFAULT_LEGACY_LEDGER = Path(__file__).resolve().parents[2] / "core" / "law" / "signoffs.ndjson"
+DEFAULT_LEGACY_LEDGER = _wake.path('signoffs')
 
 MIGRATE_VIA = "page_ledger migrate_signoffs"
 LEGACY_BATCH_ID = "batch:legacy:signoffs"

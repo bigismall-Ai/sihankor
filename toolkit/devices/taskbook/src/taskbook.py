@@ -2238,7 +2238,7 @@ def plan_local_copies(cfg: dict, src_root: Path) -> list[str]:
 
 def _provider_key_env_names() -> list[str]:
     """在册 provider 的钥匙变量名（现读 runtime/agents/providers.toml；只读名不读值）。"""
-    path = ROOT / 'runtime' / 'agents' / 'providers.toml'
+    path = _wake.path_join('runtime_config', 'providers.toml')
     try:
         doc = tomllib.loads(path.read_text(encoding='utf-8'))
     except (OSError, tomllib.TOMLDecodeError):
@@ -2255,7 +2255,7 @@ def _host_provider_keys() -> dict[str, str]:
 
     A 路下**不外发**：外部后端用自有凭据——本仓的钥匙只留在宿主侧 broker 面。
     """
-    path = ROOT / 'runtime' / 'agents' / 'providers.toml'
+    path = _wake.path_join('runtime_config', 'providers.toml')
     try:
         doc = tomllib.loads(path.read_text(encoding='utf-8'))
     except (OSError, tomllib.TOMLDecodeError):

@@ -31,11 +31,11 @@ from .budget_policy import BudgetPolicyError, resolve_budget_pointer
 from .policy import canonical_capability
 DEFAULT_OUT = _wake.rel('generated', 'handbook', 'HANDBOOK.md')
 HEADER = '<!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->'
-FIXED_INPUTS = (('runtime_config', 'capabilities.toml'), ('runtime_config', 'plan.toml'), ('runtime_config', 'tasks.toml'), ('runtime_config', 'render_policy.toml'), ('core_mathematical_model', 'context.toml'), ('core_mathematical_model', 'blobstore.toml'), ('core_law', 'signoffs.ndjson'), ('core_law', 'signoff-policy.toml'), ('core_law', 'assets.toml'), ('core_law', 'budget-policy.toml'), ('engine_runtime', 'sihruntime', 'devices.py'), ('engine_runtime', 'sihruntime', 'gates.py'))
+FIXED_INPUTS = (('runtime_config', 'capabilities.toml'), ('runtime_config', 'plan.toml'), ('runtime_config', 'tasks.toml'), ('runtime_config', 'render_policy.toml'), ('core_mathematical_model', 'context.toml'), ('core_mathematical_model', 'blobstore.toml'), ('signoffs',), ('core_law', 'signoff-policy.toml'), ('core_law', 'assets.toml'), ('core_law', 'budget-policy.toml'), ('engine_runtime', 'sihruntime', 'devices.py'), ('engine_runtime', 'sihruntime', 'gates.py'))
 SIGNED_KINDS = frozenset({'human_signed', 'auto_signed'})
 SECTIONS = ('## 1. 概览', '## 2. 能力面表', '## 3. 工具表', '## 4. 法条表', '## 5. 渲染策略表', '## 6. 判据注册表', '## 7. 待签清单', '## 8. 资产表', '## 9. 题库跑批器', '## 10. 轮次预算与收口参数')
-BENCH_INPUT = ('engine_runtime', 'bench', 'bank.toml')
-BENCH_QUESTIONS_DIR = ('engine_runtime', 'bench', 'questions')
+BENCH_INPUT = ('bank_assets', 'bank.toml')
+BENCH_QUESTIONS_DIR = ('datasets_bench',)
 
 class HandbookError(Exception):
     """输入缺失或形状不合——失败关闭，不生成半份手册。"""

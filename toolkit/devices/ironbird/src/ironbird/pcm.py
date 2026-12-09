@@ -34,8 +34,8 @@ import evidence as evidence_dev
 import gateway as gw
 GEN = ROOT / 'generated' / 'ironbird'
 REPORT = GEN / 'report.md'
-LEDGER_FILE = GEN / 'ledger.ndjson'
-REWORK_LOG = GEN / 'rework-log.ndjson'
+LEDGER_FILE = _wake.path('file_generated_ironbird_ledger_ndjson')
+REWORK_LOG = _wake.path('file_generated_ironbird_rework_log_ndjson')
 FIXTURES_DIR = IRONBIRD / 'fixtures'
 TOOL = 'pcm'
 KINDS = ('序列', '哈希', '闭合', '验收')

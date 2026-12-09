@@ -45,10 +45,10 @@ import ledgerdb
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 REGISTRY = ROOT / 'core' / 'law' / 'enforcement-registry.toml'
-LEDGER = ROOT / 'core' / 'law' / 'gate-ledger.ndjson'
+LEDGER = _wake.path('gate_ledger')
 CANDIDATES = ROOT / 'generated' / 'model' / 'enforcement-candidates.tsv'
 MODEL_DIR = ROOT / 'core' / 'mathematical-model'
-GATES_SRC = ROOT / 'py' / 'gates.py'
+GATES_SRC = _wake.path('gates_src')
 SELF_GATE = '执法登记'
 SCAN_GLOBS = ('py/*.py', 'py/hooks/*', 'py/ironbird/*.py', 'py/eyes/*.py', 'py/witness/*.toml', 'runtime/sihruntime/*.py')
 SEED_FACTS = ('AGT-05', 'AGT-08', 'AGT-12', 'AGT-14', 'AGT-18', 'AGT-19', 'AGT-20', 'CTX-10', 'CTX-15', 'CTX-16', 'CTX-18', 'CTX-22', 'CTX-23')

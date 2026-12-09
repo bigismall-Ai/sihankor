@@ -114,7 +114,7 @@ ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
 LAW = ROOT / 'core' / 'law'
 DEFAULT_POLICY = LAW / 'signoff-policy.toml'
-DEFAULT_LEDGER = LAW / 'signoffs.ndjson'
+DEFAULT_LEDGER = _wake.path('signoffs')
 TOOL = 'signoff'
 GENESIS = '0' * 16
 EVENT_KEYS = frozenset({'kind', 'policy', 'tier', 'disposition', 'basis', 'changes', 'prev', 'packet_hash'})
@@ -149,9 +149,9 @@ MANDATE_FORBIDDEN = frozenset({'mandate', 'revoke', 'retract', 'axiom'})
 MANDATE_KEYS = frozenset({'mandate_id', 'event', 'principal', 'delegate', 'scope', 'signals', 'axioms', 'from', 'to', 'max_uses', 'used', 'reason', 'packet_hash', 'prev', 'hash'})
 MANDATE_PACKET_KEYS = frozenset({'kind', 'mandate_id', 'principal', 'delegate', 'scope', 'signals', 'axioms', 'from', 'to', 'max_uses', 'reason', 'policy', 'packet_hash'})
 MANDATE_PACKET_KINDS = frozenset({'mandate', 'mandate_revoke'})
-DEFAULT_MANDATE_LEDGER = LAW / 'sign-mandates.ndjson'
-DEFAULT_MANDATE_PACKET_STORE = ROOT / 'generated' / 'model' / 'signoff-packets'
-DEFAULT_EVIDENCE_PACKET_STORE = ROOT / 'generated' / 'model' / 'signoff-evidence-packets'
+DEFAULT_MANDATE_LEDGER = _wake.path('sign_mandates')
+DEFAULT_MANDATE_PACKET_STORE = _wake.path('file_generated_model_signoff_packets')
+DEFAULT_EVIDENCE_PACKET_STORE = _wake.path('file_generated_model_signoff_evidence_packets')
 DELEGATED_BASE_KEYS = frozenset({'kind', 'policy', 'tier', 'disposition', 'basis', 'changes', 'prev', 'packet_hash', 'mandate', 'mandate_id', 'actor', 'reason'})
 DELEGATED_EVENT_KEYS = DELEGATED_BASE_KEYS | {'evidence'}
 LEGACY_DELEGATED_BASE_KEYS = DELEGATED_BASE_KEYS - {'mandate_id'}
@@ -3501,7 +3501,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
                     got.append({'fid': fid, 'action': 'distinct', 'why': why})
         return got
     prod_ledger_before = (DEFAULT_LEDGER.exists(), DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b'')
-    prod_store_before = _dir_digest(ROOT / 'generated' / 'model' / 'signoff-packets', pattern='*.json')
+    prod_store_before = _dir_digest(DEFAULT_MANDATE_PACKET_STORE, pattern='*.json')
     model_before = _dir_digest(ROOT / 'core' / 'mathematical-model', ROOT / 'core' / 'law' / 'axioms')
     autos = auto_tiers(pol)
     rec('现行政策 auto 档恰为 D0（判据来自政策件）', set(autos) == {'D0'}, str(sorted(autos)))
@@ -4269,7 +4269,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         r_self = delegated_sign(grant['packet']['packet_hash'], mid, '夹具代签者', '代签授权状', policy=pol, ledger_path=sign_led, mandate_ledger=mand_led, packet_dir=pack_store, evidence_packet_dir=ev_store, today='2026-06-01')
         rec('代签负例⑧·授权状本身永不代签（四类禁区先于范围）', r_self['decision'] == 'REFUSED' and '授权状本身' in r_self.get('reason', ''), r_self.get('reason', ''))
     prod_ledger_after = (DEFAULT_LEDGER.exists(), DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b'')
-    rec('夹具不碰生产台账、生产包仓与盘上模型书（测完如初）', prod_ledger_before == prod_ledger_after and _dir_digest(ROOT / 'generated' / 'model' / 'signoff-packets', pattern='*.json') == prod_store_before and (model_before == _dir_digest(ROOT / 'core' / 'mathematical-model', ROOT / 'core' / 'law' / 'axioms')))
+    rec('夹具不碰生产台账、生产包仓与盘上模型书（测完如初）', prod_ledger_before == prod_ledger_after and _dir_digest(DEFAULT_MANDATE_PACKET_STORE, pattern='*.json') == prod_store_before and (model_before == _dir_digest(ROOT / 'core' / 'mathematical-model', ROOT / 'core' / 'law' / 'axioms')))
     return out
 
 def cmd_check() -> int:

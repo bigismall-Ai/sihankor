@@ -27,6 +27,7 @@
 模式值域闭集与「未接线即红」口径住 `py/page_ledger/policy.py` 的唯一求值点。
 """
 from __future__ import annotations
+import desk_wake as _wake
 
 import json
 import os
@@ -50,8 +51,8 @@ OLD_MODE_FLAGS = page_policy.OLD_MODE_ENV_FLAGS
 # 位置旗：直接起程序照既有登记读；经正门必须走正门选项，继承来的拒。
 POSITION_FLAGS = ("SIH_LEDGER_DB", "SIH_LEDGER_HOME")
 # 薄壳（R102.3）：起子程序只经它——注册表读法、作用域判定、目标路径全在薄壳一处；
-# 本件对薄壳的全部认知就是这一条路径（正门侧唯此一处，改薄壳位置只改这里）。
-SHELL = ROOT / "py" / "sih.py"
+# 本件对薄壳的全部认知就是这一条：按键取（`sih_src` 登记键）——不在模块级求值
+# （不经总台直接起本件时不该炸；经总台起时已唤醒）。
 
 
 def emit(status: str, detail, code: int) -> int:
@@ -274,7 +275,7 @@ def main(argv: list[str]) -> int:
     name, args = rest[0], rest[1:]
     # 起子程序交薄壳（R102.3）：注册表读法／作用域／目标路径只有薄壳一处——
     # 未知名／runtime 指针行／path 指空的拒与用法错都由薄壳出，正门透传退出码。
-    proc = subprocess.run([sys.executable, str(SHELL), name, *args],
+    proc = subprocess.run([sys.executable, str(_wake.path('sih_src')), name, *args],
                           cwd=str(ROOT), env=child_env)
     return proc.returncode
 
