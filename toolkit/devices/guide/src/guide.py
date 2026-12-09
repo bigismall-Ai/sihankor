@@ -98,7 +98,29 @@ def map_facts() -> dict:
     def files(p: Path, pat: str) -> list[str]:
         base = rel(p)
         return sorted((t.name for t in tracked if t.parent == base and t.match(pat)))
-    return {'root_dirs': dirs(ROOT), 'root_files': sorted((t.name for t in tracked if len(t.parts) == 1 and (not t.name.startswith('.')) and (t.name != AGENTS.name))), 'law_toml': files(LAW, '*.toml'), 'law_dirs': dirs(LAW), 'books': [f for f in files(MODEL, '*.toml')], 'py_cli': files(ROOT / 'py', '*.py'), 'ironbird': files(ROOT / 'py' / 'ironbird', '*.py'), 'rust': dirs(ROOT / 'rust'), 'generated': dirs(ROOT / 'generated')}
+    # 设备面／引擎面向**登记面与键表**取（不写死目录；搬后布局同式）：
+    #   设备 src＝toolkit/registry.toml 各设备的键（文件键取父目录）；
+    #   共享库／引擎各按键取现位。扫描仍是 git 跟踪事实（确定、可复现）。
+    reg_doc = tomllib.loads((_wake.path('toolkit_devices').parent / 'registry.toml').read_text(encoding='utf-8'))
+    device_srcs = []
+    for _name, _key in sorted((reg_doc.get('devices') or {}).items()):
+        _p = _wake.path(str(_key))
+        _p = _p.parent if _p.is_file() else _p
+        if _p.parent.name == 'src':      # 键指包内件／包目录 ⇒ 归到该设备的 src
+            _p = _p.parent
+        if 'engine' in _p.parts:         # runtime 指针行不是 toolkit 设备面
+            continue
+        device_srcs.append(_p)
+
+    def py_under(paths: list[Path]) -> list[str]:
+        bases = [rel(p) for p in paths]
+        return sorted(str(t) for t in tracked
+                      if t.suffix == '.py' and any(t.parent == b or b in t.parents for b in bases))
+
+    shared = [_wake.path('toolkit_shared')]
+    runtime_root = _wake.path('engine_runtime')
+    kernel_root = _wake.path('engine_kernel')
+    return {'root_dirs': dirs(ROOT), 'root_files': sorted((t.name for t in tracked if len(t.parts) == 1 and (not t.name.startswith('.')) and (t.name != AGENTS.name))), 'law_toml': files(LAW, '*.toml'), 'law_dirs': dirs(LAW), 'books': [f for f in files(MODEL, '*.toml')], 'device_count': len(device_srcs), 'device_py': py_under(device_srcs), 'shared_py': py_under(shared), 'runtime_py': py_under([runtime_root]), 'kernel_py': py_under([kernel_root]), 'generated': dirs(ROOT / 'generated')}
 
 def facts() -> dict:
     rows, _ = cr.load()
@@ -158,7 +180,7 @@ def load_template() -> tuple[list[dict], list[dict], tuple[str, str], list[str]]
 
 def _map_lines(m: dict) -> list[str]:
     gen = '／'.join(m['generated'])
-    return [f"- 仓根：{'／'.join(m['root_dirs'])}（另 {'、'.join(m['root_files'])}）", f"- core/law/：{'、'.join(m['law_toml'])}＋子目录 {'、'.join(m['law_dirs'])}；core/mathematical-model/：{len(m['books'])} 本模型书＋_material/", f"- py/：{len(m['py_cli'])} 件（含统一入口 sih 与共享加载器）；py/ironbird/：{len(m['ironbird'])} 件（设备/网关/夹具在内）", f"- rust/：{'、'.join(m['rust'])}（真机内核）", f'- generated/：{gen}（生成物勿手改，随批重渲）']
+    return [f"- 仓根：{'／'.join(m['root_dirs'])}（另 {'、'.join(m['root_files'])}）", f"- core/law/：{'、'.join(m['law_toml'])}＋子目录 {'、'.join(m['law_dirs'])}；core/mathematical-model/：{len(m['books'])} 本模型书＋_material/", f"- 设备面：登记面 {m['device_count']} 台（toolkit/registry.toml，src 位置按键取）；设备代码 {len(m['device_py'])} 件（各设备 src/ 下 .py）；共享库 {len(m['shared_py'])} 件（toolkit/shared/）", f"- 引擎：engine/runtime {len(m['runtime_py'])} 件（.py）、engine/kernel（真机内核，Rust）", f'- generated/：{gen}（生成物勿手改，随批重渲）']
 
 def _numbers_lines(f: dict) -> list[str]:
     p = f['plates']
