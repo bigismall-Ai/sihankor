@@ -122,7 +122,7 @@ note = "法-码忠实性锚（扩展批·六）：链验族 chain-verify-family�
 fact_id = "AGT-01"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝网关开工查章程（gateway.py Reject AGT-01「没有章程不许开工」）；行为钉＝runtime/tests/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝网关开工查章程（tools.py Reject AGT-01「没有章程不许开工」）；行为钉＝runtime/tests/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
