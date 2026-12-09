@@ -77,8 +77,10 @@ class LeaseError(Exception):
 
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
-                      "forms_pending": []}, ensure_ascii=False))
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": TOOL, "status": status, "detail": detail,
+                                 "forms_pending": []})
+    print(json.dumps(payload, ensure_ascii=False))
     return code
 
 
@@ -340,11 +342,12 @@ def _append_event_db(draft: dict, path: Path) -> dict:
 
 # ── 活页账双写（v2 A2 脱敏口径，spec-page-ledger-v2 §2／§4；缺省 off 零行为变化） ──
 # 页面投影（政策件 [page.kinds.lease_event]，v2 脱敏后恰公开六键）：worktree/sealed_at
-#   只进本机工作台 ops（index.sqlite ops 表），note 原文留在租约账——页不搬原文；
-#   v2 live 页无承诺（无抽屉）。批＝租约生命周期 batch:lease:<lease_id>；终局事件
-#   （returned/cancelled/expired，闭集现读页政策件）行后 close_batch 落清单。
+#   进本机工作台 ops（index.sqlite ops 表）；note 原文也进 ops（R108.2 不丢字段——
+#   只写页形态下租约账不落行，note 随页走、逐键可对）；v2 live 页无承诺（无抽屉）。
+#   批＝租约生命周期 batch:lease:<lease_id>；终局事件（returned/cancelled/expired，
+#   闭集现读页政策件）行后 close_batch 落清单。
 _LEASE_PAGE_PUBLIC = ("lease_id", "event", "branch", "base_commit", "holder", "run_id")
-_LEASE_PAGE_OPS = ("worktree", "sealed_at")
+_LEASE_PAGE_OPS = ("worktree", "sealed_at", "note")
 
 
 def _lease_page_draft(row: dict) -> dict:
@@ -405,14 +408,14 @@ def _batch_settlement_state(root, batch_id: str, policy: dict) -> str:
 
 
 def _page_ledger_emit_lease(draft: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次租约行双写成 lease_event 页；失败即抛，不吞。
+    """页写开着（双写或只写页，R98.5）才把本次租约行写成 lease_event 页；失败即抛，不吞。
 
     v2 脱敏：payload＝公开六键；ops＝worktree/sealed_at 进本机工作台；无抽屉无承诺。
     by="lease"、via="lease.py"；refs＝lease:<lease_id>；批键＝batch:lease:<lease_id>。
     缺 SIH_LEDGER_HOME 即抛——fail-closed，不猜路径。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     page_draft = _lease_page_draft(draft)
@@ -422,21 +425,26 @@ def _page_ledger_emit_lease(draft: dict) -> None:
 def _page_ledger_close_lease_if_terminal(draft: dict, conn) -> None:
     """终局事件（returned/cancelled/expired，闭集现读页政策件）行后批收口；失败即抛。
 
-    replay＝该租约全部账行的页草稿（自带确定性 ts/ops）——跨进程先落的事件页若缺
-    （emit 曾失败/页根后建），收口按 sid 对差补页（同字节幂等）。批已收口未增长则
-    跳过；收口后增长（不该发生：终局后工具拒绝再写）不二次收口——verify 点名。
+    双写形态（conn 非 None）：replay＝该租约全部旧账行的页草稿（自带确定性 ts/ops）
+    ——跨进程先落的事件页若缺（emit 曾失败/页根后建），收口按 sid 对差补页（同字节
+    幂等）。只写页形态（conn 为 None，R98.5）：不开旧库——页已是唯一账面，收口只建
+    清单（replay=None；发页失败即整事件失败，不存在「旧行有、页缺」的可补差）。
+    批已收口未增长则跳过；收口后增长（不该发生：终局后工具拒绝再写）不二次收口
+    ——verify 点名。
     """
     from page_ledger import writer  # noqa: PLC0415
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     lease_id = str(draft.get("lease_id", ""))
     if not lease_id or str(draft.get("event", "")) not in _lease_terminal_events(policy):
         return
-    rows = [rec.get("payload") for rec in _db_module().iter_events(conn, DB_STREAM)
-            if isinstance(rec.get("payload"), dict)
-            and str(rec["payload"].get("lease_id", "")) == lease_id]
-    drafts = [_lease_page_draft(row) for row in rows if row is not None]
+    drafts = None
+    if conn is not None:
+        rows = [rec.get("payload") for rec in _db_module().iter_events(conn, DB_STREAM)
+                if isinstance(rec.get("payload"), dict)
+                and str(rec["payload"].get("lease_id", "")) == lease_id]
+        drafts = [_lease_page_draft(row) for row in rows if row is not None]
     batch_id = writer.batch_key_lease(lease_id)
     root = writer.shadow_root()
     state = _batch_settlement_state(root, batch_id, policy)
@@ -469,22 +477,12 @@ def _page_read_rows_or_red(stream: str) -> list[dict] | None:
         raise LeaseError(f"页账读源红（fail-closed）：{exc}") from exc
 
 
-def _old_db_retired_or_false() -> bool:
-    """旧库退役标记（<db>.retired）现读；解析不出＝False（不误红）。"""
-    from page_ledger import read as page_read  # noqa: PLC0415
-    try:
-        ldb = _db_module()
-        db_path = ldb.resolve_db_path(ldb.load_policy(), None)
-        return page_read.is_retired(db_path)
-    except Exception:  # noqa: BLE001  标记面坏不挡旧路（影子期旧库照读）
-        return False
-
-
 def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
-    """租约账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变（含退役标记不问）。
+    """租约账默认读法：read_mode=legacy（缺省）＝旧路一字不变（含退役标记不问）。
 
-    on 且页账 lease 流非空 ⇒ 读页投影（public＋本机工作台 ops；ops 缺项红退人）；
-    页账缺席/空 ⇒ 影子期回退旧库，但旧库已退役则红——不再回退读源（只有一本账）。
+    read_mode=page_ledger ⇒ 只读页投影（public＋本机工作台 ops；ops 缺项红退人），
+    **一次都不打开旧库文件**——影子回退分支已删（R102.1）：页账该流缺席＝明报红，
+    不回退旧库、不看退役标记。只在档案里才有的行走页账自己的档案面。
     """
     if _is_db_ledger(path):
         from page_ledger import read as page_read  # noqa: PLC0415
@@ -492,28 +490,33 @@ def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]
             rows = _page_read_rows_or_red("lease")
             if rows is not None:
                 return rows, []
-            if _old_db_retired_or_false():
-                ldb = _db_module()
-                marker = page_read.retire_marker_path(
-                    ldb.resolve_db_path(ldb.load_policy(), None))
-                raise LeaseError(
-                    f"旧库已退役（{marker} 在场）且页账缺席/空——不回退读源，退人"
-                    "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+            raise LeaseError(
+                "页账该流缺席（lease）：页账读面不回退旧库（R102.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
     return load_ledger(path, policy)
 
 
 def _ledger_problems_default(path: Path, rows: list[dict], policy: dict) -> list[str]:
-    """链红读法与 _load_rows_default 同分流：行读页时链验归页账自验（store 读页即验；
-    全账判定归 page-ledger verify/reconcile），不再回头验旧库链。"""
+    """链红读法与 _load_rows_default 同分流（R112.2）：页账模式只认页账自验。
+
+    行读页时链验归页账自验（store 读页即验；全账判定归 page-ledger
+    verify/reconcile）⇒ 流有页即零链红；页根探不了／该流缺席 ⇒ **明报红**，
+    不落旧链验（ledger_problems 会开旧库——页账模式下读面任何一段都不开旧库）。
+    legacy 读法（read_mode=legacy）照旧走 ledger_problems，一字不改。
+    """
     if _is_db_ledger(path):
         from page_ledger import read as page_read  # noqa: PLC0415
+        from page_ledger.errors import PageLedgerError  # noqa: PLC0415
         if page_read.read_enabled():
             try:
                 root = page_read.page_root()
-                if page_read.stream_has_pages(root, "lease"):
-                    return []
-            except Exception:  # noqa: BLE001  页根探不了＝按旧路（fail-closed 在读行面已红）
-                pass
+            except PageLedgerError as exc:
+                raise LeaseError(f"页账读源红（fail-closed）：{exc}") from exc
+            if page_read.stream_has_pages(root, "lease"):
+                return []
+            raise LeaseError(
+                "页账该流缺席（lease 链验）：页账读面不回退旧库（R112.2）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
     return ledger_problems(path, rows, policy)
 
 
@@ -595,10 +598,15 @@ def ledger_problems(path: Path, rows: list[dict], policy: dict) -> list[str]:
 def append_event(draft: dict, path: Path, policy: dict) -> dict:
     """追加一行租约账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
-    之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    配对护栏（2c）：页写开（双写或只写页）且页根已设时，先核「库↔页根同属一对」，
+    错配在任何行写入之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
+    只写页形态（R98.5）：不发旧库——行只落页，返回行体（无旧库 prev/hash 可附）。
     """
     from page_ledger import pairing  # noqa: PLC0415 晚加载：双写 off 时零导入成本
+    # 写页前置校验（R97.5①）：**在动库之前**（_db_conn 开库之前）核页根在位可写——
+    # 半截写的老形态是「行先落库、随后发页失败」。
+    from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+    _writer.precheck_page_write()
     pairing.guard_ledger_write()
     fields = body_fields(policy)
     extra = sorted(set(draft) - set(fields))
@@ -608,6 +616,13 @@ def append_event(draft: dict, path: Path, policy: dict) -> dict:
     if draft.get("event") not in policy["events"]["closed_set"]:
         raise LeaseError(f"租约账事件越闭集 {policy['events']['closed_set']}：{draft.get('event')!r}")
     if _is_db_ledger(path):
+        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+        if _writer.page_only_write_enabled():
+            # 只写页账（R98.5）：租约行只发页——不开旧库；批号只由行内容派生
+            # （batch_key_lease 取 lease_id），终局收口也只认页账自己（replay=None）。
+            _page_ledger_emit_lease(draft)
+            _page_ledger_close_lease_if_terminal(draft, conn=None)
+            return dict(draft)
         return _append_event_db(draft, path)
     path = Path(path)
     rows, problems = load_ledger(path, policy)
@@ -875,25 +890,27 @@ RUNS_STREAM = "taskbook-runs"
 
 
 def _runs_db_dispatched(run_id: str) -> list[dict]:
-    """读该 run 的 dispatched 行（读旗开＝合并读投影；否则旧库 seq 升序）。
+    """读该 run 的 dispatched 行——**legacy 读法专用**（read_mode=legacy；R112.1）。
 
-    返回空列表＝「读面没有可判的行」（流未声明／库不在盘／流无行／无该 run 的行）
-    ⇒ 调用方回退旧文件读法（迁移期兼容）。
+    页账读面（必改①恢复）：页投影合并（archive＋live ops）——B18 考的就是这条路径。
+    legacy 读法：旧库 seq 升序，返回空列表＝「读面没有可判的行」（流未声明／
+    库不在盘／流无行／无该 run 的行）⇒ 调用方回退旧文件读法（迁移期兼容）。
     库面出错 ⇒ 抛 LeaseError（失败关闭，不静默降级成「已停」）。
     """
     if not run_id:
         return []
-    from page_ledger import read as page_read  # noqa: PLC0415
+    from page_ledger import read as page_read  # noqa: PLC0415 晚加载
     if page_read.read_enabled():
+        # 页账读面（必改①恢复＋R112.1 收口）：页投影合并（archive＋live ops）；
+        # 缺席/空 ⇒ 明报红（不回退旧库——R112.1 收口后的正确形态）。
         rows = _page_read_rows_or_red(RUNS_STREAM)
-        if rows is not None:
-            return [row for row in rows if isinstance(row, dict)
-                    and str(row.get("event") or "") == "dispatched"
-                    and str(row.get("run_id") or "") == str(run_id)]
-        if _old_db_retired_or_false():
+        if rows is None:
             raise LeaseError(
-                "旧库已退役且页账缺席/空——取消判定不回退读源，退人"
-                "（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+                "页账该流缺席（taskbook-runs 取消判定）：页账读面不回退旧库（R112.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
+        return [row for row in rows if isinstance(row, dict)
+                and str(row.get("event") or "") == "dispatched"
+                and str(row.get("run_id") or "") == str(run_id)]
     ldb = _db_module()
     try:
         pol = ldb.load_policy()
@@ -904,7 +921,7 @@ def _runs_db_dispatched(run_id: str) -> list[dict]:
             return []                       # 库不在盘 ⇒ 不可用（回退文件面；读面不凭空建库）
         conn = ldb.connect(None, pol)
         try:
-            ldb.init_db(conn)
+            ldb.init_db(conn, for_write=False)   # 读路径：只核验表在位（R97.5②）
             if ldb.count_events(conn, RUNS_STREAM) == 0:
                 return []                   # 流空 ⇒ 回退文件面（迁移期兼容）
             rows: list[dict] = []
@@ -960,25 +977,19 @@ def _session_pid(row: dict) -> int:
 def _session_stopped(repo: Path, policy: dict, run_id: str) -> bool:
     """运行账里该 run 的会话必须已停；账坏＝失败关闭。
 
-    S3c：判据先读 SQLite 流 taskbook-runs（S3b 起新派单行只进库、旧文件不再接新行——
-    只读文件会看不见新会话、把「在跑」误判成「已停」）。库面没有可判的行（流未声明／
-    库不在盘／流无行／无该 run 行）⇒ 回退旧文件读法（S3b 之前的老行只在文件里）。
-    库面出错 ⇒ 抛 LeaseError（失败关闭，不许当「已停」放行取消）。
-    v2 A2 读分流：SIH_PAGE_LEDGER_READ 开且页账 taskbook-runs 流在场 ⇒ 先读页投影
-    （session_pid 在本机工作台 ops）；页账里查无该 run 的行 ⇒ 影子期回退旧两路
-    （该单可能派在旗开之前）；ops 缺项红（PageLedgerError→LeaseError）不许当「已停」。
+    S3c（legacy 读法）：判据先读 SQLite 流 taskbook-runs（S3b 起新派单行只进库、
+    旧文件不再接新行）；库面没有可判的行 ⇒ 回退旧文件读法；库面出错 ⇒ 抛
+    LeaseError（失败关闭，不许当「已停」放行取消）。
+    页账读面（R112.1＋必改①）：只读页——缺席由 _runs_db_dispatched 明报红；查无该
+    run 行＝无在跑会话。legacy 读法走 S3c（库→文件回退）。ops 缺项红不许当「已停」。
     """
     if not run_id:
         return True
-    page_rows = _page_read_rows_or_red("taskbook-runs")
-    if page_rows is not None:
-        hit = [row for row in page_rows
-               if str(row.get("run_id", "")) == str(run_id)
-               and str(row.get("event", "")) == "dispatched"]
-        if hit:
-            return not _pid_alive(_session_pid(hit[-1]))
+    from page_ledger import read as page_read  # noqa: PLC0415 晚加载
+    _page = page_read.read_enabled()
     dispatched = _runs_db_dispatched(run_id)
-    if not dispatched:
+    if not dispatched and not _page:
+        # 页账模式不回退旧文件（R112.1／必改①）；legacy 模式回退旧文件（S3c 原样）。
         dispatched = _runs_file_dispatched(repo, policy, run_id)
     if not dispatched:
         return True
@@ -1384,7 +1395,7 @@ def selftest() -> int:
     rec("闸可杀·在手租约达上限即点名（LSE-06）",
         str(limit) in check_deposit(held, policy), check_deposit(held, policy))
     rec("对照·在手租约未达上限即放行（LSE-06 不误伤）",
-        check_deposit(held[:max(0, limit - 1)], policy) == "", "未超限不点��")
+        check_deposit(held[:max(0, limit - 1)], policy) == "", "未超限不点收")
 
     # 夹具三：漂移达阈值 → 推导滞涨；续约后回到 active
     rows = [{"lease_id": "ls-c", "event": "sealed", "base_commit": "b0",

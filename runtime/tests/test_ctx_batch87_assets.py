@@ -32,6 +32,9 @@ from sihruntime import handbook  # noqa: E402
 # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
 # 「可传仓根与账路的分设备命令口」。
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）
+
 PROD_LEDGER = REPO / "core/law/signoffs.ndjson"
 
 
@@ -83,6 +86,15 @@ def _check(root: Path, decl: Path, pol, store: Path, led: Path):
 
 
 class AssetSignoffBatch87Test(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     def test_declared_values_match_disk(self):
         entries = signoff.load_assets()
         self.assertEqual(sorted(entries), ["A1", "A2", "A3", "A4", "A5"])

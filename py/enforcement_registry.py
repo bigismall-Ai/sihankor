@@ -189,8 +189,10 @@ def anchor_slice_problems(doc: dict, root: Path = ROOT,
 
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": "enforcement-registry", "status": status,
-                      "detail": detail, "forms_pending": []}, ensure_ascii=False))
+    from page_ledger.policy import receipt_with_mode  # noqa: PLC0415 晚加载：回执并会话覆盖字段
+    payload = receipt_with_mode({"tool": "enforcement-registry", "status": status,
+                                 "detail": detail, "forms_pending": []})
+    print(json.dumps(payload, ensure_ascii=False))
     return code
 
 
@@ -436,17 +438,20 @@ def _is_default_ledger(path: Path) -> bool:
         return False
 
 
-def _gate_conn():
+def _gate_conn(*, for_write: bool = True):
     """开门禁账的 SQLite 连接（流 gate）：政策件装载即验 → 开库 → 建表 → 首次自动导入旧账。
 
     首次自动导入的触发口径：同流行数为 0 且旧账文件在盘 → import_legacy 逐行导入
     （幂等：同流同 legacy 行号已有行则复用，不重复落；坏行拒载，不静默跳过）。
     旧账文件自此只读——本函数是它唯一的入口，之后不再增长。
+
+    `for_write=False`＝读路径：只核验表在位，不建表不升级（R97.5②：没设写授权旗的
+    会话读旧库照常读到）；写路径（缺省 True）照旧过写闸。
     """
     policy = ledgerdb.load_policy()
     conn = ledgerdb.connect(policy=policy)
     try:
-        ledgerdb.init_db(conn)
+        ledgerdb.init_db(conn, for_write=for_write)
         if ledgerdb.count_events(conn, GATE_STREAM) == 0 and LEDGER.is_file():
             ledgerdb.import_legacy(conn, GATE_STREAM, LEDGER, policy)
     except Exception:
@@ -460,7 +465,7 @@ def _gate_rows_db() -> list[dict]:
 
     去重口径照旧文件读法：同 payload 只留一条（并行分支合并取并集），冲突行全保留、末行为准。
     """
-    conn = _gate_conn()
+    conn = _gate_conn(for_write=False)   # 读路径：只核验表在位（R97.5②）
     try:
         events = list(ledgerdb.iter_events(conn, GATE_STREAM))
     finally:
@@ -853,12 +858,13 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
     ledger_path 缺省在调用时现取模块级 LEDGER（不在定义时绑定）——默认门禁账的判定
     与政策件声明同源，改判据走数据件不走改码。
 
-    活页账双写（F，spec-page-ledger-v1 §11）：仅当 SIH_PAGE_LEDGER ∈ {"1","on","true"}
-    时，DB 落行后再 emit 一张 gate_run 页（页根＝SIH_LEDGER_HOME）；开关缺省 off 时
-    旧行为一字不变。页发射失败即抛（不静默吞）——此时 DB 行已落，属于双写的
-    fail-closed 语义（宁可调用方看到红，也不许账面两本悄悄分叉）。
+    活页账页写（F，spec-page-ledger-v1 §11；R98.5 三态）：write_mode＝dual_write 时
+    DB 落行后再 emit 一张 gate_run 页；＝page_ledger_only 时**只发页、不开旧库**
+    （行是页草稿的原料，不落库）；＝legacy_only 时旧行为一字不变。页发射失败即抛
+    （不静默吞）——双写形态下 DB 行已落，属于双写的 fail-closed 语义（宁可调用方
+    看到红，也不许账面两本悄悄分叉）。
 
-    配对护栏（2c）：双写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
+    配对护栏（2c）：页写开且页根已设时，先核「库↔页根同属一对」，错配在任何行写入
     之前就拒（2026-12-07T10:22Z 的根因；判据住政策件 [page.production]）。
     """
     from datetime import datetime, timezone  # noqa: PLC0415
@@ -868,7 +874,16 @@ def append_ledger_row(results: dict[str, str], ledger_path: Path | None = None,
            "gates": dict(results), "gates_sha": gates_sha()}
     path = Path(ledger_path) if ledger_path is not None else Path(LEDGER)
     if _is_default_ledger(path):
+        from page_ledger import writer as _writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
+        # 写页前置校验（R97.5①）：**在动库之前**核页根在位可写——页根缺/不可写此刻红停，
+        # 不许留下「库已多一行、页没有」的半截写。页写没开 ⇒ 走旧路，行为一字不变。
+        _writer.precheck_page_write()
         pairing.guard_ledger_write()
+        if _writer.page_only_write_enabled():
+            # 只写页账（R98.5）：门禁行不发旧库——页是唯一账面；
+            # 行号/批号只由行内容派生（batch_key_gate 取 ts＋gates_sha＋行指纹），不读旧库。
+            _page_ledger_emit_gate(row)
+            return row
         conn = _gate_conn()
         try:
             ledgerdb.append_event(conn, GATE_STREAM, GATE_KIND, row["commit"], row,
@@ -951,7 +966,7 @@ def _gate_batch_settlement(root, batch_id: str, policy: dict) -> str:
 
 
 def _page_ledger_emit_gate(row: dict) -> None:
-    """SIH_PAGE_LEDGER 开着才把本次门禁落行双写成 gate_run 页＋行后收口；失败即抛，不吞。
+    """页写开着（双写或只写页，R98.5）才把本次门禁行写成 gate_run 页＋行后收口；失败即抛，不吞。
 
     页面投影（政策件 [page.kinds.gate_run]）：public＝{commit,dirty,gates,gates_sha}；
     v2 脱敏后敏感面恒空 ⇒ 无抽屉、无承诺、无本机 ops。by="gate"、via="gates.py"；
@@ -960,7 +975,7 @@ def _page_ledger_emit_gate(row: dict) -> None:
     （verify 点名——不造第二份清单）。缺 SIH_LEDGER_HOME（页根）即抛——fail-closed。
     """
     from page_ledger import writer  # noqa: PLC0415 晚加载：开关 off 时零导入成本
-    if not writer.page_ledger_enabled():
+    if not writer.page_write_enabled():
         return
     policy = writer.load_policy()
     draft = _gate_page_draft(row)
@@ -981,12 +996,14 @@ def read_pages_for_stream(stream: str) -> list[dict]:
     return writer.read_pages_for_stream(writer.shadow_root(), stream)
 
 
-# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；缺省 off＝旧路一字不变） ──
+# ── 默认读面分流（v2 A2，spec-page-ledger-v2 §4；R102.1 起页账读面不碰旧库） ──
 def _load_rows_default(path=None) -> list[dict]:
-    """门禁账默认读法：SIH_PAGE_LEDGER_READ off（缺省）＝旧路一字不变。
+    """门禁账默认读法：read_mode=legacy（缺省）＝旧路一字不变。
 
-    on 且页账该流非空 ⇒ 读页投影（gate 直接用页）；页账缺席/空 ⇒ 影子期回退旧库，
-    但旧库已退役（<db>.retired 标记）则红退人——不再回退读源（只有一本账）。
+    read_mode=page_ledger ⇒ 只读页账（档案面＋活动页），**一次都不打开旧库文件**
+    ——「页账该流缺席 → 看退役标记 → 不在就回退读旧库」的影子回退分支已删
+    （R102.1）：页账缺席＝明报「页账该流缺席」，不回退、不猜。只在档案里才有的
+    行走页账自己的档案面（rows_if_available 有 cutover 即含档案行）。
     """
     target = Path(path) if path is not None else LEDGER
     if _is_default_ledger(target):
@@ -1000,11 +1017,9 @@ def _load_rows_default(path=None) -> list[dict]:
                 raise ledgerdb.LedgerError(f"页账读源红（fail-closed）：{exc}") from exc
             if rows is not None:
                 return rows
-            db_path = ledgerdb.resolve_db_path(ledgerdb.load_policy(), None)
-            if page_read.is_retired(db_path):
-                raise ledgerdb.LedgerError(
-                    f"旧库已退役（{page_read.retire_marker_path(db_path)} 在场）且页账缺席/空"
-                    "——不回退读源，退人（回退旗 SIH_PAGE_LEDGER_READ 保留）")
+            raise ledgerdb.LedgerError(
+                "页账该流缺席（gate）：页账读面不回退旧库（R102.1）——"
+                "法源 read_mode=page_ledger 时只认页账；先切正（migrate/freeze）或改法源")
     return load_ledger(target)
 
 

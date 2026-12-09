@@ -21,9 +21,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SignoffEvidenceScopeExam(unittest.TestCase):
     def test_signoff_check_green(self) -> None:
-        """核签门全绿：98 例老夹具不减、新增证据签夹具在内（现数 ≥116）。"""
+        """核签门全绿（旧面 GRA-14，显式钉 legacy 会话——R98.7 生产值笔后缺省
+        check 走页账体检，旧面经显式 legacy 会话考）：98 例老夹具不减、新增证据
+        签夹具在内（现数 ≥116）。"""
         env = dict(os.environ)
         env["PYTHONPATH"] = "py"
+        env["SIH_LEDGER_MODE_SESSION"] = json.dumps(
+            {"read_mode": "legacy", "write_mode": "legacy_only",
+             "ticket": "p05-legacy", "by": "test", "at": "2026-12-08T00:00:00Z"},
+            ensure_ascii=False, sort_keys=True)
         proc = subprocess.run([sys.executable, "py/signoff.py", "check"],
                               cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(0, proc.returncode, proc.stdout[-2000:] + proc.stderr[-1000:])

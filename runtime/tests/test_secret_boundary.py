@@ -43,6 +43,9 @@ from sihruntime.gateway import Gateway, Reject  # noqa: E402
 from sihruntime.keybroker import BrokerError, KeyBroker  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）
+
 #: 私密路径＝席位薄政策声明的接入件落点（法源侧现读；代码零字面量）。
 KEYS_REL = str((rt_guard.load_toml(rt_guard.SEATS_POLICY)[0].get("schema") or {})
                .get("keys_rel") or ".sih/keys.toml")
@@ -346,6 +349,13 @@ class ProductionWiringTest(unittest.TestCase):
     """生产接线面：provider 真调用走 broker；读侧绕过全修；判据缺段 fail-closed。"""
 
     def setUp(self):
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
         self.tmp = Path(tempfile.mkdtemp())
         self.work = self.tmp / "work"
         self.work.mkdir()

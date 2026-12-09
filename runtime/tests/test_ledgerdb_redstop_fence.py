@@ -137,9 +137,15 @@ class RedStopFenceTest(unittest.TestCase):
         self.assertEqual([row["entity_key"] for row in iter_events(conn, "gate")], ["other"])
 
     def test_05_init_and_direct_sql_writes_named_as_redstop(self):
+        """只读连接上：写路径 init_db **仍**红停（写闸不松开），直接 SQL 写**也**红停。
+
+        R97.5② 放开的是**读**（读路径用 init_db(for_write=False) 只核验结构在位），
+        不是写闸本身——写闸照旧「生产库红停未授权写」。
+        """
         self._seed_production()
         conn = connect(None, self.policy)
         self.addCleanup(conn.close)
+        # 写路径：只读连接上 init_db 仍红停（写闸不因「只读核验」而松开；R97.5② 放开的是读）。
         with self.assertRaisesRegex(LedgerError, FENCE_ERROR):
             init_db(conn)
         with self.assertRaisesRegex(LedgerError, FENCE_ERROR):

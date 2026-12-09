@@ -42,6 +42,9 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）〔账本线侧：形态钉住保留〕
+
 POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 LEASE_POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 
@@ -229,6 +232,15 @@ def _dispatch(repo: Path, spec_text: str, *, name: str = "spec.md",
 
 
 class DispatchContractTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """派工合同面六件。"""
 
     # —— ① 同 spec 连炸到阈值 → 建场前拒派 ——

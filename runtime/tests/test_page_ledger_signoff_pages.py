@@ -52,6 +52,23 @@ POLICY = load_policy()
 SIGNOFF_POL = S.load_policy()
 POLICY_META = {"id": SIGNOFF_POL["policy"]["id"], "version": SIGNOFF_POL["_version"]}
 TS = "2026-12-03T00:00:00Z"
+
+# 会话覆盖载荷（与总台正门同形状：带票的 JSON）——旧四枚模式旗已作废（R97.1／R97.2）。
+def _session(read_mode: str | None = None, write_mode: str | None = None) -> str:
+    payload = {"ticket": "test-session", "by": "test", "at": "2026-12-08T00:00:00Z"}
+    if read_mode is not None:
+        payload["read_mode"] = read_mode
+    if write_mode is not None:
+        payload["write_mode"] = write_mode
+    return json.dumps(payload, ensure_ascii=False, sort_keys=True)
+
+
+_SESSION_DUAL_WRITE = _session(write_mode="dual_write")
+_SESSION_READ_PAGES = _session(read_mode="page_ledger")
+_SESSION_LEGACY_ONLY = _session()
+# 显式 legacy 载荷（R98.7 生产值笔后，空载荷＝落法源值＝页-only——钉 legacy 必须写全两键）。
+_SESSION_LEGACY_EXPLICIT = _session(read_mode="legacy", write_mode="legacy_only")
+_SESSION_DUAL_WRITE_READ = _session(read_mode="page_ledger", write_mode="dual_write")
 BATCH = "batch:signoff-test"
 REAL_LEDGER = PATHS.get("signoffs")
 
@@ -738,7 +755,7 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         self.ledger = self.tmp / "signoffs.ndjson"
         self.root = self.tmp / "pages"
         self._env = {k: os.environ.pop(k, None)
-                     for k in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
+                     for k in ("SIH_LEDGER_MODE_SESSION",
                                "SIH_LEDGER_HOME", "SIH_BATCH_ID")}
         self.ph = "ph:" + "1" * 16
         _seed_genesis(self.root)        # 双写要求已初始化的页根（生产路径由 v1 migrate 建锚）
@@ -767,14 +784,15 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
                    if p["kind"] in SP.PAGE_KINDS)
 
     def test_flag_off_old_path_untouched(self):
-        """旗缺省 off：落行不产页——旧路径一字不变（页根只有 setUp 种的 genesis）。"""
+        """写面 legacy（显式钉死，R98.7）：落行不产页——旧路径一字不变。"""
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_EXPLICIT
         self.assertFalse(S.signoff_page_enabled())
         S._append_event(self.ledger, _human_event("0" * 16, self.ph))
         self.assertEqual(self._page_count(), 0)
 
     def test_flag_on_dual_write_and_retract_attests(self):
         """旗 on：落行即发页；撤单行发撤单页且 attests 指向实时页；verifier 绿。"""
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         ev = _human_event("0" * 16, self.ph)
         S._append_event(self.ledger, ev)
@@ -797,7 +815,7 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
     def test_flag_on_unknown_signer_fails_closed(self):
         """旗 on 且 signer 形状不在归因规则内：拒写页（fail-closed，不静默掉页）。"""
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "on"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         with self.assertRaises(PageLedgerError):
             S._append_event(self.ledger,
@@ -805,7 +823,7 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
     def test_flag_on_agent_signed_human_refused(self):
         """回炉负例：旗 on 时实时机器代签人签（signer=ZCode）fail-closed 拒写。"""
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         with self.assertRaises(PageLedgerError) as ctx:
             S._append_event(self.ledger,
@@ -815,7 +833,7 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
 
     def test_flag_on_machine_event_by_signoff(self):
         """旗 on 时机器事件（escalated，signer=ZCode）落 by=signoff 页（不记人名下）。"""
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         esc = {"kind": "neighbor_escalated", "policy": dict(POLICY_META),
                "packet_hash": self.ph, "signer": "ZCode", "reason": "转人裁",
@@ -831,7 +849,7 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
     def test_flag_on_drift_event_dual_writes_process_page(self):
         """旗 on 时 drift_attributed 过程事件落 signoff_process 页（process=drift，
         by=signoff、via=signoff-check——不冒名 ZCode 不记人名下；verifier 绿）。"""
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         ev = {"kind": "drift_attributed", "policy": dict(POLICY_META),
               "packet_hash": self.ph, "signer": SP.CHECKER_SIGNER,
@@ -857,8 +875,9 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         self.assertEqual(reds, [])
         self.assertEqual(stats["decisions_effective"], 0)    # 过程事件不进裁决计数
 
-    def test_read_switch_union_refusal(self):
-        """读分流：旗 on 一包一决闸两面取并——页账已决即拒；旗 off 走旧路同判。"""
+    def test_read_switch_page_source_gate(self):
+        """读分流（R102.1 页账单源）：一包一决闸只认页账生效集——已决即拒；
+        撤单落页后重签放行（撤后重签合法）；legacy 读法走旧路同判。"""
         pol = S.load_policy()
         packet = _d1_packet(pol)
         self.ph = packet["packet_hash"]
@@ -867,28 +886,95 @@ class DualWriteAndReadSwitchTest(unittest.TestCase):
         (packet_dir / f"{self.ph}.json").write_text(
             json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8")
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         os.environ["SIH_LEDGER_HOME"] = str(self.root)
         ev = _human_event("0" * 16, self.ph)
         S._append_event(self.ledger, ev)                     # 行＋页同落
-        os.environ["SIH_SIGNOFF_PAGE_READ"] = "1"
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_READ_PAGES
         r = S.sign_packet(self.ph, by="moc", reason="再签应拒", ledger_path=self.ledger,
                           policy=pol, packet_dir=packet_dir)
         self.assertEqual(r["decision"], "REFUSED", r)
         self.assertIn("一包一决", r["reason"])
-        # 撤单只在旧行（旗 off 时补的行，无撤单页）：读分流仍拒（拒绝闸从宽）。
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "0"
+        # 撤单落页（双写：行＋撤单页）⇒ 页账生效集已撤 ⇒ 读页账重签放行（撤后重签合法）。
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_DUAL_WRITE
         digest = S.event_digest(ev)
         S.retract_event(digest, by="moc", reason="误签撤单", ledger_path=self.ledger)
-        r2 = S.sign_packet(self.ph, by="moc", reason="页账还记着应拒", ledger_path=self.ledger,
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_READ_PAGES
+        r2 = S.sign_packet(self.ph, by="moc", reason="撤后重签放行", ledger_path=self.ledger,
                            policy=pol, packet_dir=packet_dir)
-        self.assertEqual(r2["decision"], "REFUSED", r2)
-        self.assertIn("一包一决", r2["reason"])
-        # 旗 off（读分流关）：旧路只看行——已撤即放行（真签，落行不发页）。
-        os.environ["SIH_SIGNOFF_PAGE_READ"] = "0"
-        r3 = S.sign_packet(self.ph, by="moc", reason="撤后重签放行", ledger_path=self.ledger,
+        self.assertEqual(r2["decision"], "SIGNED", r2)
+        # legacy 读法（R98.6 回滚路径）：旧路只看行——行面 sign+retract 都在 ⇒ 拒（一包一决）。
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_ONLY
+        r3 = S.sign_packet(self.ph, by="moc", reason="旧路面一包一决应拒", ledger_path=self.ledger,
                            policy=pol, packet_dir=packet_dir)
-        self.assertEqual(r3["decision"], "SIGNED", r3)
+        self.assertEqual(r3["decision"], "REFUSED", r3)
+
+
+class D0HardConditionTest(unittest.TestCase):
+    """R108.3 硬条件：旧台账有 D0（auto_signed）行、页账无对应页 ⇒ 对账面报差。
+
+    sign_d0 双写径不动（R98.6）：legacy 形落行不发页——「切页-only 前 D0 页补齐」
+    由对账机械执法（verify_signoff_pages 五之二反向核），不许靠人记。补发页后红消。
+    """
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="v2e-d0-hard-"))
+        self.addCleanup(self._rm(self.tmp))
+        self.ledger = self.tmp / "signoffs.ndjson"
+        self.root = self.tmp / "pages"
+        self._env = {k: os.environ.pop(k, None)
+                     for k in ("SIH_LEDGER_MODE_SESSION", "SIH_LEDGER_HOME",
+                               "SIH_BATCH_ID")}
+        _seed_genesis(self.root)
+
+    def _rm(self, tmp: Path):
+        def _clean():
+            for child in sorted(tmp.rglob("*"), reverse=True):
+                if child.is_file():
+                    child.unlink()
+                elif child.is_dir():
+                    child.rmdir()
+            tmp.rmdir()
+        return _clean
+
+    def tearDown(self):
+        for key, old in self._env.items():
+            if old is not None:
+                os.environ[key] = old
+            else:
+                os.environ.pop(key, None)
+
+    @staticmethod
+    def _d0_event(packet_hash: str) -> dict:
+        """auto_signed 行（sign_d0 legacy 形的同构事件体；packet_hash 指事件体哈希）。"""
+        return {"kind": "auto_signed", "policy": dict(POLICY_META),
+                "packet_hash": packet_hash, "tier": "D0",
+                "disposition": "auto",
+                "basis": {"facts": 1}, "changes": [], "prev": "GENESIS"}
+
+    def test_old_d0_row_without_page_is_red_and_page_cures_it(self):
+        ev = self._d0_event("ph:" + "3" * 16)
+        _write_ledger(self.ledger, [ev])           # 旧行在、页没有（sign_d0 legacy 形态）
+        reds, _stats = SP.verify_signoff_pages(
+            [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+             if p["kind"] in SP.PAGE_KINDS],
+            policy=POLICY, ledger_path=self.ledger)
+        self.assertTrue(any("R108.3" in r for r in reds), reds)
+        self.assertTrue(any("auto_signed" in r for r in reds), reds)
+        # 对账面同读数（page_shadow_reconcile 的页 verifier 同源）。
+        r = S.page_shadow_reconcile(self.root, self.ledger, policy=POLICY)
+        self.assertFalse(r["zero_diff"])
+        self.assertTrue(any("R108.3" in p for p in r["page_problems"]), r["page_problems"])
+        # 补发页（双写同径直发，不重复落行）⇒ 红消。
+        os.environ["SIH_LEDGER_HOME"] = str(self.root)
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _session(write_mode="dual_write")
+        S._page_dual_write(ev, self.ledger)
+        pages = [p for p in PageStore(self.root, policy=POLICY).iter_pages()
+                 if p["kind"] in SP.PAGE_KINDS]
+        reds2, stats2 = SP.verify_signoff_pages(pages, policy=POLICY,
+                                                ledger_path=self.ledger)
+        self.assertFalse(any("R108.3" in r for r in reds2), reds2)
+        self.assertEqual(stats2["by_kind"].get("signoff_auto"), 1)
 
 
 class Gra14UntouchedTest(unittest.TestCase):
@@ -899,9 +985,10 @@ class Gra14UntouchedTest(unittest.TestCase):
     """
 
     def test_old_check_ignores_flags(self):
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
-        os.environ["SIH_SIGNOFF_PAGE_READ"] = "1"
-        os.environ["SIH_LEDGER_HOME"] = "/nonexistent-v2e-guard"
+        """旧面 GRA-14 显式钉 legacy 会话（R98.7 生产值笔后缺省 check 走页账体检；
+        旧面考「真实台账旧读数＝行数现算」经显式 legacy 会话）。"""
+        os.environ["SIH_LEDGER_MODE_SESSION"] = _SESSION_LEGACY_EXPLICIT
+        os.environ.pop("SIH_LEDGER_HOME", None)
         events, bad = S.load_events(REAL_LEDGER)
         self.assertEqual(bad, [])
         try:
@@ -912,7 +999,7 @@ class Gra14UntouchedTest(unittest.TestCase):
             self.assertEqual(stats["events"], len(real_rows))
             self.assertGreaterEqual(stats["events"], 260)
         finally:
-            for key in ("SIH_SIGNOFF_PAGE_LEDGER", "SIH_SIGNOFF_PAGE_READ",
+            for key in ("SIH_LEDGER_MODE_SESSION",
                         "SIH_LEDGER_HOME"):
                 os.environ.pop(key, None)
 

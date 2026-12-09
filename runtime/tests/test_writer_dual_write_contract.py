@@ -40,6 +40,7 @@ import taskbook  # noqa: E402
 from page_ledger import writer  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 
 LEASE_POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 TASKBOOK_POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
@@ -132,8 +133,10 @@ class WriterDualWriteContract(unittest.TestCase):
             (self.root / name).mkdir()
         os.environ["SIH_LEDGER_DB"] = str(self.root / "ledger.sqlite")
         os.environ["SIH_LEDGER_HOME"] = str(self.root / "pages")
-        os.environ["SIH_PAGE_LEDGER"] = "1"
-        os.environ["SIH_SIGNOFF_PAGE_LEDGER"] = "1"
+        # 模式：双写开着——走**沙箱政策件**的 [page.mode] 段（旧旗已作废，R97.1／R97.2）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
+        self._mode_switch.on()
         os.environ["HOME"] = str(self.root / "home")
         os.environ["TMPDIR"] = str(self.root / "tmp")
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)
@@ -172,31 +175,54 @@ class WriterDualWriteContract(unittest.TestCase):
         self.assertEqual(_page_imports(node), [], f"{label} 不得导入页账写面")
         self.assertEqual(_page_strings(node), [], f"{label} 不得动态寻址页账写面")
 
-    def _assert_page_calls_only_in(self, fn: ast.FunctionDef, branch: ast.If,
-                                   label: str) -> None:
-        allowed = _ids([call for stmt in branch.body for call in _page_effect_calls(stmt)])
+    def _assert_page_calls_only_in(self, fn: ast.FunctionDef,
+                                   branches: list[ast.If] | ast.If, label: str) -> None:
+        if isinstance(branches, ast.If):
+            branches = [branches]
+        allowed = _ids([call for branch in branches
+                        for stmt in branch.body for call in _page_effect_calls(stmt)])
         unexpected = [call for call in _page_effect_calls(fn) if id(call) not in allowed]
         self.assertEqual(unexpected, [], f"{label} 的页账调用只能位于实时写分支")
 
-    # ── 静态接线契约 ────────────────────────────────────────────────────
+    # ── 静态接线契约（R98.5 只写页接线后的形状：三态各就各位） ────────────
     def test_gate_default_branch_owns_page_emit(self) -> None:
         fn = _function(PATHS.get("enforcement_registry_src"), "append_ledger_row")
         branch = _branch_if(fn, "_is_default_ledger")
+        only = _branch_if(fn, "_writer.page_only_write_enabled")
         old = _calls(branch, "ledgerdb.append_event")
         page = _calls(branch, "_page_ledger_emit_gate")
-        self.assertEqual(len(old), 1, "gate 默认分支必须写旧 SQLite 流")
-        self.assertEqual(len(page), 1, "gate 默认分支必须接页账发射器")
-        self.assertLess(old[0].lineno, page[0].lineno, "gate 必须先落旧账再发页")
+        self.assertEqual(len(old), 1, "gate 默认分支仍须保留旧 SQLite 写（legacy/dual）")
+        self.assertEqual(len(page), 2, "gate 默认分支＝只写页一发＋双写径一发")
+        self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in only.body),
+                        "gate 只写页分支必须早退（不落到旧库写）")
+        self.assertLess(only.lineno, old[0].lineno,
+                        "只写页的分流必须在开旧库之前判（不开旧库）")
+        only_emits = _calls(only, "_page_ledger_emit_gate")
+        self.assertEqual(len(only_emits), 1, "只写页分支必须接页账发射器")
+        dual_emit = [call for call in page if id(call) not in _ids(only_emits)]
+        self.assertEqual(len(dual_emit), 1, "双写径应恰余一发")
+        self.assertLess(old[0].lineno, dual_emit[0].lineno,
+                        "双写形态必须先落旧账再发页（影子期口径不变）")
         self._assert_no_page_effects(branch.orelse, "gate 显式 NDJSON 回退分支")
-        self._assert_page_calls_only_in(fn, branch, "gate")
+        self._assert_page_calls_only_in(fn, [branch, only], "gate")
 
     def test_lease_default_helper_owns_page_emit_and_file_branch_has_none(self) -> None:
         append_fn = _function(PATHS.get("file_py_lease_py"), "append_event")
         route = _branch_if(append_fn, "_is_db_ledger")
-        self.assertEqual(len(_calls(route, "_append_event_db")), 1,
-                         "lease 默认分支必须走 DB 写helper")
+        only = _branch_if(append_fn, "_writer.page_only_write_enabled")
+        db_call = _calls(route, "_append_event_db")
+        self.assertEqual(len(db_call), 1,
+                         "lease 默认分支必须走 DB 写helper（legacy/dual）")
+        self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in only.body),
+                        "lease 只写页分支必须早退（不开旧库）")
+        self.assertLess(only.lineno, db_call[0].lineno,
+                        "只写页的分流必须在 DB 写 helper 之前判（不开旧库）")
+        self.assertEqual(len(_calls(only, "_page_ledger_emit_lease")), 1,
+                         "lease 只写页分支必须接页账发射器")
+        self.assertEqual(len(_calls(only, "_page_ledger_close_lease_if_terminal")), 1,
+                         "lease 只写页分支必须接终局收口（replay=None 形）")
         self._assert_no_page_effects(route.orelse, "lease 显式 NDJSON 回退分支")
-        self._assert_page_calls_only_in(append_fn, route, "lease 路由")
+        self._assert_page_calls_only_in(append_fn, [route, only], "lease 路由")
 
         helper = _function(PATHS.get("file_py_lease_py"), "_append_event_db")
         old = _calls(helper, "ldb.append_event")
@@ -208,23 +234,55 @@ class WriterDualWriteContract(unittest.TestCase):
     def test_taskbook_default_branch_owns_page_emit(self) -> None:
         fn = _function(PATHS.get("taskbook_src"), "append_run_event")
         branch = _branch_if(fn, "_is_default_runs_path")
+        only = _branch_if(fn, "_writer.page_only_write_enabled")
         old = _calls(branch, "ld.append_event")
         page = _calls(branch, "_page_ledger_emit_taskbook")
-        self.assertEqual(len(old), 1, "taskbook 默认分支必须写旧 SQLite 流")
-        self.assertEqual(len(page), 1, "taskbook 默认分支必须接页账发射器")
-        self.assertLess(old[0].lineno, page[0].lineno, "taskbook 必须先落旧账再发页")
+        self.assertEqual(len(old), 1, "taskbook 默认分支仍须保留旧 SQLite 写（legacy/dual）")
+        self.assertEqual(len(page), 2, "taskbook 默认分支＝只写页一发＋双写径一发")
+        self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in only.body),
+                        "taskbook 只写页分支必须早退（不开旧库）")
+        self.assertLess(only.lineno, _calls(branch, "_runs_db")[0].lineno,
+                        "只写页的分流必须在开旧库之前判（不开旧库）")
+        only_emits = _calls(only, "_page_ledger_emit_taskbook")
+        self.assertEqual(len(only_emits), 1, "只写页分支必须接页账发射器")
+        dual_emit = [call for call in page if id(call) not in _ids(only_emits)]
+        self.assertEqual(len(dual_emit), 1, "双写径应恰余一发")
+        self.assertLess(old[0].lineno, dual_emit[0].lineno,
+                        "双写形态必须先落旧账再发页（影子期口径不变）")
         self._assert_no_page_effects(branch.orelse, "taskbook 显式 NDJSON 回退分支")
-        self._assert_page_calls_only_in(fn, branch, "taskbook")
+        self._assert_page_calls_only_in(fn, [branch, only], "taskbook")
 
     def test_signoff_page_emit_is_conditional_and_after_file_append(self) -> None:
         fn = _function(PATHS.get("file_py_signoff_py"), "_append_event")
-        branch = _branch_if(fn, "signoff_page_enabled")
-        page = _calls(branch, "_page_dual_write")
-        self.assertEqual(len(page), 1, "signoff 开关体内必须接页账双写")
+        only = _branch_if(fn, "signoff_page_only_enabled")
+        dual = _branch_if(fn, "signoff_page_enabled")
+        page_only_calls = _calls(only, "_page_dual_write")
+        dual_calls = _calls(dual, "_page_dual_write")
+        self.assertEqual(len(page_only_calls), 1, "signoff 只写页分支必须接页账双写")
+        self.assertEqual(len(dual_calls), 1, "signoff 双写开关体内必须接页账双写")
+        self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in only.body),
+                        "signoff 只写页分支必须早退（不开旧台账）")
         old_open = _calls(fn, "open")
-        self.assertEqual(len(old_open), 1, "signoff 应保留旧 NDJSON 追加入口")
-        self.assertLess(old_open[0].lineno, branch.lineno, "signoff 必须先落旧账再条件发页")
-        self._assert_page_calls_only_in(fn, branch, "signoff")
+        self.assertEqual(len(old_open), 1,
+                         "signoff 应保留旧 NDJSON 追加入口（legacy/dual）")
+        self.assertLess(only.lineno, old_open[0].lineno,
+                        "signoff 只写页的分流必须在开旧台账之前判（不开旧台账）")
+        self.assertLess(old_open[0].lineno, dual.lineno,
+                        "signoff 双写必须先落旧账再条件发页")
+        self._assert_page_calls_only_in(fn, [only, dual], "signoff")
+
+    def test_sign_d0_page_only_branch_skips_legacy_chain(self) -> None:
+        """sign_d0（D0 自动签第二写入口）只写页形态：不发旧台账、不读旧账链（prev 不取）。"""
+        fn = _function(REPO / "py" / "signoff.py", "sign_d0")
+        only = _branch_if(fn, "signoff_page_only_enabled")
+        self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in only.body),
+                        "sign_d0 只写页分支必须早退")
+        self.assertEqual(len(_calls(only, "_page_dual_write")), 1,
+                         "sign_d0 只写页分支必须接页账双写")
+        self.assertEqual(len(_calls(only, "load_events")), 0,
+                         "sign_d0 只写页分支不得读旧台账链（取号不读旧库）")
+        self.assertEqual(len(_calls(fn, "open")), 1,
+                         "sign_d0 保留旧 NDJSON 追加入口（legacy/dual）")
 
     def test_legacy_import_init_and_generic_append_have_no_page_effects(self) -> None:
         for name in ("import_legacy", "init_db", "append_event"):
@@ -241,13 +299,13 @@ class WriterDualWriteContract(unittest.TestCase):
         for path, name in cases:
             with self.subTest(function=name):
                 fn = _function(path, name)
-                guard = _branch_if(fn, "writer.page_ledger_enabled")
+                guard = _branch_if(fn, "writer.page_write_enabled")
                 self.assertTrue(any(isinstance(stmt, ast.Return) for stmt in guard.body),
-                                f"{name} 开关关闭时必须直接返回")
+                                f"{name} 页写关闭时必须直接返回")
                 emits = _calls(fn, "writer.emit")
                 self.assertEqual(len(emits), 1, f"{name} 应恰有一个页发射点")
                 self.assertLess(guard.lineno, emits[0].lineno,
-                                f"{name} 必须先判开关再发页")
+                                f"{name} 必须先判页写再发页")
 
     # ── 运行时哨兵探针（mock 隔离，不冒充生产写测试）────────────────────
     def test_gate_default_path_appends_old_then_page(self) -> None:

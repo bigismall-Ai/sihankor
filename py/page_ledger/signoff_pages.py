@@ -51,6 +51,7 @@ __all__ = [
     "LEGACY_BASIS_UNVERIFIED", "MACHINE_BY", "VIA_SIGNOFF",
     "CHECKER_SIGNER", "CHECKER_VIA",
     "reason_fingerprint", "legacy_line_digest", "event_to_page_draft",
+    "event_to_ops",
     "effective_retractions", "effective_decisions", "one_packet_reds",
     "verify_rows", "verify_signoff_pages",
 ]
@@ -140,6 +141,18 @@ def _iter_pages(pages) -> list[dict]:
 
 
 # ── 一、旧账行 → 页草稿（emit 建页入参；migrate 与双写共用同一张映射表） ─────
+def event_to_ops(row: dict) -> dict:
+    """旧账行（实时事件）→ 本机工作台 ops 原文位（R115.4a）。
+
+    去掉 kind（已映射为页 kind）与 packet_hash（已在页 public）两键，其余整行
+    原样进 ops——reason/basis/changes/policy/fid/mandate/target/signer/prev 等
+    原文逐键可对；只写页形态下旧台账封存后原文以此为准。值须 JSON 化（ops 表约束）。
+    """
+    if not isinstance(row, dict):
+        raise PageLedgerError(f"签收原文 ops 行须为对象，实得 {type(row).__name__}")
+    return {k: v for k, v in row.items() if k not in ("kind", "packet_hash")}
+
+
 def event_to_page_draft(*, row: dict, source: str, by: str, via: str, ts: str,
                         batch_id: str, on_behalf_of: str | None = None,
                         legacy_basis: str = "", target_page_id: str | None = None,
@@ -647,6 +660,23 @@ def verify_signoff_pages(pages, *, policy: dict | None = None,
         for row in rows:
             live_rows[legacy_line_digest(row)] = row
         reds.extend(verify_rows(rows, label="现台账"))
+        # 五之二（R108.3 硬条件）：旧台账有签收行、页账无对应页 ⇒ 报差——不许靠人记。
+        # 「切页-only 前 D0 事件页补齐」由此机械执法（auto_signed 行无页即红）。
+        # 边界（R⑤）：对账只核到退役序号——签收旧台账自退役起自然封存（页-only
+        # 不写它），本面拿到的即退役前全量；「页多行」那向不在此核（DB 三流由
+        # reconcile 的退役口径管，见 cli._streams_compare）。
+        if live_rows:
+            page_sources = set()
+            for page in signoff_pages_all:
+                source = _public(page).get("source")
+                if isinstance(source, str):
+                    page_sources.add(source)
+            missing = sorted(set(live_rows) - page_sources)
+            if missing:
+                kinds = sorted({str(live_rows[s].get("kind")) for s in missing})
+                reds.append(
+                    f"旧台账有 {len(missing)} 行在页账无对应页（R108.3 硬条件，"
+                    f"kind={kinds[:6]}）——切页-only 前必须补齐（migrate/补页）")
     if archive_rows or live_rows:
         for page in signoff_pages_all:
             public = _public(page)

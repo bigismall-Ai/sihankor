@@ -61,6 +61,10 @@ def _tb_cli(*argv: str) -> dict:
     """
     return tb_cli(*argv)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）
+
+POLICY_PATH = REPO_ROOT / "core" / "law" / "lease-policy.toml"
 
 
 def _git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess:
@@ -118,6 +122,15 @@ def _seal(repo: Path, policy: dict, branch: str, *, holder: str = "g",
 
 
 class LeaseExclusiveTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """① 排他（LSE-01）：同 branch 至多一张未归还租约。"""
 
     def test_01_same_branch_second_seal_refused_and_named(self):
@@ -138,6 +151,15 @@ class LeaseExclusiveTest(unittest.TestCase):
 
 
 class LeaseBaselineTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """② 基线钉死（LSE-02）：sealed 行带真 commit。"""
 
     def test_02_sealed_row_carries_real_worktree_head(self):
@@ -160,6 +182,15 @@ class LeaseBaselineTest(unittest.TestCase):
 
 
 class LeaseDriftTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """③ 漂移即滞涨（LSE-03）＋续约回到 active。"""
 
     def test_03_drift_then_renew(self):
@@ -212,6 +243,15 @@ class LeaseDriftTest(unittest.TestCase):
 
 
 class LeaseSweepTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """④ 到期三态（LSE-04）：扫场三态判定＋--fix 只动该动的。"""
 
     def _make_lease(self, repo: Path, policy: dict, name: str, own_commit: bool = False) -> dict:
@@ -271,6 +311,15 @@ class LeaseSweepTest(unittest.TestCase):
 
 
 class LeaseDepositTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑤ 押金（LSE-06）：在手租约数不许超上限。"""
 
     def test_05_over_limit_refused_and_named(self):
@@ -290,6 +339,15 @@ class LeaseDepositTest(unittest.TestCase):
 
 
 class LeaseReplayTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑥ 账重放：单遍推导现势＝手算；篡改中间行→链验红。"""
 
     def test_06_replay_matches_hand_calc_and_chain_catches_tamper(self):
@@ -326,6 +384,15 @@ class LeaseReplayTest(unittest.TestCase):
 
 
 class LeaseWiringTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑦ 接线：dispatch 建场→sealed 行；collect 合并成功→returned 行；collect 红→不落。"""
 
     def _dispatch(self, repo: Path, with_commit: bool = True) -> dict:
@@ -436,6 +503,15 @@ class LeasePolicyTest(unittest.TestCase):
 
 
 class LeaseCancelledEventTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑨ 作废事件（cancelled）：作废行可装载；作废租约是终态——不占分支、不占押金。
 
     P-228 清场在租约账里落了两行 cancelled：闭集不收它 ⇒ 租约账装载红 ⇒
@@ -563,6 +639,15 @@ class LeaseCancelledEventTest(unittest.TestCase):
 
 
 class LeaseDriftOverrideTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑩ 漂移覆盖只打在途态（drift_override_states）：终局态不许被打回 stale。
 
     旧病：状态重算只要「非终态＋漂移超阈」就无条件覆盖成 stale——扫场 --fix 落下的

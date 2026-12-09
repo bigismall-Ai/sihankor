@@ -45,6 +45,9 @@ sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _ledger_mode import session_pin  # noqa: E402 形态钉住（R128.1）〔账本线侧：形态钉住保留〕
+
 POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 
 # —— 夹具一：lint 正样本（施工型书：十节齐、零唠叨词、零红蓝交叉）——
@@ -236,6 +239,15 @@ def _dispatch(repo: Path, spec_text: str, name: str = "spec.md",
 
 
 class Taskbook2DispatchTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """① lint 硬闸拒派 ② 建场＋落账 dispatched。"""
 
     def test_01_lint_red_refuses_dispatch(self):
@@ -286,6 +298,15 @@ class Taskbook2DispatchTest(unittest.TestCase):
 
 
 class Taskbook2CollectTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """③ close 有红不进合并 ⑦ 主检出脏双向拒 ＋ 全链绿样例。"""
 
     def test_03b_empty_stdout_with_branch_commits_still_collects(self):
@@ -568,6 +589,15 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
 
 
 class Taskbook2RunsLedgerTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑧ 事件账闭集：越型事件／缺字段拒载；重放可算汇总。"""
 
     def test_09_runs_ledger_closure_and_summary(self):
@@ -654,6 +684,15 @@ class Taskbook2RunsLedgerTest(unittest.TestCase):
 
 
 class Taskbook2CommitMsgLintTest(unittest.TestCase):
+    def setUp(self) -> None:
+        # R128.1：本件测的是**旧路**（写账走旧账面）⇒ 形态钉住 legacy／legacy_only
+        # （不许靠「法源缺省碰巧是 legacy」——值支一并，缺省就翻成页账形态，
+        # 写账会被「缺页根」fail-closed 拒掉）。会话级覆盖＝登记过的唯一通道，
+        # 子进程也继承 ⇒ 进程内与子进程同形态。
+        self._mode_pin = session_pin(read_mode="legacy", write_mode="legacy_only")
+        self._mode_pin.__enter__()
+        self.addCleanup(self._mode_pin.__exit__, None, None, None)
+
     """⑩ merge-review-shadow 件1 接进：commit 主题行还须过固定模板 lint
     （判据住 core/law/merge-review-policy.toml；接进点 py/taskbook.py check_commit_prefix）。"""
 

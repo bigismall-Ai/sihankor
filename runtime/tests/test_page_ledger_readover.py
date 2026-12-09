@@ -49,6 +49,7 @@ from tests._tb_cli import tb_cli  # noqa: E402 共享帮手（P3-B11-OPENINGS：
 from page_ledger import writer  # noqa: E402
 from page_ledger import read as page_read  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
+from tests._ledger_mode import ModeSwitch  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -71,14 +72,20 @@ class ReadoverBase(AdapterBase):
     def setUp(self) -> None:
         super().setUp()
         self._saved["SIH_PAGE_LEDGER_READ"] = os.environ.get("SIH_PAGE_LEDGER_READ")
+        # 模式开关在基类 AdapterBase 建（沙箱政策件；旧旗已作废——见 _ledger_mode.py）。
         self.read_flag_on()
-        self.setenv("SIH_PAGE_LEDGER", None)  # 读旗测试默认不双写，按需 self.flag_on()
+        # 读旗测试默认不双写（模式缺省＝只写旧库），按需 self.read_flag_on()。
 
     def read_flag_on(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER_READ", "1")
+        """读面切页账——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗已作废）。
+
+        旧口径两旗独立（读切页 ≠ 双写开着）；用例里需要双写时用 flag_on() 显式开，
+        两者互不牵动——故这里只切读面，写面沿用当前值。
+        """
+        self._mode_switch.read_pages()
 
     def read_flag_off(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER_READ", None)
+        self._mode_switch.off()
 
     def set_ops(self, page_id: str, ops: dict) -> None:
         """直改本机工作台（篡改考题用；值按索引库口径 JSON 化落 TEXT）。"""
@@ -147,13 +154,13 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(problems, [])
         hit = {str(r["lease_id"]) for r in rows}
         self.assertIn(seeded["lease_id"], hit)
-        # 行形＝public＋ts＋ops：worktree/sealed_at 在（本机工作台），原文（note/
-        # 链字段）不在——原文留旧账，页账不搬。
+        # 行形＝public＋ts＋ops：worktree/sealed_at 在（本机工作台）；note 原文
+        # R108.2 起随页 ops 走（逐键可对）；链字段（prev/hash）不在。
         row = next(r for r in rows if str(r.get("lease_id")) == seeded["lease_id"]
                    and r.get("event") == "returned")
         self.assertEqual(row["worktree"], "/tmp/wt-adapt")
         self.assertEqual(row["sealed_at"], "2026-12-03T00:00:00Z")
-        self.assertNotIn("note", row)
+        self.assertEqual(row["note"], "适配器考题")
         self.assertNotIn("prev", row)
         self.assertNotIn("hash", row)
         # 行序＝因果序（sealed→renewed→returned）⇒ derive 末事件定态与旧库同。
@@ -182,8 +189,9 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(row["worktree"], "/tmp/wt-adapt")
         self.assertEqual(row["output_file"], "/tmp/out-adapt.md")
         self.assertEqual(row["session_pid"], 424242)
-        self.assertNotIn("note", row)
-        self.assertNotIn("steps", row)
+        # R108.2 不丢字段：note/steps 原文随页 ops 走，逐键可对（夹具 steps=[]）。
+        self.assertEqual(row["note"], "适配器考题")
+        self.assertEqual(row["steps"], [])
         # summarize 消费页行与消费库行同读数（同形；按本 run 的行数对表）。
         db_rows, _ = taskbook.load_runs(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
         pages_by_event = taskbook.summarize_runs(
@@ -203,18 +211,21 @@ class FlagOnReadover(ReadoverBase):
         self.assertEqual(last["gates"], {"自检": "ok"})
         self.assertEqual(last["gates_sha"], seeded["gate_row"]["gates_sha"])
 
-    def test_13_fallback_to_old_db_when_pages_empty(self) -> None:
-        # 只写 DB 行（双写 off）：页账缺席 ⇒ 影子期回退旧 DB。
-        self.setenv("SIH_PAGE_LEDGER", None)
+    def test_13_absent_pages_red_no_fallback(self) -> None:
+        """R102.1：页账缺席（无 cutover）⇒ 明报「页账该流缺席」，不回退旧 DB。
+
+        旧口径（影子期回退）已删：读页账模式只认页账——旧库有行也读不到，
+        先切正（migrate/freeze）或改法源。legacy 读法（_mode_switch.off）不受影响。
+        """
+        self._mode_switch.off()
         self.setenv("SIH_LEDGER_HOME", str(self.tmp / "empty-pageroot"))
         lease.append_event(self.lease_draft("ls-ro-2"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         self.read_flag_on()
-        rows, problems = lease._load_rows_default(DEFAULT_LEDGER_LEASE,
-                                                  self.lease_policy)
-        self.assertEqual(problems, [])
-        self.assertTrue(any(str(r.get("lease_id")) == "ls-ro-2" for r in rows),
-                        "页账缺席/空 ⇒ 影子期回退旧 DB")
+        with self.assertRaises(lease.LeaseError) as caught:
+            lease._load_rows_default(DEFAULT_LEDGER_LEASE, self.lease_policy)
+        self.assertIn("页账该流缺席", str(caught.exception))
+        self.assertIn("R102.1", str(caught.exception))
 
     def test_14_flag_on_without_page_home_red(self) -> None:
         self.read_flag_on()
@@ -299,7 +310,7 @@ class ReconcileCli(ReadoverBase):
     def test_22_extra_live_db_row_red(self) -> None:
         self.seed_closed()
         # 旗 off 落一行 live DB 行（无页）⇒ live 行在旧库而页账缺 ⇒ 红且批缺清单。
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.off()
         lease.append_event(self.lease_draft("ls-rc-2"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         code, detail = run_cli(["reconcile", "--root", str(self.page_root),
@@ -344,13 +355,61 @@ class RetireOld(ReadoverBase):
     @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_31_retire_refused_when_divergent(self) -> None:
         self.seed_closed()
-        self.setenv("SIH_PAGE_LEDGER", None)
+        self._mode_switch.off()
         lease.append_event(self.lease_draft("ls-rc-9"), DEFAULT_LEDGER_LEASE,
                            self.lease_policy)
         code, detail = run_cli(["retire-old", "--root", str(self.page_root),
                                 "--db", str(self.db)])
         self.assertEqual(code, 1, "两本未零差——不许退役")
         self.assertFalse(page_read.is_retired(self.db), "拒退不落标记")
+
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
+    def test_33_reconcile_after_retire_ignores_page_only_facts(self) -> None:
+        """R⑤：退役后对账只核到退役序号——页-only 新事实对旧库不算「缺」。
+
+        改前口径：活动面把「页在账而冻结后旧库缺」报红（退役后页-only 新事实必红
+        ——对账自此永红，等于靠人记）。R98 目标三：退役后旧库封存，新事实只在
+        页账；本用例钉退役态下 reconcile 绿。
+        """
+        self.seed_closed()
+        code, detail = run_cli(["retire-old", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 0, detail)
+        # 退役后页-only 再写一笔（页有旧库无——R⑤ 的「不算缺」形态）。
+        # 写面必须真页-only：退役库 legacy 写＝红停（R97.6 退役库不许写）。
+        # 事件取终局（returned）⇒ 租约生命周期批即收口，不留给 pending 面红。
+        self._mode_switch._install({"read_mode": "page_ledger",
+                                    "write_mode": "page_ledger_only"})
+        lid = "ls-post-retire"
+        lease.append_event(self.lease_draft(lid, event="returned"),
+                           DEFAULT_LEDGER_LEASE, self.lease_policy)
+        code, detail = run_cli(["reconcile", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 0,
+                         f"退役态对账不该把页-only 新事实当缺：{detail}")
+        streams = detail["detail"]["streams"]
+        self.assertEqual(streams["lease"]["problems"], [])
+
+    @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
+    def test_34_before_retire_page_only_facts_still_count_as_missing(self) -> None:
+        """对照：同一形态（页有旧库无）在**非退役态**照红、退役被拒——证明 R⑤ 的
+        豁免确实由退役标记驱动，不是把「页有旧库缺」检查整个摘掉。"""
+        self.seed_closed()
+        self._mode_switch._install({"read_mode": "page_ledger",
+                                    "write_mode": "page_ledger_only"})
+        lease.append_event(self.lease_draft("ls-pre-retire"), DEFAULT_LEDGER_LEASE,
+                           self.lease_policy)
+        code, detail = run_cli(["reconcile", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 1, "非退役态：页有旧库无照红")
+        self.assertTrue(any("页在账" in p and "旧库缺" in p
+                            for p in detail["detail"]["streams"]["lease"]["problems"]),
+                        detail["detail"]["streams"]["lease"]["problems"])
+        # 活动面未零差 ⇒ 不许退役（边界由退役动作自己守）。
+        code, detail = run_cli(["retire-old", "--root", str(self.page_root),
+                                "--db", str(self.db)])
+        self.assertEqual(code, 1, "未对平不许退役")
+        self.assertFalse(page_read.is_retired(self.db))
 
     @mock.patch.dict(os.environ, {"SIH_LEDGER_CUTOVER_AUTHORIZED": "1"})
     def test_32_after_retire_reads_pages_and_never_falls_back(self) -> None:
@@ -366,16 +425,17 @@ class RetireOld(ReadoverBase):
                                                   self.lease_policy)
         self.assertEqual(problems, [])
         self.assertTrue(any(str(r.get("lease_id")) == "ls-rc-1" for r in rows))
-        # 页账缺席 ⇒ 不回退读退役旧库：红退人（回退旗保留，关旗才读旧路）。
+        # 页账缺席 ⇒ 不回退读退役旧库（R102.1：读面不再看退役标记——缺席即明报红，
+        # 退役核对归对账面，读面只有页账一本）。
         self.setenv("SIH_LEDGER_HOME", str(self.tmp / "no-pageroot"))
         with self.assertRaises(lease.LeaseError) as caught:
             lease._load_rows_default(DEFAULT_LEDGER_LEASE, self.lease_policy)
-        self.assertIn("退役", str(caught.exception))
+        self.assertIn("页账该流缺席", str(caught.exception))
         with self.assertRaises(taskbook.PolicyError):
             taskbook._load_rows_default(DEFAULT_LEDGER_RUNS, self.taskbook_policy)
         with self.assertRaises(er.ledgerdb.LedgerError):
             er._load_rows_default(er.LEDGER)
-        # 回退旗保留：旗关（旧世界）照旧读库——一字不改的旧路。
+        # 旧路保留：旗关（read_mode=legacy）照旧读库——R98.6 回滚路径一字不改。
         self.read_flag_off()
         rows, problems = lease._load_rows_default(DEFAULT_LEDGER_LEASE,
                                                   self.lease_policy)
@@ -431,6 +491,9 @@ class CloseWiring(ReadoverBase):
 
     def test_41_collect_early_reject_closes_empty_batch(self) -> None:
         self.flag_on()
+        # R102.1：页账读面遇「未切正页根」明报缺席红——本用例钉的是 collect 的
+        # 早退语义（找不到 run 不落清单），读面回 legacy（写面双写不动）。
+        self.read_flag_off()
         self.seed_genesis()
         result = _tb_cli("collect", "no-such-run")
         self.assertEqual(result["status"], "reject", result)

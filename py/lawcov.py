@@ -9,6 +9,10 @@
 退出码：0＝绿（全部有覆盖）；1＝红（点名提交／变更／缺包）；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
+页根（R130.3(2)）：页账形态下 check 经**注入件**（py/ledger_page_root.py 同款读法）
+取法源页根再用它读已签事件——环境里的 SIH_LEDGER_HOME 与法源不一致 ⇒ 明报红
+（单行 JSON reject、非零退出）；旧路形态 ⇒ 静默不取（行为与修前逐字相同）。
+
 为什么有这道门（总审计 A3 第 5 项）：git merge 不触发 pre-commit（本仓钩子目录
 只有 pre-commit，没有 pre-merge-commit），因此「在工作树里提交、再合并」可以
 完全绕开签核门——L2（2f14016d）、N1（f6eb892e）两批法源改动就是这样进来的，
@@ -151,43 +155,79 @@ def _gated_changes(before: dict, after: dict) -> list[dict]:
     for ch in changes:
         kinds = [k for k in ch["kinds"] if k not in EXEMPT_ONLY_KINDS]
         if kinds:
-            out.append({"fact_id": ch["fact_id"], "kinds": sorted(kinds)})
+            item = {"fact_id": ch["fact_id"], "kinds": sorted(kinds)}
+            # R130.2(b)：本提交自己的内容摘要（政策项 before/after sha）——
+            # 用来判「签是不是覆盖这一笔内容」（旧包冒充不了新改动）。
+            if "before_sha" in ch or "after_sha" in ch:
+                item["before_sha"] = ch.get("before_sha")
+                item["after_sha"] = ch.get("after_sha")
+            # R130.3(5)：**全部各项**再带 detail 摘要——与包面 R130.1 用**同一个
+            # 函数**（signoff._hash_bearing_change）算，页账事件按内容覆盖时
+            # 非政策项（facts／axioms／symbols／sorts／terms）同键同摘要才盖得住
+            # （修前只认政策项的 before/after ⇒ 页账形态下非政策项恒红，签了也红）。
+            dig = signoff._hash_bearing_change(ch).get("detail_digest")
+            if dig:
+                item["detail_digest"] = dig
+            out.append(item)
     return out
 
 
 # ---------------------------------------------------------------------------
 # 签核台账：已签且未撤的事件；事件「首次进树」的提交
 # ---------------------------------------------------------------------------
-def _packet_change_index() -> dict[str, list[dict]]:
-    """已签包的变更清单索引（packet_hash → changes）。
+def _packet_change_index(stores: list | None = None) -> dict[str, list[dict]]:
+    """已签包的变更清单索引（packet_hash → changes）——**只收四查过的包**。
 
     人签事件（human_signed）按 schema 只记 packet_hash，不重复记 changes；包仓里的
     签核包才是变更清单的权威面。缺这一步，D1／政策类（必须人签、不许代签）的变更
-    在门里永远不可覆盖——门就会红在本不该由代签解决的方向类面上。本索引只读
-    hash 绑定的包文件，不放松任何判据：仍要求有已签事件、时间窗仍照算。
+    在门里永远不可覆盖——门就会红在本不该由代签解决的方向类面上。
+
+    R145-A②：包文件**先过四查**（check_packet_file／check_evidence_packet_file，
+    按仓各用各的 schema）才进索引——四查红的包（典型：篡改 changes 不重算哈希，
+    键仍是旧 packet_hash ⇒ 恰好顶替已签事件的清单＝伪造按内容覆盖）**失败关闭
+    明报红**，不悄悄用、也不悄悄跳过。stores 参数供夹具注入临时包仓（缺省＝
+    包仓＋证据包仓两处）。
     """
     pol = signoff.load_policy()
     out: dict[str, list[dict]] = {}
-    for store in (signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE):
-        for _tag, doc in signoff._scan_packets(store).values():
+    bad: list[str] = []
+    if stores is None:
+        stores = [signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE]
+    for store in stores:
+        try:
+            is_evidence = (Path(store).resolve()
+                           == signoff.DEFAULT_EVIDENCE_PACKET_STORE.resolve())
+        except OSError:
+            is_evidence = False
+        checker = (signoff.check_evidence_packet_file
+                   if is_evidence else signoff.check_packet_file)
+        for _ph, (_tag, doc) in signoff.scan_packets(Path(store)).items():
+            problems = checker(doc, _tag, pol)
+            if problems:
+                bad.append(f"包 {_tag} 四查红：{'；'.join(problems[:2])}")
+                continue
             ph = doc.get("packet_hash")
             changes = doc.get("changes")
             if isinstance(ph, str) and isinstance(changes, list):
                 out.setdefault(ph, changes)
+    if bad:
+        raise LawcovError("签核包仓读红（fail-closed，四查不过的包不进覆盖判）："
+                          + "；".join(bad[:3]))
     return out
 
 
 def _signed_events() -> tuple[list[dict], dict[str, str]]:
-    events, bad = signoff.load_events(signoff.DEFAULT_LEDGER)
+    """已签事件——**走签收件同一个读面**（R130.2(a)）：页账形态读页、旧路形态读旧台账。
+
+    读面在签收件那边（`signoff.signed_events_for_coverage`），本门不另写第二个读者。
+    """
+    events, bad = signoff.signed_events_for_coverage()
     if bad:
-        raise LawcovError(f"签核台账有坏行（fail-closed）：{bad[0]}")
-    retracted, _src, failed = signoff._resolve_retractions(events)
-    if failed:
-        raise LawcovError(f"撤单解析有红（fail-closed）：{next(iter(failed.values()))}")
+        raise LawcovError(f"签收已签事件读红（fail-closed）：{bad[0]}")
     packet_changes = _packet_change_index()
     signed = []
-    for i, e in enumerate(events):
-        if i in retracted or e.get("kind") not in SIGNED_KINDS:
+    for e in events:
+        if e.get("kind") not in SIGNED_KINDS:
             continue
         ev = dict(e)
         if not ev.get("changes"):          # 人签事件：变更清单取包内权威面
@@ -245,6 +285,34 @@ def _ancestors(rev: str) -> set[str]:
 # ---------------------------------------------------------------------------
 # 主判据
 # ---------------------------------------------------------------------------
+
+def _covers(ch: dict, cands: list[dict], before_tree: set[str]) -> tuple[bool, bool]:
+    """这一笔变更是否被已签事件覆盖 ⇒ (覆盖成立, 是不是旧包)。
+
+    口径（R130.2(b)／R130.3(1)／R130.3(5)）：
+      1. **原口径（只认树内事件）**：候选的 intro commit **非空**且在本提交之后进树
+         （live）⇒ 覆盖成立——页账事件没有 intro commit（空串），**不走这条**
+         （R130.3(1) 修前空串永远不在祖先集合里 ⇒ 任何同键页账事件都被误判 live）；
+      2. **按内容**：签收事件的变更项内容摘要与本提交自己的对得上 ⇒ 覆盖成立
+         ——旧包冒充不了新改动（防重放不降级）；**页账事件（commit 为空）只走这条**。
+         摘要比法（与包面 R130.1 同源）：政策项比 before/after 内容摘要；**全部各项**
+         再比 detail 摘要（`signoff._hash_bearing_change` 同一个函数算的 `dg:` 串，
+         政策项的 detail 里本就含 path＋before/after，同摘要 ⇒ 同内容）——
+         任一对得上即覆盖（修前只认政策项 ⇒ 页账形态下非政策项恒不覆盖）。
+      3. 都不成立 ⇒ 不覆盖；若有过候选但都不 live ⇒ 标「旧包」（stale）。
+    """
+    if any(c.get("commit") and c["commit"] not in before_tree for c in cands):
+        return True, False
+    if ch.get("before_sha") or ch.get("after_sha"):
+        if any(c.get("before_sha") == ch.get("before_sha")
+               and c.get("after_sha") == ch.get("after_sha") for c in cands):
+            return True, False
+    dig = ch.get("detail_digest")
+    if dig and any(c.get("detail_digest") == dig for c in cands):
+        return True, False
+    return False, bool(cands)
+
+
 def analyze(base_ref: str) -> dict:
     base = _rev(base_ref)
     head = _rev("HEAD")
@@ -273,7 +341,14 @@ def analyze(base_ref: str) -> dict:
     signed_in_range = []
     for ev in signed:
         ph = ev.get("packet_hash", "")
-        for commit in intro.get(ph, []):
+        ev_commits = intro.get(ph, [])
+        if not ev_commits:
+            # R130.2：页账形态下已签事件**不在树里**（落页账，不进 core/law/signoffs.ndjson）
+            # ⇒ 没有「首次进树提交」；这类事件靠**按内容**的覆盖判（见 _covers）。
+            # 记一个空提交号（R130.3(1)：_covers 的 live 规则只认非空提交号——
+            # 空串候选不走 live，只走按内容；空串也不再会被误判成「在祖先集合之外」）。
+            ev_commits = [""]
+        for commit in ev_commits:
             signed_in_range.append((ev, commit))
     # 同一包只留首次进树提交即可；多提交重复出现不影响覆盖判定。
     index: dict[tuple[str, str], list[dict]] = {}
@@ -282,7 +357,14 @@ def analyze(base_ref: str) -> dict:
             for kind in ch.get("kinds") or []:
                 index.setdefault((ch.get("fact_id", ""), kind), []).append(
                     {"ph": ev.get("packet_hash", ""), "commit": commit,
-                     "kind": ev.get("kind")})
+                     "kind": ev.get("kind"),
+                     # R130.2(b)：签收事件的变更项带内容摘要（政策项 before/after sha）——
+                     # 用来判「这个签是不是覆盖**这一笔内容**」。
+                     "before_sha": ch.get("before_sha"),
+                     "after_sha": ch.get("after_sha"),
+                     # R130.3(5)：包内各项的 detail 摘要（R130.1 面，包哈希已绑）——
+                     # 已签事件自己不带 changes 时由 _packet_change_index 按包补齐。
+                     "detail_digest": ch.get("detail_digest")})
 
     snap_cache: dict[str, dict] = {}
     anc_cache: dict[str, set[str]] = {}
@@ -310,10 +392,10 @@ def analyze(base_ref: str) -> dict:
         for ch in changes:
             for kind in ch["kinds"]:
                 cands = index.get((ch["fact_id"], kind), [])
-                live = [c for c in cands if c["commit"] not in before_tree]
-                if live:
+                covered, is_stale = _covers(ch, cands, before_tree)
+                if covered:
                     continue
-                if cands:
+                if is_stale:
                     stale[(ch["fact_id"], kind)] = sorted(
                         {(c["ph"], c["kind"]) for c in cands})
                 missing.append({"fact_id": ch["fact_id"], "kind": kind})
@@ -336,6 +418,49 @@ def _emit(status: str, detail, code: int) -> int:
     print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
                       "forms_pending": []}, ensure_ascii=False))
     return code
+
+
+def _wire_page_root() -> None:
+    """lawcov 命令入口经注入件取页根（R130.3(2)）——页根只由法源给，与钩子／正门同款。
+
+    形态用**现行同一个解析器**判（page_ledger.policy.resolve_mode，含会话覆盖），
+    本门不另写判断：
+      · 旧路形态（read=legacy 且 write=legacy_only）⇒ 静默：不取、不注入、不报错，
+        行为与修前逐字相同；
+      · 页账形态 ⇒ 取法源页根（ledger_page_root.resolve_page_root，按声明 home
+        展开）并用它读——环境里没有 SIH_LEDGER_HOME 时注入本进程；有一个与法源
+        **一致**的值 ⇒ 无差别照常；**不一致** ⇒ 明报红（LawcovError → 单行 JSON
+        reject、非零退出），不许静默二选一；
+      · 页账形态下页根取不到（法源缺段／件坏／路径不合形）⇒ 明报红，不退旧面
+        （旧台账已封存）。
+    """
+    import ledger_page_root  # noqa: PLC0415  与钩子同款（py/ 同包直取）
+    from page_ledger import policy as page_policy  # noqa: PLC0415  唯一求值点
+    from page_ledger.errors import PageLedgerError  # noqa: PLC0415
+
+    doc = ledger_page_root.load_law_doc()
+    mode = page_policy.resolve_mode(policy=doc)
+    if not ledger_page_root.mode_touches_pages(mode):
+        return
+    try:
+        root = ledger_page_root.resolve_page_root(doc=doc)
+    except PageLedgerError as exc:
+        raise LawcovError(
+            f"页账形态下页根取不到（经注入件，不退旧面）：{exc}"
+            "——核 core/law/ledger-policy.toml 的 [page.production]"
+            "（home／page_root／db_path 三键在位、page_root 按声明 home 展开）") from exc
+    env_value = str(os.environ.get(ledger_page_root.PAGE_ROOT_ENV, "") or "").strip()
+    if env_value:
+        try:
+            same = ledger_page_root._physical(env_value) == ledger_page_root._physical(root)
+        except OSError:
+            same = False
+        if not same:
+            raise LawcovError(
+                f"环境里的 {ledger_page_root.PAGE_ROOT_ENV} 与法源页根不一致"
+                f"（不许静默二选一）：环境＝{env_value}，法源＝{root}"
+                "——撤掉环境里的旧导出（页根只由法源给），或改法源使两者一致")
+    os.environ[ledger_page_root.PAGE_ROOT_ENV] = str(root)
 
 
 def _print_report(report: dict, json_face: bool = False) -> None:
@@ -363,11 +488,55 @@ def _print_report(report: dict, json_face: bool = False) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=1))
 
 
+def _window(args: list[str]) -> int:
+    """列窗口（起点..终点）内每笔法源提交的**原始变更项**（R130.3(8)，JSON）。
+
+    与覆盖门同一套现算口径（lawcov.snapshot＋signoff.compute_signals）；给
+    `signoff.build_window_packet` 造包用（逐笔内容摘要对的机械取法——「造包只走
+    公开面」的那一步）。stdout 末行单行 JSON：{tool, status, detail:{window,
+    commits:[{commit, parent, changes:[…原始项…]}]}, forms_pending}。
+    """
+    if not args:
+        return _emit("usage", "window 用法：lawcov.py window <起点提交> [终点提交＝HEAD]", 2)
+    try:
+        start = _rev(args[0])
+        end = _rev(args[1]) if len(args) > 1 else _rev("HEAD")
+        _git("merge-base", "--is-ancestor", start, end)
+        raw = _git("log", "--full-history", "--reverse", "--format=%H %P",
+                   f"{start}..{end}", "--", *law_face_paths())
+        commits = []
+        cache: dict[str, dict] = {}
+        for line in raw.splitlines():
+            if not line.strip():
+                continue
+            parts = line.split()
+            if len(parts) < 2:
+                # R145-D①：窗口内出现无父提交（根提交/孤儿历史）＝窗口选错或历史
+                # 被改写——失败关闭单行 JSON（analyze() 同面同防护），不裸崩。
+                return _emit("reject", {
+                    "error": f"窗口内含无父提交（根提交）：{parts[0][:12]}——"
+                             "window 的起点必须在仓库根之后（孤儿历史并入请先核历史）"}, 1)
+            commit, parent = parts[0], parts[1]
+            if parent not in cache:
+                cache[parent] = snapshot(parent)
+            if commit not in cache:
+                cache[commit] = snapshot(commit)
+            _signals, changes = signoff.compute_signals(cache[parent], cache[commit])
+            if changes:
+                commits.append({"commit": commit, "parent": parent, "changes": changes})
+    except LawcovError as exc:
+        print(f"  [FAIL] window（失败关闭）：{exc}")
+        return _emit("reject", {"error": str(exc)}, 1)
+    return _emit("ok", {"window": [start, end], "commits": commits}, 0)
+
+
 def main(argv: list[str]) -> int:
     args = list(argv)
     command = "check"
     if args and not args[0].startswith("-"):
         command = args.pop(0)
+    if command == "window":
+        return _window(args)          # 位置参数（起点／终点）不走旗解析
     base = os.environ.get("LAWCOV_BASE") or DEFAULT_BASE
     json_face = False
     while args:
@@ -389,6 +558,7 @@ def main(argv: list[str]) -> int:
         return _emit("usage", f"不认得子命令 {command!r}", 2)
 
     try:
+        _wire_page_root()          # R130.3(2)：页根只由法源给（页账形态经注入件取）
         report = analyze(base)
     except LawcovError as exc:
         print(f"  [FAIL] 法源覆盖（失败关闭）：{exc}")

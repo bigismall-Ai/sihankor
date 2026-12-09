@@ -584,6 +584,32 @@ def _require_writable(conn: sqlite3.Connection) -> None:
         raise LedgerError(f"{_WRITE_FENCE_MESSAGE}：缺 {_WRITE_AUTHORIZATION_ENV}=1")
 
 
+def _reject_retired_db(conn: sqlite3.Connection, policy: dict) -> None:
+    """退役库不许写（R97.6）：旧库旁有 `<db>.retired` 标记 ⇒ 落行红停。
+
+    标记路径口径与 page_ledger.read.retire_marker_path 同源（旁挂 `<db>.retired`），
+    但**本件不导入 page_ledger**（旧底座不硬依赖页账包）——口径只此一份字符串常量，
+    两处各自以同名字面写死（跨包零 import 是本仓家法：两处真相须同形，见配对护栏口径）。
+    标记坏 JSON 不算退役（fail-closed 不猜：只认 `retired: true`）。
+
+    查的是**连接实际所在的库**（连接记着它开在哪个文件），不是政策件解析出的缺省库路
+    ——否则副本库上的写会拿缺省库（或环境旗指的库）的标记判，判错对象。
+    """
+    db_path = getattr(conn, "_sih_ledger_db_path", None)
+    if db_path is None:
+        db_path = resolve_db_path(policy, None)
+    marker = Path(str(db_path) + ".retired")
+    if not marker.is_file():
+        return
+    try:
+        detail = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if isinstance(detail, dict) and detail.get("retired") is True:
+        raise LedgerError(
+            f"旧库已退役（{marker} 在场）——不许再往它落行（旧库只作只读档案）")
+
+
 def _is_locked_error(exc: BaseException) -> bool:
     """库锁竞态的唯一识别口径：OperationalError 且消息含 database is locked。"""
     return (isinstance(exc, sqlite3.OperationalError)
@@ -885,6 +911,11 @@ def connect(db_path=None, policy: dict | None = None, *,
         conn._sih_ledger_write_authorization_required = True
     if read_only:
         conn._sih_ledger_write_fenced = True
+    # 记下连接实际开在哪个库文件（退役闸查这个，不查政策件解析出的缺省库路）。
+    try:
+        conn._sih_ledger_db_path = str(path)
+    except Exception:  # noqa: BLE001 记路径失败不许影响开库（退役闸退化为查缺省库路）
+        pass
     conn.row_factory = sqlite3.Row
     try:
         _setup_connection(conn, pol["db"], read_only=read_only)
@@ -1058,8 +1089,22 @@ def _ensure_schema_locked(conn: sqlite3.Connection) -> dict:
     return state
 
 
-def ensure_schema(conn: sqlite3.Connection) -> None:
-    """事务内建表／升级：旧 events 补代次列，单例状态高水位只升不降。"""
+def ensure_schema(conn: sqlite3.Connection, *, for_write: bool = True) -> None:
+    """事务内建表／升级：旧 events 补代次列，单例状态高水位只升不降。
+
+    【只读连接不建表（R97.5②）】只读连接（未授权写生产库时 `connect` 自动转只读）**不再走
+    建表升级**：只核验表结构在位（events／ledger_state 与关键列），缺件才红（红＝"库结构
+    缺表缺列"，不是"不许写"）；不跑 DDL、不跑 BEGIN IMMEDIATE 建表事务。
+    没设写授权旗的会话**读旧库照常读到**（旧口径：连读都红停——本批修掉）。
+
+    `for_write=True`（写路径：init_db／append_event 等）时**写闸照旧**：只读连接上一律
+    红停「生产库红停未授权写」——R97.5② 放开的是**读**，不是写闸本身。
+    """
+    if _is_write_fenced(conn):
+        if for_write:
+            _require_writable(conn)     # 写路径：只读连接红停（写闸不因「只读核验」而松开）
+        _verify_schema_present(conn)
+        return
     _require_writable(conn)
     if conn.in_transaction:
         raise LedgerError("ensure_schema 需在独立事务内运行（调用方已有未提交事务）")
@@ -1075,9 +1120,42 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
         raise
 
 
-def init_db(conn: sqlite3.Connection) -> None:
-    """建表＋事务升级＋只追加触发器＋部分唯一索引＋单例状态表。"""
-    ensure_schema(conn)
+def _verify_schema_present(conn: sqlite3.Connection) -> None:
+    """只读连接的表结构核验：events／ledger_state 在位＋关键列在位；缺件＝红。
+
+    缺件时报人话（请用有写权的会话建库），不静默建表——只读连接建不了表。
+    """
+    try:
+        tables = {str(row[0]) for row in
+                  conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.Error as exc:
+        raise LedgerError(f"只读连接读表清单失败：{exc}") from exc
+    missing_tables = sorted({"events", "ledger_state"} - tables)
+    if missing_tables:
+        raise LedgerError(
+            f"库结构缺表 {missing_tables}（只读连接不建表）——"
+            "请用有写权的会话（SIH_LEDGER_WRITE_AUTHORIZED=1）先建库")
+    try:
+        columns = {str(row[1]) for row in conn.execute("PRAGMA table_info(events)")}
+    except sqlite3.Error as exc:
+        raise LedgerError(f"只读连接读 events 列清单失败：{exc}") from exc
+    # `id` 是 SQLite 的 rowid 别名（PRAGMA table_info 不列它）——不列入必检列。
+    required = {"stream", "kind", "entity_key", "payload", "ts", "origin", "seq"}
+    missing_columns = sorted(required - columns)
+    if missing_columns:
+        raise LedgerError(
+            f"库结构缺列 {missing_columns}（events 表）——只读连接不升级；"
+            "请用有写权的会话先升级库结构")
+
+
+def init_db(conn: sqlite3.Connection, *, for_write: bool = True) -> None:
+    """建表＋事务升级＋只追加触发器＋部分唯一索引＋单例状态表。
+
+    `for_write=False`＝**只读核验面**（读路径只需确认表在位，不建表不升级）：
+    只读连接上不红停（R97.5②：没设写授权旗的会话读旧库照常读到）；
+    写路径（缺省 True）照旧过写闸——只读连接上一律红停。
+    """
+    ensure_schema(conn, for_write=for_write)
 
 
 # ── 写入（事务内取上一行、算链、分配高水位、插行、提交） ────────────────────
@@ -1198,9 +1276,13 @@ def append_event(conn: sqlite3.Connection, stream: str, kind: str, entity_key: s
     不参与判重（门禁账同 commit 可多行）。写入在 BEGIN IMMEDIATE 事务内完成：读单例状态、
     取同流上一行 hash、按全库高水位分配 seq、插行、同事务推进 ledger_state 后提交。
     include_generation=True 时返回 recovery_generation 与派生 event_uid；缺省保持旧行形。
+
+    【退役库不许写（R97.6）】落行前查旧库旁的退役标记 `<db>.retired`：标记在场＝红停，
+    不许再往退役的旧库落行（旧库已冻结，只作只读档案）。
     """
     _require_writable(conn)
     pol = policy if policy is not None else load_policy()
+    _reject_retired_db(conn, pol)
     if not str(stream).strip():
         raise LedgerError("流名不可为空")
     if not str(kind).strip():

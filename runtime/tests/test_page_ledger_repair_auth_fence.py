@@ -89,6 +89,10 @@ class RepairBatchAuthFence(unittest.TestCase):
         self.sentinel_home.mkdir()
         self.sentinel_root = self.sentinel_home / "prod-pages"
         self.sentinel_db = self.sentinel_home / "prod.sqlite"
+        # R115.3 授权关下沉：发射面（含 seed_genesis）写生产页根须带旗——本件考题
+        # 考的是 CUTOVER 围栏（repair.py _write_guards），WRITE 旗须在场越过发射关。
+        os.environ["SIH_LEDGER_WRITE_AUTHORIZED"] = "1"
+        self.addCleanup(os.environ.pop, "SIH_LEDGER_WRITE_AUTHORIZED", None)
         text = POLICY_TEXT
         for old, new in (
                 ('home      = "/Users/moc"', f'home      = "{self.sentinel_home}"'),
@@ -163,12 +167,19 @@ class RepairBatchAuthFence(unittest.TestCase):
         shutil.copy2(self.db, self.sentinel_db)
         pages_before = len(list(PageStore(self.sentinel_root, policy=self.policy)
                                 .iter_pages()))
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop(AUTH_ENV, None)
+        os.environ.pop(AUTH_ENV, None)
+        # R115.3 授权关下沉后：发射面先查 WRITE_AUTHORIZED——CUTOVER 围栏考题
+        # 须带 WRITE 旗越过发射关，让 CUTOVER 围栏照旧拒绝（测试意图不变）。
+        os.environ["SIH_LEDGER_WRITE_AUTHORIZED"] = "1"
+        self.addCleanup(os.environ.pop, "SIH_LEDGER_WRITE_AUTHORIZED", None)
+        try:
             with self.assertRaises(PageLedgerError) as caught:
                 repair.repair_batch(root=self.sentinel_root, db_path=self.sentinel_db,
                                     batch_id=self.batch, stream="gate",
                                     policy=self.policy, execute=True)
+        finally:
+            os.environ.pop("SIH_LEDGER_WRITE_AUTHORIZED", None)
+            os.environ.pop(AUTH_ENV, None)
         self.assertIn("缺授权", str(caught.exception))
         self.assertIn(AUTH_ENV, str(caught.exception))
         self.assertEqual(len(list(PageStore(self.sentinel_root, policy=self.policy)

@@ -8,7 +8,7 @@
 #     tools/ledger_writer.sh python3 py/signoff.py sign ...
 #
 # 本件只做一件事：设两枚**模式旗**再透传其余一切——
-#   SIH_PAGE_LEDGER=1                     （活页账双写开关）
+#   （模式旗已作废：双写开否由法源 [page.mode] 段决定，本包装不再 export 旧旗）
 #   SIH_LEDGER_HOME=<活页根>              （双写落到哪个页根）
 # 参数原样透传、退出码原样保留、stdout／stderr 分流原样保留。
 #
@@ -110,6 +110,41 @@ def expand(value):
 print(expand(str(production["page_root"])))
 print(expand(str(production["db_path"])))
 PY
+)" || continue
+    if [ -n "$out" ]; then
+      printf '%s\n' "$out"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# 读法源政策件的 [page.mode].write_mode（缺省＝legacy_only＝今天的行为：只写旧库）。
+# 口径与生产对同源：同一份政策件、同样的「不认字面」纪律（不许在本件写死模式值）。
+read_policy_write_mode() {
+  local py out
+  local candidates
+  candidates="${SIH_PYTHON:-} python3 python3.14 python3.13 python3.12 python3.11"
+  for py in $candidates; do
+    [ -n "$py" ] || continue
+    command -v "$py" >/dev/null 2>&1 || continue
+    candidates="$candidates $(command -v "$py")"
+  done
+  for py in /Users/moc/.pyenv/versions/*/bin/python3 "$repo_root/.venv/bin/python3" \
+            /usr/bin/python3; do
+    [ -x "$py" ] || continue
+    candidates="$candidates $py"
+  done
+  for py in $candidates; do
+    [ -n "$py" ] || continue
+    command -v "$py" >/dev/null 2>&1 || [ -x "$py" ] || continue
+    out="$("$py" - "$policy_path" <<'PYMODE' 2>/dev/null
+import sys, tomllib
+with open(sys.argv[1], "rb") as handle:
+    doc = tomllib.load(handle)
+mode = (doc.get("page") or {}).get("mode") or {}
+print(mode.get("write_mode") or "legacy_only")
+PYMODE
 )" || continue
     if [ -n "$out" ]; then
       printf '%s\n' "$out"
@@ -236,18 +271,30 @@ if [ "${SIH_LEDGER_WRITER_REHEARSAL:-}" = "1" ]; then
       exit 2
       ;;
   esac
-  # 尊重调用方：不覆盖 SIH_LEDGER_DB／SIH_LEDGER_HOME，只装双写旗。
-  export SIH_PAGE_LEDGER=1
+  # 尊重调用方：不覆盖 SIH_LEDGER_DB／SIH_LEDGER_HOME。
 else
   rehearsal=0
-  # ── 只设模式旗（页根取政策件的生产页根）──────────────────────────────────
-  export SIH_PAGE_LEDGER=1
+fi
+
+# ── 模式：旧四枚模式旗已作废（R97.1／R97.2）——本包装**不再 export 旧旗**。
+#    双写开否由**法源政策件**的 [page.mode] 段决定；本包装只把「页根／库路」位置旗
+#    摆好（位置类旗照既有登记走，R97.4）。要临时改模式，走总台正门：
+#      sih ledger-launch --ledger-mode write_mode=dual_write --ticket <授权单号> -- <命令…>
+# 生产页根取政策件的生产对（不许字面）。
+if [ "$rehearsal" != "1" ]; then
   export SIH_LEDGER_HOME="$prod_home"
+fi
+
+# 双写开否：**只认法源政策件的 [page.mode].write_mode**（旧模式旗已作废）。是 dual_write
+# 才把会话覆盖写进唯一登记变量 SIH_LEDGER_MODE_SESSION（凭票：票据＝本包装的出处标识）。
+write_mode="$(read_policy_write_mode)" || write_mode="legacy_only"
+if [ "$write_mode" = "dual_write" ]; then
+  export SIH_LEDGER_MODE_SESSION="{\"write_mode\":\"dual_write\",\"ticket\":\"ledger-writer\",\"by\":\"ledger-writer\",\"at\":\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
 fi
 
 # ── --plan：只打印（两旗＋期望库路），不执行子命令（自检与人工核对共用）──
 if [ "${1:-}" = "--plan" ]; then
-  printf 'SIH_PAGE_LEDGER=%s\n' "$SIH_PAGE_LEDGER"
+  printf 'ledger_mode=policy([page.mode].write_mode=%s)\n' "$write_mode"
   printf 'SIH_LEDGER_HOME=%s\n' "$SIH_LEDGER_HOME"
   printf 'SIH_LEDGER_DB(expected)=%s\n' "${SIH_LEDGER_DB_REQUESTED:-$prod_db}"
   if [ "$rehearsal" = "1" ]; then
@@ -275,7 +322,7 @@ if [ "$rehearsal" = "0" ]; then
       echo "  两条正确做法："
       echo "    ① 演练／单测：加 SIH_LEDGER_WRITER_REHEARSAL=1 并把库与页根都放进演练根，"
       echo "       或绕开本包装直接用等价 env 前缀："
-      echo "       SIH_PAGE_LEDGER=1 SIH_LEDGER_HOME=<你的演练页根> SIH_LEDGER_DB=<你的演练库> <命令…>"
+      echo "       SIH_LEDGER_HOME=<你的演练页根> SIH_LEDGER_DB=<你的演练库> <命令…>"
       echo "    ② 确要走生产：先清掉残留的库路变量再跑："
       echo "       env -u SIH_LEDGER_DB tools/ledger_writer.sh <命令…>"
     } >&2

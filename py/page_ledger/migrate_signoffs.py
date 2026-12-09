@@ -303,7 +303,7 @@ def _attribute(row: dict, line_no: int = 0, *, retracted: bool = False,
 
 # ── 页账对表小件 ──────────────────────────────────────────────────────────
 def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
-                      origin: str = "live") -> dict:
+                      origin: str = "live", ops: dict | None = None) -> dict:
     """发射一张签收页（build_page＋store＋index 单页写路径；writer.emit 的同锁同定头）。
 
     为什么不走 writer.emit：emit 不收 attests（撤单页 attests/refs 须指向被撤页——
@@ -312,12 +312,17 @@ def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
     _check_explicit_parents——同锁、同写前索引自愈、同定头快路径、同缺父拒写），
     只补 attests／origin 两跳；敏感面恒空（签收页无抽屉依赖）。迁移传
     origin="legacy"，实时双写缺省 "live"。
+    ops（R115.4a）：原文位——签收事件原文（reason/basis/changes/policy/fid/mandate/
+    target 等）进本机工作台 ops（与 lease note／taskbook note+steps 同法），只写页
+    形态下旧台账封存后原文以此为准；None＝不动 ops（迁移径不带）。
     """
     from .writer import (
         _auto_parents, _check_explicit_parents, _count_page_files,
-        _emit_lock, _open_write_index,
+        _emit_lock, _open_write_index, ensure_root_write_authorized,
     )
     from .page import build_page
+    # 生产页根授权关（R115.3 下沉）：签收单页直写径与 writer.emit 同闸、写页之前判。
+    ensure_root_write_authorized(policy, root)
     with _emit_lock(root):
         store = PageStore(root, policy=policy)
         # W5 直写径与 writer.emit 同锁、同写前自愈：索引缺席/有缺口先重建，
@@ -350,7 +355,7 @@ def emit_signoff_page(*, root, draft: dict, policy: dict, parents=None,
                 policy=policy,
             )
             path = store.write(page)
-            index.upsert(page, str(path))
+            index.upsert(page, str(path), ops)
             return page
         finally:
             if not pooled:

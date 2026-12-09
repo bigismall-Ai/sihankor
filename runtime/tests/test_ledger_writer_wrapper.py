@@ -108,7 +108,12 @@ class WrapperBase(unittest.TestCase):
         result = self._run(["--plan", "touch", str(marker)])
         self.assertEqual(result.returncode, 0)
         self.assertFalse(marker.exists(), "--plan 不许执行子命令")
-        self.assertIn("SIH_PAGE_LEDGER=1", result.stdout)
+        import tomllib
+        _mode = tomllib.loads((REPO / "core" / "law" / "ledger-policy.toml").read_text(
+            encoding="utf-8"))["page"]["mode"]
+        # R98.7：法源值无关——包装回执照政策件现值回显，不钉具体值。
+        self.assertIn("ledger_mode=policy([page.mode].write_mode="
+                      f"{_mode['write_mode']})", result.stdout)
         self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout,
                       "生产页根须与政策件现读值一致（包装不再自带常量）")
         self.assertEqual(result.stderr, "")
@@ -152,9 +157,10 @@ class WrapperBase(unittest.TestCase):
         authorized = {name for name in names if name.endswith("_AUTHORIZED")}
         self.assertEqual(authorized, set(),
                          f"包装不得注入授权旗，实得：{sorted(authorized)}")
-        # 模式旗必须真到位
-        self.assertIn("SIH_PAGE_LEDGER=1", result.stdout)
+        # 位置旗必须真到位（页根）；**旧模式旗不再装**（已作废，R97.1／R97.2）。
         self.assertIn(f"SIH_LEDGER_HOME={self.prod_home}", result.stdout)
+        self.assertNotIn("SIH_PAGE_LEDGER=1", result.stdout,
+                         "旧模式旗已作废：包装不得再装它")
         # 清点：本件脚本源码里也不许出现授权旗赋值
         source = WRAPPER.read_text(encoding="utf-8")
         for forbidden in (f"{WRITE_AUTH}=1", "SIH_LEDGER_CUTOVER_AUTHORIZED=1",
@@ -325,14 +331,16 @@ class WrapperBase(unittest.TestCase):
         env = self._rehearsal_env()
         dump = ("import os; print('DB=' + os.environ['SIH_LEDGER_DB']);"
                 "print('HOME=' + os.environ['SIH_LEDGER_HOME']);"
-                "print('PAGE=' + os.environ['SIH_PAGE_LEDGER'])")
+                "print('SESSION=' + os.environ.get('SIH_LEDGER_MODE_SESSION',''))")
         result = self._run([sys.executable, "-c", dump], extra_env=env)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f"DB={env['SIH_LEDGER_DB']}", result.stdout,
                       "演练模式必须尊重调用方的库（不许覆盖）")
         self.assertIn(f"HOME={env['SIH_LEDGER_HOME']}", result.stdout,
                       "演练模式必须尊重调用方的页根（不许覆盖成生产页根）")
-        self.assertIn("PAGE=1", result.stdout, "双写旗照旧装上")
+        # 旧旗 SIH_PAGE_LEDGER 已作废：包装**不再装它**；双写开否由法源 [page.mode] 段
+        # 决定（演练模式下段写 dual_write 时才写会话覆盖）。
+        self.assertNotIn("SIH_PAGE_LEDGER=1", result.stdout)
 
     def test_rehearsal_plan_reports_rehearsal_mode(self) -> None:
         env = self._rehearsal_env()

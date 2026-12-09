@@ -45,10 +45,26 @@ def _row(commit: str, gates: dict | None = None, ts: str = "2026-12-02T00:00:00Z
             "gates_sha": "deadbeefdeadbeef"}
 
 
+
+# 模式显式钉死（R97.7 迁移收尾／R98.7 生产值笔前置）：本件全部用例钉 legacy
+# （读旧库、只写旧库）——旧路面机制考题不随法源 [page.mode] 生产值漂移。
+_TEST_DIR = Path(__file__).resolve().parent
+if str(_TEST_DIR) not in sys.path:
+    sys.path.insert(0, str(_TEST_DIR))
+from _ledger_mode import ModeSwitch as _ModeSwitch  # noqa: E402
+
+
+def _pin_legacy_mode(testcase) -> None:
+    switch = _ModeSwitch()
+    testcase.addCleanup(switch.close)
+    switch._install({"read_mode": "legacy", "write_mode": "legacy_only"})
+
+
 class _IsolatedDb(unittest.TestCase):
     """基座：每个考题用例一个临时库（SIH_LEDGER_DB 指路），绝不碰生产库。"""
 
     def setUp(self):
+        _pin_legacy_mode(self)
         self.tmp = Path(tempfile.mkdtemp(prefix="s2-gate-ledger-"))
         self._env_backup = os.environ.get("SIH_LEDGER_DB")
         os.environ["SIH_LEDGER_DB"] = str(self.tmp / "ledger.sqlite")

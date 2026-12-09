@@ -63,6 +63,8 @@ from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同�
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 PATHS = boot.paths(REPO)
 
+from tests._ledger_mode import ModeSwitch  # noqa: E402
+
 POLICY = page_load_policy()
 PAGE_POLICY = page_load_policy()
 TS = "2026-12-03T00:00:00Z"
@@ -421,6 +423,9 @@ class ClusterDispatchBase(unittest.TestCase):
         self.policy = taskbook.load_policy(
             PATHS.get("core_law") / "taskbook-policy.toml")
         self._genesis()
+        # 模式开关（沙箱政策件；旧旗已作废——见 runtime/tests/_ledger_mode.py）。
+        self._mode_switch = ModeSwitch()
+        self.addCleanup(self._mode_switch.close)
         self.flag_on()
         os.environ["SIH_WORK_DEDUPE_TOWER"] = "off"
         os.environ["SIH_WORK_DEDUPE_EYE"] = "off"
@@ -439,12 +444,13 @@ class ClusterDispatchBase(unittest.TestCase):
             os.environ[key] = value
 
     def flag_on(self) -> None:
-        self.setenv("SIH_PAGE_LEDGER", "1")
+        """双写开着——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗 SIH_PAGE_LEDGER 已作废）。"""
+        self._mode_switch.on()
         self.setenv("SIH_LEDGER_HOME", str(self.page_root))
 
     def flag_off(self) -> None:
-        for key in ("SIH_PAGE_LEDGER", "SIH_LEDGER_HOME"):
-            self.setenv(key, None)
+        self._mode_switch.off()      # 模式回缺省（旧旗已作废）
+        self.setenv("SIH_LEDGER_HOME", None)
 
     def _genesis(self) -> None:
         init_root(self.page_root)

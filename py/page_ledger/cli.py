@@ -929,8 +929,14 @@ def _same_entity(a: dict, b: dict, entity_field: str) -> bool:
 
 
 def _live_face_problems(rows: list[dict], page_rows: list[dict],
-                        entity_field: str, stream: str) -> list[str]:
-    """活动面口径（seq > watermark.max_seq）：每实体必须有页、行面与终态须与页账相等。"""
+                        entity_field: str, stream: str,
+                        *, retired: bool = False) -> list[str]:
+    """活动面口径（seq > watermark.max_seq）：每实体必须有页、行面与终态须与页账相等。
+
+    退役态（retired=True，R⑤）：**只核到退役序号**——退役之后的账面事实只在页账，
+    「页有旧库无」对旧库不算缺（这一向不报红）；「旧库有页无」与行面/终态相等照旧
+    全红（退役前就该有页的行缺了页是真问题）。非退役态一字不变。
+    """
     problems: list[str] = []
     live_entities = {str(row["entity"]) for row in rows}
     page_entities = {str(row.get(entity_field) or "") for row in page_rows}
@@ -939,7 +945,7 @@ def _live_face_problems(rows: list[dict], page_rows: list[dict],
     if live_missing:
         problems.append(
             f"冻结后 live 行在旧库而页账缺（{len(live_missing)} 实体）：{live_missing[:8]}")
-    if page_only:
+    if page_only and not retired:
         problems.append(
             f"页在账而冻结后旧库缺（{len(page_only)} 实体）：{page_only[:8]}")
     live_faces = [row["face"] for row in rows]
@@ -1024,7 +1030,8 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
                          if row["seq"] > watermark["max_seq"]]
             stream_problems = _archive_face_verdict_db(archived_rows, watermark)
             stream_problems += _live_face_problems(live_rows, page_rows,
-                                                   entity_field, stream)
+                                                   entity_field, stream,
+                                                   retired=archived)
             detail[stream] = {
                 "db_rows": len(db_rows),
                 "page_rows": len(page_rows),
@@ -1071,7 +1078,8 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
         if live_missing:
             stream_problems.append(
                 f"live 行在旧库而页账缺（{len(live_missing)} 实体）：{live_missing[:8]}")
-        if page_only:
+        if page_only and not archived:
+            # 退役态（R⑤）不把「页有旧库无」当缺——退役后的新事实只在页账。
             stream_problems.append(
                 f"页在账而旧库缺（{len(page_only)} 实体）：{page_only[:8]}")
         problems.extend(f"{stream}：{p}" for p in stream_problems)
@@ -1502,7 +1510,7 @@ def _run_retire_old(args) -> int:
     _emit("ok", {"db": str(db_path), "marker": str(marker),
                  "already_retired": False, "streams": streams, "by": by,
                  "frozen_face": frozen_rows, "active_face": active_rows,
-                 "note": "旧库自此只作只读档案；读面见标记不再回退读源（回退旗保留）"})
+                 "note": "旧库自此只作只读档案；读面只认页账（R102.1），页账该流缺席明报红不回退；对账只核到退役序号（R⑤）"})
     return 0
 
 
