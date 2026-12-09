@@ -6022,7 +6022,7 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：原 tools/zero_crypto_gate.py ＋ tools/run_zero_crypto_gate.py ＋ 三份冻结清单收编成新设备 zero-crypto-gate"
+evidence = "H-01（收编第一批）：Z7 闸两脚本 ＋ 三份冻结清单（原老位＝tools/ 下的同名件）收编成新设备 zero-crypto-gate"
 notes = "H-01 补登（只追加）：零密码学闸设备 src 目录键（导入位；模块名不变：zero_crypto_gate／run_zero_crypto_gate）。"
 
 [[paths]]
@@ -6045,7 +6045,7 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：跑批入口件（原 tools/run_zero_crypto_gate.py）"
+evidence = "H-01（收编第一批）：跑批入口件（原老位＝tools/ 下的同名件）"
 notes = "H-01 补登（只追加）：设备命令入口件键——命令名册 zero-crypto-gate 的登记串对得上这把钥匙。"
 
 [[paths]]
@@ -6068,7 +6068,7 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：Z7 目标清单随设备走（原 tools/zero_crypto_targets.json）"
+evidence = "H-01（收编第一批）：Z7 目标清单随设备走（原老位＝tools/ 下的同名件）"
 notes = "H-01 补登（只追加）：冻结清单件键（设备的输入数据；仓内老位已按搬家表对到现位）。"
 
 [[paths]]
@@ -6091,7 +6091,7 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：Z7 依赖清单随设备走（原 tools/zero_crypto_dependencies.json）"
+evidence = "H-01（收编第一批）：Z7 依赖清单随设备走（原老位＝tools/ 下的同名件）"
 notes = "H-01 补登（只追加）：冻结清单件键（依赖根已按搬家表对到现位）。"
 
 [[paths]]
@@ -6114,7 +6114,7 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：Z7 冻结产物清单随设备走（原 tools/zero_crypto_artifact_inventory.json）"
+evidence = "H-01（收编第一批）：Z7 冻结产物清单随设备走（原老位＝tools/ 下的同名件）"
 notes = "H-01 补登（只追加）：冻结清单件键（跑批入口的缺省输入）。"
 
 [[paths]]
@@ -6137,5 +6137,5 @@ source_state = "present"
 action = "leave"
 role = "leaf"
 status = "draft"
-evidence = "H-01（收编第一批）：金标解码器收编成新设备 decision-claim-golden-decode（原 tools/decision_claim_golden_decode.py）"
+evidence = "H-01（收编第一批）：金标解码器收编成新设备 decision-claim-golden-decode（原老位＝tools/ 下的同名件）"
 notes = "H-01 补登（只追加）：设备源码件键（导入位＝其父目录；自测按这把钥匙读源码，不塞 sys.path）。"

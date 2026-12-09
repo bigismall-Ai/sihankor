@@ -4,7 +4,7 @@
 - 性质：**v0.4 第二实现独立验证**，不是生产编解码器。
 - 边界：**不替代 Team A／Team B／ZCode 三方签核**，不证明生产数据库、迁移或真实 writer 已实现契约。
 - 消费者版本：`v5-v3-decoder-16/v1`
-- 改动范围：本说明、`tools/decision_claim_golden_decode.py`、`runtime/tests/test_decision_claim_golden_decode.py`；不改 Team A 三包、候选根、冻结根或生产路径。
+- 改动范围：本说明、解码器设备（`toolkit/devices/decision-claim-golden-decode/`：源码 ＋ 自测 ＋ 与第一实现的对表件）；不改 Team A 三包、候选根、冻结根或生产路径。
 
 ## 0. R6 绑定记录
 
@@ -87,9 +87,9 @@ ZCode 终裁要求 DecisionClaim 的规范字节必须由第二实现独立解�
 全量自测：
 
 ```bash
-env PYTHONPATH=py:runtime/tests python3.12 -B tools/decision_claim_golden_decode.py \
+python3 sih decision-claim-golden-decode \
   --artifacts /Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6 \
-  --claims-root /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/py/governance_replica
+  --claims-root toolkit/devices/governance-replica/src/governance_replica
 ```
 
 输出单行 JSON 报告，包含 57 项计数、ref scope、逐项 canonical base64 与 `matches_golden=true`。
@@ -97,9 +97,9 @@ env PYTHONPATH=py:runtime/tests python3.12 -B tools/decision_claim_golden_decode
 输出某个向量的规范字节：
 
 ```bash
-env PYTHONPATH=py:runtime/tests python3.12 -B tools/decision_claim_golden_decode.py \
+python3 sih decision-claim-golden-decode \
   --artifacts /Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6 \
-  --claims-root /Users/moc/workspaces/SiAgent/sihankor-redesign-wave4-teamb-integration-v5-v3/py/governance_replica \
+  --claims-root toolkit/devices/governance-replica/src/governance_replica \
   --case claim:text-with-supersedes
 ```
 
