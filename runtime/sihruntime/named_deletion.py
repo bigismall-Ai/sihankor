@@ -23,6 +23,8 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
 #: 法条册相对仓根路径（随仓走，不靠环境变量）。
 LAW_REL = "core/mathematical-model/memory.toml"
 #: 政策件相对仓根路径。
@@ -35,9 +37,12 @@ class NamedDeletionError(Exception):
     """点名删除律（MEM-07）拒载／违例——失败关闭，不猜不默认。"""
 
 
+_REPO_ROOT = boot.repo_root(Path(__file__))
+
+
 def repo_root() -> Path:
-    """仓根（本件在 runtime/sihruntime/ 下）。"""
-    return Path(__file__).resolve().parents[2]
+    """仓根：经引导件取（R143.1 登记形）。"""
+    return _REPO_ROOT
 
 
 def load_policy_doc(root: Path | None = None) -> dict:

@@ -28,6 +28,8 @@ from __future__ import annotations
 import json
 import sys
 import tomllib
+
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -530,9 +532,9 @@ def _judge_adapters_registry() -> dict:
     py/ 不在盘（判卷独立部署形态）＝fail-closed 拒载：verify_targets 的闭集
     校验缺不了注册表，缺了就别装这份卷面。
     """
-    repo = Path(__file__).resolve().parents[2]
-    if str(repo / "py") not in sys.path:
-        sys.path.insert(0, str(repo / "py"))
+    for _d in boot.import_surface_dirs():
+        if _d not in sys.path:
+            sys.path.insert(0, _d)
     try:
         import failure_set  # noqa: PLC0415——惰性 import（只验装 verify_targets 时走）
     except ImportError as exc:                  # pragma: no cover——部署缺 py/ 面

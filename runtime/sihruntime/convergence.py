@@ -44,13 +44,16 @@ CONV_PROBATION_MARK = "conv_probation"
 CONV_ANCHOR_MARK = "conv_anchor"
 
 #: py/ 面的 F 求值器（单一装载面——判卷面与引擎面共用一份，零第二事实面）。
-_PY = Path(__file__).resolve().parents[2] / "py"
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+#: py 面（引导件导入面：现布局＝py/；目标布局＝各设备 src 面，恒含引导件的家）。
+_PY_DIRS = boot.import_surface_dirs()
 
 
 def _failure_set_mod():
     """lazy import py/failure_set（部署缺 py/ 面＝返回 None——F 无数据，闸休眠）。"""
-    if str(_PY) not in sys.path:
-        sys.path.insert(0, str(_PY))
+    for _d in _PY_DIRS:
+        if _d not in sys.path:
+            sys.path.insert(0, _d)
     try:
         import failure_set  # noqa: PLC0415
     except ImportError:

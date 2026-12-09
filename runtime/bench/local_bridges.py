@@ -40,7 +40,8 @@ import threading
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]      # runtime/bench/ → runtime → 仓根
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+REPO = boot.repo_root(Path(__file__))
 
 #: 塔缺席闭集（照 py/chat_entry.py TOWER_ABSENT；模型资产入仓批扩「指纹不符」——
 #: 守卫拒载/缺件/指纹不符共用的装载校验缺席值）。

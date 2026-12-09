@@ -25,10 +25,26 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(ROOT / "py"))
-sys.path.insert(0, str(ROOT))
+# 树锚前言（R143.1）：自本件位置上行找引导件 py/boot.py（唯一名锚），把总台的搜索路径喂上；找不到即停。
+import sys as _sys
+from pathlib import Path as _Path
+
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：上行找不到 py/boot.py")
+
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+ROOT = boot.repo_root(Path(__file__))
+for _d in boot.import_surface_dirs():
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
 
 import gates as gates_mod  # noqa: E402  GATES 门名真身（单一事实源＝py/gates.py）
 
@@ -320,11 +336,29 @@ def _stage(only: str, td: Path) -> Path:
         subprocess.run(["git", "-C", str(tmp), "config", "core.hooksPath", "py/hooks"],
                        check=True, capture_output=True, text=True)
         return tmp
-    dirs = ("py", "core", "generated") + (("rust",) if only == "cargo" else ())
+    # 布景目录含根设备与标记组（R143.2：凡总台造的沙箱，里面也要找得到总台）——
+    # 门 CLI 多已改引导形（import boot→root 设备），沙箱里缺 toolkit/（root 设备
+    # 入口）或 lean-toolchain（标记组一件）＝boot 起不来或根解析落空；runtime 树
+    # 也须在场（符号表的 code_ref 判存在，指向 runtime/sihruntime/…）。布景目录
+    # 名即键表 current 首段（搬日随迁移工序翻位），bench 大数据面不进布景。
+    dirs = ("py", "core", "generated", "toolkit", "runtime") + (
+        ("rust",) if only == "cargo" else ())
     for d in dirs:
         shutil.copytree(ROOT / d, tmp / d,
-                        ignore=shutil.ignore_patterns("target", "__pycache__"),
+                        ignore=shutil.ignore_patterns(
+                            "target", "__pycache__", "questions", "gold",
+                            "materials", ".playground", ".sessions",
+                            "swebench_verified.parquet"),
                         dirs_exist_ok=True)
+    # 标记组与根设备入口按 root 设备的 canonical 组合补拷（单一事实源＝root 设备，
+    # R143.2①：lean-toolchain 等 marker 件是单件文件，copytree 面盖不住的从这里补）。
+    for _rels in boot.markers().values():
+        for _rel in _rels:
+            if (ROOT / _rel).is_file():
+                _dst = tmp / _rel
+                if not _dst.exists():
+                    _dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(ROOT / _rel, _dst)
     if only == "cargo":
         real_target = ROOT / "rust" / "sihankor-core" / "target"
         (tmp / "rust/sihankor-core/target").symlink_to(real_target)

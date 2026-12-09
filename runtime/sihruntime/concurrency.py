@@ -11,8 +11,10 @@ import os
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-POLICY = ROOT / "core" / "law" / "concurrency-policy.toml"
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+ROOT = boot.repo_root(Path(__file__))
+POLICY = _PATHS.join("core_law", "concurrency-policy.toml")
 
 
 class ConcurrencyError(Exception):

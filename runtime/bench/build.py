@@ -26,6 +26,20 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+
+# 树锚前言（R143.1）：自本件位置上行找引导件 py/boot.py（唯一名锚），把总台的搜索路径喂上；找不到即停。
+import sys as _sys
+from pathlib import Path as _Path
+
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：上行找不到 py/boot.py")
+
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 import json
 import os
 import random
@@ -35,8 +49,10 @@ import urllib.request
 from pathlib import Path
 
 BENCH_DIR = Path(__file__).resolve().parent
-RUNTIME = BENCH_DIR.parent
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
@@ -211,7 +227,7 @@ def build(bank_path: Path = DEFAULT_BANK, *, dry_run: bool = False) -> dict:
     import tomllib
     doc = tomllib.loads(Path(bank_path).read_text(encoding="utf-8"))
     rules = dict(doc.get("selection") or {})
-    cache = Path(os.environ.get("SIH_BENCH_ROOT") or (REPO / "generated" / "bench")) / "cache"
+    cache = _PATHS.path("bench_generated_compat") / "cache"
     parquet, dataset_sha = fetch_dataset(rules, cache)
     import pyarrow.parquet as pq
     rows = pq.read_table(parquet).to_pylist()

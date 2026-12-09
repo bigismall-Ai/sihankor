@@ -34,10 +34,12 @@ from pathlib import Path
 
 from . import local_bridges as bridges_mod
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 #: 法源件落点（判据住数据件——动作名/结构项名/读数名全现读）。
-LAW_PATH = REPO / "core" / "law" / "semantic-gate.toml"
+LAW_PATH = _PATHS.join("core_law", "semantic-gate.toml")
 
 
 class GatePolicyError(Exception):

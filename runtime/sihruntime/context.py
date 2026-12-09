@@ -65,11 +65,13 @@ from . import projection
 from .devices import (PLATES, document_text, memory_retrieve,
                       memory_section_text)
 
-ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根）
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+ROOT = boot.repo_root(Path(__file__))               # sihankor/（仓根）
 LAW_MODULE = Path(os.environ.get("SIH_CONTEXT_ASSEMBLER",
-                                 ROOT / "py" / "context_assembler.py"))
+                                 _PATHS.get("file_py_context_assembler_py")))
 KINDS = Path(os.environ.get("SIH_CONTEXT_KINDS",
-                            ROOT / "core" / "law" / "context-kinds.toml"))
+                            _PATHS.join("core_law", "context-kinds.toml")))
 ESTIMATOR = "est:chars4@1"
 LONG_TEXT = 48000        # 约等于 tool-result 单元预算（12000 token×4 字符，context-kinds@7 定标）；再长即转指针
 POINTER_PREVIEW = 600    # 指针卡预览字数：须逐字截自 ref 原文（tool-result 预览预算 300 token×4）
@@ -98,7 +100,7 @@ CTX_SCHEMAS = ("none", "ctx@1", "ctx@2")
 # 旧账白名单的指路环境变量。缺省不在场＝名单为空＝不放行（fail-closed）。
 LEGACY_WHITELIST_ENV = "SIH_CTX_LEGACY_WHITELIST"
 # 命中白名单的留痕账（append-only）：时间不写系统钟，用账本头（ledger head）代替。
-LEGACY_WHITELIST_LOG = ROOT / "generated" / "ctx-legacy-whitelist.log"
+LEGACY_WHITELIST_LOG = _PATHS.join("generated", "ctx-legacy-whitelist.log")
 
 _MOD = None
 _REG = None

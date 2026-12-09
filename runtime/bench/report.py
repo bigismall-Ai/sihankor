@@ -21,11 +21,27 @@ from __future__ import annotations
 import json
 import re
 import sys
+
+# 树锚前言（R143.1）：自本件位置上行找引导件 py/boot.py（唯一名锚），把总台的搜索路径喂上；找不到即停。
+import sys as _sys
+from pathlib import Path as _Path
+
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：上行找不到 py/boot.py")
+
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 from datetime import datetime
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 树锚形＋登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 

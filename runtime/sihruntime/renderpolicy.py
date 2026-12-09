@@ -18,7 +18,9 @@ import os
 import tomllib
 from pathlib import Path
 
-DEFAULT_PATH = Path(__file__).resolve().parents[1] / "agents" / "render_policy.toml"
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+DEFAULT_PATH = boot.paths().join("runtime_config", "render_policy.toml")
 ENV_PATH = "SIH_RENDER_POLICY"
 
 #: 槽闭集。前四个是消息槽（正文必须逐字出现在最终 payload 里）；`channel` 是

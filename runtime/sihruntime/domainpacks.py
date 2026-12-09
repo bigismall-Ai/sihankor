@@ -47,6 +47,8 @@ import math
 import os
 import re
 import tomllib
+
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
 import urllib.parse
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -1408,7 +1410,7 @@ def _load_bundle(pack_dir: Path, *, path_id: str, catalog: dict,
 def _catalog(tasks_catalog=None) -> dict:
     """读任务类别表（agents/tasks.toml），返回 类别 → 配置 的映射。"""
     path = (Path(tasks_catalog).expanduser() if tasks_catalog
-            else Path(__file__).resolve().parent.parent / "agents" / "tasks.toml")
+            else boot.paths().join("runtime_config", "tasks.toml"))
     data = _read_toml(path)
     table = data.get("task")
     if not isinstance(table, dict):

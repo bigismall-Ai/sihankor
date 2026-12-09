@@ -32,9 +32,11 @@ from pathlib import Path
 
 from .canon import canonical_json, sha16
 
-ROOT = Path(__file__).resolve().parents[2]          # sihankor/（仓根，与 context.py 同口径）
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+ROOT = boot.repo_root(Path(__file__))               # sihankor/（仓根，与 context.py 同口径）
 POLICY_ENV = "SIH_WORKORDER_POLICY"
-POLICY_PATH = ROOT / "core" / "law" / "workorder-policy.toml"
+POLICY_PATH = _PATHS.join("core_law", "workorder-policy.toml")
 # 旧 str 任务白名单（照 SIH_CTX_LEGACY_WHITELIST 同款结构）：变量不设或文件不在
 # ＝名单空＝旧任务一律拒（fail-closed）。
 LEGACY_WHITELIST_ENV = "SIH_WO_LEGACY_WHITELIST"
@@ -43,12 +45,12 @@ LEGACY_WHITELIST_ENV = "SIH_WO_LEGACY_WHITELIST"
 COVERAGE_WHITELIST_ENV = "SIH_WO_COVERAGE_WHITELIST"
 # 意图事件账（AGT-17 的来源假设状态面）——py/intent_events.py 写、本件只读。
 INTENT_EVENTS_ENV = "SIH_INTENT_EVENTS"
-INTENT_EVENTS_PATH = ROOT / "core" / "law" / "intent-events.ndjson"
+INTENT_EVENTS_PATH = _PATHS.join("core_law", "intent-events.ndjson")
 # 假设生命周期参数件（[hypothesis] 段：κ 两值＋状态词）——认准态词现读、缺件即拒
 # （假设链接账批 law/intent-hypothesis-e2e，2026-11-10）。与 py/intent_events.py 的
 # 同式读法零 import 对表（测试钉同值）。
 INTENT_PARAMS_ENV = "SIH_INTENT_PARAMS"
-INTENT_PARAMS_PATH = ROOT / "core" / "law" / "intent-chain-params.toml"
+INTENT_PARAMS_PATH = _PATHS.join("core_law", "intent-chain-params.toml")
 
 
 class WorkorderError(Exception):

@@ -55,17 +55,21 @@ from .providers import (ProviderError, make_provider, normalize_reasoning_effort
                         WIRE_OPENAI, WIRE_KINDS)
 from .keybroker import BrokerError, KeyBroker
 
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_PATHS = boot.paths()
 RUNTIME = Path(__file__).resolve().parent.parent
-DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
+#: agents 数据位＝runtime_config 键（runtime/agents → engine/runtime/config；R143.5）。
+DEFAULT_AGENTS = _PATHS.join("runtime_config", "agents.toml")
 #: 批 81：能力面定义件（新名）；缺省加载优先它，agents.toml 作兼容别名。
-DEFAULT_CAPABILITIES = RUNTIME / "agents" / "capabilities.toml"
-DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
-DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
-DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
-DEFAULT_PROVIDERS = RUNTIME / "agents" / "providers.toml"
-DEFAULT_SIGNERS = RUNTIME / "agents" / "signers.toml"
-DEFAULT_CONTROL_ROSTER = RUNTIME / "agents" / "control-sessions.txt"
-DEFAULT_PLATES_LOCK = RUNTIME / "agents" / "plates.lock.json"
+DEFAULT_CAPABILITIES = _PATHS.join("runtime_config", "capabilities.toml")
+DEFAULT_PLAN = _PATHS.join("runtime_config", "plan.toml")
+DEFAULT_CTX_PROFILES = _PATHS.join("runtime_config", "ctx-profiles.toml")
+DEFAULT_TASKS = _PATHS.join("runtime_config", "tasks.toml")
+DEFAULT_PROVIDERS = _PATHS.join("runtime_config", "providers.toml")
+DEFAULT_SIGNERS = _PATHS.join("runtime_config", "signers.toml")
+DEFAULT_CONTROL_ROSTER = _PATHS.join("runtime_config", "control-sessions.txt")
+DEFAULT_PLATES_LOCK = _PATHS.join("runtime_config", "plates.lock.json")
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
@@ -1202,7 +1206,7 @@ class Engine:
         self.signers_path = Path(signers_path or os.environ.get("SIH_SIGNERS")
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
-                                or (self.root / "agents" / "plates.lock.json"))
+                                or self._default_plates_lock())
         # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。不给＝现读默认
         # 位置（环境变量 > 仓根 `.sih/` > 家目录 `.sih/`）。
         self.approval_keys = Path(approval_keys) if approval_keys else None
@@ -1393,6 +1397,24 @@ class Engine:
         return dict(row.get("shares") or {}) if row else {}
 
     # ---- 铭牌锁表（批 23，E-FINAL V2；R-06 三修 fv 一期）----
+    def _default_plates_lock(self) -> Path:
+        """锁表缺省位（跟引擎根走；零字面布局段——B019 审答必改2 续）。
+
+        引擎根自身是一棵仓树的顶（标记上行落到它自己）⇒ 该仓自己的
+        ``runtime_config`` 键位：真仓直跑＝真仓的锁，会话克隆＝克隆自己的锁。
+        引擎根不在仓顶（测试临时根／演习仓内工作区）⇒ 从键表现算
+        ``runtime_config`` 相对 ``engine_runtime`` 的相对位拼到引擎根上
+        （现布局＝agents、目标布局＝config，随布局自动对）——旧缺省逐字节复现。
+        """
+        try:
+            repo = boot.repo_root(self.root)
+        except SystemExit:
+            repo = None
+        if repo is not None and Path(repo).resolve() == self.root.resolve():
+            return boot.paths(repo).join("runtime_config", "plates.lock.json")
+        rel = os.path.relpath(_PATHS.get("runtime_config"), _PATHS.get("engine_runtime"))
+        return self.root / Path(rel) / "plates.lock.json"
+
     def _ensure_lock(self, epoch: str) -> None:
         """把本纪元铭牌表写进锁表（只追加、不覆盖、入 git）。
 

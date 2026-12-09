@@ -47,6 +47,10 @@ from . import named_deletion as memlaw07      # MEM-07 点名删除律（2026-11
 from .canon import canonical_json, sha16
 from .fuzzy_replace import fuzzy_replace   # 写饥饿批：old 逐字失败的空白不敏感回退
 
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_REPO_ROOT = boot.repo_root(Path(__file__))
+
 # 批 5：按行取回的单次上界。指针卡让模型知道「有东西没看到」，expand 负责把指定
 # 行段拿回来；但取回不许成为绕过上下文预算的后门（CTX-22 展开计费），所以单次
 # 取回有硬顶：行数与字符数两头同执，超出即截断并在返回里如实标 `truncated`。
@@ -1352,9 +1356,9 @@ def _source_rel(raw: str, root: Path) -> str | None:
 
 def _failure_set_module():
     """py/failure_set 模块（lazy import；部署缺 py/ 面＝None——F 抽取面缺席）。"""
-    repo = Path(__file__).resolve().parents[2]
-    if str(repo / "py") not in sys.path:
-        sys.path.insert(0, str(repo / "py"))
+    for _d in boot.import_surface_dirs():
+        if _d not in sys.path:
+            sys.path.insert(0, _d)
     try:
         import failure_set  # noqa: PLC0415——惰性 import（run_tests 求值面）
     except ImportError:
@@ -3163,7 +3167,7 @@ MEMORY_USAGE_VALUES = ("audit", "control", "calibration")
 
 def _memory_policy_path() -> Path:
     """政策件路径：仓根 core/law/memory-policy.toml（随仓走，不靠环境变量）。"""
-    return Path(__file__).resolve().parents[2] / MEMORY_POLICY_REL
+    return _REPO_ROOT / MEMORY_POLICY_REL
 
 
 def _memory_is_number(value) -> bool:

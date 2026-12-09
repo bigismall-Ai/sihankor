@@ -29,9 +29,13 @@ import time
 import tomllib
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-POLICY_PATH = REPO / "core" / "law" / "merge-review-policy.toml"
-sys.path.insert(0, str(REPO / "py"))
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+REPO = boot.repo_root(Path(__file__))
+POLICY_PATH = _PATHS.join("core_law", "merge-review-policy.toml")
+for _d in boot.import_surface_dirs():
+    if _d not in sys.path:
+        sys.path.insert(0, _d)
 import feedback  # noqa: E402  震荡桥走 py/feedback.py 既有入口（cmd_register 同款）
 
 

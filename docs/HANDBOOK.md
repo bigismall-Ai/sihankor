@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 5a50d37551feb574 -->
+<!-- inputs_sha: 1350c27bbf11cf6a -->
 
 # 运行时手册（机械投影）
 
@@ -152,7 +152,7 @@
 
 | 项 | 值 |
 |---|---|
-| 题库册 | runtime/bench/bank.toml |
+| 题库册 | engine_runtime/bench/bank.toml |
 | 题数 | 45（在册 45） |
 | 考场分布 | self 2、swe-bench-lite 20、swe-rebench 20、terminal-bench 3 |
 | 类别分布 | bugfix_nodes 40、recreate 5 |
@@ -177,7 +177,7 @@
 - 收敛提醒：步内预算已用比例达阈值、且本步尚无提案产物 → 恰投一次（「预算已过三分之二，开始收敛」）。
 - 停滞提醒：连续若干轮无新证据（新文件读取或新搜索模式，按账本现算）→ 恰投一次（「调查似在打转」）。
 - 两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。
-- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌runtime/agents/capabilities.toml。
+- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌能力面定义件（键 runtime_config／capabilities.toml）。
 
 | 计划 | 无提案收口比例 | 交付收口比例 |
 |---|---|---|
@@ -189,6 +189,6 @@
 
 - 无提案收口提醒：产提案步（能力面持有 propose_patch 的步——investigate／build 类）轮数过半仍无一次成功补丁提案 → 恰投一次（「请把当前诊断落成补丁提案——部分修复也可交付，空卷将按失败判」）。
 - 交付提醒：交付型步（能力面持有 present＋task_done 的步——build 类）轮数过半仍无一次 present 声明（被拒不算——被拒＝没声明成）→ 恰投一次（「请把已落盘的工作用 present 声明、task_done 收尾，让验收管线判定——红了会打回重试，按失败点迭代；没做完的部分如实写进 summary」）。
-- 比例住计划件 runtime/agents/plan.toml；本单计划没声明就沿用 recreate_loop 段（生产值所在段）；值 "0"／缺段＝关（行为逐字节不变）。
+- 比例住计划件（键 runtime_config／plan.toml）；本单计划没声明就沿用 recreate_loop 段（生产值所在段）；值 "0"／缺段＝关（行为逐字节不变）。
 - 无提案收口比例未校准 v1（20 题首分读数：空补丁 5 单 16-21 轮全在 30 轮上限内自然收口），候 bench/chat 多样化后重校。
 - 交付比例未校准 v1（真活冒烟 s5da56876e1 读数：30 轮 24 shell 1 write 零交付轮尽空卷），候施工多样化后重校。

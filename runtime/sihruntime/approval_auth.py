@@ -46,9 +46,11 @@ from pathlib import Path
 
 from .canon import canonical_json
 
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
 #: 政策件（法源侧判据面）——代码零闭集字面量，判据全从这里读。
-ROOT = Path(__file__).resolve().parents[2]
-LAW = ROOT / "core" / "law"
+ROOT = boot.repo_root(Path(__file__))
+LAW = _PATHS.get("core_law")
 POLICY_FILE = LAW / "approval-auth-policy.toml"
 
 

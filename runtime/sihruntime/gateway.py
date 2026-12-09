@@ -24,6 +24,10 @@ import urllib.error
 from pathlib import Path
 
 from .canon import canonical_json, sha16
+
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_REPO_ROOT = boot.repo_root(Path(__file__))
 from .devices import IMPL, PLATES, risk_hits
 from .providers import ProviderError, provider_accepts_events
 from . import guard as guardmod
@@ -235,7 +239,7 @@ class ApprovalRequired(Exception):
 
 def invoke_device_limited(func, workroot: Path, args: dict, **extra) -> dict:
     """AGT-45：网关设备执行统一占施工位；槽满即拒，不排队不静默超限。"""
-    with concurrency.slot("gateway", Path(__file__).resolve().parents[2]):
+    with concurrency.slot("gateway", _REPO_ROOT):
         return func(workroot, **args, **extra)
 
 

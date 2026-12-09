@@ -52,8 +52,10 @@ from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+_PATHS = boot.paths()
+RUNTIME = _PATHS.get("engine_runtime")
+REPO = boot.repo_root(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 
@@ -94,7 +96,7 @@ BENCH_DIR = RUNTIME / "bench"
 
 def bench_root() -> Path:
     """生成物根：下载缓存 ＋ 靶场 ＋ 成绩账（默认 generated/bench/，不入 git）。"""
-    return Path(os.environ.get(ROOT_ENV) or (REPO / "generated" / "bench"))
+    return Path(_PATHS.path("bench_generated_compat"))
 
 
 def sessions_root() -> Path:
@@ -4560,9 +4562,9 @@ def request_signature(qid: str, out: dict) -> str:
 
 
 #: 席卡（模型端口名录）路径——现读 `runtime/agents/providers.toml`。
-PROVIDERS_CARD = Path(__file__).resolve().parents[1] / "agents" / "providers.toml"
+PROVIDERS_CARD = _PATHS.join("runtime_config", "providers.toml")
 #: 批 84：计划册（选路的「在册」判据现读它；真校验归引擎装载面）。
-PLAN_CARD = Path(__file__).resolve().parents[1] / "agents" / "plan.toml"
+PLAN_CARD = _PATHS.join("runtime_config", "plan.toml")
 
 #: 端口模型清单探测的时限（批㉓ R5）——探针是开跑前的一道小问，不宜久等。
 PROBE_TIMEOUT_S = 10
