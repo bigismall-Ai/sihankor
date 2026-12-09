@@ -18,9 +18,16 @@ from dataclasses import replace
 from pathlib import Path
 
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+PROVIDER_V4_SCHEMA = PATHS.get("toolkit_devices") / "py" / "governance_provider_adapter" / "py" / "governance_provider_adapter" / "provider-v4.schema.json"
+PROVIDER_V4_GOLDEN = PATHS.get("toolkit_devices") / "py" / "governance_provider_adapter" / "py" / "governance_provider_adapter" / "provider-v4.golden.json"
+REPO = REPO_ROOT
 TOOLS = REPO_ROOT / "tools"
 ARTIFACT_INVENTORY = TOOLS / "zero_crypto_artifact_inventory.json"
+if str(TOOLS) not in sys.path:
+    sys.path.insert(0, str(TOOLS))
 EXTERNAL_ARTIFACTS = (
     REPO_ROOT.parent
     / "experiments"
@@ -32,10 +39,6 @@ EXTERNAL_ARTIFACTS = (
 )
 DECISION_CLAIM_SCHEMA = EXTERNAL_ARTIFACTS / "schemas" / "decision_claim_v2.schema.json"
 DECISION_CLAIM_GOLDEN = EXTERNAL_ARTIFACTS / "decision_claim_v2.golden.json"
-PROVIDER_V4_SCHEMA = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.schema.json"
-PROVIDER_V4_GOLDEN = REPO_ROOT / "py" / "governance_provider_adapter" / "provider-v4.golden.json"
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
 
 from run_zero_crypto_gate import main as run_gate_main  # noqa: E402
 from zero_crypto_gate import (  # noqa: E402
@@ -56,11 +59,8 @@ from zero_crypto_gate import (  # noqa: E402
     validate_ref_policy,
 )
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
 
 
 class GateLayerTests(unittest.TestCase):

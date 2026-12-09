@@ -23,9 +23,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import approval_auth  # noqa: E402
 from sihruntime.canon import canonical_json, sha16  # noqa: E402
@@ -34,6 +31,10 @@ from sihruntime.exec_audit import audit_session, load_signers  # noqa: E402
 from sihruntime.gateway import Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 PY = sys.executable
 
@@ -494,7 +495,10 @@ class TestCliFailClosed(AuthBase):
              "approve", "ap:manual1", "--by", "moc", "--reason", "我同意",
              "--session", sid],
             capture_output=True, text=True,
-            env={**os.environ, "PYTHONPATH": str(RUNTIME)})
+            # 子进程搜索路径经 boot 公开面显式给（不靠字面目录、不靠 cwd）：
+            # 仓根＋导入面目录集＋runtime 树（键 engine_runtime）。
+            env={**os.environ, "PYTHONPATH": os.pathsep.join(
+                [str(REPO), *boot.import_surface_dirs(REPO), str(RUNTIME)])})
         self.assertNotEqual(code.returncode, 0)
         self.assertIn("认证", code.stderr + code.stdout)
         self.assertEqual([e for e in eng.session(sid).ledger.events

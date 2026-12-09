@@ -18,7 +18,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+
+REPO = boot.repo_root(Path(__file__))
+# 本件手工改（B020）：LEDGER_ROOT 是可 env 选树的数据锚（iii 类，SIH_B26_LEDGER_ROOT
+# 指另一棵被审树）——不是找根，保持 env 优先语义原样；只把缺省 REPO 换登记形。
 LEDGER_ROOT = Path(os.environ.get(
     "SIH_B26_LEDGER_ROOT", str(REPO)
 )).expanduser().resolve()

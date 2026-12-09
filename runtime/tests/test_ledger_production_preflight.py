@@ -7,8 +7,7 @@
 
 跑法：:
 
-    cd runtime && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:../py:../tools python3 -B \\
-      -m unittest tests.test_ledger_production_preflight -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 """
 from __future__ import annotations
 
@@ -22,10 +21,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 sys.path.insert(0, str(REPO / "tools"))
+
 
 import ledgerdb  # noqa: E402
 import ledger_production_preflight as pp  # noqa: E402

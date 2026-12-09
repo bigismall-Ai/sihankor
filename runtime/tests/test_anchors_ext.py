@@ -15,8 +15,7 @@
   ⑤ 登记册双向脱钩：锚表漏登一件 → 红（covers 漏登＝双向脱钩红；整条漏登＝漏登即红）。
   ⑥ rust 面锚（链验族含 rust）：cargo test 配套负例在场。
 
-跑法（与全量同）：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3
--m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 """
 from __future__ import annotations
 
@@ -30,12 +29,10 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(REPO))
 
 import enforcement_registry as er  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 PROOFS = PATHS.get("runtime_proofs")
@@ -65,7 +62,9 @@ def run_anchor(script: str, tool: str) -> dict:
     if key in _RUN_CACHE:
         return _RUN_CACHE[key]
     env = dict(os.environ)
-    env.setdefault("PYTHONPATH", str(REPO))
+    # 兜底搜索路径经 boot 公开面给（不灌字面目录）：仓根＋导入面目录集
+    env.setdefault("PYTHONPATH", os.pathsep.join(
+        [str(REPO), *boot.import_surface_dirs(REPO)]))
     proc = subprocess.run([sys.executable, str(PROOFS / script)],
                           capture_output=True, text=True, timeout=900, env=env,
                           cwd=str(REPO))

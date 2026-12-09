@@ -7,8 +7,8 @@
 
 跑法（须先持 teamb-test.lock，单进程串行）::
 
-    env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:../py python3 -B -m unittest \
-      tests.test_cutover_preflight
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,12 +24,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-REPO = Path(__file__).resolve().parents[2]
-TEST_DIR = Path(__file__).resolve().parent
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 sys.path.insert(0, str(REPO / "tools"))
-if str(TEST_DIR) not in sys.path:
-    sys.path.insert(0, str(TEST_DIR))
+
+TEST_DIR = Path(__file__).resolve().parent
 
 from _shared_lock import shared_test_lock  # noqa: E402
 

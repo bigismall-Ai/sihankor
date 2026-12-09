@@ -17,7 +17,8 @@
      capabilities/bank 原址只剩指针；
   ⑦ 两面同式：py 面与 runtime 面读册器核心段逐字节相同、读同一册出同一值。
 
-跑法：``cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests``
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （零真模型调用——全用夹具 provider／剧本演员。）
 """
 from __future__ import annotations
@@ -36,11 +37,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.budget_policy import (BudgetPolicyError, agent_budget,  # noqa: E402
@@ -58,13 +54,15 @@ from bench import bank as bankmod                     # noqa: E402
 # 「可指定模块与夹具的分命令口」。
 from bench import runner as runnermod                 # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+REAL_BANK = PATHS.get("runtime_bench") / "bank.toml"
 
 #: 生产面件（法源根）。
 REAL_MANIFEST = PATHS.get("core_law") / "budget-policy.toml"
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_ALIAS = RUNTIME / "agents" / "agents.toml"
-REAL_BANK = RUNTIME / "bench" / "bank.toml"
 
 #: 用户裁定原话两句（册头必须原样记着，日期同）。
 RULING_QUOTE_ZERO = "预算不可越的数值可以改成 0，就是不设预算。"
