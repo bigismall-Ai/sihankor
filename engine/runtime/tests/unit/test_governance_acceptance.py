@@ -110,7 +110,7 @@ class GovernanceAcceptanceTests(unittest.TestCase):
         return self.workflow.conclude(request.request_id, AcceptanceState.ACCEPTED, 'all conditions passed', principal=self.acceptor, **self._payloads(request))
 
     def test_imports_this_worktree(self) -> None:
-        self.assertEqual(Path(acceptance_module.__file__).resolve(), REPO / 'py' / 'governance_acceptance' / '__init__.py')
+        self.assertEqual(Path(acceptance_module.__file__).resolve(), REPO / 'toolkit' / 'devices' / 'governance-acceptance' / 'src' / 'governance_acceptance' / '__init__.py')
 
     def test_valid_acceptance_uses_real_ledger_and_persists(self) -> None:
         request = self._review()
