@@ -19,8 +19,8 @@ import lease
 import ledgerdb
 import taskbook
 from page_ledger import writer
-from tests.test_page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS
-from tests.test_page_ledger_readover import ReadoverBase
+from _page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS
+from _page_ledger_readover import ReadoverBase
 
 class B18MergedReadProjection(ReadoverBase):
     """造一条冻结前旧行，再造一条冻结后活动页，验证读者看见两段历史。"""

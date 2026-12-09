@@ -25,14 +25,17 @@ import sqlite3
 import unittest
 from pathlib import Path
 from unittest import mock
-from unit.test_page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase
+from _page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase
+# 共用夹具（读旗的保存还原＋直改工作台）已搬进**唯一登记的夹具家**
+# （R204：测试件不许 import 别的家的测试件；被多家共用的那部分住夹具家）。
+from _page_ledger_readover import ReadoverBase
 import enforcement_registry as er
 import lease
 import taskbook
 from tests._tb_cli import tb_cli
 from page_ledger import writer
 from page_ledger import read as page_read
-from tests.test_page_ledger_e2e import run_cli
+from _page_ledger_e2e import run_cli
 from tests._ledger_mode import ModeSwitch
 from tests._ledger_mode import mode_session
 REPO = _wake.project_dir()
@@ -47,37 +50,6 @@ def _tb_cli(*argv: str) -> dict:
     会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。
     """
     return tb_cli(*argv)
-
-class ReadoverBase(AdapterBase):
-    """共用夹具：AdapterBase 全套（临时库/页根/env 还原）＋读旗的保存还原。"""
-
-    def setUp(self) -> None:
-        super().setUp()
-        self._saved['SIH_PAGE_LEDGER_READ'] = os.environ.get('SIH_PAGE_LEDGER_READ')
-        self.read_flag_on()
-
-    def read_flag_on(self) -> None:
-        """读面切页账——模式判据走**沙箱政策件**的 [page.mode] 段（旧旗已作废）。
-
-        旧口径两旗独立（读切页 ≠ 双写开着）；用例里需要双写时用 flag_on() 显式开，
-        两者互不牵动——故这里只切读面，写面沿用当前值。
-        """
-        self._mode_switch.read_pages()
-
-    def read_flag_off(self) -> None:
-        self._mode_switch.off()
-
-    def set_ops(self, page_id: str, ops: dict) -> None:
-        """直改本机工作台（篡改考题用；值按索引库口径 JSON 化落 TEXT）。"""
-        import json
-        conn = sqlite3.connect(str(self.page_root / 'index.sqlite'))
-        try:
-            conn.execute('DELETE FROM ops WHERE page_id = ?', (page_id,))
-            for key, value in ops.items():
-                conn.execute('INSERT INTO ops (page_id, key, value) VALUES (?, ?, ?)', (page_id, key, json.dumps(value)))
-            conn.commit()
-        finally:
-            conn.close()
 
 class FlagOffUnchanged(ReadoverBase):
     """型一：读旗缺省 off——三模块默认读路与旧读法逐行同形。"""

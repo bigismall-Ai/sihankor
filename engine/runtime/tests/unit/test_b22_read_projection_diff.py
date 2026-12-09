@@ -26,8 +26,8 @@ from page_ledger import archive_read, read as page_read
 from page_ledger.canon import canonical_json
 from page_ledger.migrate import freeze as freeze_old_ledger
 from page_ledger.migrate import migrate as migrate_old_ledger
-from tests.test_page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS
-from tests.test_page_ledger_readover import ReadoverBase
+from _page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS
+from _page_ledger_readover import ReadoverBase
 REPO = _wake.project_dir(Path(__file__))
 WORKSPACE = REPO.parent
 DEFAULT_B15_LEDGER = WORKSPACE / 'sihankor-wt-arch-prep' / 'experiments' / 'rigs' / 'architecture-prep' / 'adjudications' / 'evidence' / 'ADR-005' / 'current-1442-accident' / 'ledger.sqlite'
