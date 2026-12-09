@@ -246,7 +246,7 @@ def _attest_open_file(fixtures, run) -> list[tuple[str, bool, str]]:
     out.append(('在场夹具打开成文件源（path／name 齐）', v.type == '文件源' and v.data['name'] == name and (v.data['path'] == fx['rel']), f'得 {v.data}'))
     out.append(('不开写（打开前后文件字节不变）', fx['path'].read_bytes() == before, ''))
     try:
-        run({}, {'fixture_rel': _wake.rel('py', 'ironbird/fixtures/no-such.toml'), 'fixture_name': 'no-such'})
+        run({}, {'fixture_rel': 'py/ironbird/fixtures/no-such.toml', 'fixture_name': 'no-such'})
         bad = False
     except DeviceError:
         bad = True

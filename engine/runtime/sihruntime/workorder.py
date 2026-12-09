@@ -36,7 +36,7 @@ POLICY_PATH = _wake.path_join('core_law', 'workorder-policy.toml')
 LEGACY_WHITELIST_ENV = 'SIH_WO_LEGACY_WHITELIST'
 COVERAGE_WHITELIST_ENV = 'SIH_WO_COVERAGE_WHITELIST'
 INTENT_EVENTS_ENV = 'SIH_INTENT_EVENTS'
-INTENT_EVENTS_PATH = _wake.path_join('core_law', 'intent-events.ndjson')
+INTENT_EVENTS_PATH = _wake.path_join('records_ledger', 'intent-events/intent-events.ndjson')
 INTENT_PARAMS_ENV = 'SIH_INTENT_PARAMS'
 INTENT_PARAMS_PATH = _wake.path_join('core_law', 'intent-chain-params.toml')
 

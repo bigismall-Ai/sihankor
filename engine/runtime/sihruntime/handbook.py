@@ -179,7 +179,7 @@ def _packet_docs(root: Path) -> dict[str, dict]:
 
 def _signed_facts(root: Path) -> set[str]:
     """已签法条：人签／自动签事件所指签核包里的 changes.fact_id 并集（资产条目另算）。"""
-    events = _read_ndjson(root / _wake.rel('core_law', 'signoffs.ndjson'))
+    events = _read_ndjson(root / _wake.rel('records_ledger', 'signoffs-legacy/signoffs.ndjson'))
     packets = _packet_docs(root)
     signed: set[str] = set()
     for event in events:
@@ -241,7 +241,7 @@ def _asset_rows(root: Path) -> list[dict]:
     raw = doc.get('asset') or []
     if not isinstance(raw, list):
         raise HandbookError('core/law/assets.toml 的 asset 不是表数组')
-    events = _read_ndjson(root / _wake.rel('core_law', 'signoffs.ndjson'))
+    events = _read_ndjson(root / _wake.rel('records_ledger', 'signoffs-legacy/signoffs.ndjson'))
     packets = _packet_docs(root)
     retracted = {ev['target']['digest'] for ev in events if ev.get('kind') == 'signoff_retracted' and isinstance(ev.get('target'), dict) and isinstance(ev['target'].get('digest'), str)}
     latest: dict[str, int] = {}
