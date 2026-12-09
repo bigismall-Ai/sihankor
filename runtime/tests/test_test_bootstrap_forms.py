@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import ast
+import csv
 import os
 import unittest
 from pathlib import Path
@@ -29,16 +30,13 @@ REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 TESTS_DIR = PATHS.get("tests")
 
+#: 归属表（登记面）位置＝跑测器设备自有配置位键＋件名（按键取，不拼布局字面）。
+OWNER_TABLE = PATHS.join("runtime_tests_config", "ownership.csv")
+
 # 不碰清单（账本线）＋白名单＋他支所有件——逐件列名，不抄目录扫描。
-EXEMPT = {
-    # 白名单（R143 分类 ii，语义用）
-    "test_shell_isolation.py",
-    "test_entry_positions.py",
-    "test_import_surface_dirs.py",
-    # 另一支整件所有
-    "_mutation_kit.py",
-    # 本件
-    "test_test_bootstrap_forms.py",
+#: 不碰清单（账本线）逐件列名——**测试件**那部分单列（期望值按「登记了的测试件数
+#: 减去避让清单里的件数」算，B-05 第四段）；辅助件（_ledger_mode 等）不在测试件数里。
+SKIP_NAMES = {
     # 不碰清单（账本线 38 件；后 10 件在 1388eaee 不在盘，合流前预登记）
     "_ledger_mode.py",
     "test_b18_read_projection.py",
@@ -78,6 +76,20 @@ EXEMPT = {
     "test_taskbook_experiment_exam.py",
     "test_taskbook_runs_db.py",
     "test_writer_dual_write_contract.py",
+}
+
+#: 避让清单里的**测试件**名（期望值用；辅助件不算测试件）。
+SKIP_TEST_NAMES = {n for n in SKIP_NAMES if n.startswith("test_")}
+
+EXEMPT = SKIP_NAMES | {
+    # 白名单（R143 分类 ii，语义用）
+    "test_shell_isolation.py",
+    "test_entry_positions.py",
+    "test_import_surface_dirs.py",
+    # 另一支整件所有
+    "_mutation_kit.py",
+    # 本件
+    "test_test_bootstrap_forms.py",
 }
 
 
@@ -207,6 +219,48 @@ def _violations(path: Path) -> list[str]:
     return bad
 
 
+def _owner_rows() -> list[dict]:
+    """归属表（登记面）逐行——登记面＝谁是哪件测试、搬去哪（位置按键取）。"""
+    with OWNER_TABLE.open(encoding="utf-8") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _registered_test_rows() -> list[dict]:
+    """登记面里的**测试件**行（path 形如 runtime/tests/test_x.py）。"""
+    out = []
+    for row in _owner_rows():
+        rel = (row.get("path") or "").strip()
+        if rel.endswith(".py") and Path(rel).name.startswith("test_"):
+            out.append(row)
+    return out
+
+
+def _registered_test_positions() -> list[Path]:
+    """登记面登记的测试件**位置**（经键解析）——现位取键表；搬后位取登记的目标位。
+
+    位置一律按键取：现位＝``PATHS.resolve_declared(登记串)``（键表最长前缀解析）；
+    现位不在盘（搬家后）＝登记面的 ``target_owner`` 目录＋件名（仓根相对，经
+    ``repo_root`` 键拼）——**不按兄弟推、不抄目录扫描**。
+    """
+    out: list[Path] = []
+    for row in _registered_test_rows():
+        rel = (row.get("path") or "").strip()
+        name = Path(rel).name
+        try:
+            p = PATHS.resolve_declared(rel)
+        except Exception:  # noqa: BLE001  对不上任何键 ⇒ 走登记的目标位
+            p = None
+        if p is not None and p.is_file():
+            out.append(p)
+            continue
+        owner = (row.get("target_owner") or "").strip()
+        if owner:
+            cand = PATHS.get("repo_root") / owner / name
+            if cand.is_file():
+                out.append(cand)
+    return out
+
+
 class TestBootstrapForms(unittest.TestCase):
     """测试件一律登记形（R143.3）：不数父目录找仓根、不为找根插路径。"""
 
@@ -224,10 +278,18 @@ class TestBootstrapForms(unittest.TestCase):
             + "\n".join(offenders[:40]))
 
     def test_02_registered_form_shape_is_mechanical(self):
-        """已改件可机检：文件头含 boot.repo_root(Path(__file__)) 的件，
-        其模块级不得再有 sys.path 对 __file__ 派生目录的插（双保险）。"""
+        """已改件可机检：扫面按**登记面**取（归属表登记的测试件位置，经键解析）＋
+        tests 键目录，不再只扫一个键目录（搬后测试件散在三处目录）。
+
+        期望值＝「登记了的测试件数 − 避让清单里的件数」——两数都现算（归属表＋
+        不碰清单位），不写死数字（B-05 第四段）。
+        """
+        registered = _registered_test_rows()
+        expected = len(registered) - len(SKIP_TEST_NAMES)
+        scope = sorted(set(_registered_test_positions())
+                       | {p for p in TESTS_DIR.glob("*.py")})
         relist = 0
-        for p in sorted(TESTS_DIR.glob("*.py")):
+        for p in scope:
             if p.name == "__init__.py" or p.name in EXEMPT:
                 continue
             src = p.read_text(encoding="utf-8", errors="replace")
@@ -235,8 +297,10 @@ class TestBootstrapForms(unittest.TestCase):
                     "import boot" not in src[:2000]:
                 continue
             relist += 1
-        self.assertGreater(relist, 300,
-                           f"登记形件数异常少（{relist}）——绊线口径或大面回退")
+        self.assertGreaterEqual(
+            relist, expected,
+            f"登记形件数异常少（{relist} < 期望 {expected}＝登记测试件数 {len(registered)}"
+            f" − 避让清单件数 {len(SKIP_TEST_NAMES)}）——绊线口径或大面回退")
 
     def test_03_tripwire_catches_a_bad_header(self):
         """绊线自证：造一个旧形坏例（数父目录＋插引导面）必须红；看完即撤。
