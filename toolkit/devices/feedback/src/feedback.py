@@ -662,7 +662,11 @@ def selftest() -> int:
         results.append((name, bool(ok), str(detail)))
     tmp = Path(tempfile.mkdtemp(prefix='fb-selftest-'))
     try:
-        books = _wake.path_unchecked('core_mathematical_model')
+        # B-100：搬前此处取**沙箱**里的 books 面（sandbox.path(...)）——机械改写写成
+        # _wake.path_unchecked(...) 变成真仓面，沙箱自检便在真仓里 mkdir（FileExistsError，
+        # 且有写进真仓之险）⇒ 照搬前源码恢复（只恢复，不改别的）
+        sandbox = pathreg.Registry(tmp, registry_path=_wake.registry_path())
+        books = sandbox.path('core_mathematical_model')
         books.mkdir(parents=True)
         (books / 'demo.toml').write_text('[[formula]]\nfact_id = "D-01"\nsemantic_label = "样例法"\nexpression = "p(x) → q(x)"\ngloss = "样例。"\n\n[[formula]]\nfact_id = "D-02"\nsemantic_label = "样例法二"\nexpression = "r(x) → s(x)"\ngloss = "样例二。"\n', encoding='utf-8')
         (tmp / 'evidence.md').write_text('证据件。\n', encoding='utf-8')
