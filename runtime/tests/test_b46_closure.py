@@ -3,9 +3,10 @@
 全 mock：零真模型调用、零真端口、零真容器。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b46_closure.py -q
-  cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \
-      -p "test_b46_closure.py" -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,13 +19,6 @@ import time
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-for _p in (str(RUNTIME), str(RUNTIME.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-sys.path.insert(0, str(RUNTIME / "tests"))
 
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
@@ -42,7 +36,9 @@ from bench import runner as runnermod                          # noqa: E402
 
 from test_b42_liveness_e2e import _make_range, _write_mini_bank  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 册子骨架（测试用临时册——判据仍住**数据件**，码里零字面量）。
 POLICY_TMPL = """\

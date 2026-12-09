@@ -17,13 +17,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+ROOT = REPO
 
-ROOT = Path(__file__).resolve().parents[2]
 MODEL = PATHS.get("core_mathematical_model")
 BOOK = "agent-runtime.toml"
 REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"

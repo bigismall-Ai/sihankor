@@ -13,11 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = Path(__file__).resolve().parents[3]
-PY_DIR = REPO / "py"
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(PY_DIR))
 
 from governance_auth.contracts import (  # noqa: E402
     AuthorizationError,
@@ -41,6 +37,10 @@ from governance_integration.grant_consumer import (  # noqa: E402
 )
 from governance_recovery import RecoveryProtocol, read_active  # noqa: E402
 from governance_recovery.markers import load_markers  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 FIX_TMP = (

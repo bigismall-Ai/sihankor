@@ -7,7 +7,8 @@
           第 2 条 packet 挂起→tools.deferred→审批后下一轮恢复；参数坏条跳过；
           calls 预算按条扣；单调用旧路径一字不变。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -17,15 +18,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import providers  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _reply(*calls):

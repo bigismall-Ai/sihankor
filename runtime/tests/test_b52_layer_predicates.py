@@ -17,7 +17,8 @@
   五 自对表：册里每条声明 ↔ 机械生成的检查一一对应，漏一条即红。
   六 闸可杀不自证：闸自带负例自证（--selftest 五型）必须绿。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b52_layer_predicates.py -q`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -26,11 +27,12 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import layer_loading as ll  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 DEV_REL = "runtime/sihruntime/devices.py"
 

@@ -34,7 +34,8 @@
 → experiments/rigs/spec-page-ledger-v2.md §9（正式台账门：注册八处、
    selftest 六负例）→ 本件（考题面，兼 gate-wiring [[gate]] name=台账 的钉面件）
 → 用户裁定 2026-12-04「先修检查，再按检查搬账」（W3 诚实门判据，七～十二）。
-跑法：cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest discover -s tests -p 'test_page_ledger_gate.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -52,8 +53,6 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from cli_registry import docstring_first_line, load as load_registry  # noqa: E402
 from page_ledger import cli, dag, writer  # noqa: E402
@@ -62,6 +61,7 @@ from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 POLICY = load_policy()

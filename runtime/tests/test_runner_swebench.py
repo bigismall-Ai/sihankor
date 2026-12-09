@@ -29,8 +29,8 @@ docker 调用全走 subprocess（同批⑨口径，无 SDK）——本件用**�
 （录出入参 ＋ 按剧本造出抽出来的工作区）离线考；真镜像验证交考场机跑
 （官方 astropy 镜像 ~1GB，本机不真拷）。
 
-跑法：cd <repo> && env PYTHONPATH=src python3 -m unittest discover \
-      -s tests -p "test_runner_swebench.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -46,12 +46,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import runner as runnermod      # noqa: E402
 from bench.swebench import ingest_bank     # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 真跑档缺席的模型端口（如实回退用；证明流程走到了引擎面前）。
 ABSENT_PROVIDER = "no-such-provider"

@@ -21,8 +21,8 @@ not_found＋歧义标记，**不新增闭集值**。
   ⑤ 真歧义（无全等行、跨函数组）照旧 not_found＋歧义标记（批63 口径不松）；
   ⑥ 截断 id 唯一函数组（真 933 形）组判定照旧——既有路零漂移。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \
-    -p "test_bench_judge_prefix_exact_priority.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -30,10 +30,12 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 13318 的三个真实节点（前缀重叠族——短名是两个长名的**逐字前缀**）。
 NODE_SHORT = ("tests/test_config/test_config.py::"

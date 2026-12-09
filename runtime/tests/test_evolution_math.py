@@ -27,9 +27,6 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
 # 待开口：tide_poc 的函数级读面（load_records／load_and_register／
@@ -37,8 +34,10 @@ import tide_poc as tp  # noqa: E402  模型书加载器（唯一一份）
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。
 import witness as wit  # noqa: E402  见证设备（唯一一份）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
 #: 沙箱里的法源目录——按键表现位派生（不写目录字面）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 LAW_REL_PARTS = Path(PATHS.rel("core_law")).parts
 from tests._dev_cli import dev_cli  # noqa: E402  共享帮手（经总台跑设备命令面）
 # 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／

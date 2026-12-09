@@ -9,11 +9,11 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
 
-sys.path.insert(0, str(ROOT / "py"))
 
 import derive_check as dc  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
 
 BOOKS = ("anchor-algebra", "blobstore", "evidence", "evolution-control",
          "lease", "roundtrip-closure", "session-convergence")

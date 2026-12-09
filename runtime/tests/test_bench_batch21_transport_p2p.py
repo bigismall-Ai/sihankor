@@ -33,8 +33,8 @@
 
 零真模型调用：全走 mock provider／mock transport，不连真端点。
 
-跑法：`cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests \
-          -p "test_bench_batch21_transport_p2p.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -45,12 +45,6 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-for _p in (str(RUNTIME), str(REPO / "py")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_bench_real as BR                     # 夹具族同源复用（mini bank＋迷你靶场）
 from bench import bank as bankmod               # noqa: E402
@@ -61,6 +55,10 @@ from sihruntime import providers                # noqa: E402
 # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
 # 「可传仓根与账路的分设备命令口」。
 from sihruntime.ledger import Ledger            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 # ══════════════════════════════════════════════════════════════════════

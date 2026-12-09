@@ -19,17 +19,18 @@ test_page_ledger_readover／test_page_ledger_work_gate）各抄了一份同款�
 「status 空、detail 空」，测试据此断言等于在断言空气）。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_ledgerdb_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from tests._dev_cli import dev_cli  # noqa: E402  共享帮手（经总台跑设备命令面·第十二批并一份）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 TOOL = "taskbook"
 

@@ -14,9 +14,6 @@ import tempfile
 import unittest
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(REPO / "py"))
 
 import governance_acceptance as acceptance_module  # noqa: E402
 from governance_acceptance import evidence as evidence_module  # noqa: E402
@@ -67,6 +64,8 @@ from governance_auth import (  # noqa: E402
     WorkOrder,
 )
 from governance_ledger import AppendRequest, Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 
 class GovernanceAcceptanceTests(unittest.TestCase):

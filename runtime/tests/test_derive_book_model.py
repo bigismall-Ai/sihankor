@@ -10,13 +10,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
 import sys
 
-sys.path.insert(0, str(ROOT / "py"))
 
 import derive_check as dc  # noqa: E402
 import witness as wit  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
 # 待开口：witness 的函数级读面（eval_formula／load_formulas／load_cases／
 # EvalError 等）无命令口——CLI 注册表「witness」行只有 --list／--selftest／
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口

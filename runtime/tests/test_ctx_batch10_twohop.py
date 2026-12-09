@@ -16,10 +16,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime.devices import locator_entries, preflight  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 ENTRY_KEYS = {"path", "symbol", "lineno", "span", "reason"}
 REASONS = {"堆栈命中", "导入邻居", "调用图2跳", "任务词命中"}

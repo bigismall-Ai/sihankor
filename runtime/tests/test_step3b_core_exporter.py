@@ -11,11 +11,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
 
-REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = Path(__file__).resolve().parents[3]
-PY_DIR = REPO / "py"
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(PY_DIR))
 
 from governance_ledger import Ledger  # noqa: E402
 from governance_ledger.contracts import DEFAULT_EVENT_TYPE  # noqa: E402
@@ -35,6 +31,10 @@ from governance_replica.page_v2 import (  # noqa: E402
     EventPageV2Contract,
     decode_event_page_v2,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 FIX_TMP = (

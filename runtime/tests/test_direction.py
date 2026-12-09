@@ -1,7 +1,8 @@
 """D1 方向受理程序考题（law/direction-intake，2026-12-04）。
 
 考题面：五闸是否真能杀、方向签是否只许人、新裁定门是否只对新裁定生效。
-跑法：env PYTHONPATH=py python3 -m unittest runtime.tests.test_direction -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （本件不在「真机运行时」钉面内——该门钉面册属法源面，本批不动；负例同时由
  py/direction.py probe 与 direction gate 的内置自证真跑。）
 """
@@ -13,10 +14,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 import direction as D  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 GOAL = "G-MATH-MODEL-PARADIGM"

@@ -17,10 +17,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime.intentpipe import adapter, compress, contract  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def small_tree():

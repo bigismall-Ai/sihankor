@@ -24,8 +24,8 @@ Engine.create(workorder=快照件) 开仓三验全过——「对话→确认计
   「intent.hypothesis.* 三型永不进 exec2 可达闭集」，将来谁把侧账写点改写成
   ledger.append 形即红（届时照登记法走：白名单＋动态点）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \\
-          -p "test_intent_hypothesis_e2e.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -39,11 +39,6 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))                    # chat 写侧（e2e 对表用）
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 import chat_entry as ce                                # noqa: E402  chat 写侧（零 import 跨面，测试对表才双读）
@@ -54,6 +49,10 @@ from sihruntime import workorder as womod              # noqa: E402  runtime 读
 # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
 # 「可传仓根与账路的分设备命令口」。
 from sihruntime.engine import Engine, EngineError      # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_KAPPA = "intent.hypothesis.kappa_changed"

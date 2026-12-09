@@ -17,7 +17,8 @@ evidence_ref 指针（AGT-20）。按裁定，测试结果应是**一等段类**
   ⑤ 法册加载校验：新类字段闭集合规（坏值拒载）；
   ⑥ 引擎投递面：ctx 面（有装配面）证据走段不走通知；非 ctx 面照旧走通知（逐字节不变）。
 
-跑法：`cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests -p "test_ctx_batch20b_verify_result.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,12 +28,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-for p in (str(RUNTIME), str(REPO / "py")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、不私设规则）
 # 待开口：context_assembler 的函数级读面（assemble／load_registry／
@@ -42,7 +37,9 @@ import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、�
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 法册定标值（context-kinds@8；建议值，待主编排复核）。
 VERIFY_UNIT = 12000

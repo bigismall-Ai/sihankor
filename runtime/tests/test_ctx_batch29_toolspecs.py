@@ -21,9 +21,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import gates as gatesmod  # noqa: E402
@@ -34,6 +31,10 @@ from sihruntime.providers import (  # noqa: E402
     ENGINE_ONLY_TOOLS, TOOL_SCHEMAS, OpenAICompatible, ProviderError,
     _final, render_request, tool_specs,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 改前快照（批 29A 之前，用同一份固定请求现算）：请求体 sha256 与渲染器指纹。
 GOLDEN_BODY_SHA256 = "84afe0925ab65fac83f27012facf176fe79c5a0d8869eaa635e2632db023261d"

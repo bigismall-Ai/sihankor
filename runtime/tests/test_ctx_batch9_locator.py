@@ -17,9 +17,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import context as ctxmod  # noqa: E402
@@ -28,6 +25,10 @@ from sihruntime.devices import (  # noqa: E402
 )
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final, _tool  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 ENTRY_KEYS = {"path", "symbol", "lineno", "span", "reason"}
 

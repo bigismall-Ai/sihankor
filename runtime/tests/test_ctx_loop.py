@@ -9,7 +9,8 @@
      chat 模式**无**防线（预期⑤）
   ⑥ jf_streak 两形态：同指纹连续计数／指纹变化即重置
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,9 +19,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import coldface, context as ctxmod  # noqa: E402
 from sihruntime import engine as engmod, gateway as gwmod  # noqa: E402
@@ -28,6 +26,10 @@ from sihruntime import workorder as womod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json, sha16  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
 
 AGENT = {"id": "writer", "charter": "你是写手。", "tools": ["read_file"]}
 TASK = "把 calc.py 的加法修对"

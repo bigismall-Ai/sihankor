@@ -17,7 +17,8 @@
 命令崩了、输出不是 JSON、末行 JSON 不是对象——都算「设备没给出回执」。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_ledgerdb_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -25,10 +26,9 @@ import json
 import sys
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 

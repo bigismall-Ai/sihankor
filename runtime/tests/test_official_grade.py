@@ -21,8 +21,8 @@
 
 官方 harness 全程 **stub subprocess**（录 argv 不真跑）——真包真判卷交考场机。
 
-跑法：cd <repo> && env PYTHONPATH=src python3 -m unittest discover \
-      -s tests -p "test_official_grade.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -35,13 +35,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench.swebench import official_grade as og      # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-REPO = Path(__file__).resolve().parents[2]
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 一段像样的统一 diff（官方 harness 的 model_patch 形）。
 DIFF_A = """diff --git a/astropy/astropy/modeling/fitting.py b/astropy/astropy/modeling/fitting.py

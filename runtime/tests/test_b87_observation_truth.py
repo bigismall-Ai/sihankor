@@ -45,10 +45,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-for p in (str(REPO / "py"), str(REPO / "runtime")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 from sihruntime import convergence as convmod            # noqa: E402
 from sihruntime import devices as devicesmod              # noqa: E402
@@ -56,6 +52,9 @@ from sihruntime import liveness                           # noqa: E402
 from sihruntime import mirror as mirrormod                # noqa: E402
 from sihruntime.artifacts import Artifacts                # noqa: E402
 from sihruntime.engine import Engine, Session, fold       # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
 
 # ══════════════════════════════════════════════════════════════════════

@@ -4,7 +4,8 @@
 跑批走既有 `run_real` 全链（引擎→工位→判卷→成绩行）。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b42_liveness_e2e.py -q
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,12 +19,6 @@ import time
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-for _p in (str(RUNTIME), str(RUNTIME.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-sys.path.insert(0, str(RUNTIME / "tests"))
 
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
@@ -34,6 +29,10 @@ from bench import bank as bankmod                              # noqa: E402
 from bench import runner as runnermod                          # noqa: E402
 
 from test_b42_liveness import POLICY_TMPL, write_policy        # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 MINI_SCHEMA = """\
 [bank]

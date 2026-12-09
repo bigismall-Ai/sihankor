@@ -18,7 +18,8 @@ R-07 pure 字段／R-08 五本对齐／R-10 rust 域外钉死＋拒重键）＋�
     双双漏检（返回 True）；rust ledger.rs chain_verify 同病（代码面无 t 检查，
     新考题 chain_tamper_t_only_detected 在修前形态下 FAILED 实录）。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 discover -s tests -p "test_fv_phase1.py" -v`；性质锚两件另见
 runtime/proofs/（挂 runtime/tests/test_proofs.py 全量跑）。
 """
@@ -37,11 +38,6 @@ import unittest.mock
 from multiprocessing import get_context
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(RUNTIME))
 import _control_env  # noqa: F401,E402
 
 from sihruntime import workorder as womod  # noqa: E402
@@ -52,7 +48,9 @@ from sihruntime.exec_audit import verify_chain as audit_verify_chain  # noqa: E4
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 JUDGED_KIND = None  # setUpModule 现读政策件（事件名从法源来，不抄字面）
 

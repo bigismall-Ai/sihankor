@@ -21,7 +21,8 @@
   乙（撤轮数上限）：册子 [run].max_rounds 60→0；装载面 0 放行／负数·非整数·缺键
       照旧拒载；跑批面 limit_rounds＝0 时跳过两道轮数检查（token 档照旧执法）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 -p "test_bench_batch30_budget_rounds.py" -v`
 （零真模型调用——全用夹具 provider／剧本演员。）
 """
@@ -38,11 +39,6 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.artifacts import Artifacts            # noqa: E402
@@ -61,12 +57,14 @@ from sihruntime.policy import load_capability_set       # noqa: E402
 from bench import bank as bankmod                       # noqa: E402
 from bench import runner as runnermod                   # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+REAL_BANK = PATHS.get("runtime_bench") / "bank.toml"
 
 #: 生产面件（法源根）。
 REAL_BOOK = PATHS.get("core_law") / "budget-policy.toml"
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_BANK = RUNTIME / "bench" / "bank.toml"
 
 #: 工单 §丙 考题 2／3／4：不动档的基线值（照改动前逐条抄下）。
 #: 【批㉞修正（2026-11-25 用户裁定「内层过程限制全撤」）】calls 档已一并归 0＝不设

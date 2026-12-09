@@ -17,9 +17,7 @@
 覆盖到用例隔离目录，避免调用方的默认库路径污染授权矩阵；未授权负例只清两枚授权变量。
 
 跑法（仓根）：
-  env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py \
-      SIH_TEST_TMP_ROOT=<隔离根> \
-      python3 runtime/tests/test_page_ledger_cli_auth_matrix.py -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 """
 from __future__ import annotations
 
@@ -36,12 +34,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from page_ledger import cli  # noqa: E402
 from page_ledger.fence import AUTH_ENV as CUTOVER_AUTH  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 WRITE_AUTH = "SIH_LEDGER_WRITE_AUTHORIZED"
 DEFAULT_FIX_TMP = (REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"

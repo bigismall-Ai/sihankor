@@ -9,7 +9,8 @@ close 的考题面按 `runtime/tests/test_*.py` 找卷，故把「定理类型�
 这条本批新增的保证写成机械回归，后续谁改坏链接件或证明文件都会当场红。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m unittest tests.test_u3_agentrt_formula_proofs -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,13 +19,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import formula_link as fl  # noqa: E402  语句链接闸（本批新增保证的唯一判据）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 BOOK = PATHS.get("core_mathematical_model") / "agent-runtime.toml"
 FACTS = ("AGT-25", "AGT-29", "AGT-32", "AGT-38", "AGT-43")

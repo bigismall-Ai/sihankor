@@ -19,8 +19,8 @@ Traceback 红——红得起来才算负例）：
   ProposerAbsent「端点不可达」）——整跑 exit 0、stderr 无 Traceback、会话账
   intent.routed.reason＝端点不可达＋缺席行如实（不吞原因）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \\
-          -p "test_intent_llm_absent_wrap.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -32,16 +32,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))                    # chat 写侧（chat_entry/chat_proposer）
 
 import chat_entry as ce                                 # noqa: E402
 import chat_proposer                                    # noqa: E402  传输层缺席闭集原件
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 ABSENT_INTENT = "给工具库加一个 slugify 函数并附三个单元测试用例"
 

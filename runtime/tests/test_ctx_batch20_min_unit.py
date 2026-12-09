@@ -20,12 +20,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-for p in (str(RUNTIME), str(REPO / "py")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、不私设规则）
 # 待开口：context_assembler 的函数级读面（assemble／load_registry／
@@ -36,7 +30,9 @@ from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 法册定标后的 tool-result 单元上限（context-kinds@7，2026-11-21 用户裁定）。
 TOOL_RESULT_UNIT = 12000

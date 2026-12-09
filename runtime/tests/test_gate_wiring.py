@@ -3,7 +3,8 @@
 法源面：core/law/enforcement-registry.toml（登记册三态与机核钉）
 判据面：core/law/gate-wiring.toml（钉面／执法面／留红码闭集）
 执法面：py/gate_wiring.py（接门核验器）、py/runtime_tests.py（真机运行时门）
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_gate_wiring.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 五型（先红后绿，每型必须红得起来）：
   ① 断链数下降且逐项可点名：接门批后接门批桶断链数 ≤ 接门批前，且每条断链行带留红码可点名；
@@ -23,9 +24,6 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import cli_registry as cr  # noqa: E402 三方共用同一读法（sih／gates／guide），防漂成两本账
 # 指针：登记册键闭集（ENTRY_KEYS）两条断言已移入 enforcement_registry 自己的
@@ -33,7 +31,9 @@ import cli_registry as cr  # noqa: E402 三方共用同一读法（sih／gates�
 # enforcement_registry（那是一对 cross 对，见设计件 §3.3 栏三第五对）。
 import gate_wiring as gw  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 REGISTRY = PATHS.get("core_law") / "enforcement-registry.toml"
 WIRING = PATHS.get("core_law") / "gate-wiring.toml"

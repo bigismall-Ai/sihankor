@@ -6,7 +6,8 @@
   负例二  草案与目标重复段冲突（同名标题／逐字重复正文段）→ 拒渲红
   负例三  patch 落点落在哲学仓内 → 拒写红（工程永不写哲学仓）
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_b59_philosophy_patch.py`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 形制：全离线（临时牙床＝临时目标件）＋真仓冒烟（对真哲学仓目标只读渲 patch）。
 """
 from __future__ import annotations
@@ -18,11 +19,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 TOOL = PATHS.get("file_py_render_philosophy_patch_py")
 DRAFT = PATHS.get("experiments") / "philosophy-feedback" / "R2-assay-support.draft.md"
 TEMPLATE = PATHS.get("experiments") / "philosophy-feedback" / "TEMPLATE.md"

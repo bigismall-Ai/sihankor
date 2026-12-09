@@ -12,7 +12,8 @@
   GRA-10 血缘认上游   —— 悬空上游当场拒；派生必落在血缘闭包里（正反两臂）。
   GRA-03 不存倒表     —— 反查现算，不存倒着的表（结构面断言＋负臂自证有牙）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_b49_gra_negatives.py`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -23,13 +24,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import tide_poc  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 疑似倒表命名的提示词（模块层存量倒表＝违反 GRA-03）。
 REVERSE_HINTS = ("reverse", "rev_", "inverted", "backward", "upstream_index")

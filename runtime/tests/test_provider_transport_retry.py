@@ -12,8 +12,8 @@ Found`（网关抖动形态之一）与 `Remote end closed connection without re
   ④ 429 老路回归不变（限流照旧走指数退避／Retry-After）；
   ⑤ 非 chat/completions 形的 404 → 也不重试（这条专治「把真配置错拖成慢死」）。
 
-跑法：cd runtime && PYTHONPATH=. python3 -m unittest discover -s tests \
-          -p "test_provider_transport_retry.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 import io
 import json

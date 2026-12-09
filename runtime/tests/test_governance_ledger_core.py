@@ -11,9 +11,6 @@ import time
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-PY_DIR = REPO / "py"
-sys.path.insert(0, str(PY_DIR))
 
 from _shared_lock import shared_test_lock  # noqa: E402
 from governance_ledger import (  # noqa: E402
@@ -25,6 +22,10 @@ from governance_ledger import (  # noqa: E402
     production_only,
     require_production_gate,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 CHILD_EXTERNAL_SCRIPT = r"""

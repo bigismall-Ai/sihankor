@@ -28,8 +28,8 @@
   ⑧ 成绩行新列齐全（闭集两份一致）；ts_end＝落账时戳；
   ⑨ `sih bench scorecard --timeline`：只读投影（账字节不变），JSON 末行同构。
 
-跑法：cd <runtime> && env PYTHONPATH=.. python3 -m unittest discover -s tests \
-    -p "test_bench_score_dataset.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -42,12 +42,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import bank as bankmod            # noqa: E402
 from bench import cli as climod              # noqa: E402
 from bench import runner as runnermod        # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 新列清单（本批扩位——与 bank.toml [run].scorecard_fields 追加段一致）。
 NEW_FIELDS = ("engine_version", "engine_deploy", "provider", "model",

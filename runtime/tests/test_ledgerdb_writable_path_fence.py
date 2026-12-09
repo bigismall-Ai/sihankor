@@ -16,8 +16,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from ledgerdb import (  # noqa: E402
@@ -29,6 +27,8 @@ from ledgerdb import (  # noqa: E402
     load_policy,
     verify_chain,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 DEFAULT_ISOLATED_ROOT = (
     REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"

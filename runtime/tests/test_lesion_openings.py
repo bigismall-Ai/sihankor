@@ -7,7 +7,8 @@
   三、human（读面）：人报病灶现势（从事件账单遍推导，不落账）。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_lesion_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 全件在临时沙箱仓里跑（真政策件照抄＋夹具源件），不碰仓内主检出、不写生产病灶账。
 """
@@ -20,14 +21,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from boot import call, paths  # noqa: E402  唯一引导件（按名跑设备／键表现位）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
 TOOL = "lesion"
 
-PATHS = paths()
 #: 法源面与沙箱布局一律**按键取位**（键表现位；不写目录字面——第十二批·乙一段）
 LAW_PARTS = Path(PATHS.rel("core_law")).parts
 POLICY_SRC = PATHS.get("core_law") / "lesion-policy.toml"

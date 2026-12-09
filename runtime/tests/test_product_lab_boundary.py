@@ -12,7 +12,8 @@
 五 门真跑：`py/header_claims.py --check` 绿（H-9 随门每次执行）。
 
 坏料全住 tempfile（照 claim_checks 先例：跑考题不改盘上法册）。
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -k product_lab_boundary`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -26,18 +27,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(ROOT / "py"))
 
 import claim_checks as cc  # noqa: E402
 import header_claims as hc  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = ROOT
 
 CLAIMS = PATHS.get("core_law") / "header-claims.toml"
 RULING = PATHS.get("core_law") / "rulings" / "product-lab-boundary.md"

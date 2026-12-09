@@ -28,7 +28,8 @@ Mac Clash 7897，**只绑 127.0.0.1**）——判卷容器无 proxy env，直连
   ⑤ 账上 network_route 如实：判卷明细带投影；成绩行闭集扩位后行键对表；
      append_score 落账读得回；没进判卷的行 route＝null（不冒充）。
 
-跑法：cd <runtime> && python3 -m pytest tests/test_bench_netpolicy.py -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -41,13 +42,15 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
 from bench import netpolicy                  # noqa: E402
 from bench import bank as bankmod            # noqa: E402
 from bench import runner as runnermod        # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 官方跑测命令与输出（假名——零题目知识： argv 断言不读命令内容）。
 OFFICIAL_CMD = "pytest -rA pkg/tests/test_a.py"

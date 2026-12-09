@@ -21,7 +21,8 @@
   ⑤ override 只影响 bench：chat/live 装配的 builder 预算仍 120 万（全局
      数据件未动）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （零真模型调用——全用夹具 provider／剧本演员。）
 """
 from __future__ import annotations
@@ -38,10 +39,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.artifacts import Artifacts            # noqa: E402
@@ -58,11 +55,15 @@ from bench import bank as bankmod                     # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from bench import runner as runnermod                 # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+REAL_BANK = PATHS.get("runtime_bench") / "bank.toml"
 
 #: 生产面能力面件（权威）与兼容别名（两处同批同记）。
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_ALIAS = RUNTIME / "agents" / "agents.toml"
-REAL_BANK = RUNTIME / "bench" / "bank.toml"
 
 #: 用户裁定原话（语义注释必须原样记着这一句＋日期）。
 RULING_QUOTE = "预算不可越的数值可以改成 0，就是不设预算"

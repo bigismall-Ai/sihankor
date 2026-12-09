@@ -9,7 +9,8 @@
 同款对表执法登记册的钉面（不重造）：登记册按 fact_id 罩全部公式，本测试断言
 enforced 条目集 ⊆ 句子钉面（句子钉罩全部 173 条，执法登记的语义钉按 fact_id 消费同一张钉面）。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 篡改夹具全住 tempfile（照 test_enforcement_registry 先例：跑考题不改盘上法册）。
 """
 from __future__ import annotations
@@ -22,18 +23,15 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(ROOT / "py"))
-sys.path.insert(0, str(ROOT))
 
 import tide_poc as tp  # noqa: E402  身份计算复用潮汐机械（权威＝Python 法源侧）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = ROOT
 # 待开口：tide_poc 的函数级读面（load_records／load_and_register／
 # validate_records／REG／MODEL_DIR 等）无命令口——CLI 注册表「tide-poc」行只有
 # --hook 单参（只跑钩子投影）；待设备开口「可指定模型目录的读命令口」。

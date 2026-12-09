@@ -9,10 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = Path(__file__).resolve().parents[3]
-PY_DIR = REPO / "py"
-sys.path.insert(0, str(PY_DIR))
 
 from _shared_lock import shared_test_lock  # noqa: E402
 from governance_ledger import AppendRequest, Ledger, LedgerError  # noqa: E402
@@ -23,6 +20,10 @@ from governance_ledger.contracts import (  # noqa: E402
 )
 from governance_ledger.store import SCHEMA, connect  # noqa: E402
 from governance_replica.freeze import LedgerControlLedger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 FIX_TMP = (

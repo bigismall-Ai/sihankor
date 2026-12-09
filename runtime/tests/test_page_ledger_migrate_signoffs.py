@@ -24,8 +24,8 @@
       各成一页（来源行指纹不同→页不同），一包一决不红；逐字节重复行同页只发一次。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py SIH_LEDGER_DB=/tmp/v2e-old.sqlite python3.12 -m unittest \
-      tests.test_page_ledger_migrate_signoffs
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 坏料全住 tempfile；不写 ~/.sih、不碰生产库、不 commit；真实包仓/授权状账本只读。
 
 授权链：用户裁定 2026-12-03「35 行历史签收按批准过记」→ 2026-12-04 回炉（批准范围
@@ -41,8 +41,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import migrate_signoffs as MS  # noqa: E402
 from page_ledger import signoff_pages as SP  # noqa: E402
@@ -51,6 +49,7 @@ from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 POLICY = load_policy()

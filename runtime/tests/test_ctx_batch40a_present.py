@@ -11,7 +11,8 @@
   八 全满足 → 落 task.done；经引擎跑完整计划 → 会话 completed；
   九 当前步骤挂了 gate 且门未 pass → 拒（拿 gate.evaluated 核对）。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -23,9 +24,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.canon import sha16  # noqa: E402
@@ -33,6 +31,10 @@ from sihruntime.devices import DeviceError, present, task_done  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 BASE = "old content\n"
 

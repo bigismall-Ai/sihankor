@@ -12,8 +12,8 @@
      Authorization 头逐字相同）；
   ④ **secret 不泄漏**：钥匙不进回执／日志／异常／成绩账／账本。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest \\
-    test_b84_intent_key_chain -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,11 +27,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-for _p in (str(RUNTIME), str(REPO)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 from sihruntime import providers as providers_mod                # noqa: E402
 from sihruntime.engine import Engine                             # noqa: E402
@@ -42,6 +37,10 @@ from bench import runner as runnermod                            # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 import _control_env  # noqa: E402,F401——旧 str 任务白名单（AGT-17 过渡豁免面）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 假密钥（夹具用；真实钥匙永不进仓、绝不进测试）
 SECRET = "b84-fixture-secret-9f2c7a"

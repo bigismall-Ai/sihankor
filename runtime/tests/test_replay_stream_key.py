@@ -15,7 +15,8 @@ temperature 逐字节一致。
   ② body 内容改一个字（同样物件自洽）→ replay 照旧红——传输键豁免不放宽
      内容比对（承 test_ctx_body_hash 的负例一）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_replay_stream_key.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -28,9 +29,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import engine as engine_mod  # noqa: E402
@@ -40,6 +38,10 @@ from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import (  # noqa: E402
     ScriptedSelf, ScriptedVerifier, ScriptedWriter)
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 传输键（与引擎 TRANSPORT_BODY_KEYS 同源；考题自报，防常量漂移无声）。
 STREAM_KEY = "stream"

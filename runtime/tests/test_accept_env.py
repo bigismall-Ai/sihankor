@@ -4,8 +4,6 @@ import unittest
 from pathlib import Path
 
 # parents[2]=仓库根，parents[1]=runtime——sihruntime 住 runtime/ 下，两条都入路。
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sihruntime.devices import shell
 

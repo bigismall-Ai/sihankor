@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """模型覆盖三态闸考题（model-coverage）——先红后绿八型。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_model_coverage.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 八型（预注册）：
   ①未登记机关 → 门红＋点名            ⑤真锚 → 门绿
@@ -20,10 +21,9 @@ from datetime import date
 from pathlib import Path
 import sys
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 _spec = importlib.util.spec_from_file_location("model_coverage", PATHS.get("file_py_model_coverage_py"))

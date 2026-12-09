@@ -34,8 +34,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
@@ -44,11 +42,11 @@ from sihruntime.intentpipe import (compress, fold, metrics, pipeline,  # noqa: E
 from sihruntime.intentpipe import cards  # noqa: E402
 from sihruntime.intentpipe import fill as fill_mod  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 PACKAGE = PATHS.get("runtime_sihruntime") / "intentpipe"
 ASSETS = PACKAGE / "assets"

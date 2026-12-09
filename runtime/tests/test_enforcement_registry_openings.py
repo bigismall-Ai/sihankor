@@ -8,7 +8,8 @@
   三、ledger-append（写面·可指定账路）：追一行门禁台账（只追加）。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_enforcement_registry_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 替身账路一律落临时目录（不碰生产门禁账 core/law/gate-ledger.ndjson）。
 """
@@ -21,10 +22,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 TOOL = "enforcement-registry"
 

@@ -4,7 +4,8 @@
 ①入口合规叶组 ②越形回退机械 ③缺席回退机械 ④再过形合格卡 ⑤再过形越形抛红
 ⑥输入红线（签名只收人话/LLM 内容/验收节点三源）⑦内置适配器工厂缺席即抛。
 考题面全部夹具化（fake seat 注入，零真模型调用）。
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_bench_intent_seat.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 

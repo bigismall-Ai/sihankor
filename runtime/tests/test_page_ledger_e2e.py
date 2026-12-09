@@ -13,7 +13,8 @@
   四、红面接线：删检查点页后 verify --require-checkpoint 红（未覆盖）、
       reconcile 红（索引多页）；verify 不带旗仍绿（清单面完好）。
 
-跑法：`cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_e2e`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 坏料全住 tempfile——不写 ~/.sih、不碰生产 ledger.sqlite、不动旧账文件。
 
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
@@ -32,8 +33,6 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 # 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
@@ -56,6 +55,8 @@ from page_ledger.writer import close_batch  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 from page_ledger.work import work_key as compute_work_key  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 POLICY = load_policy()
 # 测试时钟：以当前 UTC 为基准并留 10 分钟余量，页时间全部落在过去，

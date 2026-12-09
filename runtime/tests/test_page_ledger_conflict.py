@@ -10,7 +10,8 @@
   七、裁决页自身合规（页模型校验绿、resolves 排序去重）。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_conflict
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,8 +19,6 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger.conflict import (  # noqa: E402
     build_resolution, conflicts, unresolved,
@@ -31,6 +30,8 @@ from tests.test_page_ledger_dag import (  # noqa: E402
     POLICY, TS, TS2, WK, make_dispatch, make_gate, make_genesis, make_lease,
     make_result, make_taskbook, page_id,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 
 def _ids(entry: dict) -> set[str]:

@@ -34,10 +34,12 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 真容（判卷容器实跑 75s 抓获）：pytest `-rA` 摘要行的 FAILED 行**带异常尾巴**。
 TRUE_CONTAINER_FAILED_LINE = (

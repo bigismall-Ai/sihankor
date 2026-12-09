@@ -13,7 +13,8 @@
   八、require-checkpoint 覆盖红函数：未被任何检查点头覆盖的非控制页即红。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_manifest_checkpoint
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -21,8 +22,6 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import dag  # noqa: E402
 from page_ledger.checkpoint import (  # noqa: E402
@@ -36,6 +35,8 @@ from page_ledger.page import build_page  # noqa: E402
 from tests.test_page_ledger_dag import (  # noqa: E402
     POLICY, TS, TS2, make_gate, make_genesis, page_id,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 
 class ManifestTest(unittest.TestCase):

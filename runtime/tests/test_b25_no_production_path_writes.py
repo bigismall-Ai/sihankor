@@ -18,11 +18,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-REPO = Path(__file__).resolve().parents[2]
 import sys
-sys.path.insert(0, str(REPO / "py"))
 import sys
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 RUNTIME_TESTS = PATHS.path("tests")
 ALLOW_MARKER = re.compile(r"^#\s*b25-allow-production-write:\s*(\S.*)$")

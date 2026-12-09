@@ -14,8 +14,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
@@ -25,6 +23,10 @@ from sihruntime.devices import (  # noqa: E402
 )
 from sihruntime.gateway import Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 AGENT = {
     "id": "writer", "charter": "写手", "provider": "scripted-writer", "model": "demo",

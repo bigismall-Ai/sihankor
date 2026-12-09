@@ -16,8 +16,8 @@
   ⑦ 审阅修正：绑定**非空才写**进 base ⇒ 无 compiled 的旧会话**不多空键**。
 
 跑法：
-  env PYTHONPATH=runtime:py:runtime/tests python3 -m unittest discover \
-      -s runtime/tests -p 'test_b88b_intent_bench_binding.py'
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -30,17 +30,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))
 
 from bench import runner as runnermod                     # noqa: E402
 from sihruntime import workorder as womod                # noqa: E402
 from sihruntime.artifacts import Artifacts               # noqa: E402
 from sihruntime.ledger import Ledger                     # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 PARAMS_ENV = womod.INTENT_PARAMS_ENV
 

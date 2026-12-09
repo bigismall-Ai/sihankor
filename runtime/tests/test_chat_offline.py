@@ -13,8 +13,8 @@
   ④ chat_proposer.resolve_endpoint() 离线时返 ("", "", "", "unconfigured")。
 
 夹具全是合成件（假域名·假钥匙·临时目录·不进 git）：不碰本机接入件、不读真钥匙值。
-跑法：env PYTHONPATH=runtime python3 -m unittest discover -s runtime/tests \
-        -p "test_chat_offline.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 import os
 import sys
@@ -22,11 +22,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import chat_proposer          # noqa: E402  （须在 sys.path 之后再导）
 import seats                  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 # 夹具接入件（合成件·假域名·假钥匙）：远端一条＋本地件一条。
 FIXTURE_ACCESS = """[fx-cloud]

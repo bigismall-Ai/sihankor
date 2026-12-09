@@ -8,8 +8,8 @@
 
 跑法（须先持 teamb-test.lock，单进程串行）：::
 
-    env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:../py python3 -m unittest \
-      tests.test_b22_read_projection_diff
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -33,8 +33,9 @@ from tests.test_page_ledger_adapters import (  # noqa: E402
     DEFAULT_LEDGER_RUNS,
 )
 from tests.test_page_ledger_readover import ReadoverBase  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
-REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = REPO.parent
 DEFAULT_B15_LEDGER = (
     WORKSPACE

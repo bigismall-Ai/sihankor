@@ -41,12 +41,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod                     # noqa: E402
 from bench import runner as runnermod                   # noqa: E402
 from bench.swebench import convert as conv              # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 # ══════════════════════════════════════════════════════════════════════
 # 夹具：官方 eval_script（django 形带 locale 前置／astropy 形无 locale）

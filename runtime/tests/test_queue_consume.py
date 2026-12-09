@@ -27,16 +27,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import queue_consume as qc  # noqa: E402 排队与消费执法面（py/queue_consume.py）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+REPO = REPO_ROOT
 
 POLICY_PATH = PATHS.get("core_law") / "lease-policy.toml"
 

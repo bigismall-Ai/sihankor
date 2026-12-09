@@ -27,7 +27,8 @@ calls／max_turns 与外层轮数同性质，一并归 0＝不设。防故障由
   6 回归：批㉚（test_bench_batch30_budget_rounds.py）＋批㉖ token 三件＋budget
     家族＋transport 三件全绿（另件跑，见 out-b34.md）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 -p "test_b34_inner_limits_zero.py" -v`
 （零真模型调用——全用夹具 provider／剧本演员。）
 """
@@ -42,11 +43,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.artifacts import Artifacts            # noqa: E402
@@ -60,7 +56,9 @@ from sihruntime.policy import (PolicyError, load_capability_set,  # noqa: E402
                                load_tasks)
 from sihruntime.providers import PROVIDERS            # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 生产面件（法源根）。
 REAL_BOOK = PATHS.get("core_law") / "budget-policy.toml"

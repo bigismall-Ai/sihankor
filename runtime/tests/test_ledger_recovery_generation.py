@@ -25,8 +25,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from page_ledger import cli as page_cli  # noqa: E402
@@ -39,6 +37,8 @@ from page_ledger.migrate import (  # noqa: E402
 )
 from page_ledger.policy import WATERMARK_KEYS, load_policy as load_page_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 FIX_TMP = Path(os.environ.get(
     "SIH_TEST_TMP_ROOT",

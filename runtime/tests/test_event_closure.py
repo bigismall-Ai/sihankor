@@ -17,8 +17,9 @@
      三型（RESERVED_EVENT_TYPES）单列点名，不当作漏登。
 
 用法：
-    cd runtime && env PYTHONPATH=. python3 -m unittest tests.test_event_closure
-    env PYTHONPATH=. python3 runtime/tests/test_event_closure.py   # 只读盘点
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
 已知边界（写清不扩）：只认直接 `…ledger.append` 调用；若将来出现
 `lg = s.ledger; lg.append(…)` 这类别名转发，扫描器看不见——落码时按动态点登记，
@@ -34,17 +35,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import devices as dev  # noqa: E402
 from sihruntime.exec_audit import (  # noqa: E402
     DYNAMIC_LEDGER_SITES, EXEC2_EVENT_TYPES, RESERVED_EVENT_TYPES,
 )
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 目录级排除：构建产物与依赖，不是源码。
 #: `generated` 在列：生成物面（题库批的下载缓存与靶场落在 generated/bench/）不入

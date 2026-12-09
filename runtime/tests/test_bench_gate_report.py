@@ -10,7 +10,8 @@
   ⑩ 重放确定性：同一本账双跑，输出逐字节同；
   ⑪ 零外部源：账目录旁摆干扰件，输出零变化（只读两本账）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_bench_gate_report.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -21,15 +22,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod        # noqa: E402
 from bench import report as reportmod    # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 探针题库（判据闭集与成绩账字段闭集现读；终态映射段供跑批器用）。
 MINI_SCHEMA = """\

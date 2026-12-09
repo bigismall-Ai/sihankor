@@ -29,7 +29,8 @@
      证据不在场则**跳过**——不造数）；
   ⑥ 回归家族＋历批考题不回红（由批次回归跑令覆盖，不在本件内自证）。
 
-**跑法**：cd runtime && env PYTHONPATH=.. python3 -m pytest tests/<件> -q
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -38,12 +39,13 @@ import json
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RIG = ROOT.parent
 import sys
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+RIG = boot.repo_root(Path(__file__))
+PATHS = boot.paths(RIG)
+ROOT = PATHS.get("engine_runtime")
 
 #: **改前快照**（批63 动手前原样拷的一份）——考题④的前后对照基准。
 PRE_COPY = ROOT / ".b63-pre" / "judge-pre.py"

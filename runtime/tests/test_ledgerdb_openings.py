@@ -7,7 +7,8 @@
   三、policy（读面）：现读政策件——流声明／链参数／库路缺省，调用方据此知道能往哪写。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_ledgerdb_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 本件只验**开口面**（命令级）；底座本身的七型考题在 runtime/tests/test_ledgerdb.py。
 库路一律显式临时路径（不碰生产库 ~/.sih/sihankor/ledger.sqlite）。
@@ -22,10 +23,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 TOOL = "ledgerdb"
 

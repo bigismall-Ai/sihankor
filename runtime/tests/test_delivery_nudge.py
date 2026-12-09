@@ -40,7 +40,8 @@ no_proposal 用工牌认 propose_patch 的形）轮数过半仍无一次 present
   ⑥ 预算先尽 → AGT-06 终局优先、无提醒注入；
   ⑦ 非交付工牌（writer 无 present）→ 永不投（触发域钉死）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -53,9 +54,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.engine import (DEFAULT_CAPABILITIES, Engine,  # noqa: E402
@@ -63,6 +61,10 @@ from sihruntime.engine import (DEFAULT_CAPABILITIES, Engine,  # noqa: E402
 from sihruntime.policy import (PolicyError, load_capability_set,  # noqa: E402
                                load_plan, parse_ratio)
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 生产面能力面件（权威）与计划件。
 REAL_CAPS = DEFAULT_CAPABILITIES

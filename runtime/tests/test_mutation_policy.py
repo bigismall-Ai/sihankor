@@ -7,7 +7,8 @@
 四 形态执法：缺头键／detects 越面集／锚不唯一——解析必红（A4）；
 五 旧变异面零迁移：witness／guard 两旧面在真仓原样自检仍绿、政策以 builtin 收录不迁移（考题⑤）。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 一切盘上读写只进 tempfile（照 test_enforcement_registry 先例：跑考题不改盘上法册）。
 """
 from __future__ import annotations
@@ -17,7 +18,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _mutation_kit as kit  # noqa: E402
 
 

@@ -33,7 +33,8 @@
   ⑫ **不加重试、不改命令**：装包步失败时官方命令只跑一次（一次 exec），
      且命令原文一字不改（不塞离线写法）。
 
-跑法：cd <runtime> && python3 -m pytest tests/test_bench_batch27_failure_class.py -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -43,10 +44,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 卷面里的两个 F2P 节点（假名——零题目知识：分类面只认输出的形制）。
 NODES = ["pkg/tests/test_a.py::test_one", "pkg/tests/test_a.py::test_two"]

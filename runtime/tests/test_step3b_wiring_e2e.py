@@ -19,11 +19,6 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-PY_DIR = REPO / "py"
-for path in (REPO, PY_DIR):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
 
 from governance_auth.contracts import PersistentGrantStore  # noqa: E402
 from governance_integration.adjudication import (  # noqa: E402
@@ -108,6 +103,10 @@ from governance_recovery.markers import (  # noqa: E402
     marker_path,
 )
 from _shared_lock import shared_test_lock  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 SHARED_WIRING_ENV = "SIH_GOVERNANCE_V04_WIRING"

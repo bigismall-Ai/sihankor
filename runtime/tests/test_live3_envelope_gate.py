@@ -22,7 +22,8 @@ toolkit/ 下（工单 output_schema.targets 钉 utils.py／test_utils.py），pr
    提醒上批已接 targets，本批共用同一读法 `_wo_target_rows`）；无 targets 回落
    批 51 任务类别清单（原行为不动）。
 
-跑法：`cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -34,9 +35,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import workorder as womod  # noqa: E402
@@ -45,6 +43,10 @@ from sihruntime.devices import DeviceError, present, task_done  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"

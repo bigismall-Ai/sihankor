@@ -4,7 +4,8 @@
 ①空白不敏感唯一命中 ②零命中 None ③多命中 None ④替换保结构 ⑤空 old None
 ⑥空行容忍（old 里的空行 strip 后为空行，窗口里对应行也须为空行）。
 纯函数考题（罐头字符串），零 I/O、零模型。
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_fuzzy_replace.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 

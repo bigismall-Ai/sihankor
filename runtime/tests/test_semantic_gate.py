@@ -17,7 +17,8 @@
 fail_to_pass／command 查 accept_cmds；基底 local-venv 查 base_commit／remote-docker 查
 image＋host；形制不在已知名单＝不猜（hold）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_semantic_gate.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -34,16 +35,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod            # noqa: E402
 from bench import cli as climod              # noqa: E402
 from bench import runner as runnermod        # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 判据住数据件：真法源件在仓内的落点（装载面另有考题钉着）。
 LAW_PATH = PATHS.get("core_law") / "semantic-gate.toml"

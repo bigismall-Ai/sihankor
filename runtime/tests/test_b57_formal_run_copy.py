@@ -18,7 +18,8 @@
    * 仓本位连字符件——必须存在对应运行副本（缺件即红）。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b57_formal_run_copy.py -q
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 ⚠️ 如实口径：本闸只管「运行副本可机械重造」＋「件名纪律」，**不跑 TLC**——
 本机无 Java Runtime；两臂真跑过的读数与留痕在 `core/formal/tlc-b51/run-manifest.md`。
@@ -33,14 +34,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
-for _p in (str(RUNTIME), str(RUNTIME.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 棋规目录（formal 面）。
 FORMAL = PATHS.get("core_formal")

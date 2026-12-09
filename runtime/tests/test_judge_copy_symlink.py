@@ -25,7 +25,8 @@ selfcheck 没装同款门」。修法：selfcheck 与判卷同口径——副本
      错补丁→fail，三臂判据态 ∈ {pass, fail}（不得是 rejected——那是判卷路径的
      拒判态，自验面复现它＝又开了新洞）。
 
-跑法：cd runtime && python3 -m unittest discover -s tests -p "test_judge_copy_symlink.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -38,11 +39,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from bench import runner as runnermod          # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: pylint-7114 真靶场（只在场才考；缺场跳过——真靶场是生成物，不进考卷硬依赖）。
 PYLINT_7114_REPO = (REPO / "generated" / "bench" / "ranges"

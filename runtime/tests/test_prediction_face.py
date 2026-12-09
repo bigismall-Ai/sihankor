@@ -12,7 +12,8 @@ counterexample、黄＝none、红＝falsified）——本面不自造第二套�
   ④ 侧车档 JSON 字段闭集（spec_sha/predictions/actual/states）且只写一次；
   ⑤ 词汇对齐钉：detail 三态词与 certificates.py 欠账三态注释成对出现（防词汇漂移）。
 
-跑法：`env PYTHONPATH=runtime python3 -m unittest discover -s runtime/tests -p "test_prediction_face.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 
 from __future__ import annotations
@@ -23,16 +24,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import taskbook as TB  # noqa: E402  任务书闸执法面（py/taskbook.py）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+REPO = REPO_ROOT
 
 # 门名册＝py/gates.py 的 GATES 表（门名唯一事实源在那件）。
 ROSTER = TB._prediction_gate_roster()

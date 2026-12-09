@@ -6,7 +6,8 @@
   3. 登记的 path 在盘上存在且带守卫（设备面 ``toolkit/devices/*/src/`` 的行属于这一类）→ 不红。
 
 跑法（导入环境由命令给）：
-    env PYTHONPATH=py python3 -m unittest discover -s runtime/tests -p test_guide_registry_disk.py -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -15,13 +16,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 import guide  # noqa: E402  自报门（册盘对表判据的宿主件）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
 #: 沙箱布局**从键表派生**（不手拼仓内位置串）：设备面现位与目标位都取自键表行。
-PATHS = boot.paths(REPO)
 _KEY_ROWS = {str(r["id"]): r for r in
              tomllib.loads(PATHS.registry_path.read_text(encoding="utf-8"))["paths"]}
 PY_REL = PATHS.rel("toolkit_devices")                        # 设备面现位（键表 current）

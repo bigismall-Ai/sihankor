@@ -23,11 +23,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import domainpacks, search_backends, webindex  # noqa: E402
 from sihruntime.devices import websearch  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 # 外部真实数据件根（siinfer 部署批 2026-11-16）：默认 Mac 工作区位，SIH_REAL_ROOT 可指到别处（服务器考场）；缺席＝相关考题如实跳过（环境缺席，不冒充绿）。
 REAL_ROOT = Path(os.environ.get("SIH_REAL_ROOT",

@@ -8,7 +8,8 @@
 闸**自带负例自证**（闸可杀，不自证）：改 spec／改码各造一份坏料，闸必须点名红。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b51_formal_spec.py -q
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 ⚠️ 如实口径：spec 的 TLC 验证**已在考场机真跑过**（两臂读数＋jar 双哈希＋退出码
 留痕＝`core/formal/tlc-b51/run-manifest.md`）；本闸只管「spec 与码对得上」，
@@ -22,14 +23,10 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
-for _p in (str(RUNTIME), str(RUNTIME.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 棋规件（法源根的 formal 面）。
 SPEC = PATHS.get("core_formal") / "closure-gate.tla"

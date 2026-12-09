@@ -13,7 +13,8 @@ device-openings-design.md §3.3 栏三第二／三／四对）。
 经门自己的命名空间取，不在本件另起一份 import 面）。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_gates
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,10 +28,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 #: 台账门的固定参数（照 core/law/gate-wiring.toml 的门表行逐字；W3 诚实门口径）。

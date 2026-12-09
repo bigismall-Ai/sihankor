@@ -5,8 +5,6 @@ from pathlib import Path
 # 落点 runtime/tests/test_shell_jail.py：parents[2]=仓库根，parents[1]=runtime。
 # 模板原样入 parents[2]（仓库根），另补 parents[1]（runtime）——sihruntime 住
 # runtime/ 下，两条都入路才能从任意 cwd 起跑。
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sihruntime.devices import DeviceError, shell
 

@@ -21,8 +21,8 @@
   三 P0.3：确定性引擎死局（整链，真引擎＋假端口）只落一条成绩行——首发局照旧
      如实落账（该单真烧过判卷面），不再有传输重开连环局。
 
-跑法：cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests \
-        -p "test_bench_engine_fixes_p0.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -34,9 +34,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_bench_real as BR                     # 夹具族同源复用（mini bank＋迷你靶场）
 from sihruntime import context as ctxmod         # noqa: E402
@@ -52,6 +49,10 @@ from sihruntime.providers import (               # noqa: E402
     PROVIDERS, RenderError, build_messages)
 from sihruntime.renderpolicy import load as load_render_policy  # noqa: E402
 from bench import runner as runnermod            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 TASK = "按上轮遗产继续修 normalize（P0 夹具）"
 

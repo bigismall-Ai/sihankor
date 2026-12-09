@@ -1,7 +1,8 @@
 """批 23（执行层 v1）：A1–A6 断言与 N1–N10 负例。
 
 判据只看账本 payload 与冻结表——**本文件里所有期望值都是手算的**，不从实现反推。
-跑法：`cd runtime && python3 -m unittest discover -s tests -p test_exec_audit.py`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -11,13 +12,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import devices as devicesmod  # noqa: E402
 from sihruntime import exec_audit as EA  # noqa: E402
 from sihruntime.canon import canonical_json, sha16  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 # 夹具铭牌表（与仓内现表同形，但**测试自己钉住**；改 devices.py 不该改这里）。
 TABLE = {

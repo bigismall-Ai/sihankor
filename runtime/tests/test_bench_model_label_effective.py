@@ -23,8 +23,8 @@ model/provider 必须记实际生效值（env 覆盖优先，取不到才回退�
      provider=scripted-writer（实际值两列齐全）；
   ⑦ 端到端：env 未设 → 成绩行 model=席卡值。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \
-    -p "test_bench_model_label_effective.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -35,12 +35,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_bench_real as BR                     # 夹具族同源复用（mini bank＋迷你靶场）
 from bench import runner as runnermod            # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 席卡行名（席卡缺省）与 env 覆盖名（实际跑的）——warmup20 的真实对形。
 SEAT_FLASH = "deepseek-v4.1-flash"

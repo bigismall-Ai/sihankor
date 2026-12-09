@@ -22,7 +22,8 @@ usage 相加；估算只进预警读数（照 wrapup_nudge marks 先例挂 ``mod
   ⑥搭车件：bank.py [terminals] 终态名（映射键——落成绩行 verdict 列的字面量）
     越 [run].verdicts 闭集 → BankError 拒载；合法值→装载过；空段→照旧。
 
-跑法：``cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests``
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （零真模型调用——全用夹具 provider／剧本演员。）
 """
 from __future__ import annotations
@@ -37,10 +38,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.artifacts import Artifacts            # noqa: E402
@@ -50,6 +47,10 @@ from sihruntime.ledger import Ledger                  # noqa: E402
 from sihruntime.providers import PROVIDERS            # noqa: E402
 
 from bench import bank as bankmod                     # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 # 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
 # 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口

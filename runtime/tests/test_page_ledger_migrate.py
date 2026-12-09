@@ -13,7 +13,8 @@
   六、旧库缺件拒迁；
   七、CLI：migrate 绿 0／拒迁红 1／缺参用法 2。
 
-跑法：`cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_migrate`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 坏料全住 tempfile——不写 ~/.sih、不碰生产库；旧 ndjson 只读不写。
 
 授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）
@@ -33,8 +34,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 # 待开口：ledgerdb 的函数级读面（load_policy／connect／init_db／append_event／
@@ -52,6 +51,7 @@ from page_ledger.migrate import (  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 POLICY = load_policy()

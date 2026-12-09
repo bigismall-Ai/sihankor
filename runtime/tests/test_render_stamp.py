@@ -3,8 +3,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import test_selfhost_bridge as B  # noqa: E402  夹具族同源复用
 from sihruntime.engine import Engine  # noqa: E402

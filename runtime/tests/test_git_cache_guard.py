@@ -18,8 +18,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime.devices import (  # noqa: E402
     CACHE_PATTERNS,
@@ -30,6 +28,10 @@ from sihruntime.devices import (  # noqa: E402
     git_tree,
     snapshot_tree,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _run_git(repo: Path, *args: str) -> str:

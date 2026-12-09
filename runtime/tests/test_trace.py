@@ -13,7 +13,8 @@
   8. `--json` 与文本输出同构（键面一致）。
   9. 零 LLM 守门：源码无出网词。
 
-跑法：`env PYTHONPATH=src python3 -m unittest discover -s tests -p "test_trace.py"`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,8 +25,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import providers, trace  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
@@ -33,11 +32,11 @@ from sihruntime.canon import canonical_json, sha16  # noqa: E402
 from sihruntime.engine import STALL_NUDGE_MARK  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 设备原话（devices 的 0 命中拒收文案）——逐字照抄，不自造文案。
 REJECT_DETAIL = ("old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；"

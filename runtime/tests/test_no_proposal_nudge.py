@@ -25,7 +25,8 @@
     坏比例形未被拒载 → FAIL。
   * 绿（修后）：全绿 21 条；关态（值 "0"／缺键）请求流与基线逐字节一致。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -38,15 +39,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine, fold  # noqa: E402
 from sihruntime.policy import (PolicyError, load_capability_set,  # noqa: E402
                                load_plan, parse_ratio)
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 生产面能力面件（权威）与计划件。
 REAL_CAPS = DEFAULT_CAPABILITIES

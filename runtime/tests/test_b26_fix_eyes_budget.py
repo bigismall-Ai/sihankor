@@ -12,7 +12,8 @@
   ③ `budget_tokens = -1`（负数）与**缺键**照旧拒载——只放开 0，不放宽整类；
   ④ 同段另两档（`timeout_seconds`／`budget_calls`）仍须 ≥1——别的「必须 ≥1」的键不动。
 
-跑法：cd runtime && PYTHONPATH=. python3 -m unittest discover -s tests -p "test_b26_fix_eyes_budget.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -22,14 +23,13 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import eyes  # noqa: E402  眼睛插座（装载面在本件，执法面在 py/eyes/llm.py）
 from eyes.llm import LlmJudge  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 POLICY_PATH = PATHS.get("core_law") / "eye-policy.toml"
 
