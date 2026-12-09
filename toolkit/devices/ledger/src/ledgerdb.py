@@ -1,13 +1,13 @@
 """台账 SQLite 底座（ledgerdb）——事务只追加＋哈希链＋旧账导入对表；S1 基建批，不切读者。
 
 用法：
-    python3 py/ledgerdb.py init [--db <路径>]
-    python3 py/ledgerdb.py import --stream <流> --file <旧账文件> [--db <路径>]
-    python3 py/ledgerdb.py verify --stream <流> [--db <路径>]
-    python3 py/ledgerdb.py events [--stream <流>] [--db <路径>]     # 读面：列事件行
-    python3 py/ledgerdb.py append --stream <流> --kind <型> --entity <键>
+    python3 sih ledgerdb init [--db <路径>]
+    python3 sih ledgerdb import --stream <流> --file <旧账文件> [--db <路径>]
+    python3 sih ledgerdb verify --stream <流> [--db <路径>]
+    python3 sih ledgerdb events [--stream <流>] [--db <路径>]     # 读面：列事件行
+    python3 sih ledgerdb append --stream <流> --kind <型> --entity <键>
                              --payload <json> [--ts <时戳>] [--db <路径>]  # 写面：追一行
-    python3 py/ledgerdb.py policy                                # 读面：现读政策件
+    python3 sih ledgerdb policy                                # 读面：现读政策件
 
 判据住 core/law/ledger-policy.toml（数据件），本件只求值——代码零私设规则：
 库路、链头、哈希算法、流清单、旧账字段映射全部现读政策件，改判据走数据件不走改码。

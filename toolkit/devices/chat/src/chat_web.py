@@ -9,7 +9,7 @@
     右＝聊天侧栏（当前模块聊天历史滚动＋上下文小节：锚点数/任务进度/干活人/全局单飞/
         最近一次上下文装配字符数＋常驻底部输入框）。
 用法：
-    python3 py/chat_web.py [--host <绑址>][--port <端口>][--ledger <会话账>][--root <引擎根>]
+    python3 sih chat-web [--host <绑址>][--port <端口>][--ledger <会话账>][--root <引擎根>]
                            [--decomposer scripted|llm|deep][--worker llm|scripted]
                            [--workspace <目录>][--live][--mode guided|semi|auto]
         # 起三栏单页 Web（缺省 http://127.0.0.1:8317/）。引擎＝chat_entry.ChatEngine
@@ -26,7 +26,7 @@
         # （只读速览、不等待——拆解结果可见但流不停，人可事后翻账）；输入框句首
         # 「这单直接干 …」＝本意图 auto、「这单先给我看 …」＝本意图 guided（仅当单生效
         # 不落会话档，走账 intent_mode_override）。退人五触发任何档照停（法拦不住跳）。
-    python3 py/chat_web.py --selftest             # 离线自测：TUI 70 项等量迁绿＋端点全型＋
+    python3 sih chat-web --selftest             # 离线自测：TUI 70 项等量迁绿＋端点全型＋
                                                   # state 投影确定性＋anchor·plan·escalate 走账＋
                                                   # 页面关键控件＋--host 0.0.0.0 记对＋
                                                   # 项目/模块面＋救回端到端＋
