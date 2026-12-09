@@ -288,7 +288,7 @@ class ClosureSurface(unittest.TestCase):
     """L1 扫描面判定：intent.hypothesis.* 侧账写点不进 exec2 可达闭集（反向钉住）。"""
 
     def test_intent_hyp_types_not_in_exec2_closure(self):
-        import test_event_closure as l1
+        import _event_closure as l1
         scan = l1.scan_repository()
         leaked = sorted((t for t in scan['literals'] if t.startswith('intent.hypothesis.')))
         self.assertEqual(leaked, [], 'intent.hypothesis.* 进了 exec2 字面量面——照登记法走（白名单＋动态点）')
