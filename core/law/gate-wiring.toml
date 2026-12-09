@@ -72,61 +72,61 @@ pin = [
 ]
 runs = [
   "engine/runtime/sihruntime/",
-  "py/lease.py",
-  "py/queue_consume.py",
-  "py/taskbook.py",
-  "py/decision_registry.py",
-  "py/context_assembler.py",
-  "py/runtime_tests.py",
-  "py/lesion.py",
-  "py/health.py",
-  "py/evolution.py",
-  "py/witness.py",
-  "py/layer_loading.py",
-  "py/chat_proposer.py",
+  "toolkit/devices/lease/src/lease.py",
+  "toolkit/devices/queue-consume/src/queue_consume.py",
+  "toolkit/devices/taskbook/src/taskbook.py",
+  "toolkit/devices/decision-registry/src/decision_registry.py",
+  "toolkit/devices/context-assembler/src/context_assembler.py",
+  "toolkit/devices/runtime-tests/src/runtime_tests.py",
+  "toolkit/devices/lesion/src/lesion.py",
+  "toolkit/devices/health/src/health.py",
+  "toolkit/devices/evolution/src/evolution.py",
+  "toolkit/devices/witness/src/witness.py",
+  "toolkit/devices/layer-loading/src/layer_loading.py",
+  "toolkit/devices/chat/src/chat_proposer.py",
   "engine/runtime/bench/runner.py",
-  "py/chat_entry.py",
+  "toolkit/devices/chat/src/chat_entry.py",
 ]
-note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。触发面法源批（2026-11-21）收编见证评估器 py/witness.py（真跑 EVC-07/08 夹具正反两半——法条行为的机器执法点）。批㊾（蒸馏丙路线第一批）补收：装载对表闸 py/layer_loading.py（ONT-03 册↔码 AST 对表）与提案员 py/chat_proposer.py（ANC-08/09/10 闭集与出口形），钉面补三件批㊾ 考题（装载对表／GRA 负例／断链转绿）。P0 三闸批（law/p0-task-validity／law/p0-model-snapshot／law/p0-judge-supply-chain，2026-12-01）补收三件考题族：任务有效性闸（spec 验收子句→accept 断言覆盖，封口强制面＋豁免白名单）、模型快照身份（canary 探针＋基线冻结/漂移告警/重冻人签）、判卷供应链版本治理（镜像 digest＋bank 哈希＋金标端到端留痕）。"
+note = "runtime 侧执法点（网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸）原不在门表内——本门把 runtime 考题真跑起来（钉面＝runtime/tests 下考题件，执法面＝runtime/sihruntime ＋ py 三件），门跑的时候就在跑那些法条的执法点。触发面法源批（2026-11-21）收编见证评估器 toolkit/devices/witness/src/witness.py（真跑 EVC-07/08 夹具正反两半——法条行为的机器执法点）。批㊾（蒸馏丙路线第一批）补收：装载对表闸 toolkit/devices/layer-loading/src/layer_loading.py（ONT-03 册↔码 AST 对表）与提案员 toolkit/devices/chat/src/chat_proposer.py（ANC-08/09/10 闭集与出口形），钉面补三件批㊾ 考题（装载对表／GRA 负例／断链转绿）。P0 三闸批（law/p0-task-validity／law/p0-model-snapshot／law/p0-judge-supply-chain，2026-12-01）补收三件考题族：任务有效性闸（spec 验收子句→accept 断言覆盖，封口强制面＋豁免白名单）、模型快照身份（canary 探针＋基线冻结/漂移告警/重冻人签）、判卷供应链版本治理（镜像 digest＋bank 哈希＋金标端到端留痕）。"
 
 [[gate]]
 name = "装配"
 cli = "context-assembler"
-pin = ["py/context_assembler.py"]
-runs = ["py/context_assembler.py"]
+pin = ["toolkit/devices/context-assembler/src/context_assembler.py"]
+runs = ["toolkit/devices/context-assembler/src/context_assembler.py"]
 note = "装配门（既有门）：钉面＝执法面＝装配器本体——装载即验的逐出留痕闭集（CTX-23）与冷面节律（CTX-24）在该件源码里，门跑 --check 即在跑它。"
 
 [[gate]]
 name = "意图链"
 cli = "intent-chain"
-pin = ["py/intent_chain.py"]
-runs = ["py/intent_chain.py"]
+pin = ["toolkit/devices/intent-chain/src/intent_chain.py"]
+runs = ["toolkit/devices/intent-chain/src/intent_chain.py"]
 note = "意图链门（既有门）：钉面＝执法面＝意图链本体——运行面先验混（INT-13）、失配尺（INT-14）、回退尺（INT-15）、P9 监控读数（INT-17）在该件里，门跑 --selftest 即在跑它。"
 
 [[gate]]
 name = "接门"
 cli = "gate-wiring"
-pin = ["py/gate_wiring.py"]
-runs = ["py/gate_wiring.py"]
+pin = ["toolkit/devices/gate-wiring/src/gate_wiring.py"]
+runs = ["toolkit/devices/gate-wiring/src/gate_wiring.py"]
 note = "接门门（本批新增）：钉面＝执法面＝核验器本体——覆盖面机核三关（钉面在位／执法面在位／留红码纪律）与负例四型自证都在该件里，门跑它即在跑它；本门当前无直接挂靠的法条（它核的是别人的接线）。"
 
 [[gate]]
 name = "推导"
 cli = "derive-check"
-pin = ["py/derive_check.py"]
-runs = ["py/derive_check.py"]
+pin = ["toolkit/devices/derive-check/src/derive_check.py"]
+runs = ["toolkit/devices/derive-check/src/derive_check.py"]
 note = "推导门（本批新增）：钉面＝执法面＝反例搜索器本体——「父真∧子假」的有限模型搜索、缺解释项即黄不默认真、单一声明模型才判红、同书全册满足性都在该件里；本门当前无直接挂靠的法条（它核的是推导边本身，法条待补）。"
 
 [[gate]]
 name = "台账"
 cli = "page-ledger"
 pin = [
-  "py/page_ledger/cli.py",
-  "py/page_ledger/migrate.py",
+  "toolkit/devices/ledger/src/page_ledger/cli.py",
+  "toolkit/devices/ledger/src/page_ledger/migrate.py",
   "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py",
-  "toolkit/devices/ledgerdb/tests/unit/test_page_ledger_cutover.py",
+  "tests/runtime/test_page_ledger_cutover.py",
 ]
 runs = [
-  "py/page_ledger/",
+  "toolkit/devices/ledger/src/page_ledger/",
 ]
-note = "台账门＝诚实门（v2 波三 F＋W3 诚实门，spec-page-ledger-v2 §9；用户裁定 2026-12-04「先修检查，再按检查搬账」）：门命令＝page-ledger verify --root ledger --require-checkpoint（一条命令、门方参数不变；生产页根纯只读）——W3 把诚实判据落在 verify 内部、不依赖旧库在盘（换机／fresh clone 也判）：①空账永不绿（无 genesis 即红）②无 cutover 冻结水位线页 ⇒ 红「账本尚未切正（生产账仍是影子／空壳）」——字面判据无例外（不分严格面／普通面、不看archive_page_count 大小，只 freeze 自身不走此红；生产两页账修前假绿、修后如实红）③有 cutover ⇒ 档案须在盘且重算 sha＝页上 archive_root（缺件／异字节／坏形皆红）；cutover 页照页页须被检查点覆盖（所在批即便在途也不豁免——切正动作本身要贴封条）④史锚豁免只给真被 cutover 接管（supersedes／refs page:<锚>）的旧 genesis（点名detail.superseded_anchors 不静默）；未被接管却悬空的 genesis 照红（真缺底稿）；--require-archive 升级连被接管史锚也红 ⑤--db 给出且旧库未退役而本账无 cutover ⇒ 影子期no_watermark 红（verify 与 reconcile 两面同口径）；既有六负例（篡改页/尾截断/冲突/缺清单/未覆盖/引用指空）一字不弱化、pending 过期照旧红。钉面＝verify 接线本体 py/page_ledger/cli.py＋freeze/档案锚/cutover 页写者 py/page_ledger/migrate.py＋门考题面 toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py（六负例＋诚实门九型）＋冻结考题面 toolkit/devices/ledgerdb/tests/unit/test_page_ledger_cutover.py（archive_check 四态/水位/史锚）；执法面＝py/page_ledger/ 判定件族（page/dag/conflict/manifest/checkpoint 即 PGL-01/03/09/13/14 的执法点所在）。执法登记册 PGL 七条现落 pure_law（upgrade_when 在册）——本段落 pin 只是接线在位，转 enforced 仍待人重定性（不硬凑名义接线）。"
+note = "台账门＝诚实门（v2 波三 F＋W3 诚实门，spec-page-ledger-v2 §9；用户裁定 2026-12-04「先修检查，再按检查搬账」）：门命令＝page-ledger verify --root ledger --require-checkpoint（一条命令、门方参数不变；生产页根纯只读）——W3 把诚实判据落在 verify 内部、不依赖旧库在盘（换机／fresh clone 也判）：①空账永不绿（无 genesis 即红）②无 cutover 冻结水位线页 ⇒ 红「账本尚未切正（生产账仍是影子／空壳）」——字面判据无例外（不分严格面／普通面、不看archive_page_count 大小，只 freeze 自身不走此红；生产两页账修前假绿、修后如实红）③有 cutover ⇒ 档案须在盘且重算 sha＝页上 archive_root（缺件／异字节／坏形皆红）；cutover 页照页页须被检查点覆盖（所在批即便在途也不豁免——切正动作本身要贴封条）④史锚豁免只给真被 cutover 接管（supersedes／refs page:<锚>）的旧 genesis（点名detail.superseded_anchors 不静默）；未被接管却悬空的 genesis 照红（真缺底稿）；--require-archive 升级连被接管史锚也红 ⑤--db 给出且旧库未退役而本账无 cutover ⇒ 影子期no_watermark 红（verify 与 reconcile 两面同口径）；既有六负例（篡改页/尾截断/冲突/缺清单/未覆盖/引用指空）一字不弱化、pending 过期照旧红。钉面＝verify 接线本体 toolkit/devices/ledger/src/page_ledger/cli.py＋freeze/档案锚/cutover 页写者 toolkit/devices/ledger/src/page_ledger/migrate.py＋门考题面 toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py（六负例＋诚实门九型）＋冻结考题面 tests/runtime/test_page_ledger_cutover.py（archive_check 四态/水位/史锚）；执法面＝toolkit/devices/ledger/src/page_ledger/ 判定件族（page/dag/conflict/manifest/checkpoint 即 PGL-01/03/09/13/14 的执法点所在）。执法登记册 PGL 七条现落 pure_law（upgrade_when 在册）——本段落 pin 只是接线在位，转 enforced 仍待人重定性（不硬凑名义接线）。"

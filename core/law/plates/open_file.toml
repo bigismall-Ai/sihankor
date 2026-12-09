@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "open_file"
-impl = "py/ironbird/devices.py:dev_open_file"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_open_file"
 spec_sections = ["三"]
 sig = "口：nil → Raw（效应件：按路径把一个文件打开成可读字节源；照 ONT-08／ONT-12 无输入口）"
 spec = "铁鸟地面联试用：只读打开、不开写；拿不到文件即报错不猜。"

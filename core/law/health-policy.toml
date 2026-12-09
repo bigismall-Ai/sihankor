@@ -52,13 +52,13 @@ note = "执法登记册的 broken 断链现数（已认债、每批可见）。"
 
 [indicators.lesion_open]
 mode = "lesion-open"
-ledger = "core/law/lesions.ndjson"
+ledger = "records/ledger/lesions/lesions.ndjson"
 policy = "core/law/lesion-policy.toml"
 note = "病灶台账人报一手的 open 现数（账面病灶；机器四路现算不算进此数，免得与黄牌／断链双算）。"
 
 [indicators.gate_red_drift]
 mode = "gate-red-diff"
-ledger = "core/law/gate-ledger.ndjson"
+ledger = "records/ledger/gate/gate-ledger.ndjson"
 state_key = "gates"
 ok_value = "ok"
 note = "门禁红名单相对基线的差集现数：最近一行台账里的红门 减去 基线红名单（新增红才计劣化）。"
@@ -132,7 +132,7 @@ sign_fields = ["signed_by", "signed_at"]
 source_line_key = "来源"
 machine_self_sign = false
 require_live_match = true
-confirm_command_template = "python3 py/lesion.py report {source} --evidence \"{evidence}\" --note \"{note}\"{root_suffix}"
+confirm_command_template = "python3 toolkit/devices/lesion/src/lesion.py report {source} --evidence \"{evidence}\" --note \"{note}\"{root_suffix}"
 note = "机器永不自冻：dry-run 只产待签件（不落段）；落段只认带来源行、签发人、日期且与现势一致的签发件。重冻记录只追加（append-only），旧值留在记录里不抹。"
 
 # ==========================================================================

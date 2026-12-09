@@ -4,7 +4,7 @@
 
 [policy]
 # 账本：只追加、哈希链（同 material-events 口径）。
-ledger = "core/law/severe-tests.ndjson"
+ledger = "records/ledger/severity/severe-tests.ndjson"
 # 只收经验型假说；定义型靠证明、规范型靠门，不走本账。
 kind = "empirical"
 # 变异测试达标线（S5）：把实现改坏，检查必须抓得住 ≥80%。

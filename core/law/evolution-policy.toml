@@ -326,14 +326,14 @@ note = "考题桩模板住本件（桩内容由派单面现渲——桩的 hash 
 
 [watch]
 kinds = ["watch", "follow-up", "schedule"]
-wake_ledger = "core/law/evolution-wake.ndjson"
+wake_ledger = "records/ledger/evolution-wake/evolution-wake.ndjson"
 wake_ledger_fields = ["idem_scope", "idem_key", "idem_hash", "kind", "source_ref",
                       "created_seq", "delivered", "missed"]
-sources = ["core/law/lesions.ndjson", "core/law/gate-ledger.ndjson",
-           "core/law/lease.ndjson", "core/law/taskbook-runs.ndjson",
-           "core/law/feedback-queue.ndjson"]
-sources_excluded = ["core/law/evolution-wake.ndjson", "core/law/evolution.ndjson",
-                    "core/law/evolution-dispatch.ndjson", "core/law/signoffs.ndjson",
+sources = ["records/ledger/lesions/lesions.ndjson", "records/ledger/gate/gate-ledger.ndjson",
+           "records/ledger/lease/lease.ndjson", "records/ledger/taskbook/taskbook-runs.ndjson",
+           "records/ledger/feedback-queue/feedback-queue.ndjson"]
+sources_excluded = ["records/ledger/evolution-wake/evolution-wake.ndjson", "core/law/evolution.ndjson",
+                    "core/law/evolution-dispatch.ndjson", "records/ledger/signoffs-legacy/signoffs.ndjson",
                     "generated/"]
 debounce_seconds = 30
 poll_interval_seconds = 60
@@ -366,7 +366,7 @@ note = "触发面（到达律 EVC-07）判据面住本件：观察面闭集＝so
 kinds = ["follow-up", "schedule"]
 fields = ["id", "kind", "source_ref", "created_ts", "deadline", "interval_seconds",
           "payload_ref", "settled", "missed"]
-storage = "core/law/alarms.ndjson"
+storage = "records/ledger/alarms/alarms.ndjson"
 deadline_precision = "second"
 catch_up_mode = "fire-once"
 catch_up_flag = "missed"

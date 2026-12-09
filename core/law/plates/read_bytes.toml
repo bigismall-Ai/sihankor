@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "read_bytes"
-impl = "py/ironbird/devices.py:dev_read_bytes"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_read_bytes"
 spec_sections = ["三"]
 sig = "口：文件源 → Bytes（效应件：从字节源读出原始字节）"
 spec = "铁鸟地面联试用：逐段读原始字节，不解码不改内容。"

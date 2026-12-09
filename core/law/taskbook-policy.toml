@@ -273,9 +273,9 @@ trigger = ""
 
 [close]
 base_branch = "master"
-ledger_path = "core/law/gate-ledger.ndjson"
+ledger_path = "records/ledger/gate/gate-ledger.ndjson"
 # 考题件面：runtime 考卷（旧面，逐字节不变）＋ experiments 考卷（实验考卷新面）。
-exam_globs = ["toolkit/devices/ledgerdb/tests/unit/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
+exam_globs = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/acceptance/py-taskbook-py/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
 test_root = "runtime"
 commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
@@ -292,7 +292,7 @@ measured_at = "2026-12-03T04:15:17Z"   # 实测窗口起点（UTC）
 head = "c08a893"                 # 实测所在 HEAD（同一 HEAD 连跑 5 趟）
 runs = 5                         # 实测趟数（< min_runs 即拒载）
 min_runs = 5                     # 趟数下限：没测够不许用带（fail-closed）
-condition = "本机常态工况（py/gates.py 门内 4+4 并发）；同 HEAD 连跑 5 趟逐趟记红门数与红门名清单"
+condition = "本机常态工况（toolkit/devices/gates/src/gates.py 门内 4+4 并发）；同 HEAD 连跑 5 趟逐趟记红门数与红门名清单"
 
 # 适用门名单（差分带覆盖到的门）：这些门受环境形态影响会抖，带内新红走黄报点名
 # 放行；名单外新红仍按旧口径硬红（闸有牙）。锚定语义闸（六忠实锚对应机制，由
@@ -325,9 +325,9 @@ cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exa
 #   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
 #   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
 [close.exam_roots.runtime]
-prefix = "toolkit/devices/ledgerdb/tests/unit/"
+prefix = "toolkit/devices/taskbook/tests/"
 cwd = "."
-cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s toolkit/devices/ledgerdb/tests/unit -p '{exam_file}'"]
+cmd = ["/bin/sh", "-c", "PYTHONPATH=engine/runtime:py {python} -m unittest discover -s toolkit/devices/taskbook/tests -p '{exam_file}'"]
 
 # —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
 #   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
@@ -358,7 +358,7 @@ text = "core/law/"
 why = "法源路径字面量：考题与实现件引用同一路径串＝正常引用，不是泄漏。"
 
 [[close.leak_screen.whitelist_substrings]]
-text = "toolkit/devices/ledgerdb/tests/unit/"
+text = "toolkit/devices/taskbook/tests/"
 why = "考题路径字面量：考题件路径/文件名出现在实现件＝正常引用。"
 
 [[close.leak_screen.whitelist_substrings]]
@@ -387,14 +387,14 @@ repro = "cd runtime && python3 -m unittest discover -s tests -k <考题件名>"
 id = "gates_compare"
 label = "gates 两趟对照（第二趟不劣于基线红名单）"
 kind = "gates_twice"
-cmd = ["python3", "py/gates.py"]
-repro = "python3 py/gates.py && python3 py/gates.py"
+cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
+repro = "python3 toolkit/devices/gates/src/gates.py && python3 toolkit/devices/gates/src/gates.py"
 
 [[close_checks]]
 id = "supplement"
 label = "补笔检查（guide --agents 重渲 diff 空＋handbook --check）"
 kind = "supplement_check"
-agents_cmd = ["python3", "py/guide.py", "--agents"]
+agents_cmd = ["python3", "toolkit/devices/guide/src/guide.py", "--agents"]
 handbook_cmd = ["python3", "engine/runtime/cli/sih", "handbook", "--check"]
 repro = "python3 <file_py_guide_py> --agents && git diff --exit-code -- AGENTS.md && python3 <file_runtime_bin_sih> handbook --check"
 
@@ -412,7 +412,7 @@ id = "prediction_reconcile"
 label = "预测面对账（predicted vs 实测·三态·report-only 不阻塞）"
 kind = "prediction_reconcile"
 sidecar_dir = "generated/predictions"
-repro = "python3 py/taskbook.py lint <spec.md> && 查 generated/predictions/<run_id>.json"
+repro = "python3 toolkit/devices/taskbook/src/taskbook.py lint <spec.md> && 查 generated/predictions/<run_id>.json"
 
 # ==========================================================================
 # 六、二期：派单（dispatch）／收稿（collect）／运行账（runs）
@@ -531,8 +531,8 @@ steps = [
 auto_resolve_kinds = ["ledger_union", "runs_ledger_union", "generated_rerender"]
 human_kinds = ["code"]
 # 台账行认定（主检出脏检查的豁免面：这些件的未提交改动只许是「随跑行」＝纯追加）
-ledger_paths = ["core/law/gate-ledger.ndjson", "core/law/taskbook-runs.ndjson",
-                "core/law/lease.ndjson", "core/law/redblue-runs.ndjson"]
+ledger_paths = ["records/ledger/gate/gate-ledger.ndjson", "records/ledger/taskbook/taskbook-runs.ndjson",
+                "records/ledger/lease/lease.ndjson", "records/ledger/redblue/redblue-runs.ndjson"]
 # 脏面口径：all＝未跟踪件也算（缺省——病灶乙的手法就是 add -A 把未跟踪在途件卷进来）；
 #   tracked＝只看去跟踪件（执法登记门判台账新旧时用的是那一档）。
 dirty_scope = "all"
@@ -544,10 +544,10 @@ merge_commit_message = "chore: taskbook 合并收尾——分支 {branch} 入 {b
 ledger_commit_message = "chore: 台账行随跑落盘（taskbook 合并前清位）"
 supplement_commit_message = "chore: taskbook 合并后重渲补笔"
 runs_commit_message = "chore: taskbook 运行账行落盘"
-gates_cmd = ["python3", "py/gates.py"]
+gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
 # 重渲落点（渲后 diff 空校验——渲完对盘逐字节比）
 rerender = [
-  { path = "AGENTS.md", cmd = ["python3", "py/guide.py", "--agents"] },
+  { path = "AGENTS.md", cmd = ["python3", "toolkit/devices/guide/src/guide.py", "--agents"] },
   { path = "docs/HANDBOOK.md", cmd = ["python3", "engine/runtime/cli/sih", "handbook"] },
 ]
 
@@ -555,7 +555,7 @@ rerender = [
 # 七、跨仓收稿 profile 面（每仓命令形状现读——缺声明即拒收，fail-closed 防降级）
 # ==========================================================================
 # 来历：2026-11-21 用户裁定「修。」——taskbook --repo 跨仓派工首用（tb-…-7e75f1ba）
-#   的 collect 收稿面是 sihankor 形状（close 五项硬编码 toolkit/devices/ledgerdb/tests/unit／py/gates.py／
+#   的 collect 收稿面是 sihankor 形状（close 五项硬编码 runtime/tests／py/gates.py／
 #   py/guide.py），agent-framework 无此结构＝4 项红拒收。本段把「命令形状」参数化；
 #   「检查有无」不许参数化——每仓五项必填全声明，缺任一＝装载即拒／collect 拒收。
 # 语义边界：只参数化命令形状（路径与命令词表），不改五项检查的检查语义；
@@ -573,14 +573,14 @@ rerender = [
 #   -p 精确文件名＝「对投产考题件本身跑」的本来语义；PYTHONPATH=runtime 治本机残留
 #   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
-repo_markers = ["py/gates.py", "py/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
-exam_glob = ["toolkit/devices/ledgerdb/tests/unit/test_*.py", "runtime/proofs/**"]
+repo_markers = ["toolkit/devices/gates/src/gates.py", "toolkit/devices/guide/src/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
+exam_glob = ["toolkit/devices/taskbook/tests/**/test_*.py", "runtime/proofs/**"]
 exam_cwd = "."
-exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "toolkit/devices/ledgerdb/tests/unit", "-p", "{exam_file}"]
-gates_cmd = ["python3", "py/gates.py"]
+exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{python}", "-m", "unittest", "discover", "-s", "toolkit/devices/taskbook/tests", "-p", "{exam_file}"]
+gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
-  ["python3", "py/guide.py", "--agents"],
+  ["python3", "toolkit/devices/guide/src/guide.py", "--agents"],
   ["git", "diff", "--exit-code", "--", "AGENTS.md"],
   ["python3", "engine/runtime/cli/sih", "handbook", "--check"],
 ]
@@ -605,14 +605,14 @@ supplement_restore_after = 0
 [[collect.conflict_kinds]]
 id = "ledger_union"
 label = "门禁台账 ndjson（双侧并集解，按 ts 排序）"
-globs = ["core/law/gate-ledger.ndjson"]
+globs = ["records/ledger/gate/gate-ledger.ndjson"]
 resolve = "union"
 merge_keys = ["ts", "commit"]
 
 [[collect.conflict_kinds]]
 id = "runs_ledger_union"
 label = "任务书运行账 ndjson（双侧并集解，按 ts 排序）"
-globs = ["core/law/taskbook-runs.ndjson"]
+globs = ["records/ledger/taskbook/taskbook-runs.ndjson"]
 resolve = "union"
 merge_keys = ["run_id", "event", "ts"]
 
@@ -631,7 +631,7 @@ resolve = "abort"
 
 [runs]
 # ── 事件账（append-only；事件型闭集＋字段闭集；装载即验）──
-path = "core/law/taskbook-runs.ndjson"
+path = "records/ledger/taskbook/taskbook-runs.ndjson"
 events = ["dispatched", "collected", "merged", "expired", "cancelled"]
 # cancelled＝终止事件，不是失败事件；失败熔断只数 expired。
 # 字段名一律 lease 语义中性：不写 holder／owner／leasee／tenant／expires_at 这类
@@ -649,7 +649,7 @@ fields = ["run_id", "event", "ts", "spec_path", "spec_sha256", "branch",
 #   collect/cancel 落 work_result 页时按行取号，不必回读 spec（spec 被清的旧行
 #   才走「按 spec_path 现算」兜底）。页账旗 off／work 闸旁路的行不写此键。
 optional_fields = ["model", "model_snapshot", "work_key"]
-recording_dir = "generated/taskbook"
+recording_dir = "records/runs/taskbook"
 
 # ==========================================================================
 # 八、work 精确判重（活页账 v2 D 席，spec-page-ledger-v2 §5；

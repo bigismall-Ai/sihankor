@@ -15,7 +15,7 @@ superseded = []                      # 修订链（首版零条）
 # 源闭集五值：前四＝机器传感器四路（现算现读，不拷进账）；第五＝人报一手记录口。
 sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red", "human-report"]
 source_kinds = { model-coverage-yellow = "machine", registry-broken = "machine", autopsy-finding = "machine", mutation-red = "machine", human-report = "human" }
-note = "五路来历：model-coverage-yellow＝模型覆盖册的 provisional 黄牌（挂黄牌＝先码后法，候补数学模型）；registry-broken＝执法登记册的 broken 断链行（已认债、每批可见）；autopsy-finding＝验尸台账（core/law/feedback-queue.ndjson 的候裁发现——码对法的事后解剖）；mutation-red＝变异自证的红档（靶件不在场或靶行块漂移——检查没见过失败就不算数）；human-report＝人报一手口（辩论裁决点名的盲区补丁：没人报就没有病灶）。闭集之外一律拒载。"
+note = "五路来历：model-coverage-yellow＝模型覆盖册的 provisional 黄牌（挂黄牌＝先码后法，候补数学模型）；registry-broken＝执法登记册的 broken 断链行（已认债、每批可见）；autopsy-finding＝验尸台账（records/ledger/feedback-queue/feedback-queue.ndjson 的候裁发现——码对法的事后解剖）；mutation-red＝变异自证的红档（靶件不在场或靶行块漂移——检查没见过失败就不算数）；human-report＝人报一手口（辩论裁决点名的盲区补丁：没人报就没有病灶）。闭集之外一律拒载。"
 
 # ==========================================================================
 # 一、条目字段闭集与状态机（代码只求值这两张表——零私设）
@@ -70,11 +70,11 @@ evidence_prefix = "core/law/enforcement-registry.toml#entry/"
 
 [aggregate.sensors.autopsy-finding]
 mode = "ndjson"
-file = "core/law/feedback-queue.ndjson"
+file = "records/ledger/feedback-queue/feedback-queue.ndjson"
 id_field = "fb_id"
 note_field = "finding"
 ts_field = "ts"
-evidence_prefix = "core/law/feedback-queue.ndjson#"
+evidence_prefix = "records/ledger/feedback-queue/feedback-queue.ndjson#"
 
 [aggregate.sensors.mutation-red]
 mode = "mutation-target"
@@ -107,7 +107,7 @@ note = "本轮只接「人报口＋读聚合」；传感器自动写入归轮 3 
 #   篡改中间行必被链验抓住（照 lease 账同款口径）。
 
 [ledger]
-path = "core/law/lesions.ndjson"
+path = "records/ledger/lesions/lesions.ndjson"
 fields = ["id", "event", "source", "evidence_ref", "found_at", "state", "prev_state", "note", "ts", "prev", "hash"]
 events = ["reported", "marked"]
 genesis = "0000000000000000"

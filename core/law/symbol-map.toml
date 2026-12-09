@@ -23,7 +23,7 @@
 [[map]]
 formula_symbol = "effects"
 code_symbol = "effect"
-code_ref = "py/decision_registry.py:effect"
+code_ref = "toolkit/devices/decision-registry/src/decision_registry.py:effect"
 divergence = "法源 effects 是效果集合（function，1 元，⊆／≠ 的操作数）；代码仍用决策记录的 effect 键按集合做冲突／收纳判据——名与读法都还停在拆名前。"
 debt = "pending"
 

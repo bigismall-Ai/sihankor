@@ -50,7 +50,7 @@ note = "新变异一律用此形态；执法面＝<runtime_tests_fixtures>/_muta
 [[face]]
 name = "自检"
 kind = "builtin"
-evidence = "py/tide_poc.py:闸可杀"
+evidence = "toolkit/devices/tide-poc/src/tide_poc.py:闸可杀"
 note = "门内变异对照四处坏样本：篡改回执判不闭合、基线指纹漂移可检出、账本篡改由重放检出、身份表对账。"
 
 [[face]]
@@ -68,19 +68,19 @@ note = "门原本无负例自证——本批补（四查的必红样本：hash �
 [[face]]
 name = "见证"
 kind = "builtin"
-evidence = "py/witness.py:取反"
+evidence = "toolkit/devices/witness/src/witness.py:取反"
 note = "--selftest 把每条夹具期望取反断言必红（期望翻转杀得死见证）；另有 --model-dir 换册变异对照的文档化复现步骤。"
 
 [[face]]
 name = "覆盖"
 kind = "builtin"
-evidence = "py/coverage.py:负例夹具"
+evidence = "toolkit/devices/coverage/src/coverage.py:负例夹具"
 note = "孤儿点名负例夹具（造无引用铭牌必红）＋platec 负例自检在门内真跑。"
 
 [[face]]
 name = "合拢"
 kind = "builtin"
-evidence = "py/rt_check.py:负例夹具"
+evidence = "toolkit/devices/rt-check/src/rt_check.py:负例夹具"
 note = "四种坏料各证一次红（断言指空两型／terms 不在册／claim 悬空），全部内存拷贝。"
 
 [[face]]
@@ -98,13 +98,13 @@ note = "门原本无负例自证——本批补（四查的必红样本：元数
 [[face]]
 name = "核签"
 kind = "builtin"
-evidence = "py/signoff.py:负正都要"
+evidence = "toolkit/devices/signoff/src/signoff.py:负正都要"
 note = "自检夹具负正两测（六、自检夹具节），坏包/越权签/账不符各有负例。"
 
 [[face]]
 name = "誊写"
 kind = "builtin"
-evidence = "py/transcriber.py:_selftest_fixtures"
+evidence = "toolkit/devices/transcriber/src/transcriber.py:_selftest_fixtures"
 note = "负例夹具三型证闸可杀（pending 强制／签名人非空／账图对账）。"
 
 [[face]]
@@ -122,13 +122,13 @@ note = "门本身是双面对表（册现算 vs 钉面），但无「见过失�
 [[face]]
 name = "视图"
 kind = "builtin"
-evidence = "py/view.py:template_selftest"
+evidence = "toolkit/devices/view/src/view.py:template_selftest"
 note = "坏模板负例夹具（纯内存，证「加载即红」不是自证）。"
 
 [[face]]
 name = "铁鸟"
 kind = "builtin"
-evidence = "py/ironbird/pcm.py:gateway_selfchecks"
+evidence = "toolkit/devices/ironbird/src/ironbird/pcm.py:gateway_selfchecks"
 note = "网关拒接自证（闸可杀：ONT-01/04/15/16/17 每道执法给反例）＋设备自证 attests——随批真跑。"
 
 [[face]]
@@ -152,61 +152,61 @@ note = "门原本只查在位与实跑、无「见过失败」样本——本批
 [[face]]
 name = "自报"
 kind = "builtin"
-evidence = "py/guide.py:负例"
+evidence = "toolkit/devices/guide/src/guide.py:负例"
 note = "负例四型自证（翻 in_gates／删行／假行等——门内对齐查带内存负例）。"
 
 [[face]]
 name = "装配"
 kind = "builtin"
-evidence = "py/context_assembler.py:六型负例"
+evidence = "toolkit/devices/context-assembler/src/context_assembler.py:六型负例"
 note = "装配门自检六型负例＋正例组＋确定性（97 处负例判读，坏料全内存）。"
 
 [[face]]
 name = "意图链"
 kind = "builtin"
-evidence = "py/intent_chain.py:负例须不等"
+evidence = "toolkit/devices/intent-chain/src/intent_chain.py:负例须不等"
 note = "夹具即单测：正例须等、负例须不等（夹具有牙）。"
 
 [[face]]
 name = "聊天口"
 kind = "builtin"
-evidence = "py/chat_entry.py:负例"
+evidence = "toolkit/devices/chat/src/chat_entry.py:负例"
 note = "自检面带负例组（判同塌缩、质检拒复述、五触发退人等）；该门本环境红（模型件缺席）不影响证据在位判定。"
 
 [[face]]
 name = "严酷"
 kind = "builtin"
-evidence = "py/severity.py:负例"
+evidence = "toolkit/devices/severity/src/severity.py:负例"
 note = "负例七型自证（虚报低报都红）。"
 
 [[face]]
 name = "防漂"
 kind = "builtin"
-evidence = "py/header_claims.py:负例五型"
+evidence = "toolkit/devices/header-claims/src/header_claims.py:负例五型"
 note = "负例五型（删 check／未登记／检查被删等，全内存；漏抓一型＝本门自红）。"
 
 [[face]]
 name = "执法登记"
 kind = "builtin"
-evidence = "toolkit/devices/ledgerdb/tests/unit/test_enforcement_registry.py:坏料"
+evidence = "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py:坏料"
 note = "十问考题全坏料夹具（删行／谎报／指空／裸 broken／无钟／篡改候选面等→verify 红点名）。"
 
 [[face]]
 name = "模型覆盖"
 kind = "builtin"
-evidence = "py/model_coverage.py:绿(fact)"
+evidence = "toolkit/devices/model-coverage/src/model_coverage.py:绿(fact)"
 note = "四态闸判定（绿fact／绿ruling／黄／红）：modeled 缺锚或挂假锚即拒载；黄牌带挂牌日与理由（先码后法不阻塞但须挂标记）。"
 
 [[face]]
 name = "真机运行时"
 kind = "builtin"
-evidence = "py/runtime_tests.py:钉面"
+evidence = "toolkit/devices/runtime-tests/src/runtime_tests.py:钉面"
 note = "runtime 侧考题逐件真跑（覆盖面册 pin 面点名的 23 件，每件独立进程）：门跑的时候就在跑那些法条的执法点；钉面清单与执法面皆住 core/law/gate-wiring.toml。"
 
 [[face]]
 name = "接门"
 kind = "builtin"
-evidence = "py/gate_wiring.py:覆盖面机核"
+evidence = "toolkit/devices/gate-wiring/src/gate_wiring.py:覆盖面机核"
 note = "法条↔门表接线覆盖面机核三关（钉面在位／执法面在位／留红码纪律）＋负例四型自证：不硬凑名义接线——挂不进的如实留红。"
 
 [[face]]
@@ -218,5 +218,5 @@ note = "金标自验三向：金标→必过、无补丁→必 fail、错补丁�
 [[face]]
 name = "词典守卫"
 kind = "builtin"
-evidence = "py/guard.py:变异对照"
+evidence = "toolkit/devices/guard/src/guard.py:变异对照"
 note = "判例回放＋规则↔考题双射＋变异对照：删任一规则→其判例必红（--selftest 离线自含；锁表 runtime/agents/guard-lexicon.lock.json）。"

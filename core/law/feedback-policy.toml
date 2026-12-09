@@ -142,10 +142,10 @@ note = "本批只立声明位＋自举——四判据的机械执法面（逐条
 [[sddg.selfcheck]]
 piece = "core/law/feedback-policy.toml"
 criterion = "规格先行"
-evidence = "判据件（政策件＋裁定件 feedback-law.md）先立后写执法码：政策件落盘在前，py/feedback.py 依本件求值；本批按仓内惯例并落同一提交（写作序＝先判据后执法，提交序见交付报告⑥偏差申报）。"
+evidence = "判据件（政策件＋裁定件 feedback-law.md）先立后写执法码：政策件落盘在前，toolkit/devices/feedback/src/feedback.py 依本件求值；本批按仓内惯例并落同一提交（写作序＝先判据后执法，提交序见交付报告⑥偏差申报）。"
 
 [[sddg.selfcheck]]
-piece = "py/feedback.py"
+piece = "toolkit/devices/feedback/src/feedback.py"
 criterion = "头注指针"
 evidence = "头注首段指 core/law/feedback-policy.toml（判据住数据件，代码只求值——闭集、上限、迁移表全现读）。"
 

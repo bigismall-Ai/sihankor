@@ -113,13 +113,13 @@ note = "未校准 v1：候 20 单真跑读数分布后定线"
 # chat 先例），不冒充、不阻塞结构面判定。
 # 判桥（judge_runner）三桥之一在册占位：v1 读数项不消费它，留位待后续读数立卡线。
 tower_runner = "toolkit/devices/chat/src/chat_tower_runner.py"
-judge_runner = "py/chat_judge_runner.py"
-fill_runner = "py/chat_fill_runner.py"
+judge_runner = "toolkit/devices/chat/src/chat_judge_runner.py"
+fill_runner = "toolkit/devices/chat/src/chat_fill_runner.py"
 tower_python_env = "SIH_TOWER_PYTHON"
-tower_python_default = "/Users/moc/workspaces/SiAgent/<experiments>/ort-unify/.venv-c1/bin/python"
+tower_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
 tower_read_timeout = 120
 fill_python_env = "SIH_CHAT_FILL_PYTHON"
-fill_python_default = "/Users/moc/workspaces/SiAgent/<experiments>/ort-unify/.venv-ortfill/bin/python"
+fill_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python"
 fill_read_timeout = 180
 keys_rel = ".sih/keys.toml"
 

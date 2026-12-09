@@ -35,7 +35,7 @@ fact_id = "ONT-03"
 note = "组合声明的权威册：expression 即被对表的声明本体（语义标签不进对表）。"
 
 [witness_book]
-path = "py/witness/layer-boundary.toml"
+path = "tests/fixtures/witness/layer-boundary.toml"
 fact_id = "ONT-03"
 require_arms = [true, false]
 note = "同义副本（见证夹具册）：ONT-03 须有 expected=true 与 expected=false 两臂（负臂＝夹具有牙）。"

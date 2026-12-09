@@ -14,7 +14,7 @@
 [template]
 ruling = "cli-registry"
 title = "司衡仓 AGENTS（代理须知）"
-header = "生成物·勿手改·python3 py/guide.py --agents 重渲"
+header = "生成物·勿手改·python3 toolkit/devices/guide/src/guide.py --agents 重渲"
 
 [[section]]
 id = "intro"
@@ -47,7 +47,7 @@ title = "命令面（CLI 注册表现况）"
 id = "clone"
 kind = "clone"
 title = "克隆者须知"
-text = "克隆后第一件事：git config core.hooksPath py/hooks（提交执法面在位——没有已签核包的提交进不了仓，RUL first-flight）。自验一条命令：python3 py/gates.py（全套门禁；证书门要 PATH 有 lean、真机对表与内核对表门要 PATH 有 cargo——gates 自动找 ~/.elan/bin 与 ~/.cargo/bin）。统一入口：python3 py/sih.py 无参即列全部命令。runtime/ 目录是另一作用域（他窗在制、未跟踪），本仓工具不碰。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血，不存在「AGENTS 里的旧数字」。"
+text = "克隆后第一件事：git config core.hooksPath toolkit/devices/hookgate/hooks（提交执法面在位——没有已签核包的提交进不了仓，RUL first-flight）。自验一条命令：python3 toolkit/devices/gates/src/gates.py（全套门禁；证书门要 PATH 有 lean、真机对表与内核对表门要 PATH 有 cargo——gates 自动找 ~/.elan/bin 与 ~/.cargo/bin）。统一入口：python3 toolkit/devices/cli/src/sih.py 无参即列全部命令。runtime/ 目录是另一作用域（他窗在制、未跟踪），本仓工具不碰。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血，不存在「AGENTS 里的旧数字」。"
 
 [[redline]]
 label = "判据住法源侧数据件，代码只求值"
@@ -59,11 +59,11 @@ ptr = "generated/model/identities.tsv 与 generated/ 全目录（随渲重产）
 
 [[redline]]
 label = "每笔提交门禁全绿（GRA-14：没有已签核包不许提交）"
-ptr = "py/hooks/pre-commit（快速面）与 py/gates.py（全量面）；RUL first-flight"
+ptr = "toolkit/devices/hookgate/hooks/pre-commit（快速面）与 toolkit/devices/gates/src/gates.py（全量面）；RUL first-flight"
 
 [[redline]]
 label = "每法有消费者、每检查有反例（闸可杀，不自证）"
-ptr = "各门自带负例夹具（py/rt_check.py、py/view.py、py/gates.py 对齐查自测）；RUL structure-and-rt、iron-bird-env"
+ptr = "各门自带负例夹具（toolkit/devices/rt-check/src/rt_check.py、toolkit/devices/view/src/view.py、toolkit/devices/gates/src/gates.py 对齐查自测）；RUL structure-and-rt、iron-bird-env"
 
 [[redline]]
 label = "人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕"

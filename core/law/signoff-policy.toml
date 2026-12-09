@@ -162,7 +162,7 @@ digest_keys = [                                        # basis 摘要键（闭�
   "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
   "neighbors_digest",
 ]
-store = "generated/model/signoff-packets"              # 包仓路径（intake --write 落包、check 扫包红查）
+store = "records/signoff/packets"              # 包仓路径（intake --write 落包、check 扫包红查）
 
 # 近邻处置事务（RUL probe-layers §三）——判据全住本段，代码（py/signoff.py）只求值；
 # 近邻清单由机器经 py/probe.py 五层漏斗现算（L4/L5 合并去重），机器只列不判、处置归人。
@@ -192,8 +192,8 @@ ruling = "drift-attribution"
 # 内容类代签准入＝证据七件全过（过了即绿，不挂欠账）；D1 只在逐条点名 axiom_id 时开放。
 [mandate]
 ruling = "sign-mandate"
-ledger = "core/law/sign-mandates.ndjson"              # 授权状只追加账（hash 链）
-packet_store = "generated/model/signoff-packets"     # 与 [packet].store 同仓（不另立目录）
+ledger = "records/ledger/mandates/sign-mandates.ndjson"              # 授权状只追加账（hash 链）
+packet_store = "records/signoff/packets"     # 与 [packet].store 同仓（不另立目录）
 events = ["granted", "revoked", "expired"]           # 授权状事件闭集
 tiers = ["E1", "E2", "D1"]                            # 可授权档位（子集，不许越此闭集）
 forbidden = ["mandate", "revoke", "retract", "axiom"] # 四类禁区（写死，不可授权）

@@ -8,7 +8,7 @@ fingerprint_prefix = "dc:"
 superseded = []
 
 [ledger]
-path = "core/law/decisions.ndjson"
+path = "records/ledger/decisions/decisions.ndjson"
 fields = ["decision_id", "event", "ts", "scope", "precondition", "effect", "note", "prev", "hash"]
 events = ["registered"]
 genesis = "0000000000000000"

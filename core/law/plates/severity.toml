@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "severity"
-impl = "py/severity.py:main"
+impl = "toolkit/devices/severity/src/severity.py:main"
 spec_sections = ["二"]
 watch = "gate:严酷"
 sig = "口：severity.py check｜log <draft.json>｜show [claim]｜freeze <out.json> <file…> [--by 名]｜--selftest → 严酷台账（只追加）＋严酷度现算＋状态现算＋负例自检；stdout 末行单行 JSON"
