@@ -18,7 +18,7 @@ import desk_wake as _wake
 import json
 import sys
 from pathlib import Path
-IRONBIRD = Path(__file__).resolve().parent
+IRONBIRD = _wake.path_join('ironbird_src', 'src', 'ironbird')
 sys.path.insert(0, str(IRONBIRD.parent))
 ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
@@ -26,7 +26,7 @@ sys.path.insert(0, str(IRONBIRD))
 import devices as dev
 PRODUCER = 'independent_verifier'
 EVIDENCE_RULING = 'preflight-screws'
-PLATES_PATH = ROOT / 'core' / 'law' / 'device-plates.toml'
+PLATES_PATH = _wake.path_join('core_law', 'device-plates.toml')
 
 def load_plate() -> dict | None:
     """读本件铭牌（NPL-01 三格）：铭牌册里 ruling=preflight-screws 的 independent_verifier 行。"""
