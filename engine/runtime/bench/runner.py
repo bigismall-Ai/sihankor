@@ -2598,7 +2598,7 @@ def append_score(root: Path | None, row: dict, fields: tuple[str, ...] | None=No
 
 def _default_bank():
     """缺省题库册（现读；装载即验——册子坏了就红，不拿兜底闭集冒充）。"""
-    return bankmod.load_bank(bankmod.DEFAULT_BANK)
+    return bankmod.load_bank()  # 缺省册：数据根按键取 bench_data（B-25）
 
 def load_coverage(root: Path | None=None) -> tuple[dict[str, dict], list[str]]:
     """读覆盖账 → (score_ref → 覆盖行, 问题清单)。
