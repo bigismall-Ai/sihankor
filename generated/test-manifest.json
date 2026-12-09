@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "ee7b307ae4f8b3e37b2844f270349a445933caeb804dc85b1a5ff9921073105c",
+  "owner_table_sha256": "c1d8d7f35d21ea1feec86985d6172e206257cf99eb9d83b9c5084476202c66d3",
   "count": 392,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -2773,6 +2773,7 @@
     "toolkit/devices/runtime-tests/tests/_tb_cli.py",
     "toolkit/devices/runtime-tests/tests/_dev_cli.py",
     "toolkit/devices/runtime-tests/tests/_face.py",
-    "toolkit/devices/runtime-tests/tests/_ledger_mode.py"
+    "toolkit/devices/runtime-tests/tests/_ledger_mode.py",
+    "toolkit/devices/runtime-tests/tests/_bench_real.py"
   ]
 }

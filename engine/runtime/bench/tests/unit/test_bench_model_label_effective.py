@@ -34,7 +34,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-import test_bench_real as BR
+import _bench_real as BR
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')

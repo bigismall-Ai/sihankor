@@ -323,7 +323,7 @@ class BenchJudgeBackHandoffTest(unittest.TestCase):
     """bench 层：判回 → 下一局（**证据材料落件并交到引擎手上**）。"""
 
     def setUp(self):
-        import test_bench_real as BR
+        import _bench_real as BR
         self._BR = BR
         self.tmp = Path(tempfile.mkdtemp(prefix='b20c-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)

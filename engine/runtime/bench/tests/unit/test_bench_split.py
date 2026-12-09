@@ -14,7 +14,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-import test_bench_real as BR
+import _bench_real as BR
 from bench import bank as bankmod
 from bench import runner as runnermod
 from bench.splitter import split_units
