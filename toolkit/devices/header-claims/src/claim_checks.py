@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Callable
 import context_assembler as ca
 import boot
+import desk_gateway  # noqa: E402 总台：起器件子进程一律经它（唤醒上下文由它现建）
 TOOL = 'claim-checks'
 ROOT = _wake.project_dir(Path(__file__))
 RUNTIME_SRC = _wake.path('runtime_sihruntime')
@@ -210,15 +211,23 @@ def spent_tokens_sums_ledger() -> tuple[bool, str]:
     counterfeit = sum((int(e['payload'].get('tokens', e['payload'].get('input_tokens', 0))) for e in events if e['payload'].get('actor') == 'a'))
     if expected == counterfeit:
         return (False, 'py 侧口径镜与自报面不可分辨（负例失效＝假门）')
-    # 子进程用 `-I`（隔离：不继承 PYTHONPATH）⇒ 导入位只能**显式**给；runtime 树
-    # 搬后位＝engine/runtime（按键取，不写字面位置——搬家后旧位 runtime/ 已不在盘）。
-    proc = subprocess.run([sys.executable, '-I', '-c', _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(_wake.path('engine_runtime')), boot_home=str(Path(boot.__file__).resolve().parent)), json.dumps(events)], capture_output=True, text=True, cwd=str(ereg.ROOT), check=False)
-    if proc.returncode != 0:
-        return (False, f'网关复算跑不了（rc={proc.returncode}）：{proc.stderr[-200:]}')
+    # 子进程**经总台起**（唤醒上下文是进程内状态、不随环境继承——测试件／设备自己
+    # 起子进程必然 not_woken：runtime 件在 import 期就要仓根）；总台在子进程里
+    # 现建唤醒上下文并给导入面（runtime 树位按键取，不写字面位置）。
+    res = desk_gateway.spawn({
+        'code': _SPEND_CHILD.format(root=str(ereg.ROOT), runtime=str(_wake.path('engine_runtime')), boot_home=str(Path(boot.__file__).resolve().parent)),
+        'argv': [json.dumps(events)],
+        'cwd': str(ereg.ROOT),
+    })
+    code = int(res.get('device_exit_code') or 0)
+    stdout = (res.get('streams') or {}).get('stdout', '') or ''
+    stderr = (res.get('streams') or {}).get('stderr', '') or ''
+    if code != 0:
+        return (False, f'网关复算跑不了（rc={code}）：{stderr[-200:]}')
     try:
-        got = int(proc.stdout.strip().splitlines()[-1])
+        got = int(stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return (False, f'网关复算输出读不了：{proc.stdout[-120:]!r}')
+        return (False, f'网关复算输出读不了：{stdout[-120:]!r}')
     ok = got == expected
     detail = f"合成账本逐条相加＝{expected}；网关 _spent_tokens＝{got}；自报面（99999 当账）＝{counterfeit}——{('一致' if ok else '不一致')}"
     return (ok, detail)
