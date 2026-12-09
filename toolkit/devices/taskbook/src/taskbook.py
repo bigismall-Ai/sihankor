@@ -74,8 +74,8 @@ import sys
 import time
 import tomllib
 from pathlib import Path
-ROOT = Path(__file__).resolve().parent.parent
-POLICY = ROOT / 'core' / 'law' / 'taskbook-policy.toml'
+ROOT = _wake.project_dir(Path(__file__))            # B-047：设备搬位后不再按 __file__ 数层级
+POLICY = _wake.path_join('core_law', 'taskbook-policy.toml')
 TOOL = 'taskbook'
 ANTIPATTERN_KINDS = ('wordlist', 'slot_missing', 'slot_element', 'redblue_cross')
 CLOSE_KINDS = ('git_commits', 'leak_screen', 'unittest_discover', 'gates_twice', 'supplement_check', 'commit_prefix', 'prediction_reconcile')

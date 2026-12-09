@@ -39,19 +39,19 @@ algorithm = "sha256"
 # legacy_path 只作导入源与只读史——本批不改任何旧账文件内容。
 
 [streams.gate]
-legacy_path = "core/law/gate-ledger.ndjson"
+legacy_path = "records/ledger/gate/gate-ledger.ndjson"
 kind_key = ""                      # 门禁跑批行没有事件型字段（一次跑批＝一行）
 default_kind = "gate_run"
 entity_key = "commit"              # 实体键＝被跑批的提交
 
 [streams.lease]
-legacy_path = "core/law/lease.ndjson"
+legacy_path = "records/ledger/lease/lease.ndjson"
 kind_key = "event"                 # 租约事件闭集（sealed/renewed/expired/returned/cancelled）
 default_kind = "lease_event"
 entity_key = "lease_id"
 
 [streams.taskbook-runs]
-legacy_path = "core/law/taskbook-runs.ndjson"
+legacy_path = "records/ledger/taskbook/taskbook-runs.ndjson"
 kind_key = "event"                 # 派工运行事件（dispatched/…）
 default_kind = "taskbook_run"
 entity_key = "run_id"
@@ -62,7 +62,7 @@ entity_key = "run_id"
 #   本声明键面是 ledgerdb 的闭集（不得加键），故 supersede 以注释宣示：此流自此只作
 #   旧 SQLite 底座的导入源与只读史，不再作签收的权威读源；读面退役归 A2 的 retire-old。
 [streams.signoffs]
-legacy_path = "core/law/signoffs.ndjson"
+legacy_path = "records/ledger/signoffs-legacy/signoffs.ndjson"
 kind_key = "kind"                  # 核签事件闭集（auto_signed/human_signed/…）
 default_kind = "signoff_event"
 entity_key = "packet_hash"
