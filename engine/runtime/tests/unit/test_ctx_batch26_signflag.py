@@ -36,7 +36,7 @@ from sihruntime.policy import PolicyError, load_tasks
 from _approval_keys import install_keyring, sign_for
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
+DEFAULT_TASKS = _wake.path_join('runtime_config', 'tasks.toml')
 AGENTS = {'applier': {'tools': ['run_tests', 'git_status'], 'budget': {'calls': 20, 'tokens': 1000}}}
 STUBS = {'run_tests': lambda root, **kw: {'passed': True, 'returncode': 0, 'output_sha': 'out', 'unc': 0.0}, 'git_status': lambda root, **kw: {'branch': 'main', 'clean': True, 'unc': 0.0}}
 TABLE = {'run_tests': {'effect': True, 'risk': 'auto'}, 'git_status': {'effect': False, 'risk': 'auto'}}

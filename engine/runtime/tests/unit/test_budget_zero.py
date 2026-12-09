@@ -49,9 +49,9 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-REAL_BANK = _wake.path('runtime_bench') / 'bank.toml'
+REAL_BANK = _wake.path_join('bank_assets', 'bank.toml')
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_ALIAS = RUNTIME / 'agents' / 'agents.toml'
+REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
 RULING_QUOTE = '预算不可越的数值可以改成 0，就是不设预算'
 RULING_DATE = '2026-11-14'
 BASELINE_DIGEST = '1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719'
@@ -388,7 +388,9 @@ class BenchInnerBudgetOff(unittest.TestCase):
     def test_bank_declares_inner_budget_off(self):
         """册子 [run] 现读：内层写作预算走指针（数值住法源册 core/law/budget-policy.toml）。"""
         self.assertEqual(self.bank.run['writer_budget_pointer'], 'budget-policy:scene.bench.writer')
-        real = bankmod.load_bank(REAL_BANK)
+        # B-077：真题库走**缺省装载**（册＝bank_assets 键、题面数据根＝bench_data 键）——
+        # 传路径会把数据根切成册子所在目录，题面件（datasets/bench/questions/…）取不到
+        real = bankmod.load_bank()
         self.assertEqual(real.run['writer_budget_pointer'], 'budget-policy:scene.bench.writer')
         self.assertEqual(runnermod.writer_budget_override(real), {'calls': 0, 'tokens': 0})
 

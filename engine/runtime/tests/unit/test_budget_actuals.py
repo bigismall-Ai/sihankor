@@ -253,9 +253,10 @@ class ZeroRegression(unittest.TestCase):
     PARITY_TESTS = ('test_pointer_form_matches_inline_form_byte_for_byte', 'test_ledger_matches_pre_change_baseline', 'test_agt06_death_timing_zero_drift')
 
     def test_budget_suites_all_green_with_parity_intact(self):
-        result_zero, _ = _run_probe_module('test_budget_zero_actuals_probe', RUNTIME / 'tests' / 'test_budget_zero.py')
+        # B-077：兄弟测试件现位按登记键取（tests 键＝engine/runtime/tests），不再拼老位
+        result_zero, _ = _run_probe_module('test_budget_zero_actuals_probe', _wake.path_join('tests', 'unit', 'test_budget_zero.py'))
         self.assertTrue(result_zero.wasSuccessful(), f'test_budget_zero 红了：{result_zero.errors} {result_zero.failures}')
-        result_manifest, manifest_mod = _run_probe_module('test_budget_manifest_actuals_probe', RUNTIME / 'tests' / 'test_budget_manifest.py')
+        result_manifest, manifest_mod = _run_probe_module('test_budget_manifest_actuals_probe', _wake.path_join('tests', 'contracts', 'test_budget_manifest.py'))
         self.assertTrue(result_manifest.wasSuccessful(), f'test_budget_manifest 红了：{result_manifest.errors} {result_manifest.failures}')
         for parity in self.PARITY_TESTS:
             self.assertIsNotNone(getattr(manifest_mod.MigrationParity, parity, None), f'迁移 parity 考题不在册：{parity}')

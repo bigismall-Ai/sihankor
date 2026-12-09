@@ -157,7 +157,7 @@ class TaskClassToolSpecs(unittest.TestCase):
     def test_builtin_when_class_has_no_specs(self):
         with tempfile.TemporaryDirectory() as tmp:
             eng = Engine(Path(tmp) / 'run')
-            tasks = load_tasks(RUNTIME / 'agents' / 'tasks.toml', eng.plans, eng.ctx_profiles, gatesmod.gate_names())
+            tasks = load_tasks(_wake.path_join('runtime_config', 'tasks.toml'), eng.plans, eng.ctx_profiles, gatesmod.gate_names())
             self.assertEqual(tasks['bugfix']['tool_specs'], None)
             self.assertEqual(tasks['bugfix']['tool_specs_source'], '')
 TASKS_WITH_SPECS_DEFAULT_PLAN = TASKS_WITH_SPECS.replace('plan = "p"', 'plan = "fix_bug"')

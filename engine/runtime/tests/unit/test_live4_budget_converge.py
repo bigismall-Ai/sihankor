@@ -37,8 +37,8 @@ from sihruntime.providers import PROVIDERS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_ALIAS = RUNTIME / 'agents' / 'agents.toml'
-REAL_PLAN = RUNTIME / 'agents' / 'plan.toml'
+REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
+REAL_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(['git', *args], cwd=Path(cwd), capture_output=True, text=True)

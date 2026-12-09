@@ -34,8 +34,8 @@ from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import PROVIDERS, TOOL_SCHEMAS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
-DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'
+DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
+DEFAULT_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True)

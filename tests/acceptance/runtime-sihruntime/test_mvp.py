@@ -279,7 +279,7 @@ class Negative(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             plan = Path(tmp) / 'plan.toml'
             plan.write_text("[plan.bad]\n[[plan.bad.step]]\nid='a'\nagent='writer'\nneeds=['b']\n[[plan.bad.step]]\nid='b'\nagent='writer'\nneeds=['a']\n", encoding='utf-8')
-            agents = load_agents(RUNTIME / 'agents' / 'agents.toml')
+            agents = load_agents(_wake.path_join('runtime_config', 'agents.toml'))
             with self.assertRaises(PolicyError):
                 load_plan(plan, agents)
 

@@ -60,7 +60,7 @@ from sihruntime.providers import PROVIDERS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_PLAN = RUNTIME / 'agents' / 'plan.toml'
+REAL_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 MARK = 'delivery_nudge'
 HEAD = '【交付】'
 BANNED = ('部分完成也可交付', '部分修复也可交付', '最佳猜测', '也可交付')

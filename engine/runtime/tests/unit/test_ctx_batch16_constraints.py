@@ -26,8 +26,8 @@ from sihruntime.policy import load_agents, load_plan
 from sihruntime.providers import PROVIDERS, _final
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
-DEFAULT_PLAN = RUNTIME / 'agents' / 'plan.toml'
+DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
+DEFAULT_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 CONSTRAINT_IDS = ['step-budget', 'no-reread', 'note-then-act', 'scope', 'hand-in', 'brevity']
 
 class _FinalProvider:

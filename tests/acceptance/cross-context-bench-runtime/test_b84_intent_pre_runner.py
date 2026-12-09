@@ -145,8 +145,8 @@ class PlanRoutingTests(unittest.TestCase):
             self.assertEqual(runnermod.resolve_plan(bank, q), '')
             from sihruntime.policy import load_plan, load_tasks
             agents = load_agents_for_tests()
-            plans = load_plan(Path(RUNTIME / 'agents' / 'plan.toml'), agents)
-            tasks = load_tasks(Path(RUNTIME / 'agents' / 'tasks.toml'), plans, {'long_horizon_bugfix': {'context_tokens': 32000}}, {'tests_pass', 'nodes_pass', 'command'})
+            plans = load_plan(_wake.path_join('runtime_config', 'plan.toml'), agents)
+            tasks = load_tasks(_wake.path_join('runtime_config', 'tasks.toml'), plans, {'long_horizon_bugfix': {'context_tokens': 32000}}, {'tests_pass', 'nodes_pass', 'command'})
             self.assertEqual(tasks['bugfix_nodes']['plan'], 'fix_bug_pre')
 
     def test_category_declaration_selects_intent_pre(self):
@@ -215,7 +215,7 @@ class PlanRoutingTests(unittest.TestCase):
 def load_agents_for_tests() -> dict:
     """生产工牌册（现读）。"""
     from sihruntime.policy import load_agents
-    return load_agents(Path(RUNTIME / 'agents' / 'agents.toml'))
+    return load_agents(_wake.path_join('runtime_config', 'agents.toml'))
 
 class EnginePlanSelectionTests(unittest.TestCase):
 

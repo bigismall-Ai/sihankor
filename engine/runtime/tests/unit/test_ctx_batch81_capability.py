@@ -25,9 +25,9 @@ from sihruntime.policy import PolicyError, canonical_capability, load_capabiliti
 from sihruntime.providers import PROVIDERS, _final
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_CAPABILITIES = RUNTIME / 'agents' / 'capabilities.toml'
-DEFAULT_AGENTS = RUNTIME / 'agents' / 'agents.toml'
-GO_CAPABILITIES = RUNTIME / 'agents' / 'agents.go.toml'
+DEFAULT_CAPABILITIES = _wake.path_join('runtime_config', 'capabilities.toml')
+DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
+GO_CAPABILITIES = _wake.path_join('runtime_config', 'agents.go.toml')
 BUILDER_TOOLS = {'read_file', 'search', 'glob', 'symbol_search', 'write_file', 'edit_file', 'shell', 'background_job', 'present', 'task_done', 'ask_user'}
 
 class _FinalProvider:

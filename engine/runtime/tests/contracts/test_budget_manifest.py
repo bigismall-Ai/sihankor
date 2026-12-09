@@ -45,10 +45,10 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-REAL_BANK = _wake.path('runtime_bench') / 'bank.toml'
+REAL_BANK = _wake.path_join('bank_assets', 'bank.toml')
 REAL_MANIFEST = _wake.path('core_law') / 'budget-policy.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES
-REAL_ALIAS = RUNTIME / 'agents' / 'agents.toml'
+REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
 RULING_QUOTE_ZERO = '预算不可越的数值可以改成 0，就是不设预算。'
 RULING_QUOTE_UNIFY = '所有的跟预算相关的地方的预算需要归一到某一个具体的设置'
 RULING_DATE = '2026-11-14'
@@ -534,7 +534,9 @@ class BenchScene(unittest.TestCase):
         """runner 读册：内层写作预算＝册 [scene.bench.writer]（calls/tokens 双 0）。"""
         override = runnermod.writer_budget_override(self.bank)
         self.assertEqual(override, PRE_MIGRATION_SCENES['bench.writer'])
-        real = bankmod.load_bank(REAL_BANK)
+        # B-077：真题库走**缺省装载**（册＝bank_assets 键、题面数据根＝bench_data 键）——
+        # 传路径会把数据根切成册子所在目录，题面件（datasets/bench/questions/…）取不到
+        real = bankmod.load_bank()
         self.assertEqual(runnermod.writer_budget_override(real), PRE_MIGRATION_SCENES['bench.writer'])
 
     def test_inner_writer_budget_is_zero_in_bench_run(self):
@@ -626,7 +628,8 @@ def _core_text(path: Path) -> str:
 
 def _load_py_face():
     """按路径加载 py 侧副本（测试面跨面装载；代码面不跨面 import）。"""
-    path = REPO / 'py' / 'budget_policy.py'
+    # B-077：py 面（chat 设备 src）现位按登记键取——老位 py/ 已搬
+    path = _wake.path('file_py_chat_worker_py').parent / 'budget_policy.py'
     spec = importlib.util.spec_from_file_location('py_budget_policy_face', path)
     module = importlib.util.module_from_spec(spec)
     sys.modules['py_budget_policy_face'] = module
@@ -638,14 +641,14 @@ class TwoFaceParity(unittest.TestCase):
 
     def test_core_sections_are_byte_identical(self):
         """两面核心段逐字节相同（改一面必须同批改另一面）。"""
-        a = _core_text(REPO / 'py' / 'budget_policy.py')
+        a = _core_text(_wake.path('file_py_chat_worker_py').parent / 'budget_policy.py')
         b = _core_text(_wake.path('runtime_sihruntime') / 'budget_policy.py')
         self.assertEqual(a, b, '两面核心段不同式了')
 
     def test_no_cross_face_import(self):
         """代码面零跨面 import。"""
         rt_src = (_wake.path('runtime_sihruntime') / 'budget_policy.py').read_text(encoding='utf-8')
-        py_src = (REPO / 'py' / 'budget_policy.py').read_text(encoding='utf-8')
+        py_src = (_wake.path('file_py_chat_worker_py').parent / 'budget_policy.py').read_text(encoding='utf-8')
         for bad in ('import sihruntime', 'from sihruntime', 'runtime.'):
             self.assertNotIn(bad, rt_src, f'runtime 面不该出现 {bad!r}')
         for bad in ('import sihruntime', 'from sihruntime'):

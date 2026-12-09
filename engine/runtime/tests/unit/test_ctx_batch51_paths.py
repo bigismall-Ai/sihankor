@@ -231,8 +231,8 @@ class LegacyFixBugUnchanged(unittest.TestCase):
         补发（sphinx-8474 直连实验实证：propose_patch 的 diff 接口锁死致五场
         全败，整文件落笔一发过四节点）。守门点从「不得有」升级为「writer 必须有；
         applier/verifier/writer_self 仍不得有（写通道分离不变）」。"""
-        agents = load_agents(RUNTIME / 'agents' / 'agents.toml')
-        plans = load_plan(RUNTIME / 'agents' / 'plan.toml', agents)
+        agents = load_agents(_wake.path_join('runtime_config', 'agents.toml'))
+        plans = load_plan(_wake.path_join('runtime_config', 'plan.toml'), agents)
         self.assertIn('write_file', agents['writer']['tools'])
         self.assertIn('edit_file', agents['writer']['tools'])
         for name in ('writer_self', 'applier', 'verifier'):

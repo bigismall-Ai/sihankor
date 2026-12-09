@@ -38,7 +38,7 @@ from sihruntime.policy import PolicyError, load_tasks
 from sihruntime.providers import PROVIDERS, OpenAICompatible, ProviderError, _final, render_request
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEFAULT_TASKS = RUNTIME / 'agents' / 'tasks.toml'
+DEFAULT_TASKS = _wake.path_join('runtime_config', 'tasks.toml')
 SNAPSHOT_BODY_HASH = 'c29856843532dee1cdb6f8cef588db53e0e6669e88973b837cb9ef7213ac2436'
 FIXTURE_REQUEST = {'agent': 'writer', 'charter': '写手：先看再改。', 'task': '修复 add 函数', 'turn': 3, 'step': 'investigate', 'session': 'sFIXTURE', 'history': [{'tool': 'read_file', 'args': {'path': 'calc.py'}, 'result': {'path': 'calc.py', 'text': 'def add(a,b):\n    return a - b\n', 'sha': 'abc', 'total_lines': 2}, 'out_hash': 'h1'}, {'tool': 'read_file', 'args': {'path': 'test_calc.py'}, 'result': {'path': 'test_calc.py', 'text': 'assert add(2,3)==5\n', 'sha': 'def', 'total_lines': 1}, 'out_hash': 'h2'}], 'tools': ['read_file', 'search', 'propose_patch', 'run_tests']}
 AGENTS_CAPTURE = '[agent.writer]\ncharter = "写手：先看再改。"\nprovider = "batch32-capture"\nmodel = "demo"\ntools = ["read_file", "search"]\nbudget = { calls = 10, tokens = 100000, context_tokens = 8000 }\nmax_turns = 2\n'
