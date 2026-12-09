@@ -22,6 +22,25 @@ import sys
 import tomllib
 from pathlib import Path
 
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'ACTIONS_FILE': lambda: _wake.path_join('dir_core', 'guard-actions.toml'),
+        'CASES_FILE': lambda: _wake.path_join('dir_core', 'guard-cases.toml'),
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'LOCK_FILE': lambda: _wake.path_join('runtime_config', 'guard-lexicon.lock.json'),
+        'POLICY_FILE': lambda: _wake.path_join('dir_core', 'guard-policy.toml'),
+        'SEATS_POLICY': lambda: _wake.path_join('dir_core', 'seat-policy.toml'),
+        'SECRETS_FILE': lambda: _wake.path_join('dir_core', 'guard-secrets.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 def _repo_root() -> Path:
     """仓根＝往上找带 core/law 的那层（两面副本用同一条算法，核心段逐字节相同）。"""
     here = Path(__file__).resolve()
@@ -30,13 +49,6 @@ def _repo_root() -> Path:
             return candidate
     raise GuardError(f'找不到仓根（往上没有 core/law）：{here}')
 ROOT = _repo_root()
-LAW = ROOT / 'core' / 'law'
-SECRETS_FILE = LAW / 'guard-secrets.toml'
-ACTIONS_FILE = LAW / 'guard-actions.toml'
-CASES_FILE = LAW / 'guard-cases.toml'
-POLICY_FILE = LAW / 'guard-policy.toml'
-SEATS_POLICY = LAW / 'seat-policy.toml'
-LOCK_FILE = _wake.path_join('runtime_config', 'guard-lexicon.lock.json')
 TOOL = 'guard'
 LOCK_SCHEMA = 'guard-lexicon-lock@1'
 

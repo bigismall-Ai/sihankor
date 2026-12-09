@@ -30,6 +30,20 @@ import threading
 import time
 import tomllib
 from pathlib import Path
+import desk_wake as _wake  # noqa: E402  仓位置一律按键取
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'POLICY_FILE': lambda: _wake.path_join('core_law', 'shell-isolation-policy.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
     "SandboxError",
@@ -56,7 +70,6 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-POLICY_FILE = ROOT / "core" / "law" / "shell-isolation-policy.toml"
 POLICY_ENV = "SIH_SHELL_ISOLATION_POLICY"
 
 #: 册子缓存（册改即换血——按 mtime 认）。

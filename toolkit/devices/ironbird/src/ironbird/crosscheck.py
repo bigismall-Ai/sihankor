@@ -29,10 +29,10 @@ import tide_poc as tp
 sys.path.insert(0, str(IRONBIRD))
 import gateway as gw
 import pcm as pcm_mod
-GEN = ROOT / 'generated' / 'ironbird'
-CROSSCHECK = GEN / 'crosscheck.md'
+GEN = _wake.path('generated') / 'ironbird'
+CROSSCHECK = _wake.path_join('generated', 'crosscheck.md')
 RUST_LEDGER = _wake.path('file_generated_ironbird_rust_ledger_ndjson')
-RUST_REPORT = GEN / 'rust-report.md'
+RUST_REPORT = _wake.path_join('generated', 'rust-report.md')
 CRATE = _wake.path('engine_kernel')
 RUST_BIN = CRATE / 'target' / 'release' / 'sihankor-pcm'
 TOOL = 'crosscheck'

@@ -62,11 +62,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = ROOT / 'core' / 'mathematical-model'
-LAW = ROOT / 'core' / 'law'
-SIG = LAW / 'signature.toml'
-SORTS = LAW / 'sorts.toml'
-OUT = ROOT / 'generated' / 'lean'
+MODEL = _wake.path('dir_core') / 'mathematical-model'
+LAW = _wake.path('dir_core') / 'law'
+SIG = _wake.path_join('dir_core', 'signature.toml')
+SORTS = _wake.path_join('dir_core', 'sorts.toml')
+OUT = _wake.path('generated') / 'lean'
 TOOL = 'lean_sketch'
 TIMEOUT = 300
 sys.path.insert(0, str(PY))

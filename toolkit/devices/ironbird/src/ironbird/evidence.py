@@ -26,7 +26,7 @@ sys.path.insert(0, str(IRONBIRD))
 import devices as dev
 PRODUCER = 'independent_verifier'
 EVIDENCE_RULING = 'preflight-screws'
-PLATES_PATH = ROOT / 'core' / 'law' / 'device-plates.toml'
+PLATES_PATH = _wake.path('dir_core') / 'law' / 'device-plates.toml'
 
 def load_plate() -> dict | None:
     """读本件铭牌（NPL-01 三格）：铭牌册里 ruling=preflight-screws 的 independent_verifier 行。"""

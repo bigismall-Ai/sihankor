@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import tomllib
 from pathlib import Path
+import desk_wake as _wake  # noqa: E402  仓位置一律按键取
 
 
 class BudgetPolicyError(Exception):
@@ -31,7 +32,7 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-BUDGET_POLICY = ROOT / "core" / "law" / "budget-policy.toml"
+BUDGET_POLICY = _wake.path_join('core_law', 'budget-policy.toml')
 BUDGET_POLICY_ENV = "SIH_BUDGET_POLICY"
 
 # ==== CORE-BEGIN ====（两面同式段：从这里到 CORE-END 逐字节相同；

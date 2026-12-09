@@ -19,6 +19,20 @@ import os
 import signal
 import time
 from pathlib import Path
+import desk_wake as _wake  # noqa: E402  仓位置一律按键取
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'LIVENESS_POLICY': lambda: _wake.path_join('core_law', 'liveness-policy.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 #: 册子路径（现读 `core/law/liveness-policy.toml`；环境变量可覆盖——测试用）。
 LIVENESS_POLICY_ENV = "SIH_LIVENESS_POLICY"
@@ -41,7 +55,6 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-LIVENESS_POLICY = ROOT / "core" / "law" / "liveness-policy.toml"
 
 #: 装载结果记忆化：键＝(件路径, mtime)——册子改了即换血。
 _CACHE: dict[tuple[str, float], dict] = {}
