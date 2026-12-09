@@ -71,5 +71,12 @@ work-dedupe = "file_py_work_dedupe_py"
 
 # 测试侧共享夹具的家（R125.3）：装配面装本键的**父目录**（＝`tests` 包根）——当前＝runtime（tests 包根）、
 # 目标＝toolkit/devices/runtime-tests（tests 包根）；夹具件本身随测试设备搬，只留一个家。
+# 共享库与运行时面（B-040 c）：搬到目标布局后设备各归 src，**共享库**（pathreg／desk）
+# 与**运行时树包**（sihruntime／bench）不再与设备同住一处 ⇒ 装配面必须按同一把键表把它们
+# 也装进来（此前全靠「设备全在 py/ 一处」掩盖）。值仍是键 id，位置一律按键表取。
+pathreg = "pathreg_src"
+desk = "desk_src"
+runtime = "engine_runtime"
+
 [homes]
 runtime_tests = "runtime_tests_fixtures"
