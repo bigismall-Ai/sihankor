@@ -227,7 +227,7 @@ class WorkcardBudget(unittest.TestCase):
         """
         from sihruntime.tools import DEFAULT_EXTERNAL_CALL_TOKENS
         from sihruntime.policy import load_agents, load_capability_set
-        caps, _notice = load_capability_set_wake.path('runtime_config')
+        caps, _notice = load_capability_set(_wake.path('runtime_config'))
         legacy = load_agents(_wake.path_join('runtime_config', 'agents.toml'))
         for name, table in (('capabilities', caps), ('agents(alias)', legacy)):
             tokens = int(table['preflight']['budget']['tokens'])

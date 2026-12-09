@@ -626,7 +626,8 @@ def _core_text(path: Path) -> str:
 
 def _load_py_face():
     """按路径加载 py 侧副本（测试面跨面装载；代码面不跨面 import）。"""
-    path = REPO / 'py' / 'budget_policy.py'
+    # B-077：py 面（chat 设备 src）现位按登记键取——老位 py/ 已搬
+    path = _wake.path('file_py_chat_worker_py').parent / 'budget_policy.py'
     spec = importlib.util.spec_from_file_location('py_budget_policy_face', path)
     module = importlib.util.module_from_spec(spec)
     sys.modules['py_budget_policy_face'] = module
@@ -638,14 +639,14 @@ class TwoFaceParity(unittest.TestCase):
 
     def test_core_sections_are_byte_identical(self):
         """两面核心段逐字节相同（改一面必须同批改另一面）。"""
-        a = _core_text(REPO / 'py' / 'budget_policy.py')
+        a = _core_text(_wake.path('file_py_chat_worker_py').parent / 'budget_policy.py')
         b = _core_text(_wake.path('runtime_sihruntime') / 'budget_policy.py')
         self.assertEqual(a, b, '两面核心段不同式了')
 
     def test_no_cross_face_import(self):
         """代码面零跨面 import。"""
         rt_src = (_wake.path('runtime_sihruntime') / 'budget_policy.py').read_text(encoding='utf-8')
-        py_src = (REPO / 'py' / 'budget_policy.py').read_text(encoding='utf-8')
+        py_src = (_wake.path('file_py_chat_worker_py').parent / 'budget_policy.py').read_text(encoding='utf-8')
         for bad in ('import sihruntime', 'from sihruntime', 'runtime.'):
             self.assertNotIn(bad, rt_src, f'runtime 面不该出现 {bad!r}')
         for bad in ('import sihruntime', 'from sihruntime'):
