@@ -16,52 +16,35 @@ Verified 231/500：这颗雷不拆，全量近半数题开局闷杀。
   七 其余小节（charter／tool-def）行为逐字节不变。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-from sihruntime import context as ctxmod  # noqa: E402
-from sihruntime.artifacts import Artifacts  # noqa: E402
-from sihruntime.canon import canonical_json, sha16  # noqa: E402
-from sihruntime.devices import expand  # noqa: E402
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+from sihruntime import context as ctxmod
+from sihruntime.artifacts import Artifacts
+from sihruntime.canon import canonical_json, sha16
+from sihruntime.devices import expand
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-RUNTIME = PATHS.get("engine_runtime")
+RUNTIME = _wake.path('engine_runtime')
+AGENT = {'id': 'writer', 'charter': '写手', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['read_file', 'expand'], 'budget': {'calls': 30, 'tokens': 200000, 'context_tokens': 4000}}
+TASK_UNIT = int(ctxmod.registry()['kinds']['task']['unit_budget_tokens'])
 
-AGENT = {
-    "id": "writer", "charter": "写手", "provider": "scripted-writer", "model": "demo",
-    "tools": ["read_file", "expand"],
-    "budget": {"calls": 30, "tokens": 200000, "context_tokens": 4000},
-}
-
-#: 单元预算（注册表 task 行）——本批不写死判据，测试里现读。
-TASK_UNIT = int(ctxmod.registry()["kinds"]["task"]["unit_budget_tokens"])
-
-
-def _long_task(lines: int = 900) -> str:
+def _long_task(lines: int=900) -> str:
     """造一份超单元预算的长题面（形制通用：纯文本，不带任何题目知识）。"""
-    return "".join(f"第 {i:04d} 行：任务正文的一行，含上下文与回溯。\n"
-                   for i in range(1, lines + 1))
+    return ''.join((f'第 {i:04d} 行：任务正文的一行，含上下文与回溯。\n' for i in range(1, lines + 1)))
 
-
-def _build(tmp: Path, task: str, store=None, budget: int = 32000) -> dict:
+def _build(tmp: Path, task: str, store=None, budget: int=32000) -> dict:
     """装一轮上下文（走真装配器＋真物件库）。"""
-    store = store if store is not None else Artifacts(tmp / "artifacts")
-    return ctxmod.assemble_for_turn(
-        agent=AGENT, task=task, history=[], session="s", turn=0, step="investigate",
-        artifacts_dir=tmp / "artifacts", budget=budget, store=store)
-
+    store = store if store is not None else Artifacts(tmp / 'artifacts')
+    return ctxmod.assemble_for_turn(agent=AGENT, task=task, history=[], session='s', turn=0, step='investigate', artifacts_dir=tmp / 'artifacts', budget=budget, store=store)
 
 def _task_card(built: dict) -> dict:
-    cards = [c for c in built["blob"]["sections"] if c["id"] == "task"]
+    cards = [c for c in built['blob']['sections'] if c['id'] == 'task']
     assert len(cards) == 1, cards
     return cards[0]
-
 
 class LongTaskPointer(unittest.TestCase):
     """一～三：超预算 → 指针卡；预览逐字；expand 取回原文。"""
@@ -71,20 +54,16 @@ class LongTaskPointer(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             task = _long_task()
-            self.assertGreater(ctxmod.section_tokens(task, "user"), TASK_UNIT)
-
-            built = _build(tmp, task)                    # 不抛＝装成了（此前是拒装）
-
+            self.assertGreater(ctxmod.section_tokens(task, 'user'), TASK_UNIT)
+            built = _build(tmp, task)
             card = _task_card(built)
-            self.assertEqual(card["kind"], "task")        # 不洗成别的（CTX-09 精神）
-            self.assertEqual(card["mode"], "pointer")
-            self.assertTrue(card["pointer"]["ref"].startswith("artifact:"), card)
-            self.assertTrue(built["request"]["task_pointer"]["preview"], card)
-            # 指针卡自身很小：真正的全文在 ref 后面
-            self.assertLessEqual(card["tokens"], TASK_UNIT)
-            # 别的节照旧在（装配没塌）
-            kinds = {c["kind"] for c in built["blob"]["sections"]}
-            self.assertIn("charter", kinds)
+            self.assertEqual(card['kind'], 'task')
+            self.assertEqual(card['mode'], 'pointer')
+            self.assertTrue(card['pointer']['ref'].startswith('artifact:'), card)
+            self.assertTrue(built['request']['task_pointer']['preview'], card)
+            self.assertLessEqual(card['tokens'], TASK_UNIT)
+            kinds = {c['kind'] for c in built['blob']['sections']}
+            self.assertIn('charter', kinds)
 
     def test_preview_is_verbatim_prefix_of_ref_original(self):
         """CTX-16：预览逐字截自 ref 原文（原文子串，不许调用方自造）。"""
@@ -93,15 +72,12 @@ class LongTaskPointer(unittest.TestCase):
             task = _long_task()
             built = _build(tmp, task)
             card = _task_card(built)
-
             mod = ctxmod._assembler()
-            original = mod.read_ref(card["pointer"]["ref"], tmp / "artifacts")
-            preview = built["request"]["task_pointer"]["preview"]
-
+            original = mod.read_ref(card['pointer']['ref'], tmp / 'artifacts')
+            preview = built['request']['task_pointer']['preview']
             self.assertEqual(preview, original[:ctxmod.POINTER_PREVIEW].strip())
-            self.assertIn(preview, original)             # 原文子串
+            self.assertIn(preview, original)
             self.assertLessEqual(len(preview), ctxmod.POINTER_PREVIEW)
-            # 物件库里那份原文确实带着任务全文（不是空壳）
             self.assertGreater(len(original), len(task))
 
     def test_expand_channel_retrieves_task_text_lines(self):
@@ -111,13 +87,12 @@ class LongTaskPointer(unittest.TestCase):
             task = _long_task()
             built = _build(tmp, task)
             card = _task_card(built)
-            ref = card["pointer"]["ref"]
-            art = Artifacts(tmp / "artifacts")
-
+            ref = card['pointer']['ref']
+            art = Artifacts(tmp / 'artifacts')
             got = expand(tmp, ref, 10, 12, store=art)
-            self.assertEqual(got["text"], "\n".join(task.splitlines()[9:12]))
-            self.assertEqual(got["total_lines"], len(task.splitlines()))
-            self.assertIn(got["text"], task)
+            self.assertEqual(got['text'], '\n'.join(task.splitlines()[9:12]))
+            self.assertEqual(got['total_lines'], len(task.splitlines()))
+            self.assertIn(got['text'], task)
 
     def test_pointer_card_records_size_and_expand_tool(self):
         """卡上带大小与取回通道（模型据此知道全文多长、按哪条路取回）。"""
@@ -125,16 +100,12 @@ class LongTaskPointer(unittest.TestCase):
             tmp = Path(tmp)
             task = _long_task()
             built = _build(tmp, task)
-            ptr = built["request"]["task_pointer"]
-
-            self.assertTrue(ptr["pointer"].startswith("artifact:"), ptr)
-            self.assertEqual(ptr["size_bytes"], len(task.encode("utf-8")))
-            self.assertEqual(ptr["total_lines"], len(task.splitlines()))
-            self.assertEqual(ptr["expand_tool"], "expand")
-            # 指针卡自报的大小不得低于按 ref 原文折算的下界（CTX-10）
-            self.assertGreaterEqual(ptr["size_tokens"],
-                                    -(-len(canonical_json(task)) // 4))
-
+            ptr = built['request']['task_pointer']
+            self.assertTrue(ptr['pointer'].startswith('artifact:'), ptr)
+            self.assertEqual(ptr['size_bytes'], len(task.encode('utf-8')))
+            self.assertEqual(ptr['total_lines'], len(task.splitlines()))
+            self.assertEqual(ptr['expand_tool'], 'expand')
+            self.assertGreaterEqual(ptr['size_tokens'], -(-len(canonical_json(task)) // 4))
 
 class InBudgetUnchanged(unittest.TestCase):
     """四／七：预算内逐字节不变；其余小节照旧。"""
@@ -143,39 +114,33 @@ class InBudgetUnchanged(unittest.TestCase):
         """预算内的 task 小节与批 18 之前逐字节一致（无 mode／ref／preview）。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            task = "统计这个文件"
-            sec = ctxmod.task_section(task, store=Artifacts(tmp / "artifacts"))
-            self.assertEqual(sec, {
-                "id": "task", "kind": "task",
-                "tokens": ctxmod.section_tokens(task, "user"),
-                "source": "user", "content": task, "version": sha16(task)})
+            task = '统计这个文件'
+            sec = ctxmod.task_section(task, store=Artifacts(tmp / 'artifacts'))
+            self.assertEqual(sec, {'id': 'task', 'kind': 'task', 'tokens': ctxmod.section_tokens(task, 'user'), 'source': 'user', 'content': task, 'version': sha16(task)})
 
     def test_short_task_assembles_inline_unchanged(self):
         """预算内 → 内联小节；请求里 task 正文照旧；没有指针痕迹。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            task = "统计这个文件"
+            task = '统计这个文件'
             built = _build(tmp, task)
-
             card = _task_card(built)
-            self.assertEqual(card["mode"], "inline")
-            self.assertNotIn("pointer", card)
-            self.assertEqual(built["request"]["task"], task)
-            self.assertNotIn("task_pointer", built["request"])
+            self.assertEqual(card['mode'], 'inline')
+            self.assertNotIn('pointer', card)
+            self.assertEqual(built['request']['task'], task)
+            self.assertNotIn('task_pointer', built['request'])
 
     def test_other_sections_unchanged_when_task_goes_pointer(self):
         """task 转指针时，charter／tool-def 等其余小节一字不改。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            art = Artifacts(tmp / "artifacts")
-            short = ctxmod.build_sections(AGENT, "短任务", [], store=art)
+            art = Artifacts(tmp / 'artifacts')
+            short = ctxmod.build_sections(AGENT, '短任务', [], store=art)
             long_ = ctxmod.build_sections(AGENT, _long_task(), [], store=art)
 
             def rest(sections):
-                return [s for s in sections if s["id"] != "task"]
-
+                return [s for s in sections if s['id'] != 'task']
             self.assertEqual(rest(short), rest(long_))
-
 
 class FailClosed(unittest.TestCase):
     """五：物件库不可写 → 仍拒装（超预算本身不再是拒装理由，真异常仍是）。"""
@@ -189,52 +154,49 @@ class FailClosed(unittest.TestCase):
         mod = ctxmod._assembler()
         reg = ctxmod.registry()
         task = _long_task()
-        sec = {"id": "task", "kind": "task",
-               "tokens": ctxmod.section_tokens(task, "user"),
-               "source": "user", "content": task, "version": sha16(task)}
+        sec = {'id': 'task', 'kind': 'task', 'tokens': ctxmod.section_tokens(task, 'user'), 'source': 'user', 'content': task, 'version': sha16(task)}
         with tempfile.TemporaryDirectory() as tmp:
-            plan = {"task": {"budget": 32000, "agent": "writer", "round": 0},
-                    "section": [sec]}
+            plan = {'task': {'budget': 32000, 'agent': 'writer', 'round': 0}, 'section': [sec]}
             mod.declare_slots(plan, reg)
             with self.assertRaises(mod.AssembleError) as cm:
                 mod.assemble(plan, reg, Path(tmp), allow_foreign=True)
-        self.assertIn("指针指空", str(cm.exception))
+        self.assertIn('指针指空', str(cm.exception))
 
     def test_store_error_refuses(self):
         """物件库写不进去（真异常）→ ContextError，不许静默退回内联。"""
-        class BrokenStore:
-            def put(self, obj):
-                raise OSError("物件库写不进：磁盘满")
 
+        class BrokenStore:
+
+            def put(self, obj):
+                raise OSError('物件库写不进：磁盘满')
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             with self.assertRaises(ctxmod.ContextError) as cm:
                 _build(tmp, _long_task(), store=BrokenStore())
-            self.assertIn("落不了", str(cm.exception))
+            self.assertIn('落不了', str(cm.exception))
 
     def test_unwritable_store_refuses(self):
         """真把库根写成只读 → 拒装（跑在 root 下时跳过：权限不拦得住）。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            root = tmp / "artifacts"
+            root = tmp / 'artifacts'
             root.mkdir()
             art = Artifacts(root)
-            os.chmod(root, 0o500)
+            os.chmod(root, 320)
             try:
                 try:
                     built = _build(tmp, _long_task(), store=art)
                 except ctxmod.ContextError:
-                    return                          # 拒装＝本批要的
+                    return
                 self.fail(f"只读库竟装成了：{built['blob']['sections']}")
             finally:
-                os.chmod(root, 0o700)
+                os.chmod(root, 448)
 
     def test_no_store_refuses(self):
         """没有物件库 → 拒装（落不了全文即拒装，fail-closed 保留）。"""
         with self.assertRaises(ctxmod.ContextError) as cm:
             ctxmod.task_section(_long_task(), store=None)
-        self.assertIn("拒装", str(cm.exception))
-
+        self.assertIn('拒装', str(cm.exception))
 
 class LedgerAccounting(unittest.TestCase):
     """六：转指针的事实与字节数照实落账。"""
@@ -246,22 +208,16 @@ class LedgerAccounting(unittest.TestCase):
             task = _long_task()
             built = _build(tmp, task)
             card = _task_card(built)
-
-            self.assertEqual(card["pointer"]["size_bytes"],
-                             len(task.encode("utf-8")))
-            self.assertTrue(card["pointer"]["ref"].startswith("artifact:"), card)
-            self.assertGreater(card["pointer"]["size_tokens"], TASK_UNIT)
+            self.assertEqual(card['pointer']['size_bytes'], len(task.encode('utf-8')))
+            self.assertTrue(card['pointer']['ref'].startswith('artifact:'), card)
+            self.assertGreater(card['pointer']['size_tokens'], TASK_UNIT)
 
     def test_in_budget_blob_has_no_pointer_key(self):
         """预算内：产物字节不因本批漂移（没有 pointer 键）。"""
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            built = _build(tmp, "统计这个文件")
+            built = _build(tmp, '统计这个文件')
             card = _task_card(built)
-            self.assertEqual(set(card), {"id", "kind", "mode", "tokens",
-                                         "version", "trust", "derivation",
-                                         "slot", "declared_slot"})
-
-
-if __name__ == "__main__":
+            self.assertEqual(set(card), {'id', 'kind', 'mode', 'tokens', 'version', 'trust', 'derivation', 'slot', 'declared_slot'})
+if __name__ == '__main__':
     unittest.main()

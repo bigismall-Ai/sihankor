@@ -14,27 +14,20 @@
 ``boot``（唯一 bootstrap）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import boot
-
-# 逻辑路径句柄：一律转发 boot.paths()（导入环境由 runner／命令给，根由 boot 定）。
-paths = boot.paths()
-
 
 def root(start=None):
     """仓根：一律转发 boot.repo_root(start)（本模块不存 marker、不数层级）。"""
     return boot.repo_root(start)
 
-
 def tool(name):
     """按名取命令句柄（转发 boot.tool → cli_registry.locate）。"""
     return boot.tool(name)
 
-
 def call(device_name, argv):
     """按名牌跑设备（转发 boot.call，只此一份实现）。"""
     return boot.call(device_name, argv)
-
 
 def markers():
     """root 设备自己的 canonical 标志件组合（转发 boot.markers，不存第二套）。"""

@@ -33,7 +33,7 @@
     * 不许只测装配 `payload_ref`（那不是模型真正看见的东西）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import os
 import sys
@@ -41,20 +41,14 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-
-import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
-
-from sihruntime.canon import sha16  # noqa: E402
-from sihruntime.engine import Engine  # noqa: E402
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import _control_env
+from sihruntime.canon import sha16
+from sihruntime.engine import Engine
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-
-CAPS = REPO / "runtime" / "agents" / "capabilities.toml"
-ALIAS = REPO / "runtime" / "agents" / "agents.toml"
-MAGIC = "MAGIC_UTILS_BODY"
-
+CAPS = REPO / 'runtime' / 'agents' / 'capabilities.toml'
+ALIAS = REPO / 'runtime' / 'agents' / 'agents.toml'
+MAGIC = 'MAGIC_UTILS_BODY'
 
 class WriterToolFaceExams(unittest.TestCase):
     """① 工牌面：写作工牌带取回通道（两本能力面册同值）。"""
@@ -62,41 +56,35 @@ class WriterToolFaceExams(unittest.TestCase):
     def test_60_writer_face_has_expand(self):
         """**写作工牌带 `expand`**（取回通道在位）。"""
         for path in (CAPS, ALIAS):
-            text = path.read_text(encoding="utf-8")
-            self.assertIn('"expand"', text,
-                          f"{path.name} 的 writer 工牌没有 expand（取回通道缺失）")
+            text = path.read_text(encoding='utf-8')
+            self.assertIn('"expand"', text, f'{path.name} 的 writer 工牌没有 expand（取回通道缺失）')
 
     def test_61_books_agree(self):
         """**两本能力面册同值**（capabilities 为准、agents 为兼容别名）。"""
         import tomllib
-        caps = tomllib.loads(CAPS.read_text(encoding="utf-8"))
-        alias = tomllib.loads(ALIAS.read_text(encoding="utf-8"))
-        c_writer = caps["capability"]["writer"]["tools"]
-        a_writer = alias["agent"]["writer"]["tools"]
-        self.assertIn("expand", c_writer)
-        self.assertEqual(sorted(c_writer), sorted(a_writer),
-                         "两本能力面册的 writer 工具面不一致")
+        caps = tomllib.loads(CAPS.read_text(encoding='utf-8'))
+        alias = tomllib.loads(ALIAS.read_text(encoding='utf-8'))
+        c_writer = caps['capability']['writer']['tools']
+        a_writer = alias['agent']['writer']['tools']
+        self.assertIn('expand', c_writer)
+        self.assertEqual(sorted(c_writer), sorted(a_writer), '两本能力面册的 writer 工具面不一致')
 
     def test_62_no_new_threshold(self):
         """**本补六不加新阈值／不加预算**：只加工具面一支笔。"""
         import tomllib
-        caps = tomllib.loads(CAPS.read_text(encoding="utf-8"))
-        writer = caps["capability"]["writer"]
-        budget = writer.get("budget_pointer")
-        self.assertEqual(budget, "budget-policy:agent.writer",
-                         "写作工牌的预算指针被动了（补六不许加预算）")
-        self.assertEqual(writer.get("max_turns"), 0,
-                         "写作工牌的轮数上限被动了（补六不许加阈值）")
-
+        caps = tomllib.loads(CAPS.read_text(encoding='utf-8'))
+        writer = caps['capability']['writer']
+        budget = writer.get('budget_pointer')
+        self.assertEqual(budget, 'budget-policy:agent.writer', '写作工牌的预算指针被动了（补六不许加预算）')
+        self.assertEqual(writer.get('max_turns'), 0, '写作工牌的轮数上限被动了（补六不许加阈值）')
 
 class FinalRenderExams(unittest.TestCase):
     """② 真端到端：最终渲染体里原文没丢（且取回通道在工具面）。"""
 
-    def _run(self, tools, turns=6, task="照指令干活"):
+    def _run(self, tools, turns=6, task='照指令干活'):
         """真引擎跑一轮剧本（重复读＋搜索穿插），返回渲染体与会话。"""
         from sihruntime import providers as providersmod
         from sihruntime.providers import PROVIDERS, _final, _tool
-
         seen: list[dict] = []
 
         class _Scripted:
@@ -107,110 +95,83 @@ class FinalRenderExams(unittest.TestCase):
             """
 
             def __init__(self):
-                self.last_body = ""
-                self.last_body_hash = ""
-                self.renderer_version = ""
+                self.last_body = ''
+                self.last_body_hash = ''
+                self.renderer_version = ''
 
             def complete(self, request: dict) -> dict:
-                built = providersmod.render_request(request, "m")
-                self.last_body = built["body"]
-                self.last_body_hash = built["body_hash"]
-                self.renderer_version = built["renderer_version"]
+                built = providersmod.render_request(request, 'm')
+                self.last_body = built['body']
+                self.last_body_hash = built['body_hash']
+                self.renderer_version = built['renderer_version']
                 seen.append(request)
-                turn = int(request.get("turn") or 0)
+                turn = int(request.get('turn') or 0)
                 if turn >= turns - 1:
-                    action = _final("收工")
+                    action = _final('收工')
                 elif turn % 2 == 0:
-                    action = _tool("read_file",
-                                   {"path": "src/marshmallow/utils.py"})
+                    action = _tool('read_file', {'path': 'src/marshmallow/utils.py'})
                 else:
-                    action = _tool("search", {"glob": "src/marshmallow/*.py",
-                                              "pattern": "from_iso_datetime"})
-                action["dropped_history"] = built["dropped_history"]
-                action["history_total"] = built["history_total"]
-                action["history_kept"] = built["history_kept"]
-                action["reshaped"] = built["reshaped"]
-                action["renderer_version"] = built["renderer_version"]
+                    action = _tool('search', {'glob': 'src/marshmallow/*.py', 'pattern': 'from_iso_datetime'})
+                action['dropped_history'] = built['dropped_history']
+                action['history_total'] = built['history_total']
+                action['history_kept'] = built['history_kept']
+                action['reshaped'] = built['reshaped']
+                action['renderer_version'] = built['renderer_version']
                 return action
-
-        PROVIDERS["b87f-scripted"] = _Scripted
-        td = Path(tempfile.mkdtemp(prefix="b87f-e2e-"))
-        agents = td / "agents.toml"
-        agents.write_text(
-            "[agent.writer]\n"
-            'charter = "写手：照指令干活。"\n'
-            'provider = "b87f-scripted"\n'
-            'model = "demo"\n'
-            f"tools = {json.dumps(list(tools))}\n"
-            "budget = { calls = 60, tokens = 0, context_tokens = 32000 }\n"
-            f"max_turns = {turns + 4}\n", encoding="utf-8")
-        plan = td / "plan.toml"
-        plan.write_text(
-            "[plan.p]\n"
-            'description = "批87补六 生产渲染路径考题"\n\n'
-            "[[plan.p.step]]\n"
-            'id = "investigate"\n'
-            'agent = "writer"\n'
-            "needs = []\n", encoding="utf-8")
-        wl = td / "legacy-whitelist.toml"
-        wl.write_text('[[legacy]]\n'
-                      f'task_sha16 = "{sha16(task)}"\n'
-                      'why = "批87补六 夹具：旧式 str 任务"\n'
-                      'signed_by = "test-b87f"\n', encoding="utf-8")
-        repo = td / "repo"
-        (repo / "src" / "marshmallow").mkdir(parents=True, exist_ok=True)
-        (repo / "src" / "marshmallow" / "utils.py").write_text(
-            f"def from_iso_datetime(value):\n    {MAGIC}\n    return value\n",
-            encoding="utf-8")
-        eng = Engine(td / "run", agents_path=agents, plans_path=plan,
-                     demo_src=repo)
-        with mock.patch.dict(os.environ,
-                             {"SIH_WO_LEGACY_WHITELIST": str(wl)}):
-            sid = eng.create(task, plan_id="p", ctx=True)
+        PROVIDERS['b87f-scripted'] = _Scripted
+        td = Path(tempfile.mkdtemp(prefix='b87f-e2e-'))
+        agents = td / 'agents.toml'
+        agents.write_text(f'[agent.writer]\ncharter = "写手：照指令干活。"\nprovider = "b87f-scripted"\nmodel = "demo"\ntools = {json.dumps(list(tools))}\nbudget = {{ calls = 60, tokens = 0, context_tokens = 32000 }}\nmax_turns = {turns + 4}\n', encoding='utf-8')
+        plan = td / 'plan.toml'
+        plan.write_text('[plan.p]\ndescription = "批87补六 生产渲染路径考题"\n\n[[plan.p.step]]\nid = "investigate"\nagent = "writer"\nneeds = []\n', encoding='utf-8')
+        wl = td / 'legacy-whitelist.toml'
+        wl.write_text(f'[[legacy]]\ntask_sha16 = "{sha16(task)}"\nwhy = "批87补六 夹具：旧式 str 任务"\nsigned_by = "test-b87f"\n', encoding='utf-8')
+        repo = td / 'repo'
+        (repo / 'src' / 'marshmallow').mkdir(parents=True, exist_ok=True)
+        (repo / 'src' / 'marshmallow' / 'utils.py').write_text(f'def from_iso_datetime(value):\n    {MAGIC}\n    return value\n', encoding='utf-8')
+        eng = Engine(td / 'run', agents_path=agents, plans_path=plan, demo_src=repo)
+        with mock.patch.dict(os.environ, {'SIH_WO_LEGACY_WHITELIST': str(wl)}):
+            sid = eng.create(task, plan_id='p', ctx=True)
         eng.advance(sid, max_steps=1)
-        return seen, eng.session(sid)
+        return (seen, eng.session(sid))
 
     @staticmethod
     def _bodies(session) -> list[dict]:
         """账上全部渲染体（真 `model.rendered` → body 原文）。"""
         out: list[dict] = []
         for ev in session.ledger.events:
-            if ev.get("type") != "model.rendered":
+            if ev.get('type') != 'model.rendered':
                 continue
-            payload = dict(ev.get("payload") or {})
-            ref = str(payload.get("body_ref") or "")
-            text = ""
+            payload = dict(ev.get('payload') or {})
+            ref = str(payload.get('body_ref') or '')
+            text = ''
             if ref:
                 try:
                     obj = session.artifacts.get(ref)
-                    text = obj if isinstance(obj, str) else json.dumps(
-                        obj, ensure_ascii=False)
-                except Exception:  # noqa: BLE001——取不到＝空（断言自会红）
-                    text = ""
-            payload["_body_text"] = text
+                    text = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False)
+                except Exception:
+                    text = ''
+            payload['_body_text'] = text
             out.append(payload)
         return out
 
     def test_63_final_render_keeps_source_or_offers_expand(self):
         """**最终渲染体里原文没丢**（含 MAGIC 正文，或 expand 在工具面可取回）。"""
-        tools = ["read_file", "search", "expand"]
+        tools = ['read_file', 'search', 'expand']
         seen, session = self._run(tools)
         bodies = self._bodies(session)
-        self.assertTrue(bodies, "会话账上没有 model.rendered（渲染面缺席）")
+        self.assertTrue(bodies, '会话账上没有 model.rendered（渲染面缺席）')
         last = bodies[-1]
-        body_text = last["_body_text"]
-        self.assertTrue(body_text, "最后一份渲染体取不回（body_ref 指空）")
+        body_text = last['_body_text']
+        self.assertTrue(body_text, '最后一份渲染体取不回（body_ref 指空）')
         body = json.loads(body_text)
-        messages = body.get("messages") or []
-        names = [(t.get("function") or {}).get("name")
-                 for t in (body.get("tools") or [])]
-        self.assertIn("expand", names,
-                      "最终渲染体的工具面里没有 expand（取回通道缺席）")
-        # 取回通道在场时，模型**能**取回原文——真跑一次 expand 取回验证。
-        content = "\n".join(str(m.get("content") or "") for m in messages)
+        messages = body.get('messages') or []
+        names = [(t.get('function') or {}).get('name') for t in body.get('tools') or []]
+        self.assertIn('expand', names, '最终渲染体的工具面里没有 expand（取回通道缺席）')
+        content = '\n'.join((str(m.get('content') or '') for m in messages))
         if MAGIC not in content:
             got = self._expand_roundtrip(session, last, tools)
-            self.assertTrue(got, "expand 取不回原文（正文仍丢在模型眼前之外）")
+            self.assertTrue(got, 'expand 取不回原文（正文仍丢在模型眼前之外）')
 
     def _expand_roundtrip(self, session, rendered, agent_tools) -> bool:
         """用 body 里那支 expand **真取回一次原文**（走真网关：注入会话物件库）。
@@ -219,33 +180,29 @@ class FinalRenderExams(unittest.TestCase):
         派生提示（【已读物】那两行）批87 已让它**如实报 gap** 并回 `origin_ref`
         ——本用例断言的是「模型有通道取得回原文」，故按 ref 取原文那一件。
         """
-        body = json.loads(rendered["_body_text"])
-        messages = body.get("messages") or []
+        body = json.loads(rendered['_body_text'])
+        messages = body.get('messages') or []
         refs: list[str] = []
         for msg in messages:
-            content = str(msg.get("content") or "")
+            content = str(msg.get('content') or '')
             start = 0
             while True:
-                idx = content.find("artifact:", start)
+                idx = content.find('artifact:', start)
                 if idx < 0:
                     break
-                tail = content[idx:].split('"')[0].split(",")[0].split(" ")[0]
-                tail = tail.rstrip("。；，,)")
-                if tail.endswith(".json"):
+                tail = content[idx:].split('"')[0].split(',')[0].split(' ')[0]
+                tail = tail.rstrip('。；，,)')
+                if tail.endswith('.json'):
                     refs.append(tail)
                 start = idx + 1
         if not refs:
             return False
         from sihruntime.gateway import Gateway
-        gw = Gateway(session.ledger, session.artifacts,
-                     {"writer": {"id": "writer", "tools": list(agent_tools),
-                                 "budget": {"calls": 10, "tokens": 0,
-                                            "context_tokens": 4000}}},
-                     session.dir / "work", require_approval=False)
+        gw = Gateway(session.ledger, session.artifacts, {'writer': {'id': 'writer', 'tools': list(agent_tools), 'budget': {'calls': 10, 'tokens': 0, 'context_tokens': 4000}}}, session.dir / 'work', require_approval=False)
         for ref in reversed(refs):
             try:
-                got = gw.invoke("writer", "expand", {"ref": ref})
-            except Exception:  # noqa: BLE001——取不回就换下一支 ref
+                got = gw.invoke('writer', 'expand', {'ref': ref})
+            except Exception:
                 continue
             if MAGIC in json.dumps(got, ensure_ascii=False):
                 return True
@@ -254,22 +211,15 @@ class FinalRenderExams(unittest.TestCase):
     def test_64_expand_in_writer_capability_face(self):
         """**生产工牌真的带 expand**（不是只在夹具里）。"""
         import tomllib
-        caps = tomllib.loads(CAPS.read_text(encoding="utf-8"))
-        tools = caps["capability"]["writer"]["tools"]
-        self.assertIn("expand", tools,
-                      "生产写作工牌没有 expand（生产路径仍在丢原文）")
+        caps = tomllib.loads(CAPS.read_text(encoding='utf-8'))
+        tools = caps['capability']['writer']['tools']
+        self.assertIn('expand', tools, '生产写作工牌没有 expand（生产路径仍在丢原文）')
 
     def test_65_no_new_threshold(self):
         """**判据面零改动**：本补六不碰任何判定面文件。"""
         import subprocess
-        out = subprocess.run(
-            ["git", "-C", str(REPO), "diff", "--name-only", "HEAD"],
-            capture_output=True, text=True, check=False).stdout.split()
-        judged = [f for f in out if f.startswith("runtime/sihruntime/convergence.py")
-                  or f.startswith("runtime/sihruntime/liveness.py")
-                  or f.startswith("runtime/sihruntime/gates.py")]
-        self.assertEqual(judged, [], f"判据面被动了（补六不许改判定面）：{judged}")
-
-
-if __name__ == "__main__":
+        out = subprocess.run(['git', '-C', str(REPO), 'diff', '--name-only', 'HEAD'], capture_output=True, text=True, check=False).stdout.split()
+        judged = [f for f in out if f.startswith('runtime/sihruntime/convergence.py') or f.startswith('runtime/sihruntime/liveness.py') or f.startswith('runtime/sihruntime/gates.py')]
+        self.assertEqual(judged, [], f'判据面被动了（补六不许改判定面）：{judged}')
+if __name__ == '__main__':
     unittest.main()

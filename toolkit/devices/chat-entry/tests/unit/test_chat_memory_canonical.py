@@ -12,52 +12,41 @@
   ③ 数据面哨：flush 前后 history／rejected／tombstones 条目数不变（防规范化吞数据）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-import chat_entry  # noqa: E402
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import chat_entry
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-RUNTIME = PATHS.get("engine_runtime")
-
-MEMORY = PATHS.get("state_chat_memory")
-
+RUNTIME = _wake.path('engine_runtime')
+MEMORY = _wake.path('state_chat_memory')
 
 def _tmp_copy(td: str) -> Path:
     """仓内件拷到临时目录（测试只动副本，不碰提交版）。"""
-    path = Path(td) / "chat-memory.toml"
+    path = Path(td) / 'chat-memory.toml'
     shutil.copyfile(MEMORY, path)
     return path
-
 
 def _counts(mem) -> tuple[int, int, int]:
     return (len(mem.history), len(mem.rejected), len(mem.tombstones))
 
-
 class CanonicalForm(unittest.TestCase):
     """① 提交版＝生成器规范形（基线红：提交版非规范形）。"""
-
-    maxDiff = None                                   # 红时出全文 diff（格式漂移逐行可读）
+    maxDiff = None
 
     def test_flush_reproduces_committed_bytes(self):
-        want = MEMORY.read_text(encoding="utf-8")
+        want = MEMORY.read_text(encoding='utf-8')
         with tempfile.TemporaryDirectory() as td:
             path = _tmp_copy(td)
             mem = chat_entry.ChatMemory(path, writable=True)
             mem._flush()
-            got = path.read_text(encoding="utf-8")
+            got = path.read_text(encoding='utf-8')
             got_bytes = path.read_bytes()
-        self.assertEqual(
-            got, want,
-            "提交版与 ChatMemory._flush 生成规范形不一致——任何可写会话都会把该件改脏")
-        self.assertEqual(got_bytes, MEMORY.read_bytes(), "flush 产物与提交版非逐字节相同")
-
+        self.assertEqual(got, want, '提交版与 ChatMemory._flush 生成规范形不一致——任何可写会话都会把该件改脏')
+        self.assertEqual(got_bytes, MEMORY.read_bytes(), 'flush 产物与提交版非逐字节相同')
 
 class Idempotent(unittest.TestCase):
     """② 幂等：flush 后再装载再 flush，字节不变。"""
@@ -69,8 +58,7 @@ class Idempotent(unittest.TestCase):
             once = path.read_bytes()
             chat_entry.ChatMemory(path, writable=True)._flush()
             twice = path.read_bytes()
-        self.assertEqual(twice, once, "二次 flush 字节变化——生成器非幂等")
-
+        self.assertEqual(twice, once, '二次 flush 字节变化——生成器非幂等')
 
 class DataSurface(unittest.TestCase):
     """③ 数据面哨：flush 前后条目数不变（防规范化吞数据）。"""
@@ -82,8 +70,6 @@ class DataSurface(unittest.TestCase):
             before = _counts(mem)
             mem._flush()
             after = _counts(chat_entry.ChatMemory(path, writable=True))
-        self.assertEqual(after, before, "flush 前后条目数变化——规范化吞数据")
-
-
-if __name__ == "__main__":
+        self.assertEqual(after, before, 'flush 前后条目数变化——规范化吞数据')
+if __name__ == '__main__':
     unittest.main()

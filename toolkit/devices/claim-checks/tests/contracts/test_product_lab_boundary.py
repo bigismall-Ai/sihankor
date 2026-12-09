@@ -16,7 +16,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import contextlib
 import io
 import subprocess
@@ -26,21 +26,14 @@ import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
-
-
-import claim_checks as cc  # noqa: E402
-import header_claims as hc  # noqa: E402
-
-
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import claim_checks as cc
+import header_claims as hc
+import boot
 ROOT = boot.repo_root(Path(__file__))
-PATHS = boot.paths(ROOT)
-RUNTIME = PATHS.get("engine_runtime")
+RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
-
-CLAIMS = PATHS.get("core_law") / "header-claims.toml"
-RULING = PATHS.get("core_law") / "rulings" / "product-lab-boundary.md"
-
+CLAIMS = _wake.path('core_law') / 'header-claims.toml'
+RULING = _wake.path('core_law') / 'rulings' / 'product-lab-boundary.md'
 
 def _tree(files: dict[str, str]) -> list[str]:
     """把 {相对路径: 内容} 落进临时仓根（py/、rust/ 分根），返回扫描命中。"""
@@ -49,74 +42,59 @@ def _tree(files: dict[str, str]) -> list[str]:
         for rel, text in files.items():
             p = td / rel
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(text, encoding="utf-8")
+            p.write_text(text, encoding='utf-8')
         return cc._scan_product_roots(td)
 
-
 class ProductLabBoundaryTest(unittest.TestCase):
+
     def test_real_tree_clean(self):
         """一 真树：产品仓自己的代码件零跨仓依赖形。"""
-        self.assertEqual(cc._scan_product_roots(cc.ROOT), [],
-                         "产品仓 py/、rust/ 出现跨仓依赖形——本裁定边界被踩")
+        self.assertEqual(cc._scan_product_roots(cc.ROOT), [], '产品仓 py/、rust/ 出现跨仓依赖形——本裁定边界被踩')
 
     def test_negative_import_red(self):
         """二型一：`import briefing`（预研模块）必须被抓。"""
-        hits = _tree({"py/fake.py": "import briefing\n"})
-        self.assertEqual(len(hits), 1, f"漏抓 import 预研模块：{hits}")
-        self.assertIn("import briefing", hits[0])
+        hits = _tree({'py/fake.py': 'import briefing\n'})
+        self.assertEqual(len(hits), 1, f'漏抓 import 预研模块：{hits}')
+        self.assertIn('import briefing', hits[0])
 
     def test_negative_call_red(self):
         """二型二：调预研仓命令路径必须被抓（字符串常量形）。"""
-        hits = _tree({"py/fake.py": 'run(["bin/' + 'sia", "run"])\n'})
-        self.assertEqual(len(hits), 1, f"漏抓预研仓命令路径：{hits}")
+        hits = _tree({'py/fake.py': 'run(["bin/' + 'sia", "run"])\n'})
+        self.assertEqual(len(hits), 1, f'漏抓预研仓命令路径：{hits}')
 
     def test_negative_rust_use_red(self):
         """二型三：Rust 侧 use 预研仓必须被抓。"""
-        hits = _tree({"rust/lib.rs": "use sia_" + "harness::terms;\n"})
-        self.assertEqual(len(hits), 1, f"漏抓 Rust 侧 use：{hits}")
+        hits = _tree({'rust/lib.rs': 'use sia_' + 'harness::terms;\n'})
+        self.assertEqual(len(hits), 1, f'漏抓 Rust 侧 use：{hits}')
 
     def test_negative_path_dependency_red(self):
         """二型四：`path =` 指向预研仓的依赖声明必须被抓。"""
-        hits = _tree({"rust/Cargo.toml": 'dep = { path = "../sia-' + 'harness" }\n'})
-        self.assertEqual(len(hits), 1, f"漏抓 path 依赖：{hits}")
+        hits = _tree({'rust/Cargo.toml': 'dep = { path = "../sia-' + 'harness" }\n'})
+        self.assertEqual(len(hits), 1, f'漏抓 path 依赖：{hits}')
 
     def test_normal_file_green(self):
         """三 正例：普通 import 与数据件分类标签不误伤。"""
-        self.assertEqual(
-            _tree({"py/fine.py": "import json\nprint(json.dumps({}))\n",
-                   "py/domains.toml": 'refs_prefix = ["docs/", "sia-' + 'harness/"]\n'}),
-            [], "正例被误抓（分类标签不是依赖）")
+        self.assertEqual(_tree({'py/fine.py': 'import json\nprint(json.dumps({}))\n', 'py/domains.toml': 'refs_prefix = ["docs/", "sia-' + 'harness/"]\n'}), [], '正例被误抓（分类标签不是依赖）')
 
     def test_rust_target_is_build_output(self):
         """Rust target 里的依赖字样是产物，不参与源码判定。"""
-        self.assertEqual(_tree({
-            "rust/sihankor-core/target/debug/build/evil.rs":
-                "use sia_" + "harness::terms;\n",
-            "rust/sihankor-core/target/release/deps/evil.py": "import briefing\n",
-            "rust/nested/target/evil.toml":
-                'dep = { path = "../sia-' + 'harness" }\n',
-            "rust/sihankor-core/src/lib.rs": "pub fn clean() {}\n",
-        }), [], "Rust 构建产物被误当源码")
+        self.assertEqual(_tree({'rust/sihankor-core/target/debug/build/evil.rs': 'use sia_' + 'harness::terms;\n', 'rust/sihankor-core/target/release/deps/evil.py': 'import briefing\n', 'rust/nested/target/evil.toml': 'dep = { path = "../sia-' + 'harness" }\n', 'rust/sihankor-core/src/lib.rs': 'pub fn clean() {}\n'}), [], 'Rust 构建产物被误当源码')
 
     def test_target_does_not_hide_source_hit(self):
         """剪枝不能误排源码：target 旁的 src 坏料仍须红。"""
-        hits = _tree({
-            "rust/sihankor-core/target/debug/evil.rs":
-                "use sia_" + "harness::terms;\n",
-            "rust/sihankor-core/src/lib.rs": "use sia_" + "harness::terms;\n",
-        })
-        self.assertEqual(len(hits), 1, f"源码负例被 target 剪枝连带吞掉：{hits}")
-        self.assertIn("rust/sihankor-core/src/lib.rs", hits[0])
-        self.assertNotIn("/target/", hits[0])
+        hits = _tree({'rust/sihankor-core/target/debug/evil.rs': 'use sia_' + 'harness::terms;\n', 'rust/sihankor-core/src/lib.rs': 'use sia_' + 'harness::terms;\n'})
+        self.assertEqual(len(hits), 1, f'源码负例被 target 剪枝连带吞掉：{hits}')
+        self.assertIn('rust/sihankor-core/src/lib.rs', hits[0])
+        self.assertNotIn('/target/', hits[0])
 
     def test_selftest_negative_cases_still_run(self):
         """负例五型仍逐型真判读，不能因为复用扫描而跳过自证。"""
         doc, problems = hc.load()
         self.assertEqual(problems, [])
-        checks = {name: ("轻量夹具", lambda: (True, "ok")) for name in cc.CHECKS}
-        with mock.patch.object(hc, "evaluate", wraps=hc.evaluate) as evaluated:
+        checks = {name: ('轻量夹具', lambda: (True, 'ok')) for name in cc.CHECKS}
+        with mock.patch.object(hc, 'evaluate', wraps=hc.evaluate) as evaluated:
             self.assertEqual(hc.selftest(doc, checks=checks), [])
-        self.assertEqual(evaluated.call_count, 5, "负例五型没有逐型真跑")
+        self.assertEqual(evaluated.call_count, 5, '负例五型没有逐型真跑')
 
     def test_check_reuses_one_product_scan(self):
         """一次 --check 内产品根只扫一次，evaluate 与 selftest 共用快照。"""
@@ -127,42 +105,39 @@ class ProductLabBoundaryTest(unittest.TestCase):
             if root == cc.ROOT:
                 product_scans.append(root)
             return real_scan(root)
-
-        with mock.patch.object(cc, "_scan_product_roots", side_effect=counted):
+        with mock.patch.object(cc, '_scan_product_roots', side_effect=counted):
             with contextlib.redirect_stdout(io.StringIO()):
-                code = hc.main(["--check"])
-        self.assertEqual(code, 0, "防漂门应保持绿")
-        self.assertEqual(len(product_scans), 1, "产品根扫描没有在本次门禁内复用")
+                code = hc.main(['--check'])
+        self.assertEqual(code, 0, '防漂门应保持绿')
+        self.assertEqual(len(product_scans), 1, '产品根扫描没有在本次门禁内复用')
 
     def test_foreign_check_rescans_between_calls(self):
         """直接两次调用检查必须重新扫描，不跨调用缓存旧事实。"""
         with tempfile.TemporaryDirectory() as tds:
             td = Path(tds)
-            (td / "py").mkdir()
-            (td / "py" / "good.py").write_text("import json\n", encoding="utf-8")
-            with mock.patch.object(cc, "ROOT", td):
+            (td / 'py').mkdir()
+            (td / 'py' / 'good.py').write_text('import json\n', encoding='utf-8')
+            with mock.patch.object(cc, 'ROOT', td):
                 first = cc.foreign_dependency_free()
-                (td / "py" / "bad.py").write_text("import briefing\n", encoding="utf-8")
+                (td / 'py' / 'bad.py').write_text('import briefing\n', encoding='utf-8')
                 second = cc.foreign_dependency_free()
         self.assertTrue(first[0], first)
         self.assertFalse(second[0], second)
 
     def test_claim_anchor_verbatim(self):
         """四 H-9 在册、指本裁定、锚句逐字在正文里。"""
-        doc = tomllib.loads(CLAIMS.read_text(encoding="utf-8"))
-        row = next((r for r in doc.get("claim", []) if r.get("id") == "H-9"), None)
-        self.assertIsNotNone(row, "防漂门没有 H-9（边界无人盯）")
-        self.assertEqual(row["where"], "core/law/rulings/product-lab-boundary.md")
-        self.assertEqual(row["check"], "foreign_dependency_free")
-        text = RULING.read_text(encoding="utf-8")
-        self.assertIn(row["anchor"], text, "锚句不在裁定正文——声明与检查脱钩")
+        doc = tomllib.loads(CLAIMS.read_text(encoding='utf-8'))
+        row = next((r for r in doc.get('claim', []) if r.get('id') == 'H-9'), None)
+        self.assertIsNotNone(row, '防漂门没有 H-9（边界无人盯）')
+        self.assertEqual(row['where'], 'core/law/rulings/product-lab-boundary.md')
+        self.assertEqual(row['check'], 'foreign_dependency_free')
+        text = RULING.read_text(encoding='utf-8')
+        self.assertIn(row['anchor'], text, '锚句不在裁定正文——声明与检查脱钩')
 
     def test_gate_runs_green(self):
         """五 门真跑：防漂门整门绿（H-9 每次真执行）。"""
-        proc = subprocess.run([sys.executable, str(PATHS.get("file_py_header_claims_py")),
-                               "--check"], cwd=str(ROOT), capture_output=True, text=True)
+        proc = subprocess.run([sys.executable, str(_wake.path('file_py_header_claims_py')), '--check'], cwd=str(ROOT), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-400:])
-
 
 class ClaimChecksRegistryTest(unittest.TestCase):
     """声明检查登记处自证面（claim_checks 自己的契约——owner＝py/claim_checks.py）。
@@ -175,11 +150,8 @@ class ClaimChecksRegistryTest(unittest.TestCase):
 
     def test_spent_tokens_check_registered_and_green(self):
         """AGT-14 第 8 检：检在册＋真跑绿（现行网关确为实付逐条相加——估算出判死面）。"""
-        self.assertIn("spent_tokens_sums_ledger", cc.CHECKS,
-                      "第 8 检必须在 claim_checks 登记（无人引用即假门）")
-        ok, detail = cc.CHECKS["spent_tokens_sums_ledger"][1]()
-        self.assertTrue(ok, f"第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}")
-
-
-if __name__ == "__main__":
+        self.assertIn('spent_tokens_sums_ledger', cc.CHECKS, '第 8 检必须在 claim_checks 登记（无人引用即假门）')
+        ok, detail = cc.CHECKS['spent_tokens_sums_ledger'][1]()
+        self.assertTrue(ok, f'第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}')
+if __name__ == '__main__':
     unittest.main()

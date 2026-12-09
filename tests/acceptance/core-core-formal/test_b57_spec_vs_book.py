@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """批57 spec↔册 对表考题——⑤（停滞判据＋不收敛收口）入册后，册与 spec 任一侧改动即红。
 
 形制照批51 先例（runtime/tests/test_b51_formal_spec.py 的 check_spec_vs_code）：
@@ -17,41 +16,29 @@
 任一侧动了锚（册条改名／符号换掉／判据键改名／棋规常量改名）→ 对表红。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import re
 import unittest
 from pathlib import Path
-
 import sys
 import sys
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-BOOK = PATHS.get("core_mathematical_model") / "agent-runtime.toml"
-POLICY = PATHS.get("core_law") / "liveness-policy.toml"
-SPEC = PATHS.get("core_formal") / "closure-gate.tla"
-
-# 册侧：fact_id → 该条必须带住的语义锚（表达式里必须出现的符号/键）
-BOOK_ANCHORS = {
-    "AGT-36": ("stall_threshold", "last_progress", "advanced"),
-    "AGT-37": ("nudge_after", "close_after", "same_result_count", "nudged", "finalized"),
-}
-# 政策侧：判据键（数值住政策件，册内零数值）
-POLICY_ANCHORS = ("job_stall_s", "seat_stall_s", "batch_stall_s", "round_stall_s",
-                  "nudge_after", "close_after")
-# spec 侧：棋规常量与规则码（跨侧锚，与政策侧同形）
-SPEC_ANCHORS = ("StallAfter", "NonconvAfter", "LIV-04", "LIV-02")
-
+BOOK = _wake.path('core_mathematical_model') / 'agent-runtime.toml'
+POLICY = _wake.path('core_law') / 'liveness-policy.toml'
+SPEC = _wake.path('core_formal') / 'closure-gate.tla'
+BOOK_ANCHORS = {'AGT-36': ('stall_threshold', 'last_progress', 'advanced'), 'AGT-37': ('nudge_after', 'close_after', 'same_result_count', 'nudged', 'finalized')}
+POLICY_ANCHORS = ('job_stall_s', 'seat_stall_s', 'batch_stall_s', 'round_stall_s', 'nudge_after', 'close_after')
+SPEC_ANCHORS = ('StallAfter', 'NonconvAfter', 'LIV-04', 'LIV-02')
 
 def _formula_block(book_text: str, fact_id: str) -> str | None:
     """取册内某条的 [[formula]] 块全文（取到下一条 [[formula]] 为止）。"""
     marker = f'fact_id = "{fact_id}"'
     if marker not in book_text:
         return None
-    start = book_text.rfind("[[formula]]", 0, book_text.index(marker))
-    nxt = book_text.find("[[formula]]", book_text.index(marker))
+    start = book_text.rfind('[[formula]]', 0, book_text.index(marker))
+    nxt = book_text.find('[[formula]]', book_text.index(marker))
     return book_text[start:] if nxt == -1 else book_text[start:nxt]
-
 
 def check_spec_vs_book(book_text: str, policy_text: str, spec_text: str) -> list[str]:
     """三方对表：册↔政策↔spec。返回红清单（空＝绿）。"""
@@ -59,29 +46,25 @@ def check_spec_vs_book(book_text: str, policy_text: str, spec_text: str) -> list
     for fid, anchors in BOOK_ANCHORS.items():
         block = _formula_block(book_text, fid)
         if block is None:
-            reds.append(f"册内缺 {fid}（⑤ 收编条不在册）")
+            reds.append(f'册内缺 {fid}（⑤ 收编条不在册）')
             continue
-        expr = ""
-        m = re.search(r'^expression = "(.*)"$', block, re.M)
+        expr = ''
+        m = re.search('^expression = "(.*)"$', block, re.M)
         if m:
             expr = m.group(1)
         for a in anchors:
             if a not in expr:
-                reds.append(f"{fid} 语义锚缺失：{a}")
+                reds.append(f'{fid} 语义锚缺失：{a}')
     for a in POLICY_ANCHORS:
-        if not re.search(rf"^\s*{re.escape(a)}\s*=", policy_text, re.M):
-            reds.append(f"政策件判据键缺失：{a}")
+        if not re.search(f'^\\s*{re.escape(a)}\\s*=', policy_text, re.M):
+            reds.append(f'政策件判据键缺失：{a}')
     for a in SPEC_ANCHORS:
         if a not in spec_text:
-            reds.append(f"spec 侧锚缺失：{a}")
+            reds.append(f'spec 侧锚缺失：{a}')
     return reds
 
-
 def _real_inputs() -> tuple[str, str, str]:
-    return (BOOK.read_text(encoding="utf-8"),
-            POLICY.read_text(encoding="utf-8"),
-            SPEC.read_text(encoding="utf-8"))
-
+    return (BOOK.read_text(encoding='utf-8'), POLICY.read_text(encoding='utf-8'), SPEC.read_text(encoding='utf-8'))
 
 class TestSpecVsBook(unittest.TestCase):
     """spec↔册 对表（⑤ 收编后）。"""
@@ -90,42 +73,40 @@ class TestSpecVsBook(unittest.TestCase):
         """正臂：现状绿（册条在位、政策判据键在位、棋规锚在位）。"""
         book, policy, spec = _real_inputs()
         reds = check_spec_vs_book(book, policy, spec)
-        self.assertEqual(reds, [], f"现状竟然红：{reds}")
+        self.assertEqual(reds, [], f'现状竟然红：{reds}')
 
     def test_red_when_book_anchor_changes(self):
         """负臂一：改册（AGT-36 的语义锚符号被换掉）→ 红。"""
         book, policy, spec = _real_inputs()
-        broken = book.replace("stall_threshold", "stall_budget")
-        self.assertNotEqual(broken, book, "负例夹具没改到东西")
+        broken = book.replace('stall_threshold', 'stall_budget')
+        self.assertNotEqual(broken, book, '负例夹具没改到东西')
         reds = check_spec_vs_book(broken, policy, spec)
-        self.assertTrue(reds, "改册竟然没红（闸没牙）")
+        self.assertTrue(reds, '改册竟然没红（闸没牙）')
 
     def test_red_when_book_entry_removed(self):
         """负臂一之二：册内 AGT-37 条被删 → 红。"""
         book, policy, spec = _real_inputs()
-        block = _formula_block(book, "AGT-37")
+        block = _formula_block(book, 'AGT-37')
         self.assertIsNotNone(block)
-        broken = book.replace(block, "")
-        self.assertNotEqual(broken, book, "负例夹具没改到东西")
+        broken = book.replace(block, '')
+        self.assertNotEqual(broken, book, '负例夹具没改到东西')
         reds = check_spec_vs_book(broken, policy, spec)
-        self.assertTrue(reds, "删册条竟然没红（闸没牙）")
+        self.assertTrue(reds, '删册条竟然没红（闸没牙）')
 
     def test_red_when_policy_key_changes(self):
         """负臂二：改政策件判据键（nudge_after 改名）→ 红。"""
         book, policy, spec = _real_inputs()
-        broken = policy.replace("nudge_after", "nudge_limit")
-        self.assertNotEqual(broken, policy, "负例夹具没改到东西")
+        broken = policy.replace('nudge_after', 'nudge_limit')
+        self.assertNotEqual(broken, policy, '负例夹具没改到东西')
         reds = check_spec_vs_book(book, broken, spec)
-        self.assertTrue(reds, "改政策件竟然没红（闸没牙）")
+        self.assertTrue(reds, '改政策件竟然没红（闸没牙）')
 
     def test_red_when_spec_anchor_changes(self):
         """负臂三：改 spec（棋规常量改名）→ 红。"""
         book, policy, spec = _real_inputs()
-        broken = spec.replace("StallAfter", "StallBudget")
-        self.assertNotEqual(broken, spec, "负例夹具没改到东西")
+        broken = spec.replace('StallAfter', 'StallBudget')
+        self.assertNotEqual(broken, spec, '负例夹具没改到东西')
         reds = check_spec_vs_book(book, policy, broken)
-        self.assertTrue(reds, "改 spec 竟然没红（闸没牙）")
-
-
-if __name__ == "__main__":
+        self.assertTrue(reds, '改 spec 竟然没红（闸没牙）')
+if __name__ == '__main__':
     unittest.main()

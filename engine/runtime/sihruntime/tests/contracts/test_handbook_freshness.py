@@ -4,25 +4,20 @@
 跑 `sih handbook` 重算，不手改文档。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import sys
 import unittest
 from pathlib import Path
-
-
-from sihruntime import handbook  # noqa: E402
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+from sihruntime import handbook
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-RUNTIME = PATHS.get("engine_runtime")
-
+RUNTIME = _wake.path('engine_runtime')
 
 class HandbookFreshnessTest(unittest.TestCase):
+
     def test_docs_handbook_is_current_projection(self):
         out = REPO / handbook.DEFAULT_OUT
-        self.assertTrue(out.is_file(), f"缺生成物：{handbook.DEFAULT_OUT}")
-        self.assertEqual(out.read_text(encoding="utf-8"), handbook.render(REPO))
-
-
-if __name__ == "__main__":
+        self.assertTrue(out.is_file(), f'缺生成物：{handbook.DEFAULT_OUT}')
+        self.assertEqual(out.read_text(encoding='utf-8'), handbook.render(REPO))
+if __name__ == '__main__':
     unittest.main()

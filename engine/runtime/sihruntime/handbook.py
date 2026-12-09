@@ -28,6 +28,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+import pathreg
+
 from .canon import sha16
 from .budget_policy import BudgetPolicyError, resolve_budget_pointer
 from .policy import canonical_capability
@@ -416,7 +418,7 @@ def _paths_for(root: Path):
     ``boot.paths(root)`` 一律以此取位——同一份代码服务现布局与目标布局（键表两列），
     也服务沙箱／临时根（该根自带键表，或调用方经 ``registry_path`` 复用真注册表）。
     """
-    return boot.paths(root)
+    return pathreg.Registry(root)
 
 
 def _capability_rows(root: Path) -> list[dict]:

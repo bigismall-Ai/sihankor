@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 
 用法：
@@ -21,137 +20,84 @@ stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 纪律：不改 tide_poc 一字，只 import 实跑（同 prop_tests 的口径）。
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import sys
 import tomllib
 from itertools import combinations
 from pathlib import Path
-
-from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
-
+from boot import repo_root
 ROOT = repo_root(Path(__file__))
-PATHS = _paths(ROOT)
-sys.path.insert(0, str(PATHS.get("toolkit_devices")))
-import tide_poc as tp  # noqa: E402  法源侧参考实现，只读复用
-
-#: 产出落点（generated 键下——按登记串解析，不手拼目录段）。
-OUT_DEFAULT = PATHS.resolve_declared(
-    "/".join(["generated", "model", "kernel-vectors.json"]))
-TOOL = "kernel_vectors"
-
+sys.path.insert(0, str(_wake.path('toolkit_devices')))
+import tide_poc as tp
+OUT_DEFAULT = _wake.resolve_declared('/'.join(['generated', 'model', 'kernel-vectors.json']))
+TOOL = 'kernel_vectors'
 
 def emit(status: str, detail, code: int) -> int:
-    print(json.dumps({"tool": TOOL, "status": status, "detail": detail,
-                      "forms_pending": []}, ensure_ascii=False))
+    print(json.dumps({'tool': TOOL, 'status': status, 'detail': detail, 'forms_pending': []}, ensure_ascii=False))
     return code
 
-
 def build_vectors() -> dict:
-    # —— 公理册（文件名序，tide_poc.load_axioms 同口径）——
     tp.reset_state()
     tp.load_axioms()
     axioms = []
-    for path in sorted((tp.LAW_DIR / "axioms").glob("*.toml")):
-        with open(path, "rb") as f:
+    for path in sorted((tp.LAW_DIR / 'axioms').glob('*.toml')):
+        with open(path, 'rb') as f:
             doc = tomllib.load(f)
-        for a in doc["axiom"]:
-            tier, canon = tp.canonical(a["statement"])
-            cf_tier, cf = tp.canon_free(a["statement"])
-            axioms.append({
-                "axiom_id": a["axiom_id"], "file": path.name,
-                "statement": a["statement"],
-                "tier": tier, "canon": canon,
-                "canon_free_tier": cf_tier, "canon_free": cf,
-                "version": tp.AXIOMS[a["axiom_id"]]["version"],
-            })
-
-    # —— 公式册（顶层 *.toml，load_records＋load_and_register 实跑注册链）——
+        for a in doc['axiom']:
+            tier, canon = tp.canonical(a['statement'])
+            cf_tier, cf = tp.canon_free(a['statement'])
+            axioms.append({'axiom_id': a['axiom_id'], 'file': path.name, 'statement': a['statement'], 'tier': tier, 'canon': canon, 'canon_free_tier': cf_tier, 'canon_free': cf, 'version': tp.AXIOMS[a['axiom_id']]['version']})
     recs = tp.load_records()
     tp.load_and_register(recs)
     formulas = []
     for rec in recs:
-        fid = rec["fact_id"]
+        fid = rec['fact_id']
         f = tp.REG[fid]
-        ups = [tp.REG[u]["identity"] for u in f["derived"]]
-        expr = f["expr"]
+        ups = [tp.REG[u]['identity'] for u in f['derived']]
+        expr = f['expr']
         cf_tier, cf = tp.canon_free(expr)
-        formulas.append({
-            "fact_id": fid, "book": tp.SOURCE[fid], "expression": expr,
-            "tier": f["tier"], "canon": f["canon"],
-            "canon_free_tier": cf_tier, "canon_free": cf,
-            "ctx": f["ctx"], "derived": f["derived"],
-            "content_parts": tp.content_parts(expr, f["ctx"], f["canon"], ups),
-            "identity": f["identity"],
-        })
-
-    # —— ctx_version 全子集（2^n 组，含空集；正逆双喂证 sorted 吸收顺序）——
+        formulas.append({'fact_id': fid, 'book': tp.SOURCE[fid], 'expression': expr, 'tier': f['tier'], 'canon': f['canon'], 'canon_free_tier': cf_tier, 'canon_free': cf, 'ctx': f['ctx'], 'derived': f['derived'], 'content_parts': tp.content_parts(expr, f['ctx'], f['canon'], ups), 'identity': f['identity']})
     all_ids = sorted(tp.AXIOMS)
     ctx_versions = []
     for k in range(len(all_ids) + 1):
         for combo in combinations(all_ids, k):
             fwd = tp.ctx_version(list(combo))
             rev = tp.ctx_version(list(reversed(combo)))
-            ctx_versions.append({
-                "ids": list(combo), "n": k, "ctx_version": fwd, "ctx_version_rev": rev,
-            })
-
-    # —— 退人档口径（unsupported 档：身份＝human: 前缀，机械派生被禁止）——
+            ctx_versions.append({'ids': list(combo), 'n': k, 'ctx_version': fwd, 'ctx_version_rev': rev})
     human_cases = []
-    for i, expr in enumerate(["A ⊕ B", "f(x,)", "a = b c"]):
-        fact_id = f"HUMAN-CASE-{i + 1}"
-        tier, canon, ident = tp.derive_identity(fact_id, expr, ["AX-ALPHA"], [])
+    for i, expr in enumerate(['A ⊕ B', 'f(x,)', 'a = b c']):
+        fact_id = f'HUMAN-CASE-{i + 1}'
+        tier, canon, ident = tp.derive_identity(fact_id, expr, ['AX-ALPHA'], [])
         cf_tier, cf = tp.canon_free(expr)
-        human_cases.append({
-            "fact_id": fact_id, "expression": expr,
-            "tier": tier, "canon": canon,
-            "canon_free_tier": cf_tier, "canon_free": cf,
-            "identity": ident,
-        })
-    unsupported_axiom_version = [
-        {"statement": "A ⊕ B", "version": tp.sha16("A ⊕ B")},
-        {"statement": "f(x,)", "version": tp.sha16("f(x,)")},
-    ]
-
-    return {
-        "axioms": axioms,
-        "formulas": formulas,
-        "ctx_versions": ctx_versions,
-        "human_cases": human_cases,
-        "unsupported_axiom_version": unsupported_axiom_version,
-    }
-
+        human_cases.append({'fact_id': fact_id, 'expression': expr, 'tier': tier, 'canon': canon, 'canon_free_tier': cf_tier, 'canon_free': cf, 'identity': ident})
+    unsupported_axiom_version = [{'statement': 'A ⊕ B', 'version': tp.sha16('A ⊕ B')}, {'statement': 'f(x,)', 'version': tp.sha16('f(x,)')}]
+    return {'axioms': axioms, 'formulas': formulas, 'ctx_versions': ctx_versions, 'human_cases': human_cases, 'unsupported_axiom_version': unsupported_axiom_version}
 
 def render(vectors: dict) -> str:
-    meta = {"tool": TOOL, "axioms": len(vectors["axioms"]),
-            "formulas": len(vectors["formulas"]),
-            "ctx_versions": len(vectors["ctx_versions"]),
-            "human_cases": len(vectors["human_cases"])}
+    meta = {'tool': TOOL, 'axioms': len(vectors['axioms']), 'formulas': len(vectors['formulas']), 'ctx_versions': len(vectors['ctx_versions']), 'human_cases': len(vectors['human_cases'])}
     body = dict(vectors)
-    body["meta"] = meta
-    return json.dumps(body, ensure_ascii=False, sort_keys=True, indent=1) + "\n"
-
+    body['meta'] = meta
+    return json.dumps(body, ensure_ascii=False, sort_keys=True, indent=1) + '\n'
 
 def main(argv: list[str]) -> int:
     if not argv:
         OUT_DEFAULT.parent.mkdir(parents=True, exist_ok=True)
-        OUT_DEFAULT.write_text(render(build_vectors()), encoding="utf-8")
-        n = json.loads(OUT_DEFAULT.read_text(encoding="utf-8"))["meta"]
-        return emit("ok", {"out": str(OUT_DEFAULT.relative_to(ROOT)), "counts": n}, 0)
-    if argv == ["--check"]:
+        OUT_DEFAULT.write_text(render(build_vectors()), encoding='utf-8')
+        n = json.loads(OUT_DEFAULT.read_text(encoding='utf-8'))['meta']
+        return emit('ok', {'out': str(OUT_DEFAULT.relative_to(ROOT)), 'counts': n}, 0)
+    if argv == ['--check']:
         fresh = render(build_vectors())
         if not OUT_DEFAULT.is_file():
-            return emit("reject", f"缺 {OUT_DEFAULT.relative_to(ROOT)}（先跑本件落盘）", 1)
-        if OUT_DEFAULT.read_text(encoding="utf-8") != fresh:
-            return emit("reject", f"盘上 kernel-vectors.json 不新鲜（重产与盘上不一致）", 1)
-        n = json.loads(fresh)["meta"]
-        return emit("ok", {"fresh": True, "counts": n}, 0)
-    if len(argv) == 2 and argv[0] == "--out":
+            return emit('reject', f'缺 {OUT_DEFAULT.relative_to(ROOT)}（先跑本件落盘）', 1)
+        if OUT_DEFAULT.read_text(encoding='utf-8') != fresh:
+            return emit('reject', f'盘上 kernel-vectors.json 不新鲜（重产与盘上不一致）', 1)
+        n = json.loads(fresh)['meta']
+        return emit('ok', {'fresh': True, 'counts': n}, 0)
+    if len(argv) == 2 and argv[0] == '--out':
         Path(argv[1]).parent.mkdir(parents=True, exist_ok=True)
-        Path(argv[1]).write_text(render(build_vectors()), encoding="utf-8")
-        return emit("ok", {"out": argv[1]}, 0)
-    return emit("usage", "kernel_vectors.py [--out PATH | --check]", 2)
-
-
-if __name__ == "__main__":
+        Path(argv[1]).write_text(render(build_vectors()), encoding='utf-8')
+        return emit('ok', {'out': argv[1]}, 0)
+    return emit('usage', 'kernel_vectors.py [--out PATH | --check]', 2)
+if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))

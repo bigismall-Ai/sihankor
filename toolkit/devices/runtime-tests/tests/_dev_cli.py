@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """共享帮手 `_dev_cli`——**经总台**跑任一设备的具名子命令（第十二批·乙一段）。
 
 为什么有这一份：§3.3 那批 cross 对的正解是「**就地改写成命令级断言**」——
@@ -21,16 +20,12 @@
 
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import sys
 from pathlib import Path
-
-
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-
 
 def _last_json(stdout: str) -> dict:
     """末行单行 JSON 对象；解析不出／不是对象＝当场断言失败（带 stderr 由调用方补）。"""
@@ -41,14 +36,11 @@ def _last_json(stdout: str) -> dict:
         try:
             payload = json.loads(text)
         except json.JSONDecodeError as exc:
-            raise AssertionError(
-                f"设备末行不是合法 JSON：{exc}｜末行原文={text[:200]!r}") from exc
+            raise AssertionError(f'设备末行不是合法 JSON：{exc}｜末行原文={text[:200]!r}') from exc
         if not isinstance(payload, dict):
-            raise AssertionError(
-                f"设备末行 JSON 不是对象（实为 {type(payload).__name__}）：{text[:200]!r}")
+            raise AssertionError(f'设备末行 JSON 不是对象（实为 {type(payload).__name__}）：{text[:200]!r}')
         return payload
-    raise AssertionError("设备无回执行（stdout 为空）")
-
+    raise AssertionError('设备无回执行（stdout 为空）')
 
 def dev_cli(tool: str, *argv: str) -> dict:
     """经总台（`boot.call`）跑设备的具名子命令；回执四格（exit／status／detail／stderr）。
@@ -57,20 +49,13 @@ def dev_cli(tool: str, *argv: str) -> dict:
     """
     args = [str(a) for a in argv]
     res = boot.call(tool, args)
-    exit_code = int(res["exit"])
-    stdout = res["stdout"] or ""
-    stderr = res["stderr"] or ""
+    exit_code = int(res['exit'])
+    stdout = res['stdout'] or ''
+    stderr = res['stderr'] or ''
     try:
         payload = _last_json(stdout)
     except AssertionError as exc:
-        raise AssertionError(
-            f"{exc}｜tool={tool}｜argv={args}｜exit={exit_code}"
-            f"｜stdout 尾段={stdout[-200:]!r}｜stderr={stderr!r}") from exc
-    if "status" not in payload:
-        raise AssertionError(
-            f"设备回执缺 status 字段｜tool={tool}｜argv={args}｜exit={exit_code}"
-            f"｜回执={payload!r}｜stderr={stderr!r}")
-    return {"exit": exit_code,
-            "status": str(payload.get("status", "")),
-            "detail": payload.get("detail", {}),
-            "stderr": stderr}
+        raise AssertionError(f'{exc}｜tool={tool}｜argv={args}｜exit={exit_code}｜stdout 尾段={stdout[-200:]!r}｜stderr={stderr!r}') from exc
+    if 'status' not in payload:
+        raise AssertionError(f'设备回执缺 status 字段｜tool={tool}｜argv={args}｜exit={exit_code}｜回执={payload!r}｜stderr={stderr!r}')
+    return {'exit': exit_code, 'status': str(payload.get('status', '')), 'detail': payload.get('detail', {}), 'stderr': stderr}

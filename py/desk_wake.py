@@ -92,6 +92,11 @@ def _paths():
     return provider
 
 
+def provider():
+    """唤醒者注入的路径取值面**对象**（设备内部 seam 用；对外接口仍只回值）。"""
+    return _paths()
+
+
 def path(key: str) -> Path:
     """＝旧 ``PATHS.get(key)``（缺件即红，on_missing=fail 照旧）。"""
     return _paths().get(key)

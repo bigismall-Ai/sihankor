@@ -23,7 +23,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 
 """
 from __future__ import annotations
-
+import desk_wake as _wake
 import json
 import os
 import subprocess
@@ -31,17 +31,12 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-import chat_entry as ce                                 # noqa: E402
-import chat_proposer                                    # noqa: E402  传输层缺席闭集原件
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import chat_entry as ce
+import chat_proposer
+import boot
 REPO = boot.repo_root(Path(__file__))
-PATHS = boot.paths(REPO)
-RUNTIME = PATHS.get("engine_runtime")
-
-ABSENT_INTENT = "给工具库加一个 slugify 函数并附三个单元测试用例"
-
+RUNTIME = _wake.path('engine_runtime')
+ABSENT_INTENT = '给工具库加一个 slugify 函数并附三个单元测试用例'
 
 class SeatWrap(unittest.TestCase):
     """席面负例：传输层缺席必须被包成 DecomposerAbsent，走既有优雅回退路。"""
@@ -50,48 +45,35 @@ class SeatWrap(unittest.TestCase):
         import shutil
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
-        self.intents = self.tmp / "intent-events.ndjson"
-        os.environ["SIH_INTENT_EVENTS"] = str(self.intents)   # 侧账隔离（不碰仓件）
-        self.addCleanup(os.environ.pop, "SIH_INTENT_EVENTS", None)
-        self.ledger = self.tmp / "chat-session.ndjson"
+        self.intents = self.tmp / 'intent-events.ndjson'
+        os.environ['SIH_INTENT_EVENTS'] = str(self.intents)
+        self.addCleanup(os.environ.pop, 'SIH_INTENT_EVENTS', None)
+        self.ledger = self.tmp / 'chat-session.ndjson'
         self.errs: list[str] = []
 
     def test_transport_absent_wrapped_graceful(self):
+
         def _fx_absent(url, headers, payload, timeout):
-            # 真跑形：curl rc=22（--fail-with-body 撞 HTTP 401 一类）→ 端点报错
-            raise chat_proposer.ProposerAbsent("端点报错")
-
-        llm = ce.LlmDecomposer(transport=_fx_absent,
-                               recordings_dir=self.tmp / "rec")
+            raise chat_proposer.ProposerAbsent('端点报错')
+        llm = ce.LlmDecomposer(transport=_fx_absent, recordings_dir=self.tmp / 'rec')
         sess = ce.Session(self.ledger, clock=lambda: 1790000000.0)
-        sess.append("session.opened", {"sid": "absent", "source": "llm"})
-        # 照 run_loop 的 llm 档接线：主席 LLM 席、回退剧本演员、独立判官不配（None）
-        seat = ce.DecomposerSeat(
-            llm, ce.ScriptedDecomposer(),
-            lambda t: sess.append("hypothesis.progress", {"note": t}))
+        sess.append('session.opened', {'sid': 'absent', 'source': 'llm'})
+        seat = ce.DecomposerSeat(llm, ce.ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
         eng = ce.ChatEngine(sess, seat, self.errs.append, root=self.tmp)
-        eng.feed(ABSENT_INTENT)   # 修复前：ProposerAbsent 裸抛即崩（本行即负例红线）
-
-        types = [e["type"] for e in sess.events]
-        # ① 判官面缺席→启发兜底，原因如实进 intent.routed 事件（不吞）
-        self.assertIn("intent.routed", types)
-        routed = next(e["payload"] for e in sess.events if e["type"] == "intent.routed")
-        self.assertEqual(routed["kind"], "task")
-        self.assertEqual(routed["via"], "heuristic")
-        self.assertEqual(routed.get("reason"), "端点报错")
-        # ② 拆解面缺席→剧本演员顶位，产出真入列（流不瘫）
-        self.assertIn("anchor.derived", types)
-        derived = next(e["payload"] for e in sess.events if e["type"] == "anchor.derived")
-        self.assertTrue(derived["anchors"], "回退剧本演员顶位须产锚点入列")
-        # ③ 一行如实记进 hypothesis.progress（含原因）
-        prog = [e["payload"]["note"] for e in sess.events
-                if e["type"] == "hypothesis.progress"]
-        self.assertTrue(any("拆解席缺席" in n and "原因：端点报错" in n
-                            and "剧本演员" in n for n in prog), prog)
-        # ④ 席面原样保留缺席原因（不吞）
-        self.assertEqual(seat.absent_reason, "端点报错")
-        self.assertEqual(seat.absent_hops, ["端点报错"])
-
+        eng.feed(ABSENT_INTENT)
+        types = [e['type'] for e in sess.events]
+        self.assertIn('intent.routed', types)
+        routed = next((e['payload'] for e in sess.events if e['type'] == 'intent.routed'))
+        self.assertEqual(routed['kind'], 'task')
+        self.assertEqual(routed['via'], 'heuristic')
+        self.assertEqual(routed.get('reason'), '端点报错')
+        self.assertIn('anchor.derived', types)
+        derived = next((e['payload'] for e in sess.events if e['type'] == 'anchor.derived'))
+        self.assertTrue(derived['anchors'], '回退剧本演员顶位须产锚点入列')
+        prog = [e['payload']['note'] for e in sess.events if e['type'] == 'hypothesis.progress']
+        self.assertTrue(any(('拆解席缺席' in n and '原因：端点报错' in n and ('剧本演员' in n) for n in prog)), prog)
+        self.assertEqual(seat.absent_reason, '端点报错')
+        self.assertEqual(seat.absent_hops, ['端点报错'])
 
 class CliExitZero(unittest.TestCase):
     """CLI 面负例：真进程真 curl，端点不可达时整跑必须 exit 0（修复前 exit 1 裸崩）。"""
@@ -100,60 +82,23 @@ class CliExitZero(unittest.TestCase):
         tmp = Path(tempfile.mkdtemp())
         import shutil
         self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
-        # 席位册搬家批（2026-11-11）：席位数据行住 .sih/seats.toml（机器本地·不进 git）；
-        #   接入件批与格式终版批（2026-11-11）：接入件 .sih/keys.toml 一段＝一条通道（模型
-        #   嵌在段的 model 子表下），.sih/seats.toml 退为派席表（只有 [seats] 一张
-        #   角色→接入引用映射表）。
-        #   旧 env 名（SIH_BASE_URL 等）须经接入段自己的 legacy_env 映射才认——故本负例自造
-        #   一份临时派席表＋临时接入件（落点由薄政策声明的环境变量 SIH_SEATS_ROOT 指向，
-        #   只换根不换落点），端点照旧指不可达本地口：curl rc≠22 → 端点不可达。
-        seats_root = tmp / "seats-root"
-        (seats_root / ".sih").mkdir(parents=True)
-        (seats_root / ".sih" / "seats.toml").write_text(
-            '[seats]\n'
-            'chat-decomposer = "fx-go-access"\n', encoding="utf-8")
-        (seats_root / ".sih" / "keys.toml").write_text(
-            '[fx-go-access]\n'
-            'vendor        = "FxVendor"\n'
-            'protocol      = "openai-compatible"\n'
-            'base_url      = ""\n'
-            'api_key       = ""\n'
-            'default_model = "fixture-absent"\n'
-            'legacy_env    = { base_url = "SIH_BASE_URL", model = "SIH_MODEL",'
-            ' api_key = "SIH_API_KEY" }\n\n'
-            '[fx-go-access.model."fixture-absent"]\n'
-            'note = "夹具"\n', encoding="utf-8")
+        seats_root = tmp / 'seats-root'
+        (seats_root / '.sih').mkdir(parents=True)
+        (seats_root / '.sih' / 'seats.toml').write_text('[seats]\nchat-decomposer = "fx-go-access"\n', encoding='utf-8')
+        (seats_root / '.sih' / 'keys.toml').write_text('[fx-go-access]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = ""\napi_key       = ""\ndefault_model = "fixture-absent"\nlegacy_env    = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }\n\n[fx-go-access.model."fixture-absent"]\nnote = "夹具"\n', encoding='utf-8')
         env = dict(os.environ)
-        env.update(SIH_BASE_URL="http://127.0.0.1:9",       # 拒连口：curl rc≠22 → 端点不可达
-                   SIH_MODEL="fixture-absent",
-                   SIH_SEATS_ROOT=str(seats_root),          # 席位册根目录覆盖（临时册子·不进 git）
-                   SIH_INTENT_EVENTS=str(tmp / "intent-events.ndjson"),
-                   SIH_TOWER_PYTHON=str(tmp / "no-such-python"),  # 塔桥/闸桥快断缺席（不载本地模型）
-                   NO_PROXY="*",                              # 代理不劫持本地口
-                   PYTHONIOENCODING="utf-8")
-        for k in ("SIH_EYE_OFFLINE", "http_proxy", "https_proxy", "all_proxy",
-                  "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"):
+        env.update(SIH_BASE_URL='http://127.0.0.1:9', SIH_MODEL='fixture-absent', SIH_SEATS_ROOT=str(seats_root), SIH_INTENT_EVENTS=str(tmp / 'intent-events.ndjson'), SIH_TOWER_PYTHON=str(tmp / 'no-such-python'), NO_PROXY='*', PYTHONIOENCODING='utf-8')
+        for k in ('SIH_EYE_OFFLINE', 'http_proxy', 'https_proxy', 'all_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'):
             env.pop(k, None)
-        ledger = tmp / "chat-session.ndjson"
-        proc = subprocess.run(
-            [sys.executable, str(PATHS.get("file_py_chat_entry_py")),
-             "--ledger", str(ledger), "--decomposer", "llm",
-             "--worker", "scripted", "--plain"],
-            input=ABSENT_INTENT + "\n", capture_output=True, text=True,
-            env=env, cwd=tmp, timeout=180)
-        self.assertEqual(proc.returncode, 0,
-                         f"缺席须优雅收场 exit 0（stderr 尾：\n{proc.stderr[-2000:]}）")
-        self.assertNotIn("Traceback", proc.stderr)
-        rows = [json.loads(ln) for ln in
-                ledger.read_text(encoding="utf-8").splitlines() if ln.strip()]
-        routed = [r["payload"] for r in rows if r["type"] == "intent.routed"]
-        self.assertEqual(routed[-1].get("reason"), "端点不可达")   # 原因如实入事件
-        notes = [r["payload"]["note"] for r in rows
-                 if r["type"] == "hypothesis.progress"]
-        self.assertTrue(any("拆解席缺席" in n and "原因：端点不可达" in n
-                            and "剧本演员" in n for n in notes), notes)
-        self.assertIn("anchor.derived", [r["type"] for r in rows])  # 顶位产出入列
-
-
-if __name__ == "__main__":
+        ledger = tmp / 'chat-session.ndjson'
+        proc = subprocess.run([sys.executable, str(_wake.path('file_py_chat_entry_py')), '--ledger', str(ledger), '--decomposer', 'llm', '--worker', 'scripted', '--plain'], input=ABSENT_INTENT + '\n', capture_output=True, text=True, env=env, cwd=tmp, timeout=180)
+        self.assertEqual(proc.returncode, 0, f'缺席须优雅收场 exit 0（stderr 尾：\n{proc.stderr[-2000:]}）')
+        self.assertNotIn('Traceback', proc.stderr)
+        rows = [json.loads(ln) for ln in ledger.read_text(encoding='utf-8').splitlines() if ln.strip()]
+        routed = [r['payload'] for r in rows if r['type'] == 'intent.routed']
+        self.assertEqual(routed[-1].get('reason'), '端点不可达')
+        notes = [r['payload']['note'] for r in rows if r['type'] == 'hypothesis.progress']
+        self.assertTrue(any(('拆解席缺席' in n and '原因：端点不可达' in n and ('剧本演员' in n) for n in notes)), notes)
+        self.assertIn('anchor.derived', [r['type'] for r in rows])
+if __name__ == '__main__':
     unittest.main()
