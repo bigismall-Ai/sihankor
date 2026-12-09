@@ -104,6 +104,7 @@ GATE_FACES_PATH = ROOT / 'core' / 'law' / 'gate-faces.toml'
 sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 import enforcement_registry as ereg
+import desk_gateway  # noqa: E402  总台：起门设备一律经它（唤醒上下文由它现建）
 GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
 
 def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:
@@ -275,18 +276,21 @@ def main(argv: list[str]) -> int:
     failed = []
     results_map: dict[str, str] = {}
     for name, cli_name, args in selected:
-        cmd = _gate_cmd(by_name[cli_name]['path'], args)
-        run_env = env
-        if len(cmd) > 1 and cmd[1] == '-m':
-            py_dir = str(ROOT / 'py')
-            run_env = dict(env)
-            run_env['PYTHONPATH'] = py_dir + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-        proc = subprocess.run(cmd, cwd=ROOT, env=run_env, capture_output=True, text=True, timeout=1800)
-        tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
-        mark = 'PASS' if proc.returncode == 0 else 'FAIL'
-        print(f'  [{mark}] {name}' + (f'  ← {tail[-1][:160]}' if proc.returncode else ''))
-        results_map[name] = 'ok' if proc.returncode == 0 else 'reject'
-        if proc.returncode != 0:
+        # 起门设备**一律经总台**（唤醒上下文由总台在子进程里现建——门设备自己不许找仓根）
+        res = desk_gateway.call({'tool': cli_name, 'face': 'cli',
+                                 'payload': {'project_dir': str(ROOT), 'return_streams': True},
+                                 'cli': {'argv': [str(a) for a in args],
+                                         'env': {'PATH': env.get('PATH', '')}}})
+        code = res.get('device_exit_code')
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        tail = [ln for ln in (out + err).strip().splitlines() if ln.strip()]
+        if not tail and res.get('reason'):
+            tail = [str(res.get('reason'))]
+        mark = 'PASS' if code == 0 else 'FAIL'
+        print(f'  [{mark}] {name}' + (f'  ← {tail[-1][:160]}' if code != 0 else ''))
+        results_map[name] = 'ok' if code == 0 else 'reject'
+        if code != 0:
             failed.append(name)
     if face is None:
         try:
