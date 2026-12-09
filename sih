@@ -1,32 +1,60 @@
 #!/usr/bin/env python3
-"""顶层启动位（sih）——薄壳：只转发，不含逻辑（R119(a)）。
+"""顶层启动位（sih）——**调用方**：把命令行写进调用单，经总台转手，原样转出设备回执。
 
-定位：目标布局的**稳定入口**。迁移后设备在 ``toolkit/devices/<dev>/src/``；老位
-``py/sih.py`` 变成两行转发，本件给「习惯用法」一个顶层稳定位。**两处都指向同一个
-入口实现**（经登记键 ``sih_src`` 取位，经键表／pathreg），不两套逻辑。
+定位（R188c）：根入口是**唯一允许自己定位的那一个**。项目目录取**当前目录**（不取
+argv[0]、不读环境变量猜）；当前目录不像仓根（没有登记面）⇒ usage 错退 2。
 
-纪律：壳里零私设规则——不解析参数、不拦不译、不包 stdout（承 RUL cli-registry 薄壳）。
+纪律：
+  * 调用单五键照 R165；`payload.project_dir` 由本件给；`return_streams` 取全文回执；
+  * **信封不进 stdout**——stdout 只有设备自己的输出（末行单行 JSON 契约不变）；
+  * 退出码＝设备进程退码（经总台信封的 `device_exit_code`）；总台自身错＝2。
 """
 from __future__ import annotations
 
-import importlib.util  # noqa: E402  按登记键取到的入口件按文件位置装载（不靠模块名）
 import sys
 from pathlib import Path
 
-#: 引导件所在目录（本件是顶层件，仓根即本件所在目录）——引导件是「永不搬」的那一件
-#: （R119(d)），故这一行在两种布局下都成立。
-_BOOT_DIR = Path(__file__).resolve().parent / "py"
-sys.path.insert(0, str(_BOOT_DIR))
+USAGE = ("用法：python3 sih <名> [参数…]（无参即本清单；项目目录＝当前目录）")
 
-from boot import assemble_import_surface, entry_file  # noqa: E402  唯一 bootstrap（装配导入面＋按登记键取入口件）
 
-ENTRY_KEY = "sih_src"
+def _repo_root_or_none(start: Path) -> Path | None:
+    """当前目录像不像仓根：看登记面（`toolkit/registry.toml` 与名册件）在不在。"""
+    for key in ("toolkit/registry.toml", "core/law/cli-registry.toml"):
+        if not (start / key).is_file():
+            return None
+    return start
+
+
+def main(argv: list[str]) -> int:
+    here = Path(__file__).resolve().parent
+    project = _repo_root_or_none(Path.cwd())
+    if project is None:
+        print(USAGE, file=sys.stderr)
+        print("[sih] 当前目录不像仓根（缺登记面 toolkit/registry.toml 或 core/law/cli-registry.toml）",
+              file=sys.stderr)
+        return 2
+    sys.path.insert(0, str(here / "py"))                 # 总台在引导件旁（唯一自定位处）
+    import desk_gateway  # noqa: PLC0415 延迟导入：先定项目目录
+    name = argv[0] if argv else "sih"
+    rest = argv[1:] if argv else []
+    envelope = desk_gateway.call({
+        "tool": name,
+        "payload": {"project_dir": str(project), "return_streams": True},
+        "face": "cli",
+        "cli": {"argv": [str(a) for a in rest]},
+    })
+    streams = envelope.get("streams") or {}
+    if streams.get("stdout"):
+        sys.stdout.write(streams["stdout"])
+        sys.stdout.flush()
+    if streams.get("stderr"):
+        sys.stderr.write(streams["stderr"])
+        sys.stderr.flush()
+    if envelope.get("status") != "ok":
+        print(envelope.get("reason") or "总台转手不成", file=sys.stderr)
+        return 2
+    return int(envelope.get("device_exit_code") or 0)
+
 
 if __name__ == "__main__":
-    # 装配导入面（R114.2）：设备 src 目录逐台装进 sys.path，模块名不变——
-    # 入口实现自己 import 同目录的兄弟模块（如 cli_registry），不装就断。
-    assemble_import_surface()
-    _spec = importlib.util.spec_from_file_location("sih_entry", entry_file(ENTRY_KEY))
-    _module = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_module)
-    raise SystemExit(_module.main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:]))
