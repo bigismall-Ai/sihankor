@@ -1,10 +1,10 @@
 """符号表门禁（symbols）——扫公式抽符号、算派生面、与声明面对表。
 
 用法：
-    python3 py/symbols.py                        # 跑门禁＋重写派生面
-    python3 py/symbols.py --list                 # 列符号与五查状态
-    python3 py/symbols.py --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
-    python3 py/symbols.py --selftest             # 映射表＋缺口台账自证（内存夹具，不落盘）
+    python3 sih symbols                        # 跑门禁＋重写派生面
+    python3 sih symbols --list                 # 列符号与五查状态
+    python3 sih symbols --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
+    python3 sih symbols --selftest             # 映射表＋缺口台账自证（内存夹具，不落盘）
 退出码：0＝全绿（可有黄）；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -45,14 +45,14 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / 'core' / 'mathematical-model'
-LAW = ROOT / 'core' / 'law'
-SIG = LAW / 'signature.toml'
-SYMBOL_MAP = LAW / 'symbol-map.toml'
-EXPR_GAP = LAW / 'expr-gap.toml'
-TERMS = LAW / 'terms.toml'
-OUT = ROOT / 'generated' / 'model' / 'symbols.tsv'
+PY = _wake.path_join('toolkit_devices', 'symbols', 'src')
+MODEL = _wake.path('core_mathematical_model')
+LAW = _wake.path('core_law')
+SIG = _wake.path_join('core_law', 'signature.toml')
+SYMBOL_MAP = _wake.path_join('core_law', 'symbol-map.toml')
+EXPR_GAP = _wake.path_join('core_law', 'expr-gap.toml')
+TERMS = _wake.path_join('core_law', 'terms.toml')
+OUT = _wake.path_join('generated', 'model', 'symbols.tsv')
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
 TOOL = 'symbols'

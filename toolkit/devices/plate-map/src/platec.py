@@ -1,10 +1,10 @@
 """铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
 
 用法：
-    python3 py/platec.py --write     # 重生成 generated/model/plate-map.tsv
-    python3 py/platec.py --check     # 新鲜度＋落点＋裁定＋impl＋改牌门（门禁用）
-    python3 py/platec.py --staged    # 只判暂存面：改牌必挂同笔已签裁定＋索引新鲜（pre-commit 用）
-    python3 py/platec.py --selftest  # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧）
+    python3 sih plate-map --write     # 重生成 generated/model/plate-map.tsv
+    python3 sih plate-map --check     # 新鲜度＋落点＋裁定＋impl＋改牌门（门禁用）
+    python3 sih plate-map --staged    # 只判暂存面：改牌必挂同笔已签裁定＋索引新鲜（pre-commit 用）
+    python3 sih plate-map --selftest  # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据：
@@ -31,12 +31,12 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PLATES = ROOT / 'core' / 'law' / 'device-plates.toml'
-PLATES_DIR = ROOT / 'core' / 'law' / 'plates'
+PLATES = _wake.path_join('core_law', 'device-plates.toml')
+PLATES_DIR = _wake.path_join('core_law', 'plates')
 KEY_ORDER = ('id', 'impl', 'spec_sections', 'watch', 'sig', 'spec', 'prov', 'ruling')
-RULINGS = ROOT / 'core' / 'law' / 'rulings'
-MAP = ROOT / 'generated' / 'model' / 'plate-map.tsv'
-POLICY = ROOT / 'core' / 'law' / 'plate-policy.toml'
+RULINGS = _wake.path_join('core_law', 'rulings')
+MAP = _wake.path_join('generated', 'model', 'plate-map.tsv')
+POLICY = _wake.path_join('core_law', 'plate-policy.toml')
 TOOL = 'plate-map'
 REQUIRED = ('id', 'sig', 'spec', 'prov', 'ruling', 'impl', 'spec_sections')
 SLUG = re.compile('^[a-z0-9][a-z0-9-]*$')

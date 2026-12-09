@@ -80,9 +80,23 @@
 | `law_command` | 法源命令串带仓内路径（`check`/`cmd`/`command`/`repro`/`run`/`script` 键值里带 `py/`…） | `check = "python3 py/foo.py"` | `check = "verify_structural_only"` |
 | `env_override` | 给**没有 `env` 栏**的键设 `SIH_*` 环境变量（零容忍） | 设某无 env 栏键的 `SIH_*` | 设已有 env 栏键的 `SIH_*` |
 | `unregistered_cli` | 册外程序：**判据调 `guide` 的册盘对表，不另立** | `guide --check` 报「册外有 CLI」 | 无册外 CLI 时 |
+| `wake_segment_slash` | **唤醒面取位调用的字符串实参里含「/」**（多段写进单参）——运行时 pathreg 必拒（「非法路径片段」），静态面原先无人报 | `_wake.path_join('core_law','a/b')` | `_wake.path_join('core_law','a','b')`（一段一个参数） |
 
 计数口径：逐件逐类计数（每件每类一个数）；`--staged`/`--rev` 逐件比：
 任一类**涨即红**；**新件有任何命中即红**；**删行不罚**。
+
+### 3.1 唤醒面取位＝新写法（明文口径，B-28a）
+
+**判据**：调用形如 `_wake.<fn>(...)`／`desk_wake.<fn>(...)`，其中
+`fn ∈ {path, path_join, rel, path_unchecked, optional}`。
+
+- 这类调用的**字符串实参是键与片段**，**不是仓位置字面** ⇒ **不计入任何既有类**
+  （`position_literal`／`key_rel_composed` 等一律不计）。依据：键与片段都在键表里对着，
+  拼不出「自己找仓位」的位置串。
+- **但实参里含「/」的**（＝多段写进单参）⇒ 计入新类 **`wake_segment_slash`**：
+  pathreg 运行时会拒这种写法（`PathregError 非法路径片段 'a/b'`），静态面原先无人报。
+- 一段一个参数（`_wake.path_join('键','a','b')`）**不计** `wake_segment_slash`（合法）。
+- 计数口径与其它类一致：逐件逐类一个数；涨即红（影子态只报不拦）。
 
 ## 4. 判法二：键＋相对名的甲／乙严判（R96.2②）
 

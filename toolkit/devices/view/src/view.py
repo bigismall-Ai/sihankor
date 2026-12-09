@@ -1,9 +1,9 @@
 """总览视图（view）——照法源侧模板把模型渲成一张单文件 HTML，人双击就能看。
 
 用法：
-    python3 py/view.py            # 生成 generated/view/index.html
-    python3 py/view.py --open     # 生成并用系统默认浏览器打开
-    python3 py/view.py --check    # 重渲并与盘上逐字节比对（确定性与新鲜度）
+    python3 sih view            # 生成 generated/view/index.html
+    python3 sih view --open     # 生成并用系统默认浏览器打开
+    python3 sih view --check    # 重渲并与盘上逐字节比对（确定性与新鲜度）
 退出码：0＝成功/一致；1＝不一致或模板红；2＝用法错。
 
 判据住法源侧数据件 core/law/view-template.toml（RUL view-template）：
@@ -30,11 +30,11 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / 'core' / 'mathematical-model'
-LAW = ROOT / 'core' / 'law'
-TEMPLATE = LAW / 'view-template.toml'
-OUT = ROOT / 'generated' / 'view' / 'index.html'
+PY = _wake.path_join('toolkit_devices', 'view', 'src')
+MODEL = _wake.path('core_mathematical_model')
+LAW = _wake.path('core_law')
+TEMPLATE = _wake.path_join('core_law', 'view-template.toml')
+OUT = _wake.path_join('generated', 'view', 'index.html')
 sys.path.insert(0, str(PY))
 import tide_poc as tp
 TOOL = 'view'

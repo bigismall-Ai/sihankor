@@ -870,5 +870,69 @@ class PerFileRatchetTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
 
 
+class WakeCallTest(unittest.TestCase):
+    """类十四＋新写法明文口径：唤醒面取位调用的实参不是位置字面；含「/」的另计。
+
+    背景（B-28a）：`_wake.path('键')`／`_wake.path_join('键','片段',…)`／`_wake.rel('键','片段')`
+    是**按键取的新写法**——键与片段都不是仓位置字面，不该计入任何既有类；
+    但**多段写进单参**（`_wake.path_join('键','a/b')`）运行时 pathreg 必拒（「非法路径片段」），
+    静态面原先无人报 ⇒ 另立一类 ``wake_segment_slash``。
+    """
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_negative_wake_path_is_clean(self):
+        """新写法 `_wake.path('键')` → 0 计入（任何类都不计）。"""
+        src = "import desk_wake as _wake\nX = _wake.path('core_law')\n"
+        self.assertEqual(_counts(src, self.ctx), {})
+
+    def test_negative_wake_path_join_one_segment_each_is_clean(self):
+        """新写法 `_wake.path_join('键','a','b')`（一段一个参数）→ 0 计入。"""
+        src = "import desk_wake as _wake\nX = _wake.path_join('core_law','a','b')\n"
+        self.assertEqual(_counts(src, self.ctx), {})
+
+    def test_negative_wake_rel_is_clean(self):
+        """新写法 `_wake.rel('键','片段')` → 0 计入。"""
+        src = "import desk_wake as _wake\nX = _wake.rel('core_law','a')\n"
+        self.assertEqual(_counts(src, self.ctx), {})
+
+    def test_negative_wake_path_unchecked_is_clean(self):
+        """新写法 `_wake.path_unchecked('键')` → 0 计入。"""
+        src = "import desk_wake as _wake\nX = _wake.path_unchecked('core_law')\n"
+        self.assertEqual(_counts(src, self.ctx), {})
+
+    def test_negative_wake_optional_is_clean(self):
+        """新写法 `_wake.optional('键')` → 0 计入。"""
+        src = "import desk_wake as _wake\nX = _wake.optional('core_law')\n"
+        self.assertEqual(_counts(src, self.ctx), {})
+
+    def test_positive_wake_segment_slash(self):
+        """多段写进单参 → 计 `wake_segment_slash`（运行时 pathreg 必拒这种写法）。"""
+        src = "import desk_wake as _wake\nX = _wake.path_join('core_law','a/b')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("wake_segment_slash", 0), 1)
+
+    def test_positive_wake_rel_segment_slash(self):
+        """`rel` 的实参里含斜杠 → 同样计 `wake_segment_slash`。"""
+        src = "import desk_wake as _wake\nX = _wake.rel('core_law','a/b')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("wake_segment_slash", 0), 1)
+
+    def test_negative_wake_single_segment_not_counted(self):
+        """一段一个参数 → 不计 `wake_segment_slash`（负例不误伤）。"""
+        src = "import desk_wake as _wake\nX = _wake.path_join('core_law','a','b')\n"
+        self.assertEqual(_counts(src, self.ctx).get("wake_segment_slash", 0), 0)
+
+    def test_negative_plain_position_literal_still_counted(self):
+        """负例不误伤：老写法（位置字面量）照旧计 `position_literal`。"""
+        src = "X = 'core/law/x.toml'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_wake_call_with_layout_prefix_not_position_literal(self):
+        """唤醒面实参即便长得像位置串，也不算位置字面（明文口径）。"""
+        src = "import desk_wake as _wake\nX = _wake.path('core/law/x.toml')\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,13 +1,13 @@
 """自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。
 
 用法：
-    python3 py/guide.py             # 人读文本：门、现数、命令面、地图、红线指针
-    python3 py/guide.py --json      # agent 面：同一批数字与清单的结构化 JSON
-    python3 py/guide.py --agents    # 渲染仓根 AGENTS.md（模板 core/law/agents-template.toml）
-    python3 py/guide.py --check     # 自检：册盘对表＋usage 机械抄＋AGENTS 新鲜度＋抽针自检＋负例夹具证闸可杀
-    python3 py/guide.py --hold-emit [--surface <面文件>]        # 注入面指纹＋三枚抗退化抽针
-    python3 py/guide.py --hold-verify --held <指纹> --probe <针1> --probe <针2> --probe <针3>
-    python3 py/guide.py --hold-selftest                         # 抽针自检（四种坏料＋退化面）
+    python3 sih guide             # 人读文本：门、现数、命令面、地图、红线指针
+    python3 sih guide --json      # agent 面：同一批数字与清单的结构化 JSON
+    python3 sih guide --agents    # 渲染仓根 AGENTS.md（模板 core/law/agents-template.toml）
+    python3 sih guide --check     # 自检：册盘对表＋usage 机械抄＋AGENTS 新鲜度＋抽针自检＋负例夹具证闸可杀
+    python3 sih guide --hold-emit [--surface <面文件>]        # 注入面指纹＋三枚抗退化抽针
+    python3 sih guide --hold-verify --held <指纹> --probe <针1> --probe <针2> --probe <针3>
+    python3 sih guide --hold-selftest                         # 抽针自检（四种坏料＋退化面）
 退出码：0＝绿/产出；1＝有红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 
@@ -36,13 +36,13 @@ import gates as gates_mod
 import certificates as cert_mod
 import signoff as signoff_mod
 import hold_check as hold_mod
-LAW = ROOT / 'core' / 'law'
-MODEL = ROOT / 'core' / 'mathematical-model'
-TEMPLATE = LAW / 'agents-template.toml'
-IDENTITIES = ROOT / 'generated' / 'model' / 'identities.tsv'
-CLAIMS = MODEL / '_material' / 'claims.toml'
-PLATES = LAW / 'device-plates.toml'
-AGENTS = ROOT / 'AGENTS.md'
+LAW = _wake.path('core_law')
+MODEL = _wake.path('core_mathematical_model')
+TEMPLATE = _wake.path_join('core_law', 'agents-template.toml')
+IDENTITIES = _wake.path_join('generated', 'model', 'identities.tsv')
+CLAIMS = _wake.path_join('core_mathematical_model', '_material', 'claims.toml')
+PLATES = _wake.path_join('core_law', 'device-plates.toml')
+AGENTS = _wake.path('file_repo_agents_md')
 TOOL = 'guide'
 SECTION_KINDS = ('intro', 'roots', 'redlines', 'numbers', 'commands', 'clone')
 PROSE_KINDS = ('intro', 'roots', 'clone')
@@ -304,9 +304,9 @@ def usage_problems(rows: list[dict]) -> list[str]:
 def freshness_problems(on_disk: str | None, fresh: str) -> list[str]:
     """AGENTS 新鲜度：盘上缺件或与重渲逐字节不同即红。"""
     if on_disk is None:
-        return ['仓根 AGENTS.md 缺件——python3 py/guide.py --agents 首渲']
+        return ['仓根 AGENTS.md 缺件——python3 sih guide --agents 首渲']
     if on_disk != fresh:
-        return ['AGENTS.md 陈旧或被手改（重渲 diff 非零）——python3 py/guide.py --agents 重渲；手改即红，改叙述走 core/law/agents-template.toml']
+        return ['AGENTS.md 陈旧或被手改（重渲 diff 非零）——python3 sih guide --agents 重渲；手改即红，改叙述走 core/law/agents-template.toml']
     return []
 
 def check() -> int:

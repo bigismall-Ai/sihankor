@@ -24,12 +24,12 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-IRONBIRD = Path(__file__).resolve().parent
+IRONBIRD = _wake.path_join('ironbird_src', 'src', 'ironbird')
 sys.path.insert(0, str(IRONBIRD.parent))
 ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
-PLATES_PATH = ROOT / 'core' / 'law' / 'device-plates.toml'
-FIXTURES_DIR = IRONBIRD / 'fixtures'
+PLATES_PATH = _wake.path_join('core_law', 'device-plates.toml')
+FIXTURES_DIR = _wake.path_join('ironbird_src', 'src', 'ironbird', 'fixtures')
 IRONBIRD_RULING = 'iron-bird-laws'
 CHUNK = 16
 

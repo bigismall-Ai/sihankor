@@ -1,23 +1,23 @@
 """核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。
 
 用法：
-    python3 py/signoff.py check    # 政策自洽＋夹具负正测＋签核台账与包仓六红线
-    python3 py/signoff.py sign <packet_hash> --by <签名人> --reason <理由>
+    python3 sih signoff check    # 政策自洽＋夹具负正测＋签核台账与包仓六红线
+    python3 sih signoff sign <packet_hash> --by <签名人> --reason <理由>
                                   [--neighbor "<fid>:distinct:<why>" | --neighbor "<fid>:withdraw"
                                    | --neighbor "<fid>:escalate"]…
                                   # D1 收签流：人签一个 packet 档签核包（RUL preflight-screws §三）；
                                   # 近邻前 hot_topk 名（政策 [neighbors]）逐条须带处置，缺任一即
                                   # 拒签（RUL probe-layers §三／probe-trigger-relative）；清单内
                                   # 热集外的条目可自愿处置，另落 neighbor_disposition 一行
-    python3 py/signoff.py reject <packet_hash> --by <签名人> --reason <理由>
+    python3 sih signoff reject <packet_hash> --by <签名人> --reason <理由>
                                   # 驳包：同样落台账（一包一决；驳包不带处置）
-    python3 py/signoff.py retract <ev:行指纹 | packet_hash> --by <签发人> --reason <撤因>
+    python3 sih signoff retract <ev:行指纹 | packet_hash> --by <签发人> --reason <撤因>
                                   # 撤一条台账事件（tombstone）：追加 signoff_retracted 一行，
                                   # 引用被撤行的行指纹＋该行 kind 与 packet_hash＋撤因＋签发人；
                                   # 不删任何既有行（append-only 不破）。被撤行仍在账可追查，
                                   # 但不再计入台账红线与热集对表；其「一包一决」资格同步失效
                                   # （撤后重签合法）——误事件的正路，不手工删行
-    python3 py/signoff.py asset <声明 id>
+    python3 sih signoff asset <声明 id>
                                   # 批 87 资产面：读 core/law/assets.toml → 校验 path 里
                                   # pointer 的现值 == 声明值 → 产 assert:<id> 包进包仓；
                                   # 签名仍走 sign <packet_hash>（kind=human_signed）
@@ -111,9 +111,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PY = Path(__file__).resolve().parent
-LAW = ROOT / 'core' / 'law'
-DEFAULT_POLICY = LAW / 'signoff-policy.toml'
+PY = _wake.path_join('toolkit_devices', 'signoff', 'src')
+LAW = _wake.path('core_law')
+DEFAULT_POLICY = _wake.path_join('core_law', 'signoff-policy.toml')
 DEFAULT_LEDGER = _wake.path('signoffs')
 TOOL = 'signoff'
 GENESIS = '0' * 16
@@ -386,7 +386,7 @@ def packet_tiers(pol: dict) -> dict[str, dict]:
 def evidence_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝evidence 的档位（现行＝E1；内容类机器凭证据包签，由政策求值）。"""
     return {t['id']: t for t in pol['tier'] if t['disposition'] == 'evidence'}
-ASSET_DECLARATION = LAW / 'assets.toml'
+ASSET_DECLARATION = _wake.path_join('core_law', 'assets.toml')
 ASSET_WHOLE_FILE = '<whole-file>'
 ASSET_PREFIX = 'assert:'
 
@@ -1208,7 +1208,7 @@ def sign_d0(before: dict, after: dict, policy: dict | None=None, ledger_path: Pa
 def packet_store(policy: dict | None=None) -> Path:
     pol = policy if policy is not None else load_policy()
     return ROOT / pol['packet']['store']
-REBASE_DIR = LAW / 'rebases'
+REBASE_DIR = _wake.path_join('core_law', 'rebases')
 _REBASE_KEYS = ('fact_id', 'old', 'new', 'reason', 'ruling')
 
 def _evidence_affected(changes: list[dict]) -> list[str]:

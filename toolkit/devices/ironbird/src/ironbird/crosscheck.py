@@ -22,19 +22,19 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-IRONBIRD = Path(__file__).resolve().parent
+IRONBIRD = _wake.path_join('ironbird_src', 'src', 'ironbird')
 sys.path.insert(0, str(IRONBIRD.parent))
 ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
 sys.path.insert(0, str(IRONBIRD))
 import gateway as gw
 import pcm as pcm_mod
-GEN = ROOT / 'generated' / 'ironbird'
-CROSSCHECK = GEN / 'crosscheck.md'
+GEN = _wake.path_join('generated', 'ironbird')
+CROSSCHECK = _wake.path_join('generated', 'ironbird', 'crosscheck.md')
 RUST_LEDGER = _wake.path('file_generated_ironbird_rust_ledger_ndjson')
-RUST_REPORT = GEN / 'rust-report.md'
+RUST_REPORT = _wake.path_join('generated', 'ironbird', 'rust-report.md')
 CRATE = _wake.path('engine_kernel')
-RUST_BIN = CRATE / 'target' / 'release' / 'sihankor-pcm'
+RUST_BIN = _wake.path_join('engine_kernel', 'target', 'release', 'sihankor-pcm')
 TOOL = 'crosscheck'
 
 def emit(status: str, detail, code: int) -> int:

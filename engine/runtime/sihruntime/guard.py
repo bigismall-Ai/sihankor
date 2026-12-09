@@ -30,12 +30,12 @@ def _repo_root() -> Path:
             return candidate
     raise GuardError(f'找不到仓根（往上没有 core/law）：{here}')
 ROOT = _repo_root()
-LAW = ROOT / 'core' / 'law'
-SECRETS_FILE = LAW / 'guard-secrets.toml'
-ACTIONS_FILE = LAW / 'guard-actions.toml'
-CASES_FILE = LAW / 'guard-cases.toml'
-POLICY_FILE = LAW / 'guard-policy.toml'
-SEATS_POLICY = LAW / 'seat-policy.toml'
+LAW = _wake.path('core_law')
+SECRETS_FILE = _wake.path_join('core_law', 'guard-secrets.toml')
+ACTIONS_FILE = _wake.path_join('core_law', 'guard-actions.toml')
+CASES_FILE = _wake.path_join('core_law', 'guard-cases.toml')
+POLICY_FILE = _wake.path_join('core_law', 'guard-policy.toml')
+SEATS_POLICY = _wake.path_join('core_law', 'seat-policy.toml')
 LOCK_FILE = _wake.path_join('runtime_config', 'guard-lexicon.lock.json')
 TOOL = 'guard'
 LOCK_SCHEMA = 'guard-lexicon-lock@1'
@@ -343,7 +343,7 @@ def verify_lock(body: dict, path: Path=LOCK_FILE) -> list[str]:
     """对锁表：漂了＝拒载（返回问题清单，空＝对得上）。"""
     problems: list[str] = []
     if not path.is_file():
-        problems.append(f'锁表缺件：{path}（先 python3 py/guard.py --relock）')
+        problems.append(f'锁表缺件：{path}（先 python3 sih guard --relock）')
         return problems
     try:
         doc = json.loads(path.read_text(encoding='utf-8'))

@@ -53,4 +53,5 @@ notes = [
   "先影子态：默认只打印「[硬编码·影子] 本笔会被拦：…」不改退出码；用户点头后以 SIH_HARDCODING_GUARD_MODE=block 转真拦。",
   "本设备不写仓内位置字面：根与逻辑键一律经引导件（唯一 bootstrap）取；git 只读（ls-tree／ls-files／cat-file）。",
   "本批只计存量不拦的三类：跨设备 import、按路径字面起子进程、测试直接 import 设备（归属表 dispatch＋「待开口」注解算已登记存量）。",
+  "唤醒面取位＝新写法（B-28a）：_wake／desk_wake 的 path／path_join／rel／path_unchecked／optional 的字符串实参不是位置字面，不计入任何既有类；实参里含「/」的（多段写进单参，运行时 pathreg 必拒）计入新类 wake_segment_slash。",
 ]

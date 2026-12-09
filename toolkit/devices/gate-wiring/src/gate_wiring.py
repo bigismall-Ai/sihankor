@@ -1,8 +1,8 @@
 """接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。
 
 用法：
-    python3 py/gate_wiring.py          # 门面：装载即验＋覆盖面机核＋留红码纪律（负例自证同跑）
-    python3 py/gate_wiring.py --stats  # 读数（JSON 门面同款）
+    python3 sih gate-wiring          # 门面：装载即验＋覆盖面机核＋留红码纪律（负例自证同跑）
+    python3 sih gate-wiring --stats  # 读数（JSON 门面同款）
 退出码：0＝绿；1＝有红／拒载；2＝用法错。
 
 判据住 core/law/gate-wiring.toml（钉面／执法面／留红码闭集），代码只求值。
@@ -23,8 +23,8 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-LAW_PATH = ROOT / 'core' / 'law' / 'gate-wiring.toml'
-REGISTRY_PATH = ROOT / 'core' / 'law' / 'enforcement-registry.toml'
+LAW_PATH = _wake.path_join('core_law', 'gate-wiring.toml')
+REGISTRY_PATH = _wake.path_join('core_law', 'enforcement-registry.toml')
 sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 

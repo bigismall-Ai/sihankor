@@ -1,9 +1,9 @@
 """持有校验（hold-check）——给注入面算指纹＋发三枚抗退化抽针，回验压缩/摘要/截断/换版。
 
 用法（并入 guide 子命令；本件是库，不单独上册为 CLI）：
-    python3 py/guide.py --hold-emit [--surface <面文件>]      # 现算指纹＋三枚抽针（缺省 AGENTS.md）
-    python3 py/guide.py --hold-verify --held <指纹> --probe <针1> --probe <针2> --probe <针3> [--surface <面文件>]
-    python3 py/guide.py --hold-selftest [--surface <面文件>]  # 四种坏料＋退化面自检（不落盘）
+    python3 sih guide --hold-emit [--surface <面文件>]      # 现算指纹＋三枚抽针（缺省 AGENTS.md）
+    python3 sih guide --hold-verify --held <指纹> --probe <针1> --probe <针2> --probe <针3> [--surface <面文件>]
+    python3 sih guide --hold-selftest [--surface <面文件>]  # 四种坏料＋退化面自检（不落盘）
 退出码：0＝绿/产出；1＝红（面变／针不全／三针退化）；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 

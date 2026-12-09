@@ -1,8 +1,8 @@
 """总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 
 用法：
-    python3 py/gates.py                # 全量面（缺省，33 道门）
-    python3 py/gates.py --face session # 会话面（跳 4 跑 25，见下）
+    python3 sih gates                # 全量面（缺省，33 道门）
+    python3 sih gates --face session # 会话面（跳 4 跑 25，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -101,7 +101,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-GATE_FACES_PATH = ROOT / 'core' / 'law' / 'gate-faces.toml'
+GATE_FACES_PATH = _wake.path_join('core_law', 'gate-faces.toml')
 sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 import enforcement_registry as ereg

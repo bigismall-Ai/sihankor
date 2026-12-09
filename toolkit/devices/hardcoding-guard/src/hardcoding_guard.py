@@ -50,7 +50,13 @@ CLASSES = (
     "law_command",           # 十一类：法源命令串带仓内路径（R96.2④ 新登记，只降不升）
     "env_override",          # 十二类：给没有 env 栏的键设 SIH_*（R96.2③ 零容忍）
     "unregistered_cli",      # 十三类：册外程序（判据调 guide，不另立）
+    "wake_segment_slash",    # 十四类：唤醒面调用的字符串实参里含「/」（多段写进单参；运行时 pathreg 必拒）
 )
+
+#: 唤醒面取位调用（_wake／desk_wake 的取位函数）——**键＋片段形＝新写法**：
+#: 它的字符串实参不是位置字面，不计入任何既有类；实参里含「/」的另计 wake_segment_slash。
+WAKE_FUNCS = ("path", "path_join", "rel", "path_unchecked", "optional")
+WAKE_RECEIVERS = ("_wake", "desk_wake")
 
 #: 仓根变量名（判「仓根变量拼非常量字符串」用）。
 ROOT_VARS = ("ROOT", "REPO", "REPO_ROOT", "PROJECT_ROOT")
@@ -515,6 +521,9 @@ def composed_sites(tree: ast.Module, aliases: Aliases) -> list[tuple[int, str, t
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             recv, name, args = node.func.value, node.func.attr, node.args
+            if isinstance(recv, ast.Name) and recv.id in WAKE_RECEIVERS \
+                    and name in WAKE_FUNCS:
+                continue                       # 唤醒面取位＝新写法，不按「键＋相对名」判
             if name in ("join", "rel") and args:
                 key = _const_str(args[0])
                 if key is not None:
@@ -558,6 +567,24 @@ def composed_sites(tree: ast.Module, aliases: Aliases) -> list[tuple[int, str, t
     return out
 
 
+def _wake_calls(tree) -> list:
+    """树里的**唤醒面取位调用**（_wake／desk_wake 的 path／path_join／rel／path_unchecked／optional）。
+
+    新写法的明文口径（B-28a）：这类调用的字符串实参**不是位置字面**，不计入任何既有类；
+    实参里含「/」的（多段写进单参）另计 ``wake_segment_slash``——运行时 pathreg 必拒这种写法
+    （「非法路径片段」），静态面原先无人报。
+    """
+    out = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        fn = node.func
+        if isinstance(fn, ast.Attribute) and fn.attr in WAKE_FUNCS \
+                and isinstance(fn.value, ast.Name) and fn.value.id in WAKE_RECEIVERS:
+            out.append(node)
+    return out
+
+
 def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]]]:
     """扫一个 Python 件：``{类: [(行号, 证据)]}``。
 
@@ -582,9 +609,24 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
     aliases = Aliases()
     aliases.collect(tree)
 
+    # 唤醒面调用的字符串实参（新写法）＝不是位置字面；含「/」的另计 wake_segment_slash。
+    wake_calls = _wake_calls(tree)
+    wake_arg_nodes = set()
+    for call in wake_calls:
+        for arg in call.args:
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                wake_arg_nodes.add(id(arg))
+        for arg in call.args:
+            value = _const_str(arg)
+            if value is not None and "/" in value:
+                add("wake_segment_slash", call.lineno,
+                    f"唤醒面调用实参含斜杠（多段写进单参）{value!r}")
+
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
             value = node.value
+            if id(node) in wake_arg_nodes:
+                continue                       # 新写法的键／片段不是位置字面
             if ctx.has_layout_prefix(value):
                 add("position_literal", node.lineno, f"位置串字面量 {value!r}")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
