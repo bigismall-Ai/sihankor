@@ -117,7 +117,7 @@ class EnforcementEntry(unittest.TestCase):
                 self.assertEqual(t.get('runned_by'), '真机运行时')
 
     def test_expected_enforcers(self):
-        want = {'AGT-40': ['runtime/bench/runner.py:coverage_spec', 'runtime/bench/runner.py:append_coverage', 'runtime/bench/runner.py:judge_coverage', 'runtime/bench/runner.py:replay_score'], 'INT-27': ['runtime/sihruntime/workorder.py:validate_envelope', 'py/chat_entry.py:ChatEngine']}
+        want = {'AGT-40': ['engine/runtime/bench/runner.py:coverage_spec', 'engine/runtime/bench/runner.py:append_coverage', 'engine/runtime/bench/runner.py:judge_coverage', 'engine/runtime/bench/runner.py:replay_score'], 'INT-27': ['runtime/sihruntime/workorder.py:validate_envelope', 'py/chat_entry.py:ChatEngine']}
         for fid, refs in want.items():
             self.assertEqual(self.rows(fid)[0].get('enforcers'), refs, f'{fid} 执法点清单不合')
 
