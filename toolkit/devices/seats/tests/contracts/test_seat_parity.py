@@ -38,7 +38,7 @@ FIXTURE_ACCESS = '[opencode-go]\nvendor        = "FxVendor"\nprotocol      = "op
 FIXTURE_SEATS = '[seats]\nchat-decomposer = "opencode-go"\nchat-worker     = "opencode-go"\neye-llm         = "opencode-go"\nengine          = "minimax"\n'
 
 def _providers() -> dict[str, dict]:
-    doc = tomllib.loads((RUNTIME / 'agents' / 'providers.toml').read_text(encoding='utf-8'))
+    doc = tomllib.loads((_wake.path_join('runtime_config', 'providers.toml')).read_text(encoding='utf-8'))
     return doc.get('provider') or {}
 
 def _access_path() -> Path | None:

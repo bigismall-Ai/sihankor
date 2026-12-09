@@ -133,7 +133,7 @@ class ProviderV4RereviewTests(unittest.TestCase):
         self.now = datetime(2026, 12, 5, tzinfo=timezone.utc)
         self.request = AuthorizationRequest(work_order_id='WO-REREVIEW', version=3, target='prod/example', operation='apply-change', scope='prod/example', expected_state_version=17, risk=RiskLevel.HIGH, requester='opencode-executor', expires_at=self.now + timedelta(hours=1), operation_id='op-rereview-1', executor='opencode-executor', context_ref='urn:fake:session:rereview')
         self.description = ProviderDescription(provider_id='fake-external', version='7', mode='external', assurance='human-single-approval', available=True)
-        self.package = PY_ROOT / 'governance_provider_adapter'
+        self.package = _wake.path_join('governance_provider_adapter_src', 'governance_provider_adapter')
         self.schema = json.loads((self.package / 'provider-v4.schema.json').read_text(encoding='utf-8'))
         self.golden_document = json.loads((self.package / 'provider-v4.golden.json').read_text(encoding='utf-8'))
         self.golden = {vector['id']: vector for vector in self.golden_document['vectors']}

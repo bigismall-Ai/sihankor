@@ -29,6 +29,8 @@ import sys
 import unittest
 from pathlib import Path
 import enforcement_registry as er
+# 锚件起法按测试唤醒分支（0e27ab8e）：一律经总台 spawn 面起（总台在子进程里现建唤醒上下文，
+# 本件不自己拼环境、不自己找仓根）——比 B-092 手工拼 _WAKE_BOOTSTRAP 更严（不给自己留拼环境的口子）。
 import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
@@ -43,7 +45,8 @@ def run_anchor(script: str, tool: str) -> dict:
     key = f'{script}|{tool}'
     if key in _RUN_CACHE:
         return _RUN_CACHE[key]
-    # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+    # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）；
+    # B-092 的意图（锚件也经总台起、否则锚件自己起来＝失败关闭）由总台的 spawn 面承担。
     res = _desk.spawn({'file': str(PROOFS / script), 'timeout': 900})
     out = (res.get('streams') or {}).get('stdout', '') or ''
     err = (res.get('streams') or {}).get('stderr', '') or ''

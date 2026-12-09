@@ -29,7 +29,7 @@ from pathlib import Path
 import layer_loading as ll
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-DEV_REL = 'runtime/sihruntime/devices.py'
+DEV_REL = _wake.rel('runtime_sihruntime', 'devices.py')
 
 class BookDrivenPredicateLayerTest(unittest.TestCase):
     """册驱动谓词通用层：正例绿＋两臂负例红＋devices 盲区闭合。"""

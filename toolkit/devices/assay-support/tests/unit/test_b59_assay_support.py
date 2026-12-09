@@ -21,7 +21,8 @@ import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL = _wake.path('assay_support_src')
-NEEDED_FILES = ['core/law/enforcement-registry.toml', 'core/law/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
+# 位置串按测试位置分支（b80f8c93）：gate-ledger 已搬到 records/ledger/gate/（旧位 core/law/ 已不在树）。
+NEEDED_FILES = ['core/law/enforcement-registry.toml', 'records/ledger/gate/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
 NEEDED_DIRS = ['py/witness', 'core/formal']
 
 def make_bed(tmp: Path) -> Path:

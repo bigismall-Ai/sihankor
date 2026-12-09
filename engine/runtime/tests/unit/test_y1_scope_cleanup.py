@@ -15,7 +15,8 @@ import lean_sketch as ls
 import witness as wit
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-NEGATIVE_DIR = _wake.path('toolkit_devices') / 'type_negatives' / 'constants'
+# B-092：换绑负例面现位按登记键取（type-negatives 设备 src 下的 constants/）
+NEGATIVE_DIR = _wake.path('file_py_type_negatives_py').parent / 'type_negatives' / 'constants'
 CONSTANT_NAMES = ('pass', 'fail', 'unknown', 'real', 'audit', 'control', 'calibration', 'deny', 'ask', 'allow', 'artifact_types', 'sign_policy_set', 'forms', 'scopes', 'pre_approval_ports')
 
 class TestY1ScopeCleanup(unittest.TestCase):

@@ -132,7 +132,7 @@ class KnownRedsExams(unittest.TestCase):
     """⑥ known-reds 面：装载／腐烂拒载。"""
 
     def test_40_load_real_registry(self):
-        known, problems = rtmod.load_known_reds(REPO / 'py' / 'known-reds.toml')
+        known, problems = rtmod.load_known_reds(_wake.path_join('runtime_tests_config', 'known-reds.toml'))
         self.assertEqual(problems, [])
         self.assertTrue(known)
         self.assertIn('gate:核签', known)
@@ -160,7 +160,7 @@ class ProbeMapExams(unittest.TestCase):
     def test_50_provider_rows_carry_model(self):
         """provider 行是唯一的账：四行全部自带 model 键（无第二本账）。"""
         import tomllib
-        doc = tomllib.loads((REPO / 'runtime' / 'agents' / 'providers.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'providers.toml')).read_text(encoding='utf-8'))
         rows = doc.get('provider') or {}
         self.assertGreaterEqual(len(rows), 4)
         for name, row in rows.items():

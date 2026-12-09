@@ -43,10 +43,10 @@ from sihruntime import providers as provmod
 from sihruntime.intentpipe import fill as fillmod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-SCAN_FILES = [RUNTIME / 'bench' / 'bank.toml', *sorted((RUNTIME / 'agents').glob('*.toml')), *sorted(_wake.path('core_law').glob('*.toml'))]
+SCAN_FILES = [_wake.path_join('bank_assets', 'bank.toml'), *sorted((_wake.path('runtime_config')).glob('*.toml')), *sorted(_wake.path('core_law').glob('*.toml'))]
 GEN_CAP_KEYS = {'max_tokens', 'fill_max_tokens', 'max_output_tokens', 'max_completion_tokens', 'generation_tokens'}
 LEDGER_KEYS = {'budget_tokens', 'single_case_tokens', 'single_call_tokens', 'monthly_tokens', 'external_call_tokens', 'external_session_tokens'}
-ALLOWED_GEN_CAP = {('runtime/bench/bank.toml', 'max_tokens')}
+ALLOWED_GEN_CAP = {('core/evaluation/bank/bank.toml', 'max_tokens')}
 NOT_A_GEN_CAP = {'context_tokens', 'unit_budget_tokens', 'budget_share', 'window_tokens', 'pointer_preview_tokens', 'max_rounds', 'calls', 'budget_calls', 'timeout_s', 'timeout_seconds'}
 MINI_SCHEMA = '[bank]\nid = "b26-probe-bank"\nruling = "bench-law"\n\n[schema]\ncategories = ["bugfix_nodes", "bugfix", "gui_web", "recreate"]\nenv_forms = ["local-venv", "remote-docker"]\ngates = ["nodes_pass", "command"]\nsource_fields = ["origin", "license", "fingerprint"]\ngate_params = { nodes_pass = ["fail_to_pass"], command = ["accept_cmds"] }\nenv_params = { local_venv = ["repo_url", "base_commit", "install_cmd"], remote_docker = ["host", "image"] }\ncategory_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }\n\n[run]\nmax_tokens = 0\nmax_rounds = 60\nscorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]\nabort_kinds = ["crash", "guardrail", "copy_pollution", "transport"]\nskip_terminals = []\nverdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]\nwriter_budget_pointer = "budget-policy:scene.bench.writer"\n\n[terminals]\nstates = { pending = "pending", awaiting_input = "pending_input" }\n'
 MINI_QUESTION = '[question]\nid = "probe/mini"\nsource = { origin = "self:probe", license = "MIT", fingerprint = "sha256:deadbeef" }\ncategory = "bugfix_nodes"\nenabled = true\n\n[question.judge]\ngate = "nodes_pass"\nfail_to_pass = ["test_calc.py::TestAdd::test_add"]\n\n[question.env]\nform = "local-venv"\nrepo_url = "file:///probe/mini"\nbase_commit = "0000000000000000000000000000000000000000"\ninstall_cmd = "true"\n\n[task]\ntext = "calc.add 应做加法，现在做的是减法；请修好它，让 test_calc.py 里的用例通过。"\n\n[material]\ngold_dir = "{gold_dir}"\n'
@@ -120,7 +120,7 @@ class SeatCardHasNoGenCap(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.doc = tomllib.loads((RUNTIME / 'agents' / 'providers.toml').read_text(encoding='utf-8'))
+        cls.doc = tomllib.loads((_wake.path_join('runtime_config', 'providers.toml')).read_text(encoding='utf-8'))
         cls.cards = cls.doc.get('provider') or {}
 
     def test_no_seat_card_declares_max_tokens(self):
@@ -148,7 +148,7 @@ class TokenLedger(unittest.TestCase):
     """③ 装载面：0 接受、正数接受、坏值拒载；轮数 0 也接受（批㉚裁定后）。"""
 
     def _run_section(self) -> dict:
-        doc = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         return doc['run']
 
     def test_production_ledger_defaults_to_zero(self):
@@ -310,7 +310,7 @@ class RepoGuardScanner(unittest.TestCase):
             cls.nonzero_budgets.append(f"{rel}:{'.'.join(path)} = {node}")
 
     def test_scan_surface_covers_the_named_files(self):
-        self.assertIn('runtime/bench/bank.toml', self.scanned)
+        self.assertIn('core/evaluation/bank/bank.toml', self.scanned)
         self.assertIn('runtime/agents/providers.toml', self.scanned)
         self.assertIn('core/law/semantic-gate.toml', self.scanned)
         self.assertIn('core/law/intent-pipeline-law.toml', self.scanned)

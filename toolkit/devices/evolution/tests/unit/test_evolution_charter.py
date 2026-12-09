@@ -34,6 +34,9 @@ LAW = _wake.path('core_law')
 POLICY_SRC = _wake.path('core_law') / 'evolution-policy.toml'
 CHARTER_SRC = _wake.path('core_law') / 'evolution-charter.toml'
 ANCHOR_FILES = ['lesion-policy.toml', 'mutation-policy.toml', 'chat-memory.toml']
+# B-079：锚件现位按登记键取——chat-memory.toml 搬到了 state/chat-memory/（章程里锚的也是它）
+ANCHOR_SOURCES = {name: (_wake.path('state_chat_memory') if name == 'chat-memory.toml' else LAW / name)
+                  for name in ANCHOR_FILES}
 PRE = {'charter_missing_section': 'reject', 'charter_out_of_closed_set': 'reject', 'expect_unchanged': 'green', 'expect_changed': 'red_named', 'stub_deleted': 'red', 'stub_modified': 'red', 'stub_extra_file': 'allowed', 'post_hoc_irreversible': 'rejected', 'post_hoc_reversible': 'admitted', 'downgrade_over_threshold': 'downgraded', 'downgrade_under_threshold': 'not_downgraded', 'gate_anchor_missing': 'reject'}
 LAW_FIXTURES = [('lesion-policy.toml', '[schema]\nid = "lesion-policy"\n[aggregate]\nmachine_sources = ["model-coverage-yellow", "registry-broken", "autopsy-finding", "mutation-red"]\nhuman_source = "human-report"\n'), ('mutation-policy.toml', '[registry]\nschema = "mutation-policy@1"\n'), ('chat-memory.toml', '[schema]\nid = "chat-memory"\n')]
 
@@ -51,7 +54,7 @@ class EvolutionCharterTest(unittest.TestCase):
         (law / 'evolution-policy.toml').write_text(POLICY_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         (law / 'evolution-charter.toml').write_text(CHARTER_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         for name in ANCHOR_FILES:
-            src = LAW / name
+            src = ANCHOR_SOURCES[name]
             self.assertTrue(src.is_file(), f'锚件不在场：{name}')
             (law / name).write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
         self.policy_text = (law / 'evolution-policy.toml').read_text(encoding='utf-8')

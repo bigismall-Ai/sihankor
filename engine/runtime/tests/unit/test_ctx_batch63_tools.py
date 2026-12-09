@@ -232,7 +232,7 @@ class Wiring(unittest.TestCase):
         self.assertEqual(set(PLATES), set(TOOL_SCHEMAS) | set(ENGINE_ONLY_TOOLS))
 
     def test_builder_badge_only(self):
-        doc = tomllib.loads((RUNTIME / 'agents' / 'agents.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'agents.toml')).read_text(encoding='utf-8'))
         builder = doc['agent']['builder']['tools']
         for name in self.NEW:
             self.assertIn(name, builder)

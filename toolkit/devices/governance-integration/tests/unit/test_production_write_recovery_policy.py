@@ -75,7 +75,7 @@ class RecoveryPolicyTests(unittest.TestCase):
 
     def test_T12_zero_crypto_in_policy(self) -> None:
         banned_calls = ('hashlib', 'hmac', 'secrets', 'ssl', 'cryptography', 'bcrypt', 'nacl', 'Crypto', 'jwt', 'keyring')
-        for path in (REPO / 'py' / 'governance_integration' / 'recovery_policy.py', REPO / 'py' / 'governance_integration' / 'readiness.py'):
+        for path in (_wake.path_join('governance_integration_src', 'governance_integration', 'recovery_policy.py'), _wake.path_join('governance_integration_src', 'governance_integration', 'readiness.py')):
             source = path.read_text(encoding='utf-8')
             tree = ast.parse(source, filename=str(path))
             for node in ast.walk(tree):

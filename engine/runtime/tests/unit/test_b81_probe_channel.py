@@ -153,7 +153,7 @@ class ToolRegistryExams(unittest.TestCase):
     def test_14_probe_tools_are_not_capability_tools(self):
         """两支笔**不进能力面工具清单**——通道面授予（改册子会改旧臂请求字节）。"""
         for name in ('capabilities.toml', 'agents.toml'):
-            text = (REPO / 'runtime' / 'agents' / name).read_text(encoding='utf-8')
+            text = (_wake.path('runtime_config') / name).read_text(encoding='utf-8')
             self.assertNotIn('write_probe', text, f'{name} 里出现了 write_probe（应走通道面授予）')
             self.assertNotIn('run_probe', text, f'{name} 里出现了 run_probe（应走通道面授予）')
 
@@ -554,7 +554,7 @@ class ZeroRegressionExams(unittest.TestCase):
     def test_70_failure_class_names_unchanged(self):
         """失败分类册闭集钉住（名字与顺序）——既有五类照旧；新类只许末尾追加。
         （2026-12 裁定批末尾追加 `patch_error`——工人补丁弄崩收集＝模型的问题。）"""
-        spec = tomllib.loads((REPO / 'runtime' / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        spec = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         names = list(spec['classes']['names'])
         self.assertEqual(names, ['env', 'collect', 'judged', 'not_found', 'machine', 'patch_error'], '失败分类闭集被动了（名字或顺序变了）')
         self.assertEqual(len(names), 6, '失败分类闭集应恰为六类')
@@ -569,14 +569,14 @@ class ZeroRegressionExams(unittest.TestCase):
     def test_72_probe_zero_llm(self):
         """判卷零 LLM：探针面不 import 任何 provider／模型面。"""
         for name in ('devices.py', 'mirror.py', 'liveness.py'):
-            src = (REPO / 'runtime' / 'sihruntime' / name).read_text(encoding='utf-8')
+            src = (_wake.path_join('runtime_sihruntime', name)).read_text(encoding='utf-8')
             self.assertNotIn('providers import', src)
             self.assertNotIn('import providers', src, f'{name} 引入了模型面（探针面须零 LLM）')
 
     def test_73_no_new_cli(self):
         """册外零 CLI：探针两支笔不是命令行工具（无 __main__ 面）。"""
         for name in ('devices.py', 'mirror.py', 'liveness.py'):
-            src = (REPO / 'runtime' / 'sihruntime' / name).read_text(encoding='utf-8')
+            src = (_wake.path_join('runtime_sihruntime', name)).read_text(encoding='utf-8')
             self.assertNotIn('if __name__ == "__main__"', src, f'{name} 多了 CLI 入口（册外零 CLI）')
 
     def test_74_no_new_ledger_event_type(self):

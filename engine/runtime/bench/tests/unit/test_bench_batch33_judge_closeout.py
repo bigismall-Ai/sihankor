@@ -295,7 +295,7 @@ class QuietModeTest(unittest.TestCase):
 
     def test_quiet_forms_live_in_data_file(self):
         """①-6 **形制表住数据件**（码里零字面量）：`[quiet]` 节在册子里。"""
-        doc = tomllib.loads((ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         self.assertIn('quiet', doc)
         self.assertTrue(doc['quiet'].get('forms'))
         self.assertTrue(doc['quiet'].get('note_all_pass'))
@@ -376,7 +376,7 @@ class CollectAttributionTest(unittest.TestCase):
 
     def test_attribution_table_lives_in_data_file(self):
         """③-5 **表内细分**住数据件（码里零字面量）：`[collect.attribution]` 在册。"""
-        doc = tomllib.loads((ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         self.assertIn('collect', doc)
         self.assertIn('attribution', doc['collect'])
         self.assertIn(doc['collect']['attribution']['class'], doc['classes']['names'])
@@ -474,7 +474,7 @@ class MaxTokensCleanupTest(unittest.TestCase):
     def test_bank_token_ledger_still_works(self):
         """⑤-4 **会计路白名单照旧**：`bank.toml [run].max_tokens` 仍在、缺省 0。"""
         from bench import bank
-        doc = tomllib.loads((ROOT / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         self.assertIn('max_tokens', doc.get('run') or {})
         self.assertEqual(int((doc.get('run') or {}).get('max_tokens')), 0)
         self.assertIn('max_tokens', bank.RUN_FIELDS)
@@ -490,7 +490,7 @@ class MaxTokensCleanupTest(unittest.TestCase):
         考题面（`runtime/tests/**` 的夹具与断言）不算命中。
         """
         gen_cap_keys = {'max_tokens', 'fill_max_tokens', 'max_output_tokens', 'max_completion_tokens', 'generation_tokens'}
-        allowed = {('runtime/bench/bank.toml', 'max_tokens')}
+        allowed = {('core/evaluation/bank/bank.toml', 'max_tokens')}
         offenders = []
         for path in _scan_surface(REPO):
             rel = str(path.relative_to(REPO))
@@ -528,7 +528,7 @@ class ClosedSetDisciplineTest(unittest.TestCase):
 
     def test_pattern_count_unchanged(self):
         """`[[pattern]]` 条数＝25（批㉗㉛基线；本单只加节，不加条目）。"""
-        doc = tomllib.loads((ROOT / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         self.assertEqual(len(doc.get('pattern') or []), 25)
 
     def test_labels_and_counts_unchanged(self):

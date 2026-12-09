@@ -115,7 +115,7 @@ class Step3BCoreMigrateV3Test(unittest.TestCase):
         self.assertNotIn('backup_sha256', metadata)
         self.assertNotIn('schema_sha256', metadata['source_snapshot'])
         self.assertFalse(hasattr(result, 'backup_sha256'))
-        module_source = (PY_DIR / 'governance_ledger' / 'migrate_v3.py').read_text(encoding='utf-8')
+        module_source = (_wake.path_join('governance_ledger_src', 'governance_ledger', 'migrate_v3.py')).read_text(encoding='utf-8')
         self.assertNotIn('hashlib', module_source)
         self.assertNotIn('sha256', module_source)
         self.assertNotIn('hexdigest', module_source)

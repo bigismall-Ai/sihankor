@@ -269,7 +269,7 @@ class LawFace(unittest.TestCase):
         保持批⑦ 旧速）。本例钉住「生产确实开着」（接线在位，不悬空）。
         """
         import tomllib
-        doc = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))
         self.assertIs(doc['run']['transport_backoff_enabled'], True)
         self.assertEqual(liveness.transport_backoff_base_s(), 60)
         self.assertTrue(runnermod._transport_backoff_enabled(bankmod.load_bank()))

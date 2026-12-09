@@ -279,7 +279,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('memory', PLATES)
         self.assertIs(IMPL['memory'], memory)
         self.assertIn('memory', TOOL_SCHEMAS)
-        agents = tomllib.loads((RUNTIME / 'agents' / 'agents.toml').read_text(encoding='utf-8'))
+        agents = tomllib.loads((_wake.path_join('runtime_config', 'agents.toml')).read_text(encoding='utf-8'))
         tables = agents['agent']
         self.assertIn('memory', tables['builder']['tools'])
         for name, table in tables.items():

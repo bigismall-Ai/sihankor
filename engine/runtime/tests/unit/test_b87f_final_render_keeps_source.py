@@ -45,8 +45,8 @@ import _control_env
 from sihruntime.canon import sha16
 from sihruntime.engine import Engine
 REPO = _wake.project_dir(Path(__file__))
-CAPS = REPO / 'runtime' / 'agents' / 'capabilities.toml'
-ALIAS = REPO / 'runtime' / 'agents' / 'agents.toml'
+CAPS = _wake.path_join('runtime_config', 'capabilities.toml')
+ALIAS = _wake.path_join('runtime_config', 'agents.toml')
 MAGIC = 'MAGIC_UTILS_BODY'
 
 class WriterToolFaceExams(unittest.TestCase):

@@ -117,7 +117,7 @@ class Step3BCoreI5RefTests(unittest.TestCase):
         self.assertTrue(any((REASON_CODE in error for error in errors)), errors)
 
     def test_i5_ast_has_no_i1_checkpoint_read_write_or_imports(self) -> None:
-        package = REPO / 'py' / 'governance_recovery'
+        package = _wake.path_join('governance_recovery_src', 'governance_recovery')
         forbidden_calls = {'append_checkpoint', 'read_checkpoint', 'write_checkpoint', 'append_control', 'read_control_state'}
         forbidden_import_roots = {'governance_replica', 'governance_integration', 'governance_ledger', 'ledgerdb', 'page_ledger'}
         for path in package.glob('*.py'):

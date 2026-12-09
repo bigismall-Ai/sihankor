@@ -739,21 +739,21 @@ class ZeroRegressionExams(_Rig):
     def test_64_judging_zero_llm(self):
         """判卷零 LLM：本批的判定件不引模型面（只折账、只比较）。"""
         for name in ('directive.py', 'mirror.py', 'liveness.py'):
-            src = (REPO / 'runtime' / 'sihruntime' / name).read_text(encoding='utf-8')
+            src = (_wake.path_join('runtime_sihruntime', name)).read_text(encoding='utf-8')
             self.assertNotIn('providers import', src)
             self.assertNotIn('import providers', src, f'{name} 引入了模型面（须零 LLM）')
 
     def test_65_no_new_cli(self):
         """册外零 CLI：本批三件不是命令行工具（无 __main__ 面）。"""
         for name in ('directive.py', 'mirror.py', 'liveness.py'):
-            src = (REPO / 'runtime' / 'sihruntime' / name).read_text(encoding='utf-8')
+            src = (_wake.path_join('runtime_sihruntime', name)).read_text(encoding='utf-8')
             self.assertNotIn('if __name__ == "__main__"', src, f'{name} 多了 CLI 入口（册外零 CLI）')
         reg = (_wake.path('core_law') / 'cli-registry.toml').read_text(encoding='utf-8')
         self.assertNotIn('directive_persist', reg)
 
     def test_66_closed_sets_budget_abort_kind_unchanged(self):
         """六类闭集／budget／abort_kind 零动（批82 不许越界改判据）。"""
-        spec = tomllib.loads((REPO / 'runtime' / 'bench' / 'failure-class.toml').read_text(encoding='utf-8'))
+        spec = tomllib.loads((_wake.path_join('bench_config', 'failure-class.toml')).read_text(encoding='utf-8'))
         names = list(spec['classes']['names'])
         self.assertEqual(names, ['env', 'collect', 'judged', 'not_found', 'machine', 'patch_error'], '失败分类闭集被动了（名字或顺序变了）')
         kinds = tomllib.loads((_wake.path('core_law') / 'context-kinds.toml').read_text(encoding='utf-8'))
@@ -761,7 +761,7 @@ class ZeroRegressionExams(_Rig):
         self.assertEqual(list(kinds['dropped_why']['closed']), ['over-share', 'over-count', 'over-total', 'duplicate-identical', 'cold-evidence', 'cold-summary-over-share'], 'dropped_why 闭集被动了')
         proc = subprocess.run(['git', 'diff', '--stat', '--', 'core/law/context-kinds.toml'], cwd=str(REPO), capture_output=True, text=True)
         self.assertEqual(proc.stdout.strip(), '', 'context-kinds.toml 被改了（kinds_version 会漂）')
-        bank = tomllib.loads((REPO / 'runtime' / 'bench' / 'bank.toml').read_text(encoding='utf-8'))['run']
+        bank = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))['run']
         self.assertEqual(list(bank['abort_kinds']), ['crash', 'guardrail', 'copy_pollution', 'transport', 'truncated', 'empty', 'external_cancel', 'wrapper_timeout'], 'abort_kind 闭集被动了（批83 只许末尾加一位 wrapper_timeout）')
         self.assertEqual(list(bank['verdicts']), ['pass', 'fail', 'aborted', 'rejected', 'pending', 'awaiting_input'], 'verdicts 闭集被动了')
         proc2 = subprocess.run(['git', 'diff', '--stat', '--', 'core/law/budget-policy.toml'], cwd=str(REPO), capture_output=True, text=True)

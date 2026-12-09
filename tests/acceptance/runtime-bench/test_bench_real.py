@@ -123,7 +123,7 @@ class DryRunUnchanged(unittest.TestCase):
 
     @staticmethod
     def _bank():
-        return bankmod.load_bank(RUNTIME / 'bench' / 'bank.toml')
+        return bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
 
 class RealRunMechanism(BenchRealBase):
     """②③④⑤ 真模型档四件：推进到底＋会话持久＋独立判卷＋成绩落账。"""
@@ -259,7 +259,7 @@ class BankRunSection(unittest.TestCase):
     """护栏与成绩账字段闭集住册子（判据住数据件，不写死在码里）。"""
 
     def test_real_bank_has_run_section(self):
-        bank = bankmod.load_bank(RUNTIME / 'bench' / 'bank.toml')
+        bank = bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
         self.assertTrue(getattr(bank, 'run', None), '册子缺 [run] 段')
         self.assertEqual(bank.run['max_tokens'], 0)
         self.assertEqual(bank.run['max_rounds'], 0)
@@ -269,7 +269,7 @@ class BankRunSection(unittest.TestCase):
         坏值（负／小数／布尔／缺键）＝拒载；轮数 0＝不设（批㉚裁定，同样接受）。"""
         import tomllib
         load = bankmod._load_run
-        real = tomllib.loads((RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8'))['run']
+        real = tomllib.loads((_wake.path_join('bank_assets', 'bank.toml')).read_text(encoding='utf-8'))['run']
         base = dict(real)
         self.assertEqual(load(dict(base))['max_tokens'], 0, '0 必须被接受＝不限制')
         self.assertEqual(load({**base, 'max_tokens': 500000})['max_tokens'], 500000)
@@ -297,7 +297,7 @@ class BankRunSection(unittest.TestCase):
             self.assertIn('run', str(ctx.exception))
 
     def test_scorecard_fields_match_bank(self):
-        bank = bankmod.load_bank(RUNTIME / 'bench' / 'bank.toml')
+        bank = bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
         self.assertEqual(list(runnermod.scorecard_fields(bank)), list(runnermod.SCORECARD_FIELDS))
 if __name__ == '__main__':
     unittest.main()
