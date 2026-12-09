@@ -18,7 +18,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json
 from sihruntime.devices import PLATES
 from sihruntime.engine import Engine, EngineError
-from sihruntime.gateway import ApprovalRequired, Gateway, Reject
+from sihruntime.tools import ApprovalRequired, Tools, Reject
 from sihruntime.ledger import Ledger, LedgerError
 from sihruntime.policy import PolicyError, load_agents, load_plan
 from sihruntime.providers import OpenAICompatible
@@ -55,7 +55,7 @@ def _gateway(tmp: Path, agents: dict | None=None, allow_self_verify=False, requi
     (work / 'calc.py').write_text('def add(a, b):\n    return a - b\n', encoding='utf-8')
     ledger = Ledger(tmp / 'ledger.ndjson')
     artifacts = Artifacts(tmp / 'artifacts')
-    return (Gateway(ledger, artifacts, agents or AGENTS, work, allow_self_verify=allow_self_verify, require_approval=require_approval), ledger)
+    return (Tools(ledger, artifacts, agents or AGENTS, work, allow_self_verify=allow_self_verify, require_approval=require_approval), ledger)
 
 class HappyPath(unittest.TestCase):
 

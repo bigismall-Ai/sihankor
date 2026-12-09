@@ -146,7 +146,7 @@ class ToolRegistryExams(unittest.TestCase):
 
     def test_13_channel_grant_paths(self):
         """通道面授予：两支笔在通道启用时对任何能力面放行（判据现读法册）。"""
-        from sihruntime import gateway
+        from sihruntime import tools
         granted = gateway._probe_channel_tools()
         self.assertEqual(granted, frozenset({'write_probe', 'run_probe'}), '通道面授权的两支笔与法册声明不符')
 

@@ -46,7 +46,7 @@ import _control_env
 from sihruntime.artifacts import Artifacts
 from sihruntime.budget_policy import BudgetPolicyError, agent_budget, chat_session_budget, load_budget_policy
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_capability_set, load_tasks
 from sihruntime.providers import PROVIDERS
@@ -222,11 +222,11 @@ class CallsZeroEnforcement(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='b34-calls-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def _gateway(self, calls: int, actor: str='writer') -> Gateway:
+    def _gateway(self, calls: int, actor: str='writer') -> Tools:
         work = self.tmp / 'work'
         work.mkdir(parents=True, exist_ok=True)
         agents = {actor: {'tools': ['search'], 'budget': {'calls': calls, 'tokens': 0}}}
-        return Gateway(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
+        return Tools(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
 
     def test_zero_calls_never_denies_and_ledger_records(self):
         """考题 2a：calls=0 跑 40 次工具调用：denied=0，tool.invoked=40（账照记）。"""

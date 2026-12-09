@@ -275,7 +275,7 @@ class BorrowDiscriminator(unittest.TestCase):
         doc = copy.deepcopy(_real_registry_doc())
         target = next((r for r in doc['entry'] if r['fact_id'] == 'AGT-05'))
         target['status'] = 'enforced'
-        target['enforcers'] = ['runtime/sihruntime/gateway.py:Gateway']
+        target['enforcers'] = ['runtime/sihruntime/tools.py:Tools']
         target['tests'] = [{'type': 'gate-selftest', 'ref': '负例（假）', 'runned_by': '自检'}]
         target.pop('deadline', None)
         with tempfile.TemporaryDirectory() as tds:

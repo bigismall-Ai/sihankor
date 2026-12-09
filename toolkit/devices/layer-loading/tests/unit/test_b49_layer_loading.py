@@ -1,7 +1,7 @@
 """ONT-03 装载对表（册↔码机器对表，判卷零 LLM）——批㊾ 第一件。
 
 对象：core/mathematical-model/layer-boundary.toml 的 ONT-03「总台独拼」
-（compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D）对 runtime/sihruntime/gateway.py
+（compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D）对 runtime/sihruntime/tools.py
 的拼装结构做机械对表。判据住 core/law/layer-boundary-loading.toml，闸在
 py/layer_loading.py（只验不改：网关运行时行为一字不动）。
 

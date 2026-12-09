@@ -29,7 +29,7 @@ import unittest
 from pathlib import Path
 from sihruntime import guard as rt_guard
 from sihruntime.artifacts import Artifacts
-from sihruntime.gateway import ApprovalRequired, Gateway, Reject
+from sihruntime.tools import ApprovalRequired, Tools, Reject
 from sihruntime.ledger import Ledger
 from _approval_keys import install_keyring, sign_for
 REPO = _wake.project_dir(Path(__file__))
@@ -65,8 +65,8 @@ class GuardWiringTest(unittest.TestCase):
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def _gateway(self) -> Gateway:
-        return Gateway(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
+    def _gateway(self) -> Tools:
+        return Tools(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
 
     def test_destroy_denies_and_never_runs(self):
         gw = self._gateway()

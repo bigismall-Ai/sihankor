@@ -1,7 +1,7 @@
 """批 23（E-FINAL V9）：网关差分回放——替代「活跑逐轮比 ctx_version」。
 
 做法：把同一串**冻结调用**分别灌进旧网关（`LegacyGateway`，逐行抄自本批之前的
-`git show HEAD:runtime/sihruntime/gateway.py`）与新网关（`Gateway.invoke`），比较
+`git show HEAD:runtime/sihruntime/tools.py`）与新网关（`Tools.invoke`），比较
 两侧写入的事件序列。
 
 允许差集**恰好**＝
@@ -19,12 +19,12 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-from sihruntime import gateway as gwmod
+from sihruntime import tools as gwmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.devices import PLATES
 from sihruntime.exec_audit import EXEC2_EVENT_TYPES
-from sihruntime.gateway import ApprovalRequired, Gateway, Reject
+from sihruntime.tools import ApprovalRequired, Tools, Reject
 from sihruntime.ledger import Ledger
 from _approval_keys import install_keyring, sign_for
 REPO = _wake.project_dir(Path(__file__))
@@ -33,7 +33,7 @@ AGENTS = {'reader': {'tools': ['run_tests', 'read_file'], 'budget': {'calls': 10
 NEW_KEYS = {'effect', 'risk', 'plate_sha16'}
 STUBS = {'run_tests': lambda root, **kw: {'passed': True, 'returncode': 0, 'output_sha': 'out', 'unc': 0.0}, 'git_commit': lambda root, **kw: {'commit': 'c' * 40, 'branch': 'b', 'tree': kw.get('tree', 't'), 'unc': 0.0}, 'git_tree': lambda root, **kw: {'tree': 't', 'unc': 0.0}, 'read_file': lambda root, **kw: {'path': kw.get('path', 'a.py'), 'bytes': 1, 'sha': 's', 'unc': 0.0}}
 
-class LegacyGateway(Gateway):
+class LegacyGateway(Tools):
     """本批之前的 `invoke`（逐行抄；只用于差分，不参与生产）。"""
 
     def _granted_actions_legacy(self) -> set[str]:
@@ -118,7 +118,7 @@ class GatewayDiff(unittest.TestCase):
         old_ledger = Ledger(self.root / 'old.ndjson')
         new_ledger = Ledger(self.root / 'new.ndjson')
         old = LegacyGateway(old_ledger, Artifacts(self.root / 'old-art'), AGENTS, self.work, require_approval=not legacy_unsigned)
-        new = Gateway(new_ledger, Artifacts(self.root / 'new-art'), AGENTS, self.work, control_ref=control_ref)
+        new = Tools(new_ledger, Artifacts(self.root / 'new-art'), AGENTS, self.work, control_ref=control_ref)
         return (old, old_ledger, new, new_ledger)
 
     def _scenario(self, gw, signed: bool=True):

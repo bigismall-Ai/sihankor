@@ -83,7 +83,7 @@ class FailureExcerptFallback(unittest.TestCase):
 
     def test_run_tests_device_fills_excerpt_on_collect_error(self):
         """设备整链：失败跑测的 failure_excerpt 非空且带收集错误行；rc 同源。"""
-        from sihruntime.gateway import Gateway
+        from sihruntime.tools import Tools
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             fake = mock.Mock(return_value=mock.Mock(returncode=1, stdout='', stderr=RAW_COLLECT_ERROR))
@@ -95,7 +95,7 @@ class FailureExcerptFallback(unittest.TestCase):
             self.assertTrue(excerpt, '修前＝空摘录（sqlfluff 病根）')
             self.assertIn('ERROR collecting', excerpt)
             self.assertTrue(result.get('collect_error'))
-            summary = Gateway._summary('run_tests', result)
+            summary = Tools._summary('run_tests', result)
             self.assertEqual(summary.get('returncode'), result['returncode'])
             self.assertEqual(summary.get('passed'), result['passed'])
 

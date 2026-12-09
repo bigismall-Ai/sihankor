@@ -339,13 +339,13 @@ class ExternalTierZeroMeansUnlimited(unittest.TestCase):
     """会计账类 0＝不设，必须在执法面真兑现（册子写 0、码里也当 0 读）。"""
 
     def test_gateway_honours_zero_tier(self):
-        from sihruntime.gateway import external_bounds
+        from sihruntime.tools import external_bounds
         bounds = external_bounds({'budget': {'external_call_tokens': 0, 'external_session_tokens': 0}})
         self.assertEqual(bounds['single_call'], 0)
         self.assertEqual(bounds['session'], 0)
 
     def test_gateway_still_enforces_positive_tier(self):
-        from sihruntime.gateway import external_bounds
+        from sihruntime.tools import external_bounds
         bounds = external_bounds({'budget': {'external_call_tokens': 1000, 'external_session_tokens': 5000}})
         self.assertEqual(bounds['single_call'], 1000)
         self.assertEqual(bounds['session'], 5000)

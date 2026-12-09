@@ -845,7 +845,7 @@ def _load_rows_default(path=None) -> list[dict]:
     return load_ledger(target)
 
 def sum_events_like_gateway(events: list[dict], actor: str='a') -> int:
-    """py 侧口径镜（AGT-14）：账面实付逐条相加、无自报——与 runtime Gateway._spent_tokens
+    """py 侧口径镜（AGT-14）：账面实付逐条相加、无自报——与 runtime Tools._spent_tokens
     同口径（实付制批 2026-11-15 升级：用户裁定「一本账（实付制，估算只预警不判死）」已裁
     同意，upgrade_when=ruling-issued 挂钟已兑）。只认 model.responded(tokens)／
     external.called(tokens) 两实付型；model.requested(input_tokens) 是估算，出判死面

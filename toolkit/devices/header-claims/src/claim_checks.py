@@ -193,7 +193,7 @@ def reason_code_literals_in_closed_set() -> tuple[bool, str]:
     ok = not bad and (not unmapped) and ok_probe
     detail = f'发射点字面量 {len(codes)} 处（{len(hits)} 行命中）；越闭集＝{bad[:3]}；拒点 rule {len(rules)} 个、未映射＝{unmapped}；负例自证＝{ok_probe}'
     return (ok, detail)
-_SPEND_CHILD = "import json, sys\nfrom types import SimpleNamespace\nsys.path.insert(0, {boot_home!r})\nsys.path.insert(0, {runtime!r})\nfrom sihruntime.gateway import Gateway\nevents = json.loads(sys.argv[1])\ngw = object.__new__(Gateway)\ngw.ledger = SimpleNamespace(events=events)\nprint(gw._spent_tokens('a'))\n"
+_SPEND_CHILD = "import json, sys\nfrom types import SimpleNamespace\nsys.path.insert(0, {boot_home!r})\nsys.path.insert(0, {runtime!r})\nfrom sihruntime.tools import Tools\nevents = json.loads(sys.argv[1])\ngw = object.__new__(Tools)\ngw.ledger = SimpleNamespace(events=events)\nprint(gw._spent_tokens('a'))\n"
 
 @machine_check('spent_tokens_sums_ledger', 'AGT-14：花费＝账面实付逐条相加、无自报、无重复计——合成 mini 账本经 subprocess 调 runtime 网关同口径复算（py 不 import runtime——零 import 家规照第 7 检先例）')
 def spent_tokens_sums_ledger() -> tuple[bool, str]:

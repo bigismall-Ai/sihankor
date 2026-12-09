@@ -25,7 +25,7 @@ from pathlib import Path
 from sihruntime import devices
 from sihruntime.artifacts import Artifacts
 from sihruntime.devices import IMPL, PLATES, DeviceError, memory
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.providers import TOOL_SCHEMAS
 REPO = _wake.project_dir(Path(__file__))
@@ -263,7 +263,7 @@ class GatewayWiring(_MemoryCase):
     def test_gateway_injects_ledger_and_logs_memory_changed(self):
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         agents = {'builder': {'id': 'builder', 'charter': '构建工', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['memory'], 'budget': {'calls': 5, 'tokens': 1000, 'context_tokens': 100}, 'max_turns': 2}}
-        gate = Gateway(ledger, Artifacts(self.tmp / 'art'), agents, self.root)
+        gate = Tools(ledger, Artifacts(self.tmp / 'art'), agents, self.root)
         out = gate.invoke('builder', 'memory', {'action': 'append', 'scope': 'project', 'text': 'gateway note'})
         self.assertEqual(out['action'], 'quarantine')
         changed = [ev for ev in ledger.events if ev['type'] == 'memory.changed']

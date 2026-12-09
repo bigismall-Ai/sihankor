@@ -4,7 +4,7 @@
 ＋[drift] 告警形态——复用基线冻结／人签发／漂移候选全链）＋
 core/law/taskbook-policy.toml（[runs].optional_fields 运行账可选字段闭集）。
 执法面：runtime/sihruntime/providers.py（回包身份提取，IDENTITY_KEYS）＋
-runtime/sihruntime/gateway.py（model.responded 落账）＋ py/model_snapshot.py
+runtime/sihruntime/tools.py（model.responded 落账）＋ py/model_snapshot.py
 （金丝雀探针写手＋台账读面）＋ py/health.py（漂移判读）＋ py/taskbook.py（运行账补身份）。
 
 考题六型（每型红得起来——断言「拒／侦测到」而不是「没发生」）：
@@ -45,7 +45,7 @@ import health
 import model_snapshot
 import taskbook
 import test_health as TH
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger
 from sihruntime.providers import IDENTITY_KEYS, OpenAICompatible, _assemble_openai_sse, _from_anthropic_message, _sse_events, response_identity
@@ -146,7 +146,7 @@ class ResponseIdentityTest(unittest.TestCase):
         prov = OpenAICompatible('http://example.invalid', 'k', 'm', transport=transport)
         with tempfile.TemporaryDirectory() as tmp:
             agents = {'writer': {'id': 'writer', 'budget': {'calls': 100, 'tokens': 10000000}}}
-            gw = Gateway(Ledger(Path(tmp) / 'ledger.ndjson'), Artifacts(Path(tmp) / 'artifacts'), agents, Path(tmp))
+            gw = Tools(Ledger(Path(tmp) / 'ledger.ndjson'), Artifacts(Path(tmp) / 'artifacts'), agents, Path(tmp))
             gw.model_call('writer', 0, prov, {'agent': 'writer'})
             return [e['payload'] for e in gw.ledger.events if e['type'] == 'model.responded'][-1]
 

@@ -21,7 +21,7 @@ import unittest
 from pathlib import Path
 from sihruntime.artifacts import Artifacts
 from sihruntime.devices import IMPL, PLATES, DeviceError, risk_hits, symbol_search, worktree_create, worktree_list, worktree_remove
-from sihruntime.gateway import ApprovalRequired, Gateway
+from sihruntime.tools import ApprovalRequired, Tools
 from sihruntime.ledger import Ledger
 from sihruntime.providers import ENGINE_ONLY_TOOLS, TOOL_SCHEMAS
 REPO = _wake.project_dir(Path(__file__))
@@ -145,7 +145,7 @@ class WorktreeRemove(_RepoCase):
         self.assertEqual(risk_hits('worktree_remove', {'force': False}), [])
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         agents = {'builder': {'id': 'builder', 'charter': '构建工', 'provider': 'scripted-writer', 'model': 'demo', 'tools': ['worktree_remove'], 'budget': {'calls': 5, 'tokens': 1000, 'context_tokens': 100}, 'max_turns': 2}}
-        gate = Gateway(ledger, Artifacts(self.tmp / 'art'), agents, self.repo)
+        gate = Tools(ledger, Artifacts(self.tmp / 'art'), agents, self.repo)
         with self.assertRaises(ApprovalRequired):
             gate.invoke('builder', 'worktree_remove', {'path': str(self.tmp / 'sih-wt-nope'), 'force': True})
         decided = [ev for ev in ledger.events if ev['type'] == 'effect.decided']

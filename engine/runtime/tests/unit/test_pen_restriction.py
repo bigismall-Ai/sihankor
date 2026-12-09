@@ -40,7 +40,7 @@ from pathlib import Path
 import _control_env
 from sihruntime.engine import PEN_RESTRICT_NOTICE, Engine
 from sihruntime.exec_audit import EXEC2_EVENT_TYPES
-from sihruntime.gateway import PEN_RESTRICT_MARK, PEN_RESTRICT_TOOL, restricted_tools
+from sihruntime.tools import PEN_RESTRICT_MARK, PEN_RESTRICT_TOOL, restricted_tools
 from sihruntime.providers import PROVIDERS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')

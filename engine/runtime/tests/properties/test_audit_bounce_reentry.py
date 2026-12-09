@@ -139,7 +139,7 @@ def _deaths_session(sdir: Path) -> Path:
     ledger = Ledger(sdir / 'ledger.ndjson')
     ledger.append('session.opened', {'task': '修一个 bug', 'plan': 'fix_bug_pre', 'arm': 'A', 'task_class': ''})
     ledger.append('task.failed', {'rule': 'AGT-05', 'reason_code': 'real', 'reason': '确定性引擎失败（非传输）：渲染政策缺项（gateway 异常型别兜底已复核）'})
-    ledger.append('task.failed', {'rule': 'AGT-05', 'reason_code': 'network', 'reason': '模型调用失败：[http] 502 Bad Gateway', 'transport_kind': 'http', 'transport_error': '502 Bad Gateway'})
+    ledger.append('task.failed', {'rule': 'AGT-05', 'reason_code': 'network', 'reason': '模型调用失败：[http] 502 Bad Tools', 'transport_kind': 'http', 'transport_error': '502 Bad Tools'})
     ledger.append('task.failed', {'rule': 'AGT-05', 'reason_code': 'network', 'reason': '模型调用失败：404 Not Found'})
     ledger.append('task.failed', {'rule': 'AGT-08', 'reason_code': 'real', 'reason': '验收未过（门或证据不是 pass）'})
     ledger.append('task.failed', {'rule': 'CTX-18', 'reason_code': 'real', 'reason': '取数覆盖重试用尽'})

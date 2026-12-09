@@ -30,7 +30,7 @@ from sihruntime import gates as gatesmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.engine import Engine
-from sihruntime.gateway import ApprovalRequired, Gateway
+from sihruntime.tools import ApprovalRequired, Tools
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_tasks
 from _approval_keys import install_keyring, sign_for
@@ -80,25 +80,25 @@ class TasksField(unittest.TestCase):
 
 class _GatewayCase(unittest.TestCase):
 
-    def make(self, *, flag: bool, control_ref: str='', require_approval: bool=True) -> Gateway:
+    def make(self, *, flag: bool, control_ref: str='', require_approval: bool=True) -> Tools:
         install_keyring(self)
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         root = Path(self._tmp.name)
-        return Gateway(Ledger(root / 'ledger.ndjson'), Artifacts(root / 'art'), AGENTS, root / 'work', require_approval=require_approval, control_ref=control_ref, require_sign_for_effects=flag)
+        return Tools(Ledger(root / 'ledger.ndjson'), Artifacts(root / 'art'), AGENTS, root / 'work', require_approval=require_approval, control_ref=control_ref, require_sign_for_effects=flag)
 
-    def invoke(self, gw: Gateway, tool: str, args: dict | None=None) -> dict:
+    def invoke(self, gw: Tools, tool: str, args: dict | None=None) -> dict:
         with mock.patch.dict(devicesmod.IMPL, STUBS):
             return gw.invoke('applier', tool, args or {})
 
-    def expect_ask(self, gw: Gateway, tool: str, args: dict | None=None):
+    def expect_ask(self, gw: Tools, tool: str, args: dict | None=None):
         with mock.patch.dict(devicesmod.IMPL, STUBS):
             with self.assertRaises(ApprovalRequired) as ctx:
                 gw.invoke('applier', tool, args or {})
         return (ctx.exception, gw)
 
     @staticmethod
-    def types(gw: Gateway) -> list[str]:
+    def types(gw: Tools) -> list[str]:
         return [ev['type'] for ev in gw.ledger.events]
 
 class DefaultUnchanged(_GatewayCase):

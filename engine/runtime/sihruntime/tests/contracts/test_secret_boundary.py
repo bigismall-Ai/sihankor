@@ -32,7 +32,7 @@ sys.path.insert(0, str(REPO / 'py'))
 import taskbook
 from sihruntime import guard as rt_guard
 from sihruntime.artifacts import Artifacts
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.keybroker import BrokerError, KeyBroker
 from sihruntime.ledger import Ledger
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -62,8 +62,8 @@ class SecretBoundaryTest(unittest.TestCase):
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def _gateway(self, **kw) -> Gateway:
-        return Gateway(self.ledger, self.artifacts, self.agents, self.work, require_approval=False, **kw)
+    def _gateway(self, **kw) -> Tools:
+        return Tools(self.ledger, self.artifacts, self.agents, self.work, require_approval=False, **kw)
 
     def test_01_dispatch_plan_has_no_keys_file(self):
         """政策件拷贝清单不含钥匙件；派单计划里也没有；工区里不出现钥匙文件。"""
@@ -260,8 +260,8 @@ class ProductionWiringTest(unittest.TestCase):
         import shutil
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def _gateway(self, **kw) -> Gateway:
-        return Gateway(self.ledger, self.artifacts, self.agents, self.work, require_approval=False, **kw)
+    def _gateway(self, **kw) -> Tools:
+        return Tools(self.ledger, self.artifacts, self.agents, self.work, require_approval=False, **kw)
 
     def _engine(self, providers_file: Path, broker=None):
         from sihruntime.engine import Engine

@@ -4,7 +4,7 @@
 
 形态照 runtime/proofs/accept-gate-faithful.py 与 ledger-chain-faithful.py：
 独立脚本、自退出 0/1、stdout 末行单行 JSON。被测对象＝**真引擎**
-（sihruntime.gateway.Gateway.check_workorder——批次对表三道；真工单件真账本），
+（sihruntime.tools.Tools.check_workorder——批次对表三道；真工单件真账本），
 不是复刻实现。
 
 穷举面（全部真跑）：
@@ -60,7 +60,7 @@ sys.path.insert(0, str(RUNTIME))
 
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json, sha16  # noqa: E402
-from sihruntime.gateway import Gateway, Reject  # noqa: E402
+from sihruntime.tools import Tools, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime import workorder as womod  # noqa: E402
 
@@ -233,7 +233,7 @@ def main() -> int:
             sdir = root / f"c{idx}"
             sdir.mkdir(parents=True, exist_ok=True)
             led = Ledger(sdir / "ledger.ndjson")
-            gw = Gateway(led, Artifacts(sdir / "artifacts"), {}, sdir / "work")
+            gw = Tools(led, Artifacts(sdir / "artifacts"), {}, sdir / "work")
             wo_path = sdir / "wo.json"
             wo_path.write_text(json.dumps(case["doc"], ensure_ascii=False),
                                encoding="utf-8")

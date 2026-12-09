@@ -26,7 +26,7 @@ from sihruntime import approval_auth
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.engine import Engine
 from sihruntime.exec_audit import audit_session, load_signers
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.artifacts import Artifacts
 import boot
@@ -62,12 +62,12 @@ class AuthBase(unittest.TestCase):
 
     def _gateway(self, ledger=None):
         led = ledger if ledger is not None else self._ledger()
-        gw = Gateway(led, Artifacts(self.tmp / 'art'), dict(self.AGENTS), self.tmp / 'work', approval_keys=self.keys)
+        gw = Tools(led, Artifacts(self.tmp / 'art'), dict(self.AGENTS), self.tmp / 'work', approval_keys=self.keys)
         return gw
 
     def _ask(self, gw, cmd='sudo -n true'):
         """请签一件（落 approval.requested 并抛 ApprovalRequired）。"""
-        from sihruntime.gateway import ApprovalRequired
+        from sihruntime.tools import ApprovalRequired
         with self.assertRaises(ApprovalRequired) as ctx:
             gw.invoke('builder', 'shell', {'cmd': cmd}, step='build')
         req = ctx.exception.request

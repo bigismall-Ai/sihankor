@@ -40,7 +40,7 @@ from pathlib import Path
 import _control_env
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
 from bench import bank as bankmod
@@ -98,11 +98,11 @@ def _caps(budget: str, provider: str, max_turns: int=35) -> str:
     """夹具能力面件：一张写手工牌（预算行现给）。"""
     return f'[capability.writer]\ncharter = "夹具写手。"\nprovider = "{provider}"\nmodel = "demo"\ntools = ["read_file", "search"]\nbudget = {budget}\nmax_turns = {max_turns}\n'
 
-def _gateway(tmp: Path, tokens: int, calls: int=100) -> Gateway:
+def _gateway(tmp: Path, tokens: int, calls: int=100) -> Tools:
     work = tmp / 'work'
     work.mkdir(parents=True, exist_ok=True)
     agents = {'writer': {'tools': ['search'], 'budget': {'calls': calls, 'tokens': tokens}}}
-    return Gateway(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, work)
+    return Tools(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, work)
 
 def _sum_requested(events: list[dict]) -> int:
     """估算读数（账面机械和）：全部 model.requested 的 input_tokens 相加。"""

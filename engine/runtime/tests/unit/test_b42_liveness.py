@@ -22,7 +22,7 @@ from pathlib import Path
 from sihruntime import liveness
 from sihruntime import providers
 from sihruntime import engine as enginemod
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.ledger import Ledger
 from bench import runner as runnermod
 from bench import judge as judgemod
@@ -252,7 +252,7 @@ class TestInFlightEvents(PolicyCase):
                     events(providers.EVENT_REQUEST_FINISHED, {'attempt': 1, 'elapsed_ms': 3, 'ok': True})
                 return {'action': 'final', 'text': '好', 'unc': 0.0, 'usage': {'tokens': 1}}
         from sihruntime.artifacts import Artifacts
-        gw = Gateway(ledger, Artifacts(tmp / 'artifacts'), {'writer': {'id': 'writer', 'tools': [], 'budget': {'tokens': 0, 'calls': 0}}}, tmp / 'work')
+        gw = Tools(ledger, Artifacts(tmp / 'artifacts'), {'writer': {'id': 'writer', 'tools': [], 'budget': {'tokens': 0, 'calls': 0}}}, tmp / 'work')
         gw.model_call('writer', 0, Provider(), {'messages': [{'role': 'user', 'content': 'hi'}], 'model': 'm'})
         kinds = [ev['type'] for ev in ledger.events]
         self.assertIn('model.request_started', kinds)

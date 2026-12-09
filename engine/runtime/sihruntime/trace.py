@@ -59,7 +59,7 @@ from .engine import (CONVERGE_NUDGE_MARK, DELIVERY_NUDGE_MARK,
                      NO_PROPOSAL_NUDGE_MARK, RETRY_KICK_MARK,
                      STARVE_INVESTIGATE_MARK, STARVE_NUDGE_MARK,
                      STALL_NUDGE_MARK, WRAPUP_NUDGE_MARK)
-from .gateway import PEN_RESTRICT_MARK
+from .tools import PEN_RESTRICT_MARK
 from .providers import TRANSPORT_ERROR_KINDS, transport_error_kind
 
 

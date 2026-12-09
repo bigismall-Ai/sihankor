@@ -23,7 +23,7 @@ import _control_env
 from sihruntime import context as ctxmod
 from sihruntime.devices import DeviceError, background_job, present, shell, task_done
 from sihruntime.engine import Engine
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BASE = 'old content\n'
@@ -144,7 +144,7 @@ class ShellTimeoutClamp(unittest.TestCase):
         self.assertEqual(result['timeout_s'], 300)
         self.assertFalse(result['timed_out'])
         self.assertEqual(result['exit_code'], 0)
-        summary = Gateway._summary('shell', result)
+        summary = Tools._summary('shell', result)
         self.assertEqual(summary['requested_timeout_s'], 99999)
         self.assertEqual(summary['applied_timeout_s'], 300)
 

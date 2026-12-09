@@ -26,7 +26,7 @@ import _control_env
 from sihruntime import cli as climod
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session, fold, resolve_fixture, spend_total
-from sihruntime.gateway import DEFAULT_EXTERNAL_CALL_TOKENS, DEFAULT_EXTERNAL_SESSION_TOKENS, Gateway, Reject
+from sihruntime.tools import DEFAULT_EXTERNAL_CALL_TOKENS, DEFAULT_EXTERNAL_SESSION_TOKENS, Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS, _final
 REPO = _wake.project_dir(Path(__file__))
@@ -53,15 +53,15 @@ def _ledger_at(tmp: Path) -> tuple[Ledger, Path]:
     sdir.mkdir(parents=True, exist_ok=True)
     return (Ledger(sdir / 'ledger.ndjson'), sdir)
 
-def _gateway(tmp: Path, *, tokens: int=1000000, **extra) -> Gateway:
+def _gateway(tmp: Path, *, tokens: int=1000000, **extra) -> Tools:
     agents = {'writer': {'id': 'writer', 'budget': {'calls': 100, 'tokens': tokens, **extra}}}
-    return Gateway(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
+    return Tools(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
 
-def _spend(gw: Gateway) -> int:
+def _spend(gw: Tools) -> int:
     sdir = gw.ledger.path.parent
     return spend_total(Session(sdir, Artifacts(sdir / 'artifacts')))
 
-def _types(gw: Gateway) -> list[str]:
+def _types(gw: Tools) -> list[str]:
     return [ev['type'] for ev in gw.ledger.events]
 
 class ExternalAccounting(unittest.TestCase):

@@ -13,7 +13,7 @@
 三面：
   ①符号面——从模型书 layer-boundary.toml 的 ONT-03 expression 机械抽符号集，
     与覆盖面册声明的期望符号集对表（册改了没跟上＝红）。
-  ②结构面——每个符号在码侧 runtime/sihruntime/gateway.py 有 AST 锚点
+  ②结构面——每个符号在码侧 runtime/sihruntime/tools.py 有 AST 锚点
     （网关是唯一拼装面、计划元素先过设备域 PLATES 才准拼）。
   ③见证面——同义副本 py/witness/layer-boundary.toml 里 ONT-03 有正反两臂。
 """

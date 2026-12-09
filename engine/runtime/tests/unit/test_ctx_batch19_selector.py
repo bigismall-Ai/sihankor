@@ -22,7 +22,7 @@ import _control_env
 from sihruntime.artifacts import Artifacts
 from sihruntime.devices import preflight, run_tests
 from sihruntime.engine import Engine, fold
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_agents, load_plan
 from sihruntime.providers import PROVIDERS, _final
@@ -175,7 +175,7 @@ class GatewayRunTestsDefaults(unittest.TestCase):
             agents = {'verifier': {'id': 'verifier', 'charter': '验收员', 'provider': 'scripted-verifier', 'model': 'demo', 'tools': ['run_tests'], 'budget': {'calls': 5, 'tokens': 100, 'context_tokens': 100}, 'max_turns': 1}}
             artifacts = Artifacts(tmp / 'artifacts')
             ledger = Ledger(tmp / 'ledger.ndjson')
-            gw = Gateway(ledger, artifacts, agents, repo, require_approval=False, tool_defaults={'run_tests': {'selector': 'test_two.py::test_green'}})
+            gw = Tools(ledger, artifacts, agents, repo, require_approval=False, tool_defaults={'run_tests': {'selector': 'test_two.py::test_green'}})
             result = gw.invoke('verifier', 'run_tests', {})
             self.assertTrue(result['passed'], '注入了绿节点选择器，验收应过')
             invoked = [ev for ev in ledger.events if ev['type'] == 'tool.invoked'][0]

@@ -41,7 +41,7 @@ from unittest import mock
 from sihruntime import providers
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.ledger import Ledger
 from bench import runner as runnermod
 ROOT = _wake.project_dir(Path(__file__))
@@ -61,9 +61,9 @@ def _raw(content='好', finish='stop', reasoning=None, usage=None):
 class DiscriminatorLedgerTest(unittest.TestCase):
     """R1：三判别位（finish_reason／reasoning_content 有无／usage）进账本。"""
 
-    def _gateway(self, tmp: Path) -> Gateway:
+    def _gateway(self, tmp: Path) -> Tools:
         agents = {'writer': {'id': 'writer', 'budget': {'calls': 100, 'tokens': 10000000}}}
-        return Gateway(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
+        return Tools(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
 
     def _responded(self, raw: dict) -> dict:
         with tempfile.TemporaryDirectory() as tmp:

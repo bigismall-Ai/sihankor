@@ -5,7 +5,7 @@
 时才归一，并记 `tool.alias` 留痕；别的一律拒。
 """
 import unittest
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 
 class _Ledger:
 
@@ -16,7 +16,7 @@ class _Ledger:
         self.events.append({'type': type_, 'payload': payload})
 
 def _gw():
-    gw = Gateway.__new__(Gateway)
+    gw = Tools.__new__(Tools)
     gw.ledger = _Ledger()
     return gw
 

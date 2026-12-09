@@ -17,7 +17,7 @@ from sihruntime import context as ctxmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import sha16
 from sihruntime.devices import EXPAND_MAX_CHARS, EXPAND_MAX_LINES, PLATES, document_text, expand
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
@@ -28,7 +28,7 @@ def _gateway(tmp: Path, agent: dict | None=None):
     work.mkdir(exist_ok=True)
     ledger = Ledger(tmp / 'ledger.ndjson')
     artifacts = Artifacts(tmp / 'artifacts')
-    gw = Gateway(ledger, artifacts, {'writer': agent or AGENT}, work, require_approval=False)
+    gw = Tools(ledger, artifacts, {'writer': agent or AGENT}, work, require_approval=False)
     return (gw, ledger, artifacts)
 
 def _long_lines(count: int, width: int) -> list[str]:

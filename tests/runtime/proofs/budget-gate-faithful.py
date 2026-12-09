@@ -4,7 +4,7 @@
 
 形态照 runtime/proofs/accept-gate-faithful.py 与 ledger-chain-faithful.py：
 独立脚本、自退出 0/1、stdout 末行单行 JSON。被测对象＝**真引擎**
-（sihruntime.gateway.Gateway 的 _spent_tokens／model_call／external_call，
+（sihruntime.tools.Tools 的 _spent_tokens／model_call／external_call，
 真账本真夹具），不是复刻实现。
 
 穷举面（全部真跑）：
@@ -64,7 +64,7 @@ sys.path.insert(0, str(RUNTIME.parent))
 sys.path.insert(0, str(RUNTIME))
 
 from sihruntime.artifacts import Artifacts  # noqa: E402
-from sihruntime.gateway import Gateway, Reject  # noqa: E402
+from sihruntime.tools import Tools, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 
 RESULTS: list[tuple[str, bool, str]] = []
@@ -114,7 +114,7 @@ def _fixture_rows(shape) -> list[tuple[str, dict]]:
     return rows
 
 
-def _fresh_gateway(root: Path, tag: str, budget: int, rows) -> Gateway:
+def _fresh_gateway(root: Path, tag: str, budget: int, rows) -> Tools:
     """真账本＋真网关（夹具账本喂真函数——本件不造自己的账）。"""
     sdir = root / tag
     sdir.mkdir(parents=True, exist_ok=True)
@@ -122,7 +122,7 @@ def _fresh_gateway(root: Path, tag: str, budget: int, rows) -> Gateway:
     for etype, payload in rows:
         led.append(etype, payload)
     agents = {"w": {"budget": {"tokens": budget, "calls": 1000}}}
-    return Gateway(led, Artifacts(sdir / "artifacts"), agents, sdir / "work")
+    return Tools(led, Artifacts(sdir / "artifacts"), agents, sdir / "work")
 
 
 def _shapes() -> list[tuple[str, ...]]:

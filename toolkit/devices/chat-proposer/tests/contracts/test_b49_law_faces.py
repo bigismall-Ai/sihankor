@@ -31,7 +31,7 @@ from sihruntime import context as ctxmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.devices import PLATES, DeviceError, git_commit, snapshot_tree
 from sihruntime.engine import Engine, Session
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.ledger import Ledger
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
@@ -137,8 +137,8 @@ class GatewaySelfReportTest(unittest.TestCase):
         PLATES['read_file'].clear()
         PLATES['read_file'].update(self.plate_backup)
 
-    def _gateway(self) -> Gateway:
-        return Gateway(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
+    def _gateway(self) -> Tools:
+        return Tools(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
 
     def _invoked(self) -> dict:
         events = [ev for ev in self.ledger.events if ev['type'] == 'tool.invoked']

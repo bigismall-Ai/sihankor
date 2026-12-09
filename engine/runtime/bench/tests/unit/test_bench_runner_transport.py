@@ -275,7 +275,7 @@ class TransportProviderErrorEndToEndTest(BR.BenchRealBase):
     def test_provider_error_classifies_as_network(self):
         """ProviderError 在网关发射点按型别现判成 network（D 臂实证形态之一）；
         引擎落账处对**无契约括号头**的 AGT-05 复核为确定性引擎失败（real）。"""
-        from sihruntime import gateway as gwmod
+        from sihruntime import tools as gwmod
         from sihruntime import engine as engine_mod
         self.assertEqual(gwmod._provider_failure_code(providers.ProviderError('连不上')), 'network')
         rejected = gwmod.Reject('AGT-05', '模型调用失败：模拟传输死局', 'network')

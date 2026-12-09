@@ -26,7 +26,7 @@ from pathlib import Path
 from sihruntime import workorder as womod
 from sihruntime.devices import DeviceError, present
 from sihruntime.engine import DEFAULT_TASKS, Engine, EngineError
-from sihruntime.gateway import ApprovalRequired, Gateway
+from sihruntime.tools import ApprovalRequired, Tools
 from sihruntime.ledger import Ledger
 from sihruntime.policy import load_capability_set, load_tasks
 from sihruntime.providers import PROVIDERS
@@ -422,10 +422,10 @@ class Exam4WorktreeBadges(unittest.TestCase):
         for name in ('worktree_create', 'worktree_list', 'worktree_remove'):
             self.assertIn(name, builder_tools)
 
-    def _gateway(self) -> tuple[Gateway, Ledger]:
+    def _gateway(self) -> tuple[Tools, Ledger]:
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         from sihruntime.artifacts import Artifacts
-        return (Gateway(ledger, Artifacts(self.tmp / 'art'), self.agents, self.repo), ledger)
+        return (Tools(ledger, Artifacts(self.tmp / 'art'), self.agents, self.repo), ledger)
 
     def test_create_list_walk_and_created_logged(self):
         gw, ledger = self._gateway()

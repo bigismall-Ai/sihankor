@@ -29,7 +29,7 @@ from sihruntime import cli
 from sihruntime.artifacts import Artifacts
 from sihruntime.devices import IMPL, PLATES, DeviceError, ask_user, background_job, reap_background_jobs, risk_hits, shell
 from sihruntime.engine import Engine, fold
-from sihruntime.gateway import ApprovalRequired, Gateway
+from sihruntime.tools import ApprovalRequired, Tools
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
 REPO = _wake.project_dir(Path(__file__))
@@ -137,7 +137,7 @@ class DangerEscalation(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _gateway(self):
-        return Gateway(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
+        return Tools(self.ledger, self.artifacts, self.agents, self.work, require_approval=True, session_ctx={'session_dir': str(self.tmp)})
 
     def test_dangerous_command_asks_and_does_not_run(self):
         gw = self._gateway()

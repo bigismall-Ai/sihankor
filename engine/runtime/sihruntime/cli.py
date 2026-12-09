@@ -26,7 +26,7 @@ from . import context as ctxmod
 from . import devices as devmod
 from .engine import (RUNTIME, Engine, EngineError, fold, spend_total,
                      wo_targets_open_classes)
-from .gateway import (DEFAULT_EXTERNAL_CALL_TOKENS,
+from .tools import (DEFAULT_EXTERNAL_CALL_TOKENS,
                       DEFAULT_EXTERNAL_SESSION_TOKENS)
 from .policy import PolicyError
 

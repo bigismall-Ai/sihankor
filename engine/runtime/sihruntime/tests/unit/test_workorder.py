@@ -29,7 +29,7 @@ import _control_env
 from sihruntime import workorder as womod
 from sihruntime.canon import canonical_json, sha16
 from sihruntime.engine import Engine, EngineError, fold
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger
 from sihruntime.providers import PROVIDERS
@@ -378,7 +378,7 @@ class GatewayBatchCheck(unittest.TestCase):
             work.mkdir()
             ledger = Ledger(tmp / 'ledger.ndjson')
             arts = Artifacts(tmp / 'artifacts')
-            gw = Gateway(ledger, arts, {}, work)
+            gw = Tools(ledger, arts, {}, work)
             envelope = _wo()
             sealed = dict(envelope)
             sealed['snapshot_ref'] = 'artifact:' + arts.put(dict(envelope)) + '.json'
@@ -391,7 +391,7 @@ class GatewayBatchCheck(unittest.TestCase):
             work.mkdir()
             ledger = Ledger(tmp / 'ledger.ndjson')
             arts = Artifacts(tmp / 'artifacts')
-            gw = Gateway(ledger, arts, {}, work)
+            gw = Tools(ledger, arts, {}, work)
             envelope = _wo()
             sealed = dict(envelope)
             sealed['snapshot_ref'] = 'artifact:' + arts.put(dict(envelope)) + '.json'
@@ -408,7 +408,7 @@ class GatewayBatchCheck(unittest.TestCase):
             work.mkdir()
             ledger = Ledger(tmp / 'ledger.ndjson')
             arts = Artifacts(tmp / 'artifacts')
-            gw = Gateway(ledger, arts, {}, work)
+            gw = Tools(ledger, arts, {}, work)
             envelope = _wo()
             with self.assertRaises(Reject):
                 gw.check_workorder(dict(envelope), wo_ref=str(tmp / 'absent.json'), opened_hash=envelope['sealed_hash'])

@@ -34,7 +34,7 @@ from pathlib import Path
 from unittest import mock
 from sihruntime import devices as devicesmod
 from sihruntime import directive as directivemod
-from sihruntime import gateway as gwmod
+from sihruntime import tools as gwmod
 from sihruntime import liveness
 from sihruntime import mirror as mirrormod
 from sihruntime import providers as providersmod

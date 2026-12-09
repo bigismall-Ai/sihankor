@@ -225,7 +225,7 @@ class WorkcardBudget(unittest.TestCase):
         归 0＝**该档不设**（无上限＝当然付得起一次外部调用）；正档则仍须
         ≥ 单次外部上限。两件定义件（capabilities／agents 别名）同值照旧。
         """
-        from sihruntime.gateway import DEFAULT_EXTERNAL_CALL_TOKENS
+        from sihruntime.tools import DEFAULT_EXTERNAL_CALL_TOKENS
         from sihruntime.policy import load_agents, load_capability_set
         caps, _notice = load_capability_set(RUNTIME / 'agents')
         legacy = load_agents(RUNTIME / 'agents' / 'agents.toml')

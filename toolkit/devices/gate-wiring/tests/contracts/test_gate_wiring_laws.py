@@ -1,7 +1,7 @@
 """接门批新钉考题面——门表外执法点的补钉见证（AGT-01／CTX-14 真跑）。
 
 法条面：core/mathematical-model/agent-runtime.toml（AGT-01）／core/mathematical-model/context.toml（CTX-14）
-执法面：runtime/sihruntime/gateway.py（网关开工查章程）、runtime/sihruntime/policy.py（能力面装载即验）
+执法面：runtime/sihruntime/tools.py（网关开工查章程）、runtime/sihruntime/policy.py（能力面装载即验）
 本件两型（先红后绿，每型必须红得起来——断言「拒」而不是「没发生」）：
   ① AGT-01 代理必有章程：不在册代理开工 → 网关拒（Reject AGT-01）；
   ② CTX-14 预算须声明：能力面未声明每轮上下文预算 context_tokens → 装载即拒（PolicyError CTX-14）。
@@ -14,19 +14,19 @@ import tempfile
 import unittest
 from pathlib import Path
 from sihruntime.artifacts import Artifacts
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, _validate_capability
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
-def _gateway(tmp: Path, agents: dict | None=None) -> Gateway:
+def _gateway(tmp: Path, agents: dict | None=None) -> Tools:
     work = tmp / 'work'
     work.mkdir(exist_ok=True)
     (work / 'calc.py').write_text('def add(a, b):\n    return a + b\n', encoding='utf-8')
     ledger = Ledger(tmp / 'ledger.ndjson')
     artifacts = Artifacts(tmp / 'artifacts')
-    return Gateway(ledger, artifacts, agents or {}, work)
+    return Tools(ledger, artifacts, agents or {}, work)
 
 class AGT01Charter(unittest.TestCase):
     """AGT-01：代理必有章程——没有在册代理身份，一律不许开工。"""

@@ -600,12 +600,12 @@ class GatewayRecompute(_TempCase):
     """批次对表（AGT-18 面不回红）：带覆盖表的封口照旧重算对上／篡改照旧作废。"""
 
     def test_batch_check_ok_with_clause_table(self):
-        from sihruntime.gateway import Gateway
+        from sihruntime.tools import Tools
         work = self.tmp / 'work'
         work.mkdir()
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         arts = Artifacts(self.tmp / 'artifacts')
-        gw = Gateway(ledger, arts, {}, work)
+        gw = Tools(ledger, arts, {}, work)
         envelope = _wo_cov()
         sealed = dict(envelope)
         sealed['snapshot_ref'] = 'artifact:' + arts.put(dict(envelope)) + '.json'
@@ -614,12 +614,12 @@ class GatewayRecompute(_TempCase):
     def test_batch_check_ok_for_legacy_envelope(self):
         """读取面不重验封口口径：既存旧账（无覆盖表无钉版）照 AGT-18 冻结面照读——
         未登记白名单也不影响读取（白名单只把守封口）。"""
-        from sihruntime.gateway import Gateway
+        from sihruntime.tools import Tools
         work = self.tmp / 'work'
         work.mkdir()
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         arts = Artifacts(self.tmp / 'artifacts')
-        gw = Gateway(ledger, arts, {}, work)
+        gw = Tools(ledger, arts, {}, work)
         envelope = _wo_legacy()
         sealed = dict(envelope)
         sealed['snapshot_ref'] = 'artifact:' + arts.put(dict(envelope)) + '.json'
@@ -627,12 +627,12 @@ class GatewayRecompute(_TempCase):
 
     def test_batch_check_red_when_clause_table_tampered(self):
         """考题变了：封口后换子句表（wo_ref 件内）而封口没重封——重算对不上必作废。"""
-        from sihruntime.gateway import Gateway, Reject
+        from sihruntime.tools import Tools, Reject
         work = self.tmp / 'work'
         work.mkdir()
         ledger = Ledger(self.tmp / 'ledger.ndjson')
         arts = Artifacts(self.tmp / 'artifacts')
-        gw = Gateway(ledger, arts, {}, work)
+        gw = Tools(ledger, arts, {}, work)
         envelope = _wo_cov()
         wo_file = self.tmp / 'wo.json'
         wo_file.write_text(json.dumps(envelope, ensure_ascii=False, sort_keys=True) + '\n', encoding='utf-8')

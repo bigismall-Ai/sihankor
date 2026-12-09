@@ -32,7 +32,7 @@ import _control_env
 from sihruntime import gates as gatesmod
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session, fold, spend_total
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_tasks
 from sihruntime.providers import PROVIDERS, OpenAICompatible, ProviderError, _final, render_request
@@ -170,9 +170,9 @@ class EnginePriority(unittest.TestCase):
 class UsageLedger(unittest.TestCase):
     """五／六 用量拆分入账；缺字段记 0；旧账重放不受影响。"""
 
-    def _gateway(self, tmp: Path) -> Gateway:
+    def _gateway(self, tmp: Path) -> Tools:
         agents = {'writer': {'id': 'writer', 'budget': {'calls': 100, 'tokens': 10000000}}}
-        return Gateway(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
+        return Tools(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), agents, tmp)
 
     def _call(self, usage: dict) -> dict:
 

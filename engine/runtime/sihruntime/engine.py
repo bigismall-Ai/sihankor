@@ -39,7 +39,7 @@ from .devices import read_file as device_read_file
 from .devices import reap_background_jobs
 from .devices import run_tests as device_run_tests
 from .devices import shell as device_shell
-from .gateway import ApprovalRequired, Gateway, PEN_RESTRICT_MARK, Reject, restricted_tools
+from .tools import ApprovalRequired, Tools, PEN_RESTRICT_MARK, Reject, restricted_tools
 from .ledger import Ledger
 from .policy import CONVERGE_RATIO_KEY, PolicyError, STALL_ROUNDS_KEY, canonical_capability, load_agents, load_capability_set, load_plan, load_tasks, parse_ratio
 from . import workorder as womod
@@ -1234,13 +1234,13 @@ class Engine:
                 return step
         return None
 
-    def _gateway(self, s: Session, st: dict | None=None, step: dict | None=None) -> Gateway:
+    def _gateway(self, s: Session, st: dict | None=None, step: dict | None=None) -> Tools:
         state = st or fold(s)
         selector = str(state.get('test_selector', '') or '').strip()
         defaults = {}
         if selector:
             defaults = {'preflight': {'selector': selector}, 'run_tests': {'selector': selector}}
-        gw = Gateway(s.ledger, s.artifacts, self.agents, s.work, allow_self_verify=bool(state.get('allow_self_verify', False)), require_approval=True, control_ref=str(state.get('control_ref') or ''), require_sign_for_effects=bool(state.get('require_sign_for_effects', False)), tool_defaults=defaults, session_ctx={'step_gate': self._step_gate(state, step) if step else '', 'session_dir': str(s.dir)}, approval_keys=self.approval_keys)
+        gw = Tools(s.ledger, s.artifacts, self.agents, s.work, allow_self_verify=bool(state.get('allow_self_verify', False)), require_approval=True, control_ref=str(state.get('control_ref') or ''), require_sign_for_effects=bool(state.get('require_sign_for_effects', False)), tool_defaults=defaults, session_ctx={'step_gate': self._step_gate(state, step) if step else '', 'session_dir': str(s.dir)}, approval_keys=self.approval_keys)
         gw.ctx_first = bool((self.plans.get(str(state.get('plan') or '')) or {}).get('ctx_first'))
         return gw
 
@@ -4287,7 +4287,7 @@ class Engine:
         dropped = response.get('dropped_history') or {}
         s.ledger.append('model.rendered', {'actor': agent['id'], 'turn': turn, 'step': step['id'], 'body_hash': body_hash, 'body_ref': body_ref, 'renderer_version': str(getattr(provider, 'renderer_version', '')), 'dropped_history': int(dropped.get('count', 0)), 'dropped_out_hashes': [str(x) for x in dropped.get('out_hashes') or []], 'history_total': int(response.get('history_total', 0)), 'history_kept': int(response.get('history_kept', 0)), 'reshaped': bool(response.get('reshaped', False)) or bool(starved)})
 
-    def _on_final(self, s: Session, st: dict, step: dict, agent: dict, response: dict, history: list, gw: Gateway) -> None:
+    def _on_final(self, s: Session, st: dict, step: dict, agent: dict, response: dict, history: list, gw: Tools) -> None:
         proposals = [h for h in history if h['tool'] == 'propose_patch' and isinstance(h.get('result'), dict) and h['result'].get('path')]
         if proposals:
             prop = proposals[-1]['result']
@@ -4338,7 +4338,7 @@ class Engine:
     def _run_tests_fn(s: Session):
         return lambda selector=None: device_run_tests(s.work, selector=selector)
 
-    def _intent_receipt(self, s: Session, gw: Gateway, step: dict, result: dict | None, error: str='') -> None:
+    def _intent_receipt(self, s: Session, gw: Tools, step: dict, result: dict | None, error: str='') -> None:
         """B6（2026-11-10）：意图拆解的外部用量 → B3 记账面（回执记账）。
 
         设备拿不到网关（`intent_decompose(root, text, options, ledger, actor, step)`

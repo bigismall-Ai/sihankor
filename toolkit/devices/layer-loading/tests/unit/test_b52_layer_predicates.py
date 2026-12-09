@@ -2,7 +2,7 @@
 
 对象：core/law/layer-boundary-loading.toml 的 [[predicate]] 声明面（册侧声明数据）
 与 py/layer_loading.py 的通用装载器（读声明 → 建实现图 → 展开检查 → 求值）。
-判卷零 LLM；只验不改：runtime/sihruntime/gateway.py 与 devices.py 运行时行为一字不动。
+判卷零 LLM；只验不改：runtime/sihruntime/tools.py 与 devices.py 运行时行为一字不动。
 
 收编法条（本文件钉住 ONT-25／ONT-26／ONT-27 三条；门跑的时候得真跑它们）：
   ONT-25 结构谓词只以声明数据住册（声明↔机械生成的检查一一对应，漏一条即红）
@@ -80,7 +80,7 @@ class BookDrivenPredicateLayerTest(unittest.TestCase):
         self.assertTrue(any(('缺活边' in p for p in problems)), problems)
 
     def test_devices_direct_gateway_dependency_red(self):
-        mutated = self.dev_text.replace('PLATES: dict[str, dict] = {', 'from .gateway import Gateway\n\nPLATES: dict[str, dict] = {', 1)
+        mutated = self.dev_text.replace('PLATES: dict[str, dict] = {', 'from .tools import Tools\n\nPLATES: dict[str, dict] = {', 1)
         self.assertNotEqual(mutated, self.dev_text, '码里找不到可改的依赖面')
         problems = self._check(code_texts={DEV_REL: mutated})
         self.assertTrue(problems, '设备面直连总台而闸不红＝盲区没闭合')

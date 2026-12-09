@@ -196,8 +196,8 @@ class FinalRenderExams(unittest.TestCase):
                 start = idx + 1
         if not refs:
             return False
-        from sihruntime.gateway import Gateway
-        gw = Gateway(session.ledger, session.artifacts, {'writer': {'id': 'writer', 'tools': list(agent_tools), 'budget': {'calls': 10, 'tokens': 0, 'context_tokens': 4000}}}, session.dir / 'work', require_approval=False)
+        from sihruntime.tools import Tools
+        gw = Tools(session.ledger, session.artifacts, {'writer': {'id': 'writer', 'tools': list(agent_tools), 'budget': {'calls': 10, 'tokens': 0, 'context_tokens': 4000}}}, session.dir / 'work', require_approval=False)
         for ref in reversed(refs):
             try:
                 got = gw.invoke('writer', 'expand', {'ref': ref})

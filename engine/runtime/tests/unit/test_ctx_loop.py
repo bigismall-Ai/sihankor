@@ -145,7 +145,7 @@ class CtxLoopTest(unittest.TestCase):
         ledger.append('workorder.sealed', {'accept_cmds': [{'cmd': 'python3 -m pytest tests/test_calc.py', 'provenance': 'user'}]})
         art = Artifacts(self.tmp / 'artifacts')
         agents = {'writer': {'id': 'writer', 'charter': '写手。', 'tools': ['write_file'], 'budget': {'calls': 10}}}
-        gw = gwmod.Gateway(ledger, art, agents, work, require_approval=False)
+        gw = gwmod.Tools(ledger, art, agents, work, require_approval=False)
         gw.ctx_first = ctx_first
         return gw
 

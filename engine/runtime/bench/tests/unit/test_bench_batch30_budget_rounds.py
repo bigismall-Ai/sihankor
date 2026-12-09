@@ -42,7 +42,7 @@ import _control_env
 from sihruntime.artifacts import Artifacts
 from sihruntime.budget_policy import agent_budget, bench_writer_budget, chat_session_budget, load_budget_policy
 from sihruntime.engine import DEFAULT_CAPABILITIES
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import load_capability_set
 from bench import bank as bankmod
@@ -166,11 +166,11 @@ class ZeroWalletEnforcement(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix='b30-wallet-'))
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def _gateway(self, tokens: int) -> Gateway:
+    def _gateway(self, tokens: int) -> Tools:
         work = self.tmp / f'work{tokens}'
         work.mkdir(parents=True, exist_ok=True)
         agents = {'writer': {'tools': ['search'], 'budget': {'calls': 30, 'tokens': tokens}}}
-        return Gateway(Ledger(self.tmp / f'ledger{tokens}.ndjson'), Artifacts(self.tmp / f'art{tokens}'), agents, work)
+        return Tools(Ledger(self.tmp / f'ledger{tokens}.ndjson'), Artifacts(self.tmp / f'art{tokens}'), agents, work)
 
     def test_zero_token_budget_never_rejects(self):
         """考题 1（执法面）：tokens=0 时 35 轮实付 35 万（超原值 30 万）全程不拒。

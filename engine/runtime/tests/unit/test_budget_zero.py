@@ -41,7 +41,7 @@ from unittest import mock
 import _control_env
 from sihruntime.artifacts import Artifacts
 from sihruntime.engine import DEFAULT_CAPABILITIES, Engine
-from sihruntime.gateway import Gateway, Reject
+from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.policy import PolicyError, load_agents, load_capability_set
 from sihruntime.providers import PROVIDERS
@@ -202,11 +202,11 @@ class TokenZero(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def _gateway(self, tokens: int) -> Gateway:
+    def _gateway(self, tokens: int) -> Tools:
         work = self.tmp / 'work'
         work.mkdir(parents=True, exist_ok=True)
         agents = {'writer': {'tools': ['search'], 'budget': {'calls': 30, 'tokens': tokens}}}
-        return Gateway(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
+        return Tools(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
 
     def test_zero_token_budget_never_rejects(self):
         """0 档：35 轮 × 每轮 1 万 input（合计 35 万 > 写手正档 30 万）全程不拒。"""
@@ -258,11 +258,11 @@ class CallsZero(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
 
-    def _gateway(self, calls: int) -> Gateway:
+    def _gateway(self, calls: int) -> Tools:
         work = self.tmp / 'work'
         work.mkdir(parents=True, exist_ok=True)
         agents = {'writer': {'tools': ['search'], 'budget': {'calls': calls, 'tokens': 300000}}}
-        return Gateway(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
+        return Tools(Ledger(self.tmp / 'ledger.ndjson'), Artifacts(self.tmp / 'artifacts'), agents, work)
 
     def test_zero_call_budget_never_rejects(self):
         """0 档：35 次工具调用全程不拒。"""

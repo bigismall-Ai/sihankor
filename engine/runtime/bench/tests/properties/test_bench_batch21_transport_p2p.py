@@ -152,12 +152,12 @@ class ProviderTransportDeathTest(unittest.TestCase):
         """⑥ HTTP 异常 → kind=http，死因原文（服务端那一句）在场。"""
 
         def transport(url, headers, payload, timeout=None):
-            raise urllib.error.HTTPError('http://x', 502, 'Bad Gateway', {}, None)
+            raise urllib.error.HTTPError('http://x', 502, 'Bad Tools', {}, None)
         with self.assertRaises(providers.TransportError) as ctx:
             _prov(transport).complete(dict(REQUEST))
         self.assertEqual(ctx.exception.kind, 'http')
         self.assertIn('502', ctx.exception.error)
-        self.assertIn('Bad Gateway', ctx.exception.error)
+        self.assertIn('Bad Tools', ctx.exception.error)
 
     def test_malformed_response_raises_structured_error(self):
         """⑦ 响应畸形（choices 空）→ kind=malformed。"""
@@ -289,7 +289,7 @@ class DeterministicFuseTest(BR.BenchRealBase):
 
     def test_non_deterministic_failure_still_replays(self):
         """⑩ 非确定性失败（HTTP 抖动那一类）→ 照旧重放（上限 transport_retry_max）。"""
-        out, fake = self._run('[http] HTTPError: HTTP Error 502: Bad Gateway')
+        out, fake = self._run('[http] HTTPError: HTTP Error 502: Bad Tools')
         self.assertEqual(len(fake.calls), 3, fake.calls)
         self.assertNotIn('确定性熔断', str(out.get('reason')), out)
         self.assertIn('传输重试2次后仍死', str(out.get('reason')), out)

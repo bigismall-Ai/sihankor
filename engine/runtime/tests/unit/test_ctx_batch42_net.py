@@ -37,7 +37,7 @@ from unittest import mock
 from sihruntime import search_backends, webindex
 from sihruntime.canon import sha16
 from sihruntime.devices import IMPL, PLATES, DeviceError, glob_paths, webindex as webindex_device, websearch, webfetch
-from sihruntime.gateway import Gateway
+from sihruntime.tools import Tools
 from sihruntime.providers import ENGINE_ONLY_TOOLS, TOOL_SCHEMAS
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
@@ -438,12 +438,12 @@ class Wiring(unittest.TestCase):
         self.assertEqual(doc['task']['task.recreate']['plan'], 'recreate_loop')
 
     def test_ledger_summary_has_url_status_sha16(self):
-        fetch = Gateway._summary('webfetch', {'url': 'http://start/', 'final_url': 'http://final/', 'status': 200, 'sha16': 'abc123', 'truncated': False})
+        fetch = Tools._summary('webfetch', {'url': 'http://start/', 'final_url': 'http://final/', 'status': 200, 'sha16': 'abc123', 'truncated': False})
         self.assertEqual(fetch['url'], 'http://final/')
         self.assertEqual(fetch['status'], 200)
         self.assertEqual(fetch['sha16'], 'abc123')
         rows = [{'url': 'https://a.example/1', 'snippet': 'x'}, {'url': 'https://a.example/2', 'snippet': 'y'}]
-        search = Gateway._summary('websearch', {'backend': 'local', 'status': 'ok', 'results': rows})
+        search = Tools._summary('websearch', {'backend': 'local', 'status': 'ok', 'results': rows})
         self.assertEqual(search['url'], 'https://a.example/1')
         self.assertEqual(search['status'], 'ok')
         self.assertIn('sha16', search)
