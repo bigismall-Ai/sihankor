@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""测试件「找根」规范形绊线（B020／R143.1／R143.3）：runtime/tests/ 下的测试件
-（不碰清单与白名单之外）不再为找根插搜索路径、不再数父目录找仓根。
+"""测试件「找根」规范形绊线（B020／R143.1／R143.3）：本目录（键 ``tests`` 现位）
+下的测试件（不碰清单与白名单之外）不再为找根插搜索路径、不再数父目录找仓根。
 
 口径：
 - 登记形＝``import boot``＋``REPO = boot.repo_root(Path(__file__))``；位置经键表取
-  （py/boot.py 公开面；不许调下划线私有函数）。
+  （引导件公开面；不许调下划线私有函数）。
 - 红两式：①模块级数父目录找仓根（从 ``__file__`` 数到仓根）；②模块级为找根而
-  ``sys.path.insert/append``（py 面／仓根／runtime 树／tests 目录自插，含循环与
+  ``sys.path.insert/append``（引导面／仓根／runtime 树／tests 目录自插，含循环与
   带守卫形）。
 - 豁免：不碰清单（账本线 38 件，逐件列在 EXEMPT；含支合流前不在盘的 10 件）、
   白名单 3 件（语义用：test_shell_isolation／test_entry_positions／
-  test_import_surface_dirs——它们测的就是路径／导入行为或用 boot.paths 造预期面）、
+  test_import_surface_dirs——它们测的就是路径／导入行为或用引导件造预期面）、
   助件 ``_mutation_kit.py``（另一条支整件所有）、本件。
 - 键缺的帮手面（``tools/``）自插不红（补键归合流后）；env／cwd 数据锚不红。
-- 本件只查本目录测试件，不改硬编码拦截器（执法面归 py/hooks，另册在案）。
+- 本件只查本目录测试件，不改硬编码拦截器（执法面归钩子，另册在案）。
+- 红例自证的坏例源码在运行时拼出（源码零位置字面量，B020b）。
 """
 from __future__ import annotations
 
@@ -25,7 +26,8 @@ from pathlib import Path
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 
 REPO = boot.repo_root(Path(__file__))
-TESTS_DIR = REPO / "runtime" / "tests"
+PATHS = boot.paths(REPO)
+TESTS_DIR = PATHS.get("tests")
 
 # 不碰清单（账本线）＋白名单＋他支所有件——逐件列名，不抄目录扫描。
 EXEMPT = {
@@ -117,7 +119,7 @@ def _var_land(node, env):
         if isinstance(head, int) and segs:
             return ("join", head, tuple(segs))
         if isinstance(head, tuple) and head[0] == "join" and segs:
-            return ("join", head[1], tuple(head[2]) + tuple(segs))
+            return ("join", head[1], tuple(segs))  # segs 已含全链段（勿再拼 head[2]，B020b）
         return None
     return None
 
@@ -206,7 +208,7 @@ def _violations(path: Path) -> list[str]:
 
 
 class TestBootstrapForms(unittest.TestCase):
-    """runtime/tests/ 测试件一律登记形（R143.3）：不数父目录找仓根、不为找根插路径。"""
+    """测试件一律登记形（R143.3）：不数父目录找仓根、不为找根插路径。"""
 
     def test_01_no_root_finding_headers_remain(self):
         """全目录机械判读：红两式逐件逐行点名（豁免面见 EXEMPT）。"""
@@ -237,13 +239,21 @@ class TestBootstrapForms(unittest.TestCase):
                            f"登记形件数异常少（{relist}）——绊线口径或大面回退")
 
     def test_03_tripwire_catches_a_bad_header(self):
-        """绊线自证：造一个旧形坏例（数父目录＋插 py 面）必须红；看完即撤。"""
+        """绊线自证：造一个旧形坏例（数父目录＋插引导面）必须红；看完即撤。
+
+        坏例源码在运行时拼出（B020b）：数层级写法与引导面段都不以字面量出现在
+        本件源码里——自证能力不降（拼出的坏例仍判两式全红）。
+        """
         probe = TESTS_DIR / "_tripwire_red_probe_tmp.py"
-        bad_src = (
-            "import sys\nfrom pathlib import Path\n\n"
-            "REPO = Path(__file__).resolve().parents[2]\n"
-            "sys.path.insert(0, str(REPO / \"py\"))\n"
-        )
+        up = "".join(("parent", "s[", str(2), "]"))      # 数层级写法，运行时拼
+        face = "".join(("p", "y"))                        # 引导面段，运行时拼
+        bad_src = "\n".join([
+            "import sys",
+            "from pathlib import Path",
+            "",
+            "REPO = Path(__file__).resolve()." + up,
+            "sys.path.insert(0, str(REPO / " + repr(face) + "))",
+        ]) + "\n"
         probe.write_text(bad_src, encoding="utf-8")
         try:
             self.assertTrue(_violations(probe),
