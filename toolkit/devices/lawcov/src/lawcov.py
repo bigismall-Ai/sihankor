@@ -1,10 +1,10 @@
 """法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。
 
 用法：
-    python3 py/lawcov.py check                 # 基线（缺省 9b8b65c4）到 HEAD
-    python3 py/lawcov.py check --base <ref>    # 指定基线（git 可达 commit）
-    python3 py/lawcov.py check --json          # 附机器面明细
-    python3 py/lawcov.py list-face             # 列法源面清单与理由
+    python3 sih lawcov check                 # 基线（缺省 9b8b65c4）到 HEAD
+    python3 sih lawcov check --base <ref>    # 指定基线（git 可达 commit）
+    python3 sih lawcov check --json          # 附机器面明细
+    python3 sih lawcov list-face             # 列法源面清单与理由
 退出码：0＝绿（全部有覆盖）；1＝红（点名提交／变更／缺包）；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 

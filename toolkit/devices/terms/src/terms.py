@@ -1,8 +1,8 @@
 """词册门禁（terms）——自建词册第一版：查词条本身，再核材料断言用词在册。
 
 用法：
-    python3 py/terms.py            # 跑门禁
-    python3 py/terms.py --list     # 列词条
+    python3 sih terms            # 跑门禁
+    python3 sih terms --list     # 列词条
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 

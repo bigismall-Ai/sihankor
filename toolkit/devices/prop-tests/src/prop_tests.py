@@ -1,7 +1,7 @@
 """公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 
 跑法：
-    cd sihankor && PYTHONPATH=py python3 py/prop_tests.py
+    cd sihankor && PYTHONPATH=py python3 sih prop-tests
 退出码：0＝全过；1＝有红。
 stdout 末行输出单行 JSON（tool/status/total/passed/failed/skipped/observed）。
 

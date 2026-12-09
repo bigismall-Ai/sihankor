@@ -2,7 +2,7 @@
 """账本模式正门（ledger-launch）——起子程序前算模式、查继承环境、留痕。
 
 用法：
-    python3 py/ledger_launch.py [--ledger-mode 键=值]… [--ledger-page-root <路径>]
+    python3 sih ledger-launch [--ledger-mode 键=值]… [--ledger-page-root <路径>]
                                 [--ledger-db <路径>] --ticket <授权单号>
                                 -- <命令名> [参数…]
 

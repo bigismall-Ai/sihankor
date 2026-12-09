@@ -6,7 +6,7 @@ SIH_CHAT_FILL_PYTHON 指定的带 onnxruntime-genai 解释器——回退序 dee
 判同交叉席＋质检闸＝py/chat_judge_runner.py（一进程双角色，模型件路径三级解析：
 env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-memory.toml [chat-models]）。
 用法：
-    python3 py/chat_entry.py [--ledger <会话账>] [--width <列宽>] [--plain] [--decomposer scripted|llm|deep]
+    python3 sih chat-entry [--ledger <会话账>] [--width <列宽>] [--plain] [--decomposer scripted|llm|deep]
                              [--worker llm|scripted] [--workspace <目录>] [--live]
                              [--mode guided|semi|auto]
         # 锚点工作台＋干活循环交互流。会话事件落独立会话账（缺省 ./chat-session.ndjson，
@@ -40,7 +40,7 @@ env SIH_CHAT_* → 暗格 eye-onnx.local.toml [chat-models] → 参数件 chat-m
         # 三档一字不动（--live 动受保护面照样退人）。档位住会话账（开面 mode 面＋
         # 切档 session.mode_changed），断线重开承前档；已有会话以账内最后一次切档为准
         # （显式 --mode guided 不回降已切档的会话）。
-    python3 py/chat_entry.py --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／
+    python3 sih chat-entry --selftest             # 拆解全链／编辑四操作／规划器／干活循环五触发／
                                                     # LlmDecomposer 缺席与回退／塔桥缺席退 canon-only／
                                                     # 持久面装载回写救回／重放字节／
                                                     # 自主档位三档·切档与临时档走账·auto 五触发照停／

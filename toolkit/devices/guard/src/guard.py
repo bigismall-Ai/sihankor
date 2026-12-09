@@ -2,10 +2,10 @@
 """守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。
 
 用法：
-    python3 py/guard.py --selftest            # 判例回放＋规则↔考题双射＋变异对照（离线自含）
-    python3 py/guard.py --relock [--force]     # 重铸词典锁表（只追加；既有条目漂了须显式 --force）
-    python3 py/guard.py --scan "<文本>"        # 单文本扫一遍（调试面：只印规则号与长度档）
-    python3 py/guard.py --version              # 印三本件的机器派生指纹
+    python3 sih guard --selftest            # 判例回放＋规则↔考题双射＋变异对照（离线自含）
+    python3 sih guard --relock [--force]     # 重铸词典锁表（只追加；既有条目漂了须显式 --force）
+    python3 sih guard --scan "<文本>"        # 单文本扫一遍（调试面：只印规则号与长度档）
+    python3 sih guard --version              # 印三本件的机器派生指纹
 退出码：0＝绿；1＝红（违例）；2＝用法错。stdout 末行输出单行 JSON（CLI 惯例）。
 
 两本词典（法源侧数据件，代码零闭集字面量）：
@@ -414,7 +414,7 @@ def verify_lock (body :dict ,path :Path =__getattr__('LOCK_FILE') )->list [str ]
     """对锁表：漂了＝拒载（返回问题清单，空＝对得上）。"""
     problems :list [str ]=[]
     if not path .is_file ():
-        problems .append (f"锁表缺件：{path }（先 python3 py/guard.py --relock）")
+        problems .append (f"锁表缺件：{path }（先 python3 sih guard --relock）")
         return problems 
     try :
         doc =json .loads (path .read_text (encoding ="utf-8"))

@@ -1,10 +1,10 @@
 """执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 
 用法：
-    python3 py/enforcement_registry.py scan      # 扫模型书全公式渲候选面（生成物，手改即红）＋种子召回观察项
-    python3 py/enforcement_registry.py stats     # 登记册三态计数＋pure_law 占比（自报面口径）
-    python3 py/enforcement_registry.py verify    # 第 24 道门：登记册装载即验＋三查对表＋台账判读，红点名
-    python3 py/enforcement_registry.py --staged  # pre-commit 快面：暂存登记册 schema 校验（坏即拒＋单行 revert 指引）
+    python3 sih enforcement-registry scan      # 扫模型书全公式渲候选面（生成物，手改即红）＋种子召回观察项
+    python3 sih enforcement-registry stats     # 登记册三态计数＋pure_law 占比（自报面口径）
+    python3 sih enforcement-registry verify    # 第 24 道门：登记册装载即验＋三查对表＋台账判读，红点名
+    python3 sih enforcement-registry --staged  # pre-commit 快面：暂存登记册 schema 校验（坏即拒＋单行 revert 指引）
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -666,7 +666,7 @@ def candidates_freshness_problems (path :Path ,model_dir :Path =__getattr__('MOD
     except OSError as e :
         return [f'候选面读不了：{e }']
     if have !=want :
-        return ['候选面被手改（生成物手改即红）：重跑 python3 py/enforcement_registry.py scan 重渲']
+        return ['候选面被手改（生成物手改即红）：重跑 python3 sih enforcement-registry scan 重渲']
     return []
 
 def seed_recall_report (model_dir :Path =__getattr__('MODEL_DIR') ,seeds :tuple [str ,...]=SEED_FACTS ,stats :dict [str ,dict ]|None =None )->dict :

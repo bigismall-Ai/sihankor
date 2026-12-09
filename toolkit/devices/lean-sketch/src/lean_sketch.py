@@ -1,10 +1,10 @@
 """Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。
 
 用法：
-    python3 py/lean_sketch.py --all                # 译全部书并逐本跑 lean
-    python3 py/lean_sketch.py --book <name>        # 只跑一本（可重复）
-    python3 py/lean_sketch.py --all --verbose      # 逐条公式打印译法
-    python3 py/lean_sketch.py --all --clean        # 检查完删掉生成物（默认保留）
+    python3 sih lean-sketch --all                # 译全部书并逐本跑 lean
+    python3 sih lean-sketch --book <name>        # 只跑一本（可重复）
+    python3 sih lean-sketch --all --verbose      # 逐条公式打印译法
+    python3 sih lean-sketch --all --clean        # 检查完删掉生成物（默认保留）
 退出码：0＝全绿；1＝有红（Lean 拒、符号表缺名、无 Lean）；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -2023,7 +2023,7 @@ def main (argv :list [str ])->int :
         else :
             return emit ('usage',f'不认识的参数 {a }（--all │ --book <name> │ --keep │ --clean │ --verbose │ --semantic）',2 )
     if not do_all and (not books_arg ):
-        print ('  用法：python3 py/lean_sketch.py --all │ --book <name> │ [--verbose] [--clean] [--semantic]')
+        print ('  用法：python3 sih lean-sketch --all │ --book <name> │ [--verbose] [--clean] [--semantic]')
         return emit ('usage','缺选择器：--all 或 --book <name>',2 )
     books =load_books ()
     by_name ={b ['name']:b for b in books }

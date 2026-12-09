@@ -1,9 +1,9 @@
 """装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。
 
 用法：
-    python3 py/layer_loading.py             # 门面：符号面＋结构面＋见证面
-    python3 py/layer_loading.py --selftest  # 负例自证（内存坏料：册改／码改／见证缺臂必红）
-    python3 py/layer_loading.py --stats     # 读数
+    python3 sih layer-loading             # 门面：符号面＋结构面＋见证面
+    python3 sih layer-loading --selftest  # 负例自证（内存坏料：册改／码改／见证缺臂必红）
+    python3 sih layer-loading --stats     # 读数
 退出码：0＝绿；1＝有红；2＝用法错。
 
 判据住 core/law/layer-boundary-loading.toml（符号期望集／AST 锚点／见证两臂），

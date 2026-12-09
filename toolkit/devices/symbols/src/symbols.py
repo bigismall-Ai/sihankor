@@ -1,10 +1,10 @@
 """符号表门禁（symbols）——扫公式抽符号、算派生面、与声明面对表。
 
 用法：
-    python3 py/symbols.py                        # 跑门禁＋重写派生面
-    python3 py/symbols.py --list                 # 列符号与五查状态
-    python3 py/symbols.py --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
-    python3 py/symbols.py --selftest             # 映射表＋缺口台账自证（内存夹具，不落盘）
+    python3 sih symbols                        # 跑门禁＋重写派生面
+    python3 sih symbols --list                 # 列符号与五查状态
+    python3 sih symbols --draft <path> [--force]  # 起草声明面（机器出稿，不覆盖既有件）
+    python3 sih symbols --selftest             # 映射表＋缺口台账自证（内存夹具，不落盘）
 退出码：0＝全绿（可有黄）；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 

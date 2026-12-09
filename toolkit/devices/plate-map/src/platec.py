@@ -1,10 +1,10 @@
 """铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
 
 用法：
-    python3 py/platec.py --write     # 重生成 generated/model/plate-map.tsv
-    python3 py/platec.py --check     # 新鲜度＋落点＋裁定＋impl＋改牌门（门禁用）
-    python3 py/platec.py --staged    # 只判暂存面：改牌必挂同笔已签裁定＋索引新鲜（pre-commit 用）
-    python3 py/platec.py --selftest  # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧）
+    python3 sih plate-map --write     # 重生成 generated/model/plate-map.tsv
+    python3 sih plate-map --check     # 新鲜度＋落点＋裁定＋impl＋改牌门（门禁用）
+    python3 sih plate-map --staged    # 只判暂存面：改牌必挂同笔已签裁定＋索引新鲜（pre-commit 用）
+    python3 sih plate-map --selftest  # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据：
