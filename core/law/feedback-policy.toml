@@ -155,6 +155,6 @@ criterion = "偏差申报"
 evidence = "三则偏差如实入交付报告⑥：①covers 面落登记册 [anchors] 段而非逐条 entry（避免改 179 行登记面）；②execute／verify 两个子命令为规格外增补（规格只列六命令，本批补齐「兑现落账」「账验」两段）；③红清单是观察面，不驱动门禁判词（认债挂钟行本来就不该把门打红）。"
 
 [[sddg.selfcheck]]
-piece = "runtime/tests/test_feedback.py"
+piece = "toolkit/devices/feedback/tests/unit/test_feedback.py"
 criterion = "测试对表"
-evidence = "八问考题逐条对表（考题件 runtime/tests/test_feedback.py，22 检全过）；先红后绿双阶段的先红录见交付报告①。"
+evidence = "八问考题逐条对表（考题件 toolkit/devices/feedback/tests/unit/test_feedback.py，22 检全过）；先红后绿双阶段的先红录见交付报告①。"

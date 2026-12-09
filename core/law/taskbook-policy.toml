@@ -4,7 +4,7 @@
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 tb:）；
 #   改一字即换版本：改判据＝修订，必须走裁定（RUL taskbook-law），不许静默。
 # 授权链：RUL taskbook-law（待签）→ 本件 → py/taskbook.py（lint 派工闸／close 收口闸）
-#   ＋ runtime/tests/test_taskbook.py（考题面：纯机械，不真调后端）。
+#   ＋ toolkit/devices/ledgerdb/tests/unit/test_taskbook.py（考题面：纯机械，不真调后端）。
 # 来历：2026-11-16 用户裁定「可以，你派 mcode」；定位原话＝「人管两头、机器管中间」
 #   （人写书、人终裁；机器管派工前的骨架核与收口前的机械核验）。
 # 方法论蓝本＝experiments/TASKBOOK-CRAFT.md（骨架十节＋反模式七条＋三型分型——
@@ -275,7 +275,7 @@ trigger = ""
 base_branch = "master"
 ledger_path = "core/law/gate-ledger.ndjson"
 # 考题件面：runtime 考卷（旧面，逐字节不变）＋ experiments 考卷（实验考卷新面）。
-exam_globs = ["runtime/tests/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
+exam_globs = ["toolkit/devices/ledgerdb/tests/unit/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
 test_root = "runtime"
 commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
@@ -325,9 +325,9 @@ cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exa
 #   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
 #   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
 [close.exam_roots.runtime]
-prefix = "runtime/tests/"
+prefix = "toolkit/devices/ledgerdb/tests/unit/"
 cwd = "."
-cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s runtime/tests -p '{exam_file}'"]
+cmd = ["/bin/sh", "-c", "PYTHONPATH=runtime {python} -m unittest discover -s toolkit/devices/ledgerdb/tests/unit -p '{exam_file}'"]
 
 # —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
 #   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
@@ -358,7 +358,7 @@ text = "core/law/"
 why = "法源路径字面量：考题与实现件引用同一路径串＝正常引用，不是泄漏。"
 
 [[close.leak_screen.whitelist_substrings]]
-text = "runtime/tests/"
+text = "toolkit/devices/ledgerdb/tests/unit/"
 why = "考题路径字面量：考题件路径/文件名出现在实现件＝正常引用。"
 
 [[close.leak_screen.whitelist_substrings]]
@@ -395,8 +395,8 @@ id = "supplement"
 label = "补笔检查（guide --agents 重渲 diff 空＋handbook --check）"
 kind = "supplement_check"
 agents_cmd = ["python3", "py/guide.py", "--agents"]
-handbook_cmd = ["python3", "runtime/bin/sih", "handbook", "--check"]
-repro = "python3 py/guide.py --agents && git diff --exit-code -- AGENTS.md && python3 runtime/bin/sih handbook --check"
+handbook_cmd = ["python3", "engine/runtime/cli/sih", "handbook", "--check"]
+repro = "python3 py/guide.py --agents && git diff --exit-code -- AGENTS.md && python3 engine/runtime/cli/sih handbook --check"
 
 [[close_checks]]
 id = "commit_prefix"
@@ -548,14 +548,14 @@ gates_cmd = ["python3", "py/gates.py"]
 # 重渲落点（渲后 diff 空校验——渲完对盘逐字节比）
 rerender = [
   { path = "AGENTS.md", cmd = ["python3", "py/guide.py", "--agents"] },
-  { path = "docs/HANDBOOK.md", cmd = ["python3", "runtime/bin/sih", "handbook"] },
+  { path = "docs/HANDBOOK.md", cmd = ["python3", "engine/runtime/cli/sih", "handbook"] },
 ]
 
 # ==========================================================================
 # 七、跨仓收稿 profile 面（每仓命令形状现读——缺声明即拒收，fail-closed 防降级）
 # ==========================================================================
 # 来历：2026-11-21 用户裁定「修。」——taskbook --repo 跨仓派工首用（tb-…-7e75f1ba）
-#   的 collect 收稿面是 sihankor 形状（close 五项硬编码 runtime/tests／py/gates.py／
+#   的 collect 收稿面是 sihankor 形状（close 五项硬编码 toolkit/devices/ledgerdb/tests/unit／py/gates.py／
 #   py/guide.py），agent-framework 无此结构＝4 项红拒收。本段把「命令形状」参数化；
 #   「检查有无」不许参数化——每仓五项必填全声明，缺任一＝装载即拒／collect 拒收。
 # 语义边界：只参数化命令形状（路径与命令词表），不改五项检查的检查语义；
@@ -574,15 +574,15 @@ rerender = [
 #   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
 repo_markers = ["py/gates.py", "py/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
-exam_glob = ["runtime/tests/test_*.py", "runtime/proofs/**"]
+exam_glob = ["toolkit/devices/ledgerdb/tests/unit/test_*.py", "runtime/proofs/**"]
 exam_cwd = "."
-exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]
+exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "toolkit/devices/ledgerdb/tests/unit", "-p", "{exam_file}"]
 gates_cmd = ["python3", "py/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
   ["python3", "py/guide.py", "--agents"],
   ["git", "diff", "--exit-code", "--", "AGENTS.md"],
-  ["python3", "runtime/bin/sih", "handbook", "--check"],
+  ["python3", "engine/runtime/cli/sih", "handbook", "--check"],
 ]
 supplement_restore_paths = ["AGENTS.md"]
 supplement_restore_after = 2          # diff 对表之后复原（close 只报告不改盘）

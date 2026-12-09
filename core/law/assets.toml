@@ -14,7 +14,7 @@
 
 [[asset]]
 id = "A1"
-path = "runtime/agents/ctx-profiles.toml"
+path = "engine/runtime/config/ctx-profiles.toml"
 pointer = "profile.long_horizon_bugfix.context_tokens"
 value = 32000
 basis = "F7/F8 与 F11/F12：16k 1/3、32k 6/6、64k 2/3"
@@ -22,7 +22,7 @@ note = "长程修 bug 类专用，不是全局默认"
 
 [[asset]]
 id = "A2"
-path = "runtime/agents/ctx-profiles.toml"
+path = "engine/runtime/config/ctx-profiles.toml"
 pointer = "profile.long_horizon_bugfix.shares.tool-result"
 value = 0.42
 basis = "批 15：32k 下 tool-result 份额 .16→.45 定标；批⑳甲乙重配平 −.03 让渡给验收结果段（verify-result）＝现值 .42——批 b58 对账（声明随已批改动更新，照批 68 先例）"
@@ -30,7 +30,7 @@ note = "只在本档覆盖，全局默认份额仍为 .16；签核包与签名�
 
 [[asset]]
 id = "A3"
-path = "runtime/agents/agents.go.toml"
+path = "engine/runtime/config/agents.go.toml"
 pointer = "capability.writer.budget.tokens"
 value = 600000
 basis = "批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停"
@@ -38,7 +38,7 @@ note = "单会话 token 上限兜底，不是通用默认"
 
 [[asset]]
 id = "A4"
-path = "runtime/agents/tasks.toml"
+path = "engine/runtime/config/tasks.toml"
 pointer = "task.bugfix.reasoning_effort"
 value = "low"
 basis = "批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告"
@@ -46,7 +46,7 @@ note = "只绑 bugfix 主档；bugfix_nodes 同值另行适用，不并入本条
 
 [[asset]]
 id = "A5"
-path = "runtime/agents/render_policy.toml"
+path = "engine/runtime/config/render_policy.toml"
 pointer = "<whole-file>"
 value = "sha256:110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89"
 basis = "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。批 78 加 progress-mirror 槽位（进步镜去向：system 槽，trusted 事实面照 cold-summary 同款口径）——**声明随已批改动更新，照批 68／b58 先例**，签核包与签名仍待人重产重签。bench 引擎修复批加 session-legacy 槽位（park 重开的上轮遗产去向：system 槽 order 56——trusted 事实面照 cold-summary／progress-mirror 同款口径；四题批实锤：政策件缺此声明 → 渲染失败关闭整包拒发，8 个重开局零消息零 token）——**声明随已批改动更新，照批 68／b58／b78 先例**，签核包与签名仍待人重产重签。"

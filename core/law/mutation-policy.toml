@@ -188,7 +188,7 @@ note = "负例五型（删 check／未登记／检查被删等，全内存；漏
 [[face]]
 name = "执法登记"
 kind = "builtin"
-evidence = "runtime/tests/test_enforcement_registry.py:坏料"
+evidence = "toolkit/devices/ledgerdb/tests/unit/test_enforcement_registry.py:坏料"
 note = "十问考题全坏料夹具（删行／谎报／指空／裸 broken／无钟／篡改候选面等→verify 红点名）。"
 
 [[face]]
@@ -212,7 +212,7 @@ note = "法条↔门表接线覆盖面机核三关（钉面在位／执法面在
 [[face]]
 name = "判卷"
 kind = "builtin"
-evidence = "runtime/bench/runner.py:selfcheck_one"
+evidence = "engine/runtime/bench/runner.py:selfcheck_one"
 note = "金标自验三向：金标→必过、无补丁→必 fail、错补丁→必 fail（判卷器自己的变异对照；runtime/tests/test_bench_bank.py ②离线小靶场常驻）。"
 
 [[face]]

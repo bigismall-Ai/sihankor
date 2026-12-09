@@ -34,6 +34,6 @@ debt = "pending"
 [[map]]
 formula_symbol = "plan_cyclic"
 code_symbol = "cycle"
-code_ref = "runtime/sihruntime/policy.py:_check_acyclic"
+code_ref = "engine/runtime/sihruntime/policy.py:_check_acyclic"
 divergence = "法源已拆出 plan_cyclic（GRA-04，计划成环）；代码仍是 policy.py 的 _check_acyclic（旧概念名 cycle），加载计划即判环——名未跟法走，判据一致。"
 debt = "pending"

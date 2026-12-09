@@ -1186,7 +1186,7 @@ name = "accept-retry"
 kind = "engine"
 coverage = "provisional"
 since = "2026-11-19"
-site = "runtime/sihruntime/engine.py"
+site = "engine/runtime/sihruntime/engine.py"
 reason = "先码后法候补数学模型：accept_retry 机关（AGT-21~24 候立）尚无模型册法条——在册执法登记册无对应 fact_id"
 
 [[unit]]
@@ -1195,7 +1195,7 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-02"
-site = "runtime/sihruntime/domainpacks.py"
+site = "engine/runtime/sihruntime/domainpacks.py"
 
 [[unit]]
 name = "py/context_assembler.py:_check_selected_slots"
@@ -1205,11 +1205,11 @@ anchor = "fact"
 fact_id = "CTX-28"
 
 [[unit]]
-name = "runtime/sihruntime/keybroker.py"
+name = "engine/runtime/sihruntime/keybroker.py"
 kind = "engine"
 coverage = "provisional"
 since = "2026-12-01"
-site = "runtime/sihruntime/keybroker.py"
+site = "engine/runtime/sihruntime/keybroker.py"
 reason = "先码后法候补数学模型：钥匙托管机关（P0-3 秘密边界：宿主持钥面＋短效调用资格）在执法登记册无在册法条锚（无对应 fact_id）——本批随裁定补数学册法条"
 
 [[unit]]
@@ -1493,7 +1493,7 @@ anchor = "fact"
 fact_id = "LSE-08"
 
 [[unit]]
-name = "runtime/sihruntime/concurrency.py:acquire"
+name = "engine/runtime/sihruntime/concurrency.py:acquire"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1507,7 +1507,7 @@ anchor = "fact"
 fact_id = "AGT-45"
 
 [[unit]]
-name = "runtime/sihruntime/gateway.py:invoke_device_limited"
+name = "engine/runtime/sihruntime/gateway.py:invoke_device_limited"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1738,105 +1738,105 @@ anchor = "fact"
 fact_id = "RT-12"
 
 [[unit]]
-name = "runtime/sihruntime/artifacts.py:Artifacts"
+name = "engine/runtime/sihruntime/artifacts.py:Artifacts"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-05"
 
 [[unit]]
-name = "runtime/sihruntime/blobstore.py:BlobStore"
+name = "engine/runtime/sihruntime/blobstore.py:BlobStore"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-01"
 
 [[unit]]
-name = "runtime/sihruntime/blobstore.py:collect"
+name = "engine/runtime/sihruntime/blobstore.py:collect"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-04"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:covers_read"
+name = "engine/runtime/sihruntime/context.py:covers_read"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-18"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:payload_hash_of"
+name = "engine/runtime/sihruntime/context.py:payload_hash_of"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-17"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:verify_session"
+name = "engine/runtime/sihruntime/context.py:verify_session"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-04"
 
 [[unit]]
-name = "runtime/sihruntime/named_deletion.py:assert_reconcile"
+name = "engine/runtime/sihruntime/named_deletion.py:assert_reconcile"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-07"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:expand"
+name = "engine/runtime/sihruntime/devices.py:expand"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-22"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:read_file"
+name = "engine/runtime/sihruntime/devices.py:read_file"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:task_done"
+name = "engine/runtime/sihruntime/devices.py:task_done"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-03"
 
 [[unit]]
-name = "runtime/sihruntime/engine.py:Engine"
+name = "engine/runtime/sihruntime/engine.py:Engine"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-07"
 
 [[unit]]
-name = "runtime/sihruntime/gateway.py:Gateway"
+name = "engine/runtime/sihruntime/gateway.py:Gateway"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-14"
 
 [[unit]]
-name = "runtime/sihruntime/policy.py:_validate_capability"
+name = "engine/runtime/sihruntime/policy.py:_validate_capability"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-02"
 
 [[unit]]
-name = "runtime/sihruntime/workorder.py:validate_envelope"
+name = "engine/runtime/sihruntime/workorder.py:validate_envelope"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:_memory_score"
+name = "engine/runtime/sihruntime/devices.py:_memory_score"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1883,28 +1883,28 @@ fact_id = "MEM-13"
 since = "2026-12-01"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:_memory_compact"
+name = "engine/runtime/sihruntime/devices.py:_memory_compact"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-02"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory"
+name = "engine/runtime/sihruntime/devices.py:memory"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-03"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory_retrieve"
+name = "engine/runtime/sihruntime/devices.py:memory_retrieve"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-04"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory_usage"
+name = "engine/runtime/sihruntime/devices.py:memory_usage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2438,12 +2438,12 @@ note = "触发面执法批（2026-11-21）机器执法点：timer/watchdog 执�
 since = "2026-11-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:git_commit"
+name = "engine/runtime/sihruntime/devices.py:git_commit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-11"
-site = "runtime/sihruntime/devices.py"
+site = "engine/runtime/sihruntime/devices.py"
 since = "2026-11-26"
 
 [[unit]]
@@ -2509,28 +2509,28 @@ since = "2026-11-28"
 reason = "先码后法候补数学模型：工具〈roadmap-view〉在执法登记册无在册法条锚（无对应 fact_id）；批67 交付物（用户 2026-11-28 立项「路线视图防腐烂」，工单 WORKORDER-b67；只读视图零代码写入面，通行证登记属立项授权延伸）"
 
 [[unit]]
-name = "runtime/bench/runner.py:coverage_spec"
+name = "engine/runtime/bench/runner.py:coverage_spec"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:append_coverage"
+name = "engine/runtime/bench/runner.py:append_coverage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:judge_coverage"
+name = "engine/runtime/bench/runner.py:judge_coverage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:replay_score"
+name = "engine/runtime/bench/runner.py:replay_score"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"

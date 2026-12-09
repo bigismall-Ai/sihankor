@@ -22,7 +22,7 @@ id = "code-probe-policy"
 note = "代码 AST 判重索引的判据面：扫描根与排除式、精确重复口径（signature_hash＋body_hash）、近似候选口径（token shingle Jaccard）。本批未授权新裁定，故本件不引 ruling id（裁定面零自设）。"
 
 # 扫描根（相对仓根）：py/ 与 runtime 的两个执行根。不扫 runtime/tests（排除式已含 tests）。
-roots = ["py", "runtime/sihruntime", "runtime/bench"]
+roots = ["py", "engine/runtime/sihruntime", "engine/runtime/docs/bench"]
 
 # 排除式：路径任一段命中即排除（目录段名或文件名同名皆中）。
 excludes = ["tests", "test", "generated", "vendor", ".git", "__pycache__", ".mypy_cache", ".pytest_cache", ".venv", "node_modules", "fixtures"]
