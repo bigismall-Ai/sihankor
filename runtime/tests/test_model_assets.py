@@ -15,7 +15,8 @@
 金标⑥（迁移后 20 题闸读数与迁移前闸账逐字节同）是验收实跑面，不进本考卷——
 照施工图验收节由 `runtime/bin/sih bench gate` 全量重跑对 diff。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_model_assets.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -28,9 +29,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from bench import local_bridges as bridges_mod       # noqa: E402
 # 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
@@ -39,7 +37,9 @@ from bench import local_bridges as bridges_mod       # noqa: E402
 # 「可指定模块与夹具的分命令口」。
 from bench import model_assets as ma                 # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 真法源件落点（判据住数据件——结构／大小界／动作闭集全现读）。
 LAW_PATH = PATHS.get("core_law") / "model-assets.toml"

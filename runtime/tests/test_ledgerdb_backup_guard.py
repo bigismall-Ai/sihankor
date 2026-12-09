@@ -18,14 +18,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from ledgerdb import LedgerError  # noqa: E402
 from ledgerdb_backup_guard import (  # noqa: E402
     BACKUP_AUTH_ERROR, DEFAULT_AUTH_ENV, authorized_backup,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 DEFAULT_FIX_TMP = (REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"
                    / "final-audit" / "fix-tmp" / "A36")

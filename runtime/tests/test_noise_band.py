@@ -17,7 +17,8 @@
 就没有「差 ≤ 带值即不劣」这回事；② 修前报「比基线多红」，报不出「锚定零豁免」。
 门名一律从法面现读（带值／名单／锚定名单都不抄进断言字面量）。
 
-跑法：`env PYTHONPATH=runtime python3 -m unittest discover -s runtime/tests -p "test_noise_band.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -31,17 +32,15 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import runtime_tests as RT  # noqa: E402  点名器（py/runtime_tests.py）
 import taskbook as TB  # noqa: E402  任务书闸（py/taskbook.py）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+REPO = REPO_ROOT
 
 POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 

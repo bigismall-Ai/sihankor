@@ -19,12 +19,11 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根／路径句柄）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
-PATHS = boot.paths()
 
 #: 底座四件（ZCode 裁：算 owner、不算「别的设备」；出现在别的设备的测试里不构成 cross）。
 SHARED = {"boot", "pathreg", "desk", "root_resolver"}

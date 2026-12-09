@@ -13,7 +13,8 @@
    拒因一句话模型看不懂正是现场病根；其它缺项提示保持原样（不夹带）。
 
 判定逻辑（_validation_rows／task_done_checks）本批一字不动。
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -21,13 +22,14 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import providers  # noqa: E402
 from sihruntime.devices import PLATES, task_done_notice  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 # 正例形状（说明里必须逐字可 grep 到——模型照抄即可过形状关）
 POSITIVE_BARE = '"validation": ["a1b2c3d4e5f60718"]'

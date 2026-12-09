@@ -10,7 +10,7 @@ hash 不符、canonical payload 哈希不符，以及合法档案重建。每个
 隔离：SIH_LEDGER_DB／SIH_LEDGER_HOME／HOME／TMPDIR 全部指向
 experiments/rigs/ledger-migration-rehearsal/final-audit/fix-tmp/A63/。
 串行单文件跑法：
-    env PYTHONPATH=../py python3 tests/test_ledgerdb_import_archive_validation.py -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 """
 from __future__ import annotations
 
@@ -23,10 +23,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 DEFAULT_ISOLATED_ROOT = (
     REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"

@@ -13,9 +13,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _control_env import CONTROL_ID  # noqa: E402
 from sihruntime import context as ctxmod  # noqa: E402
@@ -28,6 +25,10 @@ from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
 from sihruntime.policy import PolicyError, load_agents, load_plan  # noqa: E402
 from sihruntime.providers import OpenAICompatible  # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 AGENTS = {
     "writer": {

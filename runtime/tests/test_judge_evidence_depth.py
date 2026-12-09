@@ -29,7 +29,8 @@
   ③ **not_found 节点** → failure_excerpt＝输出尾部（构造收集崩输出）；
   ④ **passed 节点** → excerpt 照旧空（回归）；多节点输出**各取各块不串门**。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests -p "test_judge*.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -37,17 +38,15 @@ import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import judge as judgemod          # noqa: E402
 from bench import runner as runnermod        # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 # ══════════════════════════════════════════════════════════════════════
 # 夹具：三种官方输出形（pytest `-rA`／unittest verbose／收集崩）

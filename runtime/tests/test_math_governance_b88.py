@@ -14,7 +14,8 @@
   ⑤ 既有 coverage 考卷与 b88a 桥考卷零回红（两个既有考卷真跑）。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m unittest tests.test_math_governance_b88 -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -26,13 +27,12 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er        # noqa: E402  执法登记扫描器（机械读数用）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 当前模型书公式总数（主仓 255＋活页账规矩册批 PGL-01..03/04/06/09/13/14 七条）。
 FORMULA_TOTAL = 262

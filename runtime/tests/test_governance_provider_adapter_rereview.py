@@ -19,11 +19,6 @@ import threading
 import time
 import unittest
 
-WORKTREE_ROOT = Path(__file__).resolve().parents[2]
-PY_ROOT = WORKTREE_ROOT / "py"
-for path in (WORKTREE_ROOT, PY_ROOT):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
 
 import governance_auth as i3  # noqa: E402
 import governance_provider_adapter as i6  # noqa: E402
@@ -47,6 +42,10 @@ from governance_provider_adapter import (  # noqa: E402
     provider_v4_approval_policy,
     validate_provider_v4,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+WORKTREE_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(WORKTREE_ROOT)
+PY_ROOT = PATHS.get("toolkit_devices")
 
 
 class ReviewExternalProvider:

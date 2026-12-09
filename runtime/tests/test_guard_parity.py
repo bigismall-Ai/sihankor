@@ -11,7 +11,8 @@
 
 跨面装载只在本测试面发生（importlib 按路径加载 py 侧副本）——**代码面零跨面 import**：
 runtime/sihruntime/guard.py 不 import py/ 的任何模块，py/guard.py 不 import runtime/ 的。
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -20,14 +21,12 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import guard as rt_guard  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _load_py_face():

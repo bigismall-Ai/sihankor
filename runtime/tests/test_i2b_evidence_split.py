@@ -7,7 +7,8 @@
     EVI-04 的 ev(refs(gate(c)), gate(c)) 因此不动——改回单件即红。
   三 CTX-18/19 判「判过」不判「读过」；CTX-19 的记账外壳（声明即记账）不许拆。
 
-跑法：仓根 `env PYTHONPATH=runtime python3 -m unittest runtime.tests.test_i2b_evidence_split`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （close 闸按 `runtime/tests/test_*.py` 形状实跑）。
 """
 from __future__ import annotations
@@ -16,11 +17,10 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
 import sys
-sys.path.insert(0, str(REPO / "py"))
 import sys
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 LAW = PATHS.get("core_law")
 MODEL = PATHS.get("core_mathematical_model")

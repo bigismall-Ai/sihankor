@@ -10,7 +10,8 @@
   七、本件同时为同席其余考题面（冲突／清单检查点／工作）提供页构夹具（真政策件）。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_dag
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,13 +19,13 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import dag  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.page import build_page  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 POLICY = load_policy()
 TS = "2026-12-03T00:00:00Z"

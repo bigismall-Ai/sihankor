@@ -7,7 +7,8 @@
   三 账本：`L0/L1 : set content`；`hash(L0)` 已改 `hash(serialize(L0))`，
     且新立 `serialize : set content -> content`、词册有词条、身份波已逐条申报。
 
-跑法：仓根 `env PYTHONPATH=runtime python3 -m unittest runtime.tests.test_i1_turn_graph_ledger`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 （close 闸按 `runtime/tests/test_*.py` 形状实跑）。
 """
 from __future__ import annotations
@@ -16,11 +17,10 @@ import tomllib
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
 import sys
-sys.path.insert(0, str(REPO / "py"))
 import sys
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 LAW = PATHS.get("core_law")
 MODEL = PATHS.get("core_mathematical_model")

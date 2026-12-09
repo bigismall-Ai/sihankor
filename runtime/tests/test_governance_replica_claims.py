@@ -10,12 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-PY_DIR = REPO / "py"
 # The shared OS-fence runner inserts its own code tree first.  These paths keep
 # this test bound to the claims worktree under test.
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(PY_DIR))
 
 from governance_replica.claims import (  # noqa: E402
     DECISION_CLAIM_SCHEMA,
@@ -35,6 +31,10 @@ from governance_replica.claims import (  # noqa: E402
     validate_human_approval_metadata,
 )
 from governance_replica.contracts import EventRef  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 def canonical_json(value) -> bytes:

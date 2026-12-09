@@ -24,7 +24,8 @@
       一个字节不改；
   七、CLI 面：freeze 绿 0／拒冻红 1／缺参用法 2。
 
-跑法：`cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest discover -s tests -p 'test_page_ledger_cutover.py' -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 坏料全住 tempfile——不写 ~/.sih、不碰生产库 ~/.sih/sihankor/ledger.sqlite、不动生产页根
 ledger/；档案一律仓外临时目录。
 
@@ -45,8 +46,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from page_ledger import cli, writer  # noqa: E402
@@ -58,6 +57,8 @@ from page_ledger.migrate import (  # noqa: E402
 )
 from page_ledger.policy import CUTOVER_STREAMS, WATERMARK_KEYS, load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 POLICY = load_policy()
 TS = "2026-12-04T00:00:00Z"

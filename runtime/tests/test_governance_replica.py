@@ -9,12 +9,8 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-PY_DIR = REPO / "py"
 # The shared OS-fence runner inserts its own code tree first.  These two paths
 # deliberately take precedence so this test always exercises this worktree.
-sys.path.insert(0, str(REPO))
-sys.path.insert(0, str(PY_DIR))
 
 from governance_ledger import Ledger  # noqa: E402
 from governance_replica import (  # noqa: E402
@@ -32,6 +28,10 @@ from governance_replica import (  # noqa: E402
     decode_event_page,
     serialize_event_page,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 class RejectingFreezer:

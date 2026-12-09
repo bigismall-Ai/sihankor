@@ -17,7 +17,8 @@
   八 批签剂量阀：一批超上限＝拒；同会话人签到阈值后放行须填理由。
   九 fail-closed：词典锁表漂了 → 网关拒（这台设备不干活）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,15 +28,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import guard as rt_guard  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 SECRET = "sk-abcdefghijklmnopqrstuvwx"
 

@@ -6,7 +6,8 @@
   二、check（读面）：判一条草稿能不能入册（干跑，**不落盘**）。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_intake_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 替身草稿一律落临时目录（不碰仓内任何件）；check 面只读，不许落件。
 """
@@ -19,10 +20,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 TOOL = "intake"
 

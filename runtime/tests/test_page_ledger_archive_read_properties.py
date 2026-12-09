@@ -7,8 +7,8 @@
 行数不符及 legacy_rows 不符；另证零页回退不扫描档案、有页时缺席档案必须红。
 
 跑法（串行单文件；调用方须先隔离 SIH_LEDGER_DB／SIH_LEDGER_HOME／HOME／TMPDIR）：
-    env PYTHONPATH=.:../py python3 -m unittest discover -s tests \
-        -p 'test_page_ledger_archive_read_properties.py' -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 所有页均由生产 ``writer.emit`` 落盘；不替换内部字段、不 monkeypatch 生产函数。
 """
@@ -23,8 +23,6 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import archive_read, migrate, writer  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
@@ -35,6 +33,8 @@ from page_ledger.read import (  # noqa: E402
     rows_if_available,
     stream_has_pages,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 STREAMS = ("gate", "lease", "taskbook-runs")
 KINDS = {"gate": "gate_run", "lease": "lease_event",

@@ -30,7 +30,8 @@ replay_score，登记见 core/law/enforcement-registry.toml 的 AGT-40 行）。
 
 零真模型调用：本批用夹具 provider ＋法源册真读（真跑归主编排）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_judge_coverage_gate.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -44,16 +45,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import judge as judgemod        # noqa: E402
 from bench import runner as runnermod      # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 class CoverageGateBase(unittest.TestCase):
