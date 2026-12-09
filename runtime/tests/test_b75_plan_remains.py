@@ -13,7 +13,7 @@
 #   ⑧ 非 minimax provider＝零行为变化（不查、不落行）；
 #   ⑨ bench 接线：minimax provider → pre/post 两行落账（阶段闭集正确）；
 #   ⑩ 接入件不因本行被拒载（本机 .sih/keys.toml 带余额端点行，席装载器仍能装载）。
-# 跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_b75_plan_remains.py" -v
+# 跑法：python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
 import json
 import os
@@ -23,12 +23,10 @@ import unittest
 import urllib.error
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(REPO / "runtime"))
 import plan_remains as pr  # noqa: E402
 from bench import cli as benchcli  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 # 待开口：bench 的函数级读面（runner／bank／judge／semantic_gate／local_bridges 等）
 # 无命令口——CLI 注册表「bench」行只有 list／prepare／selfcheck／gate／run／

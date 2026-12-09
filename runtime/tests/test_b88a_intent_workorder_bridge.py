@@ -17,7 +17,8 @@ ChatEngine._intent_tree_cells，登记见 core/law/enforcement-registry.toml 的
   ⑤ 非 intent_pre 会话旧路径零漂移（键集与哈希都不动）。
 
 跑法：
-  cd runtime && env PYTHONPATH=. python3 -m unittest tests.test_b88a_intent_workorder_bridge -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -29,14 +30,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))                    # chat 写侧（e2e 对表用）
 
 import chat_entry as ce                                # noqa: E402  chat 写侧
 import intent_events as ie                             # noqa: E402  侧账 API（写侧）
 from sihruntime import workorder as womod              # noqa: E402  runtime 读账侧
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 # 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
 # devices／providers／context／workorder 等）无命令口——CLI 注册表只有「runtime」
 # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口

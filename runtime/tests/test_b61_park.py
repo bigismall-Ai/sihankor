@@ -38,10 +38,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-for p in (str(REPO / "py"), str(REPO / "runtime")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime import convergence as conv  # noqa: E402
@@ -56,6 +52,9 @@ from bench import runner as rn  # noqa: E402
 # scorecard／report 七口（题库与跑批级），给不出模块级函数；待设备开口
 # 「可指定模块与夹具的分命令口」。
 from sihruntime.providers import PROVIDERS, _final  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
 
 class _CaptureProvider:

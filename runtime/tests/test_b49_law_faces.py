@@ -12,7 +12,8 @@ mock/夹具，零外部依赖、不碰考场机、不碰 docker），每条红�
   ANC-09 证据件必带种类 —— 每份证据都标了种类，且在四值闭集里。
   ANC-10 不可信通道收口 —— 出口必为候选对象＋证据草案，碰不到执行面。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_b49_law_faces.py`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -25,11 +26,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 import chat_proposer  # noqa: E402
@@ -43,6 +39,10 @@ from sihruntime.devices import PLATES, DeviceError, git_commit, snapshot_tree  #
 from sihruntime.engine import Engine, Session  # noqa: E402
 from sihruntime.gateway import Gateway  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _git(cwd: Path, *args: str) -> str:

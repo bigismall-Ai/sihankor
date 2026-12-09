@@ -28,7 +28,8 @@
   idx 96  tool.returned    report_verdict  （同轮最后一条＝启发式误归属现场）
 
 跑法：
-  cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_coldface_precise
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -37,11 +38,12 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import coldface  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 政策夹具（照 test_ctx_cold_hot.py 的 POLICY 形——[cold_face] 段两格）。
 POLICY = {"source_whys": ["duplicate-identical", "cold-evidence"], "entry_cap": 12}

@@ -29,10 +29,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-for p in (str(REPO / "py"), str(REPO / "runtime"), str(Path(__file__).resolve().parent)):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 import failure_set as fs  # noqa: E402
 from bench import bank as bankmod  # noqa: E402
@@ -43,6 +39,7 @@ from bench import bank as bankmod  # noqa: E402
 from bench import judge as judgemod  # noqa: E402
 from bench import verify_targets_migrate as vtm  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 ADAPTERS = PATHS.get("core_law") / "judge-adapters.toml"

@@ -22,11 +22,10 @@ import re
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
 import sys
-sys.path.insert(0, str(REPO / "py"))
 import sys
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 BOOK = PATHS.get("core_mathematical_model") / "agent-runtime.toml"
 POLICY = PATHS.get("core_law") / "liveness-policy.toml"

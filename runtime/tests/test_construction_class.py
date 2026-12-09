@@ -9,8 +9,8 @@ output_schema.targets 开集）、验收＝验证管线全绿（包线 accept_cm
 core/law/budget-policy.toml（[scene."task.construction".run]，0＝不设）；本件只求值
 ——期望值从政策件/册子现读，不抄闭集进断言字面量。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \\
-      -p "test_construction_class.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,8 +24,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import workorder as womod                       # noqa: E402
 from sihruntime.devices import DeviceError, present             # noqa: E402
@@ -36,11 +34,11 @@ from sihruntime.policy import load_capability_set, load_tasks   # noqa: E402
 from sihruntime.providers import PROVIDERS                      # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"

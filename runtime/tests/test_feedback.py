@@ -19,8 +19,8 @@
 跑法（R84.3／R84.4：测试经引导件 boot，命令级行为经 boot.call 跑真入口）：
     runner：runtime-tests --run-manifest <清单件>（逐件一进程，导入环境由 runner 给）
     裸跑：cwd＝仓根，discover 起点＝tests 键当前位（现算：
-          env PYTHONPATH=py python3 -c "import boot; print(boot.paths().get('tests'))"），
-          再跑 env PYTHONPATH=.:py:runtime python3 -m unittest discover -s <该位> -p test_feedback.py
+          python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 定性（R84.3）：owner＝feedback。凡登记子命令（register／list／verify／verify-anchors／
 park／promote／discard／execute／recheck）覆盖的行为一律走 ``boot.call("feedback", …)``，
@@ -48,7 +48,6 @@ from pathlib import Path
 import boot  # noqa: E402  唯一引导件（根／路径句柄／按名命令句柄／按名跑设备）
 
 REPO_ROOT = boot.repo_root()
-PATHS = boot.paths()
 import pathreg  # noqa: E402  共享解析库（boot.paths 已放入导入面；沙箱根经它取键）
 # 归属清单 ownership.csv：device=feedback，current_runner=runtime-tests runner。
 # 本件 owner＝feedback、dispatch＝cross（另直 import enforcement-registry 8 处——该设备
@@ -63,6 +62,8 @@ import enforcement_registry as ereg  # noqa: E402
 # 设备自测：feedback 自身内部函数（Ctx／read_chain／load_policy 等）无命令口，
 # 保留直 import；导入环境由 runner 给（本件 owner 设备在 py，由固定通道覆盖）。
 import feedback as fb  # noqa: E402
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
 
 
 def _declared(reg, rel):

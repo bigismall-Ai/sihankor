@@ -20,8 +20,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import gateway as gwmod  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
@@ -31,6 +29,10 @@ from sihruntime.exec_audit import EXEC2_EVENT_TYPES  # noqa: E402
 from sihruntime.gateway import ApprovalRequired, Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from _approval_keys import install_keyring, sign_for  # noqa: E402  P0-1 审批认证夹具
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 AGENTS = {
     "reader": {"tools": ["run_tests", "read_file"],

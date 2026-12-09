@@ -23,7 +23,8 @@
   ⑦ 语义闸 `_read_fill_shape` 不再向上限参数传值。
   ⑧ **守门考题**：全仓配置件扫描——「限模型输出量」类键只许一处；会计账类必须为 0。
 
-跑法：cd runtime && PYTHONPATH=. python3 -m unittest discover -s tests -p "test_b26_token_ledger.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -37,16 +38,15 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import runner as runnermod      # noqa: E402
 from sihruntime import providers as provmod  # noqa: E402
 from sihruntime.intentpipe import fill as fillmod  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 守门考题的扫描面（工单 §考题 8 点名的三处）。
 SCAN_FILES = [

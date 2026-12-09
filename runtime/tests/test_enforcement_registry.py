@@ -11,7 +11,8 @@
 九 双面：staged 坏 schema 拒＋单行 revert 指引；HEAD 面改 status/enforcers/tests 无 ruling→红；
 十 扫描器：candidates.tsv 手改→自证红；种子集漏一→观察项报告不红。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 坏料全住 tempfile／内存（照 claim_checks 先例：跑考题不改盘上法册）。
 """
 from __future__ import annotations
@@ -27,18 +28,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(ROOT / "py"))
-sys.path.insert(0, str(ROOT))
 
 import enforcement_registry as er  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = ROOT
 # 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
 # 「enforcement-registry」行只有 scan／stats／verify／--staged 四口，
 # 且都只认本仓；待设备开口「可传仓根与账路的命令口」。

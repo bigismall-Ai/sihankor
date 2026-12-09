@@ -22,8 +22,8 @@ git_commit 工牌），终局 diff 若按「当前 HEAD」抽，就只剩最后�
 判卷同款复核：抽出的 diff 真往**基底副本**上 `git apply` 一遍（判卷容器
 就是这一步把卷打挂的）——打得上才算数。
 
-跑法：cd <repo> && env PYTHONPATH=src python3 -m unittest discover \
-      -s tests -p "test_diff_baseline.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -36,11 +36,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import runner as runnermod      # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
 #: 夹具 provider（剧本演员）——零真模型调用，只验机关。
 FIXTURE_PROVIDER = "scripted-writer"

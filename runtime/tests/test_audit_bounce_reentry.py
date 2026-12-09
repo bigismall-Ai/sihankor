@@ -28,7 +28,8 @@
         （结构化 transport_kind／契约括号头／旧账启发三道）。
         考题：合成确定性死／真传输死（新形＋旧形）／真判负／其余，桶各就各位。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_audit_bounce_reentry.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -41,9 +42,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import engine as engine_mod  # noqa: E402
@@ -55,6 +53,10 @@ from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import (  # noqa: E402
     ScriptedSelf, ScriptedVerifier, ScriptedWriter)
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 # ══════════════════════════════════════════════════════════════════════
 # 修 1 考题：合成「apply 拒收→打回重入」账，grep 对重入 t0 归档请求串

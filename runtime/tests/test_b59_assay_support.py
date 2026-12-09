@@ -6,7 +6,8 @@
   负例二  删一处源（反馈账删件）→该格标缺、不造数（D 规矩「不编造」）
   负例三  篡改投影头部源哈希→闸红（D 规矩「零指纹漂移」）
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_b59_assay_support.py`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 形制：全离线 mock（临时牙床＝仓内 tmp 副本＋改源副本）＋真仓冒烟（只读跑真仓源件）。
 """
 from __future__ import annotations
@@ -18,13 +19,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import assay_support  # noqa: E402  投影生成器（只读采集＋机械渲染）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 TOOL = PATHS.get("assay_support_src")
 PY = sys.executable

@@ -13,7 +13,8 @@
 本件只钉行为，不改引擎（runtime/sihruntime/engine.py 一字不动）——矩阵是考题，
 不是实现方案。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_finish_rule_matrix.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,12 +25,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import _control_env  # noqa: F401,E402  旧式 str 任务白名单（import 即生效）
 from sihruntime.engine import Engine, wo_event_kinds  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _git(cwd: Path, *args: str) -> str:

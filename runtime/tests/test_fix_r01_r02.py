@@ -24,7 +24,8 @@
   ⑤ 单进程回归：append/head/render 与修前同序列同哈希（oracle＝canon 现算）；
   ⑥ 空验收命令（accept_cmds=[]）→ 维持现行拒（all([]) 不放行——空＝没判过）。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 discover -s tests -p "test_fix_r01_r02.py" -v`
 """
 from __future__ import annotations
@@ -39,9 +40,6 @@ import unittest
 from multiprocessing import get_context
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402
 
 from sihruntime import workorder as womod  # noqa: E402
@@ -49,6 +47,10 @@ from sihruntime.canon import (GENESIS, canonical_json, chain_hash)  # noqa: E402
 from sihruntime.engine import Engine, EngineError  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"

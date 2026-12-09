@@ -15,7 +15,7 @@
 #   ⑧ 红线·确定律面：渲染器不 import datetime/time/random（无渲染时刻无随机）；
 #   ⑨ 册盘对表：cli-registry 的 usage 与头注首行逐字同（自报门合并零意外）；
 #   ⑩ stats 接口确定性：同登记册两调回执全等。
-# 跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_b67_roadmap_view.py" -v
+# 跑法：python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
 import json
 import os
@@ -27,10 +27,9 @@ import unittest
 import ast
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 import roadmap_view as rv  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 RENDERER = PATHS.get("file_py_roadmap_view_py")

@@ -4,9 +4,10 @@ R7 补丁锁）＋ 第⑦件（重复同结果不收敛检测）。
 全 mock：零真模型调用、零真端口、零真容器。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_b42_liveness.py -q
-  cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \
-      -p "test_b42_liveness.py" -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -19,12 +20,6 @@ import time
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-for _p in (str(RUNTIME), str(RUNTIME.parent)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
 
 from sihruntime import liveness                                # noqa: E402
 from sihruntime import providers                               # noqa: E402
@@ -39,7 +34,9 @@ from bench import runner as runnermod                          # noqa: E402
 # 「可指定模块与夹具的分命令口」。
 from bench import judge as judgemod                            # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 REAL_POLICY = PATHS.get("core_law") / "liveness-policy.toml"
 
