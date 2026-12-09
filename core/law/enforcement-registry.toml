@@ -123,7 +123,7 @@ fact_id = "AGT-01"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "接门批已接（真机运行时门）：执法点＝网关开工查章程（gateway.py Reject AGT-01「没有章程不许开工」）；行为钉＝runtime/tests/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）（门跑时真执行该条）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -132,7 +132,7 @@ fact_id = "AGT-02"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "接门批已接（真机运行时门）：执法点＝网关 _plate 铭牌判名拒＋store/session 注入面四查（Reject AGT-02）；行为钉＝runtime/tests/test_mvp.py::未登记工具拒（真跑）（门跑时真执行该条）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_mvp.py::未登记工具拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -141,7 +141,7 @@ fact_id = "AGT-03"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "接门批已接（真机运行时门）：执法点＝网关逐步落账＋devices AGT-03 拒单（叙述形必拒）；行为钉＝runtime/tests/test_gateway_diff.py::逐步落账（真跑）（门跑时真执行该条）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway", "runtime/sihruntime/devices.py:task_done"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools", "runtime/sihruntime/devices.py:task_done"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_gateway_diff.py::逐步落账（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -158,7 +158,7 @@ fact_id = "AGT-06"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "接门批已接（真机运行时门）：执法点＝网关预算双闸（模型 token／外部调用，Reject AGT-06）；行为钉＝runtime/tests/test_budget_actuals.py::预算双闸实付口径（真跑）（门跑时真执行该条）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_budget_actuals.py::预算双闸实付口径（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -175,8 +175,8 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-10"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝runtime/tests/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）。P0-1 批（2026-12-01）执法点加了第四查（认证回执验签——判据住 core/law/approval-auth-policy.toml，缺件/坏件 fail-closed；by 自报不算批准），执法点仍是同一个 Gateway 类；第四查的行为钉＝runtime/tests/test_approval_auth.py（已钉进 core/law/gate-wiring.toml 的「真机运行时」钉面，门跑时真执行）。〔登记册 tests 行未加第二条：改登记必挂已签裁定，本单不签，故行为钉由门钉面承接〕"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝runtime/tests/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）。P0-1 批（2026-12-01）执法点加了第四查（认证回执验签——判据住 core/law/approval-auth-policy.toml，缺件/坏件 fail-closed；by 自报不算批准），执法点仍是同一个 Tools 类；第四查的行为钉＝runtime/tests/test_approval_auth.py（已钉进 core/law/gate-wiring.toml 的「真机运行时」钉面，门跑时真执行）。〔登记册 tests 行未加第二条：改登记必挂已签裁定，本单不签，故行为钉由门钉面承接〕"
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_exec_audit.py::审批面三查（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -193,7 +193,7 @@ fact_id = "AGT-12"
 book = "agent-runtime.toml"
 status = "broken"
 note = "执法点＝铭牌册工具闭集（push 工具不在册、_plate 必拒——结构性缺席执法）；门表外（witness 公式级见证在位）；接门批留红：留红码=no-enforcer——铭牌册工具闭集执法点缺位（结构性缺席执法），无可挂门表的执法点"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 watchers = ["执法登记"]
 deadline = "接门批"
 
@@ -210,7 +210,7 @@ fact_id = "AGT-15"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "执行面自述：每次动手在账上自报当时那张铭牌（effect／risk／plate_sha16 三格），事后不许拿今天的码反推——离线考题真跑（红臂事后改铭牌册而账面自述不变）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_b49_law_faces.py::AGT-15 执行面自述（当时铭牌三格＋事后不许反推）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 [[entry]]
@@ -236,7 +236,7 @@ fact_id = "AGT-18"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "接门批已接（真机运行时门）：执法点＝封口指纹对表拒（gateway.py Reject AGT-18——考题一个字不能变）；行为钉＝runtime/tests/test_anchors_ext.py::封口指纹对表拒（真跑）（门跑时真执行该条）"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_anchors_ext.py::封口指纹对表拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 
@@ -279,7 +279,7 @@ fact_id = "AGT-14"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "enforced-with-note：gateway._spent_tokens 现为**账面实付逐条相加**（model.responded＋external.called 两型——第 8 检合成账本同口径复算真绿）；C1 已结：口径归属＝实付制（口径批 law/budget-actuals 合并 473192a，用户裁定原话「一本账（实付制，估算只预警不判死）」已裁同意 2026-11-14；估算 model.requested.input_tokens 出判死面只进预警）——R2-13 挂钟已兑、人工重定性已录（R2-12），upgrade_when 钟摘除"
-enforcers = ["runtime/sihruntime/gateway.py:Gateway"]
+enforcers = ["engine/runtime/sihruntime/tools.py:Tools"]
 tests = [{ type = "claim-check", ref = "claim_checks.py:spent_tokens_sums_ledger（第 8 检：合成 mini 账本 subprocess 网关同口径复算＋自报篡改负例）", runned_by = "防漂" }]
 watchers = ["执法登记", "防漂"]
 
@@ -2159,7 +2159,7 @@ upgrade_when = "test-appears"
 fact_id = "NPL-18"
 book = "nameplate-registry.toml"
 status = "pure_law"
-note = "不擅自降级（走不通原路径必停下并上报，不许自动改换模型或执行路径）——正文住 nameplate-registry.toml NPL-18（intake 通道写入），见证夹具住 py/witness/NPL-18.toml（正例二臂＋负例二臂）；现状查证：runtime/sihruntime/providers.py:1647 未知模型端口即拒、runtime/sihruntime/gateway.py:232 守卫装载失败即拒（均装载即验，非本条执法点）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+note = "不擅自降级（走不通原路径必停下并上报，不许自动改换模型或执行路径）——正文住 nameplate-registry.toml NPL-18（intake 通道写入），见证夹具住 py/witness/NPL-18.toml（正例二臂＋负例二臂）；现状查证：runtime/sihruntime/providers.py:1647 未知模型端口即拒、engine/runtime/sihruntime/tools.py:232 守卫装载失败即拒（均装载即验，非本条执法点）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
 
@@ -2318,7 +2318,7 @@ fact_id = "AGT-45"
 book = "agent-runtime.toml"
 status = "enforced"
 note = "并发硬上限：construction／research 各 4 个跨进程 flock 槽；taskbook 派单、网关工具执行、评测 harness 三处真拦。"
-enforcers = ["runtime/sihruntime/concurrency.py:acquire", "py/taskbook.py:dispatch", "runtime/sihruntime/gateway.py:invoke_device_limited"]
+enforcers = ["runtime/sihruntime/concurrency.py:acquire", "py/taskbook.py:dispatch", "engine/runtime/sihruntime/tools.py:invoke_device_limited"]
 tests = [{ type = "gate-selftest", ref = "runtime/tests/test_concurrency_limit.py::4+4槽位/满位拒绝/释放恢复/worker钳制", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
 

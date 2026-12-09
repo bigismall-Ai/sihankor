@@ -47,7 +47,7 @@
 | 解析器/α 规范形/身份派生/潮汐判定 | py/tide_poc.py（1323 行；TID-05/06/10/11/12 求值） | 复用，φ 的路径级判定内核 |
 | 有限赋值求值（缺项即红，不默认真） | py/witness.py L13-18 | 复用，φ 的谓词求值器 |
 | 意图链 Φ 四函数（精确有理、夹具即单测） | py/intent_chain.py L66-97（INT-09..12 逐式） | 复用，φ 的概率侧算子（有理域确定性） |
-| 运行时网关（唯一副作用点执法） | runtime/sihruntime/gateway.py L1-15 | 复用，φ 的执行前闸 |
+| 运行时网关（唯一副作用点执法） | engine/runtime/sihruntime/tools.py L1-15 | 复用，φ 的执行前闸 |
 | 五层近邻漏斗（只列不判） | py/probe.py L9「本件不是闸，不拦任何东西」 | 复用，φ 的导航辅助（明确不是判定） |
 
 **ε（证据）**
@@ -79,7 +79,7 @@
 | 链条＝锚点图上路径 | 三族一张图 DAG；波及面=正向闭包；无环强制 | GRA-01/04、TID-01（tide-transaction.toml L16-49、L82-88） | 复用 |
 | 逐边判定内核 | 涨落两趟逐边回执、闭合三条件、全成或全退 | TID-03/04/05/06/10/11/12（同文件 L97-171） | 复用 |
 | 判定 D | 潮汐 commit/rollback（GRA-12）；证据 pass/fail/unknown（EVI-01）；处置 auto/packet/ruling（signoff-policy.toml L14）；近邻处置 distinct/withdraw/escalate（BACKLOG.md L26） | 三套三值散落 | 复用素材；统一 D 原语**新增**（见 3.4） |
-| 内环 | 门＋网关＋潮汐（全确定性、双跑逐字节一致——ROADMAP.md D7/D10 验收行） | py/gates.py、runtime/sihruntime/gateway.py、py/tide_poc.py | 复用，内环本体已在 |
+| 内环 | 门＋网关＋潮汐（全确定性、双跑逐字节一致——ROADMAP.md D7/D10 验收行） | py/gates.py、engine/runtime/sihruntime/tools.py、py/tide_poc.py | 复用，内环本体已在 |
 | 外环雏形 | 修订链＋冻结考题组＋录音对表＋预注册实验＋PCM | eye-policy.toml L16-17；experiments/exp-runtime-ab/PREREG-C4.md §〇 | 复用机制；校准回路**新增**（见 3.7） |
 | 执行平面（代码域） | runtime 全套：engine（事件溯源）＋gateway（唯一副作用点）＋devices（铭牌）＋policy（工牌/计划）＋cli（run/forms/approve/replay/rollback） | runtime/sihruntime/；runtime/README.md §目录 L95-120 | 复用；Executor 抽象**新增薄层**（见 3.5） |
 | 铁鸟对照执行 | 七件设备＋两件组件＋网关独拼＋PCM | py/ironbird/（gateway.py 文档串 L4-20 列执法条款） | 复用，Executor 的地面对照台 |
@@ -136,15 +136,15 @@
 
 **3.1 锚点代数层**｜复用：tide_poc 解析器/身份派生、NPL 铭牌机制、intake 通道、词册/符号/夹具流水线。新增：锚点条款入册（落位待决策 1）＋锚点注册时的 τ/S 字段机械抽取（最小实现：scaffold.py 已机械推 sig 的路子，L14「sig 按 --in/--out 机械推」，照搬到锚点注册门）。
 
-**3.2 两条不可信输入通道统一收口（拍板 2）**｜复用：判同通道＝intent_chain.py 全套原样（塔强依赖、缺席即红）；提案生成通道骨架＝intake 干跑/写回闸＋scaffold 的 resolved=false 待签草稿语义（py/scaffold.py L12「生成物全部 resolved=false 语义＝待签草稿……人点头才落正」）。新增：(a) LLM 提案上游——LLM 只能产「一句话规格＋候选对象＋证据草案」，落 drafts/（已 gitignore，scaffold.py L12 先例），永不出现在正册；(b) 收口立法一条（AGT 风格）：「不可信通道出口必为候选对象＋证据草案，不得直触执行平面」——执法挂网关（AGT-02 工具必在铭牌的同款拦截，runtime/sihruntime/gateway.py L56-60）。判同通道出口同样包装成候选对象（judgment 卡即候选，py/intent_chain.py L352-353 card 结构）。
+**3.2 两条不可信输入通道统一收口（拍板 2）**｜复用：判同通道＝intent_chain.py 全套原样（塔强依赖、缺席即红）；提案生成通道骨架＝intake 干跑/写回闸＋scaffold 的 resolved=false 待签草稿语义（py/scaffold.py L12「生成物全部 resolved=false 语义＝待签草稿……人点头才落正」）。新增：(a) LLM 提案上游——LLM 只能产「一句话规格＋候选对象＋证据草案」，落 drafts/（已 gitignore，scaffold.py L12 先例），永不出现在正册；(b) 收口立法一条（AGT 风格）：「不可信通道出口必为候选对象＋证据草案，不得直触执行平面」——执法挂网关（AGT-02 工具必在铭牌的同款拦截，engine/runtime/sihruntime/tools.py L56-60）。判同通道出口同样包装成候选对象（judgment 卡即候选，py/intent_chain.py L352-353 card 结构）。
 
 **3.3 边级契约**｜新增一条公式（ONT-04 的谓词化扩展：连接不只口型相等，还须 pre 谓词在源端成立、post 谓词由判定内核复算）。复用：witness 有限赋值求值器求 pre/post（py/witness.py L13-18）。最小实现：契约谓词写进锚点 spec（NPL-01 三格的 spec 格内），判定内核逐边调 witness。
 
-**3.4 统一判定 D 与隔离区**｜新增：判定表数据件（P3 形式，条件列→D 三值，全数据件化、负例自证）；quarantine 事件型（账本事件闭集扩员，走裁定——先例：RUL context-ledger 定事件形状、RUL preflight-screws 事件闭集五型→六型）。复用：三套现有三值（commit/rollback、pass/fail/unknown、auto/packet/ruling）映射进 D；隔离过期挂 GRA-13/CTX-12 的派生陈旧口径。最小实现：映射表＋判定表各一件数据件，gate.evaluated 事件带 D 值（runtime/sihruntime/gateway.py L269-275 已有 evaluate_gate 骨架，扩 verdict 集即得）。
+**3.4 统一判定 D 与隔离区**｜新增：判定表数据件（P3 形式，条件列→D 三值，全数据件化、负例自证）；quarantine 事件型（账本事件闭集扩员，走裁定——先例：RUL context-ledger 定事件形状、RUL preflight-screws 事件闭集五型→六型）。复用：三套现有三值（commit/rollback、pass/fail/unknown、auto/packet/ruling）映射进 D；隔离过期挂 GRA-13/CTX-12 的派生陈旧口径。最小实现：映射表＋判定表各一件数据件，gate.evaluated 事件带 D 值（engine/runtime/sihruntime/tools.py L269-275 已有 evaluate_gate 骨架，扩 verdict 集即得）。
 
 **3.5 Executor 抽象（拍板 1）**｜复用：代码域执行全套＝runtime engine/gateway/devices/cli（investigate→apply→verify→commit 四步＋人签绑树哈希，runtime/README.md L54-59）；铁鸟为地面对照台。新增：Executor 接口薄层（落点待决策 5），接口面最小四操作：submit(候选/组件)、approve 流（复用 AGT-10 审批绑动作哈希）、rollback（复用 runtime 硬回滚）、observe（账本事件流）。当前唯一实现 CodeExecutor 直挂 runtime；**泛化位＝接口不硬编码**：新域能力只许以「新设备＋新铭牌＋新计划」形态从数据件进（NPL/ONT-15/ONT-17 先例），阶段后期泛化不得动内环——立法一条并给机械验收（阶段 5 的「内环零改动」diff 检查）。
 
-**3.6 复现边界补全**｜复用：ledger 事件扩员模式（ctx@1 先例，ROADMAP D22）；录音面。新增：model.requested 事件加 model_version、sampling（temperature/seed/top_p）字段（现只带 ctx_hash/input_tokens，runtime/sihruntime/gateway.py L216-225）；服务端非确定性声明字段（determinism∈{byte-exact, contractual}）。最小实现：三字段＋replay --check 加一查。
+**3.6 复现边界补全**｜复用：ledger 事件扩员模式（ctx@1 先例，ROADMAP D22）；录音面。新增：model.requested 事件加 model_version、sampling（temperature/seed/top_p）字段（现只带 ctx_hash/input_tokens，engine/runtime/sihruntime/tools.py L216-225）；服务端非确定性声明字段（determinism∈{byte-exact, contractual}）。最小实现：三字段＋replay --check 加一查。
 
 **3.7 外环校准器**｜复用：PCM 双侧对照骨架（py/ironbird/pcm.py）、预注册纪律（PREREG-C4.md §〇 两段冻结）、修订链、check_c4.py 零 LLM 判卷模式（experiments/exp-runtime-ab/C4-RUNNER-CONTRACT.md §三）。新增：度量台账事件型（故障/成本三量纲分记，不合流）；校准工具（吃账本出 Pareto 报告，只提名不裁决——H2 候选）；故障判定主体立法（待决策 6）先行。
 

@@ -10,7 +10,7 @@
 #
 # 授权链：**AGT-10「副作用须人签」的入册裁定（agent-runtime-enrolled）** → 本件 →
 #   runtime/sihruntime/approval_auth.py（签发与验签）＋
-#   runtime/sihruntime/gateway.py（执行前闸）＋
+#   engine/runtime/sihruntime/tools.py（执行前闸）＋
 #   runtime/sihruntime/exec_audit.py（审计分子）＋
 #   runtime/sihruntime/cli.py（命令面 keygen／sign／verify）按本件求值。
 #

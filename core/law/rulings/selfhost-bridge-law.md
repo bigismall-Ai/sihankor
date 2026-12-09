@@ -42,4 +42,4 @@
 - 测试夹具用完删净（考题九组＋牢笼四例全绿；全套 unittest 基线不破）。
 - 试点读数的原始素材（五轮账本、会话目录）存自举试点区，本件只留结论与指针。
 
-来源：runtime/sihruntime/engine.py（AGT-07 收口点、_auto_deliver_at_exhaustion、_judge_and_finish accept_timeout_s）；runtime/sihruntime/gateway.py（invoke marks）；py/gates.py（--face session、load_gate_faces）；core/law/gate-faces.toml（跳过清单数据件）；core/law/workorder-policy.toml（包线闭集）；core/law/rulings/construction-class-law.md（施工类验收管线通行形）；runtime/tests/test_selfhost_bridge.py（考题九组）；runtime/tests/test_shell_jail.py（牢笼四例）
+来源：runtime/sihruntime/engine.py（AGT-07 收口点、_auto_deliver_at_exhaustion、_judge_and_finish accept_timeout_s）；engine/runtime/sihruntime/tools.py（invoke marks）；py/gates.py（--face session、load_gate_faces）；core/law/gate-faces.toml（跳过清单数据件）；core/law/workorder-policy.toml（包线闭集）；core/law/rulings/construction-class-law.md（施工类验收管线通行形）；runtime/tests/test_selfhost_bridge.py（考题九组）；runtime/tests/test_shell_jail.py（牢笼四例）

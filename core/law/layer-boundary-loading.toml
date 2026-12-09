@@ -5,7 +5,7 @@
 #   ①符号面：从模型书 layer-boundary.toml 的 ONT-03 expression 机械抽符号集，
 #     与本册 [[rule]].symbols 声明的期望符号集对表（册↔册：册改了而本册没跟上＝红）。
 #   ②结构面：每个符号在码侧有 AST 锚点（存在性／形态／计数／先后），对
-#     runtime/sihruntime/gateway.py 做结构断言（册↔码：码改了而本册没跟上＝红）。
+#     engine/runtime/sihruntime/tools.py 做结构断言（册↔码：码改了而本册没跟上＝红）。
 #   ③见证面：同义副本（夹具册 py/witness/layer-boundary.toml）里 ONT-03 必须有正反两臂
 #     （正例＝真、负例＝假）——无负臂＝假夹具，红。
 #
@@ -44,18 +44,18 @@ note = "同义副本（见证夹具册）：ONT-03 须有 expected=true 与 expe
 fact_id = "ONT-03"
 semantic_label = "总台独拼"
 symbols = ["D", "c", "compose", "gateway", "plan.of"]
-code = "runtime/sihruntime/gateway.py"
+code = "engine/runtime/sihruntime/tools.py"
 note = "compose(c) = gateway(plan.of(c)) ∧ plan.of(c) ⊆ D：拼装只许总台动手（唯一拼装面＝网关的 invoke），且计划元素必先过设备域（铭牌册 PLATES）才准拼。"
 checks = [
-  { kind = "class", name = "Gateway" },
-  { kind = "method", class = "Gateway", name = "invoke" },
-  { kind = "param", class = "Gateway", method = "invoke", name = "tool" },
+  { kind = "class", name = "Tools" },
+  { kind = "method", class = "Tools", name = "invoke" },
+  { kind = "param", class = "Tools", method = "invoke", name = "tool" },
   { kind = "import", name = "PLATES" },
-  { kind = "use", name = "IMPL", in_class = "Gateway", in_method = "invoke", min = 1 },
-  { kind = "use", name = "IMPL", in_class = "Gateway", in_method = "invoke", outside_max = 0 },
-  { kind = "subscript", name = "PLATES", in_class = "Gateway", in_method = "invoke", min = 1 },
-  { kind = "attr_use", name = "_plate", in_class = "Gateway", in_method = "invoke", min = 1 },
-  { kind = "before", first = "PLATES", second = "IMPL", in_class = "Gateway", in_method = "invoke" },
+  { kind = "use", name = "IMPL", in_class = "Tools", in_method = "invoke", min = 1 },
+  { kind = "use", name = "IMPL", in_class = "Tools", in_method = "invoke", outside_max = 0 },
+  { kind = "subscript", name = "PLATES", in_class = "Tools", in_method = "invoke", min = 1 },
+  { kind = "attr_use", name = "_plate", in_class = "Tools", in_method = "invoke", min = 1 },
+  { kind = "before", first = "PLATES", second = "IMPL", in_class = "Tools", in_method = "invoke" },
 ]
 
 [[rule]]
@@ -122,6 +122,6 @@ semantic_label = "设备面不得直连总台"
 code = "runtime/sihruntime/devices.py"
 kind = "imports"
 src = { file = true }
-dst = { module = "runtime/sihruntime/gateway.py" }
+dst = { module = "engine/runtime/sihruntime/tools.py" }
 deny = true
 note = "设备面不得依赖网关面：拼装只在总台（ONT-03「总台独拼」的依赖侧）。"

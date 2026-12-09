@@ -2,7 +2,7 @@
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 gg:）。
 # 修订链 [[superseded]]：被取代版本指纹入链、老包按其签发时口径验，不回溯追改；
 #   链上当前零条（首版）。
-# 授权链：RUL guard-law（待签）→ 本件 → runtime/sihruntime/gateway.py（批签与疲劳计数）
+# 授权链：RUL guard-law（待签）→ 本件 → engine/runtime/sihruntime/tools.py（批签与疲劳计数）
 #   ＋py/guard.py＋runtime/sihruntime/guard.py（事件体形）按本件求值。
 # 来历（守卫批一，分支 law/guard-gates，2026-11-11）：VERDICT 击 9「审批疲劳无剂量」——
 #   收：批签（一批一 args 哈希清单、带上限）＋疲劳计数入账＋同会话第 N 签强制升级确认形态。

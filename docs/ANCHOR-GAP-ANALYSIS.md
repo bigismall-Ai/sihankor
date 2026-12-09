@@ -34,9 +34,9 @@
 | 图与路径 | 三族一张图 DAG；波及面=正向闭包；编排出环当场拒绝 | GRA-01/04、TID-01（tide-transaction.toml L16-49、L82-88） |
 | 路径级判定内核 | 闭合三条件（配对∧哈希对∧重算全过）；全成或全退（commit/rollback）；逐边回执 | TID-05/06/10/11/12（tide-transaction.toml L111-171） |
 | 证据 | 三值判 pass/fail/unknown；生产者不得自证；状态只存引用；验收吃证据 | EVI-01..04（core/mathematical-model/evidence.toml L13-41） |
-| 拒绝一等状态 | reject(x)⟺rollback(x)；tool.rejected 落账；fail-closed 门 | GRA-12（tide-transaction.toml L75-80）；runtime/sihruntime/gateway.py L164-171 |
+| 拒绝一等状态 | reject(x)⟺rollback(x)；tool.rejected 落账；fail-closed 门 | GRA-12（tide-transaction.toml L75-80）；engine/runtime/sihruntime/tools.py L164-171 |
 | 授权留痕 | 副作用须人签（绑定动作哈希）；提交绑树哈希；审批记名 | AGT-10/11（agent-runtime.toml L62-74）；gateway.py L99-152 |
-| 控制平面独占执行 | 拼装只许总台（网关）；工具必在铭牌；push 不登记 | ONT-03、AGT-02/12（layer-boundary.toml L29-33；agent-runtime.toml L19-30、L75-80）；runtime/sihruntime/gateway.py L1-15「唯一的副作用点」 |
+| 控制平面独占执行 | 拼装只许总台（网关）；工具必在铭牌；push 不登记 | ONT-03、AGT-02/12（layer-boundary.toml L29-33；agent-runtime.toml L19-30、L75-80）；engine/runtime/sihruntime/tools.py L1-15「唯一的副作用点」 |
 | 上下文与复现 | 上下文钉版（规范形指纹）；账本只记引用；丢弃留痕 | CTX-03/04（context.toml L23-34）；AGT-13（agent-runtime.toml L82-87） |
 | 可校准参数 θ | 参数三档来源纪律（tower-scored/hand-authored/uniform-v0），改值=换指纹走修订链 | core/law/intent-chain-params.toml 全文（L1-56） |
 | 意图识别 | 十原语三导出 v5；Φ 四函数逐式实现（INT-09..12），精确有理算术，夹具即单测 | research/INTENT-MODEL.md 全文；py/intent_chain.py L4-15、L66-97、L373-425 |
