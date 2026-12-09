@@ -31,12 +31,12 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PLATES = ROOT / 'core' / 'law' / 'device-plates.toml'
-PLATES_DIR = ROOT / 'core' / 'law' / 'plates'
+PLATES = _wake.path('dir_core') / 'law' / 'device-plates.toml'
+PLATES_DIR = _wake.path('dir_core') / 'law' / 'plates'
 KEY_ORDER = ('id', 'impl', 'spec_sections', 'watch', 'sig', 'spec', 'prov', 'ruling')
-RULINGS = ROOT / 'core' / 'law' / 'rulings'
+RULINGS = _wake.path('dir_core') / 'law' / 'rulings'
 MAP = _wake.path('generated') / 'model' / 'plate-map.tsv'
-POLICY = ROOT / 'core' / 'law' / 'plate-policy.toml'
+POLICY = _wake.path('dir_core') / 'law' / 'plate-policy.toml'
 TOOL = 'plate-map'
 REQUIRED = ('id', 'sig', 'spec', 'prov', 'ruling', 'impl', 'spec_sections')
 SLUG = re.compile('^[a-z0-9][a-z0-9-]*$')

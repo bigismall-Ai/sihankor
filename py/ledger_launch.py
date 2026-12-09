@@ -37,7 +37,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(_wake.path('py_face')))
+# 导入面：本件住在引导件面（py/），**自己的家就是导入面**——
+# 经总台起时按登记键取（py_face）；不经总台直接 import 本件时（未唤醒）
+# 退回本件所在目录——取根炸不得（导入期不得因取路径失败而不可导入）。
+try:
+    _PY_FACE = str(_wake.path('py_face'))
+except Exception:  # noqa: BLE001  未唤醒＝不被总台起（退回本件自己的家）
+    _PY_FACE = str(Path(__file__).resolve().parent)
+sys.path.insert(0, _PY_FACE)
 
 import ledger_page_root
 from page_ledger import policy as page_policy  # noqa: E402

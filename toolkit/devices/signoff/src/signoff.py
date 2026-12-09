@@ -112,8 +112,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-LAW = ROOT / 'core' / 'law'
-DEFAULT_POLICY = LAW / 'signoff-policy.toml'
+LAW = _wake.path('dir_core') / 'law'
+DEFAULT_POLICY = _wake.path_join('dir_core', 'signoff-policy.toml')
 DEFAULT_LEDGER = _wake.path('signoffs')
 TOOL = 'signoff'
 GENESIS = '0' * 16
@@ -386,7 +386,7 @@ def packet_tiers(pol: dict) -> dict[str, dict]:
 def evidence_tiers(pol: dict) -> dict[str, dict]:
     """政策里处置＝evidence 的档位（现行＝E1；内容类机器凭证据包签，由政策求值）。"""
     return {t['id']: t for t in pol['tier'] if t['disposition'] == 'evidence'}
-ASSET_DECLARATION = LAW / 'assets.toml'
+ASSET_DECLARATION = _wake.path_join('dir_core', 'assets.toml')
 ASSET_WHOLE_FILE = '<whole-file>'
 ASSET_PREFIX = 'assert:'
 
@@ -1208,7 +1208,7 @@ def sign_d0(before: dict, after: dict, policy: dict | None=None, ledger_path: Pa
 def packet_store(policy: dict | None=None) -> Path:
     pol = policy if policy is not None else load_policy()
     return ROOT / pol['packet']['store']
-REBASE_DIR = LAW / 'rebases'
+REBASE_DIR = _wake.path_join('dir_core', 'rebases')
 _REBASE_KEYS = ('fact_id', 'old', 'new', 'reason', 'ruling')
 
 def _evidence_affected(changes: list[dict]) -> list[str]:

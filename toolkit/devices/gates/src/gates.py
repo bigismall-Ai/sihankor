@@ -101,7 +101,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-GATE_FACES_PATH = ROOT / 'core' / 'law' / 'gate-faces.toml'
+GATE_FACES_PATH = _wake.path('dir_core') / 'law' / 'gate-faces.toml'
 sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import enforcement_registry as ereg

@@ -52,7 +52,7 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-POLICY_PATH = ROOT / 'core' / 'law' / 'eye-policy.toml'
+POLICY_PATH = _wake.path('dir_core') / 'law' / 'eye-policy.toml'
 RECORDINGS_DIR = _wake.path('file_generated_model_proposal_recordings')
 SESSION_HEADER = 'chat-proposer'
 ABSENT_REASONS = ('端点未配置', '端点不可达', '端点报错', '预算上限', '响应不合形', '守卫拒载')

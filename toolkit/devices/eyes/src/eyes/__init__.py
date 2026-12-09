@@ -30,10 +30,10 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 ROOT = _wake.project_dir(Path(__file__))
-LAW = ROOT / 'core' / 'law'
-POLICY_PATH = LAW / 'eye-policy.toml'
-PLATES_PATH = LAW / 'device-plates.toml'
-SIGNOFF_POLICY_PATH = LAW / 'signoff-policy.toml'
+LAW = _wake.path('dir_core') / 'law'
+POLICY_PATH = _wake.path_join('dir_core', 'eye-policy.toml')
+PLATES_PATH = _wake.path_join('dir_core', 'device-plates.toml')
+SIGNOFF_POLICY_PATH = _wake.path_join('dir_core', 'signoff-policy.toml')
 FIXTURES_DIR = Path(__file__).resolve().parent / 'fixtures'
 RECORDINGS_DIR = _wake.path('file_generated_model_eye_recordings')
 ROLES = ('ranker', 'nominator')
