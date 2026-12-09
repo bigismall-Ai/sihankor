@@ -1,0 +1,403 @@
+"""desk_gateway —— 仓务总台（薄壳）：单子进、信封出；两副面孔（API／命令行）。
+
+定位（搬后布局）：本件住 ``py/``，与引导件 ``boot.py`` 同目录——引导件旁是**唯一**能
+在导入面建好之前被 import 的位置（导入面靠 ``boot.import_surface_dirs()`` 才有）。
+总台自己定位仓根也只有这一条路；全仓唯一字面锚仍只住在 ``boot.py`` 的
+``ROOT_DEVICE_ENTRY_REL``。
+
+搬运后它要干的三件事（R165）：
+  1. 收单验形（五键；定死文案）；
+  2. 查名册（``core/law/cli-registry.toml``，经 ``cli_registry``）并按名取件；
+  3. 转手：``face=cli`` 起进程；``face=api`` 同进程 import 入口函数（名册有
+     ``import_name``／``entry`` 两栏才可用；缺栏＝按定死文案拒，**不私设**）。
+
+信封：``tool/version/status/device/device_envelope/device_exit_code/route/detail/reason``
+＋ ``observe_duration``／``observe_timed_out``／``observe_stdout_tail``／``observe_stderr_tail``
+（外加过渡键 ``streams``，仅在 ``payload.return_streams`` 时出现）。
+退码域 {0,1,2,3}：0 转成且设备成／1 设备闸类拒透传／2 总台自身错／3 设备侧错透传。
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TOOL = "desk-gateway"
+VERSION = "desk-gateway@v4-moved-2026-12-09"
+
+FACE_VALUES = ("api", "cli", "auto")
+TIMEOUT_CAP = 300.0
+TAIL_BYTES = 2000
+
+MSG_SPEC_NOT_DICT = ("调用单须为 dict（五键 tool／payload／face／registry／cli，"
+                     "后三可选），实得 %s")
+MSG_TOOL_MISSING = "调用单缺必填键 tool 或值非 str：tool 须为非空 str（要调的设备名）"
+MSG_PAYLOAD_MISSING = ("调用单缺必填键 payload 或值非 dict："
+                       "payload 须为 dict（交给设备的入参，原文直传）")
+MSG_FACE_BAD = "face 给了不认识的值：%r——只认 api／cli／auto（缺省 auto）"
+MSG_CLI_NOT_DICT = "cli 须为 dict（argv／env／timeout），实得 %s"
+MSG_CLI_ARGV_BAD = "cli.argv 须为非空 list[str]（子进程令牌表，接在命令件之后）"
+MSG_CLI_MISSING = "face=cli 而无 cli.argv——直调面须给 argv（非空 list[str]）"
+MSG_CLI_ENV_BAD = "cli.env 须为 dict[str, str]（沙盒约定随调用传：会话票／页根／库位）"
+MSG_CLI_TIMEOUT_BAD = "cli.timeout 须为正数（秒；上限 300）"
+MSG_REGISTRY_BAD = "registry 须为非空 str（名册件路径覆写）"
+MSG_PROJDIR_MISSING = ("调用单缺 payload.project_dir："
+                       "项目目录由调用方给（设备不自己找仓根）")
+MSG_NO_ROSTER = "台账无名册：%s——先点名"
+MSG_DEVICE_MISSING = "设备未装：%s——名册登记位在盘上缺席"
+MSG_ROSTER_BAD = "名册不合写法：%s"
+MSG_API_UNSUPPORTED = ("设备 %s 名册缺 import_name／entry 栏"
+                       "——face=api 不可用（先补栏再调）")
+MSG_TIMEOUT = "超时（%ss）：设备进程被停"
+
+_OK = "ok"
+_ERROR = "error"
+_VIOLATION = "violation"
+
+
+class DeskError(Exception):
+    def __init__(self, reason: str, *, detail="", timed_out=False,
+                 stdout_tail="", stderr_tail=""):
+        self.reason = reason
+        self.detail = detail
+        self.timed_out = timed_out
+        self.stdout_tail = stdout_tail
+        self.stderr_tail = stderr_tail
+        super().__init__(reason)
+
+
+def _tail(text: str) -> str:
+    raw = (text or "").encode("utf-8")
+    return raw[-TAIL_BYTES:].decode("utf-8", errors="replace")
+
+
+def _envelope(status, *, device="", route="cli", device_envelope=None,
+              device_exit_code=None, detail="", reason=None, duration=0.0,
+              timed_out=False, stdout_tail="", stderr_tail="", streams=None):
+    env = {"tool": TOOL, "version": VERSION, "status": status,
+           "device": device if isinstance(device, str) else "",
+           "route": route if route in ("api", "cli") else "cli",
+           "device_exit_code": device_exit_code,
+           "device_envelope": device_envelope, "detail": detail}
+    if reason is not None:
+        env["reason"] = reason
+    env["observe_duration"] = round(float(duration), 3)
+    env["observe_timed_out"] = bool(timed_out)
+    env["observe_stdout_tail"] = stdout_tail
+    env["observe_stderr_tail"] = stderr_tail
+    if streams is not None:
+        env["streams"] = {"stdout": str(streams[0] or ""),
+                          "stderr": str(streams[1] or "")}
+    return env
+
+
+def _error(reason, *, device="", route="cli", duration=0.0, timed_out=False,
+           device_exit_code=None, stdout_tail="", stderr_tail="", detail=""):
+    return _envelope(_ERROR, device=device, route=route,
+                     device_exit_code=device_exit_code, detail=detail,
+                     reason=reason, duration=duration, timed_out=timed_out,
+                     stdout_tail=stdout_tail, stderr_tail=stderr_tail)
+
+
+def relay_exit(envelope) -> int:
+    env = envelope if isinstance(envelope, dict) else {}
+    if env.get("status") != _OK:
+        return 2
+    device = env.get("device_envelope")
+    status = device.get("status") if isinstance(device, dict) else None
+    if status in (_VIOLATION, "reject"):
+        return 1
+    code = env.get("device_exit_code")
+    if status == "error" or (isinstance(code, int) and code != 0):
+        return 3
+    return 0
+
+
+def relay_errmsg(envelope, code=None) -> str:
+    env = envelope if isinstance(envelope, dict) else {}
+    code = relay_exit(env) if code is None else code
+    if code == 0:
+        return ""
+    if code == 2:
+        return _one_line(env.get("reason") or "总台没转成，且信封未带 reason")
+    device = env.get("device_envelope")
+    device = device if isinstance(device, dict) else {}
+    name = env.get("device") or device.get("tool") or "设备"
+    lead = "检出违例（reject）" if code == 1 else "用法错或工具异常（usage／error）"
+    why = device.get("reason") or device.get("detail") or "设备信封未带 reason"
+    return _one_line("设备 %s %s：%s" % (name, lead, why))
+
+
+def _one_line(text) -> str:
+    return " ".join(str(text).split())
+
+
+# ---- 依赖与导入面（全部惰性；总台自己按登记面建面） ----
+
+
+def _boot():
+    import boot  # noqa: PLC0415 同目录引导件；本件导入期不建面
+    return boot
+
+
+def _surface(project_dir: Path) -> None:
+    """按登记面把各设备 src 与共享库喂进 sys.path（R114.2；唯一入口＝登记面）。
+
+    现布局下与 ``py/`` 单目录等价；搬后布局下是 ``toolkit/devices/*/src`` 一簇。
+    """
+    boot = _boot()
+    dirs = [str(project_dir / "py"), *boot.import_surface_dirs(project_dir)]
+    for d in reversed(dirs):
+        if d not in sys.path:
+            sys.path.insert(0, d)
+
+
+def _cli_registry():
+    import cli_registry  # noqa: PLC0415 按登记面已在导入天上
+    return cli_registry
+
+
+# ---- 转手 ----
+
+
+def _roster_path(spec, project_dir) -> Path | None:
+    override = spec.get("registry")
+    if override is None:
+        return None
+    if not isinstance(override, str) or not override:
+        raise DeskError(MSG_REGISTRY_BAD)
+    return Path(override)
+
+
+def _load_rows(roster: Path | None, project_dir: Path):
+    reg = _cli_registry()
+    if roster is None:
+        roster = _boot().paths(project_dir).join("core_law", reg.REGISTRY_NAME)
+    rows, problems = reg.load(roster)
+    if problems:
+        raise DeskError(MSG_ROSTER_BAD % "；".join(problems))
+    return rows
+
+
+def _locate(name: str, project_dir: Path, roster: Path | None):
+    reg = _cli_registry()
+    if roster is None:
+        try:
+            return reg.locate(name, root=project_dir)
+        except SystemExit as exc:
+            text = str(exc)
+            if "未登记命令" in text:
+                raise DeskError(MSG_NO_ROSTER % name, detail=text) from None
+            if "命令件缺件" in text:
+                raise DeskError(MSG_DEVICE_MISSING % name, detail=text) from None
+            raise DeskError(MSG_ROSTER_BAD % text, detail=text) from None
+    rows = _load_rows(roster, project_dir)
+    row = reg.find(rows, name)
+    if row is None:
+        raise DeskError(MSG_NO_ROSTER % name)
+    target = reg.resolve_declared(str(row["path"]), root=project_dir)
+    if not target.is_file():
+        raise DeskError(MSG_DEVICE_MISSING % name)
+    return {"name": name, "rel": str(row["path"]), "path": target,
+            "interpreter": sys.executable}
+
+
+def _load_entry(name: str, row: dict):
+    """按**文件位置**装载入口件（不走按名 import：sys.path 里可能有同名件）。"""
+    import_name = str(row.get("import_name") or "").strip()
+    entry = str(row.get("entry") or "").strip()
+    if not import_name or not entry:
+        raise DeskError(MSG_API_UNSUPPORTED % name)
+    spec = importlib.util.find_spec(import_name)
+    if spec is None or spec.loader is None:
+        raise DeskError(MSG_DEVICE_MISSING % name)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    func = getattr(module, entry, None)
+    if func is None:
+        raise DeskError(MSG_API_UNSUPPORTED % name)
+    return func
+
+
+def _call_api(name: str, payload: dict, project_dir: Path, roster: Path | None):
+    rows = _load_rows(roster, project_dir)
+    row = _cli_registry().find(rows, name)
+    if row is None:
+        raise DeskError(MSG_NO_ROSTER % name)
+    func = _load_entry(name, row)
+    result = func(**payload)
+    return result if isinstance(result, dict) else {"result": result}
+
+
+def _call_cli(handle, cli_pkg, project_dir: Path):
+    argv = list(cli_pkg["argv"])
+    run_env = dict(os.environ)
+    run_env.update({str(k): str(v) for k, v in (cli_pkg.get("env") or {}).items()})
+    timeout = cli_pkg.get("timeout")
+    limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
+    try:
+        return subprocess.run([str(handle["interpreter"]), str(handle["path"]), *argv],
+                              cwd=str(project_dir), env=run_env, capture_output=True,
+                              text=True, timeout=limit)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else ""
+        err = exc.stderr if isinstance(exc.stderr, str) else ""
+        raise DeskError(MSG_TIMEOUT % limit, timed_out=True,
+                        stdout_tail=_tail(out), stderr_tail=_tail(err)) from None
+
+
+def _validate(spec):
+    if not isinstance(spec, dict):
+        raise DeskError(MSG_SPEC_NOT_DICT % type(spec).__name__)
+    tool = spec.get("tool")
+    if not isinstance(tool, str) or not tool:
+        raise DeskError(MSG_TOOL_MISSING)
+    payload = spec.get("payload")
+    if not isinstance(payload, dict):
+        raise DeskError(MSG_PAYLOAD_MISSING)
+    face = spec.get("face", "auto")
+    if face not in FACE_VALUES:
+        raise DeskError(MSG_FACE_BAD % (face,))
+    cli_pkg = spec.get("cli")
+    if cli_pkg is not None and not isinstance(cli_pkg, dict):
+        raise DeskError(MSG_CLI_NOT_DICT % type(cli_pkg).__name__)
+    if cli_pkg is not None:
+        argv = cli_pkg.get("argv")
+        if (not isinstance(argv, list) or not argv
+                or not all(isinstance(a, str) for a in argv)):
+            raise DeskError(MSG_CLI_ARGV_BAD)
+        env = cli_pkg.get("env")
+        if env is not None and (not isinstance(env, dict)
+                                or not all(isinstance(k, str) and isinstance(v, str)
+                                           for k, v in env.items())):
+            raise DeskError(MSG_CLI_ENV_BAD)
+        timeout = cli_pkg.get("timeout")
+        if timeout is not None and (isinstance(timeout, bool)
+                                    or not isinstance(timeout, (int, float))
+                                    or timeout <= 0):
+            raise DeskError(MSG_CLI_TIMEOUT_BAD)
+    elif face == "cli":
+        raise DeskError(MSG_CLI_MISSING)
+    project_dir = payload.get("project_dir")
+    if not isinstance(project_dir, str) or not project_dir.strip():
+        raise DeskError(MSG_PROJDIR_MISSING)
+    return tool, payload, face, cli_pkg, Path(project_dir)
+
+
+def _route(spec, started):
+    def elapsed():
+        return time.perf_counter() - started
+
+    try:
+        tool, payload, face, cli_pkg, project_dir = _validate(spec)
+    except DeskError as exc:
+        return _error(exc.reason, duration=elapsed(), detail=exc.detail)
+
+    route = "api" if face == "api" else "cli"
+    streams = bool(payload.get("return_streams"))
+    try:
+        _surface(project_dir)
+        roster = _roster_path(spec, project_dir)
+        if route == "api":
+            body = dict(payload)
+            body.pop("project_dir", None)
+            body.pop("return_streams", None)
+            result = _call_api(tool, body, project_dir, roster)
+            return _envelope(_OK, device=tool, route=route, device_envelope=result,
+                             device_exit_code=0, duration=elapsed())
+        handle = _locate(tool, project_dir, roster)
+        proc = _call_cli(handle, cli_pkg, project_dir)
+    except DeskError as exc:
+        return _error(exc.reason, device=tool, route=route, duration=elapsed(),
+                      detail=exc.detail, timed_out=exc.timed_out,
+                      stdout_tail=exc.stdout_tail, stderr_tail=exc.stderr_tail)
+
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+    return _envelope(_OK, device=tool, route=route,
+                     device_envelope=_last_json(stdout),
+                     device_exit_code=proc.returncode,
+                     stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
+                     duration=elapsed(), streams=(stdout, stderr) if streams else None)
+
+
+def _last_json(text: str):
+    for line in reversed((text or "").splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            return json.loads(line)
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def call(spec) -> dict:
+    """收调用单，回信封——**永不向调用方抛异常**（F-01）。"""
+    started = time.perf_counter()
+    try:
+        return _route(spec, started)
+    except Exception as exc:  # noqa: BLE001 末道兜底
+        return _error("内部异常：%s: %s" % (type(exc).__name__, exc),
+                      duration=time.perf_counter() - started)
+
+
+def invoke(spec: dict) -> dict:
+    """API 面正门（与命令行面同一入口）。"""
+    return call(spec)
+
+
+# ---- 命令行面 ----
+
+
+def _emit(envelope) -> None:
+    sys.stdout.write(json.dumps(envelope, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def _emit_err(envelope, code=None) -> int:
+    why = relay_errmsg(envelope, code=code)
+    if why:
+        sys.stderr.write(why + "\n")
+        sys.stderr.flush()
+    return code if code is not None else relay_exit(envelope)
+
+
+def _read_spec(path):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            spec = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return None, "调用单文件读不上或不是合法 JSON：%s（%s）" % (path, exc)
+    if not isinstance(spec, dict):
+        return None, "调用单文件顶层须为 dict：%s（实得 %s）" % (path, type(spec).__name__)
+    return spec, None
+
+
+def main(argv=None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args and args[0] == "call":
+        if len(args) != 2:
+            bad = _error("call 须恰给一个调用单路径：用法：desk_gateway.py call <spec.json>")
+            _emit(bad)
+            return _emit_err(bad, 2)
+        spec, err = _read_spec(args[1])
+        if err is not None:
+            bad = _error(err)
+            _emit(bad)
+            return _emit_err(bad, 2)
+        envelope = call(spec)
+        _emit(envelope)
+        return _emit_err(envelope)
+    bad = _error("用法错：没认得的子命令（在册子命令面恰一个：call）")
+    _emit(bad)
+    return _emit_err(bad, 2)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
