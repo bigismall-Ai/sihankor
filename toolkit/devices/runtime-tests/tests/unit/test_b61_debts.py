@@ -202,7 +202,7 @@ class RunnerWakeBootstrapExams(unittest.TestCase):
                 encoding='utf-8')
             env = dict(os.environ)
             env['SIH_DESK_PROJECT_DIR'] = str(REPO)
-            env['PYTHONPATH'] = os.pathsep.join([str(REPO), env.get('PYTHONPATH', '')])
+            env['PYTHONPATH'] = rtmod._test_import_path([], start_dir=root)
             proc = subprocess.run([sys.executable, str(rtmod._WAKE_CHILD_FILE),
                                    'discover', '-s', str(root), '-t', str(root),
                                    '-p', 'test_mp_wake_case.py', '-v'],

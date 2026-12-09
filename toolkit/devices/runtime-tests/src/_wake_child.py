@@ -10,7 +10,9 @@
   ① 建唤醒上下文（项目目录／路径面／账本语境——全从唤醒者的给件取，不猜、不扫）；
   ② 跑 unittest（只有 ``__main__`` 时跑；被重放时（``__mp_main__``）不跑）。
 
-跑法（跑测器起子进程）：``python3 <本件> discover -s <目录> -t <目录> -p <件名> -v``
+导入面**由跑测器给**（``PYTHONPATH``＝仓根＋导入面目录集＋固定通道；本件不改
+``sys.path``、不自己找仓根——与测试件同一纪律）。跑测器起子进程：
+``python3 <本件> discover -s <目录> -t <目录> -p <件名> -v``
 环境（跑测器给）：``SIH_DESK_PROJECT_DIR``（项目目录）｜``SIH_DESK_LEDGER``（账本语境 JSON）
 ｜``SIH_DESK_TICKET``（票 id）。
 """
@@ -23,14 +25,6 @@ from pathlib import Path
 
 #: 项目目录只从唤醒者给的环境取（唤醒面不读环境变量——这一层是唤醒者的通道）。
 _ROOT = Path(os.environ["SIH_DESK_PROJECT_DIR"]).resolve()
-
-sys.path.insert(0, str(_ROOT / "py"))
-import boot  # noqa: E402 同仓引导件（导入面靠它建）
-
-_DIRS = [str(_ROOT / "py"), *boot.import_surface_dirs(_ROOT), str(_ROOT / "engine" / "runtime")]
-for _d in reversed(_DIRS):
-    if _d not in sys.path:
-        sys.path.insert(0, _d)
 
 import desk_wake  # noqa: E402 唤醒面（只求值）
 import pathreg  # noqa: E402 路径取值面

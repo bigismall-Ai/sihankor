@@ -383,7 +383,7 @@ def run_one(rel: str) -> tuple[bool, str]:
 #: （``_fixup_main_from_path``），主模块是件时重放会把唤醒引导在子进程里也跑一遍——
 #: 子进程因此也拿到唤醒上下文（否则它 import 产品件即 not_woken）。
 #: 引导件自己只做两件事：建上下文＋（仅 ``__main__`` 时）跑 unittest。
-_WAKE_CHILD_FILE = Path(__file__).resolve().parent / '_wake_child.py'
+_WAKE_CHILD_FILE = Path(__file__).resolve().with_name('_wake_child.py')
 
 
 def _wake_env(env: dict, root: Path) -> dict:
