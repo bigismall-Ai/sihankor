@@ -6,9 +6,10 @@
   三、缺段／坏件 ⇒ 明报红（退 2，不退旧面）；
   四、环境里另有一个**不一致**的 `SIH_LEDGER_HOME` ⇒ 明报红（退 3）；一致 ⇒ 不报（无差别）；
   五、旧路形态 ⇒ 注入件**静默**（不打印、不注入、不报错，退出码 0）；
-  六、壳与实现同源（`tools/ledger_page_root.sh` ⇒ `py/ledger_page_root.py` 唯一实现）。
+  六、唯一实现（`py/ledger_page_root.py`；随附 sh 壳已随 H-01 收编第一批拆掉——
+     解析只剩这一个实现；起法改经总台 spawn）。
 
-做法：每条用例**另起进程**跑注入件（壳），法源件用 `--policy <临时件>` 指给它
+做法：每条用例**另起进程**跑注入件（经总台 spawn 起唯一实现），法源件用 `--policy <临时件>` 指给它
 （不必改仓内法源件就能验各种形态——这正是注入件给的口子）。期望值由本件**自己**
 按声明 home 展开算出（不 import 仓内模块 ⇒ 合跑时多份模块副本也不影响本件）。
 沙箱全在临时目录，不碰生产（不读 `/Users/moc/.sih/`、不读生产页根）。
@@ -19,13 +20,12 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 REPO = _wake.project_dir()
-INJECTOR_SH = REPO / 'tools' / 'ledger_page_root.sh'
+INJECTOR_PY = REPO / 'py' / 'ledger_page_root.py'
 LAW = REPO / 'core' / 'law' / 'ledger-policy.toml'
 ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_LEDGER_HOME', 'SIH_PAGE_LEDGER', 'SIH_PAGE_LEDGER_READ', 'SIH_SIGNOFF_PAGE_LEDGER', 'SIH_SIGNOFF_PAGE_READ', 'SIH_LEDGER_WRITE_AUTHORIZED', 'SIH_LEDGER_CUTOVER_AUTHORIZED', 'SIH_LEDGER_WRITER_REHEARSAL', 'SIH_LEDGER_MODE_SESSION')
 
@@ -76,17 +76,23 @@ class InjectorBase(unittest.TestCase):
         return (path, expected)
 
     def _run(self, law: Path | None, env: dict | None=None):
-        """跑注入件（壳）：返回 (退出码, stdout, stderr)。"""
-        environ = dict(os.environ)
-        environ['HOME'] = str(self.sandbox)
-        environ['TMPDIR'] = str(self.sandbox)
+        """跑注入件（**经总台 spawn 起唯一实现**）：返回 (退出码, stdout, stderr)。
+
+        H-01（收编第一批·拆）：随附 sh 壳已删——解析只剩 `py/ledger_page_root.py`
+        这一个实现；起法改**经总台 spawn**（总台在子进程里
+        现建唤醒上下文：实现件要唤醒上下文才读得到路径面；旧壳自己拼环境，起不来）。
+        """
+        env_patch = {'HOME': str(self.sandbox), 'TMPDIR': str(self.sandbox)}
         if env:
-            environ.update(env)
-        argv = ['sh', str(INJECTOR_SH)]
-        if law is not None:
-            argv += ['--policy', str(law)]
-        proc = subprocess.run(argv, cwd=str(REPO), env=environ, capture_output=True, text=True)
-        return (proc.returncode, proc.stdout.strip(), proc.stderr.strip())
+            env_patch.update(env)
+        argv = [] if law is None else ['--policy', str(law)]
+        import desk_gateway as _desk
+        res = _desk.spawn({'file': str(INJECTOR_PY), 'argv': argv,
+                           'env': env_patch, 'cwd': str(REPO)})
+        streams = res.get('streams') or {}
+        return (int(res.get('device_exit_code') or 0),
+                (streams.get('stdout') or '').strip(),
+                (streams.get('stderr') or '').strip())
 
 class InjectorReadingTests(InjectorBase):
     """一、二、五：读数逐字相同／`~` 按声明 home 展开／旧路形态静默。"""
@@ -151,11 +157,11 @@ class InjectorRedTests(InjectorBase):
         self.assertEqual(code, 0, err)
         self.assertEqual(out, expected)
 
-class ShellWiringTests(InjectorBase):
-    """六：壳与实现同源（仓内法源现在是旧路形态 ⇒ 壳静默；会话覆盖切形态则给法源值）。"""
+class ImplementationWiringTests(InjectorBase):
+    """六：唯一实现的接线（仓内法源现在是旧路形态 ⇒ 静默；会话覆盖切形态则给法源值）。"""
 
     def test_shell_is_silent_in_legacy_form(self) -> None:
-        """旧路形态的法源件 ⇒ 壳静默（退出码 0、无输出）。
+        """旧路形态的法源件 ⇒ 注入件静默（退出码 0、无输出）。
 
         用**临时法源件**（不给 --policy 时读的是仓内件——它的形态随法源变，
         本件不许依赖「仓内件此刻是旧路形态」）。
@@ -166,7 +172,7 @@ class ShellWiringTests(InjectorBase):
         self.assertEqual(out, '')
 
     def test_shell_gives_law_source_value_in_page_form(self) -> None:
-        """页账形态下壳给的页根＝法源值逐字相同（用登记过的会话覆盖切形态，不改法源件）。"""
+        """页账形态下注入件给的页根＝法源值逐字相同（用登记过的会话覆盖切形态，不改法源件）。"""
         override = json.dumps({'read_mode': 'page_ledger', 'write_mode': 'page_ledger_only', 'ticket': 'T-1'})
         law, expected = self._law_file(page_root='/abs/production/ledger')
         code, out, err = self._run(law, env={'SIH_LEDGER_MODE_SESSION': override})
