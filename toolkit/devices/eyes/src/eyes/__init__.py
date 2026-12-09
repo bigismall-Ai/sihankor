@@ -29,13 +29,7 @@ import sys
 import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-ROOT = _wake.project_dir(Path(__file__))
-LAW = _wake.path('dir_core') / 'law'
-POLICY_PATH = _wake.path_join('dir_core', 'eye-policy.toml')
-PLATES_PATH = _wake.path_join('dir_core', 'device-plates.toml')
-SIGNOFF_POLICY_PATH = _wake.path_join('dir_core', 'signoff-policy.toml')
 FIXTURES_DIR = Path(__file__).resolve().parent / 'fixtures'
-RECORDINGS_DIR = _wake.path('file_generated_model_eye_recordings')
 ROLES = ('ranker', 'nominator')
 DETERMINISMS = ('deterministic', 'anchored')
 COSTS = ('free', 'cheap', 'premium')
@@ -474,6 +468,24 @@ from .ngram import NgramEye
 from .scripted import ScriptedJudge
 from .llm import LlmJudge
 from .c7tower import C7TowerEye
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'LAW': lambda: _wake.path('dir_core') / 'law',
+        'PLATES_PATH': lambda: _wake.path_join('dir_core', 'device-plates.toml'),
+        'POLICY_PATH': lambda: _wake.path_join('dir_core', 'eye-policy.toml'),
+        'RECORDINGS_DIR': lambda: _wake.path('file_generated_model_eye_recordings'),
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+        'SIGNOFF_POLICY_PATH': lambda: _wake.path_join('dir_core', 'signoff-policy.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 REGISTRY: dict[str, type[Eye]] = {NgramEye.id: NgramEye, ScriptedJudge.id: ScriptedJudge, LlmJudge.id: LlmJudge, C7TowerEye.id: C7TowerEye}
 
 def _validate_registry() -> None:

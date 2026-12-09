@@ -17,6 +17,19 @@ import tomllib
 from pathlib import Path
 import desk_wake as _wake  # noqa: E402  仓位置一律按键取
 
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'BUDGET_POLICY': lambda: _wake.path_join('core_law', 'budget-policy.toml'),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 class BudgetPolicyError(Exception):
     """预算册不合口径（缺件／缺段／缺键／值非法）——一律拒载（失败关闭）。"""
@@ -32,7 +45,6 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-BUDGET_POLICY = _wake.path_join('core_law', 'budget-policy.toml')
 BUDGET_POLICY_ENV = "SIH_BUDGET_POLICY"
 
 # ==== CORE-BEGIN ====（两面同式段：从这里到 CORE-END 逐字节相同；

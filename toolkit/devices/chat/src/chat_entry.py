@@ -204,11 +204,26 @@ from fractions import Fraction
 from pathlib import Path
 import chat_worker as cw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-_REPO_ROOT = _wake.project_dir(Path(__file__))
 for _p in (str(_REPO_ROOT / 'runtime'), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 from sihruntime import named_deletion as _named_deletion
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'CHAT_MEMORY_PATH': lambda: _wake.path('state_chat_memory'),
+        'SEMANTIC_GATE_LAW': lambda: cw._wake.path('dir_core') / 'law' / 'semantic-gate.toml',
+        'WORKORDER_POLICY': lambda: cw._wake.path('dir_core') / 'law' / 'workorder-policy.toml',
+        '_REPO_ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 TOOL = 'chat_entry'
 SCHEMA = 'ui-session@3'
 SCHEMAS = ('ui-session@1', 'ui-session@2', 'ui-session@3')
@@ -232,9 +247,6 @@ EDGE_CONTRACTS = {('code', 'code'): ('前置：上游改动已落', '后置：�
 EDGE_DEFAULT = ('前置：上游任务完成', '后置：下游开工条件成立')
 HISTORY_ANCHORS = [{'id': 'h12', 'text': '给聊天口加 --export：会话账重放渲成 Markdown 导出', 'target': 'py/chat_entry.py', 'tau': 'code'}]
 REJECTED_CASES = [{'id': 'r1', 'text': '改测试断言', 'keywords': ['改', '断言'], 'why': '用改断言凑绿＝掩盖问题非修复'}]
-CHAT_MEMORY_PATH = _wake.path('state_chat_memory')
-WORKORDER_POLICY = cw._wake.path('dir_core') / 'law' / 'workorder-policy.toml'
-SEMANTIC_GATE_LAW = cw._wake.path('dir_core') / 'law' / 'semantic-gate.toml'
 WO_HYP_PREFIX = 'ih:'
 
 def hyp_id(intent_text: str) -> str:

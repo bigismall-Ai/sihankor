@@ -100,11 +100,23 @@ import subprocess
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
-GATE_FACES_PATH = _wake.path('dir_core') / 'law' / 'gate-faces.toml'
 sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import enforcement_registry as ereg
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'GATE_FACES_PATH': lambda: _wake.path('dir_core') / 'law' / 'gate-faces.toml',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('提交门', 'hookgate', []), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
 
 def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:

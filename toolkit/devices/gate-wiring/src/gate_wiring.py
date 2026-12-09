@@ -22,11 +22,23 @@ import sys
 import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
-LAW_PATH = _wake.path('dir_core') / 'law' / 'gate-wiring.toml'
-REGISTRY_PATH = _wake.path('dir_core') / 'law' / 'enforcement-registry.toml'
 sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'LAW_PATH': lambda: _wake.path('dir_core') / 'law' / 'gate-wiring.toml',
+        'REGISTRY_PATH': lambda: _wake.path('dir_core') / 'law' / 'enforcement-registry.toml',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 def emit(status: str, detail, code: int) -> int:
     print(json.dumps({'tool': 'gate-wiring', 'status': status, 'detail': detail, 'forms_pending': []}, ensure_ascii=False))

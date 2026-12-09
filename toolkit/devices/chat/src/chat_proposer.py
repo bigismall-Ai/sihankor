@@ -50,10 +50,22 @@ import sys
 import subprocess
 import tomllib
 from pathlib import Path
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'POLICY_PATH': lambda: _wake.path('dir_core') / 'law' / 'eye-policy.toml',
+        'RECORDINGS_DIR': lambda: _wake.path('file_generated_model_proposal_recordings'),
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
-POLICY_PATH = _wake.path('dir_core') / 'law' / 'eye-policy.toml'
-RECORDINGS_DIR = _wake.path('file_generated_model_proposal_recordings')
 SESSION_HEADER = 'chat-proposer'
 ABSENT_REASONS = ('端点未配置', '端点不可达', '端点报错', '预算上限', '响应不合形', '守卫拒载')
 SELF_REPORT_KINDS = ('proof', 'check', 'trace', 'stat')

@@ -42,13 +42,25 @@ import sys
 import tomllib
 from pathlib import Path
 import ledgerdb
+
+def __getattr__(name: str):
+    """模块级位置常量：**用到时再求值**（PEP 562）。
+
+    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
+    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
+    """
+    _lazy = {
+        'CANDIDATES': lambda: _wake.path('generated') / 'model' / 'enforcement-candidates.tsv',
+        'GATES_SRC': lambda: _wake.path('gates_src'),
+        'LEDGER': lambda: _wake.path('gate_ledger'),
+        'MODEL_DIR': lambda: _wake.path('dir_core') / 'mathematical-model',
+        'REGISTRY': lambda: _wake.path('dir_core') / 'law' / 'enforcement-registry.toml',
+        'ROOT': lambda: _wake.project_dir(Path(__file__)),
+    }
+    if name in _lazy:
+        return _lazy[name]()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
-REGISTRY = _wake.path('dir_core') / 'law' / 'enforcement-registry.toml'
-LEDGER = _wake.path('gate_ledger')
-CANDIDATES = _wake.path('generated') / 'model' / 'enforcement-candidates.tsv'
-MODEL_DIR = _wake.path('dir_core') / 'mathematical-model'
-GATES_SRC = _wake.path('gates_src')
 SELF_GATE = '执法登记'
 #: 扫描面（按键取；老样式表已删）。每项＝（登记键, 片段…, 样式）——片段一段一个参数。
 #: 设备面按**登记面**逐设备取 src（各设备 src 一层的扁平模块＋包下一层，与旧面
