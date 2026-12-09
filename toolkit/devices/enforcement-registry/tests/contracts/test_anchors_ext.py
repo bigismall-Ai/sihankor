@@ -30,6 +30,7 @@ import unittest
 from pathlib import Path
 import enforcement_registry as er
 import boot
+from desk_gateway import _WAKE_BOOTSTRAP  # 总台正门的子进程唤醒引导（B-092：锚件经总台起，不自己找仓根）
 REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
 REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
@@ -45,7 +46,9 @@ def run_anchor(script: str, tool: str) -> dict:
         return _RUN_CACHE[key]
     env = dict(os.environ)
     env.setdefault('PYTHONPATH', os.pathsep.join([str(REPO), *boot.import_surface_dirs(REPO)]))
-    proc = subprocess.run([sys.executable, str(PROOFS / script)], capture_output=True, text=True, timeout=900, env=env, cwd=str(REPO))
+    # B-092：锚件也经总台起（唤醒上下文＝项目目录），否则锚件自己起来＝失败关闭
+    env['SIH_DESK_PROJECT_DIR'] = str(REPO)
+    proc = subprocess.run([sys.executable, '-c', _WAKE_BOOTSTRAP, str(PROOFS / script)], capture_output=True, text=True, timeout=900, env=env, cwd=str(REPO))
     out = proc.stdout or ''
     lines = [ln for ln in out.strip().splitlines() if ln.strip()]
     summary: dict = {}

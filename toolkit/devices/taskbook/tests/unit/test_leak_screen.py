@@ -63,20 +63,20 @@ class LeakPositiveTest(LeakBase):
     """考题①：泄漏正例——命中四元组进 detail，指纹与位置对。"""
 
     def test_01_leak_hit_reports_quadruple(self):
-        self._write('runtime/tests/test_probe.py', 'MAGIC = "%s"\n\n\ndef test_probe():\n    assert MAGIC == "%s"\n' % (MAGIC16, MAGIC16))
+        self._write('toolkit/devices/taskbook/tests/unit/test_probe.py', 'MAGIC = "%s"\n\n\ndef test_probe():\n    assert MAGIC == "%s"\n' % (MAGIC16, MAGIC16))
         self._write('src/impl_mod.py', 'TOKEN = "%s"\n\n\ndef build():\n    return TOKEN\n' % MAGIC16)
         self._commit()
         res = self._screen()
         self.assertTrue(res['ok'], res['detail'])
         self.assertEqual(len(res['hits']), 1, res['detail'])
         hit = res['hits'][0]
-        self.assertEqual(hit['exam'], 'runtime/tests/test_probe.py')
+        self.assertEqual(hit['exam'], 'toolkit/devices/taskbook/tests/unit/test_probe.py')
         self.assertEqual(hit['impl'], 'src/impl_mod.py')
         self.assertEqual(hit['exam_line'], 1)
         self.assertEqual(hit['impl_line'], 1)
         want = _fp('str', MAGIC16)
         self.assertEqual(hit['fingerprint'], want)
-        self.assertIn('runtime/tests/test_probe.py:1', res['detail'])
+        self.assertIn('toolkit/devices/taskbook/tests/unit/test_probe.py:1', res['detail'])
         self.assertIn(want, res['detail'])
         self.assertIn('src/impl_mod.py:1', res['detail'])
         self.assertNotIn(MAGIC16, res['detail'])
@@ -86,7 +86,7 @@ class LeakCleanTest(LeakBase):
     """考题②：干净反例——实现件与考题件无共享长字面量 → 零命中。"""
 
     def test_02_clean_diff_zero_hits(self):
-        self._write('runtime/tests/test_clean.py', 'NEEDLE = "Qw3-rT8-zP1-kM5"\n\n\ndef test_clean():\n    assert NEEDLE\n')
+        self._write('toolkit/devices/taskbook/tests/unit/test_clean.py', 'NEEDLE = "Qw3-rT8-zP1-kM5"\n\n\ndef test_clean():\n    assert NEEDLE\n')
         self._write('src/impl_clean.py', 'OTHER = "Vb6-xH2-yJ9-nC4"\n\n\ndef build():\n    return OTHER\n')
         self._commit()
         res = self._screen()
@@ -97,7 +97,7 @@ class LeakWhitelistTest(LeakBase):
     """考题③：白名单路径命中不报；公共短串（<min_len）不报；白名单子串不报。"""
 
     def test_03_whitelist_path_not_reported(self):
-        self._write('runtime/tests/test_wl.py', 'MAGIC = "%s"\n\n\ndef test_wl():\n    assert MAGIC\n' % MAGIC16)
+        self._write('toolkit/devices/taskbook/tests/unit/test_wl.py', 'MAGIC = "%s"\n\n\ndef test_wl():\n    assert MAGIC\n' % MAGIC16)
         self._write('core/law/impl_law.py', 'TOKEN = "%s"\n' % MAGIC16)
         self._commit()
         res = self._screen()
@@ -106,7 +106,7 @@ class LeakWhitelistTest(LeakBase):
         self.assertIn('白名单路径豁免', res['detail'])
 
     def test_03b_short_string_below_min_len_not_reported(self):
-        self._write('runtime/tests/test_short.py', 'SHORT = "abc"\n\n\ndef test_short():\n    assert SHORT\n')
+        self._write('toolkit/devices/taskbook/tests/unit/test_short.py', 'SHORT = "abc"\n\n\ndef test_short():\n    assert SHORT\n')
         self._write('src/impl_short.py', 'SHORT = "abc"\n')
         self._commit()
         res = self._screen()
@@ -114,7 +114,7 @@ class LeakWhitelistTest(LeakBase):
         self.assertEqual(res['hits'], [], res['detail'])
 
     def test_03c_whitelist_substring_not_reported(self):
-        self._write('runtime/tests/test_sub.py', 'LIT = "core/law/taskbook-policy.toml"\n\n\ndef test_sub():\n    assert LIT\n')
+        self._write('toolkit/devices/taskbook/tests/unit/test_sub.py', 'LIT = "core/law/taskbook-policy.toml"\n\n\ndef test_sub():\n    assert LIT\n')
         self._write('src/impl_sub.py', 'L = "core/law/taskbook-policy.toml"\n')
         self._commit()
         res = self._screen()
@@ -125,7 +125,7 @@ class LeakNumericTest(LeakBase):
     """考题④：数值字面量——考题断言的魔数出现在实现件 → 命中。"""
 
     def test_04_numeric_literal_hit(self):
-        self._write('runtime/tests/test_num.py', 'def test_num():\n    assert %d == %d\n' % (MAGIC_NUM, MAGIC_NUM))
+        self._write('toolkit/devices/taskbook/tests/unit/test_num.py', 'def test_num():\n    assert %d == %d\n' % (MAGIC_NUM, MAGIC_NUM))
         self._write('src/impl_num.py', 'N = %d\n' % MAGIC_NUM)
         self._commit()
         res = self._screen()
@@ -168,7 +168,7 @@ class LeakSkipTest(LeakBase):
 
     def test_07_non_python_exam_skipped_and_listed(self):
         self._write('runtime/proofs/lemma.lean', 'theorem foo : True := trivial\n')
-        self._write('runtime/tests/test_lean.py', 'def test_x():\n    assert True\n')
+        self._write('toolkit/devices/taskbook/tests/unit/test_lean.py', 'def test_x():\n    assert True\n')
         self._write('src/impl_x.py', 'X = 1\n')
         self._commit()
         res = self._screen()
