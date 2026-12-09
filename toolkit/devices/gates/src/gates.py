@@ -1,8 +1,8 @@
 """总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 
 用法：
-    python3 sih gates                # 全量面（缺省，33 道门）
-    python3 sih gates --face session # 会话面（跳 4 跑 25，见下）
+    python3 py/gates.py                # 全量面（缺省，33 道门）
+    python3 py/gates.py --face session # 会话面（跳 4 跑 25，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
@@ -90,36 +90,24 @@ stdout 末行输出单行 JSON。
 带相对 import、直跑必 ImportError——机械转模块形 `python3 -m <包.件>` 并补
 PYTHONPATH=py（派生自注册表路径，非私设规则；与该件文档用法同款）。
 """
-from __future__ import annotations 
-import desk_wake as _wake 
-import copy 
-import json 
-import os 
-import shutil 
-import subprocess 
-import sys 
-from pathlib import Path 
-sys .path .insert (0 ,str (Path (__file__ ).resolve ().parent ))
-sys .path .insert (0 ,str (_wake .path ('py_face')))
-import cli_registry as cr 
-import enforcement_registry as ereg 
+from __future__ import annotations
+import desk_wake as _wake
+import copy
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = _wake.project_dir(Path(__file__))
+GATE_FACES_PATH = ROOT / 'core' / 'law' / 'gate-faces.toml'
+sys.path.insert(0, str(ROOT / 'py'))
+import cli_registry as cr
+import enforcement_registry as ereg
+GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('提交门', 'hookgate', []), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
 
-def __getattr__ (name :str ):
-    """模块级位置常量：**用到时再求值**（PEP 562）。
-
-    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
-    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
-    """
-    _lazy ={
-    'GATE_FACES_PATH':lambda :_wake .path ('dir_core')/'law'/'gate-faces.toml',
-    'ROOT':lambda :_wake .project_dir (Path (__file__ )),
-    }
-    if name in _lazy :
-        return _lazy [name ]()
-    raise AttributeError (f"module {__name__ !r } has no attribute {name !r }")
-GATES =[('自检','tide-poc',[]),('裁定','ruling',['check']),('证书','certificates',[]),('见证','witness',[]),('推导','derive-check',[]),('覆盖','coverage',[]),('合拢','rt-check',[]),('词册','terms',[]),('符号','symbols',[]),('核签','signoff',['check']),('誊写','transcriber',['--check']),('Lean','lean-sketch',['--all','--semantic']),('通道','intake',['--replay-all']),('视图','view',['--check']),('铁鸟','pcm',['--check']),('真机对表','crosscheck',['--check']),('内核对表','kernel-check',['--check']),('提交门','hookgate',[]),('自报','guide',['--check']),('装配','context-assembler',['--check']),('意图链','intent-chain',['--selftest']),('聊天口','chat-entry',['--selftest']),('严酷','severity',['check']),('防漂','header-claims',['--check']),('台账','page-ledger',['verify','--root','ledger','--require-checkpoint']),('执法登记','enforcement-registry',['verify']),('模型覆盖','model-coverage',[]),('真机运行时','runtime-tests',[]),('接门','gate-wiring',[]),('类型层负例','type-negatives',[]),('法源覆盖','lawcov',['check']),('方向受理','direction',['gate']),('语句链接','formula-link',['--all'])]
-
-def _gate_cmd (rel_path :str ,args :list [str ])->list [str ]:
+def _gate_cmd(rel_path: str, args: list[str]) -> list[str]:
     """门命令构造（注册表现读，机械派生）：带相对 import 的子包件转模块形 -m。
 
     判据从件身现读：py/ 子包件头部用 `from .`／`from ..` 相对 import 的
@@ -128,190 +116,190 @@ def _gate_cmd (rel_path :str ,args :list [str ])->list [str ]:
     无相对 import 的子包件（如 py/ironbird/pcm.py，自带直跑引导）照旧直跑，
     既有门行为逐字节不变。
     """
-    path =__getattr__('ROOT') /rel_path 
-    parts =Path (rel_path ).parts 
-    if parts and parts [0 ]=='py'and (len (parts )>2 ):
-        try :
-            text =path .read_text (encoding ='utf-8')
-        except OSError :
-            text =''
-        head =text [:8192 ]
-        if any ((line .startswith (('from .','from ..'))for line in head .splitlines ())):
-            module ='.'.join (Path (rel_path ).with_suffix ('').parts [1 :])
-            return [sys .executable ,'-m',module ,*args ]
-    return [sys .executable ,str (path ),*args ]
+    path = ROOT / rel_path
+    parts = Path(rel_path).parts
+    if parts and parts[0] == 'py' and (len(parts) > 2):
+        try:
+            text = path.read_text(encoding='utf-8')
+        except OSError:
+            text = ''
+        head = text[:8192]
+        if any((line.startswith(('from .', 'from ..')) for line in head.splitlines())):
+            module = '.'.join(Path(rel_path).with_suffix('').parts[1:])
+            return [sys.executable, '-m', module, *args]
+    return [sys.executable, str(path), *args]
 
-def alignment_problems (rows :list [dict ],gates =None )->list [str ]:
+def alignment_problems(rows: list[dict], gates=None) -> list[str]:
     """双向对齐查：注册表 in_gates=true 的行必须恰好被 GATES 引用一次（纯函数，gates 参数供负例）。"""
-    table =GATES if gates is None else gates 
-    problems :list [str ]=[]
-    by_name ={r ['name']:r for r in rows }
-    refs =[name for _ ,name ,_ in table ]
-    for i ,(gate ,name ,_ )in enumerate (table ,start =1 ):
-        row =by_name .get (name )
-        if row is None :
-            problems .append (f'第 {i } 道门「{gate }」引用 {name }：注册表无此行')
-        elif not row ['in_gates']:
-            problems .append (f'第 {i } 道门「{gate }」引用 {name }：注册表 in_gates=false（对不上）')
-    counts :dict [str ,int ]={}
-    for name in refs :
-        counts [name ]=counts .get (name ,0 )+1 
-    for name ,n in sorted (counts .items ()):
-        if n >1 :
-            problems .append (f'{name } 被 {n } 道门引用（一门一 CLI，同 CLI 双门候裁）')
-    for row in rows :
-        if row ['in_gates']and row ['name']not in counts :
-            problems .append (f"注册表 {row ['name']} in_gates=true 却不被任何门引用")
-    return problems 
+    table = GATES if gates is None else gates
+    problems: list[str] = []
+    by_name = {r['name']: r for r in rows}
+    refs = [name for _, name, _ in table]
+    for i, (gate, name, _) in enumerate(table, start=1):
+        row = by_name.get(name)
+        if row is None:
+            problems.append(f'第 {i} 道门「{gate}」引用 {name}：注册表无此行')
+        elif not row['in_gates']:
+            problems.append(f'第 {i} 道门「{gate}」引用 {name}：注册表 in_gates=false（对不上）')
+    counts: dict[str, int] = {}
+    for name in refs:
+        counts[name] = counts.get(name, 0) + 1
+    for name, n in sorted(counts.items()):
+        if n > 1:
+            problems.append(f'{name} 被 {n} 道门引用（一门一 CLI，同 CLI 双门候裁）')
+    for row in rows:
+        if row['in_gates'] and row['name'] not in counts:
+            problems.append(f"注册表 {row['name']} in_gates=true 却不被任何门引用")
+    return problems
 
-def alignment_selftest (rows :list [dict ])->list [str ]:
+def alignment_selftest(rows: list[dict]) -> list[str]:
     """负例自证（内存坏料，不落盘）：篡改注册表副本三型，对齐查必须每型都抓得到。
 
     抓不到任何一型＝对齐查自身坏＝本门红（闸可杀不是自证，照仓规「每检查有反例」）。
     """
-    problems :list [str ]=[]
-    gated_idx =[i for i ,r in enumerate (rows )if r ['in_gates']]
-    if not gated_idx :
+    problems: list[str] = []
+    gated_idx = [i for i, r in enumerate(rows) if r['in_gates']]
+    if not gated_idx:
         return ['负例无法构造：注册表没有 in_gates=true 的行']
-    bad_a =copy .deepcopy (rows )
-    bad_a [gated_idx [0 ]]['in_gates']=not bad_a [gated_idx [0 ]]['in_gates']
-    if not alignment_problems (bad_a ):
-        problems .append ('负例型一未抓到：翻 in_gates 标志对齐查不红')
-    bad_b =copy .deepcopy (rows )
-    bad_b .pop (gated_idx [0 ])
-    if not alignment_problems (bad_b ):
-        problems .append ('负例型二未抓到：删注册表行对齐查不红')
-    bad_c =copy .deepcopy (rows )
-    bad_c .append ({'name':'no-such-cli','path':'py/no_such.py','usage':'假行','in_gates':True ,'note':'','scope':'repo'})
-    if not alignment_problems (bad_c ):
-        problems .append ('负例型三未抓到：in_gates=true 无人引用对齐查不红')
-    return problems 
+    bad_a = copy.deepcopy(rows)
+    bad_a[gated_idx[0]]['in_gates'] = not bad_a[gated_idx[0]]['in_gates']
+    if not alignment_problems(bad_a):
+        problems.append('负例型一未抓到：翻 in_gates 标志对齐查不红')
+    bad_b = copy.deepcopy(rows)
+    bad_b.pop(gated_idx[0])
+    if not alignment_problems(bad_b):
+        problems.append('负例型二未抓到：删注册表行对齐查不红')
+    bad_c = copy.deepcopy(rows)
+    bad_c.append({'name': 'no-such-cli', 'path': 'py/no_such.py', 'usage': '假行', 'in_gates': True, 'note': '', 'scope': 'repo'})
+    if not alignment_problems(bad_c):
+        problems.append('负例型三未抓到：in_gates=true 无人引用对齐查不红')
+    return problems
 
-def load_gate_faces (path :Path |None =None )->tuple [dict [str ,list [str ]],list [str ]]:
+def load_gate_faces(path: Path | None=None) -> tuple[dict[str, list[str]], list[str]]:
     """装载门面册（失败关闭）：返回 ({face 名: skip 门名表}, 问题表)。
 
     跳过清单住数据件（core/law/gate-faces.toml 的 [face.<名>] skip）——装载即验：
     文件缺／TOML 坏／skip 不是字符串数组／点名不存在的门／点名重复 → 全记问题，
     调用方（main）见问题即拒载（不猜、不静默按全量面放行）。
     """
-    if path is None :
-        path =__getattr__('GATE_FACES_PATH') 
-    problems :list [str ]=[]
-    try :
-        import tomllib 
-    except ImportError :
-        return ({},['门面册读不了（tomllib 不可用，须 Python ≥3.11）'])
-    try :
-        doc =tomllib .loads (path .read_text (encoding ='utf-8'))
-    except (OSError ,tomllib .TOMLDecodeError )as exc :
-        return ({},[f'门面册读不了：{exc }'])
-    known ={gate for gate ,_ ,_ in GATES }
-    faces :dict [str ,list [str ]]={}
-    sections =doc .get ('face')
-    if sections is None :
-        return ({},['门面册没有 [face.*] 段（至少要有 face.session）'])
-    if not isinstance (sections ,dict )or not all ((isinstance (v ,dict )for v in sections .values ())):
-        return ({},[f'门面册 face 段形不对（须是 [face.<名>] 表集合）：{type (sections ).__name__ }'])
-    for face ,section in sections .items ():
-        skip =section .get ('skip')
-        if not isinstance (skip ,list )or not all ((isinstance (item ,str )for item in skip )):
-            problems .append (f'面 {face }：skip 须是字符串数组（现值 {skip !r }）')
-            continue 
-        if len (set (skip ))!=len (skip ):
-            problems .append (f'面 {face }：skip 点名重复（{skip }）')
-            continue 
-        unknown =[item for item in skip if item not in known ]
-        if unknown :
-            problems .append (f'面 {face }：skip 点名不存在的门 {unknown }（GATES 现有 {len (known )} 道）')
-            continue 
-        faces [face ]=list (skip )
-    return (faces ,problems )
+    if path is None:
+        path = GATE_FACES_PATH
+    problems: list[str] = []
+    try:
+        import tomllib
+    except ImportError:
+        return ({}, ['门面册读不了（tomllib 不可用，须 Python ≥3.11）'])
+    try:
+        doc = tomllib.loads(path.read_text(encoding='utf-8'))
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return ({}, [f'门面册读不了：{exc}'])
+    known = {gate for gate, _, _ in GATES}
+    faces: dict[str, list[str]] = {}
+    sections = doc.get('face')
+    if sections is None:
+        return ({}, ['门面册没有 [face.*] 段（至少要有 face.session）'])
+    if not isinstance(sections, dict) or not all((isinstance(v, dict) for v in sections.values())):
+        return ({}, [f'门面册 face 段形不对（须是 [face.<名>] 表集合）：{type(sections).__name__}'])
+    for face, section in sections.items():
+        skip = section.get('skip')
+        if not isinstance(skip, list) or not all((isinstance(item, str) for item in skip)):
+            problems.append(f'面 {face}：skip 须是字符串数组（现值 {skip!r}）')
+            continue
+        if len(set(skip)) != len(skip):
+            problems.append(f'面 {face}：skip 点名重复（{skip}）')
+            continue
+        unknown = [item for item in skip if item not in known]
+        if unknown:
+            problems.append(f'面 {face}：skip 点名不存在的门 {unknown}（GATES 现有 {len(known)} 道）')
+            continue
+        faces[face] = list(skip)
+    return (faces, problems)
 
-def gates_for_face (face :str |None ,faces :dict [str ,list [str ]])->tuple [list [tuple [str ,str ,list [str ]]],list [str ]]|None :
+def gates_for_face(face: str | None, faces: dict[str, list[str]]) -> tuple[list[tuple[str, str, list[str]]], list[str]] | None:
     """按面选门：face=None → 全量 GATES；有面 → 跳过 skip 清单后的子集。
 
     面不在册 → None（调用方拒载——fail-closed，不静默按全量面放行）。
     """
-    if face is None :
-        return (list (GATES ),[])
-    skip =faces .get (face )
-    if skip is None :
-        return None 
-    return ([gate for gate in GATES if gate [0 ]not in skip ],list (skip ))
+    if face is None:
+        return (list(GATES), [])
+    skip = faces.get(face)
+    if skip is None:
+        return None
+    return ([gate for gate in GATES if gate[0] not in skip], list(skip))
 
-def main (argv :list [str ])->int :
-    face :str |None =None 
-    if argv :
-        if len (argv )==2 and argv [0 ]=='--face':
-            face =argv [1 ]
-        else :
-            print (json .dumps ({'tool':'gates','status':'usage','detail':'gates.py','forms_pending':[]},ensure_ascii =False ))
-            return 2 
-    rows ,load_problems =cr .load ()
-    if load_problems :
-        print ('  [FAIL] 注册表  （加载失败关闭）')
-        for p in load_problems :
-            print (f'    - {p }')
-        print (json .dumps ({'tool':'gates','status':'reject','detail':{'registry':load_problems },'forms_pending':[]},ensure_ascii =False ))
-        return 1 
-    align =alignment_problems (rows )
-    neg =alignment_selftest (rows )
-    if align or neg :
-        print ('  [FAIL] 对齐查  （门与注册表双向对齐）')
-        for p in align +neg :
-            print (f'    - {p }')
-        print (json .dumps ({'tool':'gates','status':'reject','detail':{'alignment':align ,'selftest':neg },'forms_pending':[]},ensure_ascii =False ))
-        return 1 
-    skipped :list [str ]=[]
-    if face is not None :
-        faces ,face_problems =load_gate_faces ()
-        if face_problems :
-            print ('  [FAIL] 门面册  （装载即验，失败关闭）')
-            for p in face_problems :
-                print (f'    - {p }')
-            print (json .dumps ({'tool':'gates','status':'reject','detail':{'gate_faces':face_problems },'forms_pending':[]},ensure_ascii =False ))
-            return 1 
-        picked =gates_for_face (face ,faces )
-        if picked is None :
-            print (f'  [FAIL] 门面册没有面 {face !r }（fail-closed）')
-            print (json .dumps ({'tool':'gates','status':'reject','detail':{'face':face ,'faces':sorted (faces )},'forms_pending':[]},ensure_ascii =False ))
-            return 1 
-        selected ,skipped =picked 
-        print (f"  会话面：跳过 {len (skipped )} 道（{'、'.join (skipped )or '无'}）（合并时点跑全量面）")
-    else :
-        selected =list (GATES )
-    env =dict (os .environ )
-    for tool_dir ,tool in ((Path .home ()/'.elan'/'bin','lean'),(Path .home ()/'.cargo'/'bin','cargo')):
-        if tool_dir .is_dir ()and shutil .which (tool ,path =env .get ('PATH',''))is None :
-            env ['PATH']=str (tool_dir )+os .pathsep +env .get ('PATH','')
-    by_name ={r ['name']:r for r in rows }
-    failed =[]
-    results_map :dict [str ,str ]={}
-    for name ,cli_name ,args in selected :
-        cmd =_gate_cmd (by_name [cli_name ]['path'],args )
-        run_env =env 
-        if len (cmd )>1 and cmd [1 ]=='-m':
-            py_dir =str (__getattr__('ROOT') /'py')
-            run_env =dict (env )
-            run_env ['PYTHONPATH']=py_dir +(os .pathsep +env ['PYTHONPATH']if env .get ('PYTHONPATH')else '')
-        proc =subprocess .run (cmd ,cwd =__getattr__('ROOT') ,env =run_env ,capture_output =True ,text =True ,timeout =1800 )
-        tail =[ln for ln in (proc .stdout +proc .stderr ).strip ().splitlines ()if ln .strip ()]
-        mark ='PASS'if proc .returncode ==0 else 'FAIL'
-        print (f'  [{mark }] {name }'+(f'  ← {tail [-1 ][:160 ]}'if proc .returncode else ''))
-        results_map [name ]='ok'if proc .returncode ==0 else 'reject'
-        if proc .returncode !=0 :
-            failed .append (name )
-    if face is None :
-        try :
-            ereg .append_ledger_row (results_map )
-        except Exception as exc :
-            print (f'  [WARN] 门禁台账落行失败：{exc }')
-    detail :dict ={'failed':failed }
-    if face is not None :
-        detail ['face']=face 
-        detail ['skipped']=skipped 
-    print (f'  {len (selected )} 道门：{len (selected )-len (failed )}/{len (selected )} 绿')
-    print (json .dumps ({'tool':'gates','status':'ok'if not failed else 'reject','detail':detail ,'forms_pending':[]},ensure_ascii =False ))
-    return 0 if not failed else 1 
-if __name__ =='__main__':
-    sys .exit (main (sys .argv [1 :]))
+def main(argv: list[str]) -> int:
+    face: str | None = None
+    if argv:
+        if len(argv) == 2 and argv[0] == '--face':
+            face = argv[1]
+        else:
+            print(json.dumps({'tool': 'gates', 'status': 'usage', 'detail': 'gates.py', 'forms_pending': []}, ensure_ascii=False))
+            return 2
+    rows, load_problems = cr.load()
+    if load_problems:
+        print('  [FAIL] 注册表  （加载失败关闭）')
+        for p in load_problems:
+            print(f'    - {p}')
+        print(json.dumps({'tool': 'gates', 'status': 'reject', 'detail': {'registry': load_problems}, 'forms_pending': []}, ensure_ascii=False))
+        return 1
+    align = alignment_problems(rows)
+    neg = alignment_selftest(rows)
+    if align or neg:
+        print('  [FAIL] 对齐查  （门与注册表双向对齐）')
+        for p in align + neg:
+            print(f'    - {p}')
+        print(json.dumps({'tool': 'gates', 'status': 'reject', 'detail': {'alignment': align, 'selftest': neg}, 'forms_pending': []}, ensure_ascii=False))
+        return 1
+    skipped: list[str] = []
+    if face is not None:
+        faces, face_problems = load_gate_faces()
+        if face_problems:
+            print('  [FAIL] 门面册  （装载即验，失败关闭）')
+            for p in face_problems:
+                print(f'    - {p}')
+            print(json.dumps({'tool': 'gates', 'status': 'reject', 'detail': {'gate_faces': face_problems}, 'forms_pending': []}, ensure_ascii=False))
+            return 1
+        picked = gates_for_face(face, faces)
+        if picked is None:
+            print(f'  [FAIL] 门面册没有面 {face!r}（fail-closed）')
+            print(json.dumps({'tool': 'gates', 'status': 'reject', 'detail': {'face': face, 'faces': sorted(faces)}, 'forms_pending': []}, ensure_ascii=False))
+            return 1
+        selected, skipped = picked
+        print(f"  会话面：跳过 {len(skipped)} 道（{'、'.join(skipped) or '无'}）（合并时点跑全量面）")
+    else:
+        selected = list(GATES)
+    env = dict(os.environ)
+    for tool_dir, tool in ((Path.home() / '.elan' / 'bin', 'lean'), (Path.home() / '.cargo' / 'bin', 'cargo')):
+        if tool_dir.is_dir() and shutil.which(tool, path=env.get('PATH', '')) is None:
+            env['PATH'] = str(tool_dir) + os.pathsep + env.get('PATH', '')
+    by_name = {r['name']: r for r in rows}
+    failed = []
+    results_map: dict[str, str] = {}
+    for name, cli_name, args in selected:
+        cmd = _gate_cmd(by_name[cli_name]['path'], args)
+        run_env = env
+        if len(cmd) > 1 and cmd[1] == '-m':
+            py_dir = str(ROOT / 'py')
+            run_env = dict(env)
+            run_env['PYTHONPATH'] = py_dir + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
+        proc = subprocess.run(cmd, cwd=ROOT, env=run_env, capture_output=True, text=True, timeout=1800)
+        tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
+        mark = 'PASS' if proc.returncode == 0 else 'FAIL'
+        print(f'  [{mark}] {name}' + (f'  ← {tail[-1][:160]}' if proc.returncode else ''))
+        results_map[name] = 'ok' if proc.returncode == 0 else 'reject'
+        if proc.returncode != 0:
+            failed.append(name)
+    if face is None:
+        try:
+            ereg.append_ledger_row(results_map)
+        except Exception as exc:
+            print(f'  [WARN] 门禁台账落行失败：{exc}')
+    detail: dict = {'failed': failed}
+    if face is not None:
+        detail['face'] = face
+        detail['skipped'] = skipped
+    print(f'  {len(selected)} 道门：{len(selected) - len(failed)}/{len(selected)} 绿')
+    print(json.dumps({'tool': 'gates', 'status': 'ok' if not failed else 'reject', 'detail': detail, 'forms_pending': []}, ensure_ascii=False))
+    return 0 if not failed else 1
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

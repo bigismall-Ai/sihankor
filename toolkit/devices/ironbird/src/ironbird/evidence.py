@@ -13,71 +13,59 @@
 入账口径（EVI-03 状态只存引用）：账面只存证据 id＋判定＋生产者，不存复算正文；
   证据 id＝ev:sha16(canonical{组件,门,夹具,生产者,判定})——无时间戳无随机，重放字节确定。
 """
-from __future__ import annotations 
-import desk_wake as _wake 
-import json 
-import sys 
-from pathlib import Path 
-IRONBIRD =Path (__file__ ).resolve ().parent 
-sys .path .insert (0 ,str (IRONBIRD .parent ))
-import tide_poc as tp 
-sys .path .insert (0 ,str (IRONBIRD ))
-import devices as dev 
+from __future__ import annotations
+import desk_wake as _wake
+import json
+import sys
+from pathlib import Path
+IRONBIRD = Path(__file__).resolve().parent
+sys.path.insert(0, str(IRONBIRD.parent))
+ROOT = _wake.project_dir(Path(__file__))
+import tide_poc as tp
+sys.path.insert(0, str(IRONBIRD))
+import devices as dev
+PRODUCER = 'independent_verifier'
+EVIDENCE_RULING = 'preflight-screws'
+PLATES_PATH = ROOT / 'core' / 'law' / 'device-plates.toml'
 
-def __getattr__ (name :str ):
-    """模块级位置常量：**用到时再求值**（PEP 562）。
-
-    导入期不取路径——本模块可被不经总台唤醒的路径直接 import（测试侧导法）；
-    真用到时由 desk_wake 失败关闭（工具不许自己找仓根）。
-    """
-    _lazy ={
-    'PLATES_PATH':lambda :_wake .path ('dir_core')/'law'/'device-plates.toml',
-    'ROOT':lambda :_wake .project_dir (Path (__file__ )),
-    }
-    if name in _lazy :
-        return _lazy [name ]()
-    raise AttributeError (f"module {__name__ !r } has no attribute {name !r }")
-PRODUCER ='independent_verifier'
-EVIDENCE_RULING ='preflight-screws'
-
-def load_plate ()->dict |None :
+def load_plate() -> dict | None:
     """读本件铭牌（NPL-01 三格）：铭牌册里 ruling=preflight-screws 的 independent_verifier 行。"""
-    import tomllib 
-    doc =tomllib .loads (__getattr__('PLATES_PATH') .read_text (encoding ='utf-8'))
-    for p in doc .get ('plate',[]):
-        if p .get ('id')==PRODUCER and p .get ('ruling')==EVIDENCE_RULING :
-            return p 
-    return None 
+    import tomllib
+    doc = tomllib.loads(PLATES_PATH.read_text(encoding='utf-8'))
+    for p in doc.get('plate', []):
+        if p.get('id') == PRODUCER and p.get('ruling') == EVIDENCE_RULING:
+            return p
+    return None
 
-def attest_plate ()->list [tuple [str ,bool ,str ]]:
+def attest_plate() -> list[tuple[str, bool, str]]:
     """登记门自证：铭牌在场三格齐（NPL-01）；与本件行为对表（sig 口与产出三值）。"""
-    import tomllib 
-    plate =load_plate ()
-    missing =[]if plate is None else [k for k in ('sig','spec','prov')if not str (plate .get (k ,'')).strip ()]
-    all_plates =tomllib .loads (__getattr__('PLATES_PATH') .read_text (encoding ='utf-8')).get ('plate',[])
-    pairs =[(p .get ('sig'),p .get ('spec'))for p in all_plates ]
-    dup =len (pairs )!=len (set (pairs ))
-    return [('独立复算件铭牌在场且三格齐（NPL-01，RUL preflight-screws）',plate is not None and (not missing ),'铭牌缺席'if plate is None else f'缺格 {missing }'),('全册同口同规格零重复（NPL-02 判重口径，加登本件后仍零重复）',not dup ,'')]
+    import tomllib
+    plate = load_plate()
+    missing = [] if plate is None else [k for k in ('sig', 'spec', 'prov') if not str(plate.get(k, '')).strip()]
+    all_plates = tomllib.loads(PLATES_PATH.read_text(encoding='utf-8')).get('plate', [])
+    pairs = [(p.get('sig'), p.get('spec')) for p in all_plates]
+    dup = len(pairs) != len(set(pairs))
+    return [('独立复算件铭牌在场且三格齐（NPL-01，RUL preflight-screws）', plate is not None and (not missing), '铭牌缺席' if plate is None else f'缺格 {missing}'), ('全册同口同规格零重复（NPL-02 判重口径，加登本件后仍零重复）', not dup, '')]
 
-def _evidence_id (comp :dict ,task :dict ,verdict :str )->str :
-    body =json .dumps ({'component':comp ['id'],'gate':comp ['accepts']['gate'],'fixture':task ['fixture_name'],'producer':PRODUCER ,'verdict':verdict },ensure_ascii =False ,sort_keys =True )
-    return 'ev:'+tp .sha16 (body )
+def _evidence_id(comp: dict, task: dict, verdict: str) -> str:
+    body = json.dumps({'component': comp['id'], 'gate': comp['accepts']['gate'], 'fixture': task['fixture_name'], 'producer': PRODUCER, 'verdict': verdict}, ensure_ascii=False, sort_keys=True)
+    return 'ev:' + tp.sha16(body)
 
-def verify (comp :dict ,task :dict )->dict :
+def verify(comp: dict, task: dict) -> dict:
     """独立复算组件的验收判据：从夹具期望面重算，不调用被验组件（EVI-02 执法面）。
 
     返回 {"id": ev:…, "verdict": pass|fail|unknown, "producer": 本件身份}。
     """
-    last =comp ['plan'][-1 ]
-    src =str (last .get ('predict',''))
-    if not src .startswith ('expect:'):
-        verdict ='unknown'
-    else :
-        try :
-            expected =dev .expect_face_value (src ,task ['fixture']['doc'],task ['fixture_name'])
-        except (KeyError ,ValueError ,dev .DeviceError ):
-            verdict ='unknown'
-        else :
-            import gateway as gw 
-            verdict =gw .evaluate_accepts (comp ,expected )
-    return {'id':_evidence_id (comp ,task ,verdict ),'verdict':verdict ,'producer':PRODUCER }
+    last = comp['plan'][-1]
+    src = str(last.get('predict', ''))
+    if not src.startswith('expect:'):
+        verdict = 'unknown'
+    else:
+        try:
+            expected = dev.expect_face_value(src, task['fixture']['doc'], task['fixture_name'])
+        except (KeyError, ValueError, dev.DeviceError):
+            verdict = 'unknown'
+        else:
+            import gateway as gw
+            verdict = gw.evaluate_accepts(comp, expected)
+    return {'id': _evidence_id(comp, task, verdict), 'verdict': verdict, 'producer': PRODUCER}

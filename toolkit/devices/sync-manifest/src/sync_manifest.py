@@ -2,7 +2,7 @@
 """同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。
 
 用法：
-    python3 sih sync-manifest <仓根> --baseline <基线ref> --manifest <清单件>
+    python3 py/sync_manifest.py <仓根> --baseline <基线ref> --manifest <清单件>
                                 [--dest-root <目标根>] [--emit <出清单件>]
 退出码：0＝对表绿（并出 scp 清单＋逐件 md5 校验清单）；1＝对表红（缺件／多件／
 路径拼错／工作区≠HEAD，逐项点名）；2＝用法错或内部异常。stdout 末行单行 JSON。

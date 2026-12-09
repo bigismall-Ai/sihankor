@@ -1,10 +1,10 @@
 """裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 
 用法：
-    python3 sih ruling check                 # 查 law/rulings/ 格式与引用
-    python3 sih ruling render <draft.toml>   # 草稿 → 固定格式裁定
-    python3 sih ruling sign <file.md> --by X # 待签 → 已签发（只动那一行）
-    python3 sih ruling show <file.md>        # 打印解析结果
+    python3 py/ruling.py check                 # 查 law/rulings/ 格式与引用
+    python3 py/ruling.py render <draft.toml>   # 草稿 → 固定格式裁定
+    python3 py/ruling.py sign <file.md> --by X # 待签 → 已签发（只动那一行）
+    python3 py/ruling.py show <file.md>        # 打印解析结果
 退出码：0＝合规/成功；1＝有违例；2＝用法错或内部异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 

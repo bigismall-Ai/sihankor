@@ -1,16 +1,16 @@
 """任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链，判据住 core/law/taskbook-policy.toml。
 
 用法：
-    python3 sih taskbook lint <spec.md> [--type 施工|调研|红蓝] [--policy <件>]
-    python3 sih taskbook close [--worktree <路径>] [--branch <名>] [--base master]
+    python3 py/taskbook.py lint <spec.md> [--type 施工|调研|红蓝] [--policy <件>]
+    python3 py/taskbook.py close [--worktree <路径>] [--branch <名>] [--base master]
                                  [--baseline <基线红名单件>] [--policy <件>]
-    python3 sih taskbook dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]
+    python3 py/taskbook.py dispatch <spec.md> --backend mcode-exec [--seat g] [--branch 名]
                                  [--repo 仓路径] [--policy <件>] [--backend-policy <件>]
-    python3 sih taskbook collect <run-id> [--repo 仓路径] [--main-checkout 路径]
+    python3 py/taskbook.py collect <run-id> [--repo 仓路径] [--main-checkout 路径]
                                  [--wait 秒] [--policy <件>]
-    python3 sih taskbook runs [--repo 仓路径] [--ledger 账路] [--policy <件>]
-    python3 sih taskbook runs-summary [--ledger 账路]
-    python3 sih taskbook runs-append --ledger <账路> --row <整行 json>
+    python3 py/taskbook.py runs [--repo 仓路径] [--ledger 账路] [--policy <件>]
+    python3 py/taskbook.py runs-summary [--ledger 账路]
+    python3 py/taskbook.py runs-append --ledger <账路> --row <整行 json>
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/op/status/violations…）。
 

@@ -2,7 +2,7 @@
 """哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。
 
 用法：
-    python3 sih render-philosophy-patch --draft <草案件> --target <哲学仓目标文件>
+    python3 py/render_philosophy_patch.py --draft <草案件> --target <哲学仓目标文件>
                                            --out <patch 落点> [--heading <H2 标题>]
                                            [--root <哲学仓根>] [--format-check] [--json]
 退出码：0＝绿（渲出）；1＝有红（拒渲）；2＝用法错。

@@ -1,7 +1,7 @@
 """排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。
 
 用法：
-    python3 sih queue-consume --selftest        # 负例自证（闸可杀：坏料必被抓住）
+    python3 py/queue_consume.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
 退出码：0＝绿；1＝有红；2＝用法错。
 
 判据住 core/law/lease-policy.toml（[queue] 队列容量／排队位寿命／队列账，

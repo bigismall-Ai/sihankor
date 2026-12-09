@@ -1,7 +1,7 @@
 """合拢门禁（rt_check）——回溯闭合的执法面：对已发布的索引面跑四检。
 
 用法：
-    python3 sih rt-check
+    python3 py/rt_check.py
 退出码：0＝全绿；1＝有红；2＝用法错或工具异常。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
 

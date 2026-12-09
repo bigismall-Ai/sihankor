@@ -2,7 +2,7 @@
 """账本模式正门（ledger-launch）——起子程序前算模式、查继承环境、留痕。
 
 用法：
-    python3 sih ledger-launch [--ledger-mode 键=值]… [--ledger-page-root <路径>]
+    python3 py/ledger_launch.py [--ledger-mode 键=值]… [--ledger-page-root <路径>]
                                 [--ledger-db <路径>] --ticket <授权单号>
                                 -- <命令名> [参数…]
 
@@ -37,14 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-# 导入面：本件住在引导件面（py/），**自己的家就是导入面**——
-# 经总台起时按登记键取（py_face）；不经总台直接 import 本件时（未唤醒）
-# 退回本件所在目录——取根炸不得（导入期不得因取路径失败而不可导入）。
-try:
-    _PY_FACE = str(_wake.path('py_face'))
-except Exception:  # noqa: BLE001  未唤醒＝不被总台起（退回本件自己的家）
-    _PY_FACE = str(Path(__file__).resolve().parent)
-sys.path.insert(0, _PY_FACE)
+sys.path.insert(0, str(ROOT / "py"))
 
 import ledger_page_root
 from page_ledger import policy as page_policy  # noqa: E402
