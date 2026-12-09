@@ -934,5 +934,49 @@ class WakeCallTest(unittest.TestCase):
         self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
 
 
+class PathReadRequiredWakeTest(unittest.TestCase):
+    """「读件前须查件」对唤醒面怎么判（R202）：按类的本意，不整体排除唤醒面。
+
+    类的本意＝读必需件要走**查件**的取法（缺件即抛 missing_path）。
+    唤醒面的查件形（path／path_join）接读件＝已走查件取法 ⇒ 不计入；
+    唤醒面的不查件形（path_unchecked／optional）接读件 ⇒ 计入；
+    登记面（PATHS 之类）path 接读件 ⇒ 照旧计入。
+    """
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_negative_wake_path_then_read_not_counted(self):
+        """唤醒面查件形 path 接读件 → 不计入（已走查件取法）。"""
+        src = "import desk_wake as _wake\nX = _wake.path('core_law').read_text()\n"
+        self.assertEqual(_counts(src, self.ctx).get("path_read_required", 0), 0)
+
+    def test_negative_wake_path_join_then_read_not_counted(self):
+        """唤醒面查件形 path_join 接读件 → 不计入。"""
+        src = "import desk_wake as _wake\nX = _wake.path_join('core_law','a').read_text()\n"
+        self.assertEqual(_counts(src, self.ctx).get("path_read_required", 0), 0)
+
+    def test_positive_wake_path_unchecked_then_read_counted(self):
+        """唤醒面不查件形 path_unchecked 接读件 → 计入（缺件即红的判据被绕开了）。"""
+        src = "import desk_wake as _wake\nX = _wake.path_unchecked('core_law').read_text()\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("path_read_required", 0), 1)
+
+    def test_positive_wake_optional_then_read_counted(self):
+        """唤醒面不查件形 optional 接读件 → 计入。"""
+        src = "import desk_wake as _wake\nX = _wake.optional('core_law').read_text()\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("path_read_required", 0), 1)
+
+    def test_positive_registry_path_then_read_counted(self):
+        """登记面 path 接读件 → 照旧计入（这一类的老口径不动）。"""
+        src = "PATHS = paths\nX = PATHS.path('core_law').read_text()\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("path_read_required", 0), 1)
+
+    def test_negative_wake_path_for_write_target_not_counted(self):
+        """负例不误伤：唤醒面 path 取写入目标 → 不计入。"""
+        src = "import desk_wake as _wake\nX = _wake.path('generated')\n"
+        self.assertEqual(_counts(src, self.ctx).get("path_read_required", 0), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
