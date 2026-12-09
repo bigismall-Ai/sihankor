@@ -16,8 +16,8 @@
       失败摘录走同一套回退＋`collect_error` 结构化标记；rc 单源＝本次
       docker exec 的退出码；判卷面不动。
 
-跑法：cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests \
-        -p "test_bench_keyring_excerpt.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -31,10 +31,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
 import sys  # noqa: E402
-if str(RUNTIME) not in sys.path:
-    sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import approval_auth                 # noqa: E402
 # 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
@@ -42,6 +39,10 @@ from sihruntime import approval_auth                 # noqa: E402
 # 行（runtime/bin/sih，总台转发面），没有按设备分列的子命令；待设备开口
 # 「可传仓根与账路的分设备命令口」。
 from bench import runner as runnermod                # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 def _clear_keyring_env(case: unittest.TestCase) -> None:

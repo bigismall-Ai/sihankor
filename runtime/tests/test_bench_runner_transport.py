@@ -14,8 +14,8 @@ Found`（网关抖动形态之一）与 `Remote end closed connection without re
   ④ 真判负局（AGT-08／节点没过／空补丁等）照旧消耗 judge_retry；
   ⑤ judge_retry=0 单发档（且无传输死局）行为逐字节不变。
 
-跑法：cd runtime && PYTHONPATH=. python3 -m unittest discover -s tests \
-          -p "test_bench_runner_transport.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 

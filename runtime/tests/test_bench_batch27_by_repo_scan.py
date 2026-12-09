@@ -13,7 +13,8 @@
   ⑤ 「不通原因分类」取判卷结果的 `failure_class`（批㉗ 分类册：环境类／收集类／
      真判／找不到），不自己另编一套。
 
-跑法：cd <runtime> && python3 -m pytest tests/test_bench_batch27_by_repo_scan.py -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,14 +25,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+ROOT = PATHS.get("engine_runtime")
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 #: 脚本件在仓内的相对位置（runtime 与 experiments/rigs 同级——考场机与主仓同构）。
 SCRIPT = PATHS.get("experiments") / "rigs" / "sr_judge_e2e.py"

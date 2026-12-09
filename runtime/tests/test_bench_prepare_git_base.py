@@ -16,7 +16,8 @@
      人面打印「未出分」，JSON 里 score 如实 null、score_status
      =insufficient_judge_coverage。冒烟实锤：smoke 账 replay 直接崩。
 
-跑法：cd runtime && python3 -m unittest tests.test_bench_prepare_git_base -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -28,15 +29,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod          # noqa: E402
 from bench import cli as climod            # noqa: E402
 from bench import runner as runnermod      # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+BANK_PATH = PATHS.get("runtime_bench") / "bank.toml"
 
-BANK_PATH = RUNTIME / "bench" / "bank.toml"
 
 #: 冒烟修复批的临时题库册（与真题库同形制；env 三参齐全——装载面验过）。
 MINIMAL_BANK = """\

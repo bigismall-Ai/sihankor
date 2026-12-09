@@ -5,7 +5,8 @@
 ⑥微局空补丁不中断 ⑦补丁累积 ⑧全节点终判 ⑨非冻笔等价 ⑩开关关闭不拆 ⑪判据面三键 ⑫语义卡 pass 累积 ⑬语义卡 fail 打回本叶 ⑭缺席卡照常累积。
 
 循环面考题全部缝在 runnermod.run_real／_judge_model_patch 替身上（零真模型调用）。
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_bench_split.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -18,9 +19,11 @@ import test_bench_real as BR          # 夹具族同源复用（mini bank＋迷�
 from bench import bank as bankmod     # noqa: E402
 from bench import runner as runnermod  # noqa: E402
 from bench.splitter import split_units  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
 
 
 class TestSplitUnits(unittest.TestCase):

@@ -11,7 +11,8 @@
     「我的本意是要知道每次的消耗，而不是每次都要给我限制用量」）。
   d 改册：册副本 calls = 1 → 第 1 次后 over_line() True（时机随册变·判据住册不走码）。
 
-跑法：`env PYTHONPATH=runtime python3 -m unittest discover -s runtime/tests -p "test_chat_budget.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 全离线：夹具合成、临时目录、不碰真册、不出网、不读任何钥匙值。
 """
 from __future__ import annotations
@@ -25,15 +26,13 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / "py"))
 
 import budget_policy  # noqa: E402  py 面预算册读册器（判据住 core/law/budget-policy.toml）
 import chat_worker as cw  # noqa: E402  py 面会话共享预算（SessionBudget 在此）
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 法源册（判据唯一来源）：chat 会话共享预算段。
 BOOK = PATHS.get("core_law") / "budget-policy.toml"

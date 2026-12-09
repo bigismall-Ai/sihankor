@@ -26,8 +26,8 @@ AUDIT-G 开关家族审计；规格草案见 out-b22.md §六（R1–R5 逐条�
     ⑬ `intent_loop_seat` 启用 → 语义门接席（不再是缺席卡）；
     ⑭ `freeze_split` 留关 → 回归面照旧（不拆批）。
 
-跑法：`cd runtime && PYTHONPATH=. python3 -m unittest discover -s tests \
-          -p "test_bench_batch23_transport_r1r6.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -39,10 +39,6 @@ import urllib.error
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sihruntime import providers                       # noqa: E402
 # 待开口：sihruntime 的函数级读面（Engine／Session／Ledger／Gateway／Artifacts／
@@ -54,6 +50,10 @@ from sihruntime.engine import Engine                   # noqa: E402
 from sihruntime.gateway import Gateway                 # noqa: E402
 from sihruntime.ledger import Ledger                  # noqa: E402
 from bench import runner as runnermod                  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 REQUEST = {"task": "t", "history": [], "charter": "c", "tools": [],

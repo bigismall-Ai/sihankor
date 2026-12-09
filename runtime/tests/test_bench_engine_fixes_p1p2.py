@@ -20,8 +20,8 @@
        字段闭集——重放面按 score_ref 对表自验账（独立账 join），读数随重放
        输出显示。
 
-跑法：cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests \
-        -p "test_bench_engine_fixes_p1p2.py" -v
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -34,9 +34,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import devices                     # noqa: E402
@@ -50,10 +47,10 @@ from sihruntime.providers import PROVIDERS, _final  # noqa: E402
 from sihruntime import context as ctxmod           # noqa: E402
 from bench import runner as runnermod              # noqa: E402
 
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 for p in (str(PATHS.get("toolkit_devices")),):
     if p not in sys.path:
         sys.path.insert(0, p)
