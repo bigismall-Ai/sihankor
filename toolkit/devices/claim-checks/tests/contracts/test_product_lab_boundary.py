@@ -134,9 +134,16 @@ class ProductLabBoundaryTest(unittest.TestCase):
         self.assertIn(row['anchor'], text, '锚句不在裁定正文——声明与检查脱钩')
 
     def test_gate_runs_green(self):
-        """五 门真跑：防漂门整门绿（H-9 每次真执行）。"""
-        proc = subprocess.run([sys.executable, str(_wake.path('file_py_header_claims_py')), '--check'], cwd=str(ROOT), capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-400:])
+        """五 门真跑：防漂门整门绿（H-9 每次真执行）。
+
+        门设备**经总台起**（唤醒上下文是进程内状态、不随环境继承——设备自己起
+        子进程必然 not_woken：工具不许自己问，必须由总台调度唤醒）。
+        """
+        import desk_gateway as _desk
+        res = _desk.spawn({'file': str(_wake.path('file_py_header_claims_py')), 'argv': ['--check'], 'cwd': str(ROOT)})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(int(res.get('device_exit_code') or 0), 0, stdout[-800:] + stderr[-400:])
 
 class ClaimChecksRegistryTest(unittest.TestCase):
     """声明检查登记处自证面（claim_checks 自己的契约——owner＝py/claim_checks.py）。
