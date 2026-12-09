@@ -1,4 +1,4 @@
-"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
+"""人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（state/chat-memory/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
 拆解检出接线批注：拆解源 llm 席＝LlmDecomposer（缺席闭集/录音面/与干活人共用会话预算），
 判同＝TowerJudger（canon 先行、塔分近邻、缺席退 canon-only），已否剔除锚点可救回（anchor.rescued）。
 本地四件套批注：deep 席＝DeepDecomposer（FT-9A 填卡器子进程桥 py/chat_fill_runner.py 跑在
@@ -91,7 +91,7 @@ py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自
      （py/chat_worker.py：Worker 抽上下文喂干活人→Executor 收表/执行/检查→Runner 五触发退人；
      全任务毕出交付卡：n/m 成、逐任务证据链一行、已否复用、工作区路径）。
 
-历史锚点与已否案＝持久面 core/law/chat-memory.toml（拆解检出接线批：[[history]] 已收锚点＋
+历史锚点与已否案＝持久面 state/chat-memory/chat-memory.toml（拆解检出接线批：[[history]] 已收锚点＋
 [[rejected]] 已否案＋[params].match_threshold＝在役冻结件 t_hi 塔阈（换装批 2026-10-28）；种子承 3a 种子面 h12/r1——h12 取自
 MVP-2 真跑意图「想给聊天口加会话导出功能」；装载＝会话开启读全件、回写＝判定落定时追加
 （task.done accept→history、reject→rejected，canon 去重幂等、原子替换写）；ChatMemory 缺省
@@ -636,7 +636,7 @@ class JudgeBridge:
 class TowerJudger:
     """判同塔换装（CanonJudger 同接口——拆解检出接线批；判同塔换装批 2026-10-28 调序为
     CRITERIA-C7X5 冻结合并式）：canon 同文照 canon（零成本确定性，INT-19）＝格 same；
-    canon 不同文再走塔分——塔分≥match_threshold（core/law/chat-memory.toml [params]，
+    canon 不同文再走塔分——塔分≥match_threshold（state/chat-memory/chat-memory.toml [params]，
     在役冻结件 t_hi 口径）＝格 same（同义 admit——同义面归塔，交叉不问）；塔分<阈＝塔
     判异（含共形带内）才问交叉席（c7x5，只司矛盾 argmax==2）：argmax==2＝格 contra
     （相反）、否则＝格 unrelated（不相关）——三格（same/contra/unrelated）合并答案，
@@ -772,7 +772,7 @@ class TowerJudger:
 class GateKeeper:
     """质检闸（本地四件套批·INT-08 树良构——子命题不得是本命题原句复述）：拆解产出
     锚点入列前过闸——复述检测＝子命题 vs 本命题拼对判分（ft10dv2 logit，高分＝同义），
-    阈值住 core/law/chat-memory.toml [params].gate_t_hi/gate_t_lo（源＝
+    阈值住 state/chat-memory/chat-memory.toml [params].gate_t_hi/gate_t_lo（源＝
     experiments/ft10d-ort/thresholds-ft10dv2.json 冻结件口径：≥t_hi 同义＝复述拒、
     [t_lo,t_hi) 弃权＝放行、<t_lo 不同义＝放行）。红＝调用方落 anchor.held（reason
     树良构）默认不入列可救回（照已否先例）；闸缺席＝免闸＋一行如实记（首败一次，
@@ -809,7 +809,7 @@ class ChatGatePolicyError(Exception):
 class ChatSemanticGate:
     """chat 腿语义闸（chat 口接语义闸批 2026-11-14）——意图进拆解前过闸读数。
 
-    判据（v1）：判同塔拼对分＝意图句 × 历史锚点清单（core/law/chat-memory.toml
+    判据（v1）：判同塔拼对分＝意图句 × 历史锚点清单（state/chat-memory/chat-memory.toml
     [[history]] 逐句）→ max 分＋命中锚点 id。高 max＝老活（本地 FT-9A 可拆·LLM
     暂退潜力）／低 max＝新活（需远端 LLM 理解力）。
     影子纪律（v1 铁律）：只出读数＋判定落账，**不改现行席选择**——拆解席照旧跑
@@ -998,7 +998,7 @@ def _as_bool(v, default: bool=False) -> bool:
     return default
 
 class ChatMemory:
-    """持久面件（生成面 core/law/chat-memory.toml）：跨会话记忆——history 已收锚点
+    """持久面件（生成面 state/chat-memory/chat-memory.toml）：跨会话记忆——history 已收锚点
     ＋rejected 已否案＋params（match_threshold 塔阈＋本地四件套批 dual_seat 双席开关＋
     gate_t_hi/gate_t_lo 质检闸阈值）。装载＝种子打底（HISTORY_ANCHORS/REJECTED_CASES，
     文件不在/空件＝种子面等价）再叠文件面；回写＝remember_*（canon 去重幂等、原子替换写

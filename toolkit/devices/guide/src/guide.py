@@ -162,11 +162,11 @@ def _map_lines(m: dict) -> list[str]:
 
 def _numbers_lines(f: dict) -> list[str]:
     p = f['plates']
-    return [f"- 公式身份：{f['identities']} 条（generated/model/identities.tsv）", f"- 材料断言：{f['claims']} 条（core/mathematical-model/_material/claims.toml）", f"- 裁定：{f['rulings']} 件（core/law/rulings/）", f"- 铭牌：{p['total']} 张——被组件引用＋值守面之外无人盯即红；声明值守 {len(p['watch_gate']) + len(p['watch_gateway'])} 张（gate {len(p['watch_gate'])}／gateway {len(p['watch_gateway'])}）、封存 {len(p['sealed'])}（core/law/device-plates.toml）", f"- 门：{len(f['gates'])} 道（py/gates.py GATES 现数）", f"- CLI：{len(f['registry']['repo'])} 件仓内（被门引 {len(f['registry']['in_gates'])} 件）＋{len(f['registry']['runtime'])} 行 runtime 指针（core/law/cli-registry.toml）"]
+    return [f"- 公式身份：{f['identities']} 条（generated/model/identities.tsv）", f"- 材料断言：{f['claims']} 条（core/mathematical-model/_material/claims.toml）", f"- 裁定：{f['rulings']} 件（core/law/rulings/）", f"- 铭牌：{p['total']} 张——被组件引用＋值守面之外无人盯即红；声明值守 {len(p['watch_gate']) + len(p['watch_gateway'])} 张（gate {len(p['watch_gate'])}／gateway {len(p['watch_gateway'])}）、封存 {len(p['sealed'])}（core/law/device-plates.toml）", f"- 门：{len(f['gates'])} 道（GATES 现数，名册在册的 gates 设备）", f"- CLI：{len(f['registry']['repo'])} 件仓内（被门引 {len(f['registry']['in_gates'])} 件）＋{len(f['registry']['runtime'])} 行 runtime 指针（core/law/cli-registry.toml）"]
 
 def _commands_lines(f: dict) -> list[str]:
     by_name = {r['name']: r for r in f['registry']['repo'] + f['registry']['runtime']}
-    out = ['统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）', '', f"门（{len(f['gates'])} 道，按跑序——门与注册表双向对齐，gates 自检执法）："]
+    out = ['统一入口：python3 sih <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）', '', f"门（{len(f['gates'])} 道，按跑序——门与注册表双向对齐，gates 自检执法）："]
     for i, g in enumerate(f['gates'], start=1):
         out.append(f"{i}. {g['gate']} ← {g['cli']}（{by_name[g['cli']]['path']}）")
     out += ['', f"命令（{len(f['registry']['repo'])} 件仓内＋{len(f['registry']['runtime'])} 行指针）："]
@@ -202,7 +202,7 @@ def render_agents(meta: tuple[str, str], sections: list[dict], redlines: list[di
 def human_lines(f: dict, redlines: list[dict]) -> list[str]:
     p = f['plates']
     gate_names = '、'.join((g['gate'] for g in f['gates']))
-    return ['司衡仓自报（guide）——今日真实，全部机械抽取（无时间戳，同盘况渲同字节）', f"门：{len(f['gates'])} 道（GATES 现数）——{gate_names}", f"现数：公式身份 {f['identities']}｜材料断言 {f['claims']}｜裁定 {f['rulings']}｜铭牌 {p['total']}（值守 {len(p['watch_gate']) + len(p['watch_gateway'])}、封存 {len(p['sealed'])}）", f"CLI：仓内 {len(f['registry']['repo'])} 件（被门引 {len(f['registry']['in_gates'])}）＋runtime 指针 {len(f['registry']['runtime'])} 行；统一入口 python3 py/sih.py <名>", f"地图：core/{{{','.join(f['map']['law_dirs'])}}}｜py/ {len(f['map']['py_cli'])} 件｜rust/{','.join(f['map']['rust'])}｜generated/{{{','.join(f['map']['generated'])}}}", '红线（只给指针）：'] + [f"  - {rl['label'].strip()} → {rl['ptr'].strip()}" for rl in redlines] + [cert_mod.format_debt_line(cert_mod.evidence_rows()), signoff_mod.format_mandate_line()]
+    return ['司衡仓自报（guide）——今日真实，全部机械抽取（无时间戳，同盘况渲同字节）', f"门：{len(f['gates'])} 道（GATES 现数）——{gate_names}", f"现数：公式身份 {f['identities']}｜材料断言 {f['claims']}｜裁定 {f['rulings']}｜铭牌 {p['total']}（值守 {len(p['watch_gate']) + len(p['watch_gateway'])}、封存 {len(p['sealed'])}）", f"CLI：仓内 {len(f['registry']['repo'])} 件（被门引 {len(f['registry']['in_gates'])}）＋runtime 指针 {len(f['registry']['runtime'])} 行；统一入口 python3 sih <名>", f"地图：core/{{{','.join(f['map']['law_dirs'])}}}｜py/ {len(f['map']['py_cli'])} 件｜rust/{','.join(f['map']['rust'])}｜generated/{{{','.join(f['map']['generated'])}}}", '红线（只给指针）：'] + [f"  - {rl['label'].strip()} → {rl['ptr'].strip()}" for rl in redlines] + [cert_mod.format_debt_line(cert_mod.evidence_rows()), signoff_mod.format_mandate_line()]
 
 def disk_cli_paths() -> set[str]:
     """盘上 CLI：py/ 顶层与 py/ 各子包一层带 __main__ 守卫的脚本（相对仓根路径集）。

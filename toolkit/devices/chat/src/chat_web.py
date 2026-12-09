@@ -18,7 +18,7 @@
         # （GET /api/state，前端 800ms 轮询；同账两拉逐字节同——投影无钟注入）。
         # 断线重启＝重放账面＋自动续跑（未毕任务续、隔离到期浮卡）＋按管理面恢复项目/模块。
         # 拆解检出接线批：启动建议 --decomposer llm（真拆解＋判同塔去重＋跨会话记忆
-        # core/law/chat-memory.toml——持久面全宿主一份可写；判同塔＝塔桥共享一进程，
+        # state/chat-memory/chat-memory.toml——持久面全宿主一份可写；判同塔＝塔桥共享一进程，
         # SIH_TOWER_PYTHON 指定解释器；塔缺席退 canon-only＋一行如实记）；缺省 scripted
         # 保测试稳定。
         # 自主档位批：--mode 设初始档（缺省 guided；已有会话以账内最后一次切档为准）；
@@ -840,7 +840,7 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
     （自测确定性）；缺省＝TowerJudger 塔换装（塔缺席退 canon-only＋一行如实记，bridge 可
     注入共享桥进程；本地四件套批：cross＝交叉席 c7x5 分格〔CRITERIA-C7X5 冻结合并式——
     塔判异才问交叉，judge_bridge 可注入共享〕＋GateKeeper 质检闸〔INT-08，同桥 gate 角色〕）；memory 缺省＝可写持久面
-    （core/law/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份；
+    （state/chat-memory/chat-memory.toml——跨会话记忆）；拆解与干活共用会话预算 SessionBudget 一份；
     router 直注（自测确定性——判官独立批：判官独立件 LlmRouter 注入面）缺省＝decomposer
     非 llm 时自动配 ce.LlmRouter（判官自发一次调用，缺席才退启发式）。"""
     sess = LockedSession(Path(ledger if ledger is not None else cfg.ledger), clock=clock)
