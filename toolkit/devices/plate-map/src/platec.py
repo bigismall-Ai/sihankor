@@ -197,7 +197,7 @@ def authority_findings(cwd: Path=ROOT, rev: str | None=None) -> list[str]:
     policy = load_policy(cwd)
     if not policy.get('change_requires_ruling', True):
         return []
-    register = str(policy.get('register', 'core/law/plates'))
+    register = str(policy.get('register', _wake.rel('core_law', 'plates')))
     names = changed_files(cwd, rev)
     if names is None:
         return []
@@ -206,7 +206,7 @@ def authority_findings(cwd: Path=ROOT, rev: str | None=None) -> list[str]:
     if not hit:
         return []
     where = '暂存面' if rev is None else f'{rev} 提交'
-    changed_rulings = [n for n in names if n.startswith('core/law/rulings/') and n.endswith('.md')]
+    changed_rulings = [n for n in names if n.startswith(_wake.rel('core_law', 'rulings') + '/') and n.endswith('.md')]
     signed_changed = [n for n in changed_rulings if signed(cwd / n)]
     if not signed_changed:
         return [f'{where}改了 {register} 却没带同笔已签发裁定（RUL plate-authority §四：改牌必挂裁定）']
@@ -218,7 +218,7 @@ def authority_findings(cwd: Path=ROOT, rev: str | None=None) -> list[str]:
     return []
 
 def map_path_for(root: Path=ROOT) -> Path:
-    return root / str(load_policy(root).get('map', 'generated/model/plate-map.tsv'))
+    return root / str(load_policy(root).get('map', _wake.rel('generated', 'model/plate-map.tsv')))
 
 def parts(root: Path=ROOT, map_path: Path | None=None, rev: str | None='HEAD') -> tuple[list[str], bool, bool, str]:
     """（语义红单，索引新鲜，聚合面新鲜，索引正文）——语义与新鲜度分开，--write 只认语义。"""
@@ -269,7 +269,7 @@ def main(argv: list[str]) -> int:
     if '--staged' in args:
         problems, fresh, _text = check(rev=None)
         names = changed_files(ROOT, None) or []
-        if any((n.startswith('core/law/plates/') for n in names)) and (not fresh):
+        if any((n.startswith(_wake.rel('core_law', 'plates') + '/') for n in names)) and (not fresh):
             problems.append('改了铭牌表但索引没重生成（重跑 platec --write 并一同暂存）')
         for p in problems:
             print(f'  [RED] {p}')

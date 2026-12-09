@@ -144,7 +144,7 @@ def register_merge_finding(gate: str, commit: str, evidence: str, *, queue: Path
     quote = next((ln.strip() for ln in block.splitlines() if ln.strip().startswith('expression = ')), '')
     if not quote:
         raise MergeReviewPolicyError(f'法条锚缺：{book} 内 {gate} 段无 expression 行')
-    review = 'core/law/merge-review-policy.toml'
+    review = _wake.rel('core_law', 'merge-review-policy.toml')
     if not (REPO / review).is_file():
         raise MergeReviewPolicyError(f'审阅档缺：{review} 不在盘')
     instrument = f'{reg.relative_to(REPO).as_posix()}:{gate}'

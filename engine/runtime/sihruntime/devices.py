@@ -2152,7 +2152,7 @@ MEMORY_WAL_MAX_BYTES = 5 * 1024 * 1024
 MEMORY_WAL_MAX_LINES = 10000
 MEMORY_CONFIG_ENV = 'SIH_MEMORY_CONFIG'
 MEMORY_CONFIG_PATH = '~/.config/sih/memory.toml'
-MEMORY_POLICY_REL = 'core/law/memory-policy.toml'
+MEMORY_POLICY_REL = _wake.rel('core_law', 'memory-policy.toml')
 MEMORY_USAGE_VALUES = ('audit', 'control', 'calibration')
 
 def _memory_policy_path() -> Path:

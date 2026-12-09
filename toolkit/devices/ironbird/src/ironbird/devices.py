@@ -246,7 +246,7 @@ def _attest_open_file(fixtures, run) -> list[tuple[str, bool, str]]:
     out.append(('在场夹具打开成文件源（path／name 齐）', v.type == '文件源' and v.data['name'] == name and (v.data['path'] == fx['rel']), f'得 {v.data}'))
     out.append(('不开写（打开前后文件字节不变）', fx['path'].read_bytes() == before, ''))
     try:
-        run({}, {'fixture_rel': 'py/ironbird/fixtures/no-such.toml', 'fixture_name': 'no-such'})
+        run({}, {'fixture_rel': _wake.rel('py', 'ironbird/fixtures/no-such.toml'), 'fixture_name': 'no-such'})
         bad = False
     except DeviceError:
         bad = True
@@ -257,7 +257,7 @@ def _attest_read_bytes(fixtures, run) -> list[tuple[str, bool, str]]:
     bad = []
     for name, doc in _cards(fixtures):
         want = doc['card']['raw'].encode('utf-8')
-        src = {'文件源': Val('文件源', {'path': f'py/ironbird/fixtures/{name}.toml', 'name': name})}
+        src = {'文件源': Val('文件源', {'path': _wake.rel('py', f'ironbird/fixtures/{name}.toml'), 'name': name})}
         v = run(dict(src), {})
         v2 = run(dict(src), {})
         if not (isinstance(v.data['raw'], bytes) and v.data['raw'] == want and (canon_val(v) == canon_val(v2))):
