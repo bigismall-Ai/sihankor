@@ -181,7 +181,8 @@ class R06LockTable(unittest.TestCase):
                 p.join(60)
             for p in procs:
                 self.assertEqual(p.exitcode, 0)
-            doc = json.loads((root / 'agents' / 'plates.lock.json').read_text(encoding='utf-8'))
+            # 锁表位由引擎自己说（键表现算——不写死布局段）
+            doc = json.loads(Engine(root).plates_lock.read_text(encoding='utf-8'))
             self.assertIn('epoch-A', doc, '并发各写一纪元：A 不许丢')
             self.assertIn('epoch-B', doc, '并发各写一纪元：B 不许丢')
 

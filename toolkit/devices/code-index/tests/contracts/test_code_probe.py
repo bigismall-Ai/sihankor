@@ -55,6 +55,16 @@ class CodeProbeBase(unittest.TestCase):
     def groups_of(self, index, name: str):
         return [g for g in index['exact_groups'] if g['name'] == name]
 
+    def _run(self, *args: str, cwd: Path | None=None, env: dict | None=None):
+        # 器件子进程一律经总台起（唤醒上下文与导入面都由总台备好——本件不拼环境、不塞 sys.path）
+        res = _desk.spawn({'file': str(_wake.path('file_py_probe_py')),
+                           'argv': [str(a) for a in args],
+                           'cwd': str(cwd or ROOT),
+                           'env': env or {}})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        return {'exit': res.get('device_exit_code'), 'stdout': out, 'stderr': err}
+
 class TestExactDuplicate(CodeProbeBase):
     """① 同签名同体不同文件 → 精确重复红；② 同签名不同体 → 不判重。"""
 
@@ -159,16 +169,6 @@ class TestScanQuery(CodeProbeBase):
 
 class TestCli(CodeProbeBase):
     """CLI 面：--code scan/query/check 真跑（末行单行 JSON）。"""
-
-    def _run(self, *args: str, cwd: Path | None=None, env: dict | None=None):
-        # 器件子进程一律经总台起（唤醒上下文与导入面都由总台备好——本件不拼环境、不塞 sys.path）
-        res = _desk.spawn({'file': str(_wake.path('file_py_probe_py')),
-                           'argv': [str(a) for a in args],
-                           'cwd': str(cwd or ROOT),
-                           'env': env or {}})
-        out = (res.get('streams') or {}).get('stdout', '') or ''
-        err = (res.get('streams') or {}).get('stderr', '') or ''
-        return {'exit': res.get('device_exit_code'), 'stdout': out, 'stderr': err}
 
     def test_cli_scan_and_check_in_temp_git_repo(self):
         git = lambda *a: subprocess.run(['git', *a], cwd=str(self.root), capture_output=True, text=True)

@@ -21,8 +21,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 import _control_env
 from sihruntime import devices
+from sihruntime.canon import sha16
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final
 import desk_gateway as _desk
@@ -211,7 +213,12 @@ class SessionSeesPreworkMemory(_Base):
         caps.write_text(CAPABILITIES, encoding='utf-8')
         plan.write_text(PLAN, encoding='utf-8')
         eng = Engine(self.tmp / 'run', agents_path=caps, plans_path=plan, demo_src=repo, tasks_path=self.tmp / 'tasks.toml')
-        sid = eng.create('修 pytest 测试失败', plan_id='p', arm='C', ctx=True, max_steps=0)
+        # 旧式 str 任务须在白名单里才开工（AGT-17；白名单件现造在沙盒里）
+        task = '修 pytest 测试失败'
+        wl = self.tmp / 'legacy-whitelist.toml'
+        wl.write_text(f'[[legacy]]\ntask_sha16 = "{sha16(task)}"\nwhy = "批84 夹具：旧式 str 任务"\nsigned_by = "test-b84"\n', encoding='utf-8')
+        with mock.patch.dict(os.environ, {'SIH_WO_LEGACY_WHITELIST': str(wl)}):
+            sid = eng.create(task, plan_id='p', arm='C', ctx=True, max_steps=0)
         session = eng.session(sid)
         self.assertTrue((session.work / '.sih' / 'memory.jsonl').is_file(), '开仓时 project 记忆没带进会话工作区')
         self.assertEqual(_FinalProvider.CAPTURED, [])
