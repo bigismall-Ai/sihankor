@@ -354,19 +354,23 @@ class AnchorSliceTest(unittest.TestCase):
     def test_tampered_anchor_quote_is_red_then_restored(self):
         with tempfile.TemporaryDirectory() as tds:
             root = Path(tds)
-            shutil.copytree(BOOKS_DIR, _wake.path_unchecked('core_mathematical_model'))
-            _wake.path_unchecked('core_law').mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(REGISTRY_PATH, _wake.path_join('core_law', 'enforcement-registry.toml'))
-            doc = ereg.load_registry(_wake.path_join('core_law', 'enforcement-registry.toml'))
+            # 副本仓的登记面＝沙箱面（root 是临时根；键表复用真仓的——R227 写法）：
+            # 路径一律经它取，写落临时根，不许碰真仓面。
+            reg = pathreg.Registry(root, registry_path=_wake.registry_path())
+            # 临时副本仓：真模型册＋真锚件＋真登记册（路径经沙箱注册表取）
+            shutil.copytree(BOOKS_DIR, reg.path('core_mathematical_model'))
+            reg.path('core_law').mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REGISTRY_PATH, reg.join('core_law', 'enforcement-registry.toml'))
+            doc = ereg.load_registry(reg.join('core_law', 'enforcement-registry.toml'))
             for entry in (doc.get('anchors') or {}).get('entry') or []:
                 rel = str(entry.get('file') or '')
                 self.assertTrue(rel, f"锚 {entry.get('id')} 的 file 不得为空")
                 dst = _declared(reg, rel)
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(_declared(PATHS, rel), dst)
-            formulas = fb.book_formulas(_wake.path('core_mathematical_model'))
+            formulas = fb.book_formulas(reg.get('core_mathematical_model'))
             self.assertEqual(ereg.anchor_slice_problems(doc, root, formulas), [], '副本仓初始须绿')
-            book = _wake.path('core_mathematical_model') / 'agent-runtime.toml'
+            book = reg.get('core_mathematical_model') / 'agent-runtime.toml'
             original = book.read_bytes()
             text = original.decode('utf-8')
             tampered = text.replace('completed(s) → ∃ c . c ∈ wo.accept(wo(s))', 'completed(s) → ∃ d . d ∈ wo.accept(wo(s))')
