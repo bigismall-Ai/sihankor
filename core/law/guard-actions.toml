@@ -4,7 +4,7 @@
 # 修订链 [[superseded]]：被取代版本指纹入链、老包按其签发时口径验，不回溯追改；
 #   链上当前零条（首版）。
 # 授权链：RUL guard-law（待签）→ 本件 → py/guard.py（py 面求值）＋
-#   runtime/sihruntime/guard.py（runtime 面同式副本）＋engine/runtime/sihruntime/tools.py
+#   runtime/sihruntime/guard.py（runtime 面同式副本）＋runtime/sihruntime/gateway.py
 #   （网关毁灭闸：工具调用先过本件）按本件求值。
 # 来历（守卫批一，分支 law/guard-gates，2026-11-11）：VERDICT 击 8「教义相容性」——
 #   「禁什么由人签决定，设备只升档不私设禁令」。用户终裁（施工图铁律五）：**拒只给本件
