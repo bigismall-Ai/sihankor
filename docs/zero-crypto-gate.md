@@ -9,27 +9,30 @@
 ## 一、单命令
 
 ```sh
-python3 tools/run_zero_crypto_gate.py
+python3 sih zero-crypto-gate
 ```
+
+（H-01 起本闸收编成设备 `zero-crypto-gate`：**经总台**跑；直接跑入口件：
+`python3 toolkit/devices/zero-crypto-gate/src/run_zero_crypto_gate.py`。）
 
 默认读取：
 
-- `tools/zero_crypto_targets.json`：显式目标、允许本地边、ref policy、schema/golden 与秘密护栏数据白名单。
-- `tools/zero_crypto_dependencies.json`：显式依赖根、依赖清单、第三方发行件与 stdlib-only 口径。
+- `toolkit/devices/zero-crypto-gate/src/zero_crypto_targets.json`（键 `zero_crypto_targets_json`）：显式目标、允许本地边、ref policy、schema/golden 与秘密护栏数据白名单。
+- `toolkit/devices/zero-crypto-gate/src/zero_crypto_dependencies.json`（键 `zero_crypto_dependencies_json`）：显式依赖根、依赖清单、第三方发行件与 stdlib-only 口径。
 
 命令只扫描 manifest 列出的目标及其本地 import 闭包，不做全仓发现。stdout 输出一行机器 JSON；退出码 `0`＝五层全绿，`1`＝机械红，`2`＝manifest／输入错误。
 
 默认 manifest 冻结七个集成目标：I1、I2、I3、I4、I5、I6、TB-INTEGRATION。当前工作树已具备全部目标；缺任一目标时命令仍失败关闭并返回 `Z7_TARGET_MISSING`。只检查选定目标时可显式选择：
 
 ```sh
-python3 tools/run_zero_crypto_gate.py \
+python3 sih zero-crypto-gate \
   --target-id I1 --target-id I3 --target-id I5
 ```
 
 自定义 manifest：
 
 ```sh
-python3 tools/run_zero_crypto_gate.py \
+python3 sih zero-crypto-gate \
   --target-manifest path/to/targets.json \
   --dependency-list path/to/dependencies.json
 ```
@@ -48,7 +51,7 @@ python3 tools/run_zero_crypto_gate.py \
 
 ## 三、目标 manifest
 
-`tools/zero_crypto_targets.json` 的关键形状：
+`toolkit/devices/zero-crypto-gate/src/zero_crypto_targets.json` 的关键形状：
 
 ```json
 {
@@ -89,7 +92,7 @@ python3 tools/run_zero_crypto_gate.py \
 
 ## 四、依赖清单
 
-`tools/zero_crypto_dependencies.json`：
+`toolkit/devices/zero-crypto-gate/src/zero_crypto_dependencies.json`：
 
 ```json
 {
@@ -143,7 +146,7 @@ package／inventory 不访问该持久表；它们只在一次 `check_ref_confli
 ## 六、ref 检查命令
 
 ```sh
-python3 tools/zero_crypto_gate.py ref-conflicts \
+python3 toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py ref-conflicts \
   --input path/to/request.json \
   --checkpoint-db path/to/device-checkpoints.sqlite
 ```

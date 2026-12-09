@@ -1,36 +1,5 @@
 {
-  "schema_version": "z7-target-manifest/v1",
-  "repo_root": "..",
-  "targets": [
-    {
-      "id": "I1",
-      "path": "py/governance_ledger"
-    },
-    {
-      "id": "I2",
-      "path": "py/governance_replica"
-    },
-    {
-      "id": "I3",
-      "path": "py/governance_auth"
-    },
-    {
-      "id": "I4",
-      "path": "py/governance_acceptance"
-    },
-    {
-      "id": "I5",
-      "path": "py/governance_recovery"
-    },
-    {
-      "id": "I6",
-      "path": "py/governance_provider_adapter"
-    },
-    {
-      "id": "TB-INTEGRATION",
-      "path": "py/governance_integration"
-    }
-  ],
+  "schema_version": "z7-artifact-inventory/v1",
   "schema_files": [
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/schemas/append-envelope-v1.schema.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/schemas/authorization-consume-compensation-v1.schema.json",
@@ -52,7 +21,7 @@
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/schemas/ledger-control-request-v1.schema.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/schemas/legacy-event-type-map-v1.schema.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/schemas/decision_claim_v2.schema.json",
-    "py/governance_provider_adapter/provider-v4.schema.json"
+    "toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.schema.json"
   ],
   "golden_files": [
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/event-type-registry-v1.json",
@@ -60,33 +29,6 @@
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/legacy-event-type-map-v1.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/z2-control-golden.json",
     "../experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6/decision_claim_v2.golden.json",
-    "py/governance_provider_adapter/provider-v4.golden.json"
-  ],
-  "allowed_local_edges": [
-    ["governance_replica", "governance_ledger"],
-    ["governance_acceptance", "governance_ledger"],
-    ["governance_acceptance", "governance_auth"],
-    ["governance_acceptance", "governance_replica"],
-    ["governance_provider_adapter", "governance_auth"],
-    ["governance_replica", "governance_integration"],
-    ["governance_auth", "governance_ledger"],
-    ["governance_auth", "governance_replica"]
-  ],
-  "ref_policy": {
-    "package_ref": "single_reconcile_request",
-    "inventory_ref": "single_reconcile_request",
-    "checkpoint_ref": "single_i1_device_database",
-    "digest_mode": "forbidden",
-    "sha_mode": "forbidden",
-    "global_ref_uniqueness": false,
-    "opaque_ref_fields": [
-      "kind",
-      "copy",
-      "source",
-      "device"
-    ]
-  },
-  "secret_guard_data_files": [
-    "py/governance_provider_adapter/secrets.py"
+    "toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.golden.json"
   ]
 }

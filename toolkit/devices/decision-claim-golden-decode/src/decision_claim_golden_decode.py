@@ -9,6 +9,11 @@ The default run covers all golden value objects: the 15 main v4 vectors, the 16
 contract examples, the 19 Z2 control vectors, and the Team B DecisionClaim v2
 golden.  It rebuilds canonical bytes, compares every declared
 ``independent_decode`` field, and checks real control bindings.
+
+H-01（收编第一批）：本件收编成新设备 ``decision-claim-golden-decode``。身份三条不变
+——只用标准库、不 import 治理件、不算摘要。因只用标准库，本件**不认仓内布局**：
+治理包目录（决策声明 schema/golden 所在）由调用方**按键取**后经 ``--claims-root``
+传进来（必给）。
 """
 from __future__ import annotations
 
@@ -37,9 +42,9 @@ SCHEMA_FILENAME = "decision_claim_v2.schema.json"
 GOLDEN_FILENAME = "decision_claim_v2.golden.json"
 CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 
-WORKTREE = Path(__file__).resolve().parents[1]
+#: 仓根（本件在设备面：<仓根>/toolkit/devices/<设备>/src/<本件>）。
+WORKTREE = Path(__file__).resolve().parents[4]
 WORKSPACE = WORKTREE.parent
-DEFAULT_CONTRACT_ROOT = WORKTREE / "py" / "governance_replica"
 DEFAULT_ARTIFACTS = (
     WORKSPACE
     / "experiments"
@@ -713,7 +718,11 @@ class Contract:
         schema_path: str | Path | None = None,
         golden_path: str | Path | None = None,
     ) -> "Contract":
-        base = DEFAULT_CONTRACT_ROOT if root is None else Path(root)
+        if root is None:
+            raise ContractError(
+                "claims-root 必给：治理包目录（决策声明 schema/golden 所在）按逻辑键取后传进来"
+            )
+        base = Path(root)
         schema_file = base / SCHEMA_FILENAME if schema_path is None else Path(schema_path)
         golden_file = base / GOLDEN_FILENAME if golden_path is None else Path(golden_path)
         try:
@@ -1987,13 +1996,29 @@ def _report(contract: GoldenContract, vectors: tuple[DecodedVector, ...]) -> dic
             }
             for vector in vectors
         ],
+        # 决策声明各案的解码结果（别的设备经**总台**取本件的读数时用它对表——
+        # 设备之间零 import：对面不许 import 本件，只许经总台拿这份 JSON）。
+        "decision_claims": [
+            {
+                "name": vector.id.split(":", 1)[1] if ":" in vector.id else vector.id,
+                "canonical_base64": _encode_base64(vector.canonical_bytes),
+                "claim": vector.value,
+            }
+            for vector in vectors
+            if vector.kind == "decision_claim"
+        ],
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifacts", type=Path, default=DEFAULT_ARTIFACTS)
-    parser.add_argument("--claims-root", type=Path, default=DEFAULT_CONTRACT_ROOT)
+    parser.add_argument(
+        "--claims-root",
+        type=Path,
+        required=True,
+        help="governance package root holding the decision-claim schema/golden (required)",
+    )
     parser.add_argument(
         "--case",
         help="write this vector's canonical bytes to stdout instead of a report",

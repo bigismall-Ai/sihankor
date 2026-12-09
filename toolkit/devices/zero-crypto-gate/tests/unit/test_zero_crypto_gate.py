@@ -9,23 +9,23 @@ import desk_wake as _wake
 import base64
 import io
 import json
-import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
 from pathlib import Path
 REPO_ROOT = _wake.project_dir(Path(__file__))
-PROVIDER_V4_SCHEMA = _wake.path('toolkit_devices') / 'governance_provider_adapter' / 'provider-v4.schema.json'
-PROVIDER_V4_GOLDEN = _wake.path('toolkit_devices') / 'governance_provider_adapter' / 'provider-v4.golden.json'
 REPO = REPO_ROOT
-TOOLS = REPO_ROOT / 'tools'
-ARTIFACT_INVENTORY = TOOLS / 'zero_crypto_artifact_inventory.json'
-if str(TOOLS) not in sys.path:
-    sys.path.insert(0, str(TOOLS))
+#: 本设备（零密码学闸）的三份冻结清单——**位置一律按键取**（键表里三个件级键）。
+TARGETS_MANIFEST = _wake.path('zero_crypto_targets_json')
+DEPENDENCY_LIST = _wake.path('zero_crypto_dependencies_json')
+ARTIFACT_INVENTORY = _wake.path('zero_crypto_artifact_inventory_json')
+#: 七个治理设备的 src 目录键（清单里的目标＝各设备的包目录＝src 目录下的包名）。
+GOVERNANCE_SRC_KEYS = ('governance_acceptance_src', 'governance_auth_src',
+                        'governance_integration_src', 'governance_ledger_src',
+                        'governance_provider_adapter_src', 'governance_recovery_src',
+                        'governance_replica_src')
 EXTERNAL_ARTIFACTS = REPO_ROOT.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6'
-DECISION_CLAIM_SCHEMA = EXTERNAL_ARTIFACTS / 'schemas' / 'decision_claim_v2.schema.json'
-DECISION_CLAIM_GOLDEN = EXTERNAL_ARTIFACTS / 'decision_claim_v2.golden.json'
 from run_zero_crypto_gate import main as run_gate_main
 from zero_crypto_gate import DEFAULT_REF_POLICY, LAYER_ORDER, GateConfig, GateConfigError, OpaqueRef, RefInputError, RefKind, RefObservation, SqliteCheckpointStore, TargetSpec, check_ref_conflicts, load_gate_config, main as ref_gate_main, run_layered_gate, validate_ref_policy
 
@@ -49,7 +49,7 @@ class GateLayerTests(unittest.TestCase):
     def layer(self, result: object, name: str) -> object:
         return next((layer for layer in result.layers if layer.name == name))
 
-    def write_manifests(self, *, target_path: str=_wake.rel('py_face', 'sample_pkg')) -> tuple[Path, Path]:
+    def write_manifests(self, *, target_path: str='py/sample_pkg') -> tuple[Path, Path]:
         target_manifest = self.root / 'targets.json'
         dependency_list = self.root / 'dependencies.json'
         target_manifest.write_text(json.dumps({'schema_version': 'z7-target-manifest/v1', 'repo_root': '.', 'targets': [{'id': 'sample', 'path': target_path}], 'schema_files': [], 'golden_files': [], 'allowed_local_edges': [], 'ref_policy': dict(DEFAULT_REF_POLICY), 'secret_guard_data_files': []}), encoding='utf-8')
@@ -137,11 +137,11 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(self.layer(result, 'imports').reason_code, 'Z7_CRYPTO_DEPENDENCY')
 
     def test_default_dependency_list_is_explicit_stdlib_only(self) -> None:
-        raw = json.loads((TOOLS / 'zero_crypto_dependencies.json').read_text(encoding='utf-8'))
+        raw = json.loads(DEPENDENCY_LIST.read_text(encoding='utf-8'))
         self.assertEqual(raw['dependency_manifests'], [])
         self.assertEqual(raw['distributions'], [])
         self.assertIs(raw['stdlib_only'], True)
-        config = load_gate_config(TOOLS / 'zero_crypto_targets.json', TOOLS / 'zero_crypto_dependencies.json', ARTIFACT_INVENTORY)
+        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
         result = run_layered_gate(config)
         self.assertTrue(result.ok, result.findings)
         self.assertEqual(result.reason_code, 'Z7_GATE_OK')
@@ -253,7 +253,7 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(self.layer(result, 'ref_scope').reason_code, 'REF_SCOPE_VIOLATION')
 
     def test_default_manifest_covers_all_candidate_schema_and_golden_files(self) -> None:
-        config = load_gate_config(TOOLS / 'zero_crypto_targets.json', TOOLS / 'zero_crypto_dependencies.json', ARTIFACT_INVENTORY)
+        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
         inventory = json.loads(ARTIFACT_INVENTORY.read_text(encoding='utf-8'))
         expected_schemas = {(REPO_ROOT / path).resolve() for path in inventory['schema_files']}
         expected_goldens = {(REPO_ROOT / path).resolve() for path in inventory['golden_files']}
@@ -261,24 +261,27 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(set(config.golden_files), expected_goldens)
 
     def test_default_manifest_scans_all_governance_modules_and_candidate_root(self) -> None:
-        config = load_gate_config(TOOLS / 'zero_crypto_targets.json', TOOLS / 'zero_crypto_dependencies.json', ARTIFACT_INVENTORY)
-        expected_targets = {path.resolve() for path in _wake.path('toolkit_devices').glob('governance_*') if path.is_dir()}
+        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+        expected_targets = {(_wake.path(key) / key.removesuffix('_src')).resolve()
+                         for key in GOVERNANCE_SRC_KEYS}
         actual_targets = {(REPO_ROOT / target.path).resolve() for target in config.targets}
         self.assertEqual(actual_targets, expected_targets)
         expected_python_files = {path.resolve() for target in expected_targets for path in target.rglob('*.py') if path.is_file()}
         result = run_layered_gate(config)
         self.assertTrue(result.ok, result.findings)
         self.assertEqual(result.counts['files_scanned'], len(expected_python_files))
-        provider_artifacts = {(REPO_ROOT / 'py' / 'governance_provider_adapter' / name).resolve() for name in ('provider-v4.schema.json', 'provider-v4.golden.json')}
+        provider_root = _wake.path('governance_provider_adapter_src') / 'governance_provider_adapter'
+        provider_artifacts = {(provider_root / name).resolve() for name in ('provider-v4.schema.json', 'provider-v4.golden.json')}
         candidate_artifacts = set(config.schema_files) | set(config.golden_files)
         self.assertTrue(candidate_artifacts - provider_artifacts)
         for path in candidate_artifacts - provider_artifacts:
             self.assertTrue(path.is_relative_to(EXTERNAL_ARTIFACTS.resolve()), f'artifact is not bound to the R6 candidate root: {path}')
 
     def test_default_manifest_provider_v4_omission_is_red(self) -> None:
-        target_text = (TOOLS / 'zero_crypto_targets.json').read_text(encoding='utf-8')
-        dependency_text = (TOOLS / 'zero_crypto_dependencies.json').read_text(encoding='utf-8')
-        omissions = (('schema_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.schema.json')), ('golden_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.golden.json')))
+        target_text = TARGETS_MANIFEST.read_text(encoding='utf-8')
+        dependency_text = DEPENDENCY_LIST.read_text(encoding='utf-8')
+        omissions = (('schema_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.schema.json')),
+                    ('golden_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.golden.json')))
         for field_name, omitted in omissions:
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory(prefix='z7-manifest-omission-') as temporary:
                 root = Path(temporary)
@@ -313,7 +316,7 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(self.layer(result, 'ref_scope').reason_code, 'REF_SCOPE_VIOLATION')
 
     def test_default_manifest_covers_single_approval_integration_target(self) -> None:
-        config = load_gate_config(TOOLS / 'zero_crypto_targets.json', TOOLS / 'zero_crypto_dependencies.json', ARTIFACT_INVENTORY)
+        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
         self.assertIn('TB-INTEGRATION', {target.id for target in config.targets})
         integration = tuple((target for target in config.targets if target.id == 'TB-INTEGRATION'))
         result = run_layered_gate(replace(config, targets=integration))
