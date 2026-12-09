@@ -36,7 +36,7 @@ SIGNED_KINDS = frozenset({'human_signed', 'auto_signed'})
 SECTIONS = ('## 1. 概览', '## 2. 能力面表', '## 3. 工具表', '## 4. 法条表', '## 5. 渲染策略表', '## 6. 判据注册表', '## 7. 待签清单', '## 8. 资产表', '## 9. 题库跑批器', '## 10. 轮次预算与收口参数')
 BENCH_INPUT = ('bank_assets', 'bank.toml')
 BENCH_DATA = ('bench_data',)
-BENCH_QUESTIONS_DIR = ('datasets_bench',)
+BENCH_QUESTIONS_DIR = ('bench_data', 'questions')
 
 class HandbookError(Exception):
     """输入缺失或形状不合——失败关闭，不生成半份手册。"""
