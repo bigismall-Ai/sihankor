@@ -122,7 +122,7 @@ note = "基线锚在法源侧：values＝五指标冻结值；fingerprint_files 
 # confirm 纪律：待签件与签发件正文一动，来源行即失配 → 拒（防事后改数冒签）。
 
 [refreeze]
-pending_dir = "core/law/pending"
+pending_dir = "records/ledger/health-refreeze/pending"
 pending_prefix = "health-refreeze-"
 record_path = "records/ledger/health-refreeze/health-refreeze.ndjson"
 # P0-5：重冻记录随快照期望扩两格（old/new_model_snapshots）——期望变更同走人签，

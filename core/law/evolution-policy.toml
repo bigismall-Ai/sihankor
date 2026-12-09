@@ -332,8 +332,8 @@ wake_ledger_fields = ["idem_scope", "idem_key", "idem_hash", "kind", "source_ref
 sources = ["records/ledger/lesions/lesions.ndjson", "records/ledger/gate/gate-ledger.ndjson",
            "records/ledger/lease/lease.ndjson", "records/ledger/taskbook/taskbook-runs.ndjson",
            "records/ledger/feedback-queue/feedback-queue.ndjson"]
-sources_excluded = ["records/ledger/evolution-wake/evolution-wake.ndjson", "core/law/evolution.ndjson",
-                    "core/law/evolution-dispatch.ndjson", "records/ledger/signoffs-legacy/signoffs.ndjson",
+sources_excluded = ["records/ledger/evolution-wake/evolution-wake.ndjson", "records/ledger/evolution/evolution.ndjson",
+                    "records/ledger/evolution-dispatch/evolution-dispatch.ndjson", "records/ledger/signoffs-legacy/signoffs.ndjson",
                     "generated/"]
 debounce_seconds = 30
 poll_interval_seconds = 60
