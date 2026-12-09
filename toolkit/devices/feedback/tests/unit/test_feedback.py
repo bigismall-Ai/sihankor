@@ -43,7 +43,21 @@ import tomllib
 import types
 import unittest
 from pathlib import Path
+
+def _desk_run(argv, env=None):
+    """经总台起 feedback（信封→旧四格形：exit/stdout/stderr/last_json）。"""
+    pkg = {'argv': [str(a) for a in argv]}
+    if env is not None:
+        pkg['env'] = {str(k): str(v) for k, v in env.items()}
+    res = _desk.call({'tool': 'feedback', 'face': 'cli',
+                      'payload': {'project_dir': str(_wake.project_dir()),
+                                  'return_streams': True}, 'cli': pkg})
+    s = res.get('streams') or {}
+    return {'exit': res.get('device_exit_code'), 'stdout': s.get('stdout', '') or '',
+            'stderr': s.get('stderr', '') or '', 'last_json': res.get('device_envelope'),
+            'envelope': res}
 import boot
+import desk_gateway as _desk
 REPO_ROOT = _wake.project_dir()
 import pathreg
 import enforcement_registry as ereg
@@ -115,7 +129,7 @@ class Fixture:
 
     def cli(self, *argv) -> dict:
         """经真入口跑 feedback 子命令（沙箱根由环境变量给）。"""
-        return boot.call('feedback', list(argv), env=self.env())
+        return _desk_run(list(argv), env=self.env())
 
     def item(self, fact_id: str='D-01', **kw) -> dict:
         base = {'fact_id': fact_id, 'book': 'demo.toml', 'quote': 'p(x) → q(x)', 'instrument': 'experiments/evidence.md:§1', 'review': 'experiments/evidence.md', 'finding': '夹具发现。', 'candidate_action': '夹具候选动作。', 'batch': 'fixture-batch'}
@@ -333,7 +347,7 @@ class AnchorSliceTest(unittest.TestCase):
     """⑥ 锚核验：真册真锚跑绿；篡改锚引文行→红点名；复原→绿。"""
 
     def test_real_anchors_are_green(self):
-        proc = boot.call('feedback', ['verify-anchors'])
+        proc = _desk_run(['verify-anchors'])
         self.assertEqual(proc['exit'], 0, proc['stderr'])
         self.assertEqual(proc['last_json']['status'], 'ok', proc['last_json'].get('detail'))
 
@@ -434,7 +448,7 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         self.assertFalse(forbidden & set(item), f'项内不许裁决文：{forbidden & set(item)}')
 
     def test_real_event_chain_is_legal(self):
-        proc = boot.call('feedback', ['verify'])
+        proc = _desk_run(['verify'])
         self.assertEqual(proc['exit'], 0, proc['stderr'])
         self.assertEqual(proc['last_json']['status'], 'ok', proc['last_json'].get('detail'))
         events, problems = fb.read_chain(LEDGER_PATH)

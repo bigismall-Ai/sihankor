@@ -14,12 +14,13 @@
 from __future__ import annotations
 import desk_wake as _wake
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from boot import call
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 TOOL = 'lesion'
 LAW_PARTS = Path(_wake.rel('core_law')).parts
@@ -39,8 +40,15 @@ def _last_json(stdout: str) -> dict:
 
 def _run(*argv: str) -> dict:
     """经总台跑 lesion；回执＝末行 JSON＋exit＋stdout＋stderr。"""
-    res = call(TOOL, [str(a) for a in argv])
-    return {'exit': res['exit'], 'json': _last_json(res['stdout']), 'stdout': res['stdout'], 'stderr': res['stderr']}
+    env = dict(os.environ) if None is None else dict(None)
+    res = _desk.call({'tool': TOOL, 'face': 'cli',
+                      'payload': {'project_dir': str(_wake.project_dir()),
+                                  'return_streams': True},
+                      'cli': {'argv': [str(a) for a in argv], 'env': env}})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
+    return {'exit': res.get('device_exit_code'), 'json': _last_json(out),
+            'stdout': out, 'stderr': err, 'envelope': res}
 
 def _human_row(ledger_id: str='le-fix-01', source: str='human-report') -> str:
     """一行坏的人报账（字段闭集齐全，hash 是占位——负例夹具用）。"""
