@@ -5400,3 +5400,26 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:787"
 notes = "B-12c 补登（只追加）：governance 设备按包名建设备（R74.3），src 目录为导入位；current＝target 同位（搬家已落）。"
+
+[[paths]]
+id = "governance_provider_adapter_src"
+current = "toolkit/devices/governance-provider-adapter/src"
+target = "toolkit/devices/governance-provider-adapter/src"
+layout = "target"
+base = "repo"
+env = "SIH_GOVERNANCE_PROVIDER_ADAPTER_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/governance-provider-adapter"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:785"
+notes = "B-17 步0 补登（只追加）：governance-provider-adapter 按包名建设备（R74.3），src 目录为导入位；current＝target 同位（搬家已落）。"
