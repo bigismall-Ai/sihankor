@@ -2767,6 +2767,16 @@ def _scan_packets(packet_dir: Path) -> dict[str, tuple[str, dict]]:
     return out
 
 
+def scan_packets(packet_dir: Path) -> dict[str, tuple[str, dict]]:
+    """包仓扫描的**公开入口**（R145-D⑤）：{packet_hash: (tag, doc)}。
+
+    为什么要有它：包仓的机器可读面不该逼外人调下划线函数（lawcov 取包清单、
+    外部对账工具同用这一入口）；扫描只读文件与键面，四查仍归 check_packet_file
+    ／check_evidence_packet_file（各查各的 schema）。
+    """
+    return _scan_packets(packet_dir)
+
+
 def _parse_disposition(arg: str) -> tuple[dict, str | None]:
     """--neighbor "<fid>:<action>[:<why>]" → ({fid, action, why}, 错话)。why 可含冒号。"""
     parts = arg.split(":", 2)
@@ -4210,11 +4220,14 @@ def audit_voluntary(ev: dict, doc: dict, pol: dict,
 
 def _check_from_pages(*, policy: dict, packet_dir: Path | None,
                       evidence_packet_dir: Path | None, assets_path: Path | None,
-                      asset_root: Path | None) -> tuple[list[str], dict]:
-    """页账体检（R115.2）：签收页全量 verifier ＋ 授权状页态 ＋ 资产页账签线。
+                      asset_root: Path | None, is_committed=None) -> tuple[list[str], dict]:
+    """页账体检（R115.2）：签收页全量 verifier ＋ 包仓体检 ＋ 授权状页态 ＋ 资产页账签线。
 
-    - 红单＝verify_signoff_pages（页模型/撤单生效集/一包一决/来源行/包仓四查）
-      ＋授权状页态红（_page_mandate_rows）＋资产漂移（check_assets 页账签线）；
+    - 红单＝verify_signoff_pages（页模型/撤单生效集/一包一决/来源行/包仓指空）
+      ＋**包仓逐包四查（R145-A①：与旧路形态同等，不许切后归零）**＋证据包照查
+      ＋授权状包四查＋授权状页态红（_page_mandate_rows）
+      ＋红线四页账等价（packet 档包无签/驳决定且已成仓库 ⇒ 红）
+      ＋资产漂移（check_assets 页账签线）；
     - 不读旧签收台账与授权状旧账；旧台账六红线（prev 链/行数/归因）审计的是
       已封存旧账——切前体检已核，切后体检对象＝页账本（detail.page_mode=True）；
     - 授权状 delegated 页的 mandate_ledger 核（六之授权状 granted 行）由页态
@@ -4228,9 +4241,43 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None,
     root = page_read_page_root(ledger_policy)
     pages = _page_signoff_pages(root, ledger_policy)
     from page_ledger import signoff_pages as _sp  # noqa: PLC0415
+    store = packet_dir if packet_dir is not None else packet_store(policy)
     reds, stats = _sp.verify_signoff_pages(
         pages, policy=ledger_policy,
-        packet_dirs=[packet_dir] if packet_dir is not None else [])
+        packet_dirs=[str(store)])
+    # —— R145-A①：包仓体检与旧路形态同等（红线三包面：逐包四查）——
+    packet_problems, n_packets = check_packets(store, policy)
+    reds += packet_problems
+    # —— 证据包照查（旧路 :4335-4338 同款）——
+    ev_store = evidence_packet_dir if evidence_packet_dir is not None \
+        else DEFAULT_EVIDENCE_PACKET_STORE
+    for _ph, (_tag, edoc) in scan_packets(ev_store).items():
+        reds += [f"证据包 {_tag}：{p}" for p in check_evidence_packet_file(edoc, _tag, policy)]
+    # —— 授权状包四查（旧路 :4332-4334 同款）——
+    for _ph, (_tag, mdoc) in _scan_mandate_packets().items():
+        reds += [f"授权状包 {_tag}：{p}" for p in check_mandate_packet(mdoc, _tag, policy)]
+    # —— 红线四页账等价：packet 档包在页账无签/驳决定且已成仓库 ⇒ 红（旧路
+    #    :4619-4628 同判；决定面＝页账生效集的人签/驳＋escalated 过程页豁免）——
+    decisions, _dec_fail = _sp.effective_decisions(pages, ledger_policy)
+    decided = set(decisions)
+    for page in pages:
+        if page.get("kind") == "signoff_process" \
+                and (page.get("public") or {}).get("process") == "escalated":
+            ph = (page.get("public") or {}).get("packet_hash")
+            if isinstance(ph, str):
+                decided.add(ph)
+    committed = is_committed if is_committed is not None else _git_committed
+    ptiers = packet_tiers(policy)
+    unsigned_old = []
+    for ph, (tag, doc) in sorted(scan_packets(store).items(), key=lambda kv: kv[1][0]):
+        if doc.get("tier") in ptiers and ph not in decided:
+            rel = (store / f"{tag}.json").relative_to(ROOT).as_posix() \
+                if (store / f"{tag}.json").is_relative_to(ROOT) else f"{tag}.json"
+            if committed(rel):
+                unsigned_old.append(tag)
+    if unsigned_old:
+        reds.append(f"packet 档（{sorted(ptiers)}）包无签/驳页且非本批新建："
+                    f"{'、'.join(unsigned_old)}（人点头入账：页账形态按页账正常签）")
     store_dir = packet_dir if packet_dir is not None else DEFAULT_MANDATE_PACKET_STORE
     mandate_rows, mandate_problems = _page_mandate_rows(
         root, ledger_policy, mandate_packet_dirs=(str(store_dir),))
@@ -4260,7 +4307,7 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None,
                          "unsigned": sum(1 for row in asset_rows
                                          if row["status"] == "unsigned"),
                          "rows": asset_rows, "problems": asset_problems},
-              "events": 0}
+              "events": 0, "packets": n_packets}
     return reds, detail
 
 
@@ -4320,7 +4367,7 @@ def check(ledger_path: Path = DEFAULT_LEDGER,
                 "read_mode=page_ledger 时 check 只审页账（R102.1：不回退旧库）——"
                 "设 SIH_LEDGER_HOME 指到页根（或改法源回 legacy）")
         return _check_from_pages(
-            policy=pol, packet_dir=packet_dir,
+            policy=pol, packet_dir=packet_dir, is_committed=is_committed,
             evidence_packet_dir=(evidence_packet_dir if evidence_packet_dir is not None
                                  else None),
             assets_path=assets_path, asset_root=asset_root)

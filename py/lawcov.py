@@ -171,22 +171,44 @@ def _gated_changes(before: dict, after: dict) -> list[dict]:
 # ---------------------------------------------------------------------------
 # 签核台账：已签且未撤的事件；事件「首次进树」的提交
 # ---------------------------------------------------------------------------
-def _packet_change_index() -> dict[str, list[dict]]:
-    """已签包的变更清单索引（packet_hash → changes）。
+def _packet_change_index(stores: list | None = None) -> dict[str, list[dict]]:
+    """已签包的变更清单索引（packet_hash → changes）——**只收四查过的包**。
 
     人签事件（human_signed）按 schema 只记 packet_hash，不重复记 changes；包仓里的
     签核包才是变更清单的权威面。缺这一步，D1／政策类（必须人签、不许代签）的变更
-    在门里永远不可覆盖——门就会红在本不该由代签解决的方向类面上。本索引只读
-    hash 绑定的包文件，不放松任何判据：仍要求有已签事件、时间窗仍照算。
+    在门里永远不可覆盖——门就会红在本不该由代签解决的方向类面上。
+
+    R145-A②：包文件**先过四查**（check_packet_file／check_evidence_packet_file，
+    按仓各用各的 schema）才进索引——四查红的包（典型：篡改 changes 不重算哈希，
+    键仍是旧 packet_hash ⇒ 恰好顶替已签事件的清单＝伪造按内容覆盖）**失败关闭
+    明报红**，不悄悄用、也不悄悄跳过。stores 参数供夹具注入临时包仓（缺省＝
+    包仓＋证据包仓两处）。
     """
     pol = signoff.load_policy()
     out: dict[str, list[dict]] = {}
-    for store in (signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE):
-        for _tag, doc in signoff._scan_packets(store).values():
+    bad: list[str] = []
+    if stores is None:
+        stores = [signoff.packet_store(pol), signoff.DEFAULT_EVIDENCE_PACKET_STORE]
+    for store in stores:
+        try:
+            is_evidence = (Path(store).resolve()
+                           == signoff.DEFAULT_EVIDENCE_PACKET_STORE.resolve())
+        except OSError:
+            is_evidence = False
+        checker = (signoff.check_evidence_packet_file
+                   if is_evidence else signoff.check_packet_file)
+        for _ph, (_tag, doc) in signoff.scan_packets(Path(store)).items():
+            problems = checker(doc, _tag, pol)
+            if problems:
+                bad.append(f"包 {_tag} 四查红：{'；'.join(problems[:2])}")
+                continue
             ph = doc.get("packet_hash")
             changes = doc.get("changes")
             if isinstance(ph, str) and isinstance(changes, list):
                 out.setdefault(ph, changes)
+    if bad:
+        raise LawcovError("签核包仓读红（fail-closed，四查不过的包不进覆盖判）："
+                          + "；".join(bad[:3]))
     return out
 
 
