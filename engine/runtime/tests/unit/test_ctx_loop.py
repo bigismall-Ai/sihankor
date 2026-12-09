@@ -19,7 +19,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from sihruntime import coldface, context as ctxmod
-from sihruntime import engine as engmod, gateway as gwmod
+from sihruntime import engine as engmod, tools as gwmod  # B-093：sihruntime.gateway 已改名 tools（现名）
 from sihruntime import workorder as womod
 from sihruntime.artifacts import Artifacts
 from sihruntime.canon import canonical_json, sha16
