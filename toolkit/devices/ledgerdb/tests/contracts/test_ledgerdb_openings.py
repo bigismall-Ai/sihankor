@@ -21,7 +21,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from boot import call
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 TOOL = 'ledgerdb'
 
@@ -44,9 +44,15 @@ class OpeningsBase(unittest.TestCase):
 
     def run_cli(self, *argv: str) -> dict:
         """经总台（boot.call）跑 ledgerdb；回执＝末行 JSON＋exit。"""
-        res = call(TOOL, [str(a) for a in argv])
+        res = _desk.call({'tool': TOOL, 'face': 'cli',
+                          'payload': {'project_dir': str(_wake.project_dir()),
+                                      'return_streams': True},
+                          'cli': {'argv': [str(a) for a in argv], 'env': dict(os.environ)}})
         self.addCleanup(lambda: None)
-        return {'exit': res['exit'], 'json': _last_json(res['stdout']), 'stdout': res['stdout'], 'stderr': res['stderr']}
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        return {'exit': res.get('device_exit_code'), 'json': _last_json(out),
+                'stdout': out, 'stderr': err, 'envelope': res}
 
     def append(self, stream: str, kind: str, entity: str, payload: dict) -> dict:
         return self.run_cli('append', '--db', str(self.db), '--stream', stream, '--kind', kind, '--entity', entity, '--payload', json.dumps(payload, ensure_ascii=False))

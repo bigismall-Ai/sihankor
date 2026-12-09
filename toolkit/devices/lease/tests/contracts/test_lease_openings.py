@@ -15,12 +15,13 @@
 from __future__ import annotations
 import desk_wake as _wake
 import json
+import os
 import shutil
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from boot import call
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 TOOL = 'lease'
 BODY_FIELDS = ('lease_id', 'event', 'ts', 'branch', 'base_commit', 'worktree', 'holder', 'sealed_at', 'run_id', 'note')
@@ -37,8 +38,15 @@ _DEVICE_ENV = {'SIH_LEDGER_MODE_SESSION': _DEVICE_TICKET}
 
 def _run(*argv: str) -> dict:
     """经总台跑 lease；回执＝末行 JSON＋exit＋stderr（沙盒约定随调用带过去）。"""
-    res = call(TOOL, [str(a) for a in argv], env=_DEVICE_ENV)
-    return {'exit': res['exit'], 'json': _last_json(res['stdout']), 'stdout': res['stdout'], 'stderr': res['stderr']}
+    env = dict(_DEVICE_ENV)
+    res = _desk.call({'tool': TOOL, 'face': 'cli',
+                      'payload': {'project_dir': str(_wake.project_dir()),
+                                  'return_streams': True},
+                      'cli': {'argv': [str(a) for a in argv], 'env': env}})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
+    return {'exit': res.get('device_exit_code'), 'json': _last_json(out),
+            'stdout': out, 'stderr': err, 'envelope': res}
 
 def _row(lease_id: str='ls-1', event: str='sealed') -> dict:
     """一行租约账（字段闭集齐全——照政策件的字段闭集）。"""
