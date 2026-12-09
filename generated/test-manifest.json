@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "7169a8ed18fa3a507dc44a528050555a0d18e5cd8d0da92d23aac4b4a8eb0fb7",
+  "owner_table_sha256": "5afa327e2470728a2477f4171dbd479827112de148aeb8ff3281e11a654a96af",
   "count": 392,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -2783,6 +2783,7 @@
     "toolkit/devices/runtime-tests/tests/_step3b_ledger_appender_adapter.py",
     "toolkit/devices/runtime-tests/tests/_health.py",
     "toolkit/devices/runtime-tests/tests/_taskbook2.py",
-    "toolkit/devices/runtime-tests/tests/_page_ledger_signoff_pages.py"
+    "toolkit/devices/runtime-tests/tests/_page_ledger_signoff_pages.py",
+    "toolkit/devices/runtime-tests/tests/_page_ledger_migrate_signoffs.py"
   ]
 }

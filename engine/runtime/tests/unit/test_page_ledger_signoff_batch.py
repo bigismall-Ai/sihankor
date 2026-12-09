@@ -52,7 +52,7 @@ from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 from _page_ledger_e2e import emit_cutover
 from _page_ledger_signoff_pages import POLICY_META, _auto_event, _human_event, _retract_event
-from tests.test_page_ledger_migrate_signoffs import _write_ledger
+from _page_ledger_migrate_signoffs import _write_ledger
 from tests._ledger_mode import ModeSwitch, mode_session
 
 def _session_payload() -> str:

@@ -18,6 +18,7 @@ import json
 import signoff as S
 
 SIGNOFF_POL = S.load_policy()
+_DIGEST_KEYS = ('identities_digest', 'closure_digest', 'dedup_digest', 'lint_digest', 'rt_digest', 'neighbors_digest')
 POLICY_META = {'id': SIGNOFF_POL['policy']['id'], 'version': SIGNOFF_POL['_version']}
 
 def _canon(obj) -> str:
