@@ -23,8 +23,6 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import devices  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
@@ -34,6 +32,10 @@ from sihruntime.devices import (  # noqa: E402
 from sihruntime.gateway import Gateway, Reject  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import TOOL_SCHEMAS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 T0 = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 

@@ -22,7 +22,8 @@
   ⑨ 两分复读判定：E5 同款病灶账面（22 次复读）逐格对
   ⑩ cold-summary kind 经装配器装载（正例＋超份额负例）
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -34,17 +35,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import coldface, context as ctxmod, reading  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = ROOT
 
 POLICY = {"source_whys": ["duplicate-identical", "cold-evidence"], "entry_cap": 12}
 

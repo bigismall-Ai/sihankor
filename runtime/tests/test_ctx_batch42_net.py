@@ -35,8 +35,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import search_backends, webindex  # noqa: E402
 from sihruntime.canon import sha16  # noqa: E402
@@ -46,6 +44,10 @@ from sihruntime.devices import (  # noqa: E402
 )
 from sihruntime.gateway import Gateway  # noqa: E402
 from sihruntime.providers import ENGINE_ONLY_TOOLS, TOOL_SCHEMAS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 ENV_KEYS = ("SIH_SEARCH_URL", "SIH_SEARCH_BACKEND", "SIH_SEARCH_RERANK",
             "TAVILY_API_KEY", "BRAVE_API_KEY", "EXA_API_KEY", "SERPER_API_KEY",

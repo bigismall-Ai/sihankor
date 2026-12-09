@@ -16,11 +16,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-for p in (str(RUNTIME), str(REPO / "py")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
 
 import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、不私设规则）
 # 待开口：context_assembler 的函数级读面（assemble／load_registry／
@@ -28,6 +23,10 @@ import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、�
 # 装配单文件（--registry／--artifacts／--out），给不出库内函数级调用；
 # 待设备开口「可指定装配单的读命令口」。
 from sihruntime.engine import Engine  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 BUDGET = 32000
 # 批⑳乙（2026-11-21）：法册加第 19 种 verify-result（.12）——覆盖表同批重算

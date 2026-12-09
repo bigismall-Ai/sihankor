@@ -36,8 +36,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
 
 from sihruntime import context as ctxmod  # noqa: E402
 from sihruntime import devices  # noqa: E402
@@ -46,6 +44,10 @@ from sihruntime.providers import (  # noqa: E402
     RenderError, build_messages, render_request)
 from sihruntime.renderpolicy import RenderPolicyError  # noqa: E402
 from sihruntime.renderpolicy import load as load_policy  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 改前快照（批 68 之前用同一份固定请求现算），用来钉住老路径逐字节不变。
 LEGACY_BODY_SHA256 = "d2d7b75fa968e24e8f08253a3dfc032d43a73ccbba5c844a05094582d5fd55f8"

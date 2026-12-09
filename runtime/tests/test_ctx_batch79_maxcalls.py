@@ -8,7 +8,8 @@
   · 引擎真跑：`=1` 时同轮 3 条只执行第 1 条、后两条进 dropped 且 notice 写「前 1 个」；
   · 不设时同轮 3 条全执行（回归，默认值没被改掉）。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -17,15 +18,16 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sihruntime import engine as enginemod  # noqa: E402
 from sihruntime.engine import max_calls_per_turn  # noqa: E402
 from test_ctx_batch78_batchcalls import (  # noqa: E402
     _batch, _call, _final, _EngineCase,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 
 class _EnvCase(unittest.TestCase):

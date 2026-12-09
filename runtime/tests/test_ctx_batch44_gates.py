@@ -8,7 +8,8 @@
    请求值与生效值都写进回执与账本摘要；超时被杀时回 `timed_out` 与 `killed_after_s`。
    病根：sound-change-cascade 里模型给 `timeout_s=3000`，一条命令吃光时间盒、零产物。
 
-跑法：`cd runtime && python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -19,9 +20,6 @@ import time
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import context as ctxmod  # noqa: E402
@@ -29,6 +27,10 @@ from sihruntime.devices import (DeviceError, background_job, present,  # noqa: E
                                shell, task_done)
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.gateway import Gateway  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 BASE = "old content\n"
 

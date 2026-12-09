@@ -25,7 +25,8 @@ bench 层组**结构化证据材料**（JSON 落靶场根）→ 引擎开局读�
   ⑦ 非 ctx 面 → 旧文本通知逐字节在场（逐字节不变）；
   ⑧ 两线各走各的投递路：chat 线 accept-retry 机关的资格门原样保留。
 
-跑法：`cd runtime && env PYTHONPATH=. python3 -m unittest discover -s tests -p "test_ctx_batch20c_bench_retry_evidence.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -38,13 +39,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-for _p in (str(RUNTIME), str(REPO / "py")):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 import context_assembler as ca  # noqa: E402  法源侧装配器（只求值、不私设规则）
@@ -63,7 +57,9 @@ from sihruntime.canon import sha16  # noqa: E402
 from sihruntime.engine import Engine  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 法册定标值（context-kinds@8；与乙的立户套件同源）。
 VERIFY_UNIT = 12000
