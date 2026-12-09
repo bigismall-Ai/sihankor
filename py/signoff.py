@@ -4245,15 +4245,18 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None,
     pages = _page_signoff_pages(root, ledger_policy)
     from page_ledger import signoff_pages as _sp  # noqa: PLC0415
     store = packet_dir if packet_dir is not None else packet_store(policy)
+    ev_store = evidence_packet_dir if evidence_packet_dir is not None \
+        else DEFAULT_EVIDENCE_PACKET_STORE
+    # 指空解析的包仓池＝三仓（旧路 :4612-4614 同池：签收包＋证据包＋授权状包；
+    # 委托页的 packet_hash 可指证据包——R145-A① 首轮实抓：只给签收仓时 5 张
+    # 委托页假红「指空」）。
     reds, stats = _sp.verify_signoff_pages(
         pages, policy=ledger_policy,
-        packet_dirs=[str(store)])
+        packet_dirs=[str(store), str(ev_store), str(DEFAULT_MANDATE_PACKET_STORE)])
     # —— R145-A①：包仓体检与旧路形态同等（红线三包面：逐包四查）——
     packet_problems, n_packets = check_packets(store, policy)
     reds += packet_problems
     # —— 证据包照查（旧路 :4335-4338 同款）——
-    ev_store = evidence_packet_dir if evidence_packet_dir is not None \
-        else DEFAULT_EVIDENCE_PACKET_STORE
     for _ph, (_tag, edoc) in scan_packets(ev_store).items():
         reds += [f"证据包 {_tag}：{p}" for p in check_evidence_packet_file(edoc, _tag, policy)]
     # —— 授权状包四查（旧路 :4332-4334 同款）——
