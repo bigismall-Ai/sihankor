@@ -174,7 +174,7 @@ class ExamSessionFace(unittest.TestCase):
         """考题④：面内某门红 → 整体 reject 照旧（failed 点名红门、台账不落行；
         跑门数现算＝GATES 总数减跳过清单，正式台账门批改）。"""
         import gates as gatesmod
-        rc, output, calls, ledger = self._main(['--face', 'session'], returncodes={'py/coverage.py': 1})
+        rc, output, calls, ledger = self._main(['--face', 'session'], returncodes={_wake.path("file_py_coverage_py"): 1})
         self.assertEqual(rc, 1, output)
         self.assertEqual(len(calls), len(gatesmod.GATES) - 4)
         self.assertIn('[FAIL] 覆盖', output)

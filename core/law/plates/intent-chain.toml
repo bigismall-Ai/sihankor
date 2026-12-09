@@ -2,10 +2,10 @@
 
 [[plate]]
 id = "intent-chain"
-impl = "py/intent_chain.py:run_task"
+impl = "toolkit/devices/intent-chain/src/intent_chain.py:run_task"
 spec_sections = ["一"]
 watch = "gate:意图链"
 sig = "口：intent_chain.py <task.json> [--ctx|--no-ctx] → 契约单行 JSON（C4-RUNNER-CONTRACT §二；缺省 ctx 开〔C4 判词〕＋--no-ctx 显式关）；--selftest → INT-09..12 夹具即单测"
-spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数逐式实现 INT-09..12；参数住 core/law/intent-chain-params.toml（三档来源：tower-scored／hand-authored／uniform-v0）；塔经 eye-c7tower 三级解析复用判同塔，缺席 fail-closed；算术＝精确有理＋定点格量化（分母 10⁶，防长链分母爆）；C 臂拼全文越窗即截如实记 overflow，C3 臂走 intent-history 投射（INT-01 执法＋指针回取）；落点 py/intent_chain.py"
+spec = "识别机器 v0 可执行件（裁定 intent-chain-v0）：Φ 四函数逐式实现 INT-09..12；参数住 core/law/intent-chain-params.toml（三档来源：tower-scored／hand-authored／uniform-v0）；塔经 eye-c7tower 三级解析复用判同塔，缺席 fail-closed；算术＝精确有理＋定点格量化（分母 10⁶，防长链分母爆）；C 臂拼全文越窗即截如实记 overflow，C3 臂走 intent-history 投射（INT-01 执法＋指针回取）；落点 toolkit/devices/intent-chain/src/intent_chain.py"
 prov = "core/law/rulings/intent-chain-v0.md"
 ruling = "intent-chain-v0"

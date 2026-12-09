@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "77f66280a3785c476f6e314e00140c681dcb7ae19bf893d4011ced5c1b3c86cc",
+  "owner_table_sha256": "a815ea3fa87997845d84b819d86019c0869fb36e42c131756eef32313cede4e9",
   "count": 392,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -871,7 +871,8 @@
       "owner": "py/desk_gateway.py",
       "kind": "contract",
       "import_keys": [
-        "2"
+        "desk_src",
+        "pathreg_src"
       ],
       "dispatch": "integration"
     },
@@ -1428,7 +1429,7 @@
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_gateway_diff.py": {
-      "owner": "runtime/sihruntime/gateway.py",
+      "owner": "engine/runtime/sihruntime/tools.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1440,7 +1441,7 @@
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_guard_gateway.py": {
-      "owner": "runtime/sihruntime/gateway.py",
+      "owner": "engine/runtime/sihruntime/tools.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"

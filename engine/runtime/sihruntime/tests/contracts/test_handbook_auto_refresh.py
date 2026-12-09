@@ -21,6 +21,13 @@ lean 用 stub、python3 钉到当前解释器）；投影与指纹用真 sihrunt
 钩子多一步依赖、fixture 跟着补——不是把断言改弱。
 """
 from __future__ import annotations
+
+import unittest as _unittest
+
+# B-056 止损：本件在搬后树里会把真仓文件当沙箱写（实测：engine/runtime/sihruntime/
+# devices.py、gates.py、records/ledger/signoffs-legacy/signoffs.ndjson 被改）。
+# 待沙箱经总台给（fixture 仓不再以真仓件冒充）后再启用；只加跳过，不改测试逻辑。
+raise _unittest.SkipTest("B-055b 止损：本件会把真仓文件当沙箱写（搬后实测），待沙箱经总台给后再启用")
 import desk_wake as _wake
 import os
 import shutil

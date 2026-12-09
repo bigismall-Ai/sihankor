@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "diff_time"
-impl = "py/ironbird/devices.py:dev_diff_time"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_diff_time"
 spec_sections = ["三"]
 sig = "口：(读数一, 读数二) → 偏差量（计算件：算两次钟读数的差）"
 spec = "铁鸟地面联试用：纯减法，不做任何校准动作。"

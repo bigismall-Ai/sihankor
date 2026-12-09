@@ -13,7 +13,7 @@ ranker = "eye-ngram"                                # 默认定排者（恰一�
 nominators = ["eye-scripted-judge", "eye-llm-judge", "eye-c7tower"]  # 默认提名者名单（0..N；缺席如实记，probe 不瘫；eye-c7tower＝本地判同塔，有机型缺席——裁定 intent-dock-1 乙项）
 hot_k = 3                                           # 热集＝定排者前 k 名 ∪ 各提名者追加提名（去重）
 floor_sim = 0.02                                    # 地板线：定排者第一名低于它＝热集空（与 signoff-policy [neighbors] 同数双对表）
-frozen_set = "py/eyes/fixtures/frozen-set.toml"     # 冻结考题组（每批全跑：定排者 diff 零、anchored 按录音）
+frozen_set = "tests/fixtures/eyes/frozen-set.toml"     # 冻结考题组（每批全跑：定排者 diff 零、anchored 按录音）
 
 # LLM 端点与预算上限（eye-llm-judge 的承重配方；premium 档走端点入账录音）。
 # 端点来源（RUL eye-endpoint，D18/D19）：source_order＝SIH_ENV_then_policy——

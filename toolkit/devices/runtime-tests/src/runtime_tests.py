@@ -424,6 +424,22 @@ def gen_manifest(owner_table: Path | None=None, out: Path | None=None) -> int:
     for lineno, raw in enumerate(raw_rows[1:], start=2):
         if len(raw) != width:
             return _emit_status('reject', {'manifest': f"归属表第 {lineno} 行字段数 {len(raw)} ≠ 表头字段数 {width}（第 {lineno} 行：{(raw[0] if raw else '')}）——列与列错位即红"}, 1)
+    # 键面闸（B-055 ③·失败关闭）：import_keys 里的每个记号必须是**键表里登过的键**。
+    # 行宽对不代表列对（备注带逗号未加引号时，行宽会被补齐、内容却错位——第 80 行即此）。
+    # 键表位置从唤醒面取（不写死布局）；取不到即红，不许跳过。
+    try:
+        _reg_path = Path(_wake.registry_path())
+        _reg_doc = tomllib.loads(_reg_path.read_text(encoding='utf-8'))
+        known_keys = {str(r.get('id')) for r in (_reg_doc.get('paths') or [])}
+    except Exception as exc:  # noqa: BLE001  取不到键表＝判不了＝红（失败关闭）
+        return _emit_status('reject', {'manifest': f'键表取不到，import_keys 无法核：{exc}'}, 1)
+    for lineno, row in enumerate(csv.DictReader(text.splitlines()), start=2):
+        name = Path(str((row or {}).get('path') or '')).name
+        for tok in [k.strip() for k in str((row or {}).get('import_keys') or '').split(',') if k.strip()]:
+            if tok not in known_keys:
+                return _emit_status('reject', {'manifest': (
+                    f"归属表第 {lineno} 行 import_keys 含未登记键 {tok!r}（{name}）——先修表再建清单")}, 1)
+
     rows = csv.DictReader(text.splitlines())
     files: list[str] = []
     entries: dict[str, dict] = {}

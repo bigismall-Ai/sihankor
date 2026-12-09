@@ -84,7 +84,7 @@ table_pure = true
 
 # ── 台账字段闭集（一行一任务；只追加；字段越型即拒）──
 [ledger]
-path = "core/law/redblue-runs.ndjson"
+path = "records/ledger/redblue/redblue-runs.ndjson"
 fields = ["task", "status", "backend", "model", "red_hash", "blue_hash",
           "red_only", "blue_only", "same_divergent", "same_agree",
           "elapsed_ms", "absent_reason", "peer_book_visible", "prev", "hash"]
@@ -108,7 +108,7 @@ red = "red.md"
 blue = "blue.md"
 diff = "diff.md"
 # 录音面：两会话原始输出全文落盘（照 chat_proposer 录音先例——hash 钉死，可回放可审计）。
-recording_dir = "generated/redblue/recordings"
+recording_dir = "records/runs/redblue"
 
 # ── 任务书模板样例（本批只给样例：真红蓝对垒归主编排另派）──
 [task_template]

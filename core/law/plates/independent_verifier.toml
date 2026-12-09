@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "independent_verifier"
-impl = "py/ironbird/evidence.py:verify"
+impl = "toolkit/devices/ironbird/src/ironbird/evidence.py:verify"
 spec_sections = ["二"]
 watch = "gateway:independent_verifier"
 sig = "口：(组件, 任务) → 证据（独立复算件：从夹具期望面重算组件验收判据，不调被验组件；EVI-01 三值／EVI-02 不得自证）"

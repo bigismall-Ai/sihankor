@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "normalize_text"
-impl = "py/ironbird/devices.py:dev_normalize_text"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_normalize_text"
 spec_sections = ["三"]
 sig = "口：Bytes → Text（归一件：原始字节归一成规范文本；照 ONT-20 输出规范且幂等）"
 spec = "铁鸟地面联试用：解码与空白归一，归一再归一不变。"

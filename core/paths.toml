@@ -1550,6 +1550,7 @@ evidence = "lifecycle.csv:56; core/law/seat-policy.toml:30-33"
 notes = "机器本地派席表（禁入 Git）；只解析不查件，缺席按空表处理。"
 
 # ==== BEGIN Route C 生成块（gen_file_keys.py 现算；勿手改）====
+
 [[paths]]
 id = "file_generated_evolution_stubs"
 current = "state/evolution/stubs"
@@ -1572,6 +1573,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:250"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（state/evolution）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）；基线名在盘上是目录 → 按目录键登记；基线名在盘上缺件 → source_state=target-only（只在目标布局生效）"
+
 [[paths]]
 id = "file_generated_evolution_suggestions"
 current = "state/evolution/suggestions"
@@ -1594,6 +1596,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:250"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（state/evolution）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）；基线名在盘上是目录 → 按目录键登记；基线名在盘上缺件 → source_state=target-only（只在目标布局生效）"
+
 [[paths]]
 id = "file_generated_model_eye_recordings"
 current = "records/model-recordings/eyes"
@@ -1616,6 +1619,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:259"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（records/model-recordings/eyes）；action=move（件级键语义：拆分粒度落在目录键；path-map action=archive）；基线名在盘上是目录 → 按目录键登记"
+
 [[paths]]
 id = "file_generated_model_signoff_packets"
 current = "records/signoff/packets"
@@ -1638,6 +1642,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:267"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（records/signoff/packets）；action=move（件级键语义：拆分粒度落在目录键；path-map action=archive）；基线名在盘上是目录 → 按目录键登记"
+
 [[paths]]
 id = "file_generated_redblue_recordings"
 current = "records/runs/redblue"
@@ -1660,6 +1665,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:270"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（records/runs/redblue）；action=move（件级键语义：拆分粒度落在目录键；path-map action=archive）；基线名在盘上是目录 → 按目录键登记"
+
 [[paths]]
 id = "file_models_readme_md"
 current = "engine/models/docs/README.md"
@@ -1682,6 +1688,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:287"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models/docs）；path-map lifecycle=living-doc，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_bin_eval_card_ort_py"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py"
@@ -1704,6 +1711,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:288"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_bin_l1_serial_peak_ort_py"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/l1_serial_peak_ort.py"
@@ -1726,6 +1734,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:288"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_chat_template_jinja"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/chat_template.jinja"
@@ -1748,6 +1757,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_config_serve_ort_json"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/config-serve-ort.json"
@@ -1770,6 +1780,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_genai_config_json"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/genai_config.json"
@@ -1792,6 +1803,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_model_onnx"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx"
@@ -1814,6 +1826,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_tokenizer_json"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer.json"
@@ -1836,6 +1849,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_tokenizer_config_json"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer_config.json"
@@ -1858,6 +1872,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:289"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_assets_thresholds_c7_negabc_s20261019_cf_clean_json"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json"
@@ -1880,6 +1895,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:290"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_assets_vocab_vocab_txt"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt"
@@ -1902,6 +1918,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:290"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_fill_ort_server_py"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/fill_ort_server.py"
@@ -1924,6 +1941,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:291"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_judge_onnx_ft9_py"
 current = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py"
@@ -1946,6 +1964,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:292"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_gate_ft10dv2_tokenizer_json"
 current = "engine/models/gate/ft10dv2-tokenizer.json"
@@ -1968,6 +1987,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:293"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_judge_c7x5_cross_fp32_onnx"
 current = "engine/models/judge/c7x5-cross-fp32.onnx"
@@ -1990,6 +2010,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:294"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_models_judge_c7x5_tokenizer_json"
 current = "engine/models/judge/c7x5-tokenizer.json"
@@ -2012,6 +2033,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:294"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/models）；path-map lifecycle=immutable-small-asset，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_certificates_py"
 current = "toolkit/devices/certificates/src/certificates.py"
@@ -2034,6 +2056,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:298"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/certificates）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_entry_py"
 current = "toolkit/devices/chat/src/chat_entry.py"
@@ -2056,6 +2079,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:299"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_fill_runner_py"
 current = "toolkit/devices/chat/src/chat_fill_runner.py"
@@ -2078,6 +2102,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:300"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_judge_runner_py"
 current = "toolkit/devices/chat/src/chat_judge_runner.py"
@@ -2100,6 +2125,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:301"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_proposer_py"
 current = "toolkit/devices/chat/src/chat_proposer.py"
@@ -2122,6 +2148,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:302"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_tower_runner_py"
 current = "toolkit/devices/chat/src/chat_tower_runner.py"
@@ -2144,6 +2171,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:303"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_web_py"
 current = "toolkit/devices/chat/src/chat_web.py"
@@ -2166,6 +2194,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:304"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_chat_worker_py"
 current = "toolkit/devices/chat/src/chat_worker.py"
@@ -2188,6 +2217,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:305"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_context_assembler_py"
 current = "toolkit/devices/context-assembler/src/context_assembler.py"
@@ -2210,6 +2240,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:309"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/context-assembler）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_coverage_py"
 current = "toolkit/devices/coverage/src/coverage.py"
@@ -2232,6 +2263,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:310"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/coverage）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_decision_registry_py"
 current = "toolkit/devices/decision-registry/src/decision_registry.py"
@@ -2254,6 +2286,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:311"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/decision-registry）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_derive_check_py"
 current = "toolkit/devices/derive-check/src/derive_check.py"
@@ -2276,6 +2309,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:312"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/derive-check）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_evolution_py"
 current = "toolkit/devices/evolution/src/evolution.py"
@@ -2298,6 +2332,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:315"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/evolution）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_eyes_c7tower_py"
 current = "toolkit/devices/eyes/src/eyes/c7tower.py"
@@ -2320,6 +2355,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:317"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/eyes）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_eyes_llm_py"
 current = "toolkit/devices/eyes/src/eyes/llm.py"
@@ -2342,6 +2378,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:319"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/eyes）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_eyes_ngram_py"
 current = "toolkit/devices/eyes/src/eyes/ngram.py"
@@ -2364,6 +2401,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:320"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/eyes）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_eyes_scripted_py"
 current = "toolkit/devices/eyes/src/eyes/scripted.py"
@@ -2386,6 +2424,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:321"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/eyes）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_feedback_py"
 current = "toolkit/devices/feedback/src/feedback.py"
@@ -2408,6 +2447,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:323"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/feedback）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_formula_link_py"
 current = "toolkit/devices/formula-link/src/formula_link.py"
@@ -2430,6 +2470,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:324"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/formula-link）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_four_numbers_py"
 current = "toolkit/devices/four-numbers/src/four_numbers.py"
@@ -2452,6 +2493,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:325"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/four-numbers）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_gate_wiring_py"
 current = "toolkit/devices/gate-wiring/src/gate_wiring.py"
@@ -2474,6 +2516,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:326"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/gate-wiring）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_guard_py"
 current = "toolkit/devices/guard/src/guard.py"
@@ -2496,6 +2539,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:328"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/guard）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_guide_py"
 current = "toolkit/devices/guide/src/guide.py"
@@ -2518,6 +2562,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:329"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/guide）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_header_claims_py"
 current = "toolkit/devices/header-claims/src/header_claims.py"
@@ -2540,6 +2585,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:330"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/header-claims）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_health_py"
 current = "toolkit/devices/health/src/health.py"
@@ -2562,6 +2608,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:331"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/health）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_hookgate_py"
 current = "toolkit/devices/hookgate/src/hookgate.py"
@@ -2584,6 +2631,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:333"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/hookgate）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_hooks_pre_commit"
 current = "toolkit/devices/hookgate/hooks/pre-commit"
@@ -2606,6 +2654,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:334"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/hookgate）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_intake_py"
 current = "toolkit/devices/intake/src/intake.py"
@@ -2628,6 +2677,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:335"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/intake）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_intent_chain_py"
 current = "toolkit/devices/intent-chain/src/intent_chain.py"
@@ -2650,6 +2700,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:336"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/intent-chain）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_intent_events_py"
 current = "toolkit/devices/intent-chain/src/intent_events.py"
@@ -2672,6 +2723,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:337"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/intent-chain）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ironbird_crosscheck_py"
 current = "toolkit/devices/ironbird/src/ironbird/crosscheck.py"
@@ -2694,6 +2746,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:338"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ironbird）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ironbird_devices_py"
 current = "toolkit/devices/ironbird/src/ironbird/devices.py"
@@ -2716,6 +2769,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:339"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ironbird）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ironbird_evidence_py"
 current = "toolkit/devices/ironbird/src/ironbird/evidence.py"
@@ -2738,6 +2792,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:340"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ironbird）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ironbird_gateway_py"
 current = "toolkit/devices/ironbird/src/ironbird/gateway.py"
@@ -2760,6 +2815,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:342"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ironbird）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ironbird_pcm_py"
 current = "toolkit/devices/ironbird/src/ironbird/pcm.py"
@@ -2782,6 +2838,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:343"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ironbird）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_kernel_check_py"
 current = "toolkit/devices/kernel-check/src/kernel_check.py"
@@ -2804,6 +2861,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:345"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/kernel-check）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_lawcov_py"
 current = "toolkit/devices/lawcov/src/lawcov.py"
@@ -2826,6 +2884,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:348"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/lawcov）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_layer_loading_py"
 current = "toolkit/devices/layer-loading/src/layer_loading.py"
@@ -2848,6 +2907,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:349"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/layer-loading）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_lean_sketch_py"
 current = "toolkit/devices/lean-sketch/src/lean_sketch.py"
@@ -2870,6 +2930,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:350"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/lean-sketch）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_lease_py"
 current = "toolkit/devices/lease/src/lease.py"
@@ -2892,6 +2953,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:351"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/lease）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ledgerdb_py"
 current = "toolkit/devices/ledger/src/ledgerdb.py"
@@ -2914,6 +2976,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:352"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_model_coverage_py"
 current = "toolkit/devices/model-coverage/src/model_coverage.py"
@@ -2936,6 +2999,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:355"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/model-coverage）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_model_snapshot_py"
 current = "toolkit/devices/model-snapshot/src/model_snapshot.py"
@@ -2958,6 +3022,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:356"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/model-snapshot）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_models_py"
 current = "toolkit/devices/model-assets/src/models.py"
@@ -2980,6 +3045,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:357"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/model-assets）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_checkpoint_py"
 current = "toolkit/devices/ledger/src/page_ledger/checkpoint.py"
@@ -3002,6 +3068,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_cli_py"
 current = "toolkit/devices/ledger/src/page_ledger/cli.py"
@@ -3024,6 +3091,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_conflict_py"
 current = "toolkit/devices/ledger/src/page_ledger/conflict.py"
@@ -3046,6 +3114,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_dag_py"
 current = "toolkit/devices/ledger/src/page_ledger/dag.py"
@@ -3068,6 +3137,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_extverify_py"
 current = "toolkit/devices/ledger/src/page_ledger/extverify.py"
@@ -3090,6 +3160,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_manifest_py"
 current = "toolkit/devices/ledger/src/page_ledger/manifest.py"
@@ -3112,6 +3183,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_migrate_py"
 current = "toolkit/devices/ledger/src/page_ledger/migrate.py"
@@ -3134,6 +3206,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_page_ledger_page_py"
 current = "toolkit/devices/ledger/src/page_ledger/page.py"
@@ -3156,6 +3229,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:358"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ledger）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_platec_py"
 current = "toolkit/devices/plate-map/src/platec.py"
@@ -3178,6 +3252,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:360"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/plate-map）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_probe_py"
 current = "toolkit/devices/probe/src/probe.py"
@@ -3200,6 +3275,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:361"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/probe）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_redblue_py"
 current = "toolkit/devices/redblue/src/redblue.py"
@@ -3222,6 +3298,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:364"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/redblue）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_render_philosophy_patch_py"
 current = "toolkit/devices/render-philosophy-patch/src/render_philosophy_patch.py"
@@ -3244,6 +3321,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:365"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/render-philosophy-patch）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_roadmap_view_py"
 current = "toolkit/devices/roadmap-view/src/roadmap_view.py"
@@ -3266,6 +3344,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:367"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/roadmap-view）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_rt_check_py"
 current = "toolkit/devices/rt-check/src/rt_check.py"
@@ -3288,6 +3367,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:368"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/rt-check）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_ruling_py"
 current = "toolkit/devices/ruling/src/ruling.py"
@@ -3310,6 +3390,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:369"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/ruling）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_runtime_tests_py"
 current = "toolkit/devices/runtime-tests/src/runtime_tests.py"
@@ -3332,6 +3413,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:370"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/runtime-tests）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_scaffold_py"
 current = "toolkit/devices/scaffold/src/scaffold.py"
@@ -3354,6 +3436,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:371"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/scaffold）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_severity_py"
 current = "toolkit/devices/severity/src/severity.py"
@@ -3376,6 +3459,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:373"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/severity）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_signoff_py"
 current = "toolkit/devices/signoff/src/signoff.py"
@@ -3398,6 +3482,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:374"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/signoff）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_symbols_py"
 current = "toolkit/devices/symbols/src/symbols.py"
@@ -3420,6 +3505,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:376"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/symbols）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_sync_manifest_py"
 current = "toolkit/devices/sync-manifest/src/sync_manifest.py"
@@ -3442,6 +3528,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:377"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/sync-manifest）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_terms_py"
 current = "toolkit/devices/terms/src/terms.py"
@@ -3464,6 +3551,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:379"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/terms）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_tide_poc_py"
 current = "toolkit/devices/tide-poc/src/tide_poc.py"
@@ -3486,6 +3574,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:380"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/tide-poc）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_transcriber_py"
 current = "toolkit/devices/transcriber/src/transcriber.py"
@@ -3508,6 +3597,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:381"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/transcriber）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_type_negatives_py"
 current = "toolkit/devices/type-negatives/src/type_negatives.py"
@@ -3530,6 +3620,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:382"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/type-negatives）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_view_py"
 current = "toolkit/devices/view/src/view.py"
@@ -3552,6 +3643,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:383"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/view）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_witness_py"
 current = "toolkit/devices/witness/src/witness.py"
@@ -3574,6 +3666,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:385"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/witness）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_py_work_dedupe_py"
 current = "toolkit/devices/work-dedupe/src/work_dedupe.py"
@@ -3596,6 +3689,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:386"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/work-dedupe）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_bin_sih"
 current = "engine/runtime/cli/sih"
@@ -3618,6 +3712,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:421"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/cli）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_accept_retry_loop_py"
 current = "engine/runtime/tests/unit/test_accept_retry_loop.py"
@@ -3640,6 +3735,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:476"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_anchors_ext_py"
 current = "toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py"
@@ -3662,6 +3758,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:478"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/enforcement-registry/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_approval_auth_py"
 current = "engine/runtime/sihruntime/tests/properties/test_approval_auth.py"
@@ -3684,6 +3781,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:479"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/properties）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_b49_gra_negatives_py"
 current = "toolkit/devices/tide-poc/tests/unit/test_b49_gra_negatives.py"
@@ -3706,6 +3804,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:487"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/tide-poc/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_b49_law_faces_py"
 current = "toolkit/devices/chat-proposer/tests/contracts/test_b49_law_faces.py"
@@ -3728,6 +3827,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:488"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/chat-proposer/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_b49_layer_loading_py"
 current = "toolkit/devices/layer-loading/tests/unit/test_b49_layer_loading.py"
@@ -3750,6 +3850,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:489"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/layer-loading/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_b52_layer_predicates_py"
 current = "toolkit/devices/layer-loading/tests/unit/test_b52_layer_predicates.py"
@@ -3772,6 +3873,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:492"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/layer-loading/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_b88a_intent_workorder_bridge_py"
 current = "tests/acceptance/cross-context-chat-taskbook/test_b88a_intent_workorder_bridge.py"
@@ -3794,6 +3896,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:519"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（tests/acceptance/cross-context-chat-taskbook）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_budget_actuals_py"
 current = "engine/runtime/tests/unit/test_budget_actuals.py"
@@ -3816,6 +3919,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:547"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_concurrency_limit_py"
 current = "engine/runtime/sihruntime/tests/unit/test_concurrency_limit.py"
@@ -3838,6 +3942,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:555"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch26_signflag_py"
 current = "engine/runtime/tests/unit/test_ctx_batch26_signflag.py"
@@ -3860,6 +3965,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:575"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch64_memory_py"
 current = "engine/runtime/tests/unit/test_ctx_batch64_memory.py"
@@ -3882,6 +3988,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:595"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch66_blobinfra_py"
 current = "engine/runtime/tests/properties/test_ctx_batch66_blobinfra.py"
@@ -3904,6 +4011,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:597"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/properties）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch7_evidence_py"
 current = "engine/runtime/tests/unit/test_ctx_batch7_evidence.py"
@@ -3926,6 +4034,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:606"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch82_handbook_py"
 current = "engine/runtime/sihruntime/tests/unit/test_ctx_batch82_handbook.py"
@@ -3948,6 +4057,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:608"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_batch8b_preflight_py"
 current = "engine/runtime/tests/unit/test_ctx_batch8b_preflight.py"
@@ -3970,6 +4080,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:611"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_body_hash_py"
 current = "engine/runtime/tests/unit/test_ctx_body_hash.py"
@@ -3992,6 +4103,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:613"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_cold_hot_py"
 current = "engine/runtime/tests/unit/test_ctx_cold_hot.py"
@@ -4014,6 +4126,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:614"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_ctx_payload_hash_py"
 current = "engine/runtime/tests/unit/test_ctx_payload_hash.py"
@@ -4036,6 +4149,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:617"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_decision_registry_py"
 current = "toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py"
@@ -4058,6 +4172,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:621"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/decision-registry/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_dispatch_contract_py"
 current = "toolkit/devices/taskbook/tests/contracts/test_dispatch_contract.py"
@@ -4080,6 +4195,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:627"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/taskbook/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_enforcement_registry_py"
 current = "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py"
@@ -4102,6 +4218,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:628"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/claim-checks/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_evolution_math_py"
 current = "toolkit/devices/evolution/tests/unit/test_evolution_math.py"
@@ -4124,6 +4241,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:631"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/evolution/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_exec_audit_py"
 current = "engine/runtime/sihruntime/tests/unit/test_exec_audit.py"
@@ -4146,6 +4264,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:633"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_feedback_py"
 current = "toolkit/devices/feedback/tests/unit/test_feedback.py"
@@ -4168,6 +4287,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:634"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/feedback/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_finish_rule_matrix_py"
 current = "engine/runtime/tests/unit/test_finish_rule_matrix.py"
@@ -4190,6 +4310,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:636"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_fix_r01_r02_py"
 current = "engine/runtime/tests/unit/test_fix_r01_r02.py"
@@ -4212,6 +4333,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:637"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_gate_wiring_py"
 current = "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring.py"
@@ -4234,6 +4356,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:643"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/gate-wiring/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_gate_wiring_laws_py"
 current = "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring_laws.py"
@@ -4256,6 +4379,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:644"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/gate-wiring/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_gateway_diff_py"
 current = "engine/runtime/sihruntime/tests/contracts/test_gateway_diff.py"
@@ -4278,6 +4402,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:645"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_health_py"
 current = "toolkit/devices/health/tests/unit/test_health.py"
@@ -4300,6 +4425,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:651"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/health/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_judge_coverage_gate_py"
 current = "engine/runtime/bench/tests/contracts/test_judge_coverage_gate.py"
@@ -4322,6 +4448,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:667"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/bench/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_lease_py"
 current = "toolkit/devices/lease/tests/unit/test_lease.py"
@@ -4344,6 +4471,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:674"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/lease/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_lease_cancel_py"
 current = "toolkit/devices/lease/tests/unit/test_lease_cancel.py"
@@ -4366,6 +4494,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:675"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/lease/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_math_governance_b88_py"
 current = "toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py"
@@ -4388,6 +4517,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:685"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/enforcement-registry/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_memory_law_py"
 current = "engine/runtime/tests/contracts/test_memory_law.py"
@@ -4410,6 +4540,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:686"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_memory_quarantine_py"
 current = "engine/runtime/tests/unit/test_memory_quarantine.py"
@@ -4432,6 +4563,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:687"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_mvp_py"
 current = "tests/acceptance/runtime-sihruntime/test_mvp.py"
@@ -4454,6 +4586,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:692"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（tests/acceptance/runtime-sihruntime）；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_named_deletion_py"
 current = "engine/runtime/tests/contracts/test_named_deletion.py"
@@ -4476,6 +4609,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:693"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_p06_judge_supply_chain_py"
 current = "engine/runtime/bench/tests/contracts/test_p06_judge_supply_chain.py"
@@ -4498,6 +4632,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:698"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/bench/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_p0_model_snapshot_py"
 current = "toolkit/devices/model-snapshot/tests/unit/test_p0_model_snapshot.py"
@@ -4520,6 +4655,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:699"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/model-snapshot/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_page_ledger_gate_py"
 current = "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py"
@@ -4542,6 +4678,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:710"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/page-ledger/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_pen_restriction_py"
 current = "engine/runtime/tests/unit/test_pen_restriction.py"
@@ -4564,6 +4701,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:723"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/unit）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_queue_consume_py"
 current = "toolkit/devices/queue-consume/tests/properties/test_queue_consume.py"
@@ -4586,6 +4724,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:731"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/queue-consume/tests/properties）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_secret_boundary_py"
 current = "engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py"
@@ -4608,6 +4747,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:739"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_shell_isolation_py"
 current = "engine/runtime/sihruntime/tests/contracts/test_shell_isolation.py"
@@ -4630,6 +4770,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:742"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/sihruntime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_task_validity_py"
 current = "engine/runtime/tests/contracts/test_task_validity.py"
@@ -4652,6 +4793,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:748"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（engine/runtime/tests/contracts）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_trigger_face_exec_py"
 current = "toolkit/devices/evolution/tests/properties/test_trigger_face_exec.py"
@@ -4674,6 +4816,7 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:759"
 notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/evolution/tests/properties）；path-map lifecycle=test，注册表按 PLAN 根 lifecycle=source 登记；action=move（件级键语义：拆分粒度落在目录键；path-map action=split）"
+
 [[paths]]
 id = "file_runtime_tests_test_workorder_py"
 current = "engine/runtime/sihruntime/tests/unit/test_workorder.py"
@@ -4843,6 +4986,7 @@ kind = "absolute"
 reason = "绝对路径／家目录路径：仓外位置，不作仓根相对键"
 owner = "state/config"
 # ==== END Route C 生成块 ====
+
 [[paths]]
 id = "prop_tests_src"
 current = "toolkit/devices/prop-tests/src/prop_tests.py"
@@ -4865,6 +5009,7 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:362"
 notes = "件级键（第十批路F第二片：证书门取证明脚本面；键＋相对名对不上 path-map 时按键取）。"
+
 [[paths]]
 id = "ironbird_plans"
 current = "toolkit/devices/ironbird/src/ironbird/plans.toml"
@@ -4887,6 +5032,7 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:344"
 notes = "件级键（第十批路F第二片：覆盖门取铁鸟计划配置面）。"
+
 [[paths]]
 id = "kernel_vectors_src"
 current = "toolkit/devices/kernel-check/src/kernel_vectors.py"
@@ -4909,6 +5055,7 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:346"
 notes = "件级键（第十批路F第二片：内核对表取向量件面）。"
+
 [[paths]]
 id = "eye_local_darkroom"
 current = "eye-onnx.local.toml"
@@ -4933,6 +5080,7 @@ policy_default = "eye-onnx.local.toml"
 default_base = "repo"
 evidence = "core/law/eye-policy.toml:39"
 notes = "本机暗格（眼模型本地路径指针，禁入 Git）；只解析不查件，缺席按无暗格处理。"
+
 [[paths]]
 id = "ironbird_src"
 current = "toolkit/devices/ironbird"
@@ -4955,6 +5103,7 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:338"
 notes = "件级键（第十批路F第二片：覆盖门取铁鸟设备面目录）。"
+
 [[paths]]
 id = "lean_toolchain"
 current = "core/formal/lean-toolchain"
@@ -5214,6 +5363,7 @@ role = "root"
 status = "draft"
 evidence = "path-map.csv:95; lifecycle.csv:42"
 notes = "跨会话记忆是热状态，不随静态法源搬（件级键取，不按 core_law 拼相对名）。"
+
 [[paths]]
 id = "tests_acceptance"
 current = "tests/acceptance"
@@ -5423,3 +5573,201 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:785"
 notes = "B-17 步0 补登（只追加）：governance-provider-adapter 按包名建设备（R74.3），src 目录为导入位；current＝target 同位（搬家已落）。"
+
+[[paths]]
+# B-047 步一：搬家后新落位（只追加；旧键一字不改）
+id = "bank_assets"
+current = "core/evaluation/bank"
+target = "core/evaluation/bank"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/evaluation"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "path-map.csv（runtime/bench → core/evaluation/bank；runtime/bench/config 随 bench 设备）"
+notes = "题库资产（bank.toml／failure-class／judge-network 原 runtime/bench 落位）"
+
+[[paths]]
+# B-047 步一：搬家后新落位（只追加；旧键一字不改）
+id = "bench_config"
+current = "engine/runtime/bench/config"
+target = "engine/runtime/bench/config"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "engine/runtime/bench"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "path-map.csv（runtime/bench → core/evaluation/bank；runtime/bench/config 随 bench 设备）"
+notes = "判卷政策数据件（failure-class.toml／judge-network.toml）"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "evolution_ledger"
+current = "records/ledger/evolution"
+target = "records/ledger/evolution"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "evolution"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "建议账（运行期才出生）；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "evolution_dispatch_ledger"
+current = "records/ledger/evolution-dispatch"
+target = "records/ledger/evolution-dispatch"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "evolution"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "派单账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "model_snapshots_ledger"
+current = "records/ledger/model-snapshots"
+target = "records/ledger/model-snapshots"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "health"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "模型快照账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "health_refreeze_ledger"
+current = "records/ledger/health-refreeze"
+target = "records/ledger/health-refreeze"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "health"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "健康重冻记录；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "queue_ledger"
+current = "records/ledger/queue"
+target = "records/ledger/queue"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "lease"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "排队账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "consume_ledger"
+current = "records/ledger/consume"
+target = "records/ledger/consume"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "lease"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "消费账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "merge_review_shadow_ledger"
+current = "records/ledger/merge-review-shadow"
+target = "records/ledger/merge-review-shadow"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "merge-review"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "合并审批影子账；落 <流>/<流>.ndjson"

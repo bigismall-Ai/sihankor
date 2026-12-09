@@ -2,10 +2,10 @@
 
 [[plate]]
 id = "eye-ngram"
-impl = "py/eyes/ngram.py:NgramEye"
+impl = "toolkit/devices/eyes/src/eyes/ngram.py:NgramEye"
 spec_sections = ["一"]
 watch = "gate:核签"
 sig = "口：nominate(query, corpus) → [{fid, score, why}]（定排者：全册按字符 2/3/4-gram 余弦降序排序，纯 Python 确定离线）"
-spec = "role=ranker／determinism=deterministic／cost=free；L5 v1 原班迁入（行为不变，算法规格串与铭牌哈希承自 probe 批）；落点 py/eyes/ngram.py"
+spec = "role=ranker／determinism=deterministic／cost=free；L5 v1 原班迁入（行为不变，算法规格串与铭牌哈希承自 probe 批）；落点 toolkit/devices/eyes/src/eyes/ngram.py"
 prov = "core/law/rulings/eye-socket.md"
 ruling = "eye-socket"

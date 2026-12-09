@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "clock_pair"
-impl = "py/ironbird/devices.py:dev_clock_pair"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_clock_pair"
 spec_sections = ["三"]
 sig = "口：nil → (本地钟读数, 原子钟读数, 对齐偏差)（效应件：一次读本地钟与原子钟并归一对齐；照 ONT-08／ONT-12 无输入口）"
 spec = "铁鸟地面联试用：只读时刻不写钟，两钟读数与对齐偏差一并吐出。"

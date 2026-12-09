@@ -41,7 +41,7 @@ flip_tolerance = 0.20                 # 反转容差：改问法读数摆动超�
 unsure_redline = 0.34                 # 不确定红线： unsure 占比越线＝判读面失守
 edge_band = 0.10                      # 贴边带：落在线两侧这个带内＝贴边（照 [fallback] 转人）
 oos_to_human = 0.30                   # 超纲转人：超纲（out-of-scope）检出超三成＝整批转人
-note = "出处：facet m-gatesplit 批实测、终签 b4c6bf4c、judge/docs/contract.md；oos_to_human 同源另线。"
+note = "出处：facet m-gatesplit 批实测、终签 b4c6bf4c、judge/<docs>/contract.md；oos_to_human 同源另线。"
 
 # 降级兜底——singleseat 档下（无跨源对抗）三类一律转人，不许机器自断：
 [fallback]

@@ -21,7 +21,7 @@ pattern = '^(feat|fix|chore|docs): \S+ .+$'     # <类型>: <批号> <一句话>
 seat = "local-qwen"                             # 经 make_provider 现役调用面
 
 [shadow_ledger]
-path = "core/law/merge-review-shadow.ndjson"    # 只落账不执行
+path = "records/ledger/merge-review-shadow/merge-review-shadow.ndjson"    # 只落账不执行
 
 [escalate_triggers]
 path_prefixes = ["core/law/", "core/mathematical-model/", "core/law/signature.toml"]

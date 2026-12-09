@@ -29,7 +29,7 @@ anchor_note = "modeled 拆二型：anchor=fact（必填 fact_id，锚执法登�
 
 [scan]
 cli_registry = "core/law/cli-registry.toml"
-policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/concurrency-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "core/law/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml", "core/law/direction-law.toml"]
+policy_files = ["core/law/budget-policy.toml", "core/law/eye-policy.toml", "core/law/feedback-policy.toml", "core/law/guard-policy.toml", "core/law/lease-policy.toml", "core/law/decision-policy.toml", "core/law/concurrency-policy.toml", "core/law/memory-policy.toml", "core/law/merge-review-policy.toml", "core/law/mutation-policy.toml", "core/law/plate-policy.toml", "core/law/roundtable-policy.toml", "core/law/seat-policy.toml", "core/law/signoff-policy.toml", "core/law/taskbook-policy.toml", "core/law/workorder-policy.toml", "core/law/intent-pipeline-law.toml", "core/law/semantic-gate.toml", "core/law/severe-testing.toml", "core/law/model-assets.toml", "core/law/intent-chain-params.toml", "core/law/redblue-tool.toml", "state/chat-memory/chat-memory.toml", "core/law/gate-wiring.toml", "core/law/lesion-policy.toml", "core/law/health-policy.toml", "core/law/evolution-policy.toml", "core/law/evolution-charter.toml", "core/law/approval-auth-policy.toml", "core/law/shell-isolation-policy.toml", "core/law/direction-law.toml"]
 policy_exclude = ["schema", "registry", "meta", "template", "note", "face", "model", "verify", "guard", "kind"]
 engine_registry = "core/law/enforcement-registry.toml"
 engine_field = "enforcers"
@@ -1186,7 +1186,7 @@ name = "accept-retry"
 kind = "engine"
 coverage = "provisional"
 since = "2026-11-19"
-site = "runtime/sihruntime/engine.py"
+site = "engine/runtime/sihruntime/engine.py"
 reason = "先码后法候补数学模型：accept_retry 机关（AGT-21~24 候立）尚无模型册法条——在册执法登记册无对应 fact_id"
 
 [[unit]]
@@ -1195,648 +1195,648 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-02"
-site = "runtime/sihruntime/domainpacks.py"
+site = "engine/runtime/sihruntime/domainpacks.py"
 
 [[unit]]
-name = "py/context_assembler.py:_check_selected_slots"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:_check_selected_slots"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-28"
 
 [[unit]]
-name = "runtime/sihruntime/keybroker.py"
+name = "engine/runtime/sihruntime/keybroker.py"
 kind = "engine"
 coverage = "provisional"
 since = "2026-12-01"
-site = "runtime/sihruntime/keybroker.py"
+site = "engine/runtime/sihruntime/keybroker.py"
 reason = "先码后法候补数学模型：钥匙托管机关（P0-3 秘密边界：宿主持钥面＋短效调用资格）在执法登记册无在册法条锚（无对应 fact_id）——本批随裁定补数学册法条"
 
 [[unit]]
-name = "py/chat_entry.py:ChatEngine"
+name = "toolkit/devices/chat/src/chat_entry.py:ChatEngine"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ANC-04"
 
 [[unit]]
-name = "py/chat_entry.py:GateKeeper"
+name = "toolkit/devices/chat/src/chat_entry.py:GateKeeper"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-08"
 
 [[unit]]
-name = "py/chat_entry.py:TowerJudger"
+name = "toolkit/devices/chat/src/chat_entry.py:TowerJudger"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-19"
 
 [[unit]]
-name = "py/chat_entry.py:build_plan"
+name = "toolkit/devices/chat/src/chat_entry.py:build_plan"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ANC-02"
 
 [[unit]]
-name = "py/chat_proposer.py:LlmProposer"
+name = "toolkit/devices/chat/src/chat_proposer.py:LlmProposer"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ANC-01"
 
 [[unit]]
-name = "py/chat_worker.py:Runner"
+name = "toolkit/devices/chat/src/chat_worker.py:Runner"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ANC-05"
 
 [[unit]]
-name = "py/context_assembler.py:_admissible"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:_admissible"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-16"
 
 [[unit]]
-name = "py/context_assembler.py:_check_dropped_whys"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:_check_dropped_whys"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-23"
 
 [[unit]]
-name = "py/context_assembler.py:_load_cold_face"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:_load_cold_face"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-24"
 
 [[unit]]
-name = "py/context_assembler.py:_load_dropped_why"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:_load_dropped_why"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-23"
 
 [[unit]]
-name = "py/context_assembler.py:assemble"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:assemble"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-01"
 
 [[unit]]
-name = "py/context_assembler.py:check_handoff"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:check_handoff"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-07"
 
 [[unit]]
-name = "py/context_assembler.py:stale"
+name = "toolkit/devices/context-assembler/src/context_assembler.py:stale"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-12"
 
 [[unit]]
-name = "py/coverage.py:device_orphan_findings"
+name = "toolkit/devices/coverage/src/coverage.py:device_orphan_findings"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AUD-02"
 
 [[unit]]
-name = "py/coverage.py:load_claims"
+name = "toolkit/devices/coverage/src/coverage.py:load_claims"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AUD-05"
 
 [[unit]]
-name = "py/hookgate.py:main"
+name = "toolkit/devices/hookgate/src/hookgate.py:main"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-14"
 
 [[unit]]
-name = "py/hooks/pre-commit"
+name = "toolkit/devices/hookgate/hooks/pre-commit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-14"
 
 [[unit]]
-name = "py/intent_chain.py:jump"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:jump"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-12"
 
 [[unit]]
-name = "py/intent_chain.py:normalizer"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:normalizer"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-10"
 
 [[unit]]
-name = "py/intent_chain.py:pack_ctx"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:pack_ctx"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-01"
 
 [[unit]]
-name = "py/intent_chain.py:predict"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:predict"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-09"
 
 [[unit]]
-name = "py/intent_chain.py:run_task"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:run_task"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-13"
 
 [[unit]]
-name = "py/intent_chain.py:update"
+name = "toolkit/devices/intent-chain/src/intent_chain.py:update"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-11"
 
 [[unit]]
-name = "py/intent_events.py:_validated_params"
+name = "toolkit/devices/intent-chain/src/intent_events.py:_validated_params"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-21"
 
 [[unit]]
-name = "py/intent_events.py:backtrack_hypothesis"
+name = "toolkit/devices/intent-chain/src/intent_events.py:backtrack_hypothesis"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-25"
 
 [[unit]]
-name = "py/intent_events.py:confirm_hypothesis"
+name = "toolkit/devices/intent-chain/src/intent_events.py:confirm_hypothesis"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-24"
 
 [[unit]]
-name = "py/intent_events.py:open_hypothesis"
+name = "toolkit/devices/intent-chain/src/intent_events.py:open_hypothesis"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-23"
 
 [[unit]]
-name = "py/intent_events.py:replay_hypotheses"
+name = "toolkit/devices/intent-chain/src/intent_events.py:replay_hypotheses"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-26"
 
 [[unit]]
-name = "py/ironbird/devices.py:attest_registry"
+name = "toolkit/devices/ironbird/src/ironbird/devices.py:attest_registry"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "NPL-01"
 
 [[unit]]
-name = "py/ironbird/evidence.py:verify"
+name = "toolkit/devices/ironbird/src/ironbird/evidence.py:verify"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-01"
 
 [[unit]]
-name = "py/ironbird/gateway.py:assert_uncertainty_law"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:assert_uncertainty_law"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-24"
 
 [[unit]]
-name = "py/ironbird/gateway.py:chain_verify"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:chain_verify"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-03"
 
 [[unit]]
-name = "py/ironbird/gateway.py:check_wiring"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:check_wiring"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-01"
 
 [[unit]]
-name = "py/ironbird/gateway.py:evaluate_accepts"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:evaluate_accepts"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-04"
 
 [[unit]]
-name = "py/ironbird/gateway.py:exec_component"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:exec_component"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-02"
 
 [[unit]]
-name = "py/ironbird/gateway.py:load_plans"
+name = "toolkit/devices/ironbird/src/ironbird/gateway.py:load_plans"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-10"
 
 [[unit]]
-name = "py/queue_consume.py:admit"
+name = "toolkit/devices/queue-consume/src/queue_consume.py:admit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-07"
 
 [[unit]]
-name = "py/queue_consume.py:serve_next"
+name = "toolkit/devices/queue-consume/src/queue_consume.py:serve_next"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-07"
 
 [[unit]]
-name = "py/queue_consume.py:cancel"
+name = "toolkit/devices/queue-consume/src/queue_consume.py:cancel"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-07"
 
 [[unit]]
-name = "py/queue_consume.py:consume"
+name = "toolkit/devices/queue-consume/src/queue_consume.py:consume"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-08"
 
 [[unit]]
-name = "runtime/sihruntime/concurrency.py:acquire"
+name = "engine/runtime/sihruntime/concurrency.py:acquire"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-45"
 
 [[unit]]
-name = "py/taskbook.py:dispatch"
+name = "toolkit/devices/taskbook/src/taskbook.py:dispatch"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-45"
 
 [[unit]]
-name = "engine/runtime/sihruntime/tools.py:invoke_device_limited"
+name = "engine/engine/runtime/sihruntime/tools.py:invoke_device_limited"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-45"
 
 [[unit]]
-name = "py/decision_registry.py:register"
+name = "toolkit/devices/decision-registry/src/decision_registry.py:register"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-42"
 
 [[unit]]
-name = "py/decision_registry.py:conflict"
+name = "toolkit/devices/decision-registry/src/decision_registry.py:conflict"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-42"
 
 [[unit]]
-name = "py/decision_registry.py:redundant"
+name = "toolkit/devices/decision-registry/src/decision_registry.py:redundant"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-43"
 
 [[unit]]
-name = "py/decision_registry.py:subsumes"
+name = "toolkit/devices/decision-registry/src/decision_registry.py:subsumes"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-44"
 
 [[unit]]
-name = "py/lease.py:cancel"
+name = "toolkit/devices/lease/src/lease.py:cancel"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-14"
 
 [[unit]]
-name = "py/lease.py:check_deposit"
+name = "toolkit/devices/lease/src/lease.py:check_deposit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-06"
 
 [[unit]]
-name = "py/lease.py:check_exclusive"
+name = "toolkit/devices/lease/src/lease.py:check_exclusive"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
-name = "py/lease.py:derive"
+name = "toolkit/devices/lease/src/lease.py:derive"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-03"
 
 [[unit]]
-name = "py/lease.py:returned"
+name = "toolkit/devices/lease/src/lease.py:returned"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
-name = "py/lease.py:seal"
+name = "toolkit/devices/lease/src/lease.py:seal"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-01"
 
 [[unit]]
-name = "py/lease.py:sweep"
+name = "toolkit/devices/lease/src/lease.py:sweep"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-04"
 
 [[unit]]
-name = "py/platec.py:row_problems"
+name = "toolkit/devices/plate-map/src/platec.py:row_problems"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "NPL-11"
 
 [[unit]]
-name = "py/rt_check.py:rt_check"
+name = "toolkit/devices/rt-check/src/rt_check.py:rt_check"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-02"
 
 [[unit]]
-name = "py/taskbook.py:cancel"
+name = "toolkit/devices/taskbook/src/taskbook.py:cancel"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-14"
 
 [[unit]]
-name = "py/taskbook.py:collect"
+name = "toolkit/devices/taskbook/src/taskbook.py:collect"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-05"
 
 [[unit]]
-name = "py/taskbook.py:failure_circuit"
+name = "toolkit/devices/taskbook/src/taskbook.py:failure_circuit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "LSE-13"
 
 [[unit]]
-name = "py/tide_poc.py:affect"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:affect"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-10"
 
 [[unit]]
-name = "py/tide_poc.py:append_event"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:append_event"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AUD-10"
 
 [[unit]]
-name = "py/tide_poc.py:audit"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:audit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AUD-01"
 
 [[unit]]
-name = "py/tide_poc.py:full_recompute_all"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:full_recompute_all"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-12"
 
 [[unit]]
-name = "py/tide_poc.py:gloss_state"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:gloss_state"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-13"
 
 [[unit]]
-name = "py/tide_poc.py:ledger_hash"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:ledger_hash"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "THM-03"
 
 [[unit]]
-name = "py/tide_poc.py:load_and_register"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:load_and_register"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-01"
 
 [[unit]]
-name = "py/tide_poc.py:rebuild_edges"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:rebuild_edges"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-02"
 
 [[unit]]
-name = "py/tide_poc.py:register"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:register"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "TID-08"
 
 [[unit]]
-name = "py/tide_poc.py:validate_records"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:validate_records"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "GRA-04"
 
 [[unit]]
-name = "py/tide_poc.py:verify_chain"
+name = "toolkit/devices/tide-poc/src/tide_poc.py:verify_chain"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "TID-07"
 
 [[unit]]
-name = "py/transcriber.py:check_plate"
+name = "toolkit/devices/transcriber/src/transcriber.py:check_plate"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "NPL-01"
 
 [[unit]]
-name = "py/transcriber.py:commit_draft"
+name = "toolkit/devices/transcriber/src/transcriber.py:commit_draft"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-11"
 
 [[unit]]
-name = "py/transcriber.py:reconcile_events"
+name = "toolkit/devices/transcriber/src/transcriber.py:reconcile_events"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-12"
 
 [[unit]]
-name = "py/transcriber.py:sign_claim"
+name = "toolkit/devices/transcriber/src/transcriber.py:sign_claim"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-11"
 
 [[unit]]
-name = "py/transcriber.py:verify_events"
+name = "toolkit/devices/transcriber/src/transcriber.py:verify_events"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RT-12"
 
 [[unit]]
-name = "runtime/sihruntime/artifacts.py:Artifacts"
+name = "engine/runtime/sihruntime/artifacts.py:Artifacts"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-05"
 
 [[unit]]
-name = "runtime/sihruntime/blobstore.py:BlobStore"
+name = "engine/runtime/sihruntime/blobstore.py:BlobStore"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-01"
 
 [[unit]]
-name = "runtime/sihruntime/blobstore.py:collect"
+name = "engine/runtime/sihruntime/blobstore.py:collect"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "BLOB-04"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:covers_read"
+name = "engine/runtime/sihruntime/context.py:covers_read"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-18"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:payload_hash_of"
+name = "engine/runtime/sihruntime/context.py:payload_hash_of"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-17"
 
 [[unit]]
-name = "runtime/sihruntime/context.py:verify_session"
+name = "engine/runtime/sihruntime/context.py:verify_session"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-04"
 
 [[unit]]
-name = "runtime/sihruntime/named_deletion.py:assert_reconcile"
+name = "engine/runtime/sihruntime/named_deletion.py:assert_reconcile"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-07"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:expand"
+name = "engine/runtime/sihruntime/devices.py:expand"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-22"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:read_file"
+name = "engine/runtime/sihruntime/devices.py:read_file"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:task_done"
+name = "engine/runtime/sihruntime/devices.py:task_done"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-03"
 
 [[unit]]
-name = "runtime/sihruntime/engine.py:Engine"
+name = "engine/runtime/sihruntime/engine.py:Engine"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-07"
 
 [[unit]]
-name = "engine/runtime/sihruntime/tools.py:Tools"
+name = "engine/engine/runtime/sihruntime/tools.py:Tools"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-14"
 
 [[unit]]
-name = "runtime/sihruntime/policy.py:_validate_capability"
+name = "engine/runtime/sihruntime/policy.py:_validate_capability"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "CTX-02"
 
 [[unit]]
-name = "runtime/sihruntime/workorder.py:validate_envelope"
+name = "engine/runtime/sihruntime/workorder.py:validate_envelope"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "INT-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:_memory_score"
+name = "engine/runtime/sihruntime/devices.py:_memory_score"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1883,35 +1883,35 @@ fact_id = "MEM-13"
 since = "2026-12-01"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:_memory_compact"
+name = "engine/runtime/sihruntime/devices.py:_memory_compact"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-02"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory"
+name = "engine/runtime/sihruntime/devices.py:memory"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-03"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory_retrieve"
+name = "engine/runtime/sihruntime/devices.py:memory_retrieve"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-04"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:memory_usage"
+name = "engine/runtime/sihruntime/devices.py:memory_usage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MEM-05"
 
 [[unit]]
-name = "py/chat_entry.py:JudgeBridge"
+name = "toolkit/devices/chat/src/chat_entry.py:JudgeBridge"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1953,52 +1953,52 @@ anchor = "fact"
 fact_id = "EVC-01"
 since = "2026-11-20"
 [[unit]]
-name = "py/lesion.py:machine_lesions"
+name = "toolkit/devices/lesion/src/lesion.py:machine_lesions"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-01"
-site = "py/lesion.py"
+site = "toolkit/devices/lesion/src/lesion.py"
 note = "第 13 册《进化控制册》执法点：病灶台账机器四路现算聚合——measure ≡ 潮汐重算（法条 EVC-01）。"
 [[unit]]
-name = "py/evolution.py:_check_idle"
+name = "toolkit/devices/evolution/src/evolution.py:_check_idle"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-02"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：idle 段装载即验：偏差不过阈＝零动作零派单（法条 EVC-02）。"
 [[unit]]
-name = "py/evolution.py:admit_post_hoc"
+name = "toolkit/devices/evolution/src/evolution.py:admit_post_hoc"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-03"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：可逆性准入：不可逆动作拒入自旋域、退四口人批（法条 EVC-03）。"
 [[unit]]
-name = "py/evolution.py:build_suggestion"
+name = "toolkit/devices/evolution/src/evolution.py:build_suggestion"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-04"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：预注册预期段 hash 钉入建议单账（回测对照冻结预期）（法条 EVC-04）。"
 [[unit]]
-name = "py/health.py:fingerprint_mismatches"
+name = "toolkit/devices/health/src/health.py:fingerprint_mismatches"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-05"
-site = "py/health.py"
+site = "toolkit/devices/health/src/health.py"
 note = "第 13 册《进化控制册》执法点：基线锚法源指纹，源变则失配报警（重冻须人签）（法条 EVC-05）。"
 [[unit]]
-name = "py/evolution.py:_check_timer"
+name = "toolkit/devices/evolution/src/evolution.py:_check_timer"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-06"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：定时器段装载即验：delivery 必须 emit-event（投事件不启 run）（法条 EVC-06）。"
 
 # ===== 数模升级清单（机器维护段）· 起 =====
@@ -2410,49 +2410,49 @@ anchor = "fact"
 fact_id = "EVC-08"
 since = "2026-11-21"
 [[unit]]
-name = "py/witness.py:run_case"
+name = "toolkit/devices/witness/src/witness.py:run_case"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-07"
-site = "py/witness.py"
+site = "toolkit/devices/witness/src/witness.py"
 note = "触发面法源批（2026-11-21）机器执法点：见证评估器真跑 EVC-07/08 夹具（正反两半，EVC-08 含未到期空真闸负例）——一器两律，锚 07 并注 08（法条 EVC-07/EVC-08）。"
 since = "2026-11-21"
 [[unit]]
-name = "py/evolution.py:cmd_watch"
+name = "toolkit/devices/evolution/src/evolution.py:cmd_watch"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-07"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "触发面执法批（2026-11-21）机器执法点：watch 执行器——哈希游标边沿触发＋防抖聚合＋静默降级＋日额 suggest-only，唤醒投递经 queue_consume 消费面（法条 EVC-07 到达律）。"
 since = "2026-11-21"
 [[unit]]
-name = "py/evolution.py:cmd_timer"
+name = "toolkit/devices/evolution/src/evolution.py:cmd_timer"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "EVC-08"
-site = "py/evolution.py"
+site = "toolkit/devices/evolution/src/evolution.py"
 note = "触发面执法批（2026-11-21）机器执法点：timer/watchdog 执行器——到期只投事件（结构性无 run 直启，行为钉真跑）＋停机追发 fire-once 带 missed 标志＋账面对账看门狗（法条 EVC-08 到期律）。"
 since = "2026-11-21"
 
 [[unit]]
-name = "runtime/sihruntime/devices.py:git_commit"
+name = "engine/runtime/sihruntime/devices.py:git_commit"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-11"
-site = "runtime/sihruntime/devices.py"
+site = "engine/runtime/sihruntime/devices.py"
 since = "2026-11-26"
 
 [[unit]]
-name = "py/layer_loading.py:check_loading"
+name = "toolkit/devices/layer-loading/src/layer_loading.py:check_loading"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "ONT-03"
-site = "py/layer_loading.py"
+site = "toolkit/devices/layer-loading/src/layer_loading.py"
 since = "2026-11-26"
 
 [[unit]]
@@ -2465,7 +2465,7 @@ since = "2026-11-26"
 
 
 [[unit]]
-name = "py/layer_loading.py:generate_predicate_checks"
+name = "toolkit/devices/layer-loading/src/layer_loading.py:generate_predicate_checks"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2473,7 +2473,7 @@ fact_id = "ONT-25"
 since = "2026-11-27"
 
 [[unit]]
-name = "py/layer_loading.py:check_predicates"
+name = "toolkit/devices/layer-loading/src/layer_loading.py:check_predicates"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2509,28 +2509,28 @@ since = "2026-11-28"
 reason = "先码后法候补数学模型：工具〈roadmap-view〉在执法登记册无在册法条锚（无对应 fact_id）；批67 交付物（用户 2026-11-28 立项「路线视图防腐烂」，工单 WORKORDER-b67；只读视图零代码写入面，通行证登记属立项授权延伸）"
 
 [[unit]]
-name = "runtime/bench/runner.py:coverage_spec"
+name = "engine/runtime/bench/runner.py:coverage_spec"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:append_coverage"
+name = "engine/runtime/bench/runner.py:append_coverage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:judge_coverage"
+name = "engine/runtime/bench/runner.py:judge_coverage"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-40"
 
 [[unit]]
-name = "runtime/bench/runner.py:replay_score"
+name = "engine/runtime/bench/runner.py:replay_score"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2566,7 +2566,7 @@ since = "2026-12-02"
 # 执法登记册 PGL 七行的 enforcers 面即引擎扫描面（engine_field=enforcers），九个
 # 页账机关照绿 fact 锚（锚 PGL-01/03/04/09/13/14 在册法条）。
 [[unit]]
-name = "py/page_ledger/page.py:compute_page_id"
+name = "toolkit/devices/ledger/src/page_ledger/page.py:compute_page_id"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2574,7 +2574,7 @@ fact_id = "PGL-01"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/page.py:validate_page"
+name = "toolkit/devices/ledger/src/page_ledger/page.py:validate_page"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2582,7 +2582,7 @@ fact_id = "PGL-01"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/dag.py:validate"
+name = "toolkit/devices/ledger/src/page_ledger/dag.py:validate"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2590,7 +2590,7 @@ fact_id = "PGL-03"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/dag.py:union"
+name = "toolkit/devices/ledger/src/page_ledger/dag.py:union"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2598,7 +2598,7 @@ fact_id = "PGL-04"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/conflict.py:conflicts"
+name = "toolkit/devices/ledger/src/page_ledger/conflict.py:conflicts"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2606,7 +2606,7 @@ fact_id = "PGL-09"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/conflict.py:unresolved"
+name = "toolkit/devices/ledger/src/page_ledger/conflict.py:unresolved"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2614,7 +2614,7 @@ fact_id = "PGL-09"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/manifest.py:verify_manifest"
+name = "toolkit/devices/ledger/src/page_ledger/manifest.py:verify_manifest"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2622,7 +2622,7 @@ fact_id = "PGL-13"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/checkpoint.py:verify_monotonic"
+name = "toolkit/devices/ledger/src/page_ledger/checkpoint.py:verify_monotonic"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -2630,7 +2630,7 @@ fact_id = "PGL-14"
 since = "2026-12-03"
 
 [[unit]]
-name = "py/page_ledger/checkpoint.py:uncovered"
+name = "toolkit/devices/ledger/src/page_ledger/checkpoint.py:uncovered"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"

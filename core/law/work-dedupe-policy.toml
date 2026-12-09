@@ -26,7 +26,7 @@ eye_enabled = false
 llm_max_calls = 1
 # 眼录音落点（anchored 审计：响应哈希入报告附注，录音可回放对表）；
 #   仓内相对路径，相对仓根解析。
-recordings_dir = "generated/model/eye-recordings"
+recordings_dir = "records/model-recordings/eyes"
 # 设备缺席旗（env，测试与热路逃生用；值 ∈ {off, 0, false} 认关）：
 #   SIH_WORK_DEDUPE_TOWER=off → 塔按旗关闭；SIH_WORK_DEDUPE_EYE=off → 眼按旗关闭。
 #   关闭与缺席同等对待：如实注记、退精确层，不阻塞派工。

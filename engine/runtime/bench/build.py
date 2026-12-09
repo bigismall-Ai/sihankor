@@ -41,7 +41,7 @@ REPO = _wake.project_dir(Path(__file__))
 if str(RUNTIME) not in sys.path:
     sys.path.insert(0, str(RUNTIME))
 from bench import bank as bankmod
-DEFAULT_BANK = BENCH_DIR / 'bank.toml'
+DEFAULT_BANK = _wake.path('bank_assets') / 'bank.toml'   # B-047：题库册按键 bank_assets 取
 MARK_BEGIN = '# ── SWE-BATCH-BEGIN ──（本段由 build.py 机械重渲，勿手改）'
 MARK_END = '# ── SWE-BATCH-END ──'
 

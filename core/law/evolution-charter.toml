@@ -61,13 +61,13 @@ admission_note = "事后否决域准入判据＝动作可逆：可逆动作准�
 id = "memory-maintenance"
 reversible = true
 reversal = "记忆可由源会话与校准集重放重建——回滚＝重放，不伤外部状态"
-anchor = "core/law/chat-memory.toml"
+anchor = "state/chat-memory/chat-memory.toml"
 
 [[domains.post_hoc]]
 id = "dreaming-consolidation"
 reversible = true
 reversal = "dreaming 整理产物可由源对话重算——回滚＝重算，不改主账"
-anchor = "core/law/chat-memory.toml"
+anchor = "state/chat-memory/chat-memory.toml"
 
 [[domains.post_hoc]]
 id = "index-rebuild"
@@ -175,8 +175,8 @@ is_timer_kind = false
 delivery = "emit-event"
 self_start = false
 observation_surface_section = "core/law/evolution-policy.toml [watch]"
-delivery_surface = "core/law/evolution-wake.ndjson"
-fallback_timer = "alarms 账一条普通 schedule 闹钟（core/law/alarms.ndjson）"
+delivery_surface = "records/ledger/evolution-wake/evolution-wake.ndjson"
+fallback_timer = "alarms 账一条普通 schedule 闹钟（records/ledger/alarms/alarms.ndjson）"
 note = "观察原语声明：watch 是观察面原语（不是 timer kind——[timer].kinds 闭集不动）；只投事件不启 run、不自启进程（进程监管归宿主）；观察面闭集与投递面（唤醒账）住政策件 [watch] 段，投递面不在观察面闭集（自激闸）；兜底钟＝alarms 账一条普通 schedule 闹钟（无环形依赖）。实装候批——本批只立声明，不写执行器。"
 
 # ==========================================================================

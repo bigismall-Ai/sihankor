@@ -142,10 +142,10 @@ note = "本批只立声明位＋自举——四判据的机械执法面（逐条
 [[sddg.selfcheck]]
 piece = "core/law/feedback-policy.toml"
 criterion = "规格先行"
-evidence = "判据件（政策件＋裁定件 feedback-law.md）先立后写执法码：政策件落盘在前，py/feedback.py 依本件求值；本批按仓内惯例并落同一提交（写作序＝先判据后执法，提交序见交付报告⑥偏差申报）。"
+evidence = "判据件（政策件＋裁定件 feedback-law.md）先立后写执法码：政策件落盘在前，toolkit/devices/feedback/src/feedback.py 依本件求值；本批按仓内惯例并落同一提交（写作序＝先判据后执法，提交序见交付报告⑥偏差申报）。"
 
 [[sddg.selfcheck]]
-piece = "py/feedback.py"
+piece = "toolkit/devices/feedback/src/feedback.py"
 criterion = "头注指针"
 evidence = "头注首段指 core/law/feedback-policy.toml（判据住数据件，代码只求值——闭集、上限、迁移表全现读）。"
 
@@ -155,6 +155,6 @@ criterion = "偏差申报"
 evidence = "三则偏差如实入交付报告⑥：①covers 面落登记册 [anchors] 段而非逐条 entry（避免改 179 行登记面）；②execute／verify 两个子命令为规格外增补（规格只列六命令，本批补齐「兑现落账」「账验」两段）；③红清单是观察面，不驱动门禁判词（认债挂钟行本来就不该把门打红）。"
 
 [[sddg.selfcheck]]
-piece = "runtime/tests/test_feedback.py"
+piece = "toolkit/devices/feedback/tests/unit/test_feedback.py"
 criterion = "测试对表"
-evidence = "八问考题逐条对表（考题件 runtime/tests/test_feedback.py，22 检全过）；先红后绿双阶段的先红录见交付报告①。"
+evidence = "八问考题逐条对表（考题件 <file_runtime_tests_test_feedback_py>，22 检全过）；先红后绿双阶段的先红录见交付报告①。"

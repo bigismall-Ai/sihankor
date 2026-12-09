@@ -12,6 +12,8 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 一切盘上读写只进 tempfile（照 test_enforcement_registry 先例：跑考题不改盘上法册）。
 """
 from __future__ import annotations
+
+import desk_wake as _wake
 import sys
 import tempfile
 import unittest
@@ -118,10 +120,10 @@ class OldSurfacesZeroMigration(unittest.TestCase):
     """五 旧变异面零迁移：builtin 收录、行为不变（真仓原样自检仍绿）。"""
 
     def test_witness_selftest_still_green(self):
-        self.assertEqual(kit.old_surface_selftest('py/witness.py', ['--selftest']), 0, 'witness 取反自检（旧变异面）必须原样绿——零迁移')
+        self.assertEqual(kit.old_surface_selftest(_wake.path("file_py_witness_py"), ['--selftest']), 0, 'witness 取反自检（旧变异面）必须原样绿——零迁移')
 
     def test_guard_selftest_still_green(self):
-        self.assertEqual(kit.old_surface_selftest('py/guard.py', ['--selftest']), 0, 'guard 删规则变异对照（旧变异面）必须原样绿——零迁移')
+        self.assertEqual(kit.old_surface_selftest(_wake.path("file_py_guard_py"), ['--selftest']), 0, 'guard 删规则变异对照（旧变异面）必须原样绿——零迁移')
 
     def test_old_surfaces_registered_as_builtin_not_files(self):
         policy = kit.load_policy()

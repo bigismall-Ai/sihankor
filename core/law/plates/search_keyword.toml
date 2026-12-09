@@ -2,7 +2,7 @@
 
 [[plate]]
 id = "search_keyword"
-impl = "py/ironbird/devices.py:dev_search_keyword"
+impl = "toolkit/devices/ironbird/src/ironbird/devices.py:dev_search_keyword"
 spec_sections = ["三"]
 sig = "口：(Text, 关键词) → 命中列表（计算件：在文本里找关键词）"
 spec = "铁鸟地面联试用：机械字面匹配，不做语义检索。"

@@ -2,10 +2,10 @@
 
 [[plate]]
 id = "eye-llm-judge"
-impl = "py/eyes/llm.py:LlmJudge"
+impl = "toolkit/devices/eyes/src/eyes/llm.py:LlmJudge"
 spec_sections = ["一"]
 watch = "gate:核签"
 sig = "口：nominate(query, corpus) → [{fid, score, why, response_hash}]（提名者：openai-compatible 端点借眼提「同构跨域」近邻，原始响应入录音面）"
-spec = "role=nominator／determinism=anchored／cost=premium；端点与预算住 core/law/eye-policy.toml [llm]（默认 http://127.0.0.1:8220/v1，同 runtime providers 接法）；端点不可达→缺席如实记，probe 不因借眼而瘫；录音住 generated/model/eye-recordings/（fixture 录音＝剧本演员代跑证）；落点 py/eyes/llm.py"
+spec = "role=nominator／determinism=anchored／cost=premium；端点与预算住 core/law/eye-policy.toml [llm]（默认 http://127.0.0.1:8220/v1，同 runtime providers 接法）；端点不可达→缺席如实记，probe 不因借眼而瘫；录音住 generated/model/eye-recordings/（fixture 录音＝剧本演员代跑证）；落点 toolkit/devices/eyes/src/eyes/llm.py"
 prov = "core/law/rulings/eye-socket.md"
 ruling = "eye-socket"

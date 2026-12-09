@@ -127,7 +127,7 @@ class PageOnlyBase(unittest.TestCase):
     def _probe(self):
         watched = {str(self.db)}
         watched |= {str(self.db) + suffix for suffix in LEGACY_SUFFIXES}
-        for rel in ('core/law/gate-ledger.ndjson', 'core/law/lease.ndjson', 'core/law/taskbook-runs.ndjson'):
+        for rel in (str(_wake.path("gate_ledger")), str(_wake.path("lease")), str(_wake.path("taskbook_runs"))):
             watched.add(str(REPO / rel))
         counter = {'opens': 0, 'hits': [], 'active': True}
 

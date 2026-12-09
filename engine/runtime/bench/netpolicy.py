@@ -37,8 +37,10 @@ from __future__ import annotations
 import tomllib
 from pathlib import Path
 
+import desk_wake as _wake
+
 #: 政策数据件（与 failure-class.toml 同位同口径——判据住数据件，码零字面量）。
-POLICY_PATH = Path(__file__).resolve().parent / "judge-network.toml"
+POLICY_PATH = _wake.path("bench_config") / "judge-network.toml"   # B-047：政策件按键 bench_config 取
 
 #: 容器角色闭集（超出＝坏形拒载——码里认不出的角色不能瞎注入）。
 ROLES = ("judge", "session")

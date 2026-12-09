@@ -25,7 +25,7 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
         env = dict(os.environ)
         env['PYTHONPATH'] = 'py'
         env['SIH_LEDGER_MODE_SESSION'] = json.dumps({'read_mode': 'legacy', 'write_mode': 'legacy_only', 'ticket': 'p05-legacy', 'by': 'test', 'at': '2026-12-08T00:00:00Z'}, ensure_ascii=False, sort_keys=True)
-        proc = subprocess.run([sys.executable, 'py/signoff.py', 'check'], cwd=ROOT, env=env, capture_output=True, text=True)
+        proc = subprocess.run([sys.executable, _wake.path("file_py_signoff_py"), 'check'], cwd=ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(0, proc.returncode, proc.stdout[-2000:] + proc.stderr[-1000:])
         last = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith('{')][-1]
         detail = json.loads(last)
