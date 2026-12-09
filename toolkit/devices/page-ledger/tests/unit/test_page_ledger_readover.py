@@ -25,7 +25,7 @@ import sqlite3
 import unittest
 from pathlib import Path
 from unittest import mock
-from tests.test_page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase
+from unit.test_page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, AdapterBase
 import enforcement_registry as er
 import lease
 import taskbook

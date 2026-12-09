@@ -21,7 +21,7 @@ from pathlib import Path
 from page_ledger.conflict import build_resolution, conflicts, unresolved
 from page_ledger.errors import PageLedgerError
 from page_ledger.page import validate_page
-from tests.test_page_ledger_dag import POLICY, TS, TS2, WK, make_dispatch, make_gate, make_genesis, make_lease, make_result, make_taskbook, page_id
+from unit.test_page_ledger_dag import POLICY, TS, TS2, WK, make_dispatch, make_gate, make_genesis, make_lease, make_result, make_taskbook, page_id
 REPO = _wake.project_dir(Path(__file__))
 
 def _ids(entry: dict) -> set[str]:

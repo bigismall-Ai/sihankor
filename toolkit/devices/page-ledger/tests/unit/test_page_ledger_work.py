@@ -20,7 +20,7 @@ import unittest
 from pathlib import Path
 from page_ledger.errors import PageLedgerError
 from page_ledger.work import normalize, work_key, work_status
-from tests.test_page_ledger_dag import POLICY, TS, TS2, WK, make_dispatch, make_genesis, make_result, page_id
+from unit.test_page_ledger_dag import POLICY, TS, TS2, WK, make_dispatch, make_genesis, make_result, page_id
 REPO = _wake.project_dir(Path(__file__))
 
 class NormalizeTest(unittest.TestCase):
