@@ -47,11 +47,16 @@ from page_ledger import archive_read, writer  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
 REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
-TS = "2026-12-07T00:00:00Z"
+# 页时间戳相对现在取（B023：既有时间炸弹拆除——夹具原写死 2026-12-07T00:00:00Z，
+# 在途批普查按墙钟判「最新页距今超 [pending].max_age_hours 即过期」，48 小时一过
+# 三例必红、且越放越红；语义不变＝在途批未过期，断言一字不动）。
+TS = (datetime.now(timezone.utc) - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
 VIA = "test_page_ledger_archive_candidates"
 STREAMS = ("gate", "lease", "taskbook-runs")
 KINDS = {"gate": "gate_run", "lease": "lease_event",
