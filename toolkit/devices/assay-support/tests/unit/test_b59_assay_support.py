@@ -13,16 +13,14 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 from __future__ import annotations
 import desk_wake as _wake
 import shutil
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 import assay_support
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL = _wake.path('assay_support_src')
-PY = sys.executable
 NEEDED_FILES = ['core/law/enforcement-registry.toml', 'core/law/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
 NEEDED_DIRS = ['py/witness', 'core/formal']
 
@@ -42,9 +40,12 @@ def make_bed(tmp: Path) -> Path:
 
 def render(root: Path, out: Path) -> str:
     """跑一次渲染（子进程，真跑 CLI 面），返回落点文本。"""
-    proc = subprocess.run([PY, str(TOOL), '--root', str(root), '--out', str(out)], capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise AssertionError(f'渲染退出码 {proc.returncode}：{proc.stdout}\n{proc.stderr}')
+    # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+    res = _desk.spawn({'file': str(TOOL), 'argv': ['--root', str(root), '--out', str(out)]})
+    stdout = (res.get('streams') or {}).get('stdout', '') or ''
+    stderr = (res.get('streams') or {}).get('stderr', '') or ''
+    if res.get('device_exit_code') != 0:
+        raise AssertionError(f'渲染退出码 {res.get("device_exit_code")}：{stdout}\n{stderr}')
     return out.read_text(encoding='utf-8')
 
 class AssaySupportTest(unittest.TestCase):
@@ -113,9 +114,10 @@ class AssaySupportTest(unittest.TestCase):
         self.assertTrue(text.startswith('<!-- source:'))
         tampered = text.replace('core/law/enforcement-registry.toml@', 'core/law/enforcement-registry.toml@dead', 1)
         out.write_text(tampered, encoding='utf-8')
-        proc = subprocess.run([PY, str(TOOL), '--root', str(root), '--check', '--out', str(out)], capture_output=True, text=True)
-        self.assertNotEqual(proc.returncode, 0, '篡改头部哈希而闸不红——闸无牙')
-        self.assertIn('头部源哈希不合', proc.stdout, '闸红未点名头部哈希不合')
+        res = _desk.spawn({'file': str(TOOL), 'argv': ['--root', str(root), '--check', '--out', str(out)]})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        self.assertNotEqual(res.get('device_exit_code'), 0, '篡改头部哈希而闸不红——闸无牙')
+        self.assertIn('头部源哈希不合', stdout, '闸红未点名头部哈希不合')
 
     def test_no_writeback_to_sources(self) -> None:
         """附加：渲完一遍后，采集面源件逐字节不变（不回流）。"""

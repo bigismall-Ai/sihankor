@@ -32,6 +32,7 @@ import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
 from datetime import datetime, timezone
@@ -43,6 +44,7 @@ from page_ledger.init import init_root
 from page_ledger.manifest import verify_manifest
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
 TS = '2026-12-03T00:00:00Z'
@@ -361,14 +363,19 @@ class FastPathAndConcurrency(V2WriteBase):
     def test_43_two_process_concurrent_emit_no_fork(self) -> None:
         workers = 4
         per_worker = 25
-        worker_src = "import sys, time;sys.path.insert(0, %r);\nfrom pathlib import Path\nfrom page_ledger import writer\nfrom page_ledger.init import init_root\nfrom page_ledger.policy import load_policy\nfrom page_ledger.store import PageStore\nroot = Path(sys.argv[1]); tag = sys.argv[2]; n = int(sys.argv[3])\ninit_root(root)\nPOLICY = load_policy()\nTS = '2026-12-03T00:00:00Z'\nar = 'ar:' + 'a'*64\ntry:  # 各 worker 都试建 genesis；同字节幂等，谁先落都一样\n    writer.emit(root=root, kind='genesis', entity_key=ar,\n        semantic_key={'archive_root': ar},\n        decision={'archive_root': ar, 'archive_page_count': 0},\n        payload={'archive_root': ar, 'archive_page_count': 0,\n                 'ledger_version': 'page-v1', 'created_at': TS},\n        parents=[], by='moc', via='v2-concurrent',\n        batch_id='batch:control', ts=TS, policy=POLICY)\nexcept Exception:\n    pass  # genesis 已在账（带父重验即拒）——等它落地再开写\nfor _ in range(300):  # 等 genesis 在盘（30s 上限），免空账拒 gate\n    if list(PageStore(root, policy=POLICY).iter_pages()):\n        break\n    time.sleep(0.1)\nfor i in range(n):\n    c = f'{tag}-{i}'\n    writer.emit(root=root, kind='gate_run', entity_key=c,\n        semantic_key={'commit': c, 'gates_sha': 'gs-' + c},\n        decision={'dirty': False, 'gates': ['unit:ok']},\n        payload={'commit': c, 'dirty': False, 'gates': ['unit:ok'],\n                 'gates_sha': 'gs-' + c},\n        by='gate', via='v2-concurrent', batch_id='batch:shadow:' + tag,\n        ts=TS, policy=POLICY)\nprint('DONE', tag)\n" % str(PY_DIR)
-        env = dict(os.environ)
-        procs = []
-        for w in range(workers):
-            procs.append(subprocess.Popen([sys.executable, '-c', worker_src, str(self.root), f'w{w}', str(per_worker)], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True))
-        for proc in procs:
-            out, _ = proc.communicate(timeout=120)
-            self.assertEqual(proc.returncode, 0, f'worker 红：{out[-800:]}')
+        worker_src = "import sys, time\nfrom pathlib import Path\nfrom page_ledger import writer\nfrom page_ledger.init import init_root\nfrom page_ledger.policy import load_policy\nfrom page_ledger.store import PageStore\nroot = Path(sys.argv[1]); tag = sys.argv[2]; n = int(sys.argv[3])\ninit_root(root)\nPOLICY = load_policy()\nTS = '2026-12-03T00:00:00Z'\nar = 'ar:' + 'a'*64\ntry:  # 各 worker 都试建 genesis；同字节幂等，谁先落都一样\n    writer.emit(root=root, kind='genesis', entity_key=ar,\n        semantic_key={'archive_root': ar},\n        decision={'archive_root': ar, 'archive_page_count': 0},\n        payload={'archive_root': ar, 'archive_page_count': 0,\n                 'ledger_version': 'page-v1', 'created_at': TS},\n        parents=[], by='moc', via='v2-concurrent',\n        batch_id='batch:control', ts=TS, policy=POLICY)\nexcept Exception:\n    pass  # genesis 已在账（带父重验即拒）——等它落地再开写\nfor _ in range(300):  # 等 genesis 在盘（30s 上限），免空账拒 gate\n    if list(PageStore(root, policy=POLICY).iter_pages()):\n        break\n    time.sleep(0.1)\nfor i in range(n):\n    c = f'{tag}-{i}'\n    writer.emit(root=root, kind='gate_run', entity_key=c,\n        semantic_key={'commit': c, 'gates_sha': 'gs-' + c},\n        decision={'dirty': False, 'gates': ['unit:ok']},\n        payload={'commit': c, 'dirty': False, 'gates': ['unit:ok'],\n                 'gates_sha': 'gs-' + c},\n        by='gate', via='v2-concurrent', batch_id='batch:shadow:' + tag,\n        ts=TS, policy=POLICY)\nprint('DONE', tag)\n"
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建；导入面由总台备好——本件不塞 sys.path）；
+        # 「多进程并发」＝多只总台起的子进程同时在飞（线程各起一只，桌面上仍是并发子进程）
+        specs = [{'code': worker_src,
+                  'argv': [str(self.root), f'w{w}', str(per_worker)],
+                  'timeout': 120}
+                 for w in range(workers)]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(_desk.spawn, specs))
+        for w, res in enumerate(results):
+            out = (res.get('streams') or {}).get('stdout', '') or ''
+            err = (res.get('streams') or {}).get('stderr', '') or ''
+            self.assertEqual(res.get('device_exit_code'), 0, f'worker 红：{(out + err)[-800:]}')
             self.assertIn('DONE', out)
         store = PageStore(self.root, policy=POLICY)
         pages = list(store.iter_pages())

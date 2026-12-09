@@ -21,10 +21,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 import _control_env
 from sihruntime import devices
+from sihruntime.canon import sha16
 from sihruntime.engine import Engine
 from sihruntime.providers import PROVIDERS, _final
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BIN = _wake.path('file_runtime_bin_sih')
@@ -45,10 +48,10 @@ def _git(repo: Path, *args: str) -> None:
     if proc.returncode != 0:
         raise AssertionError(f"git {' '.join(args)} 失败：{proc.stderr}")
 
-def _last_json(proc: subprocess.CompletedProcess) -> dict:
-    lines = [line for line in proc.stdout.splitlines() if line.strip()]
+def _last_json(proc: dict) -> dict:
+    lines = [line for line in (proc.get('stdout') or '').splitlines() if line.strip()]
     if not lines:
-        raise AssertionError(f'没有 JSON 输出：{proc.stderr}')
+        raise AssertionError(f'没有 JSON 输出：{proc.get("stderr")}')
     return json.loads(lines[-1])
 
 class _Base(unittest.TestCase):
@@ -78,12 +81,20 @@ class _Base(unittest.TestCase):
         env['SIH_MEMORY_CONFIG'] = str(self.tmp / 'memory.toml')
         return env
 
-    def cli(self, *args: str, cwd: Path | None=None) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, str(BIN), *args], cwd=str(cwd or self.workspace), capture_output=True, text=True, env=self.env())
+    def cli(self, *args: str, cwd: Path | None=None) -> dict:
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+        res = _desk.spawn({'tool': 'runtime',
+                           'argv': [str(a) for a in args],
+                           'cwd': str(cwd or self.workspace),
+                           'env': {'SIH_MEMORY_DIR': str(self.memory_dir),
+                                   'SIH_MEMORY_CONFIG': str(self.tmp / 'memory.toml')}})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        return {'exit': res.get('device_exit_code'), 'stdout': out, 'stderr': err}
 
     def add(self, *extra: str, cwd: Path | None=None) -> dict:
         proc = self.cli('memory', 'add', *extra, cwd=cwd)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc['exit'], 0, proc['stderr'])
         return _last_json(proc)
 
     def wal(self, root: Path | None=None) -> Path:
@@ -156,7 +167,7 @@ class CliValidation(_Base):
 
     def _reject(self, *args: str) -> dict:
         proc = self.cli('memory', 'add', *args)
-        self.assertNotEqual(proc.returncode, 0)
+        self.assertNotEqual(proc['exit'], 0)
         return _last_json(proc)
 
     def test_bad_scope_rejected(self):
@@ -202,7 +213,12 @@ class SessionSeesPreworkMemory(_Base):
         caps.write_text(CAPABILITIES, encoding='utf-8')
         plan.write_text(PLAN, encoding='utf-8')
         eng = Engine(self.tmp / 'run', agents_path=caps, plans_path=plan, demo_src=repo, tasks_path=self.tmp / 'tasks.toml')
-        sid = eng.create('修 pytest 测试失败', plan_id='p', arm='C', ctx=True, max_steps=0)
+        # 旧式 str 任务须在白名单里才开工（AGT-17；白名单件现造在沙盒里）
+        task = '修 pytest 测试失败'
+        wl = self.tmp / 'legacy-whitelist.toml'
+        wl.write_text(f'[[legacy]]\ntask_sha16 = "{sha16(task)}"\nwhy = "批84 夹具：旧式 str 任务"\nsigned_by = "test-b84"\n', encoding='utf-8')
+        with mock.patch.dict(os.environ, {'SIH_WO_LEGACY_WHITELIST': str(wl)}):
+            sid = eng.create(task, plan_id='p', arm='C', ctx=True, max_steps=0)
         session = eng.session(sid)
         self.assertTrue((session.work / '.sih' / 'memory.jsonl').is_file(), '开仓时 project 记忆没带进会话工作区')
         self.assertEqual(_FinalProvider.CAPTURED, [])

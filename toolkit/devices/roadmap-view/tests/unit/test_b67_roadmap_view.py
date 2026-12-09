@@ -9,6 +9,7 @@ import unittest
 import ast
 from pathlib import Path
 import roadmap_view as rv
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RENDERER = _wake.path('file_py_roadmap_view_py')
 DOMAINS = _wake.path('roadmap_domains')
@@ -78,14 +79,17 @@ def _make_world(setup: dict) -> dict:
     return {'root': root, 'ws': ws, 'repo': repo, 'backlog': ws / '.backlog' / 'events.ndjson', 'workorders': rigs / 'WORKORDERS', 'rigs': rigs}
 
 def subprocess_run(world: dict | None=None, extra: list[str] | None=None):
-    """起子进程渲 mock 世界（隔离、可取退出码与 stdout 字节）。"""
+    """起子进程渲 mock 世界（隔离、可取退出码与 stdout 字节）。
+
+    器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）。
+    """
     import subprocess
-    if world is None:
-        argv = [sys.executable, str(RENDERER)]
-    else:
-        argv = [sys.executable, str(RENDERER), '--repo', str(world['repo']), '--workspace', str(world['ws'])]
-    proc = subprocess.run(argv + (extra or []), capture_output=True)
-    return proc
+    argv = [] if world is None else ['--repo', str(world['repo']), '--workspace', str(world['ws'])]
+    res = _desk.spawn({'file': str(RENDERER), 'argv': argv + (extra or [])})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
+    return subprocess.CompletedProcess([str(RENDERER)], res.get('device_exit_code'),
+                                       out.encode('utf-8'), err.encode('utf-8'))
 
 def _face_of(path: Path) -> tuple:
     """三账只读面读数：mtime/bytes/行数/链头（mock 夹具与真账同一把尺）。"""

@@ -15,6 +15,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 ROOT = REPO
 MODEL = _wake.path('core_mathematical_model')
@@ -94,8 +95,12 @@ class TestDecisionConflictLaw(unittest.TestCase):
 
     def test_witness_gate_reads_new_fixtures(self) -> None:
         for fid in EXPECT:
-            proc = subprocess.run([sys.executable, str(_wake.path('file_py_witness_py')), '--fact', fid], cwd=str(ROOT), capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 0, f'witness 门读 {fid} 红：{proc.stdout[-800:]}{proc.stderr[-400:]}')
+            # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+            res = _desk.spawn({'file': str(_wake.path('file_py_witness_py')),
+                               'argv': ['--fact', fid]})
+            out = (res.get('streams') or {}).get('stdout', '') or ''
+            err = (res.get('streams') or {}).get('stderr', '') or ''
+            self.assertEqual(res.get('device_exit_code'), 0, f'witness 门读 {fid} 红：{out[-800:]}{err[-400:]}')
 
     def test_registry_rows_are_enforced_with_behavior_pins(self) -> None:
         entries = registry_entries()
@@ -110,9 +115,11 @@ class TestDecisionConflictLaw(unittest.TestCase):
             self.assertIn('真机运行时', row.get('watchers', []), f'{fid} 缺真机运行时 watcher')
 
     def test_scan_counts(self) -> None:
-        proc = subprocess.run([sys.executable, str(_wake.path('enforcement_registry_src')), 'scan'], cwd=str(ROOT), capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, f'scan 红：{proc.stdout[-600:]}')
-        last = [ln for ln in proc.stdout.strip().splitlines() if ln.startswith('{')]
+        res = _desk.spawn({'file': str(_wake.path('enforcement_registry_src')),
+                           'argv': ['scan']})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, f'scan 红：{out[-600:]}')
+        last = [ln for ln in out.strip().splitlines() if ln.startswith('{')]
         self.assertTrue(last, 'scan 无 JSON 行')
         detail = json.loads(last[-1])['detail']
         expected = len(formulas_by_book())

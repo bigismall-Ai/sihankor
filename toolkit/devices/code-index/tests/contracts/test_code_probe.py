@@ -20,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 ROOT = REPO
 PY = _wake.path('toolkit_devices')
@@ -53,6 +54,16 @@ class CodeProbeBase(unittest.TestCase):
 
     def groups_of(self, index, name: str):
         return [g for g in index['exact_groups'] if g['name'] == name]
+
+    def _run(self, *args: str, cwd: Path | None=None, env: dict | None=None):
+        # 器件子进程一律经总台起（唤醒上下文与导入面都由总台备好——本件不拼环境、不塞 sys.path）
+        res = _desk.spawn({'file': str(_wake.path('file_py_probe_py')),
+                           'argv': [str(a) for a in args],
+                           'cwd': str(cwd or ROOT),
+                           'env': env or {}})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        return {'exit': res.get('device_exit_code'), 'stdout': out, 'stderr': err}
 
 class TestExactDuplicate(CodeProbeBase):
     """① 同签名同体不同文件 → 精确重复红；② 同签名不同体 → 不判重。"""
@@ -159,11 +170,6 @@ class TestScanQuery(CodeProbeBase):
 class TestCli(CodeProbeBase):
     """CLI 面：--code scan/query/check 真跑（末行单行 JSON）。"""
 
-    def _run(self, *args: str, cwd: Path | None=None):
-        env = dict(os.environ)
-        env['PYTHONPATH'] = os.pathsep.join([str(ROOT), str(PY), env.get('PYTHONPATH', '')])
-        return subprocess.run([sys.executable, str(_wake.path('file_py_probe_py')), *args], cwd=str(cwd or ROOT), capture_output=True, text=True, env=env)
-
     def test_cli_scan_and_check_in_temp_git_repo(self):
         git = lambda *a: subprocess.run(['git', *a], cwd=str(self.root), capture_output=True, text=True)
         git('init', '-q')
@@ -174,27 +180,27 @@ class TestCli(CodeProbeBase):
         git('commit', '-q', '-m', 'base')
         self.write('py/b.py', FUNC_ALPHA + '\n')
         res = self._run('--code', 'check', '--base', 'HEAD', '--root', str(self.root))
-        last = res.stdout.strip().splitlines()[-1]
+        last = res['stdout'].strip().splitlines()[-1]
         payload = json.loads(last)
         self.assertEqual(payload['tool'], 'probe')
         self.assertEqual(payload['status'], 'reject', '改动面新增重复应判红')
         self.assertEqual(payload['detail']['verdict'], 'red')
-        self.assertEqual(res.returncode, 1)
+        self.assertEqual(res['exit'], 1)
         res2 = self._run('--code', 'scan', '--root', str(self.root), '--out', str(self.root / 'idx.json'))
-        payload2 = json.loads(res2.stdout.strip().splitlines()[-1])
+        payload2 = json.loads(res2['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload2['status'], 'ok')
         self.assertTrue((self.root / 'idx.json').is_file())
         res3 = self._run('--code', 'query', 'alpha', '--root', str(self.root))
-        payload3 = json.loads(res3.stdout.strip().splitlines()[-1])
+        payload3 = json.loads(res3['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload3['status'], 'ok')
         self.assertGreater(payload3['detail']['hit_count'], 0)
 
     def test_cli_usage_errors(self):
         res = self._run('--code', 'check')
-        payload = json.loads(res.stdout.strip().splitlines()[-1])
+        payload = json.loads(res['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'usage')
         res2 = self._run('--code', 'bogus')
-        payload2 = json.loads(res2.stdout.strip().splitlines()[-1])
+        payload2 = json.loads(res2['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload2['status'], 'usage')
 
 class TestProbeOriginalFace(CodeProbeBase):
@@ -203,23 +209,17 @@ class TestProbeOriginalFace(CodeProbeBase):
     def test_selftest_still_green(self):
         empty_seats = self.root / 'empty-seats'
         empty_seats.mkdir()
-        env = dict(os.environ)
-        env['SIH_SEATS_ROOT'] = str(empty_seats)
-        env['PYTHONPATH'] = os.pathsep.join([str(ROOT), str(PY), env.get('PYTHONPATH', '')])
-        res = subprocess.run([sys.executable, str(_wake.path('file_py_probe_py')), '--selftest'], cwd=str(ROOT), capture_output=True, text=True, env=env)
-        self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
-        payload = json.loads(res.stdout.strip().splitlines()[-1])
+        res = self._run('--selftest', env={'SIH_SEATS_ROOT': str(empty_seats)})
+        self.assertEqual(res['exit'], 0, res['stdout'][-2000:] + res['stderr'][-2000:])
+        payload = json.loads(res['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'ok')
 
     def test_free_text_mode_still_green(self):
         empty_seats = self.root / 'empty-seats'
         empty_seats.mkdir()
-        env = dict(os.environ)
-        env['SIH_SEATS_ROOT'] = str(empty_seats)
-        env['PYTHONPATH'] = os.pathsep.join([str(ROOT), str(PY), env.get('PYTHONPATH', '')])
-        res = subprocess.run([sys.executable, str(_wake.path('file_py_probe_py')), '上下文只记引用'], cwd=str(ROOT), capture_output=True, text=True, env=env)
-        self.assertEqual(res.returncode, 0, res.stdout[-2000:] + res.stderr[-2000:])
-        payload = json.loads(res.stdout.strip().splitlines()[-1])
+        res = self._run('上下文只记引用', env={'SIH_SEATS_ROOT': str(empty_seats)})
+        self.assertEqual(res['exit'], 0, res['stdout'][-2000:] + res['stderr'][-2000:])
+        payload = json.loads(res['stdout'].strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'ok')
 if __name__ == '__main__':
     unittest.main()

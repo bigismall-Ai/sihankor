@@ -14,6 +14,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
+import desk_gateway as _desk
 ROOT = _wake.project_dir()
 
 class SignoffEvidenceScopeExam(unittest.TestCase):
@@ -22,12 +23,14 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
         """核签门全绿（旧面 GRA-14，显式钉 legacy 会话——R98.7 生产值笔后缺省
         check 走页账体检，旧面经显式 legacy 会话考）：98 例老夹具不减、新增证据
         签夹具在内（现数 ≥116）。"""
-        env = dict(os.environ)
-        env['PYTHONPATH'] = 'py'
-        env['SIH_LEDGER_MODE_SESSION'] = json.dumps({'read_mode': 'legacy', 'write_mode': 'legacy_only', 'ticket': 'p05-legacy', 'by': 'test', 'at': '2026-12-08T00:00:00Z'}, ensure_ascii=False, sort_keys=True)
-        proc = subprocess.run([sys.executable, _wake.path("file_py_signoff_py"), 'check'], cwd=ROOT, env=env, capture_output=True, text=True)
-        self.assertEqual(0, proc.returncode, proc.stdout[-2000:] + proc.stderr[-1000:])
-        last = [ln for ln in proc.stdout.splitlines() if ln.strip().startswith('{')][-1]
+        env = {'SIH_LEDGER_MODE_SESSION': json.dumps({'read_mode': 'legacy', 'write_mode': 'legacy_only', 'ticket': 'p05-legacy', 'by': 'test', 'at': '2026-12-08T00:00:00Z'}, ensure_ascii=False, sort_keys=True)}
+        # 器件子进程一律经总台起（唤醒上下文与导入面都由总台备好——本件不拼环境、不塞 sys.path）
+        res = _desk.spawn({'file': str(_wake.path("file_py_signoff_py")),
+                           'argv': ['check'], 'env': env})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(0, res.get('device_exit_code'), stdout[-2000:] + stderr[-1000:])
+        last = [ln for ln in stdout.splitlines() if ln.strip().startswith('{')][-1]
         detail = json.loads(last)
         self.assertEqual('ok', detail['status'])
         fx = detail['detail']['fixtures']
@@ -36,7 +39,6 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
 
     def test_policy_declares_evidence_scope(self) -> None:
         """政策件与代码双面绑：evidence 处置、E1/E2 证据档、七件证据包。"""
-        sys.path.insert(0, str(ROOT / 'py'))
         import signoff as so
         pol = so.load_policy()
         self.assertIn('evidence', pol['policy']['dispositions'])

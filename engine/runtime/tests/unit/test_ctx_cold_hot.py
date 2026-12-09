@@ -35,6 +35,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from sihruntime import coldface, context as ctxmod, reading
+import desk_gateway as _desk
 ROOT = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 REPO = ROOT
@@ -100,13 +101,16 @@ class ReasonCodeClosedSet(unittest.TestCase):
 
     def test_emit_point_literal_check_red_and_green(self):
         """发射点字面量检查（claim-check 第 7 检）：真绿 + 真红两态。"""
-        driver = 'import json, sys\nsys.path.insert(0, %r)\nimport claim_checks as cc\nclosed = set(cc.ca.load_registry(cc.ca.REGISTRY)[\'reason_codes\'][\'closed\'])\ngood = cc._codes_outside(\'{"reason_code": "real"}\', closed)\nbad = cc._codes_outside(\'{"reason_code": "bogus"}\', closed)\nprint(json.dumps({\'good\': good, \'bad\': bad}))\n' % str(_wake.path('toolkit_devices'))
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建；导入面由总台备好——本件不塞 sys.path）
+        driver = 'import json\nimport claim_checks as cc\nclosed = set(cc.ca.load_registry(cc.ca.REGISTRY)[\'reason_codes\'][\'closed\'])\ngood = cc._codes_outside(\'{"reason_code": "real"}\', closed)\nbad = cc._codes_outside(\'{"reason_code": "bogus"}\', closed)\nprint(json.dumps({\'good\': good, \'bad\': bad}))\n'
         with tempfile.TemporaryDirectory() as tds:
             script = Path(tds) / 'probe.py'
             script.write_text(driver, encoding='utf-8')
-            proc = subprocess.run([sys.executable, str(script)], cwd=str(ROOT), capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr[-400:])
-        out = json.loads(proc.stdout.strip().splitlines()[-1])
+            res = _desk.spawn({'file': str(script)})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, stderr[-400:])
+        out = json.loads(stdout.strip().splitlines()[-1])
         self.assertEqual(out['good'], [], '闭集内的码不该被报出来')
         self.assertEqual(out['bad'], ['bogus'], '越闭集的码必须被抓出来（否则是假门）')
 

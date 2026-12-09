@@ -18,13 +18,16 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 import four_numbers as fn
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 
 def _run(*args: str) -> tuple[int, list[str]]:
-    env = dict(os.environ)
-    env['PYTHONPATH'] = str(_wake.path('toolkit_devices')) + os.pathsep + env.get('PYTHONPATH', '')
-    proc = subprocess.run([sys.executable, str(_wake.path('file_py_four_numbers_py')), *args], cwd=str(REPO), capture_output=True, text=True, timeout=600, env=env)
-    return (proc.returncode, (proc.stdout + proc.stderr).strip().splitlines())
+    # 器件子进程一律经总台起（唤醒上下文与导入面都由总台备好——本件不拼环境、不塞 sys.path）
+    res = _desk.spawn({'file': str(_wake.path('file_py_four_numbers_py')),
+                       'argv': [str(a) for a in args], 'timeout': 600})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
+    return (res.get('device_exit_code'), (out + err).strip().splitlines())
 
 def _json_tail(lines: list[str]) -> dict:
     for line in reversed(lines):

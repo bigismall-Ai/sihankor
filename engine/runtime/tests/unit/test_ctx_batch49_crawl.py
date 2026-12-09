@@ -34,6 +34,7 @@ from pathlib import Path
 from unittest import mock
 from sihruntime import webindex
 from sihruntime.canon import sha16
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 
@@ -344,12 +345,16 @@ class Cli(_Base):
         return root
 
     def _sih(self, *args: str, root: Path) -> dict:
-        env = dict(os.environ)
-        env['SIH_WEBINDEX_DIR'] = str(self.tmp / 'sih')
-        env.pop('SIH_WEBINDEX_PATH', None)
-        proc = subprocess.run([sys.executable, str(_wake.path('file_runtime_bin_sih')), 'webindex', *args, '--root', str(root)], capture_output=True, text=True, env=env, timeout=60)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        lines = [line for line in proc.stdout.strip().splitlines() if line]
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+        res = _desk.spawn({'tool': 'runtime',
+                           'argv': ['webindex', *[str(a) for a in args], '--root', str(root)],
+                           'env': {'SIH_WEBINDEX_DIR': str(self.tmp / 'sih'),
+                                   'SIH_WEBINDEX_PATH': None},
+                           'timeout': 60})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, out + err)
+        lines = [line for line in out.strip().splitlines() if line]
         payload = json.loads(lines[-1])
         self.assertEqual(payload['tool'], 'sih')
         self.assertEqual(payload['status'], 'ok')

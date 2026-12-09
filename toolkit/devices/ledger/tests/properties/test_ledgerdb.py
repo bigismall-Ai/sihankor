@@ -23,14 +23,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 import ledgerdb
 from ledgerdb import LedgerError, append_event, canonical_json, connect, count_events, import_legacy, init_db, iter_events, load_policy, verify_chain
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 LEGACY_GATE = _wake.path('gate_ledger')
 PY_DIR = str(_wake.path('toolkit_devices'))
-APPEND_SCRIPT = '\nimport sys\nsys.path.insert(0, sys.argv[1])\nimport ledgerdb\npy_dir, db_path, stream, tag, n, ts = sys.argv[1:7]\npolicy = ledgerdb.load_policy()\nconn = ledgerdb.connect(db_path, policy)\nledgerdb.init_db(conn)\nfor i in range(int(n)):\n    ledgerdb.append_event(conn, stream, "gate_run", tag + "-" + str(i),\n                          {"tag": tag, "i": i}, ts=ts, origin="live",\n                          dedup_key=tag + ":" + str(i), policy=policy)\nconn.close()\n'
+APPEND_SCRIPT = '\nimport sys\nimport ledgerdb\npy_dir, db_path, stream, tag, n, ts = sys.argv[1:7]\npolicy = ledgerdb.load_policy()\nconn = ledgerdb.connect(db_path, policy)\nledgerdb.init_db(conn)\nfor i in range(int(n)):\n    ledgerdb.append_event(conn, stream, "gate_run", tag + "-" + str(i),\n                          {"tag": tag, "i": i}, ts=ts, origin="live",\n                          dedup_key=tag + ":" + str(i), policy=policy)\nconn.close()\n'
 
 def _mp_worker(db_path: str, stream: str, tag: str, n: int, ts: str) -> None:
     """multiprocessing（spawn 上下文）子进程工作件——模块级函数，spawn 须能重导入本模块。"""
@@ -132,16 +134,17 @@ class ConcurrentAppendTest(LedgerBase):
 
     def test_10_two_processes_append_200_rows_chain_green(self):
         conn, policy = self.open_db()
-        env = dict(os.environ)
-        env['PYTHONPATH'] = PY_DIR + os.pathsep + env.get('PYTHONPATH', '')
-        procs = []
-        for tag in ('A', 'B'):
-            procs.append(subprocess.Popen([sys.executable, '-c', APPEND_SCRIPT, PY_DIR, str(self.db), 'gate', tag, '100', '2026-12-02T00:00:00Z'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, text=True))
-        outs = []
-        for pr in procs:
-            so, se = pr.communicate(timeout=180)
-            self.assertEqual(pr.returncode, 0, f'子进程红：{se}')
-            outs.append((so, se))
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）；
+        # 「两进程并发」＝两只总台起的子进程同时在飞（两线程各起一只，桌面上仍是并发子进程）
+        specs = [{'code': APPEND_SCRIPT,
+                  'argv': [PY_DIR, str(self.db), 'gate', tag, '100', '2026-12-02T00:00:00Z'],
+                  'timeout': 180}
+                 for tag in ('A', 'B')]
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(_desk.spawn, specs))
+        for tag, res in zip(('A', 'B'), results):
+            err = (res.get('streams') or {}).get('stderr', '') or ''
+            self.assertEqual(res.get('device_exit_code'), 0, f'子进程红：{err}')
         rows = list(iter_events(conn, 'gate'))
         self.assertEqual(len(rows), 200)
         seqs = [r['seq'] for r in rows]

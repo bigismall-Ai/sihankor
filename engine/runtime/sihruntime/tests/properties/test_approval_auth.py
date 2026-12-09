@@ -14,10 +14,7 @@
 """
 from __future__ import annotations
 import desk_wake as _wake
-import json
 import os
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,10 +26,8 @@ from sihruntime.exec_audit import audit_session, load_signers
 from sihruntime.tools import Tools, Reject
 from sihruntime.ledger import Ledger
 from sihruntime.artifacts import Artifacts
-import boot
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
-RUNTIME = _wake.path('engine_runtime')
-PY = sys.executable
 
 def _agents_toml() -> str:
     return '[[agent]]\nname = "writer"\nrole = "写手"\nprovider = "test"\nmodel = "test-model"\n\n[[agent]]\nname = "judge"\nrole = "判官"\nprovider = "test"\nmodel = "test-model"\n'
@@ -325,9 +320,14 @@ class TestCliFailClosed(AuthBase):
     def test_cli_approve_without_auth_is_fail_closed(self):
         """旧调用形（无认证参数）＝判废：非零退出＋账上无批准事件。"""
         eng, sid = self._engine_session()
-        code = subprocess.run([PY, '-m', 'sihruntime.cli', '--root', str(self.tmp / 'run'), 'approve', 'ap:manual1', '--by', 'moc', '--reason', '我同意', '--session', sid], capture_output=True, text=True, env={**os.environ, 'PYTHONPATH': os.pathsep.join([str(REPO), *boot.import_surface_dirs(REPO), str(RUNTIME)])})
-        self.assertNotEqual(code.returncode, 0)
-        self.assertIn('认证', code.stderr + code.stdout)
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+        code = _desk.spawn({'module': 'sihruntime.cli',
+                             'argv': ['--root', str(self.tmp / 'run'), 'approve', 'ap:manual1',
+                                      '--by', 'moc', '--reason', '我同意', '--session', sid]})
+        out = (code.get('streams') or {}).get('stdout', '') or ''
+        err = (code.get('streams') or {}).get('stderr', '') or ''
+        self.assertNotEqual(code.get('device_exit_code'), 0)
+        self.assertIn('认证', err + out)
         self.assertEqual([e for e in eng.session(sid).ledger.events if e['type'] == 'approval.granted'], [])
 
     def test_cli_approve_parser_marks_auth_surface(self):

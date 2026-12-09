@@ -370,7 +370,7 @@ def run_one(rel: str) -> tuple[bool, str]:
     patch, why = _ledger_child_env(rel)
     if why:
         return (False, why)
-    proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(_runtime_tree()),
+    proc = subprocess.run([sys.executable, str(_WAKE_CHILD_FILE), *argv], cwd=str(_runtime_tree()),
                           env=_wake_env(_apply_patch(_scrub_ledger_env(env), patch), ROOT),
                           capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
@@ -378,23 +378,12 @@ def run_one(rel: str) -> tuple[bool, str]:
 
 #: 子进程唤醒引导（R165/R178）：测试件自己不再找根、导入期就要唤醒上下文——
 #: 由跑测器（经总台起）在子进程开跑**之前**把上下文建好，再交给 unittest。
-_WAKE_CHILD = (
-    'import json, os, sys\n'
-    'from pathlib import Path\n'
-    'root = Path(os.environ["SIH_DESK_PROJECT_DIR"]).resolve()\n'
-    'sys.path.insert(0, str(root / "py"))\n'
-    'import boot\n'
-    'dirs = [str(root / "py"), *boot.import_surface_dirs(root), str(root / "engine" / "runtime")]\n'
-    'for d in reversed(dirs):\n'
-    '    if d not in sys.path:\n'
-    '        sys.path.insert(0, d)\n'
-    'import pathreg, desk_wake\n'
-    'desk_wake.wake(project_dir=root, paths=pathreg.Registry(root),\n'
-    '               ledger=json.loads(os.environ.get("SIH_DESK_LEDGER") or "{}"),\n'
-    '               ticket=os.environ.get("SIH_DESK_TICKET") or None)\n'
-    'import unittest\n'
-    'unittest.main(module=None, argv=["unittest"] + sys.argv[1:])\n'
-)
+#:
+#: 形态＝**件**（不是 ``-c`` 字符串）：multiprocessing 的 spawn 子进程会重放主模块
+#: （``_fixup_main_from_path``），主模块是件时重放会把唤醒引导在子进程里也跑一遍——
+#: 子进程因此也拿到唤醒上下文（否则它 import 产品件即 not_woken）。
+#: 引导件自己只做两件事：建上下文＋（仅 ``__main__`` 时）跑 unittest。
+_WAKE_CHILD_FILE = Path(__file__).resolve().with_name('_wake_child.py')
 
 
 def _wake_env(env: dict, root: Path) -> dict:
@@ -651,7 +640,7 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     patch, why = _ledger_child_env(rel)
     if why:
         return (False, [], why)
-    proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(ROOT),
+    proc = subprocess.run([sys.executable, str(_WAKE_CHILD_FILE), *argv], cwd=str(ROOT),
                           env=_wake_env(_apply_patch(_scrub_ledger_env(env), patch), ROOT),
                           capture_output=True, text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + '\n' + proc.stderr)
