@@ -18,182 +18,182 @@ ruling = "cli-registry"
 
 [[cli]]
 name = "tide-poc"
-path = "py/tide_poc.py"
+path = "toolkit/devices/tide-poc/src/tide_poc.py"
 usage = "潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。"
 in_gates = true
 note = "门「自检」"
 
 [[cli]]
 name = "ruling"
-path = "py/ruling.py"
+path = "toolkit/devices/ruling/src/ruling.py"
 usage = "裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。"
 in_gates = true
 note = "门「裁定」（check）"
 
 [[cli]]
 name = "certificates"
-path = "py/certificates.py"
+path = "toolkit/devices/certificates/src/certificates.py"
 usage = "证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。"
 in_gates = true
 note = "门「证书」"
 
 [[cli]]
 name = "witness"
-path = "py/witness.py"
+path = "toolkit/devices/witness/src/witness.py"
 usage = "组件构成见证设备（witness）——拿有限赋值把公式算一遍，跟夹具的期望对表。"
 in_gates = true
 note = "门「见证」"
 
 [[cli]]
 name = "derive-check"
-path = "py/derive_check.py"
+path = "toolkit/devices/derive-check/src/derive_check.py"
 usage = "推导边反例搜索（derive-check）——拿见证夹具的有限模型搜「父真∧子假」，另核同书能否同时满足。"
 in_gates = true
 note = "门「推导」"
 
 [[cli]]
 name = "coverage"
-path = "py/coverage.py"
+path = "toolkit/devices/coverage/src/coverage.py"
 usage = "覆盖门禁（coverage）——双向覆盖＋设备面执法：公式有材料锚、有见证；铭牌有考卷。缺一即红。"
 in_gates = true
 note = "门「覆盖」"
 
 [[cli]]
 name = "rt-check"
-path = "py/rt_check.py"
+path = "toolkit/devices/rt-check/src/rt_check.py"
 usage = "合拢门禁（rt_check）——回溯闭合的执法面：对已发布的索引面跑四检。"
 in_gates = true
 note = "门「合拢」（RT-02/03/04/05）"
 
 [[cli]]
 name = "terms"
-path = "py/terms.py"
+path = "toolkit/devices/terms/src/terms.py"
 usage = "词册门禁（terms）——自建词册第一版：查词条本身，再核材料断言用词在册。"
 in_gates = true
 note = "门「词册」"
 
 [[cli]]
 name = "symbols"
-path = "py/symbols.py"
+path = "toolkit/devices/symbols/src/symbols.py"
 usage = "符号表门禁（symbols）——扫公式抽符号、算派生面、与声明面对表。"
 in_gates = true
 note = "门「符号」"
 
 [[cli]]
 name = "signoff"
-path = "py/signoff.py"
+path = "toolkit/devices/signoff/src/signoff.py"
 usage = "核签（signoff）——按政策件给模型书变更集定档、备签、自动签与台账红线。"
 in_gates = true
 note = "门「核签」（check）"
 
 [[cli]]
 name = "transcriber"
-path = "py/transcriber.py"
+path = "toolkit/devices/transcriber/src/transcriber.py"
 usage = "誊写员（transcriber）v1——口述文本机械誊成材料断言草稿，人点头落册，人签转正。"
 in_gates = true
 note = "门「誊写」（--check）"
 
 [[cli]]
 name = "lean-sketch"
-path = "py/lean_sketch.py"
+path = "toolkit/devices/lean-sketch/src/lean_sketch.py"
 usage = "Lean 骨架（lean_sketch）——把模型书自动译成 Lean 4 骨架并跑类型检查。"
 in_gates = true
 note = "门「Lean」（--all --semantic）"
 
 [[cli]]
 name = "type-negatives"
-path = "py/type_negatives.py"
+path = "toolkit/devices/type-negatives/src/type_negatives.py"
 usage = "类型层负例（type-negatives）——「该拒的都拒」真跑探针；任一该红不红即红。"
 in_gates = true
 note = "门「类型层负例」（无固定参数；F1 类型真值守卫修复批接门）"
 
 [[cli]]
 name = "intake"
-path = "py/intake.py"
+path = "toolkit/devices/intake/src/intake.py"
 usage = "入库通道（intake）——把一条新公式从草稿送到「能不能入册」的判定。"
 in_gates = true
 note = "门「通道」（--replay-all）"
 
 [[cli]]
 name = "view"
-path = "py/view.py"
+path = "toolkit/devices/view/src/view.py"
 usage = "总览视图（view）——照法源侧模板把模型渲成一张单文件 HTML，人双击就能看。"
 in_gates = true
 note = "门「视图」（--check）"
 
 [[cli]]
 name = "pcm"
-path = "py/ironbird/pcm.py"
+path = "toolkit/devices/ironbird/src/ironbird/pcm.py"
 usage = "铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。"
 in_gates = true
 note = "门「铁鸟」（--check）"
 
 [[cli]]
 name = "crosscheck"
-path = "py/ironbird/crosscheck.py"
+path = "toolkit/devices/ironbird/src/ironbird/crosscheck.py"
 usage = "真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。"
 in_gates = true
 note = "门「真机对表」（--check）"
 
 [[cli]]
 name = "kernel-check"
-path = "py/kernel_check.py"
+path = "toolkit/devices/kernel-check/src/kernel_check.py"
 usage = "内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。"
 in_gates = true
 note = "门「内核对表」（--check）"
 
 [[cli]]
 name = "lawcov"
-path = "py/lawcov.py"
+path = "toolkit/devices/lawcov/src/lawcov.py"
 usage = "法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。"
 in_gates = true
 note = "门「法源覆盖」（F2 法源变更签核闸：总审计 A3 第 5 项结构性绕过——git merge 不触发 pre-commit，L2／N1 由此无签核包入库；本门不看提交信息，机械对表签核台账的已签事件 changes＋时间窗，merge 提交照算，另挂 post-merge 自检。基线缺省 9b8b65c4（A3 固定点），可 --base 改；L2／N1 补签前本门在 master 上预期红）"
 
 [[cli]]
 name = "direction"
-path = "py/direction.py"
+path = "toolkit/devices/direction/src/direction.py"
 usage = "方向受理（direction）——人一句话不是公理：原文留存→拆条款→五闸→冻结→人签。"
 in_gates = true
 note = "门「方向受理」（D1 方向受理程序，RUL signoff-scope-v2 §四之二）：intake 逐字留档／decompose 拆可判定条款／check 五闸（原文留存、条款可判定、冲突对表、目标偏移、闸可杀）／freeze 条款哈希／sign 只许 --by moc；gate＝新裁定须指到 signed 方向且 frozen_hash 对上（历史不追溯，基线豁免三件先程序裁定）；probe＝负例夹具（真跑真红）"
 
 [[cli]]
 name = "hookgate"
-path = "py/hookgate.py"
+path = "toolkit/devices/hookgate/src/hookgate.py"
 usage = "提交门（第十六道）：GRA-14 执法面的在位检查。"
 in_gates = true
 note = "门「提交门」"
 
 [[cli]]
 name = "context-assembler"
-path = "py/context_assembler.py"
+path = "toolkit/devices/context-assembler/src/context_assembler.py"
 usage = "上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。"
 in_gates = true
 note = "门「装配」（--check：注册表失败关闭＋六型负例＋正例；RUL context-assembler）"
 
 [[cli]]
 name = "guide"
-path = "py/guide.py"
+path = "toolkit/devices/guide/src/guide.py"
 usage = "自报家门（guide）——机器照法源与盘上实况自报今日真实，全部机械抽取，不手写数字。"
 in_gates = true
 note = "门「自报」（--check：册盘对表、usage 机械抄、AGENTS 新鲜度、注入面抽针自检，负例五型自证；--hold-emit／--hold-verify／--hold-selftest＝T8 防压缩校验子命令，实现住 py/hold_check.py 库）"
 
 [[cli]]
 name = "severity"
-path = "py/severity.py"
+path = "toolkit/devices/severity/src/severity.py"
 usage = "严酷检验台账（severity）——把每次检验的严酷度与结论记进只追加账本。"
 in_gates = true
 note = "门「严酷」（check：账本自洽＋认输条件＋严酷度不虚报＋状态现算＋负例自检）"
 
 [[cli]]
 name = "header-claims"
-path = "py/header_claims.py"
+path = "toolkit/devices/header-claims/src/header_claims.py"
 usage = "防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。"
 in_gates = true
 note = "门「防漂」（--check：声明↔检查对表＋锚点在位＋检查真跑＋无人引用即红；负例五型自证；RUL header-claims）"
 
 [[cli]]
 name = "enforcement-registry"
-path = "py/enforcement_registry.py"
+path = "toolkit/devices/enforcement-registry/src/enforcement_registry.py"
 usage = "执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。"
 in_gates = true
 note = "门「执法登记」（verify：登记册装载即验＋三查对表＋台账判读＋候选面新鲜；scan＝候选排序器渲生成物；stats＝三态计数；--staged＝pre-commit 快面 schema 校验；RUL enforcement-registry-law）"
@@ -202,56 +202,56 @@ note = "门「执法登记」（verify：登记册装载即验＋三查对表＋
 
 [[cli]]
 name = "four-numbers"
-path = "py/four_numbers.py"
+path = "toolkit/devices/four-numbers/src/four_numbers.py"
 usage = "四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。"
 in_gates = false
 note = "只读统计面：现调 lean-sketch／derive-check／certificates，不另立求值器；--md 出人读表，--selftest 跑双向见证与公式级有定理负例"
 
 [[cli]]
 name = "plate-map"
-path = "py/platec.py"
+path = "toolkit/devices/plate-map/src/platec.py"
 usage = "铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。"
 in_gates = false
 note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋锚点＋改牌必挂裁定；负例自检）；pre-commit 走 --staged 判暂存面"
 
 [[cli]]
 name = "gates"
-path = "py/gates.py"
+path = "toolkit/devices/gates/src/gates.py"
 usage = "总门禁（gates）——一条命令跑完三十三道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 
 [[cli]]
 name = "kernel-vectors"
-path = "py/kernel_vectors.py"
+path = "toolkit/devices/kernel-check/src/kernel_vectors.py"
 usage = "判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。"
 in_gates = false
 note = "向量件：被 kernel-check 实跑与对表，不单独成门"
 
 [[cli]]
 name = "prop-tests"
-path = "py/prop_tests.py"
+path = "toolkit/devices/prop-tests/src/prop_tests.py"
 usage = "公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。"
 in_gates = false
 note = "性质测试独立脚本（AX-ALPHA／AX-REP 面）"
 
 [[cli]]
 name = "scaffold"
-path = "py/scaffold.py"
+path = "toolkit/devices/scaffold/src/scaffold.py"
 usage = "设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。"
 in_gates = false
 note = "纯生成器不进门（RUL scaffold-device §二）"
 
 [[cli]]
 name = "probe"
-path = "py/probe.py"
+path = "toolkit/devices/probe/src/probe.py"
 usage = "近邻探针（probe）——五层漏斗＋眼睛插座把一句话或草稿对着全册公式列近邻与追加提名。"
 in_gates = false
 note = "只列不判不进门（RUL probe-layers＋eye-socket）；签核包 neighbors 节与注入防线吃它的面；热集＝定排者前 k ∪ 提名（eye-policy）"
 
 [[cli]]
 name = "sih"
-path = "py/sih.py"
+path = "toolkit/devices/cli/src/sih.py"
 usage = "统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。"
 in_gates = false
 note = "壳本身；自指无碍（转发给自己即无参用法清单）"
@@ -267,7 +267,7 @@ note = "账本线正门（会话级覆盖须凭票；旧模式旗与继承位置
 
 [[cli]]
 name = "runtime"
-path = "runtime/bin/sih"
+path = "engine/runtime/cli/sih"
 usage = "sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。"
 in_gates = false
 scope = "runtime"
@@ -275,7 +275,7 @@ note = "指针行：主检出未跟踪目录（他窗在制），本 worktree �
 
 [[cli]]
 name = "bench"
-path = "runtime/bench/cli.py"
+path = "engine/runtime/bench/cli.py"
 usage = "题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。"
 in_gates = false
 scope = "runtime"
@@ -283,7 +283,7 @@ note = "题库批（RUL bench-law，待签）＋语义闸首装批（RUL semanti
 
 [[cli]]
 name = "bench-report"
-path = "runtime/bench/report.py"
+path = "engine/runtime/bench/report.py"
 usage = "日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。"
 in_gates = false
 scope = "runtime"
@@ -291,242 +291,242 @@ note = "收场老实账批（RUL bench-law，待签）的新投影件：纯函�
 
 [[cli]]
 name = "intent-chain"
-path = "py/intent_chain.py"
+path = "toolkit/devices/intent-chain/src/intent_chain.py"
 usage = "意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。"
 in_gates = true
 note = "门「意图链」（--selftest）"
 
 [[cli]]
 name = "chat-entry"
-path = "py/chat_entry.py"
+path = "toolkit/devices/chat/src/chat_entry.py"
 usage = "人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。"
 in_gates = true
 note = "门「聊天口」（--selftest）"
 
 [[cli]]
 name = "chat-web"
-path = "py/chat_web.py"
+path = "toolkit/devices/chat/src/chat_web.py"
 usage = "人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（判官独立批：llm 拆解席判官共用一次调用、deep/scripted 拆解席判官自发一次独立调用〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——build_engine 生产装配自动配判官），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。"
 in_gates = false
 note = "聊天口 Web 面：引擎＝chat_entry.ChatEngine 共用（同账同投影），铭牌 chat-web watch 挂「聊天口」门连带盯；非独立门（--selftest 离线自含）"
 
 [[cli]]
 name = "chat-tower-runner"
-path = "py/chat_tower_runner.py"
+path = "toolkit/devices/chat/src/chat_tower_runner.py"
 usage = "判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{\"pairs\": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{\"scores\": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。"
 in_gates = false
 note = "聊天口塔桥件（拆解检出接线批；判同塔换装批 2026-10-28 塔席自 [c7] 独立——暗格 [chat-models] tower_* 指新塔 c7-sib4ABC int8_pc，[c7] 留眼窝/意图链照旧）：经 TowerBridge 程序调用非人面 CLI（解释器 SIH_TOWER_PYTHON 指定、缺省 venv-c1）；铭牌随 chat-entry 批注、非独立门"
 
 [[cli]]
 name = "chat-fill-runner"
-path = "py/chat_fill_runner.py"
+path = "toolkit/devices/chat/src/chat_fill_runner.py"
 usage = "填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{\"prompt\": str}）→ stdout 逐行回 JSON（{\"content\": str, \"n_gen_tokens\": int, \"truncated\": bool, \"clamped\": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。"
 in_gates = false
 note = "聊天口 deep 席填卡桥件（本地四件套拆解接线批）：经 FillBridge 程序调用非人面 CLI（解释器 SIH_CHAT_FILL_PYTHON 指定、缺省 venv-ortfill）；铭牌随 chat-entry 批注、非独立门"
 
 [[cli]]
 name = "chat-judge-runner"
-path = "py/chat_judge_runner.py"
+path = "toolkit/devices/chat/src/chat_judge_runner.py"
 usage = "判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{\"role\": \"cross\"|\"gate\", \"pairs\": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {\"argmaxes\": [int, ...]}＝c7x5 三类头；gate → {\"logits\": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。"
 in_gates = false
 note = "聊天口判同交叉席＋质检闸桥件（本地四件套拆解接线批）：经 JudgeBridge 程序调用非人面 CLI（解释器 SIH_TOWER_PYTHON 指定、缺省 venv-c1）；铭牌随 chat-entry 批注、非独立门"
 
 [[cli]]
 name = "guard"
-path = "py/guard.py"
+path = "toolkit/devices/guard/src/guard.py"
 usage = "守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。"
 in_gates = false
 note = "守卫批一（RUL guard-law，待签）：--selftest 判例回放＋规则↔考题双射＋变异对照（离线自含）；--relock 重铸词典锁表（漂了要 --force）；词典住法源、runtime 面另有同式副本（runtime/sihruntime/guard.py），非独立门"
 
 [[cli]]
 name = "seats"
-path = "py/seats.py"
+path = "toolkit/devices/model-assets/src/seats.py"
 usage = "接入件与派席表的装载与统一解析器（seats）——模型接入两件终版执法面（.sih/keys.toml 接入件＋.sih/seats.toml 派席表）；法源只留薄政策 seat-policy。"
 in_gates = false
 note = "席位配置批（RUL model-seats-law）＋2026-11-11 席位册搬家批＋同日接入件批＋同日接入件格式终版批（终版：一段＝一条通道，模型嵌在段的 model 子表下；派席表＝只有 [seats] 一张 KV 映射，角色→接入名/接入名/模型名；本地件同构接入段用 files 声明模型件；旧 [[seat]] 数组形退役即拒载）；接入段五件齐缺一＝拒载，protocol 闭集从政策件读，派席引用不在接入件在册＝拒载；解析序两级 env→接入件（auth_env/legacy_env 挂在接入段，回环端点不验钥匙）；来源词表 env/access-file/absent；list＝接入段+模型+派席总览／probe＝逐接入段探活＋逐角色解析读数（绝不印钥匙值）；探活不写账；--selftest 负例自证（缺必键拒／带点模型名引号键正例／引用不存在拒／无缺省裸引用拒／旧 [[seat]] 形拒／角色越集拒）；非独立门"
 
 [[cli]]
 name = "models"
-path = "py/models.py"
+path = "toolkit/devices/model-assets/src/models.py"
 usage = "模型资产对表（models）——指纹清单总览与全量对表（list／verify）；判据住 core/law/model-assets.toml。"
 in_gates = false
 note = "模型资产入仓批（RUL model-assets-law，待签）：本地模型本体迁入仓内 models/（仓外绝对路径非法——装载守卫拒载点名，env 覆盖保留但值须仓内相对或 SIH_MODELS_ROOT 根下）；大件不入 git（白名单小件进，界住清单 [model] 段）；进 git 的是指纹清单（每件字节数＋sha256＋冻结来历）；list＝角色/在位/大小/指纹符不符合总览／verify＝全量对表红点名缺件与指纹不符件（含 git 在册面对表，红＝退出码 1）；非独立门"
 
 [[cli]]
 name = "redblue"
-path = "py/redblue.py"
+path = "toolkit/devices/redblue/src/redblue.py"
 usage = "红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。"
 in_gates = false
 note = "红蓝工具批（RUL redblue-tool-law，待签）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 runtime/tests/test_redblue_tool.py）"
 
 [[cli]]
 name = "taskbook"
-path = "py/taskbook.py"
+path = "toolkit/devices/taskbook/src/taskbook.py"
 usage = "任务书闸（taskbook）——派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链，判据住 core/law/taskbook-policy.toml。"
 in_gates = false
 note = "任务书流程一期批（RUL taskbook-law，待签）：lint＝派工前闸（骨架十节逐节机械核＋三型分型〔施工／调研／红蓝，节差异按型声明〕＋反模式四条〔唠叨词表／缺执行受阻协议节／考题节无先红标注／红蓝书交叉引用——禁词表复用 core/law/redblue-tool.toml 不另抄〕）；close＝收口闸五项机械核验（有提交且 diff 含考题件／考题实跑绿／gates 两趟对照不劣于基线红名单〔基线从参数或门禁台账读，不硬编码〕／补笔重渲 diff 空＋handbook --check／commit 信息含批号与规范前缀），不自动合并；[manual_only] 段＝留给主编排人判的语义判据清单，机械面只出提示不判红；只报告不拦截不改文件；非独立门（考题面在 runtime/tests/test_taskbook.py）。任务书二期批（RUL taskbook-law §七，待签）：dispatch＝派单（lint 由报告制升为硬闸→从 master 最新建 worktree＋分支＋拷机器本地件→异步起后端会话〔复用红蓝的后端子进程形，不重造〕→落账 dispatched）；collect＝收稿（读会话产物＋完整录音落 generated/taskbook/＋close 五项程序化自动跑〔红即停 collected 红态不进合并〕＋机械合并收尾五步〔主检出干净检查／台账行单独提交清位／merge＋冲突分类处置闭集〔台账 ndjson 并集解／生成物取侧后重渲／其余冲突 merge --abort 退人〕／重渲补笔一笔＋渲后 diff 空校验／gates 两趟对照〕→落账 merged）；runs＝事件账（dispatched／collected／merged／expired 四型闭集＋字段闭集，装载即验，append-only）；绝不自动 push；判据住 core/law/taskbook-policy.toml 的 [dispatch]／[collect]／[runs] 三段（后端闭集引 core/law/redblue-tool.toml 不另抄）；考题面在 runtime/tests/test_taskbook2.py"
 
 [[cli]]
 name = "lease"
-path = "py/lease.py"
+path = "toolkit/devices/lease/src/lease.py"
 usage = "租约工具（lease）——工地（worktree）的签还执法面：现势／续约／正规取消／扫场三态。"
 in_gates = false
 note = "租约立法批（RUL lease-law，待签）：把施工工地（worktree）立成租约——建场即签约、收工即归还；status＝现势（从账单遍推导，不设内存态）；renew＝续约（校验分支已对齐主分支才落 renewed 行，真 git 操作在调用方 worktree）；sweep＝扫场三态（工地不在盘＝auto_clean／盘在未合＝human_decide／已合未拆＝clean；只报不执，--fix 才动且只走既有 git 通道〔git worktree prune／remove／git branch -d〕，human_decide 类永不动）；判据住 core/law/lease-policy.toml（态闭集／事件闭集／参数／处置三态／接线／账字段闭集），法条住 core/mathematical-model/lease.toml（LSE-01..06）；租约账 core/law/lease.ndjson 只追加＋哈希链（篡改中间行必被链验抓住）；非独立门（考题面在 runtime/tests/test_lease.py）"
 
 [[cli]]
 name = "decision-registry"
-path = "py/decision_registry.py"
+path = "toolkit/devices/decision-registry/src/decision_registry.py"
 usage = "决策登记器（decision-registry）——结构化决策写入、冲突/冗余机械检查与只追加账。"
 in_gates = false
 note = "决策冲突机械执法批（2026-12-01）：法条住 core/mathematical-model/agent-runtime.toml AGT-42/43/44；判据住 core/law/decision-policy.toml；执法面＝py/decision_registry.py（add 写入前拒绝同作用域同前决不同效果的冲突与双向收纳冗余；check 全账两两检查；list 读面；同键同内容幂等、同键换内容冲突拒载）；账 core/law/decisions.ndjson 只追加＋哈希链；非独立门（考题面在 runtime/tests/test_decision_registry.py）"
 
 [[cli]]
 name = "feedback"
-path = "py/feedback.py"
+path = "toolkit/devices/feedback/src/feedback.py"
 usage = "反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。"
 in_gates = false
 note = "震荡机制批（RUL feedback-law，待签）：码→法反哺通道——register 三针校验（法条锚 fact_id＋册名＋逐字引文／器械 path:节号／审阅档 path，缺针整项拒载并点名哪根针）／list 现势（泊界内·待签·已兑现·已闭账四桶）／verify 账验（两本只追加账的哈希链＋事件序，跳步即红）／park 泊界挂起／promote·discard 只产待签裁定件＋落候选事件（人签面：agent 永不代裁、永不改数学册）／execute 批次兑现（须挂已签发裁定＋改册批号）／recheck 对表闭账（复扫法条锚与执法面，红转绿）／verify-anchors 锚核验通道（登记册 covers 面 × 忠实性锚 covers 行的切片核验）；FB 清单与事件账两本只追加账住 core/law/feedback-queue.ndjson／core/law/feedback.ndjson；判据住 core/law/feedback-policy.toml（闭集·上限·迁移表全现读）；非独立门（考题面在 runtime/tests/test_feedback.py）"
 
 [[cli]]
 name = "queue-consume"
-path = "py/queue_consume.py"
+path = "toolkit/devices/queue-consume/src/queue_consume.py"
 usage = "排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。"
 in_gates = false
 note = "排队与恰好一次消费批（law/queue-consume）：法条住 core/mathematical-model/lease.toml（LSE-07 序律、LSE-08 恰好一次消费律）；判据住 core/law/lease-policy.toml（[queue] 队列容量／排队位寿命／队列账 ＋ [consume] 作用域闭集／状态闭集／消费账）；执法面＝py/queue_consume.py（准入位与队列位分开占位——位空且容量许可→准入、位占满且带排队位→入队先来先服务、位占满且不带排队位→照旧拒签；取消定序在目标准入之后；消费凭幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法）；非独立门（考题面在 runtime/tests/test_queue_consume.py）"
 
 [[cli]]
 name = "model-coverage"
-path = "py/model_coverage.py"
+path = "toolkit/devices/model-coverage/src/model_coverage.py"
 usage = "模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。"
 in_gates = true
 note = "门「模型覆盖」（四态闸：modeled 绿〔有法条锚〕／provisional 黄〔无数学模型但挂通行标记，过但报——输出待补法清单：机关名＋理由＋挂牌天数〕／未登记红〔未经允许的代码写入，拦〕；扫描面现算不手抄＝cli-registry 全部注册工具＋core/law 政策件判据段名＋执法登记册已声明的引擎机关，扫描面闭集住 core/law/model-coverage.toml 的 [scan] 段（新增机关源须先扩本门配置）；装载即验：闭集外值拒载／modeled 缺锚或挂假锚拒载／provisional 缺理由或挂牌日拒载；锚只认执法登记册在册法条——不造锚；黄不进红名单（不劣化现有基线红）；判据住 core/law/model-coverage.toml，RUL model-coverage-law）"
 
 [[cli]]
 name = "runtime-tests"
-path = "py/runtime_tests.py"
+path = "toolkit/devices/runtime-tests/src/runtime_tests.py"
 usage = "真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。"
 in_gates = true
 note = "门「真机运行时」（接门批新增：runtime 侧执法点原不在门表内——网关／引擎／装置／物件库／记忆机关／租约工具／任务书闸的法条门表外，登记册只能挂 broken；本门把 runtime 考题真跑起来，门跑的时候就在跑那些法条的执法点；钉面清单（runtime/tests 下考题件）住 core/law/gate-wiring.toml 的 [[gate]] name=真机运行时 段，代码只求值；每件独立进程跑（跨件状态不串）；跑法与 runtime/tests 既有约定同款：cwd=runtime、PYTHONPATH 指向仓根）"
 
 [[cli]]
 name = "gate-wiring"
-path = "py/gate_wiring.py"
+path = "toolkit/devices/gate-wiring/src/gate_wiring.py"
 usage = "接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。"
 in_gates = true
 note = "门「接门」（接门批新增：法条被门接住须同时过三关——①钉面在位（法 ID 真身在该门钉面＝门真跑的那份源码/考题面里）②执法面在位（执法点落在该门执法面＝门真执行的那份代码里）③留红有码（接不上的法条 note 带闭集留红码，不消失不硬绿）；判据住 core/law/gate-wiring.toml（钉面／执法面／留红码闭集），代码只求值；机核钉形＝登记册 tests[].ref 取「<钉面路径>::<见证说明>」；负例四型自证；不硬凑名义接线——挂不进的如实留红）"
 
 [[cli]]
 name = "page-ledger"
-path = "py/page_ledger/cli.py"
+path = "toolkit/devices/ledger/src/page_ledger/cli.py"
 usage = "活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。"
 in_gates = true
 note = "门「台账」＝诚实门（活页账 v2 波三 F＋W3 诚实门，spec-page-ledger-v2 §9；用户裁定 2026-12-04「先修检查，再按检查搬账」）：verify --root ledger --require-checkpoint 一条命令不变，诚实判据落 verify 内部、不依赖旧库在盘（换机／fresh clone 也判）——空账永不绿（无 genesis 即红）；无 cutover 冻结水位线页 ⇒ 红「账本尚未切正」，字面判据无例外（不分严格面／普通面、不看 archive_page_count 大小；生产两页账修前假绿）；有 cutover 则档案须在盘且重算 sha＝archive_root（缺件／异字节红），cutover 页照页页须被检查点覆盖（所在批即便在途也不豁免）；史锚豁免只给真被 cutover 接管（supersedes／refs page:<锚>）的旧 genesis（只点名 detail.superseded_anchors），未被接管却悬空的 genesis 照红（真缺底稿），--require-archive 升级连被接管史锚也红；--db 给出且旧库未退役而本账无 cutover ⇒ no_watermark 红（verify 与 reconcile 两面同口径）；页/DAG/冲突/批清单恰一份/检查点单调与覆盖一字不弱化，在途批列 pending 不红、过期即红（阈值住 core/law/ledger-policy.toml [pending]）；detail 增 cutover／superseded_anchors／archive_check。py/ 子包件带相对 import，gates/sih 转发经模块形 python3 -m page_ledger.cli；考题面 runtime/tests/test_page_ledger_gate.py（六负例＋诚实门九型）＋runtime/tests/test_page_ledger_cutover.py（冻结面）"
 
 [[cli]]
 name = "lesion"
-path = "py/lesion.py"
+path = "toolkit/devices/lesion/src/lesion.py"
 usage = "病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。"
 in_gates = false
 note = "病灶台账立法批（RUL lesion-law，待签）：进化引擎第一块地基——病灶的判据（什么算病灶：源闭集五值）＋schema（条目字段闭集六键＋状态机 open→dispatched→cleared／open→withdrawn，终态不回退，翻案走 FB 不走台账改行）＋一手记录口（report 人报，证据引用必填）＋读聚合（list：机器四路现读源件现算＋人报账合并，索引不是拷贝，防双源漂移）；判据住 core/law/lesion-policy.toml（源闭集／字段闭集／状态机／聚合纪律／接线／账字段闭集），账住 core/law/lesions.ndjson（只追加＋哈希链，机器路不入账）；本轮只接人报口＋读聚合，传感器自动写入归轮 3 触发器（本批只留适配位声明不实现）；非独立门（考题面在 runtime/tests/test_lesion.py）"
 
 [[cli]]
 name = "health"
-path = "py/health.py"
+path = "toolkit/devices/health/src/health.py"
 usage = "健康指标面（health）——六指标现算＋法源锚冻结基线＋漂移报警走人确认口＋重冻须人签。"
 in_gates = false
 note = "健康指标面批（RUL health-law，待签）：进化引擎轮 2——指标闭集五项全部现算零手抄（yellow_count＝模型覆盖册 provisional 黄牌现数／broken_count＝执法登记册 broken 断链现数／lesion_open＝病灶台账人报行 open 现数／gate_red_drift＝门禁红名单相对基线的差集现数／ruling_backlog＝数模升级清单现数）；基线锚法源侧（基线值＋法源侧源件 sha256 指纹——源文件变→指纹失配→报「基线过期须重冻」，不当漂移误报）；漂移只报劣化（劣化 ≥ warn_delta 即报，改善方向不报）；报警出口＝病灶候选（只产候选件＋人确认命令，人跑确认命令才经病灶台账人报口入账成 open——闸①纪律：合法性来自账面病灶，账面的入口是人确认，机器判断不得扩大闸①；auto_write=false）；重冻两段式（dry-run 产待签件→人签 signed_by／signed_at→--signed 校验来源行＋签发人＋日期＋与现势一致→落段＋记重冻记录旧值；机器永不自冻）；判据住 core/law/health-policy.toml（指标闭集／口径／基线段／重冻纪律／漂移阈），重冻记录住 core/law/health-refreeze.ndjson（只追加）；非独立门（考题面在 runtime/tests/test_health.py）。模型快照身份批（law/p0-model-snapshot，2026-12-01）：指标闭集五→六（增 model_snapshot_drift＝金丝雀台账现算的同名换指纹漂移数，口径 mode=model-snapshot），快照期望锚 [baseline.model_snapshots] 同走重冻人签（待签件带 old/new_model_snapshots；unknown 不进锚——不冒充已钉）；status 增 snapshots 对照面（ok／drifted／unknown／new／no_data 逐键如实）；runtime 账本侧 model.responded 增 model_identity（providers.response_identity 现读服务端，键缺席不写）"
 
 [[cli]]
 name = "model-snapshot"
-path = "py/model_snapshot.py"
+path = "toolkit/devices/model-snapshot/src/model_snapshot.py"
 usage = "模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。"
 in_gates = false
 note = "模型快照身份批（law/p0-model-snapshot，2026-12-01，P0-5）：它回答「这局真实调用的是哪个模型快照」——请求体里的 model 名是点单名，服务端回包里的 model／system_fingerprint／revision 才是上桌的菜；金丝雀＝固定探针请求（prompt／max_tokens／session 住 core/law/health-policy.toml [canary] 段，probe_sha256 每行在账——探针的身自己是钉住的）＋回包身份元数据照抄（identity_keys 闭集与 runtime/sihruntime/providers.py 的 IDENTITY_KEYS 同文对表，一致性由考题盯着）；指纹＝ms:前缀＋身份规范 JSON 的 sha16（同身份同值，换指纹即换值——同名模型快照变化可侦测）；端点回包无身份键→状态 unknown、指纹记哨兵（不冒充已钉）；探活失败→error 行（不更新现势身份——传输抖动不是身份证据）；台账 core/law/model-snapshots.ndjson（append-only，字段闭集＋状态闭集装载即验）；消费面＝health 第六指标 model_snapshot_drift（漂移判据复用 health 基线冻结/人签发/漂移候选全链，期望锚 [baseline.model_snapshots]，期望变更走重冻人签）＋py/taskbook.py dispatch（运行账 dispatched 行补 model＋可得到的 model_snapshot——可得到才写，不冒充已钉）；子命令 canary（探一发落一行；api_key 只从 --api-key-env 指名的 env 取，不落账不落盘）／rows／latest／--selftest；非独立门（考题面在 runtime/tests/test_p0_model_snapshot.py）"
 
 [[cli]]
 name = "evolution"
-path = "py/evolution.py"
+path = "toolkit/devices/evolution/src/evolution.py"
 usage = "触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。"
 in_gates = false
 note = "触发器批（RUL evolution-law，待签）：进化引擎轮 3——「自动推进」的第一台发动机；巡检二级制（唤醒→巡检读病灶聚合→有病灶且过仲裁→产出派单建议单；--dispatch 且容量阀内且纯涉码才真派单，走 taskbook dispatch 完整验收链、lint 硬闸不降级）；巡检源闭集＝病灶台账机器四路（人报路不巡检——人报即人已确认）；优先级闭集映射（源×严重度→P1/P2/P3）住政策件穷举每格、缺格即拒载（不许代码兜底），同级排序＝病灶龄长优先；容量阀（window_hours＋max_dispatch_per_window，缺省保守值标「未校准 v1」）——窗口内超限则建议照产、dispatch 拒并如实报「容量满」（不静默、不降级）；涉法病灶（证据触及 core/mathematical-model/ 或 core/law/axioms/、core/law/rulings/）只产建议、永不自动派单（升级人裁）；idle 合法态（无病灶＝零建议零派单，不判红）；幂等（建议单带病灶指纹，同日重入不产重复建议）；判据住 core/law/evolution-policy.toml，账住 core/law/evolution.ndjson（建议账）＋core/law/evolution-dispatch.ndjson（派单账），建议单落 generated/evolution/suggestions/；触发面执法批（批二）：子命令 patrol／queue／collect／watch／timer／watchdog／charter／--selftest——watch（观察面到达→投唤醒事件；投递一律经 queue_consume 消费面 scope=wake-delivery；哈希游标住 generated/evolution/watch-cursor.json；防抖 30 秒聚批；静默时段只记账不投递、日额超限 suggest-only；心跳住 generated/evolution/watch-heartbeat.json 不入账，防自投自激）／timer（follow-up 一次性／schedule 周期二分；到点只投到期事件不启 run；追发 fire-once 带 missed 标志，超 max_catch_up 如实报）／watchdog（账面对账无计时器：心跳超期与到期未投递各投一事件；重启动作归宿主，引擎不自启进程）；两账住 core/law/evolution-wake.ndjson＋core/law/alarms.ndjson（只追加＋哈希链）；非独立门（考题面在 runtime/tests/test_evolution_trigger.py＋runtime/tests/test_trigger_face_exec.py）"
 
 [[cli]]
 name = "layer-loading"
-path = "py/layer_loading.py"
+path = "toolkit/devices/layer-loading/src/layer_loading.py"
 usage = "装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。"
 in_gates = false
 note = "蒸馏丙路线第一批（批㊾ 2026-11-26）：装载对表闸——判据住 core/law/layer-boundary-loading.toml，代码只求值（符号面＋结构面＋见证面三面，AST 判卷零 LLM）；只验不改：网关运行时行为一字不动；非独立门（考题面在 runtime/tests/test_b49_layer_loading.py，由门「真机运行时」实跑；自跑面 --selftest 负例自证三型可杀）"
 
 [[cli]]
 name = "sync-manifest"
-path = "py/sync_manifest.py"
+path = "toolkit/devices/sync-manifest/src/sync_manifest.py"
 usage = "同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。"
 in_gates = false
 note = "批 b58 止血件（FB-003 执行面，工程先行不立公式）：同步面声明数据化——git diff --name-only 基线..HEAD × 工单声明清单机械对表，四查全红形（缺件／多件／目标路径拼错／工作区≠HEAD），输出 scp 清单＋逐件 md5 校验清单；归并席从此用它，散文清单退役；起因＝批50 漏 4 件钉面考题＋批㊿/b51 两例清单与实况不合停机（证据档 experiments/exp-sync-manifest-EVIDENCE.md）；非独立门（考题面在 runtime/tests/test_sync_manifest.py：正例＋三类有牙，全离线 mock）；公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册"
 
 [[cli]]
 name = "assay-support"
-path = "py/assay_support.py"
+path = "toolkit/devices/assay-support/src/assay_support.py"
 usage = "鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。"
 in_gates = false
 note = "批59 R2 新增工具：鉴之经验支撑交付面投影，渲 generated/assay-support/report.md（六面只读采集＋源哈希头＋两渲字节同＋负例三臂有牙）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R2 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_assay_support.py）"
 
 [[cli]]
 name = "render-philosophy-patch"
-path = "py/render_philosophy_patch.py"
+path = "toolkit/devices/render-philosophy-patch/src/render_philosophy_patch.py"
 usage = "哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。"
 in_gates = false
 note = "批59 R6 新增工具：反哺通道 patch 渲染，工程永不写哲学仓（目标只读渲 diff，渲出即止不套用；落点入哲学仓根即拒写）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R6 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_philosophy_patch.py）"
 
 [[cli]]
 name = "roadmap-view"
-path = "py/roadmap_view.py"
+path = "toolkit/devices/roadmap-view/src/roadmap_view.py"
 usage = "路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。"
 in_gates = false
 note = "批67 新增工具：路线现算视图——三层活账（候办账／批件史／事实层）现算一页 markdown，防腐三铁律（确定／不回流／不编造）为宪法；只读视图不进门（消费方＝主编排＋用户，治理域非引擎域）；域分组判据住数据件 py/roadmap-domains.toml（考题面在 runtime/tests/test_b67_roadmap_view.py）。上册依据＝批67 工单（用户 2026-11-28 立项「路线视图防腐烂」），登记属立项授权延伸"
 
 [[cli]]
 name = "ledgerdb"
-path = "py/ledgerdb.py"
+path = "toolkit/devices/ledger/src/ledgerdb.py"
 usage = "台账 SQLite 底座（ledgerdb）——事务只追加＋哈希链＋旧账导入对表；S1 基建批，不切读者。"
 in_gates = false
 note = "S1 施工微批（用户裁定 2026-12-02「台账需要优化，并行推进是常态」＋「台账进 sqlite，用数据库排队事务来管理」→ RUL ledger-sqlite-s1）：治理台账底座从共享 NDJSON 文件换成 SQLite 事务账——判据住 core/law/ledger-policy.toml（库路／链头／算法／四流声明／旧账字段映射），代码只求值；events 表（AUTOINCREMENT seq＋prev_hash/hash 链＋origin live|legacy＋legacy_line＋dedup_key 部分唯一索引）＋BEFORE UPDATE/DELETE 触发器 RAISE(ABORT)（只追加，可杀）；append 走 BEGIN IMMEDIATE 事务（并发写靠写锁排队，busy_timeout 等）；子命令 init／import／verify（导出面在 S5 再议）；本批不切读者——gate/lease/taskbook/signoff 的现有读写一行不改（读者切换在 S2）；非独立门（考题面在 runtime/tests/test_ledgerdb.py，七型：政策件 fail-closed／两进程并发追加／只追加触发器负例／幂等／链负例／旧账导入对表／重放确定性）"
 
 [[cli]]
 name = "page-ledger-extverify"
-path = "py/page_ledger/extverify.py"
+path = "toolkit/devices/ledger/src/page_ledger/extverify.py"
 usage = "活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。"
 in_gates = false
 note = "活页账 v2 外部验证器（C 席，spec-page-ledger-v2 §7）：python3 -m page_ledger.extverify <pages.jsonl|导出目录>——只凭公开导出物（pages.jsonl＋policy-snapshot.json）裸跑验真，重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套＋refs 指空三形，政策版本不认即拒验；不读抽屉、不读本机 ops、不读仓内政策件；非独立门（考题面在 runtime/tests/test_extverify，即 runtime/tests/test_page_ledger_extverify.py）；py/ 子包件经模块形 -m 调用"
 
 [[cli]]
 name = "work-dedupe"
-path = "py/work_dedupe.py"
+path = "toolkit/devices/work-dedupe/src/work_dedupe.py"
 usage = "工作判重语义候选器（work_dedupe）——L2 词族＋L3 塔/眼提名，**只列不判**。"
 in_gates = false
 note = "活页账 v2 波四 G 语义候选批（spec-page-ledger-v2 §10，2026-12-03）：L2 词族（core/law/work-terms.toml）＋L3 打分（Tower.score＋eye-llm-judge 追加提名）只列候选不判——candidates 只进派单报告附注（taskbook dispatch 的 detail.dedupe），永不单独否决/合并，任何路由效果须人签 cluster 页；缺席纪律＝塔/眼缺席如实注记退精确层（L1 精确 work_key 闸照常执法），配置坏 fail-closed；判据住 core/law/work-dedupe-policy.toml；非独立门（考题面在 runtime/tests/test_work_dedupe.py）"
 
 [[cli]]
 name = "formula-link"
-path = "py/formula_link.py"
+path = "toolkit/devices/formula-link/src/formula_link.py"
 usage = "语句链接闸（formula-link）——定理类型必须就是同一棵 AST 渲染出的公式类型。"
 in_gates = true
 note = "门「语句链接」（B1 批，2026-12-04）：证书门只核「定理名在证明文件里有声明」、C1 链接件只核三处文字对得上，都不核「定理的类型真的等于公式」。本门从与 lean_sketch 语义档同一棵 AST 重渲公式类型，把定理当证明项喂 `example : <渲染类型> := <定理>`——只有定义等价才编译过；∧→∨、证成 True／证成别的命题当场红并点名 fact_id。另带一态覆盖查：进入公式级线的书每条公式必须 linked 或 assumed（第三态红）。负例常驻（∧→∨／证成 True 两型）"
 [[cli]]
 name = "governance-verify-readiness"
-path = "py/governance_integration/verify_readiness.py"
+path = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py"
 usage = "Machine-readable V1 readiness verification and anti-false-green probes."
 in_gates = false
 note = "册外 CLI 登记批（2026-12-08）：治理集成就绪验证；只读验 V1 就绪与反假绿，不进门"
 [[cli]]
 name = "governance-migrate-v3"
-path = "py/governance_ledger/migrate_v3.py"
+path = "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py"
 usage = "Explicit, fail-closed migration for legacy governance ledgers."
 in_gates = false
 note = "册外 CLI 登记批（2026-12-08）：旧治理账本显式迁移；写者授权＋回滚安全事务，不进门"
 [[cli]]
 name = "governance-recovery-verify"
-path = "py/governance_recovery/verify.py"
+path = "toolkit/devices/governance-recovery/src/governance_recovery/verify.py"
 usage = "Read-only public verification helpers and the independent-process probe."
 in_gates = false
 note = "册外 CLI 登记批（2026-12-08）：恢复代公共只读验证与独立进程探针，不进门"

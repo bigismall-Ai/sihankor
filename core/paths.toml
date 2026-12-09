@@ -5237,3 +5237,28 @@ status = "draft"
 evidence = "lifecycle.csv:0; PLAN.md:0"
 notes = "测试侧共享夹具的**家**（R125.3）：六个下划线共享夹具随测试设备搬到本目录下，**只留一个家**；装配面与跑测子进程的 PYTHONPATH 都装它（以及它的父目录＝`tests` 包根）⇒ 搬走的测试件按模块名照常 import（`import _control_env`／`from tests._tb_cli import …`），不许到处拷副本。现布局下夹具仍在 runtime/tests/（照旧可达）；本键现位＝目标布局的家（现布局不在盘⇒装配面跳过，不红）。"
 
+[[paths]]
+# B-040 (b)：搬到目标布局后 py/ 仍是**引导件与两件常驻件的家**（boot／ledger_launch／
+# ledger_page_root／eyes／ironbird／type_negatives 留在原位，表里无行），但键表里
+# 「py 面」原由 toolkit_devices（current 曾是 py）承担、该键已切到 toolkit/devices ⇒
+# 命令登记册里 `py/ledger_launch.py` 这类常驻件登记串对不上任何逻辑键。补一把**现位＝
+# 目标位**的键覆盖这个家（不搬、不猜、不加位置字面：值就是表里留原位的 py/）。
+id = "py_face"
+current = "py"
+target = "py"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "py"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "core/law/cli-registry.toml（ledger-launch 行）；path-map.csv 无 py/ledger_launch.py 行＝留原位"
+notes = "引导件与常驻件的家（表里无行的件留在原位）；补键使登记册按前缀可解析。"
