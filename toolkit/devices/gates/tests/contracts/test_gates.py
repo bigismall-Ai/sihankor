@@ -38,7 +38,9 @@ def _fake_call(returncodes):
         code = 0
         name = str(spec.get('tool') or '')
         for key, rc in returncodes.items():
-            if name == key or name.endswith(key):
+            # **按门名逐字配**（不按后缀）：后缀配会把「模型覆盖」（model-coverage）
+            # 一并点红——那不是本考要红的门（点名哪道就只红哪道）。
+            if name == key:
                 code = rc
         return {'tool': 'gates-fake', 'version': 'gates-fake@1', 'status': 'ok',
                 'device': name, 'route': 'cli', 'device_exit_code': code,
