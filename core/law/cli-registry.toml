@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；三十三道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；三十二道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -197,15 +197,6 @@ in_gates = true
 note = "门「方向受理」（D1 方向受理程序，RUL signoff-scope-v2 §四之二）：intake 逐字留档／decompose 拆可判定条款／check 五闸（原文留存、条款可判定、冲突对表、目标偏移、闸可杀）／freeze 条款哈希／sign 只许 --by moc；gate＝新裁定须指到 signed 方向且 frozen_hash 对上（历史不追溯，基线豁免三件先程序裁定）；probe＝负例夹具（真跑真红）"
 
 [[cli]]
-name = "hookgate"
-path = "toolkit/devices/hookgate/src/hookgate.py"
-import_name = "hookgate"
-entry = "main"
-usage = "提交门（第十六道）：GRA-14 执法面的在位检查。"
-in_gates = true
-note = "门「提交门」"
-
-[[cli]]
 name = "context-assembler"
 path = "toolkit/devices/context-assembler/src/context_assembler.py"
 import_name = "context_assembler"
@@ -275,7 +266,7 @@ name = "gates"
 path = "toolkit/devices/gates/src/gates.py"
 import_name = "gates"
 entry = "main"
-usage = "总门禁（gates）——一条命令跑完三十三道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完三十二道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 
