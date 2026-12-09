@@ -453,7 +453,7 @@ import_name = "redblue"
 entry = "main"
 usage = "红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。"
 in_gates = false
-note = "红蓝工具批（RUL redblue-tool-law，待签）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 runtime/tests/test_redblue_tool.py）"
+note = "红蓝工具批（RUL redblue-tool-law，待签）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 <toolkit_devices>/redblue/test_redblue_tool.py）"
 
 [[cli]]
 name = "taskbook"
@@ -480,7 +480,7 @@ import_name = "decision_registry"
 entry = "main"
 usage = "决策登记器（decision-registry）——结构化决策写入、冲突/冗余机械检查与只追加账。"
 in_gates = false
-note = "决策冲突机械执法批（2026-12-01）：法条住 core/mathematical-model/agent-runtime.toml AGT-42/43/44；判据住 core/law/decision-policy.toml；执法面＝py/decision_registry.py（add 写入前拒绝同作用域同前决不同效果的冲突与双向收纳冗余；check 全账两两检查；list 读面；同键同内容幂等、同键换内容冲突拒载）；账 core/law/decisions.ndjson 只追加＋哈希链；非独立门（考题面在 runtime/tests/test_decision_registry.py）"
+note = "决策冲突机械执法批（2026-12-01）：法条住 core/mathematical-model/agent-runtime.toml AGT-42/43/44；判据住 core/law/decision-policy.toml；执法面＝<file_py_decision_registry_py>（add 写入前拒绝同作用域同前决不同效果的冲突与双向收纳冗余；check 全账两两检查；list 读面；同键同内容幂等、同键换内容冲突拒载）；账 <decisions> 只追加＋哈希链；非独立门（考题面在 <file_runtime_tests_test_decision_registry_py>）"
 
 [[cli]]
 name = "feedback"
@@ -498,7 +498,7 @@ import_name = "queue_consume"
 entry = "main"
 usage = "排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。"
 in_gates = false
-note = "排队与恰好一次消费批（law/queue-consume）：法条住 core/mathematical-model/lease.toml（LSE-07 序律、LSE-08 恰好一次消费律）；判据住 core/law/lease-policy.toml（[queue] 队列容量／排队位寿命／队列账 ＋ [consume] 作用域闭集／状态闭集／消费账）；执法面＝py/queue_consume.py（准入位与队列位分开占位——位空且容量许可→准入、位占满且带排队位→入队先来先服务、位占满且不带排队位→照旧拒签；取消定序在目标准入之后；消费凭幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法）；非独立门（考题面在 runtime/tests/test_queue_consume.py）"
+note = "排队与恰好一次消费批（law/queue-consume）：法条住 core/mathematical-model/lease.toml（LSE-07 序律、LSE-08 恰好一次消费律）；判据住 core/law/lease-policy.toml（[queue] 队列容量／排队位寿命／队列账 ＋ [consume] 作用域闭集／状态闭集／消费账）；执法面＝<queue_consume_src>（准入位与队列位分开占位——位空且容量许可→准入、位占满且带排队位→入队先来先服务、位占满且不带排队位→照旧拒签；取消定序在目标准入之后；消费凭幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法）；非独立门（考题面在 <file_runtime_tests_test_queue_consume_py>）"
 
 [[cli]]
 name = "model-coverage"
@@ -543,7 +543,7 @@ import_name = "lesion"
 entry = "main"
 usage = "病灶台账（lesion）——病灶源闭集五路＋状态机＋聚合索引纪律；人报一手记录口＋机器四路现算聚合。"
 in_gates = false
-note = "病灶台账立法批（RUL lesion-law，待签）：进化引擎第一块地基——病灶的判据（什么算病灶：源闭集五值）＋schema（条目字段闭集六键＋状态机 open→dispatched→cleared／open→withdrawn，终态不回退，翻案走 FB 不走台账改行）＋一手记录口（report 人报，证据引用必填）＋读聚合（list：机器四路现读源件现算＋人报账合并，索引不是拷贝，防双源漂移）；判据住 core/law/lesion-policy.toml（源闭集／字段闭集／状态机／聚合纪律／接线／账字段闭集），账住 core/law/lesions.ndjson（只追加＋哈希链，机器路不入账）；本轮只接人报口＋读聚合，传感器自动写入归轮 3 触发器（本批只留适配位声明不实现）；非独立门（考题面在 runtime/tests/test_lesion.py）"
+note = "病灶台账立法批（RUL lesion-law，待签）：进化引擎第一块地基——病灶的判据（什么算病灶：源闭集五值）＋schema（条目字段闭集六键＋状态机 open→dispatched→cleared／open→withdrawn，终态不回退，翻案走 FB 不走台账改行）＋一手记录口（report 人报，证据引用必填）＋读聚合（list：机器四路现读源件现算＋人报账合并，索引不是拷贝，防双源漂移）；判据住 core/law/lesion-policy.toml（源闭集／字段闭集／状态机／聚合纪律／接线／账字段闭集），账住 <lesions>（只追加＋哈希链，机器路不入账）；本轮只接人报口＋读聚合，传感器自动写入归轮 3 触发器（本批只留适配位声明不实现）；非独立门（考题面在 <toolkit_devices>/lesion/test_lesion.py）"
 
 [[cli]]
 name = "health"
@@ -579,7 +579,7 @@ import_name = "layer_loading"
 entry = "main"
 usage = "装载对表闸（layer-loading）——册↔码机器对表（ONT-03「总台独拼」组合声明）。"
 in_gates = false
-note = "蒸馏丙路线第一批（批㊾ 2026-11-26）：装载对表闸——判据住 core/law/layer-boundary-loading.toml，代码只求值（符号面＋结构面＋见证面三面，AST 判卷零 LLM）；只验不改：网关运行时行为一字不动；非独立门（考题面在 runtime/tests/test_b49_layer_loading.py，由门「真机运行时」实跑；自跑面 --selftest 负例自证三型可杀）"
+note = "蒸馏丙路线第一批（批㊾ 2026-11-26）：装载对表闸——判据住 core/law/layer-boundary-loading.toml，代码只求值（符号面＋结构面＋见证面三面，AST 判卷零 LLM）；只验不改：网关运行时行为一字不动；非独立门（考题面在 <file_runtime_tests_test_b49_layer_loading_py>，由门「真机运行时」实跑；自跑面 --selftest 负例自证三型可杀）"
 
 [[cli]]
 name = "sync-manifest"
@@ -588,7 +588,7 @@ import_name = "sync_manifest"
 entry = "main"
 usage = "同步对表器（sync-manifest）——同步清单与 git 实况机械对表；散文清单退役（止血件）。"
 in_gates = false
-note = "批 b58 止血件（FB-003 执行面，工程先行不立公式）：同步面声明数据化——git diff --name-only 基线..HEAD × 工单声明清单机械对表，四查全红形（缺件／多件／目标路径拼错／工作区≠HEAD），输出 scp 清单＋逐件 md5 校验清单；归并席从此用它，散文清单退役；起因＝批50 漏 4 件钉面考题＋批㊿/b51 两例清单与实况不合停机（证据档 experiments/exp-sync-manifest-EVIDENCE.md）；非独立门（考题面在 runtime/tests/test_sync_manifest.py：正例＋三类有牙，全离线 mock）；公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册"
+note = "批 b58 止血件（FB-003 执行面，工程先行不立公式）：同步面声明数据化——git diff --name-only 基线..HEAD × 工单声明清单机械对表，四查全红形（缺件／多件／目标路径拼错／工作区≠HEAD），输出 scp 清单＋逐件 md5 校验清单；归并席从此用它，散文清单退役；起因＝批50 漏 4 件钉面考题＋批㊿/b51 两例清单与实况不合停机（证据档 experiments/exp-sync-manifest-EVIDENCE.md）；非独立门（考题面在 <toolkit_devices>/sync-manifest/test_sync_manifest.py：正例＋三类有牙，全离线 mock）；公式候选（AGT/ONT 族 2–3 条）候后续批按 intake 入册"
 
 [[cli]]
 name = "assay-support"
@@ -597,7 +597,7 @@ import_name = "assay_support"
 entry = "main"
 usage = "鉴之经验支撑交付面投影（assay-support）——从既有机器面只读采集，渲一份可审计的事实面。"
 in_gates = false
-note = "批59 R2 新增工具：鉴之经验支撑交付面投影，渲 generated/assay-support/report.md（六面只读采集＋源哈希头＋两渲字节同＋负例三臂有牙）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R2 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_assay_support.py）"
+note = "批59 R2 新增工具：鉴之经验支撑交付面投影，渲 generated/assay-support/report.md（六面只读采集＋源哈希头＋两渲字节同＋负例三臂有牙）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R2 交付物本体，登记属立项授权延伸）；非独立门（考题面在 <toolkit_devices>/assay-support/test_b59_assay_support.py）"
 
 [[cli]]
 name = "render-philosophy-patch"
@@ -606,7 +606,7 @@ import_name = "render_philosophy_patch"
 entry = "main"
 usage = "哲学反哺 patch 渲染设备（render-philosophy-patch）——把采纳的草案渲成 unified diff，供用户亲套。"
 in_gates = false
-note = "批59 R6 新增工具：反哺通道 patch 渲染，工程永不写哲学仓（目标只读渲 diff，渲出即止不套用；落点入哲学仓根即拒写）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R6 交付物本体，登记属立项授权延伸）；非独立门（考题面在 runtime/tests/test_b59_philosophy_patch.py）"
+note = "批59 R6 新增工具：反哺通道 patch 渲染，工程永不写哲学仓（目标只读渲 diff，渲出即止不套用；落点入哲学仓根即拒写）。上册依据＝主编排 2026-11-27 授权（用户已批 R2+R6 立项，本工具即 R6 交付物本体，登记属立项授权延伸）；非独立门（考题面在 <toolkit_devices>/render-philosophy-patch/test_b59_philosophy_patch.py）"
 
 [[cli]]
 name = "roadmap-view"
@@ -615,7 +615,7 @@ import_name = "roadmap_view"
 entry = "main"
 usage = "路线现算视图（roadmap view）——三层活账现算一页路线：账变视图变，账不动视图不动（只读，零写回流）。"
 in_gates = false
-note = "批67 新增工具：路线现算视图——三层活账（候办账／批件史／事实层）现算一页 markdown，防腐三铁律（确定／不回流／不编造）为宪法；只读视图不进门（消费方＝主编排＋用户，治理域非引擎域）；域分组判据住数据件 py/roadmap-domains.toml（考题面在 runtime/tests/test_b67_roadmap_view.py）。上册依据＝批67 工单（用户 2026-11-28 立项「路线视图防腐烂」），登记属立项授权延伸"
+note = "批67 新增工具：路线现算视图——三层活账（候办账／批件史／事实层）现算一页 markdown，防腐三铁律（确定／不回流／不编造）为宪法；只读视图不进门（消费方＝主编排＋用户，治理域非引擎域）；域分组判据住数据件 <roadmap_domains>（考题面在 <toolkit_devices>/roadmap-view/test_b67_roadmap_view.py）。上册依据＝批67 工单（用户 2026-11-28 立项「路线视图防腐烂」），登记属立项授权延伸"
 
 [[cli]]
 name = "ledgerdb"
@@ -633,7 +633,7 @@ import_name = "extverify"
 entry = "main"
 usage = "活页账外部独立验证器（page_ledger.extverify）——只凭导出物裸跑验真（spec v2 §7，C 席）。"
 in_gates = false
-note = "活页账 v2 外部验证器（C 席，spec-page-ledger-v2 §7）：python3 -m page_ledger.extverify <pages.jsonl|导出目录>——只凭公开导出物（pages.jsonl＋policy-snapshot.json）裸跑验真，重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套＋refs 指空三形，政策版本不认即拒验；不读抽屉、不读本机 ops、不读仓内政策件；非独立门（考题面在 runtime/tests/test_extverify，即 runtime/tests/test_page_ledger_extverify.py）；py/ 子包件经模块形 -m 调用"
+note = "活页账 v2 外部验证器（C 席，spec-page-ledger-v2 §7）：python3 -m page_ledger.extverify <pages.jsonl|导出目录>——只凭公开导出物（pages.jsonl＋policy-snapshot.json）裸跑验真，重算 page_id/semantic_id/decision_hash＋DAG/清单/检查点全套＋refs 指空三形，政策版本不认即拒验；不读抽屉、不读本机 ops、不读仓内政策件；非独立门（考题面在 <runtime_tests_fixtures>/test_extverify，即 <toolkit_devices>/page-ledger/test_page_ledger_extverify.py）；py/ 子包件经模块形 -m 调用"
 
 [[cli]]
 name = "work-dedupe"
@@ -642,7 +642,7 @@ import_name = "work_dedupe"
 entry = "main"
 usage = "工作判重语义候选器（work_dedupe）——L2 词族＋L3 塔/眼提名，**只列不判**。"
 in_gates = false
-note = "活页账 v2 波四 G 语义候选批（spec-page-ledger-v2 §10，2026-12-03）：L2 词族（core/law/work-terms.toml）＋L3 打分（Tower.score＋eye-llm-judge 追加提名）只列候选不判——candidates 只进派单报告附注（taskbook dispatch 的 detail.dedupe），永不单独否决/合并，任何路由效果须人签 cluster 页；缺席纪律＝塔/眼缺席如实注记退精确层（L1 精确 work_key 闸照常执法），配置坏 fail-closed；判据住 core/law/work-dedupe-policy.toml；非独立门（考题面在 runtime/tests/test_work_dedupe.py）"
+note = "活页账 v2 波四 G 语义候选批（spec-page-ledger-v2 §10，2026-12-03）：L2 词族（core/law/work-terms.toml）＋L3 打分（Tower.score＋eye-llm-judge 追加提名）只列候选不判——candidates 只进派单报告附注（taskbook dispatch 的 detail.dedupe），永不单独否决/合并，任何路由效果须人签 cluster 页；缺席纪律＝塔/眼缺席如实注记退精确层（L1 精确 work_key 闸照常执法），配置坏 fail-closed；判据住 core/law/work-dedupe-policy.toml；非独立门（考题面在 <toolkit_devices>/work-dedupe/test_work_dedupe.py）"
 
 [[cli]]
 name = "formula-link"

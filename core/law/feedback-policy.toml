@@ -157,4 +157,4 @@ evidence = "三则偏差如实入交付报告⑥：①covers 面落登记册 [an
 [[sddg.selfcheck]]
 piece = "toolkit/devices/feedback/tests/unit/test_feedback.py"
 criterion = "测试对表"
-evidence = "八问考题逐条对表（考题件 toolkit/devices/feedback/tests/unit/test_feedback.py，22 检全过）；先红后绿双阶段的先红录见交付报告①。"
+evidence = "八问考题逐条对表（考题件 <file_runtime_tests_test_feedback_py>，22 检全过）；先红后绿双阶段的先红录见交付报告①。"

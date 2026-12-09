@@ -122,7 +122,7 @@ note = "法-码忠实性锚（扩展批·六）：链验族 chain-verify-family�
 fact_id = "AGT-01"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝网关开工查章程（gateway.py Reject AGT-01「没有章程不许开工」）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝网关开工查章程（gateway.py Reject AGT-01「没有章程不许开工」）；行为钉＝<toolkit_devices>/ledgerdb/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_gate_wiring_laws.py::无章程代理开工拒（真跑·本批补钉）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -131,7 +131,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-02"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝网关 _plate 铭牌判名拒＋store/session 注入面四查（Reject AGT-02）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_mvp.py::未登记工具拒（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝网关 _plate 铭牌判名拒＋store/session 注入面四查（Reject AGT-02）；行为钉＝<toolkit_devices>/ledgerdb/test_mvp.py::未登记工具拒（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_mvp.py::未登记工具拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -140,7 +140,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-03"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝网关逐步落账＋devices AGT-03 拒单（叙述形必拒）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_gateway_diff.py::逐步落账（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝网关逐步落账＋devices AGT-03 拒单（叙述形必拒）；行为钉＝<toolkit_devices>/ledgerdb/test_gateway_diff.py::逐步落账（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway", "engine/runtime/sihruntime/devices.py:task_done"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_gateway_diff.py::逐步落账（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -157,7 +157,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-06"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝网关预算双闸（模型 token／外部调用，Reject AGT-06）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_budget_actuals.py::预算双闸实付口径（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝网关预算双闸（模型 token／外部调用，Reject AGT-06）；行为钉＝<toolkit_devices>/ledgerdb/test_budget_actuals.py::预算双闸实付口径（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_budget_actuals.py::预算双闸实付口径（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -166,7 +166,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-07"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝引擎轮数用尽终局（AGT-07 task.failed 真跑 82 例）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_budget_actuals.py::轮数用尽终局（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝引擎轮数用尽终局（AGT-07 task.failed 真跑 82 例）；行为钉＝<toolkit_devices>/ledgerdb/test_budget_actuals.py::轮数用尽终局（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_budget_actuals.py::轮数用尽终局（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -175,7 +175,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-10"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）。P0-1 批（2026-12-01）执法点加了第四查（认证回执验签——判据住 core/law/approval-auth-policy.toml，缺件/坏件 fail-closed；by 自报不算批准），执法点仍是同一个 Gateway 类；第四查的行为钉＝runtime/tests/test_approval_auth.py（已钉进 core/law/gate-wiring.toml 的「真机运行时」钉面，门跑时真执行）。〔登记册 tests 行未加第二条：改登记必挂已签裁定，本单不签，故行为钉由门钉面承接〕"
+note = "接门批已接（真机运行时门）：执法点＝审批面三查（记名／待批在册／批签空批，Reject AGT-10）；行为钉＝<toolkit_devices>/ledgerdb/test_exec_audit.py::审批面三查（真跑）（门跑时真执行该条）。P0-1 批（2026-12-01）执法点加了第四查（认证回执验签——判据住 core/law/approval-auth-policy.toml，缺件/坏件 fail-closed；by 自报不算批准），执法点仍是同一个 Gateway 类；第四查的行为钉＝<file_runtime_tests_test_approval_auth_py>（已钉进 core/law/gate-wiring.toml 的「真机运行时」钉面，门跑时真执行）。〔登记册 tests 行未加第二条：改登记必挂已签裁定，本单不签，故行为钉由门钉面承接〕"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_exec_audit.py::审批面三查（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -217,7 +217,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-16"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝纪元锁表自证（engine.py _ensure_lock：sha16(canon(lock[epoch]))==epoch，旧账新账不合并）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_anchors_ext.py::纪元锁表自证（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝纪元锁表自证（engine.py _ensure_lock：sha16(canon(lock[epoch]))==epoch，旧账新账不合并）；行为钉＝<toolkit_devices>/ledgerdb/test_anchors_ext.py::纪元锁表自证（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_anchors_ext.py::纪元锁表自证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -226,7 +226,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-17"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝工单包线五格＋sealed_hash 装载即验（workorder.py validate_envelope）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_workorder.py::工单包线五格（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝工单包线五格＋sealed_hash 装载即验（workorder.py validate_envelope）；行为钉＝<toolkit_devices>/ledgerdb/test_workorder.py::工单包线五格（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/workorder.py:validate_envelope"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_workorder.py::工单包线五格（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -235,7 +235,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-18"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝封口指纹对表拒（gateway.py Reject AGT-18——考题一个字不能变）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_anchors_ext.py::封口指纹对表拒（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝封口指纹对表拒（gateway.py Reject AGT-18——考题一个字不能变）；行为钉＝<toolkit_devices>/ledgerdb/test_anchors_ext.py::封口指纹对表拒（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/gateway.py:Gateway"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_anchors_ext.py::封口指纹对表拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -244,7 +244,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-19"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝收工判定源＝包线内验收命令（engine.py:3140，干活方自报完成不算）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_finish_rule_matrix.py::收工判定源（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝收工判定源＝包线内验收命令（engine.py:3140，干活方自报完成不算）；行为钉＝<toolkit_devices>/ledgerdb/test_finish_rule_matrix.py::收工判定源（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_finish_rule_matrix.py::收工判定源（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -253,7 +253,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "AGT-20"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝失败证据引用式入账（engine.py:3146 evidence_ref——命令全文＋输出进物件库）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_fix_r01_r02.py::失败证据引用式入账（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝失败证据引用式入账（engine.py:3146 evidence_ref——命令全文＋输出进物件库）；行为钉＝<toolkit_devices>/ledgerdb/test_fix_r01_r02.py::失败证据引用式入账（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_fix_r01_r02.py::失败证据引用式入账（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -420,7 +420,7 @@ deadline = "补钉批"
 fact_id = "CTX-14"
 book = "context.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝预算须声明（policy.py 未声明每轮预算即拒＋context.py CTX-02/14 面）；「不可越」半面由装配面闸承担（CTX-02 行）——本条行为钉在门表外（接门批已补考题面）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_gate_wiring_laws.py::能力面缺 context_tokens 拒载（真跑·本批补钉）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝预算须声明（policy.py 未声明每轮预算即拒＋context.py CTX-02/14 面）；「不可越」半面由装配面闸承担（CTX-02 行）——本条行为钉在门表外（接门批已补考题面）；行为钉＝<toolkit_devices>/ledgerdb/test_gate_wiring_laws.py::能力面缺 context_tokens 拒载（真跑·本批补钉）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/policy.py:_validate_capability"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_gate_wiring_laws.py::能力面缺 context_tokens 拒载（真跑·本批补钉）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -429,7 +429,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "CTX-17"
 book = "context.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝ctx@2 payload_hash 三见证面（context.py 装载对表：有 hash 必有配对且对得上）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_payload_hash.py::ctx@2 payload_hash 三见证（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝ctx@2 payload_hash 三见证面（context.py 装载对表：有 hash 必有配对且对得上）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_payload_hash.py::ctx@2 payload_hash 三见证（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/context.py:payload_hash_of"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_payload_hash.py::ctx@2 payload_hash 三见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -438,7 +438,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "CTX-18"
 book = "context.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝covers_read 机械判＋engine evidence_req/read/declared_unknown 账面；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch7_evidence.py::covers_read 机械判（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝covers_read 机械判＋engine evidence_req/read/declared_unknown 账面；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch7_evidence.py::covers_read 机械判（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/context.py:covers_read", "engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch7_evidence.py::covers_read 机械判（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -447,7 +447,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "CTX-19"
 book = "context.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝declared_unknown 落账带 missing 清单（engine 账面）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch7_evidence.py::declared_unknown 落账带 missing（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝declared_unknown 落账带 missing 清单（engine 账面）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch7_evidence.py::declared_unknown 落账带 missing（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/engine.py:Engine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch7_evidence.py::declared_unknown 落账带 missing（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -456,7 +456,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "CTX-21"
 book = "context.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝读数留段（批 8B：devices span 入账、engine 单列分母）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch8b_preflight.py::读数留段（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝读数留段（批 8B：devices span 入账、engine 单列分母）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch8b_preflight.py::读数留段（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:read_file"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch8b_preflight.py::读数留段（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -634,7 +634,7 @@ watchers = ["执法登记", "意图链"]
 fact_id = "INT-27"
 book = "intent.toml"
 status = "enforced"
-note = "意图树与工单同会话绑定（封口后哈希不得漂）：执法点在场（engine/runtime/sihruntime/workorder.py:validate_envelope 校验 intent_tree_ref 引用与封口哈希／py/chat_entry.py:ChatEngine:_intent_tree_cells chat 出生点现取本会话最近一条 intent.compiled 事件填三格）；公式级见证三臂在位（py/witness/INT-27.toml：a 哈希对上／b 链接件哈希脱钩／c 未编成不误伤）；行为钉＝runtime/tests/test_b88a_intent_workorder_bridge.py（真跑）；bench 同会话只读绑定面（批88b）落地后另补登记注记——本批不引用未存在符号。"
+note = "意图树与工单同会话绑定（封口后哈希不得漂）：执法点在场（engine/<runtime_sihruntime>/workorder.py:validate_envelope 校验 intent_tree_ref 引用与封口哈希／<file_py_chat_entry_py>:ChatEngine:_intent_tree_cells chat 出生点现取本会话最近一条 intent.compiled 事件填三格）；公式级见证三臂在位（<witness_fixtures>/INT-27.toml：a 哈希对上／b 链接件哈希脱钩／c 未编成不误伤）；行为钉＝<file_runtime_tests_test_b88a_intent_workorder_bridge_py>（真跑）；bench 同会话只读绑定面（批88b）落地后另补登记注记——本批不引用未存在符号。"
 enforcers = ["engine/runtime/sihruntime/workorder.py:validate_envelope", "py/chat_entry.py:ChatEngine"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_b88a_intent_workorder_bridge.py::意图树随工单封口走真跑（封口哈希不得漂·旧五格逐字节不变）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1261,7 +1261,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "BLOB-01"
 book = "blobstore.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝存取往返（put/get 逐字节恒等，zstd 压缩不改一字）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::存取往返逐字节恒等（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝存取往返（put/get 逐字节恒等，zstd 压缩不改一字）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch66_blobinfra.py::存取往返逐字节恒等（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/blobstore.py:BlobStore"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::存取往返逐字节恒等（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1270,7 +1270,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "BLOB-02"
 book = "blobstore.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝内容寻址（sha256，同内容同址）；碰撞按密码学假设；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::内容寻址同内容同址（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝内容寻址（sha256，同内容同址）；碰撞按密码学假设；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch66_blobinfra.py::内容寻址同内容同址（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/blobstore.py:BlobStore"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::内容寻址同内容同址（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1279,7 +1279,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "BLOB-03"
 book = "blobstore.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝不可变（同内容重复写幂等、异内容写同址拒）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::不可变幂等＋同址异内容拒（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝不可变（同内容重复写幂等、异内容写同址拒）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch66_blobinfra.py::不可变幂等＋同址异内容拒（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/blobstore.py:BlobStore"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::不可变幂等＋同址异内容拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1288,7 +1288,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "BLOB-04"
 book = "blobstore.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝回收可审（只删无引用块、逐块留地址/字节数/原因/引用数四格账）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::回收只删无引用块＋四格账（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝回收可审（只删无引用块、逐块留地址/字节数/原因/引用数四格账）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch66_blobinfra.py::回收只删无引用块＋四格账（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/blobstore.py:collect"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch66_blobinfra.py::回收只删无引用块＋四格账（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1297,7 +1297,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "BLOB-05"
 book = "blobstore.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝单一写径（artifact 写入必过 blobstore 无旁路）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_ctx_batch82_handbook.py::单一写径无旁路（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝单一写径（artifact 写入必过 blobstore 无旁路）；行为钉＝<toolkit_devices>/ledgerdb/test_ctx_batch82_handbook.py::单一写径无旁路（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/artifacts.py:Artifacts"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_ctx_batch82_handbook.py::单一写径无旁路（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1633,7 +1633,7 @@ upgrade_when = "structural-acknowledged"
 fact_id = "LSE-01"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lease.py:check_exclusive（seal 闸：同分支二次签约即拒并点名既有租约）（租约工具非独立门，本批由真机运行时门承接）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::排他：同 branch 二次签约拒（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_lease_py>:check_exclusive（seal 闸：同分支二次签约即拒并点名既有租约）（租约工具非独立门，本批由真机运行时门承接）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::排他：同 branch 二次签约拒（真跑）（门跑时真执行该条）"
 enforcers = ["py/lease.py:check_exclusive", "py/lease.py:seal"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::排他：同 branch 二次签约拒（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1642,7 +1642,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-02"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lease.py:seal（sealed 行记基线 commit／持有者／签约时间，逐字对表 worktree 的 HEAD）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::基线钉死：sealed 行带真 commit（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_lease_py>:seal（sealed 行记基线 commit／持有者／签约时间，逐字对表 worktree 的 HEAD）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::基线钉死：sealed 行带真 commit（真跑）（门跑时真执行该条）"
 enforcers = ["py/lease.py:seal"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::基线钉死：sealed 行带真 commit（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1651,7 +1651,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-03"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lease.py:derive（主分支前进提交数 ≥ 阈值即判滞涨；阈值现读政策件）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::漂移即滞涨（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_lease_py>:derive（主分支前进提交数 ≥ 阈值即判滞涨；阈值现读政策件）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::漂移即滞涨（真跑）（门跑时真执行该条）"
 enforcers = ["py/lease.py:derive"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::漂移即滞涨（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1660,7 +1660,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-04"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lease.py:sweep（扫场三态判定＋到期留痕；只报不执、人判类永不动）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::到期三态扫场（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_lease_py>:sweep（扫场三态判定＋到期留痕；只报不执、人判类永不动）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::到期三态扫场（真跑）（门跑时真执行该条）"
 enforcers = ["py/lease.py:sweep"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::到期三态扫场（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1669,7 +1669,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-05"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/taskbook.py:collect（close 五绿＋合并＋清场＋账行齐了才落 returned 行）（taskbook 亦非独立门，本批由真机运行时门承接）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::collect 合并落 returned 行（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<taskbook_src>:collect（close 五绿＋合并＋清场＋账行齐了才落 returned 行）（taskbook 亦非独立门，本批由真机运行时门承接）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::collect 合并落 returned 行（真跑）（门跑时真执行该条）"
 enforcers = ["py/taskbook.py:collect", "py/lease.py:returned"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::collect 合并落 returned 行（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1678,7 +1678,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-06"
 book = "lease.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lease.py:check_deposit（在手租约数达押金上限即拒签并点名超限）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_lease.py::押金上限拒签（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_lease_py>:check_deposit（在手租约数达押金上限即拒签并点名超限）；行为钉＝<toolkit_devices>/ledgerdb/test_lease.py::押金上限拒签（真跑）（门跑时真执行该条）"
 enforcers = ["py/lease.py:check_deposit", "py/lease.py:seal"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_lease.py::押金上限拒签（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1687,7 +1687,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-07"
 book = "lease.toml"
 status = "enforced"
-note = "排队与恰好一次消费批（law/queue-consume）：执法点＝py/queue_consume.py:admit（带排队位入队先来先服务）／py/queue_consume.py:serve_next（队首转准入）／py/queue_consume.py:cancel（取消定序在目标准入之后）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_queue_consume.py::FIFO：同键先来先服务（真跑）（门跑时真执行该条）"
+note = "排队与恰好一次消费批（law/queue-consume）：执法点＝<queue_consume_src>:admit（带排队位入队先来先服务）／<queue_consume_src>:serve_next（队首转准入）／<queue_consume_src>:cancel（取消定序在目标准入之后）；行为钉＝<toolkit_devices>/ledgerdb/test_queue_consume.py::FIFO：同键先来先服务（真跑）（门跑时真执行该条）"
 enforcers = ["py/queue_consume.py:admit", "py/queue_consume.py:serve_next", "py/queue_consume.py:cancel"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_queue_consume.py::FIFO：同键先来先服务（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1696,7 +1696,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "LSE-08"
 book = "lease.toml"
 status = "enforced"
-note = "排队与恰好一次消费批（law/queue-consume）：执法点＝py/queue_consume.py:consume（幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法；作用域越闭集拒载）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_queue_consume.py::幂等重放：同键同哈希回原结果（真跑）（门跑时真执行该条）"
+note = "排队与恰好一次消费批（law/queue-consume）：执法点＝<queue_consume_src>:consume（幂等键三件定重放、同键换哈希冲突红、无完成记录且租约确定性到期→重派合法；作用域越闭集拒载）；行为钉＝<toolkit_devices>/ledgerdb/test_queue_consume.py::幂等重放：同键同哈希回原结果（真跑）（门跑时真执行该条）"
 enforcers = ["py/queue_consume.py:consume"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_queue_consume.py::幂等重放：同键同哈希回原结果（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1705,7 +1705,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "MEM-01"
 book = "memory.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/devices.py:_memory_score（校准类照 MEM-01 指数衰减；恒值类 τ=∞ 价值恒定）——记忆机关在 runtime 侧（py 门表原无钉，本批由真机运行时门承接）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::校准类指数衰减（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/devices.py:_memory_score（校准类照 MEM-01 指数衰减；恒值类 τ=∞ 价值恒定）——记忆机关在 runtime 侧（py 门表原无钉，本批由真机运行时门承接）；行为钉＝<toolkit_devices>/ledgerdb/test_memory_law.py::校准类指数衰减（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:_memory_score"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::校准类指数衰减（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1714,7 +1714,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "MEM-02"
 book = "memory.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/devices.py:_memory_compact（容量淘汰作用域收窄为用途=calibration 类；恒值类豁免，越限如实报不静默丢）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::淘汰作用域收窄（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/devices.py:_memory_compact（容量淘汰作用域收窄为用途=calibration 类；恒值类豁免，越限如实报不静默丢）；行为钉＝<toolkit_devices>/ledgerdb/test_memory_law.py::淘汰作用域收窄（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:_memory_compact"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::淘汰作用域收窄（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1723,7 +1723,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "MEM-03"
 book = "memory.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/devices.py:memory（append 分支：Jaccard ≥ θ_dup 合并，保留 V 高者当正本，落败方并档作证词）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::相似去重合并（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/devices.py:memory（append 分支：Jaccard ≥ θ_dup 合并，保留 V 高者当正本，落败方并档作证词）；行为钉＝<toolkit_devices>/ledgerdb/test_memory_law.py::相似去重合并（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:memory"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::相似去重合并（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1732,7 +1732,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "MEM-04"
 book = "memory.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/devices.py:memory_retrieve（注入配额：top N×V、每条 ≤L 字、份额 ≤s）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::注入配额（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/devices.py:memory_retrieve（注入配额：top N×V、每条 ≤L 字、份额 ≤s）；行为钉＝<toolkit_devices>/ledgerdb/test_memory_law.py::注入配额（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:memory_retrieve"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::注入配额（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1741,7 +1741,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "MEM-05"
 book = "memory.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/devices.py:memory_usage（用途分层判据：显式声明 > 标记命中 > kind 默认映射 > 缺省；越闭集值拒载）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::用途分层判据（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/devices.py:memory_usage（用途分层判据：显式声明 > 标记命中 > kind 默认映射 > 缺省；越闭集值拒载）；行为钉＝<toolkit_devices>/ledgerdb/test_memory_law.py::用途分层判据（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/devices.py:memory_usage"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_memory_law.py::用途分层判据（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1759,7 +1759,7 @@ deadline = "接门批"
 fact_id = "MEM-07"
 book = "memory.toml"
 status = "enforced"
-note = "删除立法批已接（真机运行时门）：执法点＝engine/runtime/sihruntime/named_deletion.py:assert_reconcile（点名删除对账——清单重写后消失集必须 ⊆ 点名删除集；缺位≠删除、沉默≠删除；MEM-05 恒值类永记，结构性禁删优先于本条）；行为钉＝toolkit/devices/ledgerdb/tests/unit/test_named_deletion.py::test_named_deletion_is_green（真跑）（门跑时真执行该条）"
+note = "删除立法批已接（真机运行时门）：执法点＝engine/<runtime_sihruntime>/named_deletion.py:assert_reconcile（点名删除对账——清单重写后消失集必须 ⊆ 点名删除集；缺位≠删除、沉默≠删除；MEM-05 恒值类永记，结构性禁删优先于本条）；行为钉＝<toolkit_devices>/ledgerdb/test_named_deletion.py::test_named_deletion_is_green（真跑）（门跑时真执行该条）"
 enforcers = ["engine/runtime/sihruntime/named_deletion.py:assert_reconcile"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_named_deletion.py::test_named_deletion_is_green（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1768,7 +1768,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-01"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/lesion.py:machine_lesions（机器四路现算聚合——measure ≡ 潮汐重算，病灶由偏差超阈判出）；行为钉＝runtime/tests/test_evolution_math.py::误差律装载与死区对表（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<lesion_src>:machine_lesions（机器四路现算聚合——measure ≡ 潮汐重算，病灶由偏差超阈判出）；行为钉＝<file_runtime_tests_test_evolution_math_py>::误差律装载与死区对表（真跑）（门跑时真执行该条）"
 enforcers = ["py/lesion.py:machine_lesions"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-01 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1777,7 +1777,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-02"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_idle（idle 段装载即验：action 必填＋is_legal 必为真——偏差不过阈＝零动作，idle 是合法态不判红）；行为钉＝runtime/tests/test_evolution_math.py::死区零动作对表（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_evolution_py>:_check_idle（idle 段装载即验：action 必填＋is_legal 必为真——偏差不过阈＝零动作，idle 是合法态不判红）；行为钉＝<file_runtime_tests_test_evolution_math_py>::死区零动作对表（真跑）（门跑时真执行该条）"
 enforcers = ["py/evolution.py:_check_idle"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-02 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1786,7 +1786,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-03"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:admit_post_hoc＋capacity_state（可逆性准入：不可逆动作拒入自旋域退四口；容量窗超限＝拒派）；行为钉＝runtime/tests/test_evolution_math.py::不可逆动作入自旋域拒（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_evolution_py>:admit_post_hoc＋capacity_state（可逆性准入：不可逆动作拒入自旋域退四口；容量窗超限＝拒派）；行为钉＝<file_runtime_tests_test_evolution_math_py>::不可逆动作入自旋域拒（真跑）（门跑时真执行该条）"
 enforcers = ["py/evolution.py:admit_post_hoc"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-03 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1795,7 +1795,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-04"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:build_suggestion（预注册预期段内容 sha256 钉入建议单账 expect_sha256——事后对照冻结预期，不靠被测者自证）；行为钉＝runtime/tests/test_evolution_math.py::回测改口红（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_evolution_py>:build_suggestion（预注册预期段内容 sha256 钉入建议单账 expect_sha256——事后对照冻结预期，不靠被测者自证）；行为钉＝<file_runtime_tests_test_evolution_math_py>::回测改口红（真跑）（门跑时真执行该条）"
 enforcers = ["py/evolution.py:build_suggestion"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-04 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1804,7 +1804,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-05"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/health.py:fingerprint_mismatches＋refreeze_signed（基线锚法源指纹，源变则失配报警；重冻只认人签签发件，机器永不自冻）；行为钉＝runtime/tests/test_evolution_math.py::基线锚与重冻人签（真跑）（门跑时真执行该条）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_health_py>:fingerprint_mismatches＋refreeze_signed（基线锚法源指纹，源变则失配报警；重冻只认人签签发件，机器永不自冻）；行为钉＝<file_runtime_tests_test_evolution_math_py>::基线锚与重冻人签（真跑）（门跑时真执行该条）"
 enforcers = ["py/health.py:fingerprint_mismatches"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-05 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1813,7 +1813,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-06"
 book = "evolution-control.toml"
 status = "enforced"
-note = "接门批已接（真机运行时门）：执法点＝py/evolution.py:_check_timer（章程定时器段装载即验：kinds 恰二分、durable 为真、delivery 必须 emit-event——到点投事件不直接启 run）；触发面执法批（批二）落地行为钉真跑：行为钉＝toolkit/devices/ledgerdb/tests/unit/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）（门跑时真执行该条——ref 已从不存在符号改指真名考题）"
+note = "接门批已接（真机运行时门）：执法点＝<file_py_evolution_py>:_check_timer（章程定时器段装载即验：kinds 恰二分、durable 为真、delivery 必须 emit-event——到点投事件不直接启 run）；触发面执法批（批二）落地行为钉真跑：行为钉＝<toolkit_devices>/ledgerdb/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）（门跑时真执行该条——ref 已从不存在符号改指真名考题）"
 enforcers = ["py/evolution.py:_check_timer", "py/evolution.py:cmd_timer"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_trigger_face_exec.py::test_timer_only_emits_event_never_starts_run（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1822,7 +1822,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-07"
 book = "evolution-control.toml"
 status = "enforced"
-note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [watch] 段（观察面闭集／投递面自激闸／追发 fire-once）＋章程 [watch] 声明段；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-07 夹具（正反各半）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑已落执法批（批二）：py/evolution.py:cmd_watch 执行面＋runtime/tests/test_trigger_face_exec.py 十一道考题（真跑）"
+note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [watch] 段（观察面闭集／投递面自激闸／追发 fire-once）＋章程 [watch] 声明段；机器执法点＝见证评估器 <file_py_witness_py>:run_case 真跑 EVC-07 夹具（正反各半）＋<file_runtime_tests_test_evolution_math_py> 八型考题（真跑）；行为钉真跑已落执法批（批二）：<file_py_evolution_py>:cmd_watch 执行面＋<file_runtime_tests_test_trigger_face_exec_py> 十一道考题（真跑）"
 enforcers = ["py/witness.py:run_case", "py/evolution.py:cmd_watch"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-07 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -1831,7 +1831,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "EVC-08"
 book = "evolution-control.toml"
 status = "enforced"
-note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [timer] 段（follow-up/schedule 二分／到期精度／追发 fire-once 带 missed 标志）；机器执法点＝见证评估器 py/witness.py:run_case 真跑 EVC-08 夹具（含未到期空真闸负例）＋runtime/tests/test_evolution_math.py 八型考题（真跑）；行为钉真跑已落执法批（批二）：py/evolution.py:cmd_timer 执行面＋runtime/tests/test_trigger_face_exec.py 十一道考题（真跑，含 test_timer_only_emits_event_never_starts_run 行为钉）"
+note = "触发面法源批（本批）：判据家＝政策件 core/law/evolution-policy.toml [timer] 段（follow-up/schedule 二分／到期精度／追发 fire-once 带 missed 标志）；机器执法点＝见证评估器 <file_py_witness_py>:run_case 真跑 EVC-08 夹具（含未到期空真闸负例）＋<file_runtime_tests_test_evolution_math_py> 八型考题（真跑）；行为钉真跑已落执法批（批二）：<file_py_evolution_py>:cmd_timer 执行面＋<file_runtime_tests_test_trigger_face_exec_py> 十一道考题（真跑，含 test_timer_only_emits_event_never_starts_run 行为钉）"
 enforcers = ["py/witness.py:run_case", "py/evolution.py:cmd_timer"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_evolution_math.py::EVC-08 见证（真跑）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -2223,7 +2223,7 @@ upgrade_when = "structural-acknowledged"
 fact_id = "AGT-40"
 book = "agent-runtime.toml"
 status = "enforced"
-note = "判卷分数定义域（覆盖率闸：覆盖不达标即无有效分，score=null）：执法点在场（engine/runtime/bench/runner.py:coverage_spec 现读失败分类册 [coverage].min_ratio／append_coverage 覆盖行只追加／judge_coverage 阈值判定／replay_score 重放出分）；公式级见证四臂在位（py/witness/AGT-40.toml：a 达标有定义／b 分数无定义／c 比例不达标却出分／d 覆盖账坏却出分）；行为钉＝runtime/tests/test_judge_coverage_gate.py（真跑）。"
+note = "判卷分数定义域（覆盖率闸：覆盖不达标即无有效分，score=null）：执法点在场（engine/<runtime_bench>/runner.py:coverage_spec 现读失败分类册 [coverage].min_ratio／append_coverage 覆盖行只追加／judge_coverage 阈值判定／replay_score 重放出分）；公式级见证四臂在位（<witness_fixtures>/AGT-40.toml：a 达标有定义／b 分数无定义／c 比例不达标却出分／d 覆盖账坏却出分）；行为钉＝<file_runtime_tests_test_judge_coverage_gate_py>（真跑）。"
 enforcers = ["engine/runtime/bench/runner.py:coverage_spec", "engine/runtime/bench/runner.py:append_coverage", "engine/runtime/bench/runner.py:judge_coverage", "engine/runtime/bench/runner.py:replay_score"]
 tests = [{ type = "gate-selftest", ref = "toolkit/devices/ledgerdb/tests/unit/test_judge_coverage_gate.py::判卷覆盖率闸真跑（覆盖不达标即无有效分·九组考题）", runned_by = "真机运行时" }]
 watchers = ["执法登记", "真机运行时"]
@@ -2233,7 +2233,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "CONV-01"
 book = "session-convergence.toml"
 status = "pure_law"
-note = "良基收敛（F(S) ⊆ Tests ∧ Tests 有限 ⇒ 包含序良基）：公式级见证两臂在位（py/witness/CONV-01.toml：a 正例前提成立良基成立／b 护栏臂判据被改坏公式红／c 空真臂无限域不发言）；执法点＝runtime/sihruntime/convergence.py 的 F 求值与 trajectory 面（F ⊆ Tests 由卷面 verify_targets 声明保证——runtime/tests/test_b61_verify_targets.py 考题24）；unittest 非一期合法钉型，落 pure_law 带转绿路径（归并后主仓重跑门禁）。"
+note = "良基收敛（F(S) ⊆ Tests ∧ Tests 有限 ⇒ 包含序良基）：公式级见证两臂在位（<witness_fixtures>/CONV-01.toml：a 正例前提成立良基成立／b 护栏臂判据被改坏公式红／c 空真臂无限域不发言）；执法点＝<runtime_sihruntime>/convergence.py 的 F 求值与 trajectory 面（F ⊆ Tests 由卷面 verify_targets 声明保证——<toolkit_devices>/failure-set/test_b61_verify_targets.py 考题24）；unittest 非一期合法钉型，落 pure_law 带转绿路径（归并后主仓重跑门禁）。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
 
@@ -2241,7 +2241,7 @@ upgrade_when = "structural-acknowledged"
 fact_id = "CONV-02"
 book = "session-convergence.toml"
 status = "pure_law"
-note = "真进步＝F 严格子集（progress ⟺ F(s2) ⊊ F(s1)）：公式级见证四臂在位（py/witness/CONV-02.toml：a 正例红转绿／b 护栏臂冒充进步公式红／c 持平臂 4041 型不判进步／d 回退臂不判进步）；执法点＝runtime/sihruntime/convergence.py stall_window 的 progress 判定（runtime/tests/test_b61_convergence_runtime.py 考题 02/03）；落 pure_law 带转绿路径。"
+note = "真进步＝F 严格子集（progress ⟺ F(s2) ⊊ F(s1)）：公式级见证四臂在位（<witness_fixtures>/CONV-02.toml：a 正例红转绿／b 护栏臂冒充进步公式红／c 持平臂 4041 型不判进步／d 回退臂不判进步）；执法点＝<runtime_sihruntime>/convergence.py stall_window 的 progress 判定（<tests>/unit/test_b61_convergence_runtime.py 考题 02/03）；落 pure_law 带转绿路径。"
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
 
@@ -2337,7 +2337,7 @@ watchers = ["执法登记", "真机运行时"]
 fact_id = "PGL-01"
 book = "ledger.toml"
 status = "pure_law"
-note = "内容寻址：page_id＝页体规范形哈希，落号与重算必一致、同号必同体。执法点＝py/page_ledger/page.py 的 compute_page_id／validate_page（自寻址重算，篡改页体必红）；行为钉＝runtime/tests/test_page_ledger_page.py::test_page_id_formula_and_recompute／test_same_input_same_page／test_all_kinds_page_id_recompute（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
+note = "内容寻址：page_id＝页体规范形哈希，落号与重算必一致、同号必同体。执法点＝<toolkit_devices>/ledger/src/page_ledger/page.py 的 compute_page_id／validate_page（自寻址重算，篡改页体必红）；行为钉＝<toolkit_devices>/page-ledger/tests/unit/test_page_ledger_page.py::test_page_id_formula_and_recompute／test_same_input_same_page／test_all_kinds_page_id_recompute（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/page.py:compute_page_id", "py/page_ledger/page.py:validate_page"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2346,7 +2346,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-03"
 book = "ledger.toml"
 status = "pure_law"
-note = "因果闭合：只有创世页可空父，父页号全在册（引用不指空），沿父边无环。执法点＝py/page_ledger/dag.py 的 validate（父缺失／环／非 genesis 空父三查）；行为钉＝runtime/tests/test_page_ledger_dag.py::test_missing_parent_red／test_parent_cycle_red／test_self_parent_cycle_red／test_non_genesis_empty_parents_red／test_genesis_empty_parents_green（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
+note = "因果闭合：只有创世页可空父，父页号全在册（引用不指空），沿父边无环。执法点＝<toolkit_devices>/ledger/src/page_ledger/dag.py 的 validate（父缺失／环／非 genesis 空父三查）；行为钉＝<toolkit_devices>/page-ledger/tests/unit/test_page_ledger_dag.py::test_missing_parent_red／test_parent_cycle_red／test_self_parent_cycle_red／test_non_genesis_empty_parents_red／test_genesis_empty_parents_green（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/dag.py:validate"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2355,7 +2355,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-04"
 book = "ledger.toml"
 status = "pure_law"
-note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（F_PGL_04，零 import，公式级证书住 ledger.toml [[formula_certificate]]，语句链接件住 links/PGL-04.link.toml）；执法点＝py/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝runtime/tests/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），转 enforced 待人重定性。"
+note = "并集幂等（可证）：按页号并集不增不删——机器证明住核心档 core/law/axioms/PGL-04.lean（F_PGL_04，零 import，公式级证书住 ledger.toml [[formula_certificate]]，语句链接件住 links/PGL-04.link.toml）；执法点＝<toolkit_devices>/ledger/src/page_ledger/dag.py 的 union（同号同字节去重／异字节同号抛错，行为钉＝<toolkit_devices>/page-ledger/tests/unit/test_page_ledger_dag.py union 考题）；witness 钉型非一期合法钉型，落 pure_law 带证书与考题双见证。F 批台账门已落接门钉面（core/law/gate-wiring.toml [[gate]] name=台账），转 enforced 待人重定性。"
 enforcers = ["py/page_ledger/dag.py:union"]
 watchers = ["执法登记"]
 upgrade_when = "structural-acknowledged"
@@ -2381,7 +2381,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-13"
 book = "ledger.toml"
 status = "pure_law"
-note = "批清单完整：实批恰一份清单、清单页号集与批面集合相等（重算根＋条数）、清单是批内每页的后代；空批与控制批不建清单。执法点＝py/page_ledger/manifest.py 的 verify_manifest；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_subset_coverage_red／test_two_manifests_red／test_missing_manifest_for_other_batch_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
+note = "批清单完整：实批恰一份清单、清单页号集与批面集合相等（重算根＋条数）、清单是批内每页的后代；空批与控制批不建清单。执法点＝<toolkit_devices>/ledger/src/page_ledger/manifest.py 的 verify_manifest；行为钉＝<toolkit_devices>/page-ledger/tests/contracts/test_page_ledger_manifest_checkpoint.py::test_subset_coverage_red／test_two_manifests_red／test_missing_manifest_for_other_batch_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/manifest.py:verify_manifest"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2390,7 +2390,7 @@ upgrade_when = "test-appears"
 fact_id = "PGL-14"
 book = "ledger.toml"
 status = "pure_law"
-note = "检查点单调：不岔头（后检查点必收当前检查点头进祖先）＋覆盖面开时非控制页页页有锚。执法点＝py/page_ledger/checkpoint.py 的 verify_monotonic／uncovered；行为钉＝runtime/tests/test_page_ledger_manifest_checkpoint.py::test_fork_red_and_merge_checkpoint_heals／test_monotonic_history_green／test_uncovered_pages_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
+note = "检查点单调：不岔头（后检查点必收当前检查点头进祖先）＋覆盖面开时非控制页页页有锚。执法点＝<toolkit_devices>/ledger/src/page_ledger/checkpoint.py 的 verify_monotonic／uncovered；行为钉＝<toolkit_devices>/page-ledger/tests/contracts/test_page_ledger_manifest_checkpoint.py::test_fork_red_and_merge_checkpoint_heals／test_monotonic_history_green／test_uncovered_pages_red（在盘真跑绿；接门钉面已由 F 批落位——core/law/gate-wiring.toml [[gate]] name=台账〔pin＝verify 接线本体＋门考题面〕，转 enforced 待人重定性）"
 enforcers = ["py/page_ledger/checkpoint.py:verify_monotonic", "py/page_ledger/checkpoint.py:uncovered"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"

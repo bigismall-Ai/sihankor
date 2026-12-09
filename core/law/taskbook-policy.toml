@@ -396,7 +396,7 @@ label = "补笔检查（guide --agents 重渲 diff 空＋handbook --check）"
 kind = "supplement_check"
 agents_cmd = ["python3", "py/guide.py", "--agents"]
 handbook_cmd = ["python3", "engine/runtime/cli/sih", "handbook", "--check"]
-repro = "python3 py/guide.py --agents && git diff --exit-code -- AGENTS.md && python3 engine/runtime/cli/sih handbook --check"
+repro = "python3 <file_py_guide_py> --agents && git diff --exit-code -- AGENTS.md && python3 <file_runtime_bin_sih> handbook --check"
 
 [[close_checks]]
 id = "commit_prefix"

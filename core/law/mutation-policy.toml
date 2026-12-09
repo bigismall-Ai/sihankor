@@ -24,7 +24,7 @@
 schema = "mutation-policy@1"
 spec = "experiments/exp-borrow-three-SPEC.md"
 provenance = "research/pstack-claude（形态范本，只读）"
-note = "断言的机械判读住 runtime/tests/_mutation_kit.py＋runtime/tests/test_mutation_policy.py（常驻绊线，跑 runtime 测试套即验）。"
+note = "断言的机械判读住 <runtime_tests_fixtures>/_mutation_kit.py＋<tests_acceptance>/core-core-law-mutation-policy-toml/test_mutation_policy.py（常驻绊线，跑 runtime 测试套即验）。"
 
 # ── mutations 文件形态标准（第二样：轻量文件形态）─────────────────────────────
 # 每条变异＝四行头＋最小 diff；# 起注释；变异间空一行。头三行必填、only 可省（省＝plain）：
@@ -43,7 +43,7 @@ only_closed_set = ["plain", "cargo", "git-clone"]
 diff_minus_prefix = "- "
 diff_plus_prefix = "+ "
 uniqueness = "minus 块在靶件内出现次数恰为 1（0＝靶漂了，>1＝锚不唯一——都红）"
-note = "新变异一律用此形态；执法面＝runtime/tests/_mutation_kit.py 的 parse_mutations（装载即验）。"
+note = "新变异一律用此形态；执法面＝<runtime_tests_fixtures>/_mutation_kit.py 的 parse_mutations（装载即验）。"
 
 # ── 面册（断言 A1/A2 的对象；一行一面，evidence 指针装载即验）─────────────────
 
@@ -213,7 +213,7 @@ note = "法条↔门表接线覆盖面机核三关（钉面在位／执法面在
 name = "判卷"
 kind = "builtin"
 evidence = "engine/runtime/bench/runner.py:selfcheck_one"
-note = "金标自验三向：金标→必过、无补丁→必 fail、错补丁→必 fail（判卷器自己的变异对照；runtime/tests/test_bench_bank.py ②离线小靶场常驻）。"
+note = "金标自验三向：金标→必过、无补丁→必 fail、错补丁→必 fail（判卷器自己的变异对照；<runtime_bench>/test_bench_bank.py ②离线小靶场常驻）。"
 
 [[face]]
 name = "词典守卫"
