@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 ROOT = _wake.project_dir()
-PY_DIR = _wake.path('py_face')
+PY_DIR = ROOT / 'py'
 TOOL = 'ledger-cutover'
 EXECUTE_ENV = 'SIH_CUTOVER_EXECUTE'
 FLAG_ENV = 'SIH_PAGE_LEDGER'

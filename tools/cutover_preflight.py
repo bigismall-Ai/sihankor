@@ -26,7 +26,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Iterator, Sequence
 REPO = _wake.project_dir()
-PY_DIR = _wake.path('py_face')
+PY_DIR = REPO / 'py'
 if str(PY_DIR) not in sys.path:
     sys.path.insert(0, str(PY_DIR))
 from page_ledger import cli as page_cli

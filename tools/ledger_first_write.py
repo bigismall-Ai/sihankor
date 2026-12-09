@@ -35,7 +35,7 @@ import os
 import sys
 from pathlib import Path
 ROOT = _wake.project_dir()
-sys.path.insert(0, str(_wake.path('py_face')))
+sys.path.insert(0, str(ROOT / 'py'))
 
 def _require_wrapper(argv: list[str]) -> int | None:
     """不经包装（双写未开）即拒：退 2，零写盘。返回 None＝放行。
