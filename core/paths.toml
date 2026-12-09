@@ -5909,3 +5909,26 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:254"
 notes = "B-24 追加：件级键（照 signoffs 行形；env／legacy_env 留空）。"
+
+[[paths]]
+id = "bench_data"
+current = "datasets/bench"
+target = "datasets/bench"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "datasets/bench"
+lifecycle = "append-only"
+source_state = "present"
+action = "move"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:398; path-map.csv:406"
+notes = "B-25 追加：题库数据根（questions／gold／materials 的上一级）；env／legacy_env 留空。"
