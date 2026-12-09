@@ -61,12 +61,12 @@ from dataclasses import dataclass
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / 'core' / 'mathematical-model'
-LAW = ROOT / 'core' / 'law'
-SIG = LAW / 'signature.toml'
-SORTS = LAW / 'sorts.toml'
-OUT = ROOT / 'generated' / 'lean'
+PY = _wake.path_join('toolkit_devices', 'lean-sketch', 'src')
+MODEL = _wake.path('core_mathematical_model')
+LAW = _wake.path('core_law')
+SIG = _wake.path_join('core_law', 'signature.toml')
+SORTS = _wake.path_join('core_law', 'sorts.toml')
+OUT = _wake.path_join('generated', 'lean')
 TOOL = 'lean_sketch'
 TIMEOUT = 300
 sys.path.insert(0, str(PY))

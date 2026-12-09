@@ -233,8 +233,8 @@ EDGE_DEFAULT = ('前置：上游任务完成', '后置：下游开工条件成�
 HISTORY_ANCHORS = [{'id': 'h12', 'text': '给聊天口加 --export：会话账重放渲成 Markdown 导出', 'target': 'py/chat_entry.py', 'tau': 'code'}]
 REJECTED_CASES = [{'id': 'r1', 'text': '改测试断言', 'keywords': ['改', '断言'], 'why': '用改断言凑绿＝掩盖问题非修复'}]
 CHAT_MEMORY_PATH = _wake.path('state_chat_memory')
-WORKORDER_POLICY = cw.ROOT / 'core' / 'law' / 'workorder-policy.toml'
-SEMANTIC_GATE_LAW = cw.ROOT / 'core' / 'law' / 'semantic-gate.toml'
+WORKORDER_POLICY = _wake.path_join('core_law', 'workorder-policy.toml')
+SEMANTIC_GATE_LAW = _wake.path_join('core_law', 'semantic-gate.toml')
 WO_HYP_PREFIX = 'ih:'
 
 def hyp_id(intent_text: str) -> str:
@@ -246,14 +246,14 @@ def source_hyp(events: list[dict]) -> str:
     """工单来源假设 id：最近一条 intent.received 的全文派生（与封口读数同式）。"""
     intent_text = next((str(e['payload'].get('text', '')) for e in reversed(events) if e['type'] == 'intent.received'), '')
     return hyp_id(intent_text)
-TOWER_RUNNER = Path(__file__).resolve().parent / 'chat_tower_runner.py'
+TOWER_RUNNER = _wake.path('file_py_chat_tower_runner_py')
 TOWER_PYTHON_DEFAULT = '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python'
 TOWER_READ_TIMEOUT = 120
 TOWER_ABSENT = ('判同塔不在场', '指纹不符')
-FILL_RUNNER = Path(__file__).resolve().parent / 'chat_fill_runner.py'
+FILL_RUNNER = _wake.path('file_py_chat_fill_runner_py')
 FILL_PYTHON_DEFAULT = '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python'
 FILL_READ_TIMEOUT = 180
-JUDGE_RUNNER = Path(__file__).resolve().parent / 'chat_judge_runner.py'
+JUDGE_RUNNER = _wake.path('file_py_chat_judge_runner_py')
 HELD_REASONS = ('树良构', '席位分歧')
 CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩'
 VCN = {'pass': '过', 'fail': '败', 'unknown': '不明'}
