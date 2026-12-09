@@ -227,7 +227,7 @@ def build(bank_path: Path = DEFAULT_BANK, *, dry_run: bool = False) -> dict:
     import tomllib
     doc = tomllib.loads(Path(bank_path).read_text(encoding="utf-8"))
     rules = dict(doc.get("selection") or {})
-    cache = Path(os.environ.get("SIH_BENCH_ROOT") or _PATHS.get("bench_generated_compat")) / "cache"
+    cache = _PATHS.path("bench_generated_compat") / "cache"
     parquet, dataset_sha = fetch_dataset(rules, cache)
     import pyarrow.parquet as pq
     rows = pq.read_table(parquet).to_pylist()

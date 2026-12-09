@@ -31,6 +31,8 @@ def _repo_root() -> Path:
     raise GuardError(f"找不到仓根（往上没有 core/law）：{here}")
 
 
+import boot  # noqa: E402  唯一引导件（agents 数据位经 runtime_config 键取：R143.5）
+
 ROOT = _repo_root()
 LAW = ROOT / "core" / "law"
 SECRETS_FILE = LAW / "guard-secrets.toml"
@@ -38,7 +40,7 @@ ACTIONS_FILE = LAW / "guard-actions.toml"
 CASES_FILE = LAW / "guard-cases.toml"
 POLICY_FILE = LAW / "guard-policy.toml"
 SEATS_POLICY = LAW / "seat-policy.toml"
-LOCK_FILE = ROOT / "runtime" / "agents" / "guard-lexicon.lock.json"
+LOCK_FILE = boot.paths().join("runtime_config", "guard-lexicon.lock.json")
 
 TOOL = "guard"
 LOCK_SCHEMA = "guard-lexicon-lock@1"
@@ -906,7 +908,7 @@ def live_keys_from_providers(env: dict | None = None) -> list[str]:
     读不到／没有变量名＝如实空（没有活钥匙可拦，不静默崩）。
     """
     env = dict(os.environ) if env is None else dict(env)
-    path = ROOT / "runtime" / "agents" / "providers.toml"
+    path = boot.paths().join("runtime_config", "providers.toml")
     try:
         doc = load_toml(path)[0]
     except GuardError:

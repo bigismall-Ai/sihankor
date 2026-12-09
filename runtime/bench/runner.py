@@ -96,7 +96,7 @@ BENCH_DIR = RUNTIME / "bench"
 
 def bench_root() -> Path:
     """生成物根：下载缓存 ＋ 靶场 ＋ 成绩账（默认 generated/bench/，不入 git）。"""
-    return Path(os.environ.get(ROOT_ENV) or _PATHS.get("bench_generated_compat"))
+    return Path(_PATHS.path("bench_generated_compat"))
 
 
 def sessions_root() -> Path:

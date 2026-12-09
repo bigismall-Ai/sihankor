@@ -89,6 +89,7 @@ class CheckResult:
 
 
 _REPO_ROOT = boot.repo_root(Path(__file__))
+_PATHS = boot.paths()
 
 
 def repo_root() -> Path:
@@ -410,8 +411,37 @@ def _capability_budget(root: Path, name: str, definition: dict) -> dict:
     return {}
 
 
+def _fixed_input_path(root: Path, rel: str) -> Path:
+    """固定输入定位：现布局 root/rel 直读；目标布局按搬位落键（agents→runtime_config、
+    树内件→engine_runtime）。两处都不在＝原样回 root/rel（报缺时路径语义不变）。
+    """
+    direct = root / rel
+    if direct.is_file():
+        return direct
+    parts = Path(rel).parts
+    if parts and parts[0] == "runtime":
+        candidate = _PATHS.join("runtime_config", parts[-1])
+        if candidate.is_file():
+            return candidate
+        candidate = _PATHS.join("engine_runtime", *parts[1:])
+        if candidate.is_file():
+            return candidate
+    return direct
+
+
+def _fixed_input_dir(root: Path, rel: str) -> Path:
+    """同上，目录形（题库册目录等）。"""
+    direct = root / rel
+    if direct.is_dir():
+        return direct
+    parts = Path(rel).parts
+    if parts and parts[0] == "runtime":
+        return _PATHS.join("engine_runtime", *parts[1:])
+    return direct
+
+
 def _capability_rows(root: Path) -> list[dict]:
-    caps_doc = _read_toml(root / "runtime/agents/capabilities.toml")
+    caps_doc = _read_toml(_PATHS.join("runtime_config", "capabilities.toml"))
     raw_caps = caps_doc.get("capability") or {}
     caps: dict[str, dict] = {}
     for name, definition in raw_caps.items():
@@ -424,7 +454,7 @@ def _capability_rows(root: Path) -> list[dict]:
             "budget": _capability_budget(root, str(name), definition),
         }
 
-    plans_doc = _read_toml(root / "runtime/agents/plan.toml")
+    plans_doc = _read_toml(_fixed_input_path(root, "runtime/agents/plan.toml"))
     locations: dict[str, set[str]] = {name: set() for name in caps}
     criteria: dict[str, set[str]] = {name: set() for name in caps}
     for plan_id, plan in (plans_doc.get("plan") or {}).items():
@@ -443,7 +473,7 @@ def _capability_rows(root: Path) -> list[dict]:
             if step.get("gate"):
                 criteria[cname].add(str(step["gate"]))
 
-    tasks_doc = _read_toml(root / "runtime/agents/tasks.toml")
+    tasks_doc = _read_toml(_fixed_input_path(root, "runtime/agents/tasks.toml"))
     plan_gates: dict[str, set[str]] = {}
     for _task_id, task in (tasks_doc.get("task") or {}).items():
         if not isinstance(task, dict):
@@ -478,7 +508,7 @@ def _budget_rows(root: Path) -> list[dict]:
     分数串）／停滞轮数（investigation_stall_rounds）。没声明的写「—」——缺键＝
     不投（失败关闭，不猜默认值）。
     """
-    caps_doc = _read_toml(root / "runtime/agents/capabilities.toml")
+    caps_doc = _read_toml(_fixed_input_path(root, "runtime/agents/capabilities.toml"))
     rows: list[dict] = []
     for name, definition in (caps_doc.get("capability") or {}).items():
         if not isinstance(definition, dict):
@@ -504,7 +534,7 @@ def _plan_ratio_rows(root: Path) -> list[dict]:
     `delivery_nudge_ratio`）：本单计划没声明就沿用 `recreate_loop` 段（生产值
     所在段）。没声明的写「—」——缺段／值 "0"＝关（失败关闭，不猜默认值）。
     """
-    plan_doc = _read_toml(root / "runtime/agents/plan.toml")
+    plan_doc = _read_toml(_fixed_input_path(root, "runtime/agents/plan.toml"))
     rows: list[dict] = []
     for name, plan in (plan_doc.get("plan") or {}).items():
         if not isinstance(plan, dict):
@@ -521,7 +551,7 @@ def _plan_ratio_rows(root: Path) -> list[dict]:
 
 
 def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
-    plates = _load_plates(root / "runtime/sihruntime/devices.py")
+    plates = _load_plates(_fixed_input_path(root, "runtime/sihruntime/devices.py"))
     members: dict[str, set[str]] = {}
     for cap in caps:
         for tool in cap["tool_list"]:
@@ -538,7 +568,7 @@ def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
 
 
 def _render_rows(root: Path) -> list[dict]:
-    doc = _read_toml(root / "runtime/agents/render_policy.toml")
+    doc = _read_toml(_fixed_input_path(root, "runtime/agents/render_policy.toml"))
     rows = []
     for slot in doc.get("slot") or []:
         if not isinstance(slot, dict):
@@ -570,7 +600,7 @@ def _bench_rows(root: Path) -> list[dict]:
     题数与三考场／类别／环境形的分布来自题目册（真读，不抄）；真模型档的护栏
     与成绩账字段闭集来自册子 [run]。
     """
-    bench = root / BENCH_INPUT
+    bench = _fixed_input_path(root, BENCH_INPUT)
     doc = _read_toml(bench)
     index = doc.get("question") or []
     run = doc.get("run") or {}
@@ -619,15 +649,16 @@ def input_files(root: Path) -> list[Path]:
     """本次生成实际读取的全部输入（固定件＋签核包仓里的包＋题库册与题目册）。"""
     paths = []
     for rel in FIXED_INPUTS:
-        path = root / rel
+        path = _fixed_input_path(root, rel)
         if not path.is_file():
             raise HandbookError(f"缺输入文件：{rel}")
         paths.append(path)
-    bench = root / BENCH_INPUT
+    bench = _fixed_input_path(root, BENCH_INPUT)
     if not bench.is_file():
         raise HandbookError(f"缺输入文件：{BENCH_INPUT}")
     paths.append(bench)
-    books = sorted(path for path in (root / BENCH_QUESTIONS_DIR).rglob("*.toml")
+    questions_dir = _fixed_input_dir(root, BENCH_QUESTIONS_DIR)
+    books = sorted(path for path in questions_dir.rglob("*.toml")
                    if path.is_file())
     if not books:
         raise HandbookError(f"缺输入文件：{BENCH_QUESTIONS_DIR}/**/*.toml")
@@ -663,7 +694,7 @@ def build_model(root: Path) -> dict:
         "tools": _tool_rows(root, caps),
         "laws": laws,
         "render": _render_rows(root),
-        "gates": _load_gates(root / "runtime/sihruntime/gates.py"),
+        "gates": _load_gates(_fixed_input_path(root, "runtime/sihruntime/gates.py")),
         "signed": sum(1 for row in laws if row["status"] == "已签"),
         "unsigned": sum(1 for row in laws if row["status"] == "待签"),
         "assets": assets,

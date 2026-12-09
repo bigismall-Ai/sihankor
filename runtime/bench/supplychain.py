@@ -40,7 +40,7 @@ POLICY_PATH = _PATHS.join("core_law", "judge-supply-chain.toml")
 #: 账根环境变量（与 runner.bench_root 同一根纪律：SIH_BENCH_ROOT 优先，
 #: 缺省仓根 generated/bench/——生成物面，不入 git）。
 ROOT_ENV = "SIH_BENCH_ROOT"
-DEFAULT_ROOT = _PATHS.get("bench_generated_compat")
+DEFAULT_ROOT = _PATHS.path("bench_generated_compat")
 
 
 class SupplyChainError(Exception):

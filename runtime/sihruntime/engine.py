@@ -55,17 +55,21 @@ from .providers import (ProviderError, make_provider, normalize_reasoning_effort
                         WIRE_OPENAI, WIRE_KINDS)
 from .keybroker import BrokerError, KeyBroker
 
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_PATHS = boot.paths()
 RUNTIME = Path(__file__).resolve().parent.parent
-DEFAULT_AGENTS = RUNTIME / "agents" / "agents.toml"
+#: agents 数据位＝runtime_config 键（runtime/agents → engine/runtime/config；R143.5）。
+DEFAULT_AGENTS = _PATHS.join("runtime_config", "agents.toml")
 #: 批 81：能力面定义件（新名）；缺省加载优先它，agents.toml 作兼容别名。
-DEFAULT_CAPABILITIES = RUNTIME / "agents" / "capabilities.toml"
-DEFAULT_PLAN = RUNTIME / "agents" / "plan.toml"
-DEFAULT_CTX_PROFILES = RUNTIME / "agents" / "ctx-profiles.toml"
-DEFAULT_TASKS = RUNTIME / "agents" / "tasks.toml"
-DEFAULT_PROVIDERS = RUNTIME / "agents" / "providers.toml"
-DEFAULT_SIGNERS = RUNTIME / "agents" / "signers.toml"
-DEFAULT_CONTROL_ROSTER = RUNTIME / "agents" / "control-sessions.txt"
-DEFAULT_PLATES_LOCK = RUNTIME / "agents" / "plates.lock.json"
+DEFAULT_CAPABILITIES = _PATHS.join("runtime_config", "capabilities.toml")
+DEFAULT_PLAN = _PATHS.join("runtime_config", "plan.toml")
+DEFAULT_CTX_PROFILES = _PATHS.join("runtime_config", "ctx-profiles.toml")
+DEFAULT_TASKS = _PATHS.join("runtime_config", "tasks.toml")
+DEFAULT_PROVIDERS = _PATHS.join("runtime_config", "providers.toml")
+DEFAULT_SIGNERS = _PATHS.join("runtime_config", "signers.toml")
+DEFAULT_CONTROL_ROSTER = _PATHS.join("runtime_config", "control-sessions.txt")
+DEFAULT_PLATES_LOCK = _PATHS.join("runtime_config", "plates.lock.json")
 DEFAULT_DEMO = RUNTIME / ".playground" / "repo"
 
 # 批 7（CTX-18／CTX-19）：取数覆盖重试上限。第一次拒收后允许模型补读再交卷；
@@ -1202,7 +1206,7 @@ class Engine:
         self.signers_path = Path(signers_path or os.environ.get("SIH_SIGNERS")
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
-                                or (self.root / "agents" / "plates.lock.json"))
+                                or _PATHS.join("runtime_config", "plates.lock.json"))
         # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。不给＝现读默认
         # 位置（环境变量 > 仓根 `.sih/` > 家目录 `.sih/`）。
         self.approval_keys = Path(approval_keys) if approval_keys else None

@@ -171,9 +171,13 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
     # 字面量 `ledger.append("patch.testfile_blocked", …)` 则无需登记。
 }
 
-DEFAULT_SIGNERS = Path(__file__).resolve().parent.parent / "agents" / "signers.toml"
-DEFAULT_ROSTER = Path(__file__).resolve().parent.parent / "agents" / "control-sessions.txt"
-DEFAULT_LOCK = Path(__file__).resolve().parent.parent / "agents" / "plates.lock.json"
+import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯一通道。  # noqa: E402
+
+_PATHS = boot.paths()
+#: agents 数据位＝runtime_config 键（runtime/agents → engine/runtime/config；R143.5）。
+DEFAULT_SIGNERS = _PATHS.join("runtime_config", "signers.toml")
+DEFAULT_ROSTER = _PATHS.join("runtime_config", "control-sessions.txt")
+DEFAULT_LOCK = _PATHS.join("runtime_config", "plates.lock.json")
 DEFAULT_FROZEN = Path(__file__).resolve().parent.parent / "reports" / "frozen-229.json"
 
 
