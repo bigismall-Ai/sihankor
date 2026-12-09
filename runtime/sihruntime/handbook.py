@@ -89,7 +89,6 @@ class CheckResult:
 
 
 _REPO_ROOT = boot.repo_root(Path(__file__))
-_PATHS = boot.paths()
 
 
 def repo_root() -> Path:
@@ -421,7 +420,7 @@ def _paths_for(root: Path):
 
 
 def _capability_rows(root: Path) -> list[dict]:
-    caps_doc = _read_toml(_PATHS.join("runtime_config", "capabilities.toml"))
+    caps_doc = _read_toml(_paths_for(root).join("runtime_config", "capabilities.toml"))
     raw_caps = caps_doc.get("capability") or {}
     caps: dict[str, dict] = {}
     for name, definition in raw_caps.items():
