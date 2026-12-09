@@ -1507,7 +1507,7 @@ anchor = "fact"
 fact_id = "AGT-45"
 
 [[unit]]
-name = "engine/engine/runtime/sihruntime/tools.py:invoke_device_limited"
+name = "engine/runtime/sihruntime/tools.py:invoke_device_limited"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
@@ -1815,7 +1815,7 @@ anchor = "fact"
 fact_id = "AGT-07"
 
 [[unit]]
-name = "engine/engine/runtime/sihruntime/tools.py:Tools"
+name = "engine/runtime/sihruntime/tools.py:Tools"
 kind = "engine"
 coverage = "modeled"
 anchor = "fact"
