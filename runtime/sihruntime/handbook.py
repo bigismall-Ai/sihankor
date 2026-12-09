@@ -43,18 +43,18 @@ HEADER = (
 #: budget-policy 承能力面 budget_pointer 的正文数值（能力面表与第十节渲它）
 #: ——读了的件必须在册，否则 inputs_sha 不绑真实输入（漏绑＝改册不换指纹）。
 FIXED_INPUTS = (
-    "runtime/agents/capabilities.toml",
-    "runtime/agents/plan.toml",
-    "runtime/agents/tasks.toml",
-    "runtime/agents/render_policy.toml",
-    "core/mathematical-model/context.toml",
-    "core/mathematical-model/blobstore.toml",
-    "core/law/signoffs.ndjson",
-    "core/law/signoff-policy.toml",
-    "core/law/assets.toml",
-    "core/law/budget-policy.toml",
-    "runtime/sihruntime/devices.py",
-    "runtime/sihruntime/gates.py",
+    ("runtime_config", "capabilities.toml"),
+    ("runtime_config", "plan.toml"),
+    ("runtime_config", "tasks.toml"),
+    ("runtime_config", "render_policy.toml"),
+    ("core_mathematical_model", "context.toml"),
+    ("core_mathematical_model", "blobstore.toml"),
+    ("core_law", "signoffs.ndjson"),
+    ("core_law", "signoff-policy.toml"),
+    ("core_law", "assets.toml"),
+    ("core_law", "budget-policy.toml"),
+    ("engine_runtime", "sihruntime", "devices.py"),
+    ("engine_runtime", "sihruntime", "gates.py"),
 )
 
 SIGNED_KINDS = frozenset({"human_signed", "auto_signed"})
@@ -73,8 +73,8 @@ SECTIONS = (
 )
 
 #: 题库册与题目册（第九节的输入——题库的事实面现读，不手写进文档）。
-BENCH_INPUT = "runtime/bench/bank.toml"
-BENCH_QUESTIONS_DIR = "runtime/bench/questions"
+BENCH_INPUT = ("engine_runtime", "bench", "bank.toml")
+BENCH_QUESTIONS_DIR = ("engine_runtime", "bench", "questions")
 
 
 class HandbookError(Exception):
@@ -402,7 +402,7 @@ def _capability_budget(root: Path, name: str, definition: dict) -> dict:
         return dict(budget)
     pointer = definition.get("budget_pointer")
     if isinstance(pointer, str) and pointer.strip():
-        path = root / "core" / "law" / "budget-policy.toml"
+        path = _paths_for(root).join("core_law", "budget-policy.toml")
         try:
             return dict(resolve_budget_pointer(pointer, path))
         except BudgetPolicyError as exc:
@@ -411,33 +411,13 @@ def _capability_budget(root: Path, name: str, definition: dict) -> dict:
     return {}
 
 
-def _fixed_input_path(root: Path, rel: str) -> Path:
-    """固定输入定位：现布局 root/rel 直读；目标布局按搬位落键（agents→runtime_config、
-    树内件→engine_runtime）。两处都不在＝原样回 root/rel（报缺时路径语义不变）。
+def _paths_for(root: Path):
+    """给定根自己的键表句柄（R143.5/B019 审改）：按 root 解析 root 的 core/paths.toml。
+
+    ``boot.paths(root)`` 一律以此取位——同一份代码服务现布局与目标布局（键表两列），
+    也服务沙箱／临时根（该根自带键表，或调用方经 ``registry_path`` 复用真注册表）。
     """
-    direct = root / rel
-    if direct.is_file():
-        return direct
-    parts = Path(rel).parts
-    if parts and parts[0] == "runtime":
-        candidate = _PATHS.join("runtime_config", parts[-1])
-        if candidate.is_file():
-            return candidate
-        candidate = _PATHS.join("engine_runtime", *parts[1:])
-        if candidate.is_file():
-            return candidate
-    return direct
-
-
-def _fixed_input_dir(root: Path, rel: str) -> Path:
-    """同上，目录形（题库册目录等）。"""
-    direct = root / rel
-    if direct.is_dir():
-        return direct
-    parts = Path(rel).parts
-    if parts and parts[0] == "runtime":
-        return _PATHS.join("engine_runtime", *parts[1:])
-    return direct
+    return boot.paths(root)
 
 
 def _capability_rows(root: Path) -> list[dict]:
@@ -454,7 +434,7 @@ def _capability_rows(root: Path) -> list[dict]:
             "budget": _capability_budget(root, str(name), definition),
         }
 
-    plans_doc = _read_toml(_fixed_input_path(root, "runtime/agents/plan.toml"))
+    plans_doc = _read_toml(_paths_for(root).join("runtime_config", "plan.toml"))
     locations: dict[str, set[str]] = {name: set() for name in caps}
     criteria: dict[str, set[str]] = {name: set() for name in caps}
     for plan_id, plan in (plans_doc.get("plan") or {}).items():
@@ -473,7 +453,7 @@ def _capability_rows(root: Path) -> list[dict]:
             if step.get("gate"):
                 criteria[cname].add(str(step["gate"]))
 
-    tasks_doc = _read_toml(_fixed_input_path(root, "runtime/agents/tasks.toml"))
+    tasks_doc = _read_toml(_paths_for(root).join("runtime_config", "tasks.toml"))
     plan_gates: dict[str, set[str]] = {}
     for _task_id, task in (tasks_doc.get("task") or {}).items():
         if not isinstance(task, dict):
@@ -508,7 +488,7 @@ def _budget_rows(root: Path) -> list[dict]:
     分数串）／停滞轮数（investigation_stall_rounds）。没声明的写「—」——缺键＝
     不投（失败关闭，不猜默认值）。
     """
-    caps_doc = _read_toml(_fixed_input_path(root, "runtime/agents/capabilities.toml"))
+    caps_doc = _read_toml(_paths_for(root).join("runtime_config", "capabilities.toml"))
     rows: list[dict] = []
     for name, definition in (caps_doc.get("capability") or {}).items():
         if not isinstance(definition, dict):
@@ -530,11 +510,11 @@ def _plan_ratio_rows(root: Path) -> list[dict]:
     """计划级收口比例（现读计划件，代码零字面量）。
 
     无提案收口提醒批（2026-11-14）与交付面收口批（law/delivery-nudge，2026-11-15）
-    的比例住 `runtime/agents/plan.toml` 的计划段（`no_proposal_nudge_ratio`／
+    的比例住计划件（键 runtime_config／plan.toml）的计划段（`no_proposal_nudge_ratio`／
     `delivery_nudge_ratio`）：本单计划没声明就沿用 `recreate_loop` 段（生产值
     所在段）。没声明的写「—」——缺段／值 "0"＝关（失败关闭，不猜默认值）。
     """
-    plan_doc = _read_toml(_fixed_input_path(root, "runtime/agents/plan.toml"))
+    plan_doc = _read_toml(_paths_for(root).join("runtime_config", "plan.toml"))
     rows: list[dict] = []
     for name, plan in (plan_doc.get("plan") or {}).items():
         if not isinstance(plan, dict):
@@ -551,7 +531,7 @@ def _plan_ratio_rows(root: Path) -> list[dict]:
 
 
 def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
-    plates = _load_plates(_fixed_input_path(root, "runtime/sihruntime/devices.py"))
+    plates = _load_plates(_paths_for(root).join("engine_runtime", "sihruntime", "devices.py"))
     members: dict[str, set[str]] = {}
     for cap in caps:
         for tool in cap["tool_list"]:
@@ -568,7 +548,7 @@ def _tool_rows(root: Path, caps: list[dict]) -> list[dict]:
 
 
 def _render_rows(root: Path) -> list[dict]:
-    doc = _read_toml(_fixed_input_path(root, "runtime/agents/render_policy.toml"))
+    doc = _read_toml(_paths_for(root).join("runtime_config", "render_policy.toml"))
     rows = []
     for slot in doc.get("slot") or []:
         if not isinstance(slot, dict):
@@ -600,7 +580,7 @@ def _bench_rows(root: Path) -> list[dict]:
     题数与三考场／类别／环境形的分布来自题目册（真读，不抄）；真模型档的护栏
     与成绩账字段闭集来自册子 [run]。
     """
-    bench = _fixed_input_path(root, BENCH_INPUT)
+    bench = _paths_for(root).join(*BENCH_INPUT)
     doc = _read_toml(bench)
     index = doc.get("question") or []
     run = doc.get("run") or {}
@@ -630,7 +610,7 @@ def _bench_rows(root: Path) -> list[dict]:
     kinds = [str(name) for name in (run.get("abort_kinds") or [])]
     skips = [str(name) for name in (run.get("skip_terminals") or [])]
     return [
-        {"item": "题库册", "value": BENCH_INPUT},
+        {"item": "题库册", "value": "/".join(BENCH_INPUT)},
         {"item": "题数", "value": f"{len(index)}（在册 {enabled}）"},
         {"item": "考场分布", "value": _join_dist(venues)},
         {"item": "类别分布", "value": _join_dist(categories)},
@@ -648,20 +628,20 @@ def _bench_rows(root: Path) -> list[dict]:
 def input_files(root: Path) -> list[Path]:
     """本次生成实际读取的全部输入（固定件＋签核包仓里的包＋题库册与题目册）。"""
     paths = []
-    for rel in FIXED_INPUTS:
-        path = _fixed_input_path(root, rel)
+    for key, *parts in FIXED_INPUTS:
+        path = _paths_for(root).join(key, *parts)
         if not path.is_file():
-            raise HandbookError(f"缺输入文件：{rel}")
+            raise HandbookError(f"缺输入文件：{'/'.join((key, *parts))}")
         paths.append(path)
-    bench = _fixed_input_path(root, BENCH_INPUT)
+    bench = _paths_for(root).join(*BENCH_INPUT)
     if not bench.is_file():
-        raise HandbookError(f"缺输入文件：{BENCH_INPUT}")
+        raise HandbookError(f"缺输入文件：{'/'.join(BENCH_INPUT)}")
     paths.append(bench)
-    questions_dir = _fixed_input_dir(root, BENCH_QUESTIONS_DIR)
+    questions_dir = _paths_for(root).join(*BENCH_QUESTIONS_DIR)
     books = sorted(path for path in questions_dir.rglob("*.toml")
                    if path.is_file())
     if not books:
-        raise HandbookError(f"缺输入文件：{BENCH_QUESTIONS_DIR}/**/*.toml")
+        raise HandbookError(f"缺输入文件：{'/'.join(BENCH_QUESTIONS_DIR)}/**/*.toml")
     paths.extend(books)
     store = _packet_store(root)
     if store.is_dir():
@@ -694,7 +674,7 @@ def build_model(root: Path) -> dict:
         "tools": _tool_rows(root, caps),
         "laws": laws,
         "render": _render_rows(root),
-        "gates": _load_gates(_fixed_input_path(root, "runtime/sihruntime/gates.py")),
+        "gates": _load_gates(_paths_for(root).join("engine_runtime", "sihruntime", "gates.py")),
         "signed": sum(1 for row in laws if row["status"] == "已签"),
         "unsigned": sum(1 for row in laws if row["status"] == "待签"),
         "assets": assets,
@@ -812,7 +792,7 @@ def render(root: Path | None = None) -> str:
                  "→ 恰投一次（「调查似在打转」）。")
     lines.append("- 两道提醒各自独立：谁先满足谁投，都满足各投一次，不互斥。")
     lines.append("- 三档数字未校准 v1（校准读数待补）；出处与注记见能力面工牌"
-                 "runtime/agents/capabilities.toml。")
+                 "能力面定义件（键 runtime_config／capabilities.toml）。")
     lines.append("")
     lines += ["| 计划 | 无提案收口比例 | 交付收口比例 |",
               "|---|---|---|"]
@@ -828,7 +808,7 @@ def render(root: Path | None = None) -> str:
                  "轮数过半仍无一次 present 声明（被拒不算——被拒＝没声明成）→ 恰投一次"
                  "（「请把已落盘的工作用 present 声明、task_done 收尾，让验收管线判定——"
                  "红了会打回重试，按失败点迭代；没做完的部分如实写进 summary」）。")
-    lines.append("- 比例住计划件 runtime/agents/plan.toml；本单计划没声明就沿用 recreate_loop 段"
+    lines.append("- 比例住计划件（键 runtime_config／plan.toml）；本单计划没声明就沿用 recreate_loop 段"
                  "（生产值所在段）；值 \"0\"／缺段＝关（行为逐字节不变）。")
     lines.append("- 无提案收口比例未校准 v1（20 题首分读数：空补丁 5 单 16-21 轮全在 30 轮上限内自然收口），"
                  "候 bench/chat 多样化后重校。")
