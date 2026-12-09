@@ -214,9 +214,12 @@ def _import_name_of(name: str, project_dir: Path, roster: Path | None) -> str:
 
 
 def _is_package_entry(path: Path) -> bool:
-    """入口件是否住在包里（父目录有 ``__init__.py``）——包式设备用相对 import，按文件跑必红。"""
+    """入口件是否住在包里（父目录有 ``__init__.py``）——包式设备用相对 import，按文件跑必红。
+
+    判法只看**同目录的件名**（不拼位置串——位置知识不进代码）。
+    """
     try:
-        return (path.parent / "__init__.py").is_file()
+        return any(child.name == "__init__.py" for child in path.parent.iterdir())
     except OSError:
         return False
 
