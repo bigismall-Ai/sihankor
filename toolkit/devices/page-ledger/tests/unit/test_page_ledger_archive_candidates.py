@@ -29,6 +29,7 @@ archive/」与「页根**上一级** archive/」。生产真实摆法是：
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
 import copy
 import hashlib
 import json
@@ -261,16 +262,25 @@ class CliReconcileTest(ProductionLayoutBase):
     """
 
     def _run_cli(self, argv: list[str]) -> tuple[int, dict]:
-        env = {'PATH': '/usr/bin:/bin', 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp / 'tmp'), 'PYTHONPATH': str(_wake.path('toolkit_devices')), 'PYTHONDONTWRITEBYTECODE': '1', 'SIH_LEDGER_DB': str(self.db), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'}
         for name in ('home', 'tmp'):
             (self.tmp / name).mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run([sys.executable, '-B', '-m', 'page_ledger.cli', *argv], capture_output=True, text=True, env=env, cwd=str(REPO))
-        lines = [line for line in proc.stdout.splitlines() if line.strip()]
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建）：
+        # 测试件不自己拼 PYTHONPATH、不自己找仓根、不往 sys.path 塞目录。
+        res = _desk.spawn({'module': 'page_ledger.cli', 'argv': [str(a) for a in argv],
+                           'env': {'PATH': '/usr/bin:/bin', 'HOME': str(self.tmp / 'home'),
+                                   'TMPDIR': str(self.tmp / 'tmp'),
+                                   'PYTHONDONTWRITEBYTECODE': '1',
+                                   'SIH_LEDGER_DB': str(self.db),
+                                   'SIH_LEDGER_WRITE_AUTHORIZED': '1'},
+                           'cwd': str(REPO)})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        lines = [line for line in stdout.splitlines() if line.strip()]
         try:
             payload = json.loads(lines[-1])
         except (IndexError, json.JSONDecodeError):
-            self.fail(f'CLI 输出末行不是 JSON：stdout={proc.stdout[-500:]!r}\nstderr={proc.stderr[-500:]!r}')
-        return (proc.returncode, payload)
+            self.fail(f'CLI 输出末行不是 JSON：stdout={stdout[-500:]!r}\nstderr={stderr[-500:]!r}')
+        return (int(res.get('device_exit_code') or 0), payload)
 
     def test_reconcile_without_archive_is_green_in_production_layout(self):
         self._seed()

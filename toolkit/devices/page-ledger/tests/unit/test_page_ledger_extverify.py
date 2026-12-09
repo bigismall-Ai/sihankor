@@ -22,6 +22,7 @@
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
 import contextlib
 import hashlib
 import io
@@ -271,12 +272,19 @@ class ExtverifyCliTest(ExtverifyBase):
         bare.mkdir()
         copied = bare / 'export-copy'
         shutil.copytree(self.out, copied)
-        env = dict(os.environ)
-        env['PYTHONPATH'] = str(_wake.path('toolkit_devices'))
-        command = [sys.executable, '-m', 'page_ledger.extverify', str(copied)]
-        proc = subprocess.run(command, capture_output=True, text=True, env=env, cwd=str(bare), timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建）：
+        # 测试件不自己拼 PYTHONPATH——导入面由总台给（仓根不进 PYTHONPATH，
+        # 政策只从导出物快照读，裸跑复算一致）。
+        def _bare_run() -> tuple[int, str, str]:
+            res = _desk.spawn({'module': 'page_ledger.extverify', 'argv': [str(copied)],
+                               'env': {'PYTHONPATH': '', 'PYTHONDONTWRITEBYTECODE': '1'},
+                               'cwd': str(bare)})
+            return (int(res.get('device_exit_code') or 0),
+                    (res.get('streams') or {}).get('stdout', '') or '',
+                    (res.get('streams') or {}).get('stderr', '') or '')
+        code, stdout, stderr = _bare_run()
+        self.assertEqual(code, 0, stdout + stderr)
+        payload = json.loads(stdout.strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'ok')
         self.assertEqual(payload['detail']['problems'], [])
         self.assertEqual(payload['detail']['pages'], 7)
@@ -286,9 +294,9 @@ class ExtverifyCliTest(ExtverifyBase):
             if record['kind'] == 'gate_run' and record['public']['commit'] == 'c1':
                 record['public']['dirty'] = True
         write_records(copied, records)
-        proc = subprocess.run(command, capture_output=True, text=True, env=env, cwd=str(bare), timeout=120)
-        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+        code, stdout, stderr = _bare_run()
+        self.assertEqual(code, 1, stdout + stderr)
+        payload = json.loads(stdout.strip().splitlines()[-1])
         self.assertEqual(payload['status'], 'red')
         self.assertTrue(any(('page_id 与页体重算不符' in p for p in payload['detail']['problems'])))
 
