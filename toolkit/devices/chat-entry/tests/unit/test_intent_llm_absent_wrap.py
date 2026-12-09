@@ -33,6 +33,7 @@ import unittest
 from pathlib import Path
 import chat_entry as ce
 import chat_proposer
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 ABSENT_INTENT = '给工具库加一个 slugify 函数并附三个单元测试用例'
@@ -85,14 +86,25 @@ class CliExitZero(unittest.TestCase):
         (seats_root / '.sih').mkdir(parents=True)
         (seats_root / '.sih' / 'seats.toml').write_text('[seats]\nchat-decomposer = "fx-go-access"\n', encoding='utf-8')
         (seats_root / '.sih' / 'keys.toml').write_text('[fx-go-access]\nvendor        = "FxVendor"\nprotocol      = "openai-compatible"\nbase_url      = ""\napi_key       = ""\ndefault_model = "fixture-absent"\nlegacy_env    = { base_url = "SIH_BASE_URL", model = "SIH_MODEL", api_key = "SIH_API_KEY" }\n\n[fx-go-access.model."fixture-absent"]\nnote = "夹具"\n', encoding='utf-8')
-        env = dict(os.environ)
-        env.update(SIH_BASE_URL='http://127.0.0.1:9', SIH_MODEL='fixture-absent', SIH_SEATS_ROOT=str(seats_root), SIH_INTENT_EVENTS=str(tmp / 'intent-events.ndjson'), SIH_TOWER_PYTHON=str(tmp / 'no-such-python'), NO_PROXY='*', PYTHONIOENCODING='utf-8')
-        for k in ('SIH_EYE_OFFLINE', 'http_proxy', 'https_proxy', 'all_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY'):
-            env.pop(k, None)
         ledger = tmp / 'chat-session.ndjson'
-        proc = subprocess.run([sys.executable, str(_wake.path('file_py_chat_entry_py')), '--ledger', str(ledger), '--decomposer', 'llm', '--worker', 'scripted', '--plain'], input=ABSENT_INTENT + '\n', capture_output=True, text=True, env=env, cwd=tmp, timeout=180)
-        self.assertEqual(proc.returncode, 0, f'缺席须优雅收场 exit 0（stderr 尾：\n{proc.stderr[-2000:]}）')
-        self.assertNotIn('Traceback', proc.stderr)
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+        res = _desk.spawn({'file': str(_wake.path('file_py_chat_entry_py')),
+                           'argv': ['--ledger', str(ledger), '--decomposer', 'llm',
+                                    '--worker', 'scripted', '--plain'],
+                           'env': {'SIH_BASE_URL': 'http://127.0.0.1:9',
+                                   'SIH_MODEL': 'fixture-absent',
+                                   'SIH_SEATS_ROOT': str(seats_root),
+                                   'SIH_INTENT_EVENTS': str(tmp / 'intent-events.ndjson'),
+                                   'SIH_TOWER_PYTHON': str(tmp / 'no-such-python'),
+                                   'NO_PROXY': '*', 'PYTHONIOENCODING': 'utf-8',
+                                   'SIH_EYE_OFFLINE': None, 'http_proxy': None,
+                                   'https_proxy': None, 'all_proxy': None,
+                                   'HTTP_PROXY': None, 'HTTPS_PROXY': None, 'ALL_PROXY': None},
+                           'cwd': str(tmp), 'stdin': ABSENT_INTENT + '\n', 'timeout': 180})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, f'缺席须优雅收场 exit 0（stderr 尾：\n{stderr[-2000:]}）')
+        self.assertNotIn('Traceback', stderr)
         rows = [json.loads(ln) for ln in ledger.read_text(encoding='utf-8').splitlines() if ln.strip()]
         routed = [r['payload'] for r in rows if r['type'] == 'intent.routed']
         self.assertEqual(routed[-1].get('reason'), '端点不可达')

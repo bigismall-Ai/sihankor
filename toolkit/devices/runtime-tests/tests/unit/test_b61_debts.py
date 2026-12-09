@@ -165,6 +165,51 @@ class ProbeMapExams(unittest.TestCase):
         self.assertGreaterEqual(len(rows), 4)
         for name, row in rows.items():
             self.assertTrue(str(row.get('model') or '').strip(), f'provider {name} 缺 model 键')
+class RunnerWakeBootstrapExams(unittest.TestCase):
+    """跑测器自己的唤醒引导面：形态＝**件**（不是 ``-c`` 字符串）。
+
+    为什么：multiprocessing 的 spawn 子进程会重放主模块（``_fixup_main_from_path``）——
+    主模块是件时，重放把引导件的模块级唤醒在子进程里也跑一遍（子进程因此也醒）；
+    ``-c`` 形态没有这个效果（子进程只继承 PYTHONPATH，拿不到唤醒上下文）。
+    """
+
+    def test_70_bootstrap_is_a_file(self):
+        """引导件在盘（形态＝件）。"""
+        self.assertTrue(rtmod._WAKE_CHILD_FILE.is_file())
+        self.assertTrue(str(rtmod._WAKE_CHILD_FILE).endswith('_wake_child.py'))
+
+    def test_71_mp_spawn_child_is_awake(self):
+        """端到端：经引导件起的测试件里，multiprocessing spawn 子进程是醒的。"""
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / 'mpcase.py').write_text(
+                "import desk_wake\n"
+                "def _w(q):\n"
+                "    q.put(bool(desk_wake.is_awake()))\n", encoding='utf-8')
+            (root / 'test_mp_wake_case.py').write_text(
+                "import multiprocessing as mp\n"
+                "import unittest\n"
+                "import mpcase\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_child_awake(self):\n"
+                "        ctx = mp.get_context('spawn')\n"
+                "        q = ctx.Queue()\n"
+                "        p = ctx.Process(target=mpcase._w, args=(q,))\n"
+                "        p.start()\n"
+                "        p.join(60)\n"
+                "        self.assertEqual(p.exitcode, 0)\n"
+                "        self.assertTrue(q.get(timeout=10), 'mp spawn 子进程没醒（唤醒上下文没传下去）')\n",
+                encoding='utf-8')
+            env = dict(os.environ)
+            env['SIH_DESK_PROJECT_DIR'] = str(REPO)
+            env['PYTHONPATH'] = os.pathsep.join([str(REPO), env.get('PYTHONPATH', '')])
+            proc = subprocess.run([sys.executable, str(rtmod._WAKE_CHILD_FILE),
+                                   'discover', '-s', str(root), '-t', str(root),
+                                   '-p', 'test_mp_wake_case.py', '-v'],
+                                  cwd=str(REPO), env=env, capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 0, proc.stdout[-3000:] + proc.stderr[-2000:])
+        self.assertIn('test_child_awake', proc.stdout)
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

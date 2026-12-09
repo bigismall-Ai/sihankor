@@ -44,6 +44,7 @@ from sihruntime.engine import Engine, EngineError, _fail_batch_count, spend_tota
 from sihruntime.exec_audit import verify_chain as audit_verify_chain
 from sihruntime.artifacts import Artifacts
 from sihruntime.ledger import Ledger, LedgerError
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 JUDGED_KIND = None
@@ -234,10 +235,13 @@ class R08TamperTFiveBooks(unittest.TestCase):
 
     def _tide_rows(self, tamper: bool):
         """py/tide_poc 现算三行账（同式同哈希；篡 t＝末行 t 改 99）。"""
-        code = f"import copy, json, sys\nsys.path.insert(0, 'py')\nsys.path.insert(0, 'py/ironbird')\nimport tide_poc as tp\nimport gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
-        proc = subprocess.run([sys.executable, '-c', code], cwd=str(REPO), capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stderr[-500:])
-        return (json.loads(proc.stdout.splitlines()[-2]), json.loads(proc.stdout.splitlines()[-1]))
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建；导入面由总台备好——本件不塞 sys.path）
+        code = f"import copy, json\nimport tide_poc as tp\nimport gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
+        res = _desk.spawn({'code': code, 'timeout': 120})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, stderr[-500:])
+        return (json.loads(stdout.splitlines()[-2]), json.loads(stdout.splitlines()[-1]))
 
     def test_five_books_same_answer_on_tamper_t(self):
         ok, tam = self._tide_rows(True)

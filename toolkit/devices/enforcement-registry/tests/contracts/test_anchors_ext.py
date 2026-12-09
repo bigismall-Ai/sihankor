@@ -29,7 +29,7 @@ import sys
 import unittest
 from pathlib import Path
 import enforcement_registry as er
-import boot
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
 REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
@@ -43,10 +43,10 @@ def run_anchor(script: str, tool: str) -> dict:
     key = f'{script}|{tool}'
     if key in _RUN_CACHE:
         return _RUN_CACHE[key]
-    env = dict(os.environ)
-    env.setdefault('PYTHONPATH', os.pathsep.join([str(REPO), *boot.import_surface_dirs(REPO)]))
-    proc = subprocess.run([sys.executable, str(PROOFS / script)], capture_output=True, text=True, timeout=900, env=env, cwd=str(REPO))
-    out = proc.stdout or ''
+    # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+    res = _desk.spawn({'file': str(PROOFS / script), 'timeout': 900})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
     lines = [ln for ln in out.strip().splitlines() if ln.strip()]
     summary: dict = {}
     if lines:
@@ -54,14 +54,16 @@ def run_anchor(script: str, tool: str) -> dict:
             summary = json.loads(lines[-1])
         except json.JSONDecodeError:
             summary = {}
-    res = {'rc': proc.returncode, 'stdout': out, 'stderr': proc.stderr or '', 'summary': summary, 'lines': lines}
-    _RUN_CACHE[key] = res
-    return res
+    got = {'rc': res.get('device_exit_code'), 'stdout': out, 'stderr': err, 'summary': summary, 'lines': lines}
+    _RUN_CACHE[key] = got
+    return got
 
 def run_sensor() -> dict:
     """真跑锚核验传感器（py/feedback.py verify-anchors）。"""
-    proc = subprocess.run([sys.executable, str(_wake.path('file_py_feedback_py')), 'verify-anchors'], capture_output=True, text=True, timeout=300, cwd=str(REPO))
-    out = proc.stdout or ''
+    res = _desk.spawn({'file': str(_wake.path('file_py_feedback_py')),
+                       'argv': ['verify-anchors'], 'timeout': 300})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
     lines = [ln for ln in out.strip().splitlines() if ln.strip()]
     summary: dict = {}
     if lines:
@@ -69,7 +71,7 @@ def run_sensor() -> dict:
             summary = json.loads(lines[-1])
         except json.JSONDecodeError:
             summary = {}
-    return {'rc': proc.returncode, 'stdout': out, 'stderr': proc.stderr or '', 'summary': summary}
+    return {'rc': res.get('device_exit_code'), 'stdout': out, 'stderr': err, 'summary': summary}
 
 def mutate_quote(quote: str) -> str:
     """把引文改一个词（末字母换掉）——改完引文不再逐字在法源窗口内。"""

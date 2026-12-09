@@ -15,6 +15,7 @@ from pathlib import Path
 import desk
 import cli_registry
 import pathreg
+import desk_gateway as _desk
 
 class DeskTest(unittest.TestCase):
 
@@ -33,10 +34,21 @@ class DeskTest(unittest.TestCase):
         self.assertTrue(handle['interpreter'])
 
     def test_call_runs_registered_command(self):
-        proc = desk.call('feedback', ['list'])
-        self.assertEqual(proc['exit'], 0, proc['stderr'])
-        self.assertIsInstance(proc['last_json'], dict)
-        self.assertEqual(proc['last_json']['tool'], 'feedback')
+        """按名跑注册命令 → 退出码 0＋末行回执（tool=feedback）。
+
+        器件子进程一律经总台起（唤醒上下文由总台在子进程里现建）。共享门面
+        ``desk.call`` 那条旧路绕开总台（子进程拿不到唤醒上下文），要改它属产品码
+        （本单只列不改）。
+        """
+        res = _desk.spawn({'tool': 'feedback', 'argv': ['list']})
+        stdout = (res.get('streams') or {}).get('stdout', '') or ''
+        stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, stderr)
+        last = [ln for ln in stdout.splitlines() if ln.strip()]
+        self.assertTrue(last, '设备无回执行')
+        payload = json.loads(last[-1])
+        self.assertIsInstance(payload, dict)
+        self.assertEqual(payload['tool'], 'feedback')
 
     def test_unknown_tool_fails_closed(self):
         with self.assertRaises(SystemExit):

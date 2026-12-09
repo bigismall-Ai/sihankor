@@ -33,6 +33,7 @@ import unittest
 from pathlib import Path
 import runtime_tests as RT
 import taskbook as TB
+import desk_gateway as _desk
 REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
@@ -168,9 +169,14 @@ class TestGateDeltaNamer(NoiseBandBase):
         with tempfile.TemporaryDirectory() as td:
             ledger = Path(td) / 'ledger.ndjson'
             ledger.write_text('\n'.join((json.dumps(r, ensure_ascii=False) for r in rows)) + '\n', encoding='utf-8')
-            proc = subprocess.run([sys.executable, str(_wake.path('file_py_runtime_tests_py')), '--gate-delta', '1', '2', '--ledger', str(ledger)], cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
+            # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+            res = _desk.spawn({'file': str(_wake.path('file_py_runtime_tests_py')),
+                               'argv': ['--gate-delta', '1', '2', '--ledger', str(ledger)],
+                               'timeout': 120})
+            stdout = (res.get('streams') or {}).get('stdout', '') or ''
+            stderr = (res.get('streams') or {}).get('stderr', '') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, stdout + stderr)
+        payload = json.loads(stdout.strip().splitlines()[-1])
         detail = payload['detail']['gate_delta']
         self.assertEqual(detail['hurt'], ['甲'])
         self.assertEqual(detail['gap'], ['乙'])

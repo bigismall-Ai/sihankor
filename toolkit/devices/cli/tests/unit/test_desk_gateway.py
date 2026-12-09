@@ -343,6 +343,83 @@ class TestLedgerTicketDelivery(unittest.TestCase):
         self.assertIn('登记面读不出', why)
 
 
+class SpawnFaceTest(unittest.TestCase):
+    """器件子进程面（`spawn`）：总台在子进程里现建唤醒上下文——四型目标＋失败关闭。"""
+
+    def _child_file(self, body: str) -> str:
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / 'child.py'
+            path.write_text(body, encoding='utf-8')
+            res = dg.spawn({'file': str(path)})
+        return res
+
+    def test_spawn_file_child_gets_wake_context(self):
+        """按件位起：子进程里 `_wake.project_dir()` 拿得到值（＝子进程是醒的）。"""
+        res = self._child_file("import desk_wake\nfrom pathlib import Path\n"
+                               "print('AWAKE', desk_wake.project_dir(Path(__file__)))\n")
+        self.assertEqual(res['status'], 'ok', res.get('reason'))
+        self.assertEqual(res['device_exit_code'], 0)
+        out = (res.get('streams') or {}).get('stdout', '')
+        self.assertIn('AWAKE', out)
+        self.assertIn(str(REPO), out)
+
+    def test_spawn_module_child_runs_module(self):
+        """按模块名起：模块真跑（`this` 打印禅语——确定性读数）。"""
+        res = dg.spawn({'module': 'this'})
+        self.assertEqual(res['status'], 'ok', res.get('reason'))
+        self.assertEqual(res['device_exit_code'], 0)
+        self.assertIn('Zen of Python', (res.get('streams') or {}).get('stdout', ''))
+
+    def test_spawn_code_child_runs_code(self):
+        """按源码起：内联码真跑。"""
+        res = dg.spawn({'code': "print('SPAWN-CODE-OK', 1 + 1)"})
+        self.assertEqual(res['status'], 'ok', res.get('reason'))
+        self.assertEqual(res['device_exit_code'], 0)
+        self.assertIn('SPAWN-CODE-OK', (res.get('streams') or {}).get('stdout', ''))
+
+    def test_spawn_tool_routes_by_roster(self):
+        """按名册名起：走名册取入口件（`sih` 转发面）。"""
+        res = dg.spawn({'tool': 'sih', 'argv': []})
+        self.assertEqual(res['status'], 'ok', res.get('reason'))
+        self.assertEqual(res['device_exit_code'], 0)
+        self.assertEqual(res['device_envelope']['tool'], 'sih')
+
+    def test_spawn_env_reaches_child_and_none_deletes(self):
+        """env：给了就到；值为 None＝从子进程环境里删掉。"""
+        res = dg.spawn({'code': "import os\nprint('SEEN', os.environ.get('SIH_SPAWN_PROBE', '-'))\n",
+                        'env': {'SIH_SPAWN_PROBE': 'yes', 'PATH': None}})
+        self.assertEqual(res['device_exit_code'], 0)
+        self.assertIn('SEEN yes', (res.get('streams') or {}).get('stdout', ''))
+
+    def test_spawn_cwd_reaches_child(self):
+        """cwd：子进程的工作目录照给的。"""
+        with tempfile.TemporaryDirectory() as td:
+            res = dg.spawn({'code': "import os\nprint('CWD', os.getcwd())\n", 'cwd': td})
+        self.assertEqual(res['device_exit_code'], 0)
+        self.assertIn('CWD', (res.get('streams') or {}).get('stdout', ''))
+
+    def test_spawn_shape_failures_are_refused(self):
+        """验形：目标恰一个／argv／env／timeout 各有定死文案。"""
+        self.assertEqual(dg.spawn({})['reason'], dg.MSG_SPAWN_NO_TARGET)
+        self.assertEqual(dg.spawn({'file': 'x', 'code': 'y'})['reason'], dg.MSG_SPAWN_MULTI_TARGET)
+        self.assertEqual(dg.spawn({'file': 'x', 'argv': 'no'})['reason'], dg.MSG_SPAWN_ARGV_BAD)
+        self.assertEqual(dg.spawn({'file': 'x', 'env': {'K': 1}})['reason'], dg.MSG_SPAWN_ENV_BAD)
+        self.assertEqual(dg.spawn({'file': 'x', 'timeout': 0})['reason'], dg.MSG_SPAWN_TIMEOUT_BAD)
+        self.assertEqual(dg.spawn({'file': '/no/such/file.py'})['reason'],
+                         dg.MSG_SPAWN_FILE_MISSING % '/no/such/file.py')
+
+    def test_spawn_unwoken_process_fails_closed(self):
+        """没醒不许取仓根：失败关闭（不给「没唤醒也能取仓根」留口子）。"""
+        import desk_wake
+        desk_wake.asleep()
+        try:
+            res = dg.spawn({'file': '/etc/hosts'})
+        finally:
+            desk_wake.wake(project_dir=REPO, paths=pathreg.Registry(REPO))
+        self.assertEqual(res['status'], 'error')
+        self.assertEqual(res['reason'], dg.MSG_SPAWN_NOT_AWOKEN)
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -6,11 +6,9 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 from __future__ import annotations
 import desk_wake as _wake
 import json
-import os
-import subprocess
-import sys
 import unittest
 from pathlib import Path
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 PROOFS = _wake.path('runtime_proofs')
 SPECS = [('accept-gate-faithful.py', 'accept-gate-faithful'), ('ledger-chain-faithful.py', 'ledger-chain-faithful')]
@@ -19,10 +17,13 @@ class ProofSamples(unittest.TestCase):
     """两件性质锚：自退出 0＋末行单行 JSON status=ok（照 py/prop_tests 形态）。"""
 
     def _run(self, script: str, tool: str) -> None:
-        env = dict(os.environ)
-        proc = subprocess.run([sys.executable, str(PROOFS / script)], capture_output=True, text=True, timeout=600, env=env)
-        self.assertEqual(proc.returncode, 0, f'{script} 退出码 {proc.returncode}\n{proc.stdout[-1500:]}\n{proc.stderr[-500:]}')
-        last = proc.stdout.strip().splitlines()[-1]
+        # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——本件不自己拼环境）
+        res = _desk.spawn({'file': str(PROOFS / script)})
+        out = (res.get('streams') or {}).get('stdout', '') or ''
+        err = (res.get('streams') or {}).get('stderr', '') or ''
+        code = res.get('device_exit_code')
+        self.assertEqual(code, 0, f'{script} 退出码 {code}\n{out[-1500:]}\n{err[-500:]}')
+        last = out.strip().splitlines()[-1]
         row = json.loads(last)
         self.assertEqual(row.get('tool'), tool)
         self.assertEqual(row.get('status'), 'ok')

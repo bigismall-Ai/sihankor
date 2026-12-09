@@ -16,14 +16,13 @@ import desk_wake as _wake
 import json
 import re
 import shutil
-import subprocess
 import os
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from sihruntime import handbook
 from sihruntime.devices import PLATES
+import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 BIN = _wake.path('file_runtime_bin_sih')
@@ -47,6 +46,13 @@ def _section(text: str, heading: str) -> str:
 def _table_rows(section: str) -> list[str]:
     rows = [line for line in section.splitlines() if line.startswith('|')]
     return rows[2:]
+
+def _cli(*argv: str) -> dict:
+    """经总台起 runtime 命令面（唤醒上下文由总台在子进程里现建——本件不自己拼环境）。"""
+    res = _desk.spawn({'tool': 'runtime', 'argv': [str(a) for a in argv]})
+    out = (res.get('streams') or {}).get('stdout', '') or ''
+    err = (res.get('streams') or {}).get('stderr', '') or ''
+    return {'exit': res.get('device_exit_code'), 'stdout': out, 'stderr': err}
 
 def _write_minimal(root: Path) -> None:
     import _face
@@ -77,9 +83,9 @@ class HandbookBatch82Test(unittest.TestCase):
             result = handbook.check_document(REPO, out)
             self.assertFalse(result.ok)
             self.assertTrue(result.missing)
-            proc = subprocess.run([sys.executable, str(BIN), 'handbook', '--check', '--out', str(out)], cwd=str(REPO), capture_output=True, text=True)
-            self.assertNotEqual(proc.returncode, 0)
-            self.assertIn('缺文件', proc.stderr)
+            proc = _cli('handbook', '--check', '--out', str(out))
+            self.assertNotEqual(proc['exit'], 0)
+            self.assertIn('缺文件', proc['stderr'])
 
     def test_check_matches_returns_zero(self):
         with tempfile.TemporaryDirectory() as td:
@@ -99,9 +105,9 @@ class HandbookBatch82Test(unittest.TestCase):
             self.assertTrue(lines)
             self.assertLessEqual(len(lines), 20)
             self.assertIn('--- disk', lines[0])
-            proc = subprocess.run([sys.executable, str(BIN), 'handbook', '--check', '--out', str(out)], cwd=str(REPO), capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 1)
-            self.assertIn('--- disk', proc.stdout)
+            proc = _cli('handbook', '--check', '--out', str(out))
+            self.assertEqual(proc['exit'], 1)
+            self.assertIn('--- disk', proc['stdout'])
 
     def test_new_capability_appears_from_fixture(self):
         with tempfile.TemporaryDirectory() as td:
@@ -155,8 +161,8 @@ class HandbookBatch82Test(unittest.TestCase):
         self.assertRegex(self.text.splitlines()[1], '^<!-- inputs_sha: [0-9a-f]{16} -->$')
 
     def test_cli_check_green(self):
-        proc = subprocess.run([sys.executable, str(BIN), 'handbook', '--check'], cwd=str(REPO), capture_output=True, text=True)
-        self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+        proc = _cli('handbook', '--check')
+        self.assertEqual(proc['exit'], 0, proc['stderr'] + proc['stdout'])
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -11,6 +11,11 @@
   3. 转手：``face=cli`` 起进程；``face=api`` 同进程 import 入口函数（名册有
      ``import_name``／``entry`` 两栏才可用；缺栏＝按定死文案拒，**不私设**）。
 
+另有一面：**器件子进程面**（:func:`spawn`）——测试件起器件子进程的**唯一**正规起法。
+唤醒上下文是进程内状态、不随环境继承，所以子进程必须由总台现建唤醒上下文再跑
+（``_WAKE_BOOTSTRAP``）；本面提供按名册名／按件位／按模块／按源码四种起法，
+调用方不拼环境、不塞 ``sys.path``、不自己找仓根（仓根只从唤醒上下文取）。
+
 信封：``tool/version/status/device/device_envelope/device_exit_code/route/detail/reason``
 ＋ ``observe_duration``／``observe_timed_out``／``observe_stdout_tail``／``observe_stderr_tail``
 （外加过渡键 ``streams``，仅在 ``payload.return_streams`` 时出现）。
@@ -258,6 +263,11 @@ def _call_api(name: str, payload: dict, project_dir: Path, roster: Path | None):
 
 
 #: 子进程唤醒引导：设备侧一行不改——总台起它时先把唤醒上下文建好，再按本件跑。
+#:
+#: 目标形态三型（``SIH_DESK_SPAWN_MODE``；缺省＝file，与旧路由逐字节同）：
+#:   file   —— 按件位跑（``runpy.run_path``；名册路由与按位路由共用此型）
+#:   module —— 按模块名跑（``runpy.run_module``；点号形跟着导入面走）
+#:   code   —— 按源码串跑（内联码；给测试件起一次性小算子用）
 _WAKE_BOOTSTRAP = (
     "import json, os, runpy, sys\n"
     "from pathlib import Path\n"
@@ -273,8 +283,17 @@ _WAKE_BOOTSTRAP = (
     "               ledger=json.loads(os.environ.get('SIH_DESK_LEDGER') or '{}'),\n"
     "               ticket=os.environ.get('SIH_DESK_TICKET') or None)\n"
     "target = sys.argv[1]\n"
-    "sys.argv = [target] + sys.argv[2:]\n"
-    "runpy.run_path(target, run_name='__main__')\n"
+    "mode = os.environ.get('SIH_DESK_SPAWN_MODE') or 'file'\n"
+    "if mode == 'module':\n"
+    "    sys.argv = [target] + sys.argv[2:]\n"
+    "    runpy.run_module(target, run_name='__main__', alter_sys=True)\n"
+    "elif mode == 'code':\n"
+    "    sys.argv = ['-c'] + sys.argv[2:]\n"
+    "    exec(compile(target, '<desk-spawn>', 'exec'),\n"
+    "         {'__name__': '__main__', '__file__': '<desk-spawn>'})\n"
+    "else:\n"
+    "    sys.argv = [target] + sys.argv[2:]\n"
+    "    runpy.run_path(target, run_name='__main__')\n"
 )
 
 
@@ -406,6 +425,167 @@ def call(spec) -> dict:
 def invoke(spec: dict) -> dict:
     """API 面正门（与命令行面同一入口）。"""
     return call(spec)
+
+
+# ---- 器件子进程面（总台现建唤醒上下文） ----
+#
+# 为什么有这一面：唤醒上下文是**进程内状态**，不随环境继承。测试件（跑测器已唤醒它）
+# 再起器件子进程时，子进程只继承 ``PYTHONPATH``，拿不到唤醒上下文——子进程 import 产品件
+# 时，模块级 ``_wake.project_dir(...)`` 即抛 ``not_woken``。此前只有三条路，都绕开总台：
+# 手拼 ``PYTHONPATH`` 跑 ``-c``、直接 ``python3 某件.py``、``boot.call``。本面是那三条路的
+# 唯一替身：**总台在子进程里现建唤醒上下文**，调用方不碰环境、不碰导入面。
+# 规矩：测试件不许自己拼唤醒环境、不许往 ``sys.path`` 塞字面目录、不许自己找仓根。
+
+MSG_SPAWN_SPEC = ("起子进程的调用单须为 dict（tool／file／module／code 恰给一个；"
+                   "argv／env／cwd／timeout／project_dir 可选）")
+MSG_SPAWN_NO_TARGET = ("起子进程须给一个目标：tool（名册名）／file（件位）／"
+                       "module（模块名）／code（源码串）")
+MSG_SPAWN_MULTI_TARGET = "起子进程只许给一个目标：tool／file／module／code 四者之一"
+MSG_SPAWN_ARGV_BAD = "argv 须为 list[str]（子进程令牌表，接在目标之后）"
+MSG_SPAWN_ENV_BAD = "env 须为 dict[str, str]（追加给子进程的环境；值为 None＝从子进程环境里删掉）"
+MSG_SPAWN_CWD_BAD = "cwd 须为非空 str（子进程工作目录）"
+MSG_SPAWN_TIMEOUT_BAD = "timeout 须为正数（秒；上限 300）"
+MSG_SPAWN_STDIN_BAD = "stdin 须为 str（喂给子进程的标准输入；不给＝空输入）"
+MSG_SPAWN_FILE_MISSING = "起子进程的目标件不在盘：%s"
+MSG_SPAWN_NOT_AWOKEN = ("本进程未被总台唤醒：起子进程要先有唤醒上下文"
+                        "（工具不许自己找仓根——仓根只从唤醒上下文取）")
+
+#: 目标四型（互斥；恰给一个）。
+_SPAWN_TARGETS = ("tool", "file", "module", "code")
+
+
+def _spawn_project_dir(given) -> Path:
+    """子进程的项目目录：调用单给了就用；没给就取**本进程的唤醒上下文**。
+
+    没醒即失败关闭——不给「没唤醒也能取仓根」留口子（本件不读环境变量、不扫目录）。
+    """
+    if isinstance(given, str) and given.strip():
+        return Path(given)
+    import desk_wake  # noqa: PLC0415 与本件同目录
+    if not desk_wake.is_awake():
+        raise DeskError(MSG_SPAWN_NOT_AWOKEN)
+    return desk_wake.project_dir()
+
+
+def _wake_ticket_env() -> dict:
+    """本进程的唤醒票（账本语境＋票 id）——递给子进程，让子进程拿到同一份账本语境。"""
+    import desk_wake  # noqa: PLC0415 与本件同目录
+    if not desk_wake.is_awake():
+        return {}
+    try:
+        ticket = desk_wake.ticket_for()
+    except Exception:  # noqa: BLE001 票取不出＝不递（子进程没票照样醒）
+        return {}
+    out: dict = {}
+    ledger = ticket.get("ledger")
+    if ledger:
+        out["SIH_DESK_LEDGER"] = json.dumps(ledger, ensure_ascii=False)
+    if ticket.get("ticket"):
+        out["SIH_DESK_TICKET"] = str(ticket["ticket"])
+    return out
+
+
+def _spawn_route(spec, started):
+    if not isinstance(spec, dict):
+        raise DeskError(MSG_SPAWN_SPEC)
+    given = [k for k in _SPAWN_TARGETS if spec.get(k) not in (None, "")]
+    if not given:
+        raise DeskError(MSG_SPAWN_NO_TARGET)
+    if len(given) > 1:
+        raise DeskError(MSG_SPAWN_MULTI_TARGET)
+    mode = given[0]
+    argv = spec.get("argv")
+    argv = [] if argv is None else argv
+    if not isinstance(argv, list) or not all(isinstance(a, str) for a in argv):
+        raise DeskError(MSG_SPAWN_ARGV_BAD)
+    env_patch = spec.get("env")
+    env_patch = {} if env_patch is None else env_patch
+    if not isinstance(env_patch, dict) or not all(
+            isinstance(k, str) and (v is None or isinstance(v, str))
+            for k, v in env_patch.items()):
+        raise DeskError(MSG_SPAWN_ENV_BAD)
+    cwd = spec.get("cwd")
+    if cwd is not None and (not isinstance(cwd, str) or not cwd.strip()):
+        raise DeskError(MSG_SPAWN_CWD_BAD)
+    timeout = spec.get("timeout")
+    if timeout is not None and (isinstance(timeout, bool)
+                                or not isinstance(timeout, (int, float))
+                                or timeout <= 0):
+        raise DeskError(MSG_SPAWN_TIMEOUT_BAD)
+    stdin = spec.get("stdin")
+    if stdin is not None and not isinstance(stdin, str):
+        raise DeskError(MSG_SPAWN_STDIN_BAD)
+    project_dir = _spawn_project_dir(spec.get("project_dir"))
+
+    if mode == "tool":
+        handle = _locate(str(spec["tool"]), project_dir, None)
+        target = str(handle["path"])
+        mode = "file"          # 名册行的入口件＝按件位跑（同 _call_cli 的跑法）
+    elif mode == "file":
+        target = str(spec["file"])
+        if not Path(target).is_file():
+            raise DeskError(MSG_SPAWN_FILE_MISSING % target)
+    else:
+        target = str(spec[mode])
+
+    run_env = dict(os.environ)
+    run_env["SIH_DESK_PROJECT_DIR"] = str(project_dir)
+    run_env["SIH_DESK_SPAWN_MODE"] = mode
+    run_env.update(_wake_ticket_env())
+    for key, value in env_patch.items():
+        if value is None:
+            run_env.pop(str(key), None)      # 值为 None＝从子进程环境里删掉
+        else:
+            run_env[str(key)] = str(value)
+    limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
+    try:
+        proc = subprocess.run([sys.executable, "-c", _WAKE_BOOTSTRAP, target, *argv],
+                              cwd=str(cwd or project_dir), env=run_env,
+                              input=stdin, capture_output=True, text=True, timeout=limit)
+    except subprocess.TimeoutExpired as exc:
+        out = exc.stdout if isinstance(exc.stdout, str) else ""
+        err = exc.stderr if isinstance(exc.stderr, str) else ""
+        raise DeskError(MSG_TIMEOUT % limit, timed_out=True,
+                        stdout_tail=_tail(out), stderr_tail=_tail(err)) from None
+    stdout = proc.stdout or ""
+    stderr = proc.stderr or ""
+    return _envelope(_OK, device=target, route="cli",
+                     device_envelope=_last_json(stdout),
+                     device_exit_code=proc.returncode,
+                     stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
+                     duration=time.perf_counter() - started,
+                     streams=(stdout, stderr))
+
+
+def spawn(spec: dict) -> dict:
+    """起一只**器件子进程**——总台在子进程里现建唤醒上下文；回执＝信封。
+
+    调用单（**不是**名册那五键调用单；名册那套走 :func:`call`）：
+
+      ``tool``   —— 名册名（``core/law/cli-registry.toml`` 有行）；按名册取入口件；
+      ``file``   —— 件位（仓内路径）；按件位跑；
+      ``module`` —— 模块名（点号形）；按模块跑；
+      ``code``   —— 源码串；按源码跑；
+      四者恰给一个；另可给 ``argv``（令牌表）／``env``（追加环境；值为 None＝删掉）／
+      ``cwd``（工作目录）／``stdin``（喂给子进程的标准输入）／``timeout``（秒，上限 300）／
+      ``project_dir``（缺省取本进程的唤醒上下文）。
+
+    回执＝信封（同 :func:`call` 形状）：``status``／``device_exit_code``／``streams``
+    （子进程输出恒在——本面的主读数就是它）／``observe_*``。**永不向调用方抛异常**。
+
+    没有本面之前，测试件起器件子进程只有三条绕开总台的路（手拼 ``PYTHONPATH`` 跑 ``-c``、
+    直接 ``python3 某件.py``、``boot.call``），三条都拿不到唤醒上下文。
+    """
+    started = time.perf_counter()
+    try:
+        return _spawn_route(spec, started)
+    except DeskError as exc:
+        return _error(exc.reason, duration=time.perf_counter() - started,
+                      detail=exc.detail, timed_out=exc.timed_out,
+                      stdout_tail=exc.stdout_tail, stderr_tail=exc.stderr_tail)
+    except Exception as exc:  # noqa: BLE001 末道兜底
+        return _error("内部异常：%s: %s" % (type(exc).__name__, exc),
+                      duration=time.perf_counter() - started)
 
 
 # ---- 命令行面 ----
