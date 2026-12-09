@@ -76,24 +76,38 @@ def _runtime_tree() -> Path:
     return PATHS.get("engine_runtime")
 
 
-def _test_import_path(import_keys: list[str]) -> str:
+def _test_import_path(import_keys: list[str], start_dir: Path | None = None) -> str:
     """测试进程 PYTHONPATH：仓根＋**导入面目录集**＋固定通道＋按键补目录。
 
     导入面目录集＝装配面（按登记面取）装好的那些目录——设备 ``src/`` 目录与共享夹具
     的家都在里面（R114.2／R125.3）；**不逐键拼、不写死键名**。现布局下它＝``py/``，
     与改前逐字节相同。
 
-    另喂两个键位目录（位置一律按键取，B-05 第一段）：
+    ``start_dir``＝本次 discover 的起点目录（测试件自己的目录；不给＝不做下面这一步）。
+    给了才按两个键位补目录（位置一律按键取，B-05 第一段）：
+
       * ``tests``——测试件自己所在的目录（现布局＝runtime/tests）；
       * ``runtime_tests_fixtures``——跑测器设备自有的测试目录（测试辅助件的家：
         ``_control_env``／``_face``／``_mutation_kit``／``_tb_cli`` 等按搬家表搬去
         那里后，测试件靠**同目录裸导入**找它们；不喂＝搬后 50 余件报
         ``No module named '_control_env'``）。
-    两个目录用 ``path()`` 取（只解析不查件）：现布局下夹具目录不在盘（辅助件还没
-    搬），PYTHONPATH 里带一条不存在的目录无害，缺件照旧由导入报错如实现。
+
+    **两条不加**（保住现布局子进程 PYTHONPATH 逐字节不变，R129.1／R134.1）：
+      ① 不在盘上的不加（现布局夹具目录还没搬、不存在）；
+      ② 就是本次 discover 起点目录的不加（unittest discover 本就把起点目录放进
+         子进程搜索路径——再加一遍是重复，且会把现布局读数字节改样）。
     """
-    parts = [str(ROOT), *import_surface_dirs(ROOT), str(_runtime_tree()),
-             str(PATHS.path("tests")), str(PATHS.path("runtime_tests_fixtures"))]
+    parts = [str(ROOT), *import_surface_dirs(ROOT), str(_runtime_tree())]
+    if start_dir is not None:
+        start = Path(start_dir).resolve()
+        for key in ("tests", "runtime_tests_fixtures"):
+            try:
+                extra = PATHS.path(key)
+            except Exception:  # noqa: BLE001  键不在册／blocked ⇒ 这条不补，不猜位置
+                continue
+            if not extra.is_dir() or extra.resolve() == start:
+                continue
+            parts.append(str(extra))
     for key in import_keys:
         parts.append(str(PATHS.get(key)))
     return os.pathsep.join(parts)
@@ -225,7 +239,7 @@ def run_one(rel: str) -> tuple[bool, str]:
     """一件钉面＝一个独立进程的真跑（cwd＝运行时树，导入环境与 runner 同一套）。"""
     name = Path(rel).name
     env = dict(os.environ)
-    env["PYTHONPATH"] = _test_import_path([])
+    env["PYTHONPATH"] = _test_import_path([], start_dir=PATHS.get("tests"))
     # 子测试里可能有裸 `python3`（如 test_health 的确认命令跑登记命令 lesion）：PATH
     # 首段钉成门自己的解释器目录，别让外部 shell 的 python3（可能是 3.9，无 tomllib）漂进来。
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
@@ -507,7 +521,6 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
         return False, [], str(exc)
     name = target.name
     env = dict(os.environ)
-    env["PYTHONPATH"] = _test_import_path(import_keys)
     env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + env.get("PATH", "")
     # discover 起点＝该件自己的目录（按件一进程；测试面之外的门/库自测件也能经 runner 跑，
     # 不再假定所有件都住在 tests 键目录下）。件不在盘（例如测试用 SIH_TESTS_ROOT 指到
@@ -517,6 +530,7 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     # 钉成该件自己的目录后，模块名＝件名去扩展名（不带包前缀），例 ID 与改前逐字相同
     # （B-05 第一段）。
     start = target.parent if target.is_file() else PATHS.get("tests")
+    env["PYTHONPATH"] = _test_import_path(import_keys, start_dir=start)
     proc = subprocess.run(
         [sys.executable, "-m", "unittest", "discover", "-s", str(start),
          "-t", str(start), "-p", name, "-v"],
