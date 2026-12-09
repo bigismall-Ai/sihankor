@@ -424,6 +424,17 @@ def _emit_err(envelope, code=None) -> int:
     return code if code is not None else relay_exit(envelope)
 
 
+import atexit as _atexit  # noqa: E402 进程退出兜底清沙盒（含测试子进程）
+
+
+def _atexit_cleanup() -> None:
+    if not _KEEP_SANDBOXES:
+        cleanup_test_ledgers(keep=False)
+
+
+_atexit.register(_atexit_cleanup)
+
+
 def _read_spec(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -526,10 +537,15 @@ def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
 
 #: 本轮跑测建过的沙盒根（跑完默认清；--keep-sandboxes 留）。
 _TEST_LEDGER_ROOTS: list = []
+#: 保留开关（cleanup(keep=True) 置真；进程退出钩子照办）。
+_KEEP_SANDBOXES = False
 
 
 def cleanup_test_ledgers(*, keep: bool = False) -> list:
     """清掉本轮建过的测试账本沙盒（异常退出也调）；``keep=True`` 只回清单不清。"""
+    global _KEEP_SANDBOXES
+    if keep:
+        _KEEP_SANDBOXES = True
     import shutil as _shutil
     roots = list(_TEST_LEDGER_ROOTS)
     if not keep:
