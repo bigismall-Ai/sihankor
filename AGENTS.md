@@ -21,7 +21,7 @@
 
 - **判据住法源侧数据件，代码只求值** → core/law/（模板 view-template.toml、政策 signoff-policy.toml、注册表 cli-registry.toml、铭牌 device-plates.toml）；RUL view-template、signoff-d0、cli-registry
 - **零指纹漂移——公式、公理、生成物事实面不手改** → generated/model/identities.tsv 与 generated/ 全目录（随渲重产）；RUL structure-and-rt、rust-core-v1
-- **每笔提交门禁（旧提交钩子已随搬家退役、不再维护；新的提交闸口径待用户定——**待定**）** → 旧件已搬去 toolkit/devices/hookgate/hooks（本工作树里 git 不再跑它们）；RUL first-flight（历史）；新闸**待定**，不代用户宣布替代闸
+- **每笔提交门禁（旧提交钩子两件已退役并删除、hookgate 提交门设备一并退——2026-12-09 用户令；新的提交闸口径待用户定——**待定**）** → 旧件已退役并删除（2026-12-09，用户令；连根拆：钩子两件＋hookgate 设备＋法源／名册／登记面／门表／键表／测试的接线一并摘清）；RUL first-flight（历史）；新闸**待定**，不代用户宣布替代闸
 - **每法有消费者、每检查有反例（闸可杀，不自证）** → 各门自带负例夹具（名册在册的 rt-check／view／gates 设备，位置按键表取）；RUL structure-and-rt、iron-bird-env
 - **人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕** → core/law/rulings/（裁定正文只由设备渲，RUL ruling-normalizer）与 core/law/axioms/*.lean（证明，RUL lean-auto）
 
@@ -150,4 +150,4 @@
 
 ## 克隆者须知
 
-克隆后先看现势：旧提交钩子两件已随搬家退役（现位住 hookgate 设备的 hooks 面，按键取）、不再维护，本仓**不再**要求 git config core.hooksPath；新的提交闸口径**待用户定**（待定），本件不替你宣布替代闸或绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
+克隆后先看现势：旧提交钩子两件已退役并删除（2026-12-09，用户令；连根拆：钩子件、hookgate 提交门设备、它的接线一并退），本仓**不再**要求 git config core.hooksPath；新的提交闸口径**待用户定**（待定），本件不替你宣布替代闸或绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
