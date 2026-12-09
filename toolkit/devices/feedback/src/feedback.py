@@ -676,6 +676,12 @@ def selftest() -> int:
         law_dir = sandbox.path('core_law')
         law_dir.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(POLICY, sandbox.join('core_law', 'feedback-policy.toml'))
+        # R-03b（ZCode 裁定 R236）：两个面的键在搬家那一笔（7758f4df）换了位
+        # （搬前 core/law/feedback-queue.ndjson、core/law/feedback.ndjson ⇒ 父目录
+        # 由上面 law_dir.mkdir 顺带建出；现 records/ledger/… 两个父目录没人建）⇒
+        # 只在**沙箱登记对象**上补建这两个父目录（不许往真仓建）。
+        sandbox.path('feedback_queue').parent.mkdir(parents=True, exist_ok=True)
+        sandbox.path('feedback').parent.mkdir(parents=True, exist_ok=True)
         sandbox.path('feedback_queue').write_text('', encoding='utf-8')
         sandbox.path('feedback').write_text('', encoding='utf-8')
         ctx = Ctx(root=tmp, paths=sandbox)
