@@ -212,6 +212,86 @@ LEDGER_ENV_KEYS = ("SIH_LEDGER_HOME", "SIH_LEDGER_DB", "SIH_LEDGER_MODE_SESSION"
 WAKE_LEDGER_VALUES = ("sandbox", "none")
 
 
+#: 跑完是否留沙盒（--keep-sandboxes；排错用）。
+KEEP_SANDBOXES = False
+_LEDGER_ENV_NAMES: set[str] | None = None
+#: 登记面查不到出处、只在代码里读的旗（报告用；照清不误）。
+LEDGER_ENV_UNREGISTERED: list[str] = []
+
+
+def _ledger_env_names() -> set[str]:
+    """要清掉的「账本与位置类」环境变量名——**从登记面与设备码取，不手写清单**。
+
+    来源：①``core/paths.toml`` 各键 ``env``／``legacy_env`` 栏里账本／页根／授权类；
+          ②账本与签名设备登记的旗常量（``page_ledger.policy``／``ledgerdb``／``signoff``）；
+          ③读这些旗的仓内件（路名含 ledger／signoff 的 .py／.sh，正则抽 ``SIH_*``）；
+          ④跑测器自己递的 ``SIH_DESK_LEDGER``／``SIH_DESK_TICKET``。
+    """
+    global _LEDGER_ENV_NAMES
+    if _LEDGER_ENV_NAMES is not None:
+        return _LEDGER_ENV_NAMES
+    import re as _re
+    names: set[str] = set()
+    kind = _re.compile(r"LEDGER|SIGNOFF|PAGE|CUTOVER|WRITER|AUTHORIZED")
+    try:
+        doc = tomllib.loads((_wake.path('core_law').parent / 'paths.toml').read_text(encoding='utf-8'))
+        for row in doc.get('paths') or []:
+            for field in ('env', 'legacy_env'):
+                raw = row.get(field)
+                values = [raw] if isinstance(raw, str) else list(raw or [])
+                for value in values:
+                    name = str(value or '').strip()
+                    if name and kind.search(name):
+                        names.add(name)
+    except Exception:                                             # noqa: BLE001 登记面读不出＝后面照常量清
+        pass
+    try:
+        import page_ledger.policy as plp
+        names.update(str(x) for x in plp.OLD_MODE_ENV_FLAGS)
+        names.add(str(plp.SESSION_MODE_ENV))
+    except Exception:                                             # noqa: BLE001
+        pass
+    try:
+        import ledgerdb as ldb
+        names.add(str(ldb._WRITE_AUTHORIZATION_ENV))              # noqa: SLF001 登记常量
+    except Exception:                                             # noqa: BLE001
+        pass
+    try:
+        import signoff as so
+        names.add(str(so.SIGNOFF_PAGE_FLAG_ENV))
+        names.add(str(so.SIGNOFF_PAGE_READ_ENV))
+    except Exception:                                             # noqa: BLE001
+        pass
+    # ③ 读旗的仓内件（只扫路名含 ledger／signoff 的文本件）
+    try:
+        listed = subprocess.run(['git', '-C', str(ROOT), 'ls-files'], capture_output=True,
+                                text=True).stdout.splitlines()
+        for rel in listed:
+            if not rel.endswith(('.py', '.sh')):
+                continue
+            lowered = rel.lower()
+            if 'ledger' not in lowered and 'signoff' not in lowered:
+                continue
+            try:
+                text = (ROOT / rel).read_text(encoding='utf-8', errors='replace')
+            except OSError:
+                continue
+            for token in _re.findall(r'\bSIH_[A-Z0-9_]+\b', text):
+                if kind.search(token):
+                    names.add(token)
+    except Exception:                                             # noqa: BLE001
+        pass
+    names.update(('SIH_DESK_LEDGER', 'SIH_DESK_TICKET'))
+    disclosed = sorted(set(names))
+    _LEDGER_ENV_NAMES = set(disclosed)
+    return _LEDGER_ENV_NAMES
+
+
+def _scrub_ledger_env(env: dict) -> dict:
+    """清掉继承来的账本／位置类环境值（只清登记面认得的那一批）。"""
+    names = _ledger_env_names()
+    return {k: v for k, v in env.items() if k not in names}
+
 def _wake_decl(rel: str) -> tuple[dict | None, str]:
     """读测试件的模块级 ``__wake__``（ast 取字面量；**不 import 测试件**）。"""
     try:
@@ -251,6 +331,7 @@ def _ledger_child_env(rel: str) -> tuple[dict, str]:
         made = desk_gateway.make_test_ledger(ROOT)
         patch = {k: made["env"].get(k) for k in LEDGER_ENV_KEYS}
         patch["SIH_DESK_LEDGER"] = json.dumps(made["ctx"], ensure_ascii=False)
+        patch["SIH_DESK_TICKET"] = made["env"].get("SIH_LEDGER_MODE_SESSION")
         return (patch, "")
     if ledger == "none":
         patch = {k: None for k in LEDGER_ENV_KEYS}
@@ -279,8 +360,8 @@ def run_one(rel: str) -> tuple[bool, str]:
     if why:
         return (False, why)
     proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(_runtime_tree()),
-                          env=_wake_env(_apply_patch(env, patch), ROOT), capture_output=True,
-                          text=True, timeout=600)
+                          env=_wake_env(_apply_patch(_scrub_ledger_env(env), patch), ROOT),
+                          capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return (proc.returncode == 0, tail[-1][:160] if tail else '')
 
@@ -560,8 +641,8 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     if why:
         return (False, [], why)
     proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(ROOT),
-                          env=_wake_env(_apply_patch(env, patch), ROOT), capture_output=True,
-                          text=True, timeout=600)
+                          env=_wake_env(_apply_patch(_scrub_ledger_env(env), patch), ROOT),
+                          capture_output=True, text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + '\n' + proc.stderr)
     return (proc.returncode == 0, pairs, (proc.stderr or '').strip())
 
@@ -596,6 +677,10 @@ def run_manifest(path: str) -> int:
     return 0 if not failed else 1
 
 def main(argv: list[str]) -> int:
+    global KEEP_SANDBOXES
+    if '--keep-sandboxes' in argv:
+        KEEP_SANDBOXES = True
+        argv = [a for a in argv if a != '--keep-sandboxes']
     known_path = ''
     ledger_override = ''
     owner_table_override = ''
@@ -686,4 +771,9 @@ def main(argv: list[str]) -> int:
     print(json.dumps({'tool': 'runtime-tests', 'status': 'ok' if not failed else 'reject', 'detail': {'pin': len(pin), 'failed': failed, **env_readings(), **({'known_reds_new': new_red} if known_path else {})}, 'forms_pending': []}, ensure_ascii=False))
     return 0 if not failed else 1
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1:]))
+    try:
+        _code = main(sys.argv[1:])
+    finally:
+        import desk_gateway as _dg  # noqa: PLC0415 同仓总台（清沙盒）
+        _dg.cleanup_test_ledgers(keep=KEEP_SANDBOXES)
+    sys.exit(_code)

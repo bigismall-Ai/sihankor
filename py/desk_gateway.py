@@ -476,7 +476,9 @@ def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
 
     沙盒一律在树外（系统临时目录）；只做身份比对，不读生产件内容。
     """
+    import datetime as _dt
     import json as _json
+    import shutil as _shutil
     import tempfile as _tempfile
     from pathlib import Path as _Path
 
@@ -487,6 +489,8 @@ def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
     base = _Path(_tempfile.mkdtemp(prefix="sih-test-ledger-")).resolve()   # ①
     for node in (base, *base.parents):                                    # ① 父链 lstat
         if node.is_symlink():
+            import shutil as _sh
+            _sh.rmtree(str(base), ignore_errors=True)
             raise DeskError(f"测试账本沙盒拒建：父链含符号链接 {node}")
     page_root = base / "pages"
     db_path = base / "ledger.sqlite"
@@ -495,19 +499,41 @@ def make_test_ledger(project_dir, *, identity: str = "sim-runner") -> dict:
     try:                                                                  # ②
         if pairing.is_production_root(policy, page_root) or \
                 pairing.is_production_db(policy, db_path):
+            import shutil as _sh
+            _sh.rmtree(str(base), ignore_errors=True)
             raise DeskError("测试账本沙盒拒建：沙盒位命中生产页根／生产库（不落盘）")
     except DeskError:
         raise
     except Exception as exc:                                              # 判据缺件＝fail-closed
         raise DeskError(f"测试账本沙盒拒建：配对护栏判不出（{exc}）") from None
-    page_root.mkdir(parents=True, exist_ok=True)
+    try:
+        page_root.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        _shutil.rmtree(base, ignore_errors=True)   # 建不成也不留盘
+        raise
     ticket = {"read_mode": "page_ledger", "write_mode": "dual_write",
               "ticket": f"sim-{identity}", "by": f"sim-{identity}",
-              "at": "2026-12-09T00:00:00Z"}
+              "at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")}
     ctx = {"page_root": str(page_root), "db_path": str(db_path),
            "read_mode": ticket["read_mode"], "write_mode": ticket["write_mode"]}
     env = {"SIH_LEDGER_HOME": str(page_root), "SIH_LEDGER_DB": str(db_path),
            "SIH_LEDGER_MODE_SESSION": _json.dumps(ticket, ensure_ascii=False,
                                                  sort_keys=True)}
     env.pop("SIH_LEDGER_WRITE_AUTHORIZED", None)                          # ④
+    _TEST_LEDGER_ROOTS.append(base)
     return {"ctx": ctx, "env": env, "root": str(base)}
+
+
+#: 本轮跑测建过的沙盒根（跑完默认清；--keep-sandboxes 留）。
+_TEST_LEDGER_ROOTS: list = []
+
+
+def cleanup_test_ledgers(*, keep: bool = False) -> list:
+    """清掉本轮建过的测试账本沙盒（异常退出也调）；``keep=True`` 只回清单不清。"""
+    import shutil as _shutil
+    roots = list(_TEST_LEDGER_ROOTS)
+    if not keep:
+        for root in roots:
+            _shutil.rmtree(str(root), ignore_errors=True)
+        _TEST_LEDGER_ROOTS.clear()
+    return [str(r) for r in roots]

@@ -233,6 +233,82 @@ class TestLedgerSandbox(unittest.TestCase):
         self.assertIn('闭集', why)
 
 
+class TestLedgerScrub(unittest.TestCase):
+    """B-15b：继承旗清洗／sim 票＋真时刻／拒建不留盘。"""
+
+    FLAGS = ('SIH_LEDGER_WRITE_AUTHORIZED', 'SIH_LEDGER_WRITER_REHEARSAL',
+             'SIH_LEDGER_CUTOVER_AUTHORIZED', 'SIH_SIGNOFF_PAGE_READ',
+             'SIH_PAGE_LEDGER', 'SIH_SIGNOFF_PAGE_LEDGER')
+
+    def setUp(self):
+        import os as _os
+        self._saved = {k: _os.environ.get(k) for k in self.FLAGS}
+        for i, k in enumerate(self.FLAGS):
+            _os.environ[k] = str(i + 1)
+        _os.environ['SIH_DESK_TICKET'] = 'outer-ticket'
+
+    def tearDown(self):
+        import os as _os
+        for k, v in self._saved.items():
+            if v is None:
+                _os.environ.pop(k, None)
+            else:
+                _os.environ[k] = v
+        _os.environ.pop('SIH_DESK_TICKET', None)
+
+    def _child_env(self, ledger):
+        import os as _os
+        import runtime_tests as rt
+        original = rt._wake_decl
+        rt._wake_decl = lambda rel: ({'tool': 'runtime-tests', 'ledger': ledger}, '')
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._wake_decl = original
+        self.assertEqual(why, '')
+        base = rt._scrub_ledger_env(dict(_os.environ))
+        return rt._apply_patch(base, patch)
+
+    def test_sandbox_scrubs_inherited_flags(self):
+        env = self._child_env('sandbox')
+        for name in self.FLAGS:
+            self.assertNotIn(name, env, name)
+        self.assertNotEqual(env.get('SIH_DESK_TICKET'), 'outer-ticket')
+        for name in ('SIH_LEDGER_HOME', 'SIH_LEDGER_DB', 'SIH_LEDGER_MODE_SESSION'):
+            self.assertIn(name, env, name)
+
+    def test_none_scrubs_inherited_flags(self):
+        env = self._child_env('none')
+        for name in self.FLAGS + ('SIH_DESK_TICKET', 'SIH_LEDGER_HOME',
+                                  'SIH_LEDGER_DB', 'SIH_LEDGER_MODE_SESSION'):
+            self.assertNotIn(name, env, name)
+
+    def test_ticket_is_sim_and_real_time(self):
+        import json as _json
+        made = dg.make_test_ledger(REPO)
+        ticket = _json.loads(made['env']['SIH_LEDGER_MODE_SESSION'])
+        self.assertTrue(str(ticket['by']).startswith('sim-'))
+        self.assertTrue(str(ticket['ticket']).startswith('sim-'))
+        self.assertRegex(str(ticket['at']), r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
+        self.assertNotEqual(ticket['at'], '2026-12-09T00:00:00Z')
+
+    def test_refusal_leaves_no_directory(self):
+        import glob as _glob
+        import os as _os
+        import page_ledger.pairing as pairing
+        tempdir = _os.environ.get('TMPDIR', '/tmp')
+        before = set(_glob.glob(_os.path.join(tempdir, 'sih-test-ledger-*')))
+        original = pairing.is_production_root
+        pairing.is_production_root = lambda policy, path: True
+        try:
+            with self.assertRaises(dg.DeskError):
+                dg.make_test_ledger(REPO)
+        finally:
+            pairing.is_production_root = original
+        after = set(_glob.glob(_os.path.join(tempdir, 'sih-test-ledger-*')))
+        self.assertEqual(after - before, set())
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
