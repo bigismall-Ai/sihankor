@@ -36,13 +36,13 @@ import gates as gates_mod
 import certificates as cert_mod
 import signoff as signoff_mod
 import hold_check as hold_mod
-LAW = ROOT / 'core' / 'law'
-MODEL = ROOT / 'core' / 'mathematical-model'
-TEMPLATE = LAW / 'agents-template.toml'
-IDENTITIES = ROOT / 'generated' / 'model' / 'identities.tsv'
-CLAIMS = MODEL / '_material' / 'claims.toml'
-PLATES = LAW / 'device-plates.toml'
-AGENTS = ROOT / 'AGENTS.md'
+LAW = _wake.path('core_law')
+MODEL = _wake.path('core_mathematical_model')
+TEMPLATE = _wake.path_join('core_law', 'agents-template.toml')
+IDENTITIES = _wake.path_join('generated', 'model', 'identities.tsv')
+CLAIMS = _wake.path_join('core_mathematical_model', '_material', 'claims.toml')
+PLATES = _wake.path_join('core_law', 'device-plates.toml')
+AGENTS = _wake.path('file_repo_agents_md')
 TOOL = 'guide'
 SECTION_KINDS = ('intro', 'roots', 'redlines', 'numbers', 'commands', 'clone')
 PROSE_KINDS = ('intro', 'roots', 'clone')
