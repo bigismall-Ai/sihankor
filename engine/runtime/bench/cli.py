@@ -39,7 +39,7 @@ def _emit(out, status: str, detail: dict) -> None:
 def build_parser() -> argparse.ArgumentParser:
     """构造解析器（子命令面：list／prepare／selfcheck／run／scorecard）。"""
     parser = argparse.ArgumentParser(prog='sih bench', description=__doc__)
-    parser.add_argument('--bank', default=str(bankmod.DEFAULT_BANK), help='题库册路径（缺省按键取 bank_assets/bank.toml）')
+    parser.add_argument('--bank', default=None, help='题库册路径（缺省按键取 bank_assets/bank.toml）')
     sub = parser.add_subparsers(dest='op', required=True)
     sub.add_parser('list', help='题库总览：题数／出处／类别／环境态')
     sp = sub.add_parser('prepare', help='按环境形备靶场')
@@ -72,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 def _cmd_list(args, out) -> int:
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     view = runnermod.overview(bank)
     out(f'题库总览（{bank.path.name}）')
     out(f"  题数：{view['total']}（在册开关开着的 {view['enabled']}）")
@@ -87,7 +87,7 @@ def _cmd_list(args, out) -> int:
     return 0
 
 def _cmd_prepare(args, out) -> int:
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     try:
         result = runnermod.prepare(bank, args.id, force=bool(args.force))
     except bankmod.BankError as exc:
@@ -105,7 +105,7 @@ def _cmd_prepare(args, out) -> int:
     return 0 if result.get('status') == 'ok' else 1
 
 def _cmd_selfcheck(args, out) -> int:
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     ids = list(args.id or [])
     result = runnermod.selfcheck(bank, ids=ids or None)
     for row in result['rows']:
@@ -123,7 +123,7 @@ def _cmd_gate(args, out) -> int:
     过＝直通盖章（LLM 拆解席暂退），缺件＝hold 点名候人。末行 JSON（tool=bench）。
     """
     from bench import semantic_gate as semgate
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     try:
         row = semgate.gate_one(bank, args.id)
     except semgate.GatePolicyError as exc:
@@ -154,7 +154,7 @@ def _cmd_gate(args, out) -> int:
     return 0 if row.get('llm_standdown') else 1
 
 def _cmd_run(args, out) -> int:
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     if str(args.provider or '').strip():
         return _cmd_run_real(bank, args, out)
     try:
@@ -286,7 +286,7 @@ def _cmd_scorecard_timeline(args, out, bank) -> int:
     return 0
 
 def _cmd_scorecard(args, out) -> int:
-    bank = bankmod.load_bank(Path(args.bank))
+    bank = bankmod.load_bank(Path(args.bank) if args.bank else None)
     if getattr(args, 'timeline', False):
         return _cmd_scorecard_timeline(args, out, bank)
     result = runnermod.replay_score(None, bank)
