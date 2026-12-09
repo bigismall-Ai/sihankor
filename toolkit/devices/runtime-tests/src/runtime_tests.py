@@ -59,8 +59,8 @@ def _runtime_tree() -> Path:
     """
     return _wake.path('engine_runtime')
 
-def _test_import_path(import_keys: list[str], start_dir: Path | None=None) -> str:
-    """测试进程 PYTHONPATH：仓根＋**导入面目录集**＋固定通道＋按键补目录。
+def _test_import_path(import_keys: list[str], start_dir: Path | None=None, rel: str | None=None) -> str:
+    """测试进程 PYTHONPATH：仓根＋**导入面目录集**＋固定通道＋按键补目录＋**本家 tests 根**。
 
     导入面目录集＝装配面（按登记面取）装好的那些目录——设备 ``src/`` 目录与共享夹具
     的家都在里面（R114.2／R125.3）；**不逐键拼、不写死键名**。现布局下它＝``py/``，
@@ -74,6 +74,10 @@ def _test_import_path(import_keys: list[str], start_dir: Path | None=None) -> st
         ``_control_env``／``_face``／``_mutation_kit``／``_tb_cli`` 等按搬家表搬去
         那里后，测试件靠**同目录裸导入**找它们；不喂＝搬后 50 余件报
         ``No module named '_control_env'``）。
+
+    ``rel``＝测试件的仓根相对位；给了就把**它自己那个家**的 tests 根目录也装进
+    搜索路径（R209：家由**归属表**说了算，不由测试件自己说了算）——本家跨目录取得到，
+    别家的取不到（不开跨家的路）。见 :func:`home_tests_roots`。
 
     **两条不加**（保住现布局子进程 PYTHONPATH 逐字节不变，R129.1／R134.1）：
       ① 不在盘上的不加（现布局夹具目录还没搬、不存在）；
@@ -91,9 +95,73 @@ def _test_import_path(import_keys: list[str], start_dir: Path | None=None) -> st
             if not extra.is_dir() or extra.resolve() == start:
                 continue
             parts.append(str(extra))
+    if rel:
+        roots, _why = home_tests_roots(rel)
+        for root in roots:
+            if str(root) not in parts and root.is_dir():
+                parts.append(str(root))
     for key in import_keys:
         parts.append(str(_wake.path(key)))
     return os.pathsep.join(parts)
+
+#: 归属表（path→行）缓存；家由归属表说了算（R209）。
+_OWNERSHIP: dict[str, dict] | None = None
+
+def ownership_rows() -> dict[str, dict]:
+    """归属表（path→行）——读一次缓存（读不出＝空表⇒本件无归属行⇒记红）。"""
+    global _OWNERSHIP
+    if _OWNERSHIP is None:
+        import csv
+        try:
+            with owner_table_path().open(encoding='utf-8') as fh:
+                _OWNERSHIP = {str(row.get('path')): row for row in csv.DictReader(fh)}
+        except OSError:
+            _OWNERSHIP = {}
+    return _OWNERSHIP
+
+def _home_root_of(rel: str) -> Path | None:
+    """按路径认「自己那个家」的 tests 根（设备／验收／运行时包三种形）。"""
+    parts = rel.split('/')
+    if parts[:2] == ['toolkit', 'devices'] and len(parts) > 3 and parts[3] == 'tests':
+        return Path(*parts[:4])
+    if parts[:2] == ['tests', 'acceptance'] and len(parts) > 2:
+        return Path(*parts[:3])
+    if parts[:2] == ['engine', 'runtime']:
+        if len(parts) > 3 and parts[3] == 'tests':
+            return Path(*parts[:4])
+        if parts[2] == 'tests':
+            return Path(*parts[:3])
+    return None
+
+#: cross-context 行写两个家时，那两个家的 tests 根（按家名认；盘上不在则不加）。
+_CROSS_HOME_ROOT = {
+    'runtime': Path('engine/runtime/tests'),
+    'bench': Path('engine/runtime/bench/tests'),
+    'chat': Path('toolkit/devices/chat-entry/tests'),
+    'taskbook': Path('toolkit/devices/taskbook/tests'),
+}
+
+def home_tests_roots(rel: str) -> tuple[list[Path], str]:
+    """这件测试**自己那个家**（含 cross-context 的两个家）的 tests 根目录。
+
+    认家按**归属表行**（R209：家由归属表说了算）：
+      设备测试件＝``toolkit/devices/<名>/tests``；验收件＝``tests/acceptance/<名>``；
+      ``engine/runtime/<名>/tests``；归属表写两个家（``cross-context:A+B``）的两个都加。
+    **无归属行 ⇒ 不加（并记红：家不许测试件自报）**。
+    """
+    row = ownership_rows().get(rel)
+    if row is None:
+        return ([], '违例：测试件不在归属表（无归属行）——家由归属表说了算，不许测试件自报')
+    owner = str(row.get('owner') or '')
+    if owner.startswith('cross-context:'):
+        roots: list[Path] = []
+        for name in owner.split(':', 1)[1].split('+'):
+            candidate = _CROSS_HOME_ROOT.get(name.strip())
+            if candidate is not None and candidate.is_dir() and candidate not in roots:
+                roots.append(candidate)
+        return (roots, '')
+    root = _home_root_of(rel)
+    return ([root] if root is not None else [], '')
 
 def _known_red_file(rel_in_runtime: str) -> Path:
     """红名单条目的件路径：``tests/…`` 形经 ``tests`` 键组合（目标布局同样对）。"""
@@ -364,7 +432,7 @@ def run_one(rel: str) -> tuple[bool, str]:
     """一件钉面＝一个独立进程的真跑（cwd＝运行时树，导入环境与 runner 同一套）。"""
     name = Path(rel).name
     env = dict(os.environ)
-    env['PYTHONPATH'] = _test_import_path([], start_dir=_wake.path('tests'))
+    env['PYTHONPATH'] = _test_import_path([], start_dir=_wake.path('tests'), rel=rel)
     env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env.get('PATH', '')
     argv = ['discover', '-s', str(_wake.path('tests')), '-p', name]
     patch, why = _ledger_child_env(rel)
@@ -635,11 +703,14 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     env = dict(os.environ)
     env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env.get('PATH', '')
     start = target.parent if target.is_file() else _wake.path('tests')
-    env['PYTHONPATH'] = _test_import_path(import_keys, start_dir=start)
+    env['PYTHONPATH'] = _test_import_path(import_keys, start_dir=start, rel=rel)
     argv = ['discover', '-s', str(start), '-t', str(start), '-p', name, '-v']
     patch, why = _ledger_child_env(rel)
     if why:
         return (False, [], why)
+    _roots, home_why = home_tests_roots(rel)
+    if home_why:
+        return (False, [], home_why)
     proc = subprocess.run([sys.executable, str(_WAKE_CHILD_FILE), *argv], cwd=str(ROOT),
                           env=_wake_env(_apply_patch(_scrub_ledger_env(env), patch), ROOT),
                           capture_output=True, text=True, timeout=600)
