@@ -191,7 +191,7 @@ def invoke_device_limited(func, workroot: Path, args: dict, **extra) -> dict:
     with concurrency.slot('gateway', _REPO_ROOT):
         return func(workroot, **args, **extra)
 
-class Gateway:
+class Tools:
 
     def __init__(self, ledger, artifacts, agents: dict[str, dict], workroot: Path, allow_self_verify: bool=False, require_approval: bool=True, tool_defaults: dict[str, dict] | None=None, control_ref: str='', require_sign_for_effects: bool=False, session_ctx: dict | None=None, approval_keys: str | Path | None=None, broker=None, capability: str=''):
         self.ledger = ledger
@@ -719,7 +719,7 @@ class Gateway:
             payload = ev.get('payload') or {}
             for row in payload.get('accept_cmds') or []:
                 cmd = str(row.get('cmd') or '') if isinstance(row, dict) else ''
-                out.extend(Gateway._paths_in_cmd(cmd))
+                out.extend(Tools._paths_in_cmd(cmd))
         return sorted({p for p in out if p})
 
     def _protected_paths(self) -> list[str]:
