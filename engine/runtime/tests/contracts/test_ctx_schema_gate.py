@@ -313,4 +313,4 @@ class SchemaGate(unittest.TestCase):
             self.assertIn('at_ledger_head', row, '时间由账本头代替，不写系统钟')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_ctx_schema_gate.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

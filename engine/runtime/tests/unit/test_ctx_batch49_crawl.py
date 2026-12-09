@@ -368,4 +368,4 @@ class Cli(_Base):
         self.assertGreaterEqual(dropped['dropped_sources'], 1, dropped)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch49_crawl.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

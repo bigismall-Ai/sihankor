@@ -195,4 +195,4 @@ class GovernanceReplicaClaimsTest(unittest.TestCase):
             DecisionClaimRecord(EventRef('orders', 1), (claim.to_bytes(),))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-replica/tests/unit/test_governance_replica_claims.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

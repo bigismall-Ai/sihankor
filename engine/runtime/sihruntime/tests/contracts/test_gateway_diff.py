@@ -192,4 +192,4 @@ class GatewayDiff(unittest.TestCase):
         self.assertIn('exec.audited', EXEC2_EVENT_TYPES)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_gateway_diff.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -266,4 +266,4 @@ class ZeroLLMGuard(TraceTestBase):
             self.assertNotIn(word, src)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/unit/test_trace.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -670,4 +670,4 @@ class TwoFaceParity(unittest.TestCase):
             py_face.agent_budget('no-such-agent')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_budget_manifest.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

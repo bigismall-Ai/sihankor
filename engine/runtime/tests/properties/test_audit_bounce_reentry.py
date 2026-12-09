@@ -372,4 +372,4 @@ class ReplayBounceReentry(unittest.TestCase):
         self.assertTrue(any(('同一轮出现两条 model.rendered' in x for x in problems)), problems)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_audit_bounce_reentry.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

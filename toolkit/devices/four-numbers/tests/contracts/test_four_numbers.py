@@ -111,4 +111,4 @@ class LiveReport(unittest.TestCase):
         self.assertIn('不等于公式成立', table)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/four-numbers/tests/contracts/test_four_numbers.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

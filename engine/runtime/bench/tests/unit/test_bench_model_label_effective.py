@@ -136,4 +136,4 @@ class ScoreRowCarriesEffectiveModel(BR.BenchRealBase):
         self.assertEqual(rows[0]['provider'], BR.FIXTURE_PROVIDER, rows)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_model_label_effective.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

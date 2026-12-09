@@ -187,4 +187,4 @@ class DumpLedger(unittest.TestCase):
             self.assertEqual(artifacts.get(returned[0]['payload']['out_hash']), got)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch6_dump.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

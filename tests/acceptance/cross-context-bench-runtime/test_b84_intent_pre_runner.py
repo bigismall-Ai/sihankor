@@ -346,4 +346,4 @@ class CliSurfaceTests(unittest.TestCase):
             self.assertIn('未注册计划', str(row.get('reason') or ''))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/cross-context-bench-runtime/test_b84_intent_pre_runner.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

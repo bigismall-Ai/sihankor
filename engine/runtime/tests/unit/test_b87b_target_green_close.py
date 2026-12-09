@@ -190,4 +190,4 @@ class ProductionClosureExams(unittest.TestCase):
             self.assertNotIn(banned, src, f'判据面混进了 LLM／网络调用：{banned}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b87b_target_green_close.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

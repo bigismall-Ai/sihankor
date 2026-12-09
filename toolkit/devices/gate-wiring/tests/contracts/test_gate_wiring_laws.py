@@ -54,4 +54,4 @@ class CTX14BudgetDeclaration(unittest.TestCase):
         self.assertEqual(out['budget']['context_tokens'], 4000)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring_laws.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

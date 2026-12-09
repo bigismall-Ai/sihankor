@@ -173,4 +173,4 @@ class Step3BCoreI5RefTests(unittest.TestCase):
             control.read_checkpoint(dict(persisted['checkpoint_ref'], local_id='different-ref'), 'device-A')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_i5_ref.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

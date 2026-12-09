@@ -308,4 +308,4 @@ class Step3BCoreExporterTests(unittest.TestCase):
         self.assertEqual(caught.exception.reason_code, 'v2_attachment_unsupported')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_exporter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

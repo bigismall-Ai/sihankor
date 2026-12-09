@@ -125,4 +125,4 @@ class CliRegistryLocateTest(unittest.TestCase):
             self.assertTrue(handle['path'].is_file())
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/shared/desk/tests/test_desk.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

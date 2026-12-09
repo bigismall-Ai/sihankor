@@ -136,4 +136,4 @@ class TamperAnyExpression(unittest.TestCase):
         self.assertEqual(sentence_problems(), [])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-mathematical-model/test_law_sentences.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

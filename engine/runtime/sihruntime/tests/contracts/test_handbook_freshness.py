@@ -20,4 +20,4 @@ class HandbookFreshnessTest(unittest.TestCase):
         self.assertEqual(out.read_text(encoding='utf-8'), handbook.render(REPO))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_handbook_freshness.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -443,4 +443,4 @@ class AppendAndStoreTests(unittest.TestCase):
             GovernanceStore(authorization=FakeAppender(), execution=FakeAppender(), acceptance=FakeAppender(), authorization_writers={'shared'}, execution_writers={'shared'}, acceptance_writers={'reviewer'})
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-auth/tests/unit/test_governance_auth.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -121,4 +121,4 @@ class PredictionFaceTest(unittest.TestCase):
         self.assertEqual(with_face.get('prediction_hints', []), [], '有差异预测行＝无黄提示')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_prediction_face.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -163,4 +163,4 @@ class MigrateApiAuthFence(unittest.TestCase):
         self.assertTrue(str(result['cutover']).startswith('pg:'))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_migrate_api_auth_fence.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

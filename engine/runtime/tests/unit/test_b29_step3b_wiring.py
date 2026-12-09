@@ -99,4 +99,4 @@ class ProviderRouterTests(unittest.TestCase):
         manual.authorize.assert_not_called()
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b29_step3b_wiring.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

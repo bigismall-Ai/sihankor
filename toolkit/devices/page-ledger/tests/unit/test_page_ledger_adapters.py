@@ -416,4 +416,4 @@ class SameSecondBatchUniqueness(AdapterBase):
                     writer.batch_key_gate('2026-12-07T11:10:57Z', 'abcd1234ef99', bad)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_adapters.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

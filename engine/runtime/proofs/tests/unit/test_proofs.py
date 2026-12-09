@@ -36,4 +36,4 @@ class ProofSamples(unittest.TestCase):
         self._run(*SPECS[1])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/proofs/tests/unit/test_proofs.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

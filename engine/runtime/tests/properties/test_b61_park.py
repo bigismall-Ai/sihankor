@@ -378,4 +378,4 @@ class NineSevenEightParkReplay(unittest.TestCase):
             self.assertTrue(frozenset() < old_f)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_b61_park.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

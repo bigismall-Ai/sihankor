@@ -130,4 +130,4 @@ class OldSurfacesZeroMigration(unittest.TestCase):
             self.assertEqual(faces[name]['kind'], 'builtin', f'旧变异面 {name} 应以 builtin 收录（不强制迁移）')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-law-mutation-policy-toml/test_mutation_policy.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

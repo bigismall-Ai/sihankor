@@ -117,4 +117,4 @@ class OtherLlmKeysUnchanged(unittest.TestCase):
         self.assertIn('timeout_seconds', str(ctx.exception))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/eyes/tests/unit/test_b26_fix_eyes_budget.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

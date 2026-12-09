@@ -609,4 +609,4 @@ class Exam6SceneGuard(unittest.TestCase):
         self.assertIn(block, (_wake.path('core_law') / 'budget-policy.toml').read_text(encoding='utf-8'))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/cross-context-bench-runtime/test_construction_class.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

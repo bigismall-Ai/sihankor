@@ -195,4 +195,4 @@ class ExamSessionFace(unittest.TestCase):
             self.assertEqual(json.loads(out.getvalue().strip().splitlines()[-1])['status'], 'usage')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/gates/tests/contracts/test_gates.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

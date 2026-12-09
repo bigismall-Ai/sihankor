@@ -167,4 +167,4 @@ class ExceptionTableTest(unittest.TestCase):
         self.assertIn('pattern 重复', str(ctx.exception))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/shared/pathreg/tests/test_pathreg.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

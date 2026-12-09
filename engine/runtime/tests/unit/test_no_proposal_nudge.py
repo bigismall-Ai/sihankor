@@ -371,4 +371,4 @@ class EndToEndNoProposal(unittest.TestCase):
         self.assertEqual(marked[0]['payload'].get('turn'), 14)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_no_proposal_nudge.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

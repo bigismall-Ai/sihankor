@@ -130,4 +130,4 @@ class WorkStatusTest(unittest.TestCase):
         self.assertEqual(work_status([self.g, dispatch], other, POLICY), 'active')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_work.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

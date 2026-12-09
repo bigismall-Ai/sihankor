@@ -176,4 +176,4 @@ class LeakSkipTest(LeakBase):
         self.assertTrue(any(('runtime/proofs/lemma.lean' in s for s in res['skipped'])), res['skipped'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_leak_screen.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

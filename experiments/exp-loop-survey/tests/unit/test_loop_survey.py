@@ -211,4 +211,4 @@ class LoadBearingCitations(unittest.TestCase):
                 self.assertFalse(hit, f'错引文竟命中（校验器不会红）：{why}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'experiments/exp-loop-survey/tests/unit/test_loop_survey.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

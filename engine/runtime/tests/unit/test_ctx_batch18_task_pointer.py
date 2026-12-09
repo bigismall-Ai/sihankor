@@ -220,4 +220,4 @@ class LedgerAccounting(unittest.TestCase):
             self.assertEqual(set(card), {'id', 'kind', 'mode', 'tokens', 'version', 'trust', 'derivation', 'slot', 'declared_slot'})
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch18_task_pointer.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

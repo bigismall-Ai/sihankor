@@ -226,4 +226,4 @@ class R3ArtifactStructureTests(unittest.TestCase):
             self.assertTrue(report['independent_zero_write']['zero_write'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-integration/tests/unit/test_governance_integration_readiness_r2_r3.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

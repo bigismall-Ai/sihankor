@@ -313,4 +313,4 @@ class OptionalSlotsTest(unittest.TestCase):
         self.assertEqual(msgs[1]['content'], TASK)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch68_render.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

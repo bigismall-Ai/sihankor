@@ -434,4 +434,4 @@ class RecoverySwitchTests(unittest.TestCase):
         self.assertEqual(self.switch.rollback_active_calls, 0)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-integration/tests/unit/test_step3b_grant_consumer_adapter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

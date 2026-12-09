@@ -553,4 +553,4 @@ class ContextLedger(unittest.TestCase):
             self.assertFalse([x for x in res['problems'] if '超 token 预算' in x], res['problems'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/runtime-sihruntime/test_mvp.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

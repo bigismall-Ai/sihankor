@@ -145,4 +145,4 @@ class ReplayDeterminism(unittest.TestCase):
         self.assertEqual(json.dumps(one, ensure_ascii=False, sort_keys=True), json.dumps(two, ensure_ascii=False, sort_keys=True))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_coldface_precise.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

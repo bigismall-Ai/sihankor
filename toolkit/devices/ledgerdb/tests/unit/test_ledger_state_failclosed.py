@@ -222,4 +222,4 @@ class LedgerStateFailClosedTest(unittest.TestCase):
         self.assertEqual(recovered['seq'], 3, '失败不得消费序号')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledger_state_failclosed.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

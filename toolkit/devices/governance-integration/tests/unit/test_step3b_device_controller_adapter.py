@@ -338,4 +338,4 @@ class ReadCheckpointContractTests(unittest.TestCase):
             device_control_module.read_checkpoint(self.request, object())
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-integration/tests/unit/test_step3b_device_controller_adapter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

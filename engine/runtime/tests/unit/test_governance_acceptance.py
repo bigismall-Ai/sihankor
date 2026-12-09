@@ -573,4 +573,4 @@ class GovernanceAcceptanceTests(unittest.TestCase):
             self.workflow.conclude(request.request_id, AcceptanceState.ACCEPTED, 'failed check', principal=self.acceptor, **payloads)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_governance_acceptance.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

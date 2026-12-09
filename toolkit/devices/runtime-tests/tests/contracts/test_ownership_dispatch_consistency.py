@@ -134,4 +134,4 @@ class OwnershipDispatchConsistencyTest(unittest.TestCase):
         self.assertEqual(mismatches, [], '归属表 dispatch 与 AST 现算不一致：\n  ' + '\n  '.join(mismatches))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/runtime-tests/tests/contracts/test_ownership_dispatch_consistency.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

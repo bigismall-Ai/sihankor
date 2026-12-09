@@ -456,4 +456,4 @@ class ProductionWiringTest(unittest.TestCase):
             self.assertNotIn(name, child_env, f'子进程环境里还留着 {name}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

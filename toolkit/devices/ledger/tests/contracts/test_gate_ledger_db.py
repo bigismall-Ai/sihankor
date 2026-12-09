@@ -243,4 +243,4 @@ class GateLedgerFailClosed(_IsolatedDb):
         self.assertIn('fail-closed', problems[0])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledger/tests/contracts/test_gate_ledger_db.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

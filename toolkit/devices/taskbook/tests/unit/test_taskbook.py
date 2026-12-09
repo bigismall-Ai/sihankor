@@ -437,4 +437,4 @@ class LocalCopyPlanTest(unittest.TestCase):
         self.assertIn('eye-onnx.local.toml', listed, '眼模型路径指针被误删——它不含凭据，不属排班表那一类')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_taskbook.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

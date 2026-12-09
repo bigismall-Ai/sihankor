@@ -72,4 +72,4 @@ class DataSurface(unittest.TestCase):
         self.assertEqual(after, before, 'flush 前后条目数变化——规范化吞数据')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/chat-entry/tests/unit/test_chat_memory_canonical.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

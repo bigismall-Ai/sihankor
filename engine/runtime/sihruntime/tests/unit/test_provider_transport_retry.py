@@ -174,4 +174,4 @@ class CompleteLayerCountTest(unittest.TestCase):
         self.assertEqual(response.get('http_retries'), 2)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/unit/test_provider_transport_retry.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

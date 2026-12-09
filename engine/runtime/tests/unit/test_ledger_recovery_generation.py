@@ -320,4 +320,4 @@ class RecoveryGenerationTest(unittest.TestCase):
         self.assertEqual(len(list(store.iter_pages())), pages_before)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ledger_recovery_generation.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

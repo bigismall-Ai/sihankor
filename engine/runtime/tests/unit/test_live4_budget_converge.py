@@ -707,4 +707,4 @@ class EndToEndBudget(unittest.TestCase):
         self.assertTrue(self._notices(_LoopSearch.calls, '调查似在打转'))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_live4_budget_converge.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

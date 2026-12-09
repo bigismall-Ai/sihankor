@@ -166,4 +166,4 @@ class HumanFaceTest(OpeningsBase):
         self.assertEqual(before, self.snapshot(), '只读面竟在盘上落了件')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/lesion/tests/contracts/test_lesion_openings.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -228,4 +228,4 @@ class BackupAuthorizationGuardTest(unittest.TestCase):
         self.assertFalse((outside / 'missing.sqlite').exists())
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ledgerdb_backup_guard.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -55,4 +55,4 @@ class ImportSurfaceDirsTest(unittest.TestCase):
         self.assertIn(boot_home, dirs, f'装配面缺引导件自己的家（{boot_home}）：目标布局 import boot 会落空：{dirs}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/runtime-tests/tests/contracts/test_import_surface_dirs.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

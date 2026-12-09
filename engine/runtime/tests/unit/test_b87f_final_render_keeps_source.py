@@ -222,4 +222,4 @@ class FinalRenderExams(unittest.TestCase):
         self.assertEqual(judged, [], f'判据面被动了（补六不许改判定面）：{judged}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b87f_final_render_keeps_source.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

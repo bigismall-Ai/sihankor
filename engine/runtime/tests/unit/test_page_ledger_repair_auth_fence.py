@@ -153,4 +153,4 @@ class RepairBatchAuthFence(unittest.TestCase):
         self.assertEqual(rc, 1, '带 --execute 缺授权旗＝红 1')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_repair_auth_fence.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

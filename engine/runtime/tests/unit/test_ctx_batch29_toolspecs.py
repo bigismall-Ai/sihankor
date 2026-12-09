@@ -248,4 +248,4 @@ class RenderCustomToolCall(unittest.TestCase):
         self.assertTrue(provider.last_body_hash)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch29_toolspecs.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

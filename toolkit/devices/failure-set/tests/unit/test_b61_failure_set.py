@@ -168,4 +168,4 @@ class AdapterRegistryGate(unittest.TestCase):
         self.assertEqual(row['language'], 'python')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/failure-set/tests/unit/test_b61_failure_set.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

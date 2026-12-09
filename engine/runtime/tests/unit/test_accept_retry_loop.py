@@ -624,4 +624,4 @@ class CtxKickDelivery(_Base):
         self.assertEqual(eng.state(sid)['done'], 'completed')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_accept_retry_loop.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

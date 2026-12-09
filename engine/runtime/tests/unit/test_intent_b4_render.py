@@ -322,4 +322,4 @@ class PlanShape(unittest.TestCase):
         self.assertIn('intent_decompose', agents['preflight']['tools'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_intent_b4_render.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

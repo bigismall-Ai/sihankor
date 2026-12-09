@@ -397,4 +397,4 @@ class TestVerifyPagesCli(_CliCase):
             self.assertEqual(payload['status'], 'usage')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/properties/test_page_ledger_store.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

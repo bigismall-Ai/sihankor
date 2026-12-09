@@ -88,4 +88,4 @@ def _last_json(stdout: str) -> dict:
     return {}
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/runtime-entry/tests/contracts/test_entry_positions.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

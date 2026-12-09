@@ -60,4 +60,4 @@ class TestCtxDefault(unittest.TestCase):
         self.assertEqual(eng.state(sid)['ctx_schema'], 'none')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_default.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

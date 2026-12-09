@@ -248,4 +248,4 @@ class EvolutionTriggerTest(unittest.TestCase):
         self.assertEqual(evolution.selftest(self.base), 0)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/evolution/tests/unit/test_evolution_trigger.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

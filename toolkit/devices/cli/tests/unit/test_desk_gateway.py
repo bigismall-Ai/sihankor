@@ -167,4 +167,4 @@ class ApiFaceTest(unittest.TestCase):
         self.assertIn('台账无名册', env['reason'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/cli/tests/unit/test_desk_gateway.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -322,4 +322,4 @@ class TestHonestScope(unittest.TestCase):
         self.assertTrue(check_readme_claim(readme.replace(NOT_VERIFIED, ''), False), '证据不在盘却不声称没验过，闸竟然没红')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-formal/test_b51_formal_spec.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

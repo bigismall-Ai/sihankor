@@ -287,4 +287,4 @@ class RunnerReaderExams(_Rig):
         self.assertEqual(conv.f_of(res), frozenset({'test/a.py::t1'}))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b61_convergence_runtime.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

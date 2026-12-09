@@ -219,4 +219,4 @@ class UsageLedger(unittest.TestCase):
             self.assertNotIn('cached_tokens', json.loads(raw[-1])['payload'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch32_usage.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

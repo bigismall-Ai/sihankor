@@ -452,4 +452,4 @@ class GovernanceRecoveryTests(unittest.TestCase):
             self.assertNotIn('nonce', text.lower())
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-recovery/tests/unit/test_governance_recovery.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

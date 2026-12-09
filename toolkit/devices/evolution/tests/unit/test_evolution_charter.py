@@ -211,4 +211,4 @@ class EvolutionCharterLedgerTest(unittest.TestCase):
         self.assertEqual(evolution.sha256_text(section), sug['expect_sha256'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/evolution/tests/unit/test_evolution_charter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -263,4 +263,4 @@ class ReplayNoneScore(unittest.TestCase):
         self.assertIsNotNone(payload['detail'].get('score'))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/properties/test_bench_prepare_git_base.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

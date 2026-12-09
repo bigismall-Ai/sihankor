@@ -132,4 +132,4 @@ class ExactPriorityPrefixPath(unittest.TestCase):
         self.assertEqual(len(groups[judgemod._node_function_group(NODE_SHORT)]), 1, groups)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_judge_prefix_exact_priority.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

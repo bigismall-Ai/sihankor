@@ -304,4 +304,4 @@ class CutoverToolTest(unittest.TestCase):
         self.assertTrue(any(('cutover-test-row' in ' '.join(argv) for argv, _env in runner.calls)), '第 2 步应照旧真跑')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ledger_cutover_tool.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

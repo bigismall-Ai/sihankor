@@ -316,4 +316,4 @@ class Step3BCoreW4RecoveryTests(unittest.TestCase):
         self.assertEqual(markers[-1]['state'], 'HALTED')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_w4.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

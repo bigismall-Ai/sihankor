@@ -383,4 +383,4 @@ class AcceptEnvWhitelist(unittest.TestCase):
         self.assertEqual(r['stdout'].strip().splitlines()[-1], '0', '模型面清洗（存量行为）照旧：钥匙计数须为 0')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_fv_phase1.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

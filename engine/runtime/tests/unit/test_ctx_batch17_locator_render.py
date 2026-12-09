@@ -33,4 +33,4 @@ class LocatorRenderTest(unittest.TestCase):
         self.assertNotIn('【定位卡】', msgs[0]['content'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch17_locator_render.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

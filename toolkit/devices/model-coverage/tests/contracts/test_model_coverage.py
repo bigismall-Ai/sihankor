@@ -141,4 +141,4 @@ class ModelCoverageGateTest(unittest.TestCase):
         self.assertEqual(mc._selftest(), [], '负例自证必须全抓到')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/model-coverage/tests/contracts/test_model_coverage.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

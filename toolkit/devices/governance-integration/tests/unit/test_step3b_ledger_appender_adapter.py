@@ -556,4 +556,4 @@ class AC3RegressionProbeTests(unittest.TestCase):
         self.assertEqual(decoded['event_time'], DEFAULT_EVENT_TIME)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-integration/tests/unit/test_step3b_ledger_appender_adapter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -430,4 +430,4 @@ class RegistryKeyClosure(unittest.TestCase):
         self.assertIn('upgrade_when', er.ENTRY_KEYS)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -334,4 +334,4 @@ def _write_row_with_kind(kind: str) -> Path:
     return path
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/properties/test_bench_batch21_transport_p2p.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -154,4 +154,4 @@ class ClaimChecksRegistryTest(unittest.TestCase):
         self.assertTrue(ok, f'第 8 检预期绿（现行网关确为实付逐条相加——估算出判死面）：{detail}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/claim-checks/tests/contracts/test_product_lab_boundary.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

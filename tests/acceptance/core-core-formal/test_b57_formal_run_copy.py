@@ -139,4 +139,4 @@ class TestModuleNameDiscipline(unittest.TestCase):
         self.assertNotEqual(broken_stem[:-len(RUN_COPY_SUFFIX)], name, '负例夹具没造出坏料')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-formal/test_b57_formal_run_copy.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

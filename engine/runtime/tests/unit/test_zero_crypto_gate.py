@@ -469,4 +469,4 @@ class RefConflictTests(unittest.TestCase):
         self.assertEqual(payload['ref_scope'], 'typed_ref_domains')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_zero_crypto_gate.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

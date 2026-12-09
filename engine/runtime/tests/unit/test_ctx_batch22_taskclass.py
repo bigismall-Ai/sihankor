@@ -292,4 +292,4 @@ class TasksFileShape(unittest.TestCase):
             self.assertTrue(tasks['task.construction']['wo_targets_open'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch22_taskclass.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

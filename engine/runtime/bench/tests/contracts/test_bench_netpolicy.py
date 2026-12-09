@@ -424,4 +424,4 @@ class LedgerNetworkRouteTest(unittest.TestCase):
     def test_row_without_judging_has_null_route(self):
         """没进判卷的行 route＝null（不冒充走了代理）。"""
         self.assertIsNone(self._row()['network_route'])
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/contracts/test_bench_netpolicy.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

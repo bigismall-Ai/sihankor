@@ -385,4 +385,4 @@ class RecreateBudgetUpgrade(unittest.TestCase):
         self.assertEqual(agents['builder']['budget']['tokens'], 0)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_live3_wrapup_nudge.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

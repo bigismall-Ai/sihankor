@@ -363,4 +363,4 @@ class RoundsGuard(unittest.TestCase):
         self.assertGreater(out['tokens'], 0, out)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch30_budget_rounds.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

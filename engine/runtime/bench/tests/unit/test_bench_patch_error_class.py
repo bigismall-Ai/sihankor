@@ -347,4 +347,4 @@ class PatchErrorCoverageNumeratorTest(unittest.TestCase):
                 runnermod.coverage_ledger_path(self.root).write_text('', encoding='utf-8')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_patch_error_class.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

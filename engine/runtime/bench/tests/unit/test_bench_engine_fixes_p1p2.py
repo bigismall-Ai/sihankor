@@ -431,4 +431,4 @@ class GoldE2eReadout(unittest.TestCase):
             self.assertEqual(entry.get('ledger'), 'unknown')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_engine_fixes_p1p2.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

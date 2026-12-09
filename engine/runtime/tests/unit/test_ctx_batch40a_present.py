@@ -211,4 +211,4 @@ class EngineCompletion(unittest.TestCase):
             self.assertEqual(done['files'][0]['kind'], 'modified')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch40a_present.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -223,4 +223,4 @@ class TestProbeOriginalFace(CodeProbeBase):
         self.assertEqual(payload['status'], 'ok')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/code-index/tests/contracts/test_code_probe.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

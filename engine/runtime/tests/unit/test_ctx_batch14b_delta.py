@@ -179,4 +179,4 @@ class DeltaThroughEngine(unittest.TestCase):
             self.assertNotIn('row 20: value = 20', second)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch14b_delta.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

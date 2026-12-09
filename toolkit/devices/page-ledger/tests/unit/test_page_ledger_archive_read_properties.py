@@ -296,4 +296,4 @@ class ArchiveReadWatermarkProperties(unittest.TestCase):
         self.assertEqual([row['commit'] for row in rows], ['commit-merge-gate-1', 'commit-merge-gate-2', 'active-page'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_read_properties.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

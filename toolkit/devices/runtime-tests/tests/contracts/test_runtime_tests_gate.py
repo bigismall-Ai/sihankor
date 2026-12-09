@@ -119,4 +119,4 @@ class OwnerTableColumnAlignment(unittest.TestCase):
             self.assertEqual(code, 0, buf.getvalue())
             doc = json.loads(out.read_text(encoding='utf-8'))
             self.assertEqual(doc['entries']['alpha/beta.py']['import_keys'], ['desk_src', 'pathreg_src'])
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/runtime-tests/tests/contracts/test_runtime_tests_gate.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

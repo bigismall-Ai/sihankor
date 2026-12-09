@@ -403,4 +403,4 @@ class ScopeGuard(unittest.TestCase):
         self.assertTrue(spec['counts_as_failed']['judged'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/contracts/test_judge_coverage_gate.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

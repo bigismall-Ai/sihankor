@@ -162,4 +162,4 @@ class B22ReadProjectionDiff(ReadoverBase):
             self.assertEqual([canonical_json(row) for row in first[stream]], [canonical_json(row) for row in second[stream]], f'{stream} 合并读投影重复运行必须逐行同形同序')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b22_read_projection_diff.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

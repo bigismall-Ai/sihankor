@@ -296,4 +296,4 @@ class ClosureSurface(unittest.TestCase):
         self.assertEqual(ours, [], 'py 侧出现未登记动态 append 点——侧账写点须保持 append_event 形')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/py-chat-entry-py/test_intent_hypothesis_e2e.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

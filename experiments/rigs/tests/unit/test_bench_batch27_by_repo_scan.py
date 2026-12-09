@@ -104,4 +104,4 @@ class ByRepoScanTest(unittest.TestCase):
         self.assertEqual(code, 1, '有仓不通 → 退出码 1')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'experiments/rigs/tests/unit/test_bench_batch27_by_repo_scan.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

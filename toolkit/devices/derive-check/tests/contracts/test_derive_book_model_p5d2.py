@@ -60,4 +60,4 @@ class TestBookModelP5D2(unittest.TestCase):
         self.assertIsNotNone(res['counterexample'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/derive-check/tests/contracts/test_derive_book_model_p5d2.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

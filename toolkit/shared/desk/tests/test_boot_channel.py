@@ -97,4 +97,4 @@ class BootChannelTest(unittest.TestCase):
             self.assertIn('root_ambiguous', proc.stderr + proc.stdout)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/shared/desk/tests/test_boot_channel.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

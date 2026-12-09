@@ -377,4 +377,4 @@ def _rewrite_package_page(package: dict, index: int, mutate) -> None:
     _replace_page(package, index, updated)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_committed_projection_adapter.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

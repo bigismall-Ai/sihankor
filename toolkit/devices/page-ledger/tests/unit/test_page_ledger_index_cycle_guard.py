@@ -466,4 +466,4 @@ class IndexReadGraphFenceTests(unittest.TestCase):
         self.assertFalse(self.index.is_head(A))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_cycle_guard.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

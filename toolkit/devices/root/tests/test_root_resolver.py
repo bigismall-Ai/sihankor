@@ -247,4 +247,4 @@ class ResolvePathsTests(unittest.TestCase):
             self.assertEqual(getattr(ctx.exception, 'code', ''), 'invalid_input')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/root/tests/test_root_resolver.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

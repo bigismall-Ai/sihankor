@@ -95,4 +95,4 @@ class NoParentCountingInRuntimeSources(unittest.TestCase):
         self.assertEqual(violations, [], 'runtime 非测试件仍有数父目录找仓根／手写 "py" 段（改登记形/树锚形，确属例外进白名单并带理由）：\n' + '\n'.join(violations[:40]))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_runtime_bootstrap_forms.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

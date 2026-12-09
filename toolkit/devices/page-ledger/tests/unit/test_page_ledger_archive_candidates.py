@@ -304,4 +304,4 @@ class CliReconcileTest(ProductionLayoutBase):
         self.assertIn(str(self.current_archive_dir / 'frozen.ndjson'), candidates, 'CLI 候选面必须看见页根自己的 archive/')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_candidates.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

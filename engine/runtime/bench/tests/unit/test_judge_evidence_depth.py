@@ -284,4 +284,4 @@ class BlockFormGuardTest(unittest.TestCase):
             self.assertNotIn(token, source, f'实现里出现了题目知识：{token}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_judge_evidence_depth.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

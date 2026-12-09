@@ -111,4 +111,4 @@ class GuardParityTest(unittest.TestCase):
         self.assertNotEqual(self.py.lock_self_proof(lock['body']), str(lock.get('self_proof')), '锁表被手改后自证 sha 竟然还对得上')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_guard_parity.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -205,4 +205,4 @@ class TestGoldRevalidation(unittest.TestCase):
         self.assertEqual(res['not_found'], 0)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch63_judge_prefix_match.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

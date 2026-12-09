@@ -254,4 +254,4 @@ class SympyEndToEndTest(unittest.TestCase):
         self.assertEqual(out['not_found'], 1)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_judge_sympy_bin_test.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

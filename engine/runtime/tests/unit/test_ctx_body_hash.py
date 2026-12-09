@@ -266,4 +266,4 @@ class TruncationAndRenderer(unittest.TestCase):
         self.assertEqual(providers.renderer_version(), base, '补丁退出后必须复原')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_body_hash.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

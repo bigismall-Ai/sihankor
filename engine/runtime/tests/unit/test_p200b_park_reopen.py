@@ -339,4 +339,4 @@ class CarryArtifactsHandleHygiene(unittest.TestCase):
             self.assertEqual(self._live_handles(made), [], f'失败路径漏句柄：{len(self._live_handles(made))} 个还活着')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_p200b_park_reopen.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

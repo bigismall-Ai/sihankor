@@ -146,4 +146,4 @@ class TestP200ResumePatchCarry(unittest.TestCase):
         self.assertEqual(old, new, '旧臂逐字节不变')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_p200_resume_patch_carry.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

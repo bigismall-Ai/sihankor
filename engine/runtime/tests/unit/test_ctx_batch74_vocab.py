@@ -174,4 +174,4 @@ class VolumeRoundTrip(unittest.TestCase):
         self.assertTrue(all((row['terms'] == 'legacy' for row in rows)))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch74_vocab.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

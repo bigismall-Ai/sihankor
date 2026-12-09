@@ -348,4 +348,4 @@ class ReplayDeterminismTest(LedgerBase):
         self.assertNotIn('\\u4e2d', canonical_json(sample))
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledger/tests/properties/test_ledgerdb.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

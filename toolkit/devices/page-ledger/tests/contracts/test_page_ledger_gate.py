@@ -534,4 +534,4 @@ class GateReadOnly(unittest.TestCase):
         self.assertEqual(d1['detail']['archive_check'], d2['detail']['archive_check'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

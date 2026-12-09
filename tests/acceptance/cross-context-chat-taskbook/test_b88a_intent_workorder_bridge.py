@@ -248,4 +248,4 @@ class ChatBirth(unittest.TestCase):
             self.assertNotIn(token, raw)
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/cross-context-chat-taskbook/test_b88a_intent_workorder_bridge.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

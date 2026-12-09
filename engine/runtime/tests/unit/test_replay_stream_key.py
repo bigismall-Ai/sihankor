@@ -173,4 +173,4 @@ class ContentDiffStillRed(_Session):
             self.assertTrue(any(('所见非所记' in p for p in res['problems'])), res['problems'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_replay_stream_key.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

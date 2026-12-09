@@ -161,4 +161,4 @@ class NoRegression(unittest.TestCase):
                 self.assertEqual(proc.returncode, 0, f"{name} 回红：{(tail[-1] if tail else '(无输出)')}")
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -207,4 +207,4 @@ class RustNegativeCase(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f'cargo test {self.NEG} 红了\n{proc.stdout[-800:]}\n{proc.stderr[-400:]}')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

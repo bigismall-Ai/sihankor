@@ -380,4 +380,4 @@ class W4CacheOwnership(IndexBootBase):
         self.assertEqual(writer._head_hints()[str(self.root / 'pages')][2], page['page_id'])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_indexboot.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

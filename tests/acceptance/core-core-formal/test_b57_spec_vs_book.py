@@ -109,4 +109,4 @@ class TestSpecVsBook(unittest.TestCase):
         self.assertTrue(reds, '改 spec 竟然没红（闸没牙）')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-formal/test_b57_spec_vs_book.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -150,4 +150,4 @@ class RecoveryGenerationEventUidTest(unittest.TestCase):
         self.assertEqual(ledgerdb.verify_chain(rebuilt, 'taskbook-runs', self.policy), [])
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_recovery_generation_event_uid.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -121,4 +121,4 @@ class B18MergedReadProjection(ReadoverBase):
             lease._runs_db_dispatched('r-b18-live')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b18_read_projection.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

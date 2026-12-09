@@ -251,4 +251,4 @@ class DispatchContractTest(unittest.TestCase):
             self.assertEqual(str(sealed[0]['branch']), str(dispatched[0]['branch']), '租约行与派单行的分支对不上')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/contracts/test_dispatch_contract.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

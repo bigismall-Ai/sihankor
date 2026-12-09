@@ -545,4 +545,4 @@ class ClosedSetDisciplineTest(unittest.TestCase):
         self.assertEqual(spec['catch_all'], 'not_found')
 if __name__ == '__main__':
     unittest.main()
-__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch33_judge_closeout.py', 'env': {}, 'ledger': 'sandbox'}
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
