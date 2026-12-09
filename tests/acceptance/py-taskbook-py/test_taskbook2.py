@@ -32,6 +32,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from _taskbook2 import PROBE_GREEN, _fake_agent, _fake_prober, _git, _ledger_row, _sandbox
 REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(REPO_ROOT / 'py'))
 import taskbook
@@ -42,62 +43,11 @@ from _ledger_mode import session_pin
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 GOOD_SPEC = '# tb2 派单微批 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /tmp/tb2-sandbox/repo-wt-tb2（git worktree，基线 master，分支 law/tb2）干活。\n> 一句话目标：**把派单链的二期待遇补上，并留一行可查的账**。\n> 用户裁定（2026-11-16）：「这段流程必须机械。」\n> 先读：py/taskbook.py、core/law/taskbook-policy.toml。\n\n## 设计（定死，别另起）\n\n1. 派单面：lint 硬闸 → 建场 → 异步起会话 → 落账 dispatched。\n2. 收尾面：close 五项自动跑 → 机械合并收尾五步。\n\n## 执行受阻协议\n\n宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）\n\n先红：派单面与收尾面各自缺件时报红；修前实测红点＝lint 红不拒派。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 派单微批`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
 BAD_SPEC = '# tb2 坏书 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /tmp/tb2-sandbox/repo-wt-bad（git worktree，基线 master，分支 law/bad）干活。\n> 一句话目标：**造两处红**：缺受阻协议节，再加一个唠叨词**。用户裁定（2026-11-16）：「机械。」\n> 先读：py/taskbook.py。\n\n## 设计（定死，别另起）\n\n务必先对表 master 再动手。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）\n\n先红：lint 两条红。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 坏书`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
-GUIDE_STUB = '#!/usr/bin/env python3\n"""替身 guide（单测用）：渲 AGENTS.md。"""\nfrom pathlib import Path\n\nPath("AGENTS.md").write_text("AGENTS-STUB-CANONICAL\\n", encoding="utf-8")\n'
-SIH_STUB = '#!/usr/bin/env python3\n"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""\nimport sys\nfrom pathlib import Path\n\nCANON = "HANDBOOK-STUB-CANONICAL\\n"\np = Path("docs/HANDBOOK.md")\nif "--check" in sys.argv:\n    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)\np.parent.mkdir(parents=True, exist_ok=True)\np.write_text(CANON, encoding="utf-8")\n'
-GATES_STUB = '#!/usr/bin/env python3\n"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""\nimport json\n\nprint("  [stub] gates 替身跑完")\nprint(json.dumps({"tool": "gates", "status": "ok",\n                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))\n'
-PROBE_GREEN = '"""收口闸探针（二期面沙箱夹具）：一行绿。"""\n\nimport unittest\n\n\nclass Taskbook2ProbeTest(unittest.TestCase):\n    def test_probe_green(self):\n        self.assertTrue(True)\n'
-CANNED_OUTPUT = '假后端产出：一单完工的工作（提交＋考题件＋补笔重渲）。\n'
 
-def _git(repo: Path, *args: str, check: bool=True) -> subprocess.CompletedProcess:
-    proc = subprocess.run(['git', *args], cwd=str(repo), capture_output=True, text=True)
-    if check and proc.returncode != 0:
-        raise AssertionError(f"git {' '.join(args)} 红：{proc.stdout}{proc.stderr}")
-    return proc
 
-def _ledger_row(ts: str, commit: str) -> str:
-    return json.dumps({'ts': ts, 'commit': commit, 'dirty': False, 'gates': {'自检': 'ok'}, 'gates_sha': 'stub'}, ensure_ascii=False)
 
-def _sandbox(tmp: Path) -> Path:
-    """造沙箱仓：master 分支＋替身件＋基线台账行（够跑 dispatch／collect 与合并收尾）。"""
-    repo = tmp / 'repo'
-    (repo / 'py').mkdir(parents=True)
-    (repo / 'runtime' / 'bin').mkdir(parents=True)
-    (repo / 'core' / 'law').mkdir(parents=True)
-    (repo / 'py' / 'guide.py').write_text(GUIDE_STUB, encoding='utf-8')
-    (repo / 'py' / 'gates.py').write_text(GATES_STUB, encoding='utf-8')
-    (repo / 'runtime' / 'bin' / 'sih').write_text(SIH_STUB, encoding='utf-8')
-    (repo / 'core' / 'law' / 'gate-ledger.ndjson').write_text(_ledger_row('2026-11-16T00:00:00Z', '0' * 40) + '\n', encoding='utf-8')
-    _git(repo, 'init', '-b', 'master')
-    _git(repo, 'config', 'user.email', 'tb2@example.com')
-    _git(repo, 'config', 'user.name', 'tb2')
-    _git(repo, 'add', '-A')
-    _git(repo, 'commit', '--no-verify', '-m', 'chore: 沙箱基线')
-    return repo
 
-def _fake_prober(argv: list[str]) -> tuple[int, str, str]:
-    """替身探活（单测用）：零 token 恒绿。"""
-    return (0, 'stub', '')
 
-def _fake_agent(with_commit: bool=True, msg: str='feat: tb2 假后端微批（考题件＋补笔）'):
-    """假后端（单测用）：在 worktree 里造一单「完工」的工作，并写会话产物。
-
-    with_commit=False 时不提交——用来造 close 五项有红的场景。
-    msg 可换提交信息——造「主题行不合固定模板」的负例（merge-review 件1 接进考题用）。
-    """
-
-    def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
-        if with_commit:
-            (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
-            (cwd / 'runtime' / 'tests' / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
-            (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-            (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-            (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
-            _git(cwd, 'add', '-A')
-            _git(cwd, 'commit', '--no-verify', '-m', msg)
-        out_path.write_text(CANNED_OUTPUT, encoding='utf-8')
-        err_path.write_text('', encoding='utf-8')
-        return 0
-    return runner
 
 def _dispatch(repo: Path, spec_text: str, name: str='spec.md', with_commit: bool=True, branch: str | None=None, commit_msg: str | None=None) -> dict:
     """在沙箱仓里派一单（假后端）——回 dispatch 的结果字典。"""

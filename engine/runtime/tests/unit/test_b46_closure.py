@@ -25,7 +25,7 @@ from sihruntime import engine as enginemod
 from sihruntime.ledger import Ledger
 from bench import bank as bankmod
 from bench import runner as runnermod
-from test_b42_liveness_e2e import _make_range, _write_mini_bank
+from _b42_liveness_e2e import _make_range, _write_mini_bank
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 POLICY_TMPL = '[meta]\nschema = "sih-liveness-policy@1"\n\n[liveness]\njob_stall_s = {job_stall_s}\nseat_stall_s = {seat_stall_s}\nbatch_stall_s = {batch_stall_s}\nround_stall_s = {round_stall_s}\nround_notice_stall_s = {round_notice_stall_s}\n\n[cancel]\ncancel_marker = "{cancel_marker}"\n\n[probe]\nttl_s = {probe_ttl}\n\n[patch_lock]\nmode = "{patch_mode}"\ntest_path_patterns = ["tests/**", "**/tests/**", "**/test/**", "**/test_*.py", "**/conftest.py"]\n\n[nonconvergence]\nnudge_after = {nudge_after}\nclose_after = {close_after}\ntools = ["run_tests"]\ncount_as_judged = {count_as_judged}\nwrapup_after = {wrapup_after}\ngreen_stall_nudge = {green_nudge}\ngreen_stall_close = {green_close}\ngreen_stall_submit_tools = ["task_done", "present"]\ngreen_stall_count_as_judged = {green_judged}\n'

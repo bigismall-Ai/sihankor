@@ -5,7 +5,7 @@ from typing import Any
 from governance_integration.adjudication import ADJUDICATION_APPEND_EVENT_TYPE, AdjudicationAppendRequest, AdjudicationError, AdjudicationLedgerSink, adjudication_request_from_verdict
 from governance_integration.ledger_appender import LedgerEventAppender
 from governance_replica.contracts import ADJUDICATION_SCHEMA, AdjudicationReceipt, AdjudicationRecord, ConflictEvidence, DeviceVote, EventRef, HumanVote, QuorumVerdict, ReconcileState
-from tests.test_step3b_ledger_appender_adapter import FakeLedger, FakeRequest
+from _step3b_ledger_appender_adapter import FakeLedger, FakeRequest
 
 def record() -> AdjudicationRecord:
     conflicts = (ConflictEvidence('evidence-A', EventRef('stream-A', 1), 'package-A'), ConflictEvidence('evidence-B', EventRef('stream-B', 2), 'package-B'))
