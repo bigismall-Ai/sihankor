@@ -50,6 +50,7 @@ from page_ledger import writer  # noqa: E402
 from page_ledger import read as page_read  # noqa: E402
 from tests.test_page_ledger_e2e import run_cli  # noqa: E402
 from tests._ledger_mode import ModeSwitch  # noqa: E402
+from tests._ledger_mode import mode_session  # noqa: E402  递票通道（带票、子进程可继承）
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -472,7 +473,13 @@ class CloseWiring(ReadoverBase):
         taskbook.append_run_event(self.run_draft(rid), DEFAULT_LEDGER_RUNS,
                                   self.taskbook_policy)
         # 已登记命令口：taskbook cancel（默认仓＝本仓，与直调同面）。
-        result = _tb_cli("cancel", rid)
+        # 沙盒约定随调用带过去（B-035）：本用例当场装上的模式只在进程内生效——子进程
+        # 按法源缺省（页账写路）走会因缺页根 fail-closed；把同一形态经递票通道（带票）
+        # 传给子进程（设备怎么读票一个字不动）。
+        mode = self._mode_switch._current()
+        with mode_session(read_mode=mode["read_mode"], write_mode=mode["write_mode"],
+                          ticket="b035-readover-cancel"):
+            result = _tb_cli("cancel", rid)
         self.assertEqual(result["status"], "ok", result)
         pages = self.all_pages()
         for batch in (writer.batch_key_lease(lid), writer.batch_key_run(rid)):
@@ -495,7 +502,12 @@ class CloseWiring(ReadoverBase):
         # 早退语义（找不到 run 不落清单），读面回 legacy（写面双写不动）。
         self.read_flag_off()
         self.seed_genesis()
-        result = _tb_cli("collect", "no-such-run")
+        # 沙盒约定随调用带过去（B-035）：子进程须与进程内同形态（读 legacy／写双写），
+        # 否则按法源缺省（只写页）走，与断言口径漂。
+        mode = self._mode_switch._current()
+        with mode_session(read_mode=mode["read_mode"], write_mode=mode["write_mode"],
+                          ticket="b035-readover-collect"):
+            result = _tb_cli("collect", "no-such-run")
         self.assertEqual(result["status"], "reject", result)
         self.assertEqual([p for p in self.all_pages()
                           if p["kind"] == "batch_manifest"], [],

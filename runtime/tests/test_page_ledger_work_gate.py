@@ -52,6 +52,7 @@ from page_ledger.init import init_root  # noqa: E402
 from page_ledger.policy import load_policy as page_load_policy  # noqa: E402
 
 from tests._ledger_mode import ModeSwitch  # noqa: E402
+from tests._ledger_mode import mode_session  # noqa: E402  递票通道（带票、子进程可继承）
 from page_ledger.store import PageStore  # noqa: E402
 
 from tests.test_taskbook2 import (  # noqa: E402 沙箱仓与假后端夹具同源复用
@@ -205,7 +206,13 @@ class GateBase(unittest.TestCase):
 
     def cancel(self, run_id: str) -> dict:
         # 已登记命令口：taskbook cancel（沙箱仓经 --repo 给）。
-        return _tb_cli("cancel", run_id, "--repo", str(self.repo))
+        # 沙盒约定随调用带过去（B-035）：模式装载缝只对本进程有效——子进程按法源
+        # 缺省（页账写路）走会因缺页根 fail-closed；把同一形态经递票通道（带非空票）
+        # 传给子进程（设备怎么读票一个字不动）。
+        mode = self._mode_switch._current()
+        with mode_session(read_mode=mode["read_mode"], write_mode=mode["write_mode"],
+                          ticket="b035-workgate-cancel"):
+            return _tb_cli("cancel", run_id, "--repo", str(self.repo))
 
     # ── 读数 ─────────────────────────────────────────────────────────────
     def pages(self) -> list[dict]:
