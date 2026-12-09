@@ -932,7 +932,7 @@ def forget_conda_layout(container: str) -> None:
 # 「节点真跑了、断言里 import 失败」不混（后者是真判）。
 
 #: 失败分类册（数据件；分类名闭集与形制判据都住它）。
-FAILURE_CLASS_FILE = _wake.path("bench_config") / "failure-class.toml"   # B-047：政策件搬进 bench/config
+FAILURE_CLASS_FILE = _wake.path("bench_config") / "failure-class.toml"   # B-047：政策件按键 bench_config 取
 
 #: 分类册缓存（进程内；换册子用 clear_failure_class_cache() 隔断）。
 _FAILURE_CLASS_CACHE: dict[str, dict] = {}
