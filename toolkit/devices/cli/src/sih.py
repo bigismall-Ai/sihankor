@@ -65,11 +65,23 @@ def main(argv: list[str]) -> int:
     except SystemExit as exc:
         print(f"注册表 path 指空：{row['path']}（盘上无此件——册与盘对表归自报门红）")
         return emit('reject', f"path 指空 {row['path']}", 2)
-    target = handle['path']
+    # 转手只走总台（R165）：本壳不再自己起设备件——自己起＝没有唤醒上下文＝设备失败关闭。
+    import desk_gateway  # noqa: PLC0415 同仓总台（py/ 面）
     env = dict(os.environ)
     dirs = import_surface_dirs(ROOT)
     env['PYTHONPATH'] = os.pathsep.join(dirs) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-    proc = subprocess.run([sys.executable, str(target), *rest], cwd=str(ROOT), env=env)
-    return proc.returncode
+    os.environ.update(env)
+    envelope = desk_gateway.call({'tool': name,
+                                  'payload': {'project_dir': str(ROOT), 'return_streams': True},
+                                  'face': 'cli', 'cli': {'argv': [str(a) for a in rest]}})
+    streams = envelope.get('streams') or {}
+    if streams.get('stdout'):
+        sys.stdout.write(streams['stdout'])
+    if streams.get('stderr'):
+        sys.stderr.write(streams['stderr'])
+    if envelope.get('status') != 'ok':
+        print(envelope.get('reason') or '总台转手不成')
+        return 2
+    return int(envelope.get('device_exit_code') or 0)
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))

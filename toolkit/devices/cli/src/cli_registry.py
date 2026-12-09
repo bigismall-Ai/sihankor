@@ -18,7 +18,7 @@ from pathlib import Path
 REGISTRY_NAME = 'cli-registry.toml'
 NAME_RE = re.compile('^[a-z0-9][a-z0-9-]*$')
 REQUIRED = ('name', 'path', 'usage', 'in_gates')
-OPTIONAL = ('note', 'scope')
+OPTIONAL = ('note', 'scope', 'import_name', 'entry')
 SCOPES = ('repo', 'runtime')
 
 def registry_path(root=None) -> Path:
@@ -73,7 +73,7 @@ def load(path: Path | None=None) -> tuple[list[dict], list[str]]:
             problems.append(f'{tag} scope={scope!r} 越闭集 {list(SCOPES)}（缺省 repo）')
         if scope == 'runtime' and raw['in_gates']:
             problems.append(f'{tag} scope=runtime 未收编，in_gates 必须 false')
-        rows.append({'name': name, 'path': rel, 'usage': str(raw['usage']), 'in_gates': raw['in_gates'], 'note': str(raw.get('note', '')), 'scope': scope})
+        rows.append({'name': name, 'path': rel, 'usage': str(raw['usage']), 'in_gates': raw['in_gates'], 'note': str(raw.get('note', '')), 'scope': scope, 'import_name': str(raw.get('import_name') or '').strip(), 'entry': str(raw.get('entry') or '').strip()})
     if not rows:
         problems.append('注册表零行——仓内 CLI 必须全部在册（RUL cli-registry）')
     return (rows, problems)

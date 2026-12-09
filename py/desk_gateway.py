@@ -40,7 +40,7 @@ MSG_PAYLOAD_MISSING = ("调用单缺必填键 payload 或值非 dict："
                        "payload 须为 dict（交给设备的入参，原文直传）")
 MSG_FACE_BAD = "face 给了不认识的值：%r——只认 api／cli／auto（缺省 auto）"
 MSG_CLI_NOT_DICT = "cli 须为 dict（argv／env／timeout），实得 %s"
-MSG_CLI_ARGV_BAD = "cli.argv 须为非空 list[str]（子进程令牌表，接在命令件之后）"
+MSG_CLI_ARGV_BAD = "cli.argv 须为 list[str]（子进程令牌表，接在命令件之后；可为空＝无参）"
 MSG_CLI_MISSING = "face=cli 而无 cli.argv——直调面须给 argv（非空 list[str]）"
 MSG_CLI_ENV_BAD = "cli.env 须为 dict[str, str]（沙盒约定随调用传：会话票／页根／库位）"
 MSG_CLI_TIMEOUT_BAD = "cli.timeout 须为正数（秒；上限 300）"
@@ -156,6 +156,18 @@ def _surface(project_dir: Path) -> None:
             sys.path.insert(0, d)
 
 
+def _wake_self(project_dir: Path) -> None:
+    """总台给自己也设一次唤醒上下文（它同样是「被调用方唤醒」的那一个）。
+
+    读数：CLI 面直起本件时没有外层唤醒者；不设上下文，被调设备里任何 `_wake.*`
+    都会失败关闭。上下文只从调用单的 ``project_dir`` 来（不猜、不读 env）。
+    """
+    import desk_wake  # noqa: PLC0415 与本件同目录
+    if desk_wake.is_awake():
+        return
+    desk_wake.wake(project_dir=project_dir, paths=_boot().paths(project_dir))
+
+
 def _cli_registry():
     import cli_registry  # noqa: PLC0415 按登记面已在导入天上
     return cli_registry
@@ -206,19 +218,27 @@ def _locate(name: str, project_dir: Path, roster: Path | None):
             "interpreter": sys.executable}
 
 
-def _load_entry(name: str, row: dict):
-    """按**文件位置**装载入口件（不走按名 import：sys.path 里可能有同名件）。"""
-    import_name = str(row.get("import_name") or "").strip()
+def _load_entry(name: str, row: dict, project_dir: Path):
+    """按**文件位置**装载入口件——不走按名 import。
+
+    读数：名册里 ``import_name`` 有重名（``sih`` 两行、``cli`` 两行），按名 import 会
+    认错件；按文件位置装载与引导件同款（boot.py 的先例），同名不撞。``import_name``
+    只作登记身份（人工可读），不参与装载。
+    """
     entry = str(row.get("entry") or "").strip()
-    if not import_name or not entry:
+    if not entry:
         raise DeskError(MSG_API_UNSUPPORTED % name)
-    spec = importlib.util.find_spec(import_name)
+    target = _cli_registry().resolve_declared(str(row["path"]), root=project_dir)
+    if not target.is_file():
+        raise DeskError(MSG_DEVICE_MISSING % name)
+    spec = importlib.util.spec_from_file_location(
+        f"_desk_entry_{name.replace('-', '_')}", target)
     if spec is None or spec.loader is None:
         raise DeskError(MSG_DEVICE_MISSING % name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     func = getattr(module, entry, None)
-    if func is None:
+    if not callable(func):
         raise DeskError(MSG_API_UNSUPPORTED % name)
     return func
 
@@ -228,19 +248,46 @@ def _call_api(name: str, payload: dict, project_dir: Path, roster: Path | None):
     row = _cli_registry().find(rows, name)
     if row is None:
         raise DeskError(MSG_NO_ROSTER % name)
-    func = _load_entry(name, row)
+    func = _load_entry(name, row, project_dir)
     result = func(**payload)
     return result if isinstance(result, dict) else {"result": result}
 
 
-def _call_cli(handle, cli_pkg, project_dir: Path):
+#: 子进程唤醒引导：设备侧一行不改——总台起它时先把唤醒上下文建好，再按本件跑。
+_WAKE_BOOTSTRAP = (
+    "import json, os, runpy, sys\n"
+    "from pathlib import Path\n"
+    "root = Path(os.environ['SIH_DESK_PROJECT_DIR']).resolve()\n"
+    "sys.path.insert(0, str(root / 'py'))\n"
+    "import boot\n"
+    "dirs = [str(root / 'py'), *boot.import_surface_dirs(root), str(root / 'engine' / 'runtime')]\n"
+    "for d in reversed(dirs):\n"
+    "    if d not in sys.path:\n"
+    "        sys.path.insert(0, d)\n"
+    "import pathreg, desk_wake\n"
+    "desk_wake.wake(project_dir=root, paths=pathreg.Registry(root),\n"
+    "               ledger=json.loads(os.environ.get('SIH_DESK_LEDGER') or '{}'),\n"
+    "               ticket=os.environ.get('SIH_DESK_TICKET') or None)\n"
+    "target = sys.argv[1]\n"
+    "sys.argv = [target] + sys.argv[2:]\n"
+    "runpy.run_path(target, run_name='__main__')\n"
+)
+
+
+def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     argv = list(cli_pkg["argv"])
     run_env = dict(os.environ)
+    run_env["SIH_DESK_PROJECT_DIR"] = str(project_dir)
+    if ledger:
+        run_env["SIH_DESK_LEDGER"] = json.dumps(ledger, ensure_ascii=False)
+        if ledger.get("ticket"):
+            run_env["SIH_DESK_TICKET"] = str(ledger["ticket"])
     run_env.update({str(k): str(v) for k, v in (cli_pkg.get("env") or {}).items()})
     timeout = cli_pkg.get("timeout")
     limit = None if timeout is None else min(float(timeout), TIMEOUT_CAP)
     try:
-        return subprocess.run([str(handle["interpreter"]), str(handle["path"]), *argv],
+        return subprocess.run([str(handle["interpreter"]), "-c", _WAKE_BOOTSTRAP,
+                               str(handle["path"]), *argv],
                               cwd=str(project_dir), env=run_env, capture_output=True,
                               text=True, timeout=limit)
     except subprocess.TimeoutExpired as exc:
@@ -267,8 +314,8 @@ def _validate(spec):
         raise DeskError(MSG_CLI_NOT_DICT % type(cli_pkg).__name__)
     if cli_pkg is not None:
         argv = cli_pkg.get("argv")
-        if (not isinstance(argv, list) or not argv
-                or not all(isinstance(a, str) for a in argv)):
+        if (not isinstance(argv, list) or not all(isinstance(a, str) for a in argv)):
+            # 本仓口径：允许空 argv（大量设备无参跑；预研件要求非空——差异列报告）。
             raise DeskError(MSG_CLI_ARGV_BAD)
         env = cli_pkg.get("env")
         if env is not None and (not isinstance(env, dict)
@@ -301,6 +348,7 @@ def _route(spec, started):
     streams = bool(payload.get("return_streams"))
     try:
         _surface(project_dir)
+        _wake_self(project_dir)
         roster = _roster_path(spec, project_dir)
         if route == "api":
             body = dict(payload)
