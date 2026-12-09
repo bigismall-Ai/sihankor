@@ -31,12 +31,12 @@
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
 - 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：33 道（py/gates.py GATES 现数）
+- 门：33 道（GATES 现数，名册在册的 gates 设备）
 - CLI：70 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
-统一入口：python3 py/sih.py <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
+统一入口：python3 sih <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
 门（33 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（toolkit/devices/tide-poc/src/tide_poc.py）
@@ -110,9 +110,9 @@
 - sih 统一入口（sih）——薄壳：读 CLI 注册表把 <名> 转发给对应工具，壳里零私设规则。
 - ledger-launch 账本模式正门（ledger-launch）——起子程序前算模式、查继承环境、留痕。
 - intent-chain（门） 意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。
-- chat-entry（门） 人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（core/law/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
+- chat-entry（门） 人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（state/chat-memory/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。
 - chat-web 人机交互入口 Web 面（chat_web）——聊天口五步流的全点击单页 Web：零键盘命令（TUI 按键语义全按钮化）、零第三方依赖（纯标准库 http.server 后端＋无构建单页内联前端，禁 npm/框架/CDN）；拆解检出接线批：--decomposer llm 真拆解＋判同塔去重＋跨会话记忆（chat-memory），已否剔除锚点灰条带〔救回〕；自主档位批：顶栏三档切换（guided 引导／semi 半自主／auto 全自主——即时生效走账）＋auto 档锚点工作台只读速览＋输入框句首临时档（「这单直接干」＝本单 auto、「这单先给我看」＝本单 guided）；问句分流批：意图先判 task|question（判官独立批：llm 拆解席判官共用一次调用、deep/scripted 拆解席判官自发一次独立调用〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因入事件——build_engine 生产装配自动配判官），问句走答问路径出答问卡（query.answered.llm 渲进右栏）不出任务，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红。
-- chat-tower-runner 判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 py/eyes/c7tower.py / py/intent_chain.py 的塔分数同口径）。
+- chat-tower-runner 判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 toolkit/devices/eyes/src/eyes/c7tower.py / toolkit/devices/intent-chain/src/intent_chain.py 的塔分数同口径）。
 - chat-fill-runner 填卡器桥（chat_fill_runner）——跑在带 onnxruntime-genai 的解释器里的 FT-9A 填卡子进程：stdin 逐行收 JSON 作业（{"prompt": str}）→ stdout 逐行回 JSON（{"content": str, "n_gen_tokens": int, "truncated": bool, "clamped": bool}——E2E-V4 FillFace 信封逐字兼容）；模型件三级解析（env SIH_CHAT_FILL_WIRING → 暗格 [chat-models] → 参数件缺省）。
 - chat-judge-runner 判同交叉席与质检闸桥（chat_judge_runner）——跑在带 onnxruntime 的解释器里的双角色打分子进程：stdin 逐行收 JSON 请求（{"role": "cross"|"gate", "pairs": [[a, b], ...]}）→ stdout 逐行回 JSON（cross → {"argmaxes": [int, ...]}＝c7x5 三类头；gate → {"logits": [float, ...]}＝ft10dv2 拼对高分同义）；打分接线逐字承 E2E-V4（e2e_ort_worker_v3）；模型件三级解析（env SIH_CHAT_C7X_*/SIH_CHAT_GATE_* → 暗格 [chat-models] → 参数件缺省）。
 - guard 守卫（guard）——出网内容闸＋毁灭闸的执法面；判据住 core/law/guard-*.toml，代码只求值。
@@ -150,4 +150,4 @@
 
 ## 克隆者须知
 
-克隆后先看现势：旧提交钩子（py/hooks 两件）已随搬家退役、不再维护，本仓**不再**要求 git config core.hooksPath；新的提交闸口径**待用户定**（待定），本件不替你宣布替代闸或绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
+克隆后先看现势：旧提交钩子两件已随搬家退役（现位住 hookgate 设备的 hooks 面，按键取）、不再维护，本仓**不再**要求 git config core.hooksPath；新的提交闸口径**待用户定**（待定），本件不替你宣布替代闸或绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
