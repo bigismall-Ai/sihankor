@@ -490,7 +490,7 @@ class MaxTokensCleanupTest(unittest.TestCase):
         考题面（`runtime/tests/**` 的夹具与断言）不算命中。
         """
         gen_cap_keys = {'max_tokens', 'fill_max_tokens', 'max_output_tokens', 'max_completion_tokens', 'generation_tokens'}
-        allowed = {('core/evaluation/bank/bank.toml', 'max_tokens')}
+        allowed = {(_wake.rel('bank_assets', 'bank.toml'), 'max_tokens')}
         offenders = []
         for path in _scan_surface(REPO):
             rel = str(path.relative_to(REPO))

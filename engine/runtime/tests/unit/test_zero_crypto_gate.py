@@ -49,7 +49,7 @@ class GateLayerTests(unittest.TestCase):
     def layer(self, result: object, name: str) -> object:
         return next((layer for layer in result.layers if layer.name == name))
 
-    def write_manifests(self, *, target_path: str='py/sample_pkg') -> tuple[Path, Path]:
+    def write_manifests(self, *, target_path: str=_wake.rel('py_face', 'sample_pkg')) -> tuple[Path, Path]:
         target_manifest = self.root / 'targets.json'
         dependency_list = self.root / 'dependencies.json'
         target_manifest.write_text(json.dumps({'schema_version': 'z7-target-manifest/v1', 'repo_root': '.', 'targets': [{'id': 'sample', 'path': target_path}], 'schema_files': [], 'golden_files': [], 'allowed_local_edges': [], 'ref_policy': dict(DEFAULT_REF_POLICY), 'secret_guard_data_files': []}), encoding='utf-8')
@@ -278,7 +278,7 @@ class GateLayerTests(unittest.TestCase):
     def test_default_manifest_provider_v4_omission_is_red(self) -> None:
         target_text = (TOOLS / 'zero_crypto_targets.json').read_text(encoding='utf-8')
         dependency_text = (TOOLS / 'zero_crypto_dependencies.json').read_text(encoding='utf-8')
-        omissions = (('schema_files', 'py/governance_provider_adapter/provider-v4.schema.json'), ('golden_files', 'py/governance_provider_adapter/provider-v4.golden.json'))
+        omissions = (('schema_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.schema.json')), ('golden_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.golden.json')))
         for field_name, omitted in omissions:
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory(prefix='z7-manifest-omission-') as temporary:
                 root = Path(temporary)

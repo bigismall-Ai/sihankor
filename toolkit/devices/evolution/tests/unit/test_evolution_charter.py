@@ -66,7 +66,7 @@ class EvolutionCharterTest(unittest.TestCase):
     def _seeded_suggestion(self) -> dict:
         """用触发器真产一笔建议单（产单面即钉账＋产桩），返回建议账行。"""
         policy = evolution.load_policy(evolution.policy_path(self.base))
-        row = {'id': 'lesion-0001', 'source': 'model-coverage-yellow', 'evidence_ref': 'core/law/model-coverage.toml#unit/foo', 'note': '机关待补模型', 'found_at': '2026-11-20T00:00:00Z', 'severity': 'medium', 'priority': 'P3', 'law_touch': False}
+        row = {'id': 'lesion-0001', 'source': 'model-coverage-yellow', 'evidence_ref': _wake.rel('core_law', 'model-coverage.toml#unit', 'foo'), 'note': '机关待补模型', 'found_at': '2026-11-20T00:00:00Z', 'severity': 'medium', 'priority': 'P3', 'law_touch': False}
         sug = evolution.build_suggestion(row, policy, self.base, 'law/evolution-auto')
         spec_path = self.base / sug['spec_path']
         spec_path.parent.mkdir(parents=True, exist_ok=True)
@@ -201,7 +201,7 @@ class EvolutionCharterLedgerTest(unittest.TestCase):
 
     def test_ledger_carries_pin_values(self) -> None:
         policy = evolution.load_policy(evolution.policy_path(self.base))
-        row = {'id': 'lesion-0002', 'source': 'model-coverage-yellow', 'evidence_ref': 'core/law/model-coverage.toml#unit/bar', 'note': '机关待补模型', 'found_at': '2026-11-20T00:00:00Z', 'severity': 'medium', 'priority': 'P3', 'law_touch': False}
+        row = {'id': 'lesion-0002', 'source': 'model-coverage-yellow', 'evidence_ref': _wake.rel('core_law', 'model-coverage.toml#unit', 'bar'), 'note': '机关待补模型', 'found_at': '2026-11-20T00:00:00Z', 'severity': 'medium', 'priority': 'P3', 'law_touch': False}
         sug = evolution.build_suggestion(row, policy, self.base, 'law/evolution-auto')
         self.assertTrue(sug['expect_sha256'], '缺 expect_sha256（预期没钉）')
         self.assertTrue(sug['stub_sha256'], '缺 stub_sha256（桩没钉）')

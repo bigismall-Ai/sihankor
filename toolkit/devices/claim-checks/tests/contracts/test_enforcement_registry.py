@@ -101,7 +101,7 @@ class StatusLies(unittest.TestCase):
         doc = _real_registry_doc()
         bad = copy.deepcopy(doc)
         target = next((r for r in bad['entry'] if r['status'] == 'enforced'))
-        target['enforcers'] = ['py/no_such_file.py:no_such_symbol']
+        target['enforcers'] = [_wake.rel('py_face', 'no_such_file.py:no_such_symbol')]
         with tempfile.TemporaryDirectory() as tds:
             path = _write_registry(bad, Path(tds))
             problems = er.verify_problems(registry_path=path, model_dir=_real_model_dir(), ledger_path=Path(tds) / 'no-ledger.ndjson', head='0' * 40, borrow_ids=frozenset())
@@ -287,7 +287,7 @@ class TwoFaceChecks(unittest.TestCase):
     """九 双面：staged 坏 schema 拒＋单行 revert 指引；HEAD 改三键无 ruling→红。"""
 
     def test_staged_bad_schema_rejected_with_single_line_hint(self):
-        bad = 'core/law/enforcement-registry.toml\n'
+        bad = _wake.rel('core_law', 'enforcement-registry.toml')
         ok, message = er.staged_check(bad, b'[registry]\nschema = 1\n')
         self.assertFalse(ok, 'staged 坏 schema 必须拒')
         self.assertEqual(len(message.strip().splitlines()), 1, f'revert 指引必须单行：{message!r}')

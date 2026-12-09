@@ -98,8 +98,8 @@ class TestJudgePrefixMatch(unittest.TestCase):
 
     def test_02_ambiguous_prefix_is_not_found_with_marker(self):
         """② 命中跨 ≥2 个**不同函数** → not_found ＋「歧义」标记。"""
-        real_a = 'py/test_x.py::test_alpha[SELECT 1]'
-        real_b = 'py/test_x.py::test_alpha_param[SELECT 2]'
+        real_a = _wake.rel('py_face', 'test_x.py::test_alpha[SELECT 1]')
+        real_b = _wake.rel('py_face', 'test_x.py::test_alpha_param[SELECT 2]')
         out = _summary_output([real_a, real_b], ['PASSED', 'PASSED'])
         results = judgemod.parse_test_results(out)
         row = judgemod._official_node_row('py/test_x.py::test_alpha', results, out, match='prefix')

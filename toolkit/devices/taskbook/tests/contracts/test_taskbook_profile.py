@@ -28,11 +28,11 @@ def _load_taskbook():
     spec.loader.exec_module(mod)
     return mod
 TB = _load_taskbook()
-OLD_EXAM_GLOBS = ['runtime/tests/test_*.py', 'runtime/proofs/**']
+OLD_EXAM_GLOBS = ['runtime/tests/test_*.py', _wake.rel('runtime_proofs', '**')]
 OLD_EXAM_CWD = '.'
 OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=runtime', sys.executable, '-m', 'unittest', 'discover', '-s', 'runtime/tests', '-p', 'test_taskbook_profile.py']
-OLD_GATES_CMD = ['python3', 'py/gates.py']
-OLD_SUPPLEMENT_CMD = [['python3', 'py/guide.py', '--agents'], ['git', 'diff', '--exit-code', '--', 'AGENTS.md'], ['python3', 'runtime/bin/sih', 'handbook', '--check']]
+OLD_GATES_CMD = ['python3', _wake.rel('py_face', 'gates.py')]
+OLD_SUPPLEMENT_CMD = [['python3', _wake.rel('py_face', 'guide.py'), '--agents'], ['git', 'diff', '--exit-code', '--', _wake.rel('generated', 'AGENTS.md')], ['python3', _wake.rel('file_runtime_bin_sih'), 'handbook', '--check']]
 
 class ProfileBase(unittest.TestCase):
 
@@ -194,7 +194,7 @@ class TestSupplementProfileWiring(ProfileBase):
         """⑩ sihankor profile 补笔声明＝旧链逐字等价（回归钉——重构不改行为）。"""
         prof = self.policy['collect']['profile']['sihankor']
         sup = next((c for c in self.policy['close_checks'] if c.get('kind') == 'supplement_check'))
-        legacy = [list(sup['agents_cmd']), ['git', 'diff', '--exit-code', '--', 'AGENTS.md'], list(sup['handbook_cmd'])]
+        legacy = [list(sup['agents_cmd']), ['git', 'diff', '--exit-code', '--', _wake.rel('generated', 'AGENTS.md')], list(sup['handbook_cmd'])]
         self.assertEqual(prof['supplement_cmd'], legacy, 'sihankor profile 的补笔声明与旧链不逐字等价——行为会变')
         self.assertEqual(prof['supplement_cmd'], OLD_SUPPLEMENT_CMD)
 

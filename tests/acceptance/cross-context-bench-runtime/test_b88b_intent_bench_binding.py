@@ -185,7 +185,7 @@ class BindingReads(unittest.TestCase):
         return payload
 
     def _envelope(self) -> dict:
-        env = {'source_hyp': 'bench:probe/one', 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': ['py/x.py']}}
+        env = {'source_hyp': 'bench:probe/one', 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': [_wake.rel('py_face', 'x.py')]}}
         env['sealed_hash'] = womod.envelope_sha16(env)
         return env
 
@@ -266,7 +266,7 @@ class BindingKeyPresence(unittest.TestCase):
         self.ledger = Ledger(self.session / 'ledger.ndjson')
 
     def _envelope(self) -> dict:
-        env = {'source_hyp': 'bench:probe/one', 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': ['py/x.py']}}
+        env = {'source_hyp': 'bench:probe/one', 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': [_wake.rel('py_face', 'x.py')]}}
         env['sealed_hash'] = womod.envelope_sha16(env)
         return env
 
@@ -376,7 +376,7 @@ class BindingVoidedInvalidation(unittest.TestCase):
         self.ledger = Ledger(self.session / 'ledger.ndjson')
 
     def _envelope(self, source_hyp: str='bench:probe/one') -> dict:
-        env = {'source_hyp': source_hyp, 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': ['py/x.py']}}
+        env = {'source_hyp': source_hyp, 'kappa_at_seal': 1.0, 'accept_cmds': [{'cmd': 'python3 -m py_compile py/x.py', 'provenance': 'compiled'}], 'output_schema': {'targets': [_wake.rel('py_face', 'x.py')]}}
         env['sealed_hash'] = womod.envelope_sha16(env)
         return env
 
