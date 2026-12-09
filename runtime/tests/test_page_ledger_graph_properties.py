@@ -11,8 +11,8 @@
 ``random.Random(seed)``。所有 SQLite 库均由 ``TMPDIR`` 下的 TemporaryDirectory 隔离。
 
 跑法（串行单文件；调用方须先隔离 SIH_LEDGER_DB／SIH_LEDGER_HOME／HOME／TMPDIR）：
-  env PYTHONPATH=.:../py python3 -m unittest discover -s tests \
-      -p 'test_page_ledger_graph_properties.py' -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -25,12 +25,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import dag  # noqa: E402
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.index import PageIndex  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 SEEDS = (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144)
 TS = "2026-12-06T00:00:00Z"

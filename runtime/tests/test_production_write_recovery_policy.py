@@ -12,8 +12,8 @@ is false and shared with readiness; T14: bad input fails closed.
 
 Run::
 
-    cd runtime && env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.:../py python3 -B -m unittest \
-      tests.test_production_write_recovery_policy -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 Chain: docs/production-write-recovery.md §3 (contract naming
 ``py/governance_integration/recovery_policy.py``) -> this file.
@@ -25,12 +25,12 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import governance_integration as gi  # noqa: E402
 from governance_integration import readiness  # noqa: E402
 from governance_integration import recovery_policy as rp  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 ALL = {name: True for name in rp.CONDITION_NAMES}
 

@@ -13,7 +13,8 @@
 当「被串的那三段」，记录调用序）——断言的是运行时主入口的接线，不是判卷面本身。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_runtime_cli_grade
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,10 +28,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 RUNTIME = PATHS.get("engine_runtime")
 

@@ -21,7 +21,8 @@ uses_proposal 步按 AGT-03「没有可落盘的补丁」收口）——不发�
      引擎只从 proposal.created 事件折账（engine.py:435），本批修的就是
      proposal.created 的**源头**，两处口径自动一致。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_propose_patch_rejected_final.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -32,14 +33,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.canon import sha16  # noqa: E402
 from sihruntime.engine import Engine, fold  # noqa: E402
 from sihruntime.providers import PROVIDERS  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 坏补丁的 old 片段——在夹具仓的 out.txt 里出现 0 次 → 设备报
 #: 「old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；引用与文件对不

@@ -6,8 +6,8 @@
 core/law/gate-faces.toml 装载即验、缺省全量面逐字节不变）。shell 牢笼落正回归归
 test_shell_jail.py（随批 cherry-pick 两笔）。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests \\
-      -p "test_selfhost_bridge.py"
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -19,20 +19,17 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO_ROOT = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 from sihruntime import workorder as womod                       # noqa: E402
 from sihruntime.engine import DEFAULT_TASKS, Engine             # noqa: E402
 from sihruntime.providers import PROVIDERS                      # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = REPO_ROOT
 
 INTENT_OPENED = "intent.hypothesis.opened"
 INTENT_TRANSITIONED = "intent.hypothesis.transitioned"

@@ -21,11 +21,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.index import PageIndex  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 OLD_ROOT = "pg:" + "a" * 64
 OLD_CHILD = "pg:" + "b" * 64

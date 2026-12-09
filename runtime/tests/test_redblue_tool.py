@@ -11,7 +11,8 @@
   ⑤ 台账字段闭集越型拒：多键少键即拒；只追加、改中间一行即链断；
   ⑥ 后端缺席：探活失败／凭证不可用 → 如实记缺席行（status=absent），不冒充成功。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_redblue_tool.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 
 from __future__ import annotations
@@ -23,16 +24,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import redblue  # noqa: E402  编排器执法面（py/redblue.py）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+REPO = REPO_ROOT
 
 
 # —— 夹具：两本已知任务书（红 3 击／蓝 2 击，其中 1 击同题不同判）——

@@ -12,7 +12,8 @@
   ⑥ 政策件缺段／越闭集拒载；
   ⑦ 人判清单存在性断言：人判项不许进机械面（塞了就红）。
 
-跑法：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_taskbook.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 诚实面（前置说明，不藏）：close 第三项里的 gates 两趟在单测里用**替身命令**跑逻辑对照
 （基线从台账读、两趟比不劣于）——真 gates 两趟要编 Rust 核心与 Lean 证书链，不宜进单测；
@@ -31,16 +32,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO_ROOT / "py"))
 
 import taskbook  # noqa: E402  任务书闸执法面（py/taskbook.py）
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+REPO_ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO_ROOT)
+REPO = REPO_ROOT
 
 POLICY_PATH = PATHS.get("core_law") / "taskbook-policy.toml"
 

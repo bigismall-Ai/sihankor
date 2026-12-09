@@ -12,7 +12,8 @@
      现状逐字节同形）；
   ⑤ 探针退役硬编码模型映射（改读 provider 行的 model 键）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m pytest tests/test_provider_wire_formats.py -q`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 import json
 import sys
@@ -20,18 +21,15 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
 from sihruntime import providers  # noqa: E402
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
-PATHS = boot.paths(REPO)
+ROOT = boot.repo_root(Path(__file__))
+PATHS = boot.paths(ROOT)
+RUNTIME = PATHS.get("engine_runtime")
+REPO = ROOT
 
 
 # --- 夹具：同一逻辑响应（「看完了。」＋一次 read_file 工具调用）----------------

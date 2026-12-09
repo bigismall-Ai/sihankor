@@ -19,8 +19,6 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 # 规范形是**法源定的契约**（core/law/ledger-policy.toml：canonical_json ＝ UTF-8／
 # 键序升序／无空格分隔符／非 ASCII 不转义）——本件按字节金标准自证，不再 import
@@ -38,6 +36,8 @@ from page_ledger.page import (  # noqa: E402
     compute_page_id,
     validate_page,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 PG1 = "pg:" + "1" * 64
 PG2 = "pg:" + "2" * 64

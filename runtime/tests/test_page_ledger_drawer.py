@@ -12,7 +12,8 @@
   另测：openssl 缺失 fail-closed；钥环境两条路（SIH_DRAWER_KEY／SIH_DRAWER_KEY_FILE 0600）。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_drawer
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 全部落 tempfile 临时根；不碰 ~/.sih、不碰生产库。
 """
 from __future__ import annotations
@@ -28,8 +29,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import drawer as drawer_mod  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
@@ -41,6 +40,8 @@ from page_ledger.drawer import (  # noqa: E402
     verify_commitment,
 )
 from page_ledger.errors import PageLedgerError  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 HEX_RE_CACHE: dict[int, re.Pattern] = {}
 

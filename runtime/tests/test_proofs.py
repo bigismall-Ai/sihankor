@@ -1,8 +1,7 @@
 """法-码忠实性锚挂全量（fv 一期组四）：runtime/proofs/ 两件打样锚随
 runtime 全量测试跑（收缩裁定：不建证书册——跑绿即可，无册可查）。
 
-跑法（与全量同）：`cd runtime && env SIH_MODELS_ROOT=… PYTHONPATH=.. python3
--m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 """
 from __future__ import annotations
 
@@ -13,10 +12,9 @@ import sys
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 PROOFS = PATHS.get("runtime_proofs")

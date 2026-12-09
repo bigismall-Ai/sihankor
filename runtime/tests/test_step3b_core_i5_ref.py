@@ -13,15 +13,8 @@ from unittest.mock import patch
 
 from jsonschema import Draft202012Validator
 
-REPO = Path(__file__).resolve().parents[2]
 WORKSPACE = Path(__file__).resolve().parents[3]
-PY_DIR = REPO / "py"
-for path in (REPO, PY_DIR):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
 TEST_DIR = Path(__file__).resolve().parent
-if str(TEST_DIR) not in sys.path:
-    sys.path.insert(0, str(TEST_DIR))
 
 from _shared_lock import shared_test_lock  # noqa: E402
 import governance_recovery  # noqa: E402
@@ -38,6 +31,10 @@ from governance_replica.freeze import (  # noqa: E402
     ControlLedgerError,
     LedgerControlLedger,
 )
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+PY_DIR = PATHS.get("toolkit_devices")
 
 
 FIX_TMP = (

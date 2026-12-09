@@ -15,7 +15,8 @@ AI 只提名、unknown 退人、塔/眼缺席如实注记）＋ core/law/work-de
   八、在册词册/判据件自检：仓内两件装载绿（词族 ≥8、判据版本 wdp- 前缀）。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_work_dedupe
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -27,10 +28,10 @@ import unittest
 from fractions import Fraction
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import work_dedupe  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 
 class _EyeAbsent(Exception):

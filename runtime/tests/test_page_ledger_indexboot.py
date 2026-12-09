@@ -30,7 +30,8 @@ close_batch）；判据＝index.count() 与页目录页文件数不等。不进 
   十、W4 目录计数缓存失效：盘外删页改变目录签名 ⇒ 下一发真数并重建，不吃陈旧计数；
   十一、W4 连接所有权：连发复用同一缓存连接、finally 不关它、头提示仍生效。
 
-跑法：`cd runtime && env PYTHONPATH=.:../py python3.12 -m unittest discover -s tests -p 'test_page_ledger_indexboot.py' -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 授权链：用户裁定 2026-12-04「索引缺席不许把新页塞空库」
 → py/page_ledger/writer.py（_ensure_index_complete＋三条写径接线）
@@ -51,11 +52,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
 TEST_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(REPO / "py"))
-if str(TEST_DIR) not in sys.path:
-    sys.path.insert(0, str(TEST_DIR))
 
 from _shared_lock import shared_test_lock  # noqa: E402
 
@@ -69,6 +66,8 @@ from page_ledger.init import init_root  # noqa: E402
 from page_ledger.migrate import freeze, migrate  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PAGE_FILE_RE, PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 POLICY = load_policy()
 TS = "2026-12-06T00:00:00Z"

@@ -15,7 +15,8 @@
   七、生成面：enforcement-candidates.tsv 与机械重渲逐字节同（生成物手改即红）。
 
 跑法（runtime 分根，2026-12-03 形状）：
-  cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p test_page_ledger_laws_b.py
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -25,9 +26,6 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import enforcement_registry as er        # noqa: E402  登记册工具面（scan／verify 纯函数）
 # 待开口：enforcement-registry 的函数级读面无命令口——CLI 注册表
@@ -44,7 +42,9 @@ from tests._dev_cli import dev_cli       # noqa: E402  共享帮手（经总台�
 # --fact／--model-dir／--fixture 六参，给不出单式单案求值；待设备开口
 # 「可传单式单案的求值命令口」。
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 # 整册模型与种子 case 改经**总台**取（derive-check 开口面：books／case）——
 # 本件不再 import derive_check 的函数：那是 §3.3 的一对 cross 对，正解是
 # 「就地改写成命令级断言」（第十二批·乙一段第一对）。

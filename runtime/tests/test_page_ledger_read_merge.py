@@ -2,9 +2,7 @@
 """切页账后的档案＋页读投影考题（test_page_ledger_read_merge）。
 
 跑法（仓根，串行单文件）：
-    env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py \
-        SIH_TEST_TMP_ROOT=<隔离根> \
-        python3 runtime/tests/test_page_ledger_read_merge.py -v
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
 临时根优先取 SIH_TEST_TMP_ROOT；缺省落在仓旁 final-audit/fix-tmp 下以本测试
 文件命名的子目录。每个用例在临时根内开独占子目录，库、页根、档案均从该目录
@@ -28,9 +26,10 @@ from page_ledger import writer
 from page_ledger.canon import canonical_json
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 
-REPO = Path(__file__).resolve().parents[2]
 DEFAULT_FIX_TMP = (REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"
                    / "final-audit" / "fix-tmp" / Path(__file__).name)
 FIX_TMP = Path(os.environ.get("SIH_TEST_TMP_ROOT", DEFAULT_FIX_TMP)).expanduser().resolve()

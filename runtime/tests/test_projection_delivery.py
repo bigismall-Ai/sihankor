@@ -24,7 +24,8 @@
     投影 dropped 清单不再含它；
   - run_tests pass（无 excerpt 键）投影不变；read_file 等其余白名单行为不变。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_projection_delivery.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -33,13 +34,14 @@ import sys
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime import providers  # noqa: E402
 from sihruntime.providers import build_messages  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 设备原话（devices._target_text 的 0 命中拒收）——逐字照抄，不自造文案。
 ZERO_HIT_DETAIL = ("old 片段出现 0 次，必须恰好一次（模糊回退也未命中唯一窗口）；"

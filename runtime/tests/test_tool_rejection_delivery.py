@@ -24,7 +24,8 @@
   ④ 镜像行不烧 CTX-18 重试额度：预置两条镜像后，取数覆盖仍要满
     EVIDENCE_RETRIES 次才判死。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_tool_rejection_delivery.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -35,15 +36,16 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _control_env  # noqa: F401,E402  对照名单＋旧任务白名单（import 即生效）
 
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.engine import Engine, EVIDENCE_RETRIES, Session, fold  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
 from sihruntime.providers import PROVIDERS, _final, _tool  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 坏补丁的 old 片段——在夹具仓的 out.txt 里出现 0 次 → 设备报「old 片段出现
 #: 0 次…」→ 网关 AGT-03 拒（拒文原文进 tool.rejected.detail／out_hash 工件）。

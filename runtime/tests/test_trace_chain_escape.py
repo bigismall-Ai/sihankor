@@ -15,7 +15,8 @@
   ③ 真缺失照旧红：多行摘录在场但 ctx 装配单缺对应节 → ⑤缺节（②③不因双形
      比对误绿）。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_trace_chain_escape.py" -v`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,14 +25,15 @@ import tempfile
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from sihruntime import trace  # noqa: E402
 from sihruntime.artifacts import Artifacts  # noqa: E402
 from sihruntime.canon import canonical_json, sha16  # noqa: E402
 from sihruntime.ledger import Ledger  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 ACTOR = "writer"
 #: 多行失败摘录：换行＋引号双料——原文形态在 JSON 文本里必然不命中。

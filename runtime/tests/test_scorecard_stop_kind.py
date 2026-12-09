@@ -13,7 +13,8 @@
 
 零真模型调用：夹具 provider（剧本演员 scripted-writer）＋引擎方法打桩。
 
-跑法：cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p 'test_scorecard_stop_kind.py'
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -28,15 +29,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 from bench import bank as bankmod        # noqa: E402
 from bench import runner as runnermod    # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 
 #: 夹具 provider（剧本演员）——零真模型调用，只验机关。
 FIXTURE_PROVIDER = "scripted-writer"

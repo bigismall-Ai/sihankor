@@ -9,7 +9,8 @@
   四、runs-append（可指定账路的写面）：追一行运行事件；字段闭集越型即拒。
 
 跑法（导入环境由命令/runner 给，本文件不改 sys.path）：
-    cd runtime && env PYTHONPATH=.:../py python3 -m unittest tests.test_taskbook_openings
+    python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 
 替身件一律落临时目录（不碰生产运行账 core/law/taskbook-runs.ndjson）。
 """
@@ -22,10 +23,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from boot import call  # noqa: E402  唯一引导件（按名跑设备）
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 TOOL = "taskbook"
 

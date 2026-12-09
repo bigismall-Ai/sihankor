@@ -2,7 +2,8 @@
 """Y1 作用域清理回归考题：固定常量不可换绑、参数按公式限定、两处改名落地。
 
 跑法：
-  cd runtime && env PYTHONPATH=.. python3 -m unittest tests.test_y1_scope_cleanup -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -12,19 +13,20 @@ import tomllib
 import unittest
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
 
 import lean_sketch as ls  # noqa: E402
 import witness as wit  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+NEGATIVE_DIR = PATHS.get("toolkit_devices") / "py" / "type_negatives" / "py" / "type_negatives" / "constants"
 
 CONSTANT_NAMES = (
     "pass", "fail", "unknown", "real", "audit", "control", "calibration",
     "deny", "ask", "allow", "artifact_types", "sign_policy_set", "forms",
     "scopes", "pre_approval_ports",
 )
-NEGATIVE_DIR = REPO / "py" / "type_negatives" / "constants"
 
 
 class TestY1ScopeCleanup(unittest.TestCase):

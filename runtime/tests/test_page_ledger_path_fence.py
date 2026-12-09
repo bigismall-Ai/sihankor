@@ -22,14 +22,14 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import ledgerdb  # noqa: E402
 from page_ledger import cli  # noqa: E402
 from page_ledger.fence import AUTH_ENV  # noqa: E402
 from page_ledger.index import PageIndex  # noqa: E402
 from page_ledger.migrate import migrate  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 DEFAULT_FIX_TMP = (REPO.parent / "experiments" / "rigs" / "ledger-migration-rehearsal"
                    / "final-audit" / "fix-tmp" / Path(__file__).name)

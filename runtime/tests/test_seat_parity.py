@@ -20,7 +20,8 @@ core/law/seat-policy.toml；克隆态（无 .sih）＝零席位＝如实缺席�
   C. providers ↔ 接入件双向对表（地址比接入段 base_url；钥匙变量名比接入段 auth_env）；
   D. 派席表引用的接入段须在接入件在册；engine 角色所指的接入段须有 providers 同名行。
 
-跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests`
+python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 import tempfile
 import tomllib
@@ -28,14 +29,13 @@ import unittest
 from pathlib import Path
 import sys
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
+ROOT = REPO
 
-RUNTIME = Path(__file__).resolve().parents[1]
-ROOT = RUNTIME.parent
 
 # 册子落点：仓派席面 .sih/seats.toml（终版：只有 [seats] 一张 KV 映射）。
 REGISTRY_REL = ".sih/seats.toml"

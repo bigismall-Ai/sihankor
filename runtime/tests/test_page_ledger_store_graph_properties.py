@@ -11,8 +11,8 @@
 密码学随机或第三方库。所有页根与临时目录均由 TMPDIR 下的 TemporaryDirectory 隔离。
 
 跑法（串行单文件；调用方须先隔离 SIH_LEDGER_DB／SIH_LEDGER_HOME／HOME／TMPDIR）：
-  env PYTHONPATH=.:../py python3 -m unittest discover -s tests \
-      -p 'test_page_ledger_store_graph_properties.py' -v
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 """
 from __future__ import annotations
 
@@ -24,8 +24,6 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger import dag  # noqa: E402
 from page_ledger.canon import canonical_json  # noqa: E402
@@ -33,6 +31,8 @@ from page_ledger.errors import PageLedgerError  # noqa: E402
 from page_ledger.page import build_page, compute_page_id  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 from page_ledger.store import PageStore  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 
 POLICY = load_policy()
 SEEDS = (0, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144)

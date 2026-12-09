@@ -24,12 +24,12 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME))
 
 import runtime_tests as rt  # noqa: E402
+import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
+PATHS = boot.paths(REPO)
+RUNTIME = PATHS.get("engine_runtime")
 # 指针：zstd 可用性的真身（sihruntime.blobstore）——门这侧经**本设备自己的读面**
 # 取（rt.env_readings()：门 JSON 的 python／zstd 两格就是它给的），本件不再
 # import sihruntime（那是一对 cross 对：真机运行时只作参照系、断言的被测对象

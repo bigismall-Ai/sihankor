@@ -17,7 +17,8 @@
       CLI 退出码三态（0 绿／1 红／2 用法）＋末行单行 JSON。
 
 跑法（PY312 绝对路径；从 runtime 跑）：
-  env PYTHONPATH=.:../py python3.12 -m unittest tests.test_page_ledger_extverify
+  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
+
 全部落 tempfile 临时根；不碰 ~/.sih、不碰生产库、不读抽屉、不要求任何钥。
 """
 from __future__ import annotations
@@ -34,8 +35,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(REPO / "py"))
 
 from page_ledger.canon import canonical_json  # noqa: E402
 from page_ledger.checkpoint import build_checkpoint  # noqa: E402
@@ -53,6 +52,7 @@ from page_ledger.manifest import build_manifest  # noqa: E402
 from page_ledger.page import build_page  # noqa: E402
 from page_ledger.policy import load_policy  # noqa: E402
 import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
 
 POLICY = load_policy()
