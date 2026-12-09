@@ -74,7 +74,7 @@
 | `resolve_rel_pin` | `rel()` 取现名再 `resolve_rel()` 钉回老位（假按键） | `PATHS.resolve_rel(PATHS.rel("gates_src"))` | `PATHS.rel("gates_src")`（只取串） |
 | `getattr_fallback` | `getattr` 兜底值是位置串 | `getattr(x, "p", "core/law/a.toml")` | `getattr(x, "p", None)` |
 | `pathreg_error_swallow` | `except PathregError` 后换路径或置 `None` 继续（不重抛） | `except PathregError: p = Path("core/law/x.toml")` | `except PathregError: raise` |
-| `path_read_required` | 用 `path()` 读必需件（`path()` 只许写入目标／缺件如实报缺两用） | `PATHS.path("core_law").read_text()` | `PATHS.path("generated")`（写入目标）；`PATHS.get("core_law").read_text()` |
+| `path_read_required` | 用 `path()` 读必需件（`path()` 只许写入目标／缺件如实报缺两用）**——按类的本意判（R202）：读必需件要走**查件**的取法** | `PATHS.path("core_law").read_text()` | `PATHS.path("generated")`（写入目标）；`PATHS.get("core_law").read_text()` |
 | `root_var_concat` | 仓根变量拼非常量字符串 | `ROOT / name` | `ROOT / "core"`（常量段） |
 | `law_position` | 法源位置串：**要么对上键、要么在例外表，没有第三种**（见 §5） | 对不上键也不在例外表的串 | 落在某目录键 current 之下的串 |
 | `law_command` | 法源命令串带仓内路径（`check`/`cmd`/`command`/`repro`/`run`/`script` 键值里带 `py/`…） | `check = "python3 py/foo.py"` | `check = "verify_structural_only"` |
@@ -86,7 +86,6 @@
 任一类**涨即红**；**新件有任何命中即红**；**删行不罚**。
 
 ### 3.1 唤醒面取位＝新写法（明文口径，B-28a）
-
 **判据**：调用形如 `_wake.<fn>(...)`／`desk_wake.<fn>(...)`，其中
 `fn ∈ {path, path_join, rel, path_unchecked, optional}`。
 
@@ -97,6 +96,29 @@
   pathreg 运行时会拒这种写法（`PathregError 非法路径片段 'a/b'`），静态面原先无人报。
 - 一段一个参数（`_wake.path_join('键','a','b')`）**不计** `wake_segment_slash`（合法）。
 - 计数口径与其它类一致：逐件逐类一个数；涨即红（影子态只报不拦）。
+
+### 3.2 「读件前须查件」对唤醒面怎么判（R202）
+
+**类的本意**：读**必需件**要走**查件**的取法——查件形缺件即抛（登记面 `pathreg.get` 抛
+`PathregError("missing_path", …)`），不查件形会把「缺件即红」偷换成「缺件也不管」。
+
+**唤醒面五种取法的真义**（亲核依据）：
+
+| 取法 | 实现 | 查不查件 |
+|---|---|---|
+| `_wake.path(key)` | `py/desk_wake.py:103` → `pathreg.get`（`pathreg/__init__.py:172`） | **查**：键 `on_missing=fail` 且缺件 ⇒ 抛 `missing_path` |
+| `_wake.path_join(key, *parts)` | `desk_wake.py:113` → `pathreg.join`（`pathreg/__init__.py:209`＝`get(key).joinpath(…)`） | **查**（查键自身；最终拼出的位不查） |
+| `_wake.path_unchecked(key)` | `desk_wake.py:108` → `pathreg.path`（`pathreg/__init__.py:192`） | **不查**（只解析） |
+| `_wake.optional(key)` | `desk_wake.py:128` → `pathreg.optional`（`pathreg/__init__.py:187`） | **不查**（缺件回 `None`，不抛） |
+| `_wake.rel(key, *parts)` | `desk_wake.py:123` → `pathreg.rel`（`pathreg/__init__.py:214`） | **不碰盘**（只回仓根相对串） |
+
+**判法**：
+- 接收者是**唤醒面**时：**查件形**（`path`／`path_join`）后面接读件＝**已走查件取法，不计入**；
+  **不查件形**（`path_unchecked`／`optional`）后面接读件＝**计入**。
+- 接收者是**登记面**（`PATHS` 之类）时：**一律照旧**（`path` 接读件照旧计入）。
+- `rel` 不在这一类的话下（不碰盘）。
+- **「接收者是唤醒面」按名认**：接收者是名字 `_wake`／`desk_wake` 的调用（仓内约定；别名的
+  `import desk_wake as dw` 认不出——按 R202 的「按名认」口径，本设备只认这两个名）。
 
 ## 4. 判法二：键＋相对名的甲／乙严判（R96.2②）
 

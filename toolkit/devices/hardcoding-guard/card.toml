@@ -54,4 +54,5 @@ notes = [
   "本设备不写仓内位置字面：根与逻辑键一律经引导件（唯一 bootstrap）取；git 只读（ls-tree／ls-files／cat-file）。",
   "本批只计存量不拦的三类：跨设备 import、按路径字面起子进程、测试直接 import 设备（归属表 dispatch＋「待开口」注解算已登记存量）。",
   "唤醒面取位＝新写法（B-28a）：_wake／desk_wake 的 path／path_join／rel／path_unchecked／optional 的字符串实参不是位置字面，不计入任何既有类；实参里含「/」的（多段写进单参，运行时 pathreg 必拒）计入新类 wake_segment_slash。",
+  "「读件前须查件」这一类按类本意判（R202）：唤醒面的查件形（path／path_join＝登记面 get，缺件抛 missing_path）接读件不计入；唤醒面的不查件形（path_unchecked／optional）接读件计入；登记面 path 接读件照旧计入；rel 不碰盘不在话下。接收者按名认（_wake／desk_wake）。",
 ]

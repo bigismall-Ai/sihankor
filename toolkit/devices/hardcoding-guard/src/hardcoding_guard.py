@@ -123,6 +123,9 @@ def _legacy_guide_exempt(lines: dict[str, str], used: set[str]) -> set[int]:
 EXEMPTIONS: tuple[dict, ...] = (
     {"file": "py/boot.py", "lines": [23],
      "reason": "引导件唯一锚：root 设备入口（登记位，全仓唯一）"},
+    {"file": "py/desk_wake.py", "lines": [140], "class": "resolve_rel_pin",
+     "reason": "唤醒面自己的「键→位置」实现：resolve_rel() 转发给登记面（pathreg.resolve_rel），"
+               "不是「rel() 取现名再 resolve_rel() 钉回老位」——本行即登记锚（只许此一行）"},
     {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32, 58],
      "reason": "root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位）"},
     {"file": "toolkit/shared/pathreg/src/pathreg/__init__.py", "lines": [30],
@@ -699,9 +702,24 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
             if reassigned and not reraised:
                 add("pathreg_error_swallow", node.lineno, "except PathregError 后换路径/置 None 继续")
 
+    # 「读件前须查件」这一类（R202）：按**类的本意**判，不整体排除唤醒面。
+    #   查件形＝缺件即抛（pathreg.get → PathregError "missing_path"）：path／path_join；
+    #   不查件形＝只解析或回 None：path_unchecked／optional；
+    #   rel 只回仓根相对串、不碰盘 ⇒ 不在这一类的话下。
+    # 接收者是唤醒面（按名认：_wake／desk_wake）时：查件形接读件＝已走查件取法，不计入；
+    # 不查件形接读件＝计入。接收者是登记面（PATHS 之类）时一律照旧。
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) \
-                and node.func.attr == "path" and node.args:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.args:
+            fn = node.func
+            wake_recv = isinstance(fn.value, ast.Name) and fn.value.id in WAKE_RECEIVERS
+            if fn.attr in ("path", "path_join"):
+                if wake_recv:
+                    continue        # 唤醒面的查件形：已走查件取法，不计入（R202）
+            elif fn.attr in ("path_unchecked", "optional"):
+                if not wake_recv:
+                    continue        # 不查件形只对唤醒面判（R202）
+            elif fn.attr != "path":
+                continue
             if _path_result_is_read(tree, node):
                 add("path_read_required", node.lineno,
                     "path() 结果被拿来读件（只许写入目标／缺件如实报缺）")

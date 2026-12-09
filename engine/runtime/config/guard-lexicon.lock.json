@@ -15,7 +15,7 @@
         "scripted-destruction": "4da02f6936117c0b",
         "sudo-elevation": "2d67e206e5b6627b"
       },
-      "file_sha16": "66005764bd9b1539"
+      "file_sha16": "6cf6ec4f5ed1afdb"
     },
     "guard-cases": {
       "cases": {
@@ -76,7 +76,7 @@
       "file_sha16": "8703de0d3ef92a86"
     },
     "guard-secrets": {
-      "file_sha16": "e8100c578f39926d",
+      "file_sha16": "74857e4689adb187",
       "rules": {
         "bearer-token": "ddebf212a852d0ce",
         "live-seat-key": "25ccfca080fa376c",
@@ -88,5 +88,5 @@
     }
   },
   "schema": "guard-lexicon-lock@1",
-  "self_proof": "8dadcb99397dcd0d"
+  "self_proof": "e7f62f67f14ca119"
 }
