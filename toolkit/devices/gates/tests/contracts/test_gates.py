@@ -29,19 +29,23 @@ from unittest import mock
 REPO = _wake.project_dir(Path(__file__))
 GATE_CMD = ['verify', '--root', 'ledger', '--require-checkpoint']
 
-def _fake_run(returncodes):
-    """造 subprocess.run 替身：按命令路径尾段给退出码（缺省 0），并留调用记录。"""
-    calls: list[tuple[list, dict]] = []
+def _fake_call(returncodes):
+    """造总台替身：按门名给退出码（缺省 0），并留调用记录（门设备一律经总台起）。"""
+    calls: list[dict] = []
 
-    def run(cmd, **kwargs):
-        calls.append((list(cmd), kwargs))
+    def call(spec):
+        calls.append(spec)
         code = 0
-        for tail, rc in returncodes.items():
-            if str(cmd[1]).endswith(tail):
+        name = str(spec.get('tool') or '')
+        for key, rc in returncodes.items():
+            if name == key or name.endswith(key):
                 code = rc
-        return SimpleNamespace(returncode=code, stdout='ok\n', stderr='')
-    run.calls = calls
-    return run
+        return {'tool': 'gates-fake', 'version': 'gates-fake@1', 'status': 'ok',
+                'device': name, 'route': 'cli', 'device_exit_code': code,
+                'device_envelope': None, 'detail': '', 'reason': None,
+                'streams': {'stdout': 'ok\n', 'stderr': ''}}
+    call.calls = calls
+    return call
 
 class GateTableContract(unittest.TestCase):
     """门表侧契约一：GATES 表的逐行内容、序与唯一性。"""
@@ -93,13 +97,12 @@ class ExamSessionFace(unittest.TestCase):
         self.faces_path = _wake.path('core_law') / 'gate-faces.toml'
 
     def _main(self, argv, returncodes=None):
-        """夹具跑 gates.main：替换 subprocess（不真跑门）与台账写手（不真落行）。"""
+        """夹具跑 gates.main：替换总台（不真跑门）与台账写手（不真落行）。"""
         import gates as gatesmod
-        fake = _fake_run(returncodes or {})
+        fake = _fake_call(returncodes or {})
         ledger_mock = mock.MagicMock()
         out = io.StringIO()
-        with mock.patch.object(gatesmod, 'subprocess') as sub, mock.patch.object(gatesmod.ereg, 'append_ledger_row', ledger_mock), contextlib.redirect_stdout(out):
-            sub.run = fake
+        with mock.patch.object(gatesmod.desk_gateway, 'call', fake), mock.patch.object(gatesmod.ereg, 'append_ledger_row', ledger_mock), contextlib.redirect_stdout(out):
             rc = gatesmod.main(list(argv))
         return (rc, out.getvalue(), fake.calls, ledger_mock)
 
@@ -138,13 +141,14 @@ class ExamSessionFace(unittest.TestCase):
         rows, problems = gatesmod.cr.load()
         self.assertEqual(problems, [])
         by_name = {r['name']: r for r in rows}
-        expected = [gatesmod._gate_cmd(by_name[cli]['path'], args) for _, cli, args in gatesmod.GATES]
+        expected = [(cli, [str(a) for a in args]) for _, cli, args in gatesmod.GATES]
         rc, output, calls, ledger = self._main([])
         self.assertEqual(rc, 0, output)
         self.assertEqual(len(calls), len(gatesmod.GATES))
-        self.assertEqual([cmd for cmd, _ in calls], expected)
-        self.assertEqual(calls[0][1].get('cwd'), gatesmod.ROOT)
-        self.assertEqual(calls[0][1].get('timeout'), 1800)
+        self.assertEqual([(c.get('tool'), (c.get('cli') or {}).get('argv')) for c in calls], expected)
+        self.assertEqual((calls[0].get('payload') or {}).get('project_dir'), str(gatesmod.ROOT))
+        self.assertEqual((calls[0].get('cli') or {}).get('timeout'), 1800)
+        self.assertEqual(calls[0].get('face'), 'cli')
         self.assertNotIn('会话面', output)
         total = len(gatesmod.GATES)
         self.assertIn(f'  {total} 道门：{total}/{total} 绿', output)
@@ -174,7 +178,7 @@ class ExamSessionFace(unittest.TestCase):
         """考题④：面内某门红 → 整体 reject 照旧（failed 点名红门、台账不落行；
         跑门数现算＝GATES 总数减跳过清单，正式台账门批改）。"""
         import gates as gatesmod
-        rc, output, calls, ledger = self._main(['--face', 'session'], returncodes={_wake.path("file_py_coverage_py"): 1})
+        rc, output, calls, ledger = self._main(['--face', 'session'], returncodes={'coverage': 1})
         self.assertEqual(rc, 1, output)
         self.assertEqual(len(calls), len(gatesmod.GATES) - 4)
         self.assertIn('[FAIL] 覆盖', output)

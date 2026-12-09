@@ -280,7 +280,8 @@ def main(argv: list[str]) -> int:
         res = desk_gateway.call({'tool': cli_name, 'face': 'cli',
                                  'payload': {'project_dir': str(ROOT), 'return_streams': True},
                                  'cli': {'argv': [str(a) for a in args],
-                                         'env': {'PATH': env.get('PATH', '')}}})
+                                         'env': {'PATH': env.get('PATH', '')},
+                                         'timeout': 1800}})
         code = res.get('device_exit_code')
         out = (res.get('streams') or {}).get('stdout', '') or ''
         err = (res.get('streams') or {}).get('stderr', '') or ''
