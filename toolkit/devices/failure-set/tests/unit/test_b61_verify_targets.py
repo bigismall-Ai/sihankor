@@ -34,7 +34,7 @@ from bench import judge as judgemod
 from bench import verify_targets_migrate as vtm
 REPO = _wake.project_dir(Path(__file__))
 ADAPTERS = _wake.path('core_law') / 'judge-adapters.toml'
-Q1389 = _wake.path_join('datasets_bench', 'swe-rebench', 'sqlfluff__sqlfluff-1389.toml')
+Q1389 = _wake.path_join('bench_data', 'questions', 'swe-rebench', 'sqlfluff__sqlfluff-1389.toml')
 MAP13_1389_GROUPS = {'test/cli/commands_test.py::test__cli__command_fix_stdin', 'test/cli/commands_test.py::test__cli__command_fix_stdin_error_exit_code'}
 
 class Migration(unittest.TestCase):
@@ -73,7 +73,7 @@ class BankLoading(unittest.TestCase):
 
     def _write_question(self, judge_extra: str) -> Path:
         """临时卷面（拷真卷面骨架；judge 段换装——不写真仓）。"""
-        base = (_wake.path_join('datasets_bench', 'swe-lite', 'pallets__flask-4045.toml')).read_text(encoding='utf-8')
+        base = (_wake.path_join('bench_data', 'questions', 'swe-lite', 'pallets__flask-4045.toml')).read_text(encoding='utf-8')
         import re
         out = re.sub('(?ms)^\\[question\\.judge\\].*?(?=^\\[question\\.env\\])', '[question.judge]\n' + judge_extra + '\n\n', base)
         tmp = Path(tempfile.mkdtemp(prefix='b61-vt-')) / 'q.toml'
