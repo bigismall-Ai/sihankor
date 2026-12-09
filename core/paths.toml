@@ -5306,3 +5306,157 @@ action = "leave"
 status = "draft"
 evidence = "path-map.csv（runtime/bench → core/evaluation/bank；runtime/bench/config 随 bench 设备）"
 notes = "判卷政策数据件（failure-class.toml／judge-network.toml）"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "evolution_ledger"
+current = "records/ledger/evolution"
+target = "records/ledger/evolution"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "evolution"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "建议账（运行期才出生）；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "evolution_dispatch_ledger"
+current = "records/ledger/evolution-dispatch"
+target = "records/ledger/evolution-dispatch"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "evolution"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "派单账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "model_snapshots_ledger"
+current = "records/ledger/model-snapshots"
+target = "records/ledger/model-snapshots"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "health"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "模型快照账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "health_refreeze_ledger"
+current = "records/ledger/health-refreeze"
+target = "records/ledger/health-refreeze"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "health"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "健康重冻记录；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "queue_ledger"
+current = "records/ledger/queue"
+target = "records/ledger/queue"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "lease"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "排队账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "consume_ledger"
+current = "records/ledger/consume"
+target = "records/ledger/consume"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "lease"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "消费账；落 <流>/<流>.ndjson"
+
+[[paths]]
+# B-053（R194）：还没出生的追加账——逐流归 records/ledger（只追加）
+id = "merge_review_shadow_ledger"
+current = "records/ledger/merge-review-shadow"
+target = "records/ledger/merge-review-shadow"
+layout = "both"
+base = "repo"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "merge-review"
+lifecycle = "state"
+source_state = "present"
+action = "leave"
+status = "draft"
+evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
+notes = "合并审批影子账；落 <流>/<流>.ndjson"
