@@ -28,7 +28,7 @@ IRONBIRD = Path(__file__).resolve().parent
 sys.path.insert(0, str(IRONBIRD.parent))
 ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
-PLATES_PATH = _wake.path('dir_core') / 'law' / 'device-plates.toml'
+PLATES_PATH = ROOT / 'core' / 'law' / 'device-plates.toml'
 FIXTURES_DIR = IRONBIRD / 'fixtures'
 IRONBIRD_RULING = 'iron-bird-laws'
 CHUNK = 16

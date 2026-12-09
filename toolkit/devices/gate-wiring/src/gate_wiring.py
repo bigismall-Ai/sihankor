@@ -23,9 +23,9 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-LAW_PATH = _wake.path('dir_core') / 'law' / 'gate-wiring.toml'
-REGISTRY_PATH = _wake.path('dir_core') / 'law' / 'enforcement-registry.toml'
-sys.path.insert(0, str(_wake.path('py_face')))
+LAW_PATH = ROOT / 'core' / 'law' / 'gate-wiring.toml'
+REGISTRY_PATH = ROOT / 'core' / 'law' / 'enforcement-registry.toml'
+sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 
 def emit(status: str, detail, code: int) -> int:

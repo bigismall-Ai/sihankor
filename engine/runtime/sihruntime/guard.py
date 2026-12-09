@@ -30,12 +30,12 @@ def _repo_root() -> Path:
             return candidate
     raise GuardError(f'找不到仓根（往上没有 core/law）：{here}')
 ROOT = _repo_root()
-LAW = _wake.path('dir_core') / 'law'
-SECRETS_FILE = _wake.path_join('dir_core', 'guard-secrets.toml')
-ACTIONS_FILE = _wake.path_join('dir_core', 'guard-actions.toml')
-CASES_FILE = _wake.path_join('dir_core', 'guard-cases.toml')
-POLICY_FILE = _wake.path_join('dir_core', 'guard-policy.toml')
-SEATS_POLICY = _wake.path_join('dir_core', 'seat-policy.toml')
+LAW = ROOT / 'core' / 'law'
+SECRETS_FILE = LAW / 'guard-secrets.toml'
+ACTIONS_FILE = LAW / 'guard-actions.toml'
+CASES_FILE = LAW / 'guard-cases.toml'
+POLICY_FILE = LAW / 'guard-policy.toml'
+SEATS_POLICY = LAW / 'seat-policy.toml'
 LOCK_FILE = _wake.path_join('runtime_config', 'guard-lexicon.lock.json')
 TOOL = 'guard'
 LOCK_SCHEMA = 'guard-lexicon-lock@1'

@@ -30,7 +30,6 @@ import threading
 import time
 import tomllib
 from pathlib import Path
-import desk_wake as _wake  # noqa: E402  仓位置一律按键取
 
 __all__ = [
     "SandboxError",
@@ -57,7 +56,7 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-POLICY_FILE = _wake.path_join('core_law', 'shell-isolation-policy.toml')
+POLICY_FILE = ROOT / "core" / "law" / "shell-isolation-policy.toml"
 POLICY_ENV = "SIH_SHELL_ISOLATION_POLICY"
 
 #: 册子缓存（册改即换血——按 mtime 认）。

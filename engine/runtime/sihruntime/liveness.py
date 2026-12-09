@@ -19,7 +19,6 @@ import os
 import signal
 import time
 from pathlib import Path
-import desk_wake as _wake  # noqa: E402  仓位置一律按键取
 
 #: 册子路径（现读 `core/law/liveness-policy.toml`；环境变量可覆盖——测试用）。
 LIVENESS_POLICY_ENV = "SIH_LIVENESS_POLICY"
@@ -42,7 +41,7 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-LIVENESS_POLICY = _wake.path_join('core_law', 'liveness-policy.toml')
+LIVENESS_POLICY = ROOT / "core" / "law" / "liveness-policy.toml"
 
 #: 装载结果记忆化：键＝(件路径, mtime)——册子改了即换血。
 _CACHE: dict[tuple[str, float], dict] = {}

@@ -233,8 +233,8 @@ EDGE_DEFAULT = ('前置：上游任务完成', '后置：下游开工条件成�
 HISTORY_ANCHORS = [{'id': 'h12', 'text': '给聊天口加 --export：会话账重放渲成 Markdown 导出', 'target': 'py/chat_entry.py', 'tau': 'code'}]
 REJECTED_CASES = [{'id': 'r1', 'text': '改测试断言', 'keywords': ['改', '断言'], 'why': '用改断言凑绿＝掩盖问题非修复'}]
 CHAT_MEMORY_PATH = _wake.path('state_chat_memory')
-WORKORDER_POLICY = cw._wake.path('dir_core') / 'law' / 'workorder-policy.toml'
-SEMANTIC_GATE_LAW = cw._wake.path('dir_core') / 'law' / 'semantic-gate.toml'
+WORKORDER_POLICY = cw.ROOT / 'core' / 'law' / 'workorder-policy.toml'
+SEMANTIC_GATE_LAW = cw.ROOT / 'core' / 'law' / 'semantic-gate.toml'
 WO_HYP_PREFIX = 'ih:'
 
 def hyp_id(intent_text: str) -> str:

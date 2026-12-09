@@ -46,13 +46,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-LAW = _wake.path('dir_core') / 'law'
-SIG = _wake.path_join('dir_core', 'signature.toml')
-SYMBOL_MAP = _wake.path_join('dir_core', 'symbol-map.toml')
-EXPR_GAP = _wake.path_join('dir_core', 'expr-gap.toml')
-TERMS = _wake.path_join('dir_core', 'terms.toml')
-OUT = _wake.path('generated') / 'model' / 'symbols.tsv'
+MODEL = ROOT / 'core' / 'mathematical-model'
+LAW = ROOT / 'core' / 'law'
+SIG = LAW / 'signature.toml'
+SYMBOL_MAP = LAW / 'symbol-map.toml'
+EXPR_GAP = LAW / 'expr-gap.toml'
+TERMS = LAW / 'terms.toml'
+OUT = ROOT / 'generated' / 'model' / 'symbols.tsv'
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
 TOOL = 'symbols'

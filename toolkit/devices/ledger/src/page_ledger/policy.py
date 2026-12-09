@@ -35,7 +35,7 @@ except ImportError:
     class PageLedgerError(RuntimeError):
         """活页账失败关闭（fail-closed）——判据不合即拒，不猜、不兜底、不静默降级。"""
 ROOT = _wake.project_dir()
-POLICY_PATH = _wake.path('dir_core') / 'law' / 'ledger-policy.toml'
+POLICY_PATH = ROOT / 'core' / 'law' / 'ledger-policy.toml'
 KINDS: tuple[str, ...] = ('gate_run', 'lease_event', 'taskbook_run', 'work_dispatch', 'work_result', 'batch_manifest', 'checkpoint', 'conflict_resolved', 'genesis', 'cutover', 'signoff_human', 'signoff_auto', 'signoff_evidence', 'signoff_delegated', 'signoff_process', 'signoff_retract')
 CUTOVER_STREAMS: tuple[str, ...] = ('gate', 'lease', 'taskbook-runs')
 WATERMARK_KEYS: tuple[str, ...] = ('stream', 'rows', 'legacy_rows', 'max_seq', 'last_hash')

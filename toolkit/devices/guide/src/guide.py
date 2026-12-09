@@ -30,19 +30,19 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-sys.path.insert(0, str(_wake.path('py_face')))
+sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 import gates as gates_mod
 import certificates as cert_mod
 import signoff as signoff_mod
 import hold_check as hold_mod
-LAW = _wake.path('dir_core') / 'law'
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-TEMPLATE = _wake.path_join('dir_core', 'agents-template.toml')
-IDENTITIES = _wake.path('generated') / 'model' / 'identities.tsv'
-CLAIMS = _wake.path_join('dir_core', '_material') / 'claims.toml'
-PLATES = _wake.path_join('dir_core', 'device-plates.toml')
-AGENTS = _wake.path('file_repo_agents_md')
+LAW = ROOT / 'core' / 'law'
+MODEL = ROOT / 'core' / 'mathematical-model'
+TEMPLATE = LAW / 'agents-template.toml'
+IDENTITIES = ROOT / 'generated' / 'model' / 'identities.tsv'
+CLAIMS = MODEL / '_material' / 'claims.toml'
+PLATES = LAW / 'device-plates.toml'
+AGENTS = ROOT / 'AGENTS.md'
 TOOL = 'guide'
 SECTION_KINDS = ('intro', 'roots', 'redlines', 'numbers', 'commands', 'clone')
 PROSE_KINDS = ('intro', 'roots', 'clone')

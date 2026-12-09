@@ -31,10 +31,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 PY = Path(__file__).resolve().parent
-MODEL = _wake.path('dir_core') / 'mathematical-model'
-LAW = _wake.path('dir_core') / 'law'
-TEMPLATE = _wake.path_join('dir_core', 'view-template.toml')
-OUT = _wake.path('generated') / 'view' / 'index.html'
+MODEL = ROOT / 'core' / 'mathematical-model'
+LAW = ROOT / 'core' / 'law'
+TEMPLATE = LAW / 'view-template.toml'
+OUT = ROOT / 'generated' / 'view' / 'index.html'
 sys.path.insert(0, str(PY))
 import tide_poc as tp
 TOOL = 'view'

@@ -45,7 +45,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-sys.path.insert(0, str(_wake.path('py_face')))
+sys.path.insert(0, str(ROOT / 'py'))
 import signoff
 TOOL = 'lawcov'
 DEFAULT_BASE = '9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b'
