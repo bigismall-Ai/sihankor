@@ -5771,3 +5771,26 @@ action = "leave"
 status = "draft"
 evidence = "R194（2026-12-09 裁定）＋搬家表已出生流规矩 records/ledger/<流>/"
 notes = "合并审批影子账；落 <流>/<流>.ndjson"
+
+[[paths]]
+id = "ironbird_fixtures"
+current = "tests/fixtures/ironbird"
+target = "tests/fixtures/ironbird"
+layout = "both"
+base = "repo"
+env = ""
+legacy_env = []
+required = true
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/ironbird"
+lifecycle = "test"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "path-map.csv:341"
+notes = "B-23：铁鸟夹具目录键（键表只追加；照 witness_fixtures 栏目形；env／legacy_env 留空——环境变量是登记面，本键不设覆盖）。"
