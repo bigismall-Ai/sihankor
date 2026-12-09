@@ -29,7 +29,7 @@ import pathreg
 from .canon import sha16
 from .budget_policy import BudgetPolicyError, resolve_budget_pointer
 from .policy import canonical_capability
-DEFAULT_OUT = 'docs/HANDBOOK.md'
+DEFAULT_OUT = _wake.rel('docs', 'HANDBOOK.md')
 HEADER = '<!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->'
 FIXED_INPUTS = (('runtime_config', 'capabilities.toml'), ('runtime_config', 'plan.toml'), ('runtime_config', 'tasks.toml'), ('runtime_config', 'render_policy.toml'), ('core_mathematical_model', 'context.toml'), ('core_mathematical_model', 'blobstore.toml'), ('core_law', 'signoffs.ndjson'), ('core_law', 'signoff-policy.toml'), ('core_law', 'assets.toml'), ('core_law', 'budget-policy.toml'), ('engine_runtime', 'sihruntime', 'devices.py'), ('engine_runtime', 'sihruntime', 'gates.py'))
 SIGNED_KINDS = frozenset({'human_signed', 'auto_signed'})
@@ -158,9 +158,9 @@ def _join(values, empty: str='—') -> str:
     return '、'.join(items) if items else empty
 
 def _packet_store(root: Path) -> Path:
-    policy = _read_toml(root / 'core/law/signoff-policy.toml')
+    policy = _read_toml(root / _wake.rel('core_law', 'signoff-policy.toml'))
     packet = policy.get('packet') or {}
-    store = packet.get('store') or 'generated/model/signoff-packets'
+    store = packet.get('store') or _wake.rel('generated', 'model/signoff-packets')
     return root / str(store)
 
 def _packet_docs(root: Path) -> dict[str, dict]:
@@ -179,7 +179,7 @@ def _packet_docs(root: Path) -> dict[str, dict]:
 
 def _signed_facts(root: Path) -> set[str]:
     """已签法条：人签／自动签事件所指签核包里的 changes.fact_id 并集（资产条目另算）。"""
-    events = _read_ndjson(root / 'core/law/signoffs.ndjson')
+    events = _read_ndjson(root / _wake.rel('records_ledger', 'signoffs-legacy/signoffs.ndjson'))
     packets = _packet_docs(root)
     signed: set[str] = set()
     for event in events:
@@ -237,11 +237,11 @@ def _asset_now(root: Path, entry: dict) -> tuple[object, str]:
 
 def _asset_rows(root: Path) -> list[dict]:
     """资产表：声明 → 现盘 → 已签包，逐条算 已签／漂移／未签／缺失。"""
-    doc = _read_toml(root / 'core/law/assets.toml')
+    doc = _read_toml(root / _wake.rel('core_law', 'assets.toml'))
     raw = doc.get('asset') or []
     if not isinstance(raw, list):
         raise HandbookError('core/law/assets.toml 的 asset 不是表数组')
-    events = _read_ndjson(root / 'core/law/signoffs.ndjson')
+    events = _read_ndjson(root / _wake.rel('records_ledger', 'signoffs-legacy/signoffs.ndjson'))
     packets = _packet_docs(root)
     retracted = {ev['target']['digest'] for ev in events if ev.get('kind') == 'signoff_retracted' and isinstance(ev.get('target'), dict) and isinstance(ev['target'].get('digest'), str)}
     latest: dict[str, int] = {}
@@ -285,7 +285,8 @@ def _asset_rows(root: Path) -> list[dict]:
 
 def _law_rows(root: Path, signed: set[str]) -> list[dict]:
     rows = []
-    for rel in ('core/mathematical-model/context.toml', 'core/mathematical-model/blobstore.toml'):
+    for rel in (_wake.rel('core_mathematical_model', 'context.toml'),
+                _wake.rel('core_mathematical_model', 'blobstore.toml')):
         doc = _read_toml(root / rel)
         for formula in doc.get('formula') or []:
             if not isinstance(formula, dict):

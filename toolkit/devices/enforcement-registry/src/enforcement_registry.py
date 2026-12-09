@@ -650,7 +650,7 @@ def seed_recall_report(model_dir: Path=MODEL_DIR, seeds: tuple[str, ...]=SEED_FA
 
 def staged_check(staged_paths: str, registry_bytes: bytes) -> tuple[bool, str]:
     """暂存面只判 schema（R2-11：快面管形状；authority 归 HEAD 面）。坏即拒＋单行 revert 指引。"""
-    if 'core/law/enforcement-registry.toml' not in staged_paths:
+    if _wake.rel('core_law', 'enforcement-registry.toml') not in staged_paths:
         return (True, '')
     try:
         doc = tomllib.loads(registry_bytes.decode('utf-8'))
@@ -701,7 +701,7 @@ def git_dirty(root: Path=ROOT) -> bool:
     但仍保留排除：谁再动它（含历史重渲）都不该把「跑门即脏」的自锁引进判读面。"""
     proc = subprocess.run(['git', '-C', str(root), 'status', '--porcelain', '--untracked-files=no'], capture_output=True, text=True)
     for line in proc.stdout.splitlines():
-        if line.strip() and (not line.endswith('core/law/gate-ledger.ndjson')):
+        if line.strip() and (not line.endswith(_wake.rel('gate_ledger'))):
             return True
     return False
 
@@ -993,7 +993,7 @@ def cmd_staged() -> int:
     proc = subprocess.run(['git', 'diff', '--cached', '--name-only'], capture_output=True, text=True, cwd=str(ROOT))
     if proc.returncode != 0:
         return emit('reject', f'git diff 失败：{proc.stderr[:120]}', 1)
-    if 'core/law/enforcement-registry.toml' not in proc.stdout.splitlines():
+    if _wake.rel('core_law', 'enforcement-registry.toml') not in proc.stdout.splitlines():
         return emit('ok', {'staged_registry': False}, 0)
     show = subprocess.run(['git', 'show', ':core/law/enforcement-registry.toml'], capture_output=True, cwd=str(ROOT))
     ok, message = staged_check(proc.stdout, show.stdout)
