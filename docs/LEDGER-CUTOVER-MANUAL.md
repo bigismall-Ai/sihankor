@@ -6,7 +6,7 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
 `763c25c8`＋`0329e737` E1 证据签按内容认得住，法源缺省仍是 `legacy`／`legacy_only`）；
 生产值笔独立成支 **`law/ledger-cutover-values`**
 （＝代码线终尖＋恰好 1 笔，只动 `core/law/ledger-policy.toml` 两行）。
-切＝并代码线 →（签字后）并值支 → 主检出切到主干尖；**不靠环境变量**（模式只从法源 `[page.mode]` 段来）。
+切＝并代码线 → 并值支 → 造包 → **签字** → **提交包文件** → 主检出切到主干尖（次序照 §2，演练实证；**先签后提交包**，原因见 §2 步骤 4）；**不靠环境变量**（模式只从法源 `[page.mode]` 段来）。
 回滚＝revert 值支那一笔（两个值翻回 `legacy`／`legacy_only`）。
 
 ## 0. 形态说明（两句）
@@ -27,10 +27,13 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
 | 退役标记在 | `cat <副本库>.retired` | `"retired": true`（含 watermark；三流 max_seq 即退役序号） |
 | 无写者进程 | `pgrep -fl "ledger_writer|enforcement_registry|lease.py|taskbook.py|signoff.py"` | 空（无任何账本写者在场） |
 
-## 2. 切的动作（次序照 R130 机械读数定死）
+## 2. 切的动作（次序照 R130／R145 带钩子演练机械读数定死；每步应得读数照列）
 1. `git merge arch/ledger-stage3-zc`（并代码线；不含生产值——R123 撤出）。
+   **应得读数**：post-merge 法源覆盖门**红 6 笔**（6 笔欠账）＋红标记 `lawcov-post-merge-red`——预期，不是故障。
 2. `git merge law/ledger-cutover-values`（并生产值支——这两行翻成页账值，生产形态生效）。
-3. **签字**——**按页账形态正常签**（页根经注入件给、写授权旗逐命令显式给）：已签事件落**页账**，
+   **应得读数**：post-merge 门**红 7 笔**（6 欠账＋值支笔）；`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`
+   ⇒ `page_ledger`／`page_ledger_only`。
+3. **造包＋签字**——**按页账形态正常签**（页根经注入件给、写授权旗逐命令显式给）：已签事件落**页账**，
    法源覆盖门走**页账读面**＋**按内容覆盖**判（R130.2／R130.3：live 判只认树内事件，
    页账事件只按内容——包的变更项须带每一笔的内容摘要）⇒ 门绿。
    （**不许**把签收写面钉回旧路签——那等于切完还留着旧路写签收，与「老路直接要关闭」相悖。）
@@ -38,12 +41,19 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
    ① 取逐笔变更项：`python3 py/lawcov.py window <起点提交> <并完值支的尖>`；
    ② 造包入仓：`python3 -c` 调 `signoff.build_window_packet(before, after, 每笔变更项, 政策)`
       ＋ `signoff.check_packet_file`（四查须无红）＋ `signoff.write_packet_file(…)`；
-   ③ 签：`python3 py/signoff.py sign <包哈希> --by moc --reason "…"`。
+   ③ 签：`python3 py/signoff.py sign <包哈希> --by moc --reason "…"`（页根经注入件给、写授权旗显式给）。
    四查逐项对齐条的边界（如实写明）：changes 与 change_detail **一起整体替换**、
    其余各节照旧的包，四查是过得去的——防线不在四查，而在**造包只走公开函数面**
    （build_packet／build_window_packet 同一条装配路径，各节与清单同源现算）＋签名人
    看到的逐笔摘要来自**同一个包文件**（从包文件机械导出，不手抄）。
-   签完跑 `python3 py/lawcov.py check`——**直接起即可**，页根经注入件取（R130.3(2)）。
+4. **提交包文件**（`git add <包仓路径>/…json && git commit`——包进仓，签核包才有权威原件）。
+   **次序＝先签、后提交包（R145 实测定死）**：签**前**提交这一笔本身能过七道闸
+   （彼时包未决且未入 HEAD，红线四不触发），但**下一笔提交**会被 GRA-14 拦——
+   包已在 HEAD 里却无签/驳页（红线四页账等价：`包无签/驳页` 红；R145 带钩子演练实测
+   第二笔 exit 1）；**签后提交则干净**（包已决，exit 0）。两序各实测一遍，读数如上。
+   **应得读数**：提交 exit 0，钩子七闸逐道绿（handbook 续鲜随本笔走）。
+5. 签完/提交完验门：`python3 py/lawcov.py check`——**直接起即可**，页根经注入件取（R130.3(2)）。
+   **应得读数**：**0 红**（签完转绿；并值支后那 7 笔由此一笔清零）。
 4. 主检出 `git checkout <主干尖>`。
 5. 验法源生效：`grep -A2 '^\[page.mode\]' core/law/ledger-policy.toml`——
    应见 `read_mode = "page_ledger"`、`write_mode = "page_ledger_only"`。
@@ -56,7 +66,7 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
 | 读面四条流读数＝切前旧库读数 | 切前先记旧库三流行数（`ledgerdb count_events` 逐流）与签收台账行数；切后 `PY py/page_ledger/cli.py verify --root <生产页根> --require-checkpoint` ＋ reconcile（对账只核到退役序号，R⑤） | 0（零差）；读面各流行数＝档案行＋页行总数与切前读数一致 |
 | 四条流各写一笔：页多、旧库 sha 不变 | 沙箱对（R108.1：生产页根写须 `SIH_LEDGER_WRITE_AUTHORIZED=1`；演练用副本页根不触旗）分别走 gate／lease／taskbook／signoff 写入口一笔；写前写后 `shasum -a 256 <生产库>` | 页数各 +1；生产库 sha 前后相同（只写页形态不开旧库） |
 | 打开旧库次数 0 | 常设探针：`python3 -m unittest runtime.tests.test_ledger_page_mode_probe`（全场景＝读页＋只写页，含取消判定与签收读面） | 5 例全过（含「打开旧库 0 次」与「缺席明报红」） |
-| 旧路面自检 | `PYTHONPATH=py python3 py/signoff.py check` | `status: ok`（夹具钉 legacy，151 例照跑） |
+| 旧路面自检 | `PYTHONPATH=py python3 py/signoff.py check` | `status: ok`（夹具钉 legacy，151 例照跑）。**切后注意**：页账形态下**不带页根裸跑**这条命令按设计必红（R122.2：体检面无页根可审…不回退旧面；R145 实测 rc 1）——须经钩子语境（注入件给页根）或显式设页根，不是故障 |
 | **钩子原样跑一遍（带页根的语境）** | `sh py/hooks/pre-commit`（页根按 §3.6 经注入件给） | 退出码 **0**；七道闸逐道绿（`signoff check` 151/151／lean 在位／`lean_sketch --all --semantic` 绿／`tide_poc --hook` 58/58 绿／`platec --staged` 绿／`enforcement_registry --staged` 绿／`handbook --check` 绿）——读数见 §3.6 |
 | 生成物新鲜 | `PYTHONPATH=py python3 py/enforcement_registry.py scan` 后 `git status` | 无未提交候选面差（切前重渲过即零差） |
 
@@ -108,3 +118,30 @@ live 只认树内事件／`345f0f17` lawcov 页根经注入件／`1fdf89e6` 页�
 3. 回滚前后旧库与索引 sha（第 1 节留档）逐件对上——页账与旧库各自完整，
    无「库多一行、页没有」或反来的半截形态；
 4. 页账保留：`verify --root <生产页根>` 照绿（回滚只翻读/写判据，不销页）。
+
+## 5. 切前后防线对等表（R145-F：旧路做的每项检查，页账形态下照做／等价／明写替代）
+
+主线＝GRA-14 体检（`py/signoff.py check`）；行号指本支现尖。判读：**照做**＝同一函数两态共用；
+**等价做法**＝语义同、机制随账本形态变；**明写替代**＝页账形态下没有逐项重放，替代与依据如下（不许默认为不要）。
+
+| 检查项 | 旧路形态 | 页账形态 | 判定 |
+|---|---|---|---|
+| 红线三 包仓逐包四查 | `check_packets`（:4700 一带） | 同一函数（`_check_from_pages`，R145-A） | 照做 |
+| 证据包四查 | 逐件 `check_evidence_packet_file`（:4335） | 同一函数（R145-A） | 照做 |
+| 授权状包四查 | `check_mandate_packet`（:4332） | 同一函数（R145-A） | 照做 |
+| 红线五 指空（packet_hash 在包仓池） | 事件面三仓池（:4612-4616） | 页面 verifier 第六项，**同三仓池**（签收＋证据＋授权状；R145-A 首轮实抓委托页指证据仓的假红后改三仓） | 等价做法 |
+| 人签页 packet_hash 重算相符 | 事件 ph＝包仓键 | 包仓键＝包内自记 hash＋四查重算相符（R145-A） | 照做（经包仓） |
+| 红线四 packet 档未决且已提交 | :4619-4628 | 页账等价（决定面＝生效集人签/驳页＋escalated 豁免；`is_committed` 同源穿入；R145-A；带钩子演练实测「包在 HEAD 未签 ⇒ 下一笔提交被拦」） | 等价做法 |
+| 撤单生效集 | `_resolve_retractions` 四负例 | `effective_retractions` 同语义四负例 | 等价做法 |
+| prev 物理链 | 逐行 prev＝上行 hash | 页账 DAG（emit 定父／缺父拒写／多头拒写） | 等价做法 |
+| 红线一 政策引用对盘 | 逐事件对 schema/修订链 | 页不带政策引用；页模型按**现行账本政策件**判；事件原文（含政策引用）在页根本机索引 ops 逐键可回放（R115.4a） | 明写替代 |
+| 红线二 auto 档/变更种类越档/事件体 schema | 逐事件重算 | 签发闸 fail-closed（`sign_d0` 档位判据缺一拒签）；页模型闭集卡页形状；ops 原文可回放 | 明写替代 |
+| 证据面七件/降级不增 | 逐事件重算 | 签发闸 fail-closed（`sign_evidence` 六件缺一不签、lean 降级不增——R145 演练实测拒签形状）；ops 原文可回放 | 明写替代 |
+| 红线六 热集对表（审计回放） | 现版包已签事件重算对表（:4685） | 页面不带近邻；ops 原文保留可回放；旧路审计回放面对工作副本可跑（R115.2 豁免）——逐项重放不在页 verifier，**残余面如实记** | 明写替代 |
+| 资产漂移 | `check_assets` | 同一函数（读封存旧台账一次，R115.2 豁免） | 照做 |
+| 授权状账本/页态 | `load_mandates`＋页态 | `_page_mandate_rows`（页态现算；legacy 迁移授权状宁拒不超授） | 等价做法 |
+| D0 硬条件（旧台账行 vs 页） | —— | verifier 五之二（R108.3：旧台账有行、页无对应页 ⇒ 红） | 页账独有（正向补强） |
+
+`py/lawcov.py`：形态分叉＝**读面**（旧台账／页账生效集）与**覆盖判据**（树内 live／按内容）——设计如此
+（R130.2／R130.3(1)(5)：页形态更严，签收内容进哈希绑定）；包清单四查（R145-A②）两形态同严。
+提交钩子七闸：页根注入与 GRA-14 按形态分叉（本表即其执法面）；lean／潮汐／铭牌／执法登记／手册五闸形态无关。
