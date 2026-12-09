@@ -45,14 +45,14 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-PY = Path(__file__).resolve().parent
-MODEL = ROOT / 'core' / 'mathematical-model'
-LAW = ROOT / 'core' / 'law'
-SIG = LAW / 'signature.toml'
-SYMBOL_MAP = LAW / 'symbol-map.toml'
-EXPR_GAP = LAW / 'expr-gap.toml'
-TERMS = LAW / 'terms.toml'
-OUT = ROOT / 'generated' / 'model' / 'symbols.tsv'
+PY = _wake.path_join('toolkit_devices', 'symbols', 'src')
+MODEL = _wake.path('core_mathematical_model')
+LAW = _wake.path('core_law')
+SIG = _wake.path_join('core_law', 'signature.toml')
+SYMBOL_MAP = _wake.path_join('core_law', 'symbol-map.toml')
+EXPR_GAP = _wake.path_join('core_law', 'expr-gap.toml')
+TERMS = _wake.path_join('core_law', 'terms.toml')
+OUT = _wake.path_join('generated', 'model', 'symbols.tsv')
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
 TOOL = 'symbols'
