@@ -280,8 +280,8 @@ class GateLayerTests(unittest.TestCase):
     def test_default_manifest_provider_v4_omission_is_red(self) -> None:
         target_text = TARGETS_MANIFEST.read_text(encoding='utf-8')
         dependency_text = DEPENDENCY_LIST.read_text(encoding='utf-8')
-        omissions = (('schema_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.schema.json')),
-                    ('golden_files', _wake.rel('py_face', 'governance_provider_adapter', 'provider-v4.golden.json')))
+        omissions = (('schema_files', 'toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.schema.json'),
+                    ('golden_files', 'toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.golden.json'))
         for field_name, omitted in omissions:
             with self.subTest(field_name=field_name), tempfile.TemporaryDirectory(prefix='z7-manifest-omission-') as temporary:
                 root = Path(temporary)
