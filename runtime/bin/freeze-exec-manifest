@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None) -> int:
                         help="把当前铭牌表写进 agents/plates.lock.json（只追加）")
     args = parser.parse_args(argv)
     if args.seed_lock:
-        print("lock epoch:", seed_lock(RUNTIME / "agents" / "plates.lock.json"))
+        print("lock epoch:", seed_lock(boot.paths().join("runtime_config", "plates.lock.json")))
     if args.freeze:
         doc = freeze(Path(args.freeze), Path(args.out))
         print(json.dumps({"frozen": str(args.out), "sessions": len(doc["sessions"]),

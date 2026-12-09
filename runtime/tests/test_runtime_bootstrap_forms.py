@@ -96,6 +96,9 @@ _PATTERNS = (
      "两步找仓根（VAR = VAR.parent）"),
     # 手写 "py" 段喂搜索路径/拼位置（X / "py"）
     (re.compile(r"/\s*[\"']py[\"']"), "手写 \"py\" 位置段"),
+    # 手写 "agents" 布局段（runtime_config 键的现位目录名——搬后叫 config；
+    # B019 审答必改2：锁表等数据位一律经键取，不许写目录名）
+    (re.compile(r"/\s*[\"']agents[\"']"), "手写 \"agents\" 位置段"),
 )
 
 #: 登记前言的行文（R143.1 逐字段）：整行.strip() 相等才豁免，每件各至多一次。

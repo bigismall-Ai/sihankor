@@ -1206,7 +1206,7 @@ class Engine:
         self.signers_path = Path(signers_path or os.environ.get("SIH_SIGNERS")
                                  or DEFAULT_SIGNERS)
         self.plates_lock = Path(plates_lock or os.environ.get("SIH_PLATES_LOCK")
-                                or (self.root / "agents" / "plates.lock.json"))
+                                or self._default_plates_lock())
         # P0-1（审批认证）：密钥环位置（授权根；仓外不入 git）。不给＝现读默认
         # 位置（环境变量 > 仓根 `.sih/` > 家目录 `.sih/`）。
         self.approval_keys = Path(approval_keys) if approval_keys else None
@@ -1397,6 +1397,24 @@ class Engine:
         return dict(row.get("shares") or {}) if row else {}
 
     # ---- 铭牌锁表（批 23，E-FINAL V2；R-06 三修 fv 一期）----
+    def _default_plates_lock(self) -> Path:
+        """锁表缺省位（跟引擎根走；零字面布局段——B019 审答必改2 续）。
+
+        引擎根自身是一棵仓树的顶（标记上行落到它自己）⇒ 该仓自己的
+        ``runtime_config`` 键位：真仓直跑＝真仓的锁，会话克隆＝克隆自己的锁。
+        引擎根不在仓顶（测试临时根／演习仓内工作区）⇒ 从键表现算
+        ``runtime_config`` 相对 ``engine_runtime`` 的相对位拼到引擎根上
+        （现布局＝agents、目标布局＝config，随布局自动对）——旧缺省逐字节复现。
+        """
+        try:
+            repo = boot.repo_root(self.root)
+        except SystemExit:
+            repo = None
+        if repo is not None and Path(repo).resolve() == self.root.resolve():
+            return boot.paths(repo).join("runtime_config", "plates.lock.json")
+        rel = os.path.relpath(_PATHS.get("runtime_config"), _PATHS.get("engine_runtime"))
+        return self.root / Path(rel) / "plates.lock.json"
+
     def _ensure_lock(self, epoch: str) -> None:
         """把本纪元铭牌表写进锁表（只追加、不覆盖、入 git）。
 
