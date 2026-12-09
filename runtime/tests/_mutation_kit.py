@@ -46,6 +46,11 @@ for _d in boot.import_surface_dirs():
     if _d not in sys.path:
         sys.path.insert(0, _d)
 
+_TESTS_HOME = str(Path(__file__).resolve().parent)
+if _TESTS_HOME not in sys.path:
+    sys.path.insert(0, _TESTS_HOME)
+from _face import stage_host_face  # noqa: E402  总台登记面搬运（一份实现，B023）
+
 import gates as gates_mod  # noqa: E402  GATES 门名真身（单一事实源＝py/gates.py）
 
 POLICY = ROOT / "core" / "law" / "mutation-policy.toml"
@@ -336,29 +341,12 @@ def _stage(only: str, td: Path) -> Path:
         subprocess.run(["git", "-C", str(tmp), "config", "core.hooksPath", "py/hooks"],
                        check=True, capture_output=True, text=True)
         return tmp
-    # 布景目录含根设备与标记组（R143.2：凡总台造的沙箱，里面也要找得到总台）——
-    # 门 CLI 多已改引导形（import boot→root 设备），沙箱里缺 toolkit/（root 设备
-    # 入口）或 lean-toolchain（标记组一件）＝boot 起不来或根解析落空；runtime 树
-    # 也须在场（符号表的 code_ref 判存在，指向 runtime/sihruntime/…）。布景目录
-    # 名即键表 current 首段（搬日随迁移工序翻位），bench 大数据面不进布景。
-    dirs = ("py", "core", "generated", "toolkit", "runtime") + (
-        ("rust",) if only == "cargo" else ())
-    for d in dirs:
-        shutil.copytree(ROOT / d, tmp / d,
-                        ignore=shutil.ignore_patterns(
-                            "target", "__pycache__", "questions", "gold",
-                            "materials", ".playground", ".sessions",
-                            "swebench_verified.parquet"),
-                        dirs_exist_ok=True)
-    # 标记组与根设备入口按 root 设备的 canonical 组合补拷（单一事实源＝root 设备，
-    # R143.2①：lean-toolchain 等 marker 件是单件文件，copytree 面盖不住的从这里补）。
-    for _rels in boot.markers().values():
-        for _rel in _rels:
-            if (ROOT / _rel).is_file():
-                _dst = tmp / _rel
-                if not _dst.exists():
-                    _dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(ROOT / _rel, _dst)
+    # 布景＝总台登记面搬运（B023：抽成共用件 _face.stage_host_face——一份实现，
+    # _stage 与各夹具都调它，不许各夹具各抄）：引导件的家＋键表＋根设备与共享库
+    # ＋runtime 树（符号表 code_ref 判存在）＋generated＋根标记组（含单件文件），
+    # 位置一律按键取；bench 大数据面不进布景（IGNORE 同口径）。cargo 另带 rust 面。
+    extra = (ROOT / "rust",) if only == "cargo" else ()
+    stage_host_face(tmp, extra_dirs=extra)
     if only == "cargo":
         real_target = ROOT / "rust" / "sihankor-core" / "target"
         (tmp / "rust/sihankor-core/target").symlink_to(real_target)
