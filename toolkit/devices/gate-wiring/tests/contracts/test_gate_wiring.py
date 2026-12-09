@@ -136,3 +136,4 @@ class GateRunnerExam(unittest.TestCase):
         self.assertGreaterEqual(payload['detail']['red_coded'], 30, '留红码行太少')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring.py', 'env': {}, 'ledger': 'sandbox'}

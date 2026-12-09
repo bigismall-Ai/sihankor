@@ -646,3 +646,4 @@ class GatewayRecompute(_TempCase):
         self.assertIn(_kinds()['voided'], [ev['type'] for ev in ledger.events])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_task_validity.py', 'env': {}, 'ledger': 'sandbox'}

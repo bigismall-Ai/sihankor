@@ -242,3 +242,4 @@ class CoverageReadout(unittest.TestCase):
         self.assertEqual(len(queue), 39)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_memory_law.py', 'env': {}, 'ledger': 'sandbox'}

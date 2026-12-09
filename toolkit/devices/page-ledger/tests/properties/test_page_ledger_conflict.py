@@ -185,3 +185,4 @@ class AdjudicationConflictTest(unittest.TestCase):
         self.assertTrue(any(('未裁冲突' in red for red in unresolved([g, r1, r2], POLICY))))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/properties/test_page_ledger_conflict.py', 'env': {}, 'ledger': 'sandbox'}

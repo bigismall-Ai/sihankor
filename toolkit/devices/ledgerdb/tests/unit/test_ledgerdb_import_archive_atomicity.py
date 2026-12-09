@@ -139,3 +139,4 @@ class ImportArchiveAtomicityTests(unittest.TestCase):
         self._assert_retry_succeeds_without_duplicate_seq()
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_atomicity.py', 'env': {}, 'ledger': 'sandbox'}

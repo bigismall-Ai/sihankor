@@ -108,3 +108,4 @@ class DirectionTest(unittest.TestCase):
             self.assertEqual(D.gate_violations(exempt, dates, root, policy), [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/direction/tests/contracts/test_direction.py', 'env': {}, 'ledger': 'sandbox'}

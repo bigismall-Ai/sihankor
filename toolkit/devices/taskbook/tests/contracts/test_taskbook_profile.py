@@ -237,3 +237,4 @@ class TestRepoGenericChecks(ProfileBase):
             self.assertIn('b.txt', ' '.join(dirty2))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/contracts/test_taskbook_profile.py', 'env': {}, 'ledger': 'sandbox'}

@@ -198,3 +198,4 @@ class LeaseCancelDbRunsTest(unittest.TestCase):
         self.assertNotEqual(_states(repo)[row['lease_id']], 'cancelled')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/lease/tests/unit/test_lease_cancel_db_runs.py', 'env': {}, 'ledger': 'sandbox'}

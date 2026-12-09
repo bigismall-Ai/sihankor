@@ -294,3 +294,4 @@ class ConfigTests(_Base):
             self.assertIn(key, event)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch70_fresh.py', 'env': {}, 'ledger': 'sandbox'}

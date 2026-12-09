@@ -141,3 +141,4 @@ class ZeroBehaviorChangeExams(_Rig):
         self.assertEqual(len(s.ledger.events), before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b61_nonconv_probe.py', 'env': {}, 'ledger': 'sandbox'}

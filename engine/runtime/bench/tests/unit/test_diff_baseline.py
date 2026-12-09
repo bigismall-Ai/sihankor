@@ -442,3 +442,4 @@ class BaselineFallbackTest(ProbeBase):
         self.assertEqual(out['head'], head)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_diff_baseline.py', 'env': {}, 'ledger': 'sandbox'}

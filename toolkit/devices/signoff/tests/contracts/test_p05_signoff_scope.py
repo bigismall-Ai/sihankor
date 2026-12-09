@@ -74,3 +74,4 @@ class SignoffEvidenceScopeExam(unittest.TestCase):
         self.assertEqual('packet', cls_ax['disposition'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/signoff/tests/contracts/test_p05_signoff_scope.py', 'env': {}, 'ledger': 'sandbox'}

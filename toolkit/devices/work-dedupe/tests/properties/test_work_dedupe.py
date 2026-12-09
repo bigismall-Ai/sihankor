@@ -260,3 +260,4 @@ class RegistrySelfTest(FlagBase):
         self.assertFalse(cfg['eye_enabled'], '缺省保守态：眼关——派单热路不借外端点')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/work-dedupe/tests/properties/test_work_dedupe.py', 'env': {}, 'ledger': 'sandbox'}

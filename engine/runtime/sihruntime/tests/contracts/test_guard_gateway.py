@@ -207,3 +207,4 @@ class GuardWiringTest(unittest.TestCase):
             gw._guard_or_raise(drifted)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_guard_gateway.py', 'env': {}, 'ledger': 'sandbox'}

@@ -393,3 +393,4 @@ class NoUnclosedFileGuard(unittest.TestCase):
         self.assertEqual(violations, [], '文件句柄不住在 with（测试资源泄漏防回归红）：' + '；'.join(violations))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/model-snapshot/tests/unit/test_p0_model_snapshot.py', 'env': {}, 'ledger': 'sandbox'}

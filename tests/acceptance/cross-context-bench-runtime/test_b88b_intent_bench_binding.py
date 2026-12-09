@@ -435,3 +435,4 @@ class BindingVoidedInvalidation(unittest.TestCase):
         self.assertEqual(json.dumps(blob, ensure_ascii=False, sort_keys=True), json.dumps(evidence, ensure_ascii=False, sort_keys=True))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/cross-context-bench-runtime/test_b88b_intent_bench_binding.py', 'env': {}, 'ledger': 'sandbox'}

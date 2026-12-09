@@ -591,3 +591,4 @@ class ZeroRegressionExams(unittest.TestCase):
         self.assertNotIn('abort_kind = "probe', src)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b81_probe_channel.py', 'env': {}, 'ledger': 'sandbox'}

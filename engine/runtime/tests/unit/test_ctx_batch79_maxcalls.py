@@ -85,3 +85,4 @@ class OneCallPerTurn(_EngineCase):
         self.assertNotIn('notice', batched)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch79_maxcalls.py', 'env': {}, 'ledger': 'sandbox'}

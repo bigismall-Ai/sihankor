@@ -178,3 +178,4 @@ class AllRejectedFinal(_Base):
         self.assertEqual(fold(sess)['proposals'], [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_propose_patch_rejected_final.py', 'env': {}, 'ledger': 'sandbox'}

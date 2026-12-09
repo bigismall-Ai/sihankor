@@ -469,3 +469,4 @@ class RunnerOfficialCmdTest(unittest.TestCase):
         self.assertFalse(runnermod.is_pytest_command('bin/test -C --verbose sympy/geometry/tests/test_point.py'))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_swebench_official_cmd.py', 'env': {}, 'ledger': 'sandbox'}

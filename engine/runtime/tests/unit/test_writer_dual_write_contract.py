@@ -365,3 +365,4 @@ class WriterDualWriteContract(unittest.TestCase):
         self.assertEqual(ledgerdb.count_events(conn, 'gate'), 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_writer_dual_write_contract.py', 'env': {}, 'ledger': 'sandbox'}

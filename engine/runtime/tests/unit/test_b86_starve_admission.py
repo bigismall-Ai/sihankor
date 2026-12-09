@@ -775,3 +775,4 @@ class MirrorProductionRender(_Session):
         for p in starved:
             text = json.dumps(p.get('_body') or {}, ensure_ascii=False)
             self.assertIn('轮次太多', text, f"turn {p.get('turn')} 镜面块里没有指令行")
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b86_starve_admission.py', 'env': {}, 'ledger': 'sandbox'}

@@ -292,3 +292,4 @@ class ExamAutoDeliver(unittest.TestCase):
         self.assertEqual({row['path']: row['kind'] for row in presented[0]}, {'new.txt': 'created', 'old.txt': 'deleted', 'out.txt': 'modified'})
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/runtime-sihruntime/test_selfhost_bridge.py', 'env': {}, 'ledger': 'sandbox'}

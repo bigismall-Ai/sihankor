@@ -381,3 +381,4 @@ class Step3BCoreMigrateV3Test(unittest.TestCase):
         self.assertEqual(result.backup_metadata_path.stat().st_mtime_ns, captured['metadata_mtime_ns'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-ledger/tests/unit/test_step3b_core_migrate_v3.py', 'env': {}, 'ledger': 'sandbox'}

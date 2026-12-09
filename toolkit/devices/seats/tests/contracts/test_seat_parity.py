@@ -187,3 +187,4 @@ class SeatParityTest(unittest.TestCase):
         self.assertTrue(any(('not-registered-access' in p for p in problems)), problems)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/seats/tests/contracts/test_seat_parity.py', 'env': {}, 'ledger': 'sandbox'}

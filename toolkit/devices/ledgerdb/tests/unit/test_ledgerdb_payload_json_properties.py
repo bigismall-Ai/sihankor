@@ -139,3 +139,4 @@ class AppendEventPayloadJsonProperties(unittest.TestCase):
         self.assertEqual(ledgerdb.verify_chain(rebuilt, STREAM, self.policy), [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_payload_json_properties.py', 'env': {}, 'ledger': 'sandbox'}

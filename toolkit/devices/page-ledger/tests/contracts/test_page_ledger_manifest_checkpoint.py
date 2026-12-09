@@ -180,3 +180,4 @@ class CheckpointTest(unittest.TestCase):
         self.assertEqual(uncovered(pages + [cp2], POLICY), [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/contracts/test_page_ledger_manifest_checkpoint.py', 'env': {}, 'ledger': 'sandbox'}

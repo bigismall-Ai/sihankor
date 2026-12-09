@@ -310,3 +310,4 @@ class StatusReport(unittest.TestCase):
             self.assertEqual(report['by_kind']['fixture']['sessions'], 0)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_intent_b3_metering.py', 'env': {}, 'ledger': 'sandbox'}

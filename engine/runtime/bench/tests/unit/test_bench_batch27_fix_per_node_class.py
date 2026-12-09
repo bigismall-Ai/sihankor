@@ -257,3 +257,4 @@ class OfficialPathUnchangedTest(unittest.TestCase):
         self.assertEqual(len(spec['patterns']), 25)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch27_fix_per_node_class.py', 'env': {}, 'ledger': 'sandbox'}

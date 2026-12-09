@@ -329,3 +329,4 @@ class LoadNegativeTest(unittest.TestCase):
             self.assertIn(sec, evolution.REQUIRED_SECTIONS)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/evolution/tests/properties/test_trigger_face_exec.py', 'env': {}, 'ledger': 'sandbox'}

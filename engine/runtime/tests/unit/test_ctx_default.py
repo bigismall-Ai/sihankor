@@ -2,11 +2,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-import test_selfhost_bridge as B  # noqa: E402  夹具族同源复用（考卷／意图链／剧本端口）
-from sihruntime.engine import Engine  # noqa: E402
-
+import test_selfhost_bridge as B
+from sihruntime.engine import Engine
 
 class TestCtxDefault(unittest.TestCase):
     """装配默认开（2026-11-15 用户裁定原话「默认应该开」）三题。
@@ -22,53 +19,45 @@ class TestCtxDefault(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         self.repo = B._repo(self.tmp)
-        self.intents = self.tmp / "intent-events.ndjson"
+        self.intents = self.tmp / 'intent-events.ndjson'
         B._seed_intents(self.intents)
-        B._Env(self, SIH_INTENT_EVENTS=str(self.intents),
-               SIH_TASK=None, SIH_PLAN=None, SIH_TEST_SELECTOR=None)
-        B._register("scripted-writer", B._NeverDeliver())
+        B._Env(self, SIH_INTENT_EVENTS=str(self.intents), SIH_TASK=None, SIH_PLAN=None, SIH_TEST_SELECTOR=None)
+        B._register('scripted-writer', B._NeverDeliver())
 
     def _eng(self, plan_text: str) -> Engine:
-        agents = self.tmp / f"agents-{abs(hash(plan_text))}.toml"
-        agents.write_text(B.AGENTS.format(provider="scripted-writer", max_turns=3),
-                          encoding="utf-8")
-        plan = self.tmp / f"plan-{abs(hash(plan_text))}.toml"
-        plan.write_text(plan_text, encoding="utf-8")
-        return Engine(self.tmp / "run", agents_path=agents, plans_path=plan,
-                      tasks_path=B.DEFAULT_TASKS, demo_src=self.repo)
+        agents = self.tmp / f'agents-{abs(hash(plan_text))}.toml'
+        agents.write_text(B.AGENTS.format(provider='scripted-writer', max_turns=3), encoding='utf-8')
+        plan = self.tmp / f'plan-{abs(hash(plan_text))}.toml'
+        plan.write_text(plan_text, encoding='utf-8')
+        return Engine(self.tmp / 'run', agents_path=agents, plans_path=plan, tasks_path=B.DEFAULT_TASKS, demo_src=self.repo)
 
     def _create(self, eng: Engine, **kw):
-        return eng.create("自举二批夹具单", source=self.repo,
-                          task_class="task.construction",
-                          workorder=B._wo(cmds=[{"cmd": "true",
-                                                 "provenance": B._prov("user")}]),
-                          **kw)
+        return eng.create('自举二批夹具单', source=self.repo, task_class='task.construction', workorder=B._wo(cmds=[{'cmd': 'true', 'provenance': B._prov('user')}]), **kw)
 
     def test_default_on(self):
         """考题一：计划册 ctx_default=true → create 不给 ctx＝ctx@2 开工，
         推进即落 context.assembled（装配器每轮介入）。"""
-        eng = self._eng("ctx_default = true\n\n" + B.PLAN.format(retry_line=""))
+        eng = self._eng('ctx_default = true\n\n' + B.PLAN.format(retry_line=''))
         sid = self._create(eng)
-        self.assertEqual(eng.state(sid)["ctx_schema"], "ctx@2")
+        self.assertEqual(eng.state(sid)['ctx_schema'], 'ctx@2')
         eng.advance(sid)
-        kinds = [e["type"] for e in eng.session(sid).ledger.events]
-        self.assertIn("context.assembled", kinds)
+        kinds = [e['type'] for e in eng.session(sid).ledger.events]
+        self.assertIn('context.assembled', kinds)
 
     def test_key_missing_off(self):
         """考题二：键缺＝false——旧夹具面逐字节不翻（none＋旧路，无装配事件）。"""
-        eng = self._eng(B.PLAN.format(retry_line=""))
+        eng = self._eng(B.PLAN.format(retry_line=''))
         sid = self._create(eng)
-        self.assertEqual(eng.state(sid)["ctx_schema"], "none")
+        self.assertEqual(eng.state(sid)['ctx_schema'], 'none')
         eng.advance(sid)
-        kinds = [e["type"] for e in eng.session(sid).ledger.events]
-        self.assertNotIn("context.assembled", kinds)
+        kinds = [e['type'] for e in eng.session(sid).ledger.events]
+        self.assertNotIn('context.assembled', kinds)
 
     def test_explicit_false_wins(self):
         """考题三：显式 create(ctx=False) 压过数据件 true（--no-ctx 同形）。"""
-        eng = self._eng("ctx_default = true\n\n" + B.PLAN.format(retry_line=""))
+        eng = self._eng('ctx_default = true\n\n' + B.PLAN.format(retry_line=''))
         sid = self._create(eng, ctx=False)
-        self.assertEqual(eng.state(sid)["ctx_schema"], "none")
-
-
-if __name__ == "__main__":
+        self.assertEqual(eng.state(sid)['ctx_schema'], 'none')
+if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_default.py', 'env': {}, 'ledger': 'sandbox'}

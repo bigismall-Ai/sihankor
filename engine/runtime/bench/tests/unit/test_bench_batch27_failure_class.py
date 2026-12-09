@@ -191,3 +191,4 @@ class FailureClassScoreRowTest(unittest.TestCase):
         self.assertNotIn('--no-deps', joined)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch27_failure_class.py', 'env': {}, 'ledger': 'sandbox'}

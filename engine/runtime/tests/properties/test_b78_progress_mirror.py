@@ -563,3 +563,4 @@ class ZeroRegressionExams(_Rig):
         self.assertNotIn('mirror', reg.split('[[cli]]')[0])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_b78_progress_mirror.py', 'env': {}, 'ledger': 'sandbox'}

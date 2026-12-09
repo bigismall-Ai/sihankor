@@ -376,3 +376,4 @@ class RegressionExams(unittest.TestCase):
             self.assertNotIn(token, src, f'判据面夹带新阈值常量：{token}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b87_observation_truth.py', 'env': {}, 'ledger': 'sandbox'}

@@ -154,3 +154,4 @@ class ReadOnlyTest(unittest.TestCase):
         self.assertEqual(before, _snapshot(), '只读面竟在盘上落了件')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/derive-check/tests/contracts/test_derive_check_openings.py', 'env': {}, 'ledger': 'sandbox'}

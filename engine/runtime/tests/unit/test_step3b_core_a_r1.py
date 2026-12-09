@@ -191,3 +191,4 @@ class Step3BCoreAR1Test(unittest.TestCase):
         self.assertEqual(len(self.readonly_rows()), 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_a_r1.py', 'env': {}, 'ledger': 'sandbox'}

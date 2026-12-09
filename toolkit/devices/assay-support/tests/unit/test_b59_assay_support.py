@@ -130,3 +130,4 @@ class AssaySupportTest(unittest.TestCase):
         self.assertTrue(out.is_file(), '投影未落盘')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/assay-support/tests/unit/test_b59_assay_support.py', 'env': {}, 'ledger': 'sandbox'}

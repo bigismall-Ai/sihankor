@@ -118,3 +118,4 @@ class SyncManifestExam(unittest.TestCase):
         self.assertTrue(any(('工作区≠HEAD：runtime/engine.py' in p for p in doc['detail']['problems'])), doc['detail']['problems'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/sync-manifest/tests/contracts/test_sync_manifest.py', 'env': {}, 'ledger': 'sandbox'}

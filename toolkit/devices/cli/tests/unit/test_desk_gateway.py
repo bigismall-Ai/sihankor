@@ -88,7 +88,6 @@ class DispatchTest(unittest.TestCase):
         argv, kwargs = (run.call_args[0][0], run.call_args[1])
         self.assertEqual(kwargs['cwd'], PROJECT)
         self.assertEqual(kwargs['env']['SIH_LEDGER_HOME'], '/sandbox')
-        # 子进程＝唤醒引导（-c）＋设备件路径＋argv；设备件在引导之后（第 4 个令牌）
         self.assertEqual(argv[1], '-c')
         self.assertTrue(str(argv[3]).endswith('sih.py'), argv)
 
@@ -147,16 +146,15 @@ class WakeContextTest(unittest.TestCase):
             desk_wake.path('core_law')
         desk_wake.wake(project_dir=REPO, paths=pathreg.Registry(REPO))
         self.assertEqual(desk_wake.path('core_law').name, 'law')
+
 class ApiFaceTest(unittest.TestCase):
     """face=api 真通：同进程按文件位置装载入口、经单子调、拿回信封（至少 3 台设备）。"""
-
     DEVICES = ('four-numbers', 'terms', 'plate-map')
 
     def test_api_face_calls_three_devices(self):
         seen = []
         for name in self.DEVICES:
-            env = dg.call({'tool': name, 'face': 'api',
-                           'payload': {'project_dir': PROJECT, 'argv': []}})
+            env = dg.call({'tool': name, 'face': 'api', 'payload': {'project_dir': PROJECT, 'argv': []}})
             self.assertEqual(env['status'], 'ok', (name, env.get('reason')))
             self.assertEqual(env['route'], 'api')
             self.assertIsInstance(env['device_envelope'], dict, name)
@@ -164,11 +162,9 @@ class ApiFaceTest(unittest.TestCase):
         self.assertEqual(len(seen), 3)
 
     def test_api_face_rejects_unknown_tool(self):
-        env = dg.call({'tool': 'no-such-device', 'face': 'api',
-                       'payload': {'project_dir': PROJECT, 'argv': []}})
+        env = dg.call({'tool': 'no-such-device', 'face': 'api', 'payload': {'project_dir': PROJECT, 'argv': []}})
         self.assertEqual(env['status'], 'error')
         self.assertIn('台账无名册', env['reason'])
-
-
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/cli/tests/unit/test_desk_gateway.py', 'env': {}, 'ledger': 'sandbox'}

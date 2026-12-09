@@ -423,3 +423,4 @@ class RunnerCommandShapeTest(CondaProbeBase):
         self.assertIn('ln -sfn', stub.probe_calls()[0][-1])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch25_conda_paths.py', 'env': {}, 'ledger': 'sandbox'}

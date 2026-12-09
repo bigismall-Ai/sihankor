@@ -164,3 +164,4 @@ class ExemptionSurface(unittest.TestCase):
                     os.environ['SIH_MEMORY_DIR'] = old_dir
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_named_deletion.py', 'env': {}, 'ledger': 'sandbox'}

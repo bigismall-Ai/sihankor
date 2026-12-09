@@ -372,3 +372,4 @@ class BenchJudgeBackHandoffTest(unittest.TestCase):
         self.assertIn('上一轮验收失败', str(kw.get('extra_task') or ''))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch20c_bench_retry_evidence.py', 'env': {}, 'ledger': 'sandbox'}

@@ -122,3 +122,4 @@ class ArchiveWritePathFence(unittest.TestCase):
         self.assertEqual(self.archive.read_bytes(), b'different-archive\n')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_write_fence.py', 'env': {}, 'ledger': 'sandbox'}

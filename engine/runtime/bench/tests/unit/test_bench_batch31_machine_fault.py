@@ -397,3 +397,4 @@ def tempfile_tmpdir():
     return tempfile.TemporaryDirectory(prefix='sih-b31-')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch31_machine_fault.py', 'env': {}, 'ledger': 'sandbox'}

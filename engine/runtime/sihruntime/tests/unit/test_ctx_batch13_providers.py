@@ -115,3 +115,4 @@ class ProviderOverrideB6Test(unittest.TestCase):
             eng._provider({'provider': 'scripted-writer', 'model': 'demo'})
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/unit/test_ctx_batch13_providers.py', 'env': {}, 'ledger': 'sandbox'}

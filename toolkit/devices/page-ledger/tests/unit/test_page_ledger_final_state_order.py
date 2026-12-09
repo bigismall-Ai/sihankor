@@ -53,3 +53,4 @@ class FinalStateOrder(unittest.TestCase):
         self.assertEqual(final_state_diffs(db, [old], entity_of=ENTITY), ['c0'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_final_state_order.py', 'env': {}, 'ledger': 'sandbox'}

@@ -136,3 +136,4 @@ class SignoffReadReuseExam(unittest.TestCase):
         self.assertEqual('present', second.state[ranker]['status'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_signoff_read_reuse.py', 'env': {}, 'ledger': 'sandbox'}

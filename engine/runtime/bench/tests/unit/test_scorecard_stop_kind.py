@@ -294,3 +294,4 @@ class LegacyRowNullCause(StopKindBase):
         self.assertEqual(replay['total'], 1, replay)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_scorecard_stop_kind.py', 'env': {}, 'ledger': 'sandbox'}

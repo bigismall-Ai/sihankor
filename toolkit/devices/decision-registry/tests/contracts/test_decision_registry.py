@@ -99,3 +99,4 @@ class DecisionRegistryTest(unittest.TestCase):
                 dr.load_policy(path)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py', 'env': {}, 'ledger': 'sandbox'}

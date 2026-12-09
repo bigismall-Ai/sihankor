@@ -52,3 +52,4 @@ class TestU3AgentRuntimeFormulaProofs(unittest.TestCase):
                 self.assertNotIn('sorry', output.split(), f'{fact} 证明含 sorry')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-law-axioms/test_u3_agentrt_formula_proofs.py', 'env': {}, 'ledger': 'sandbox'}

@@ -433,3 +433,4 @@ class PolicyClosureTest(GateBase):
             taskbook.append_run_event({'run_id': 'r-stray', 'event': 'dispatched', 'ts': '2026-12-03T00:00:01Z', 'spec_path': 'spec.md', 'spec_sha256': 'sha', 'branch': 'b', 'worktree': '/tmp/wt', 'backend': 'mcode-exec', 'seat': 'g', 'session_pid': 0, 'output_file': 'out.txt', 'note': '', 'steps': [], 'goal_text': '越闭集的陌生键'}, ledger, self.policy)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/contracts/test_page_ledger_work_gate.py', 'env': {}, 'ledger': 'sandbox'}

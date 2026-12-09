@@ -130,3 +130,4 @@ class WritablePathFenceTests(unittest.TestCase):
         self.assertEqual(target.read_bytes(), before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_writable_path_fence.py', 'env': {}, 'ledger': 'sandbox'}

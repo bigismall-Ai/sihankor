@@ -63,3 +63,4 @@ class MemoryQuarantineTest(unittest.TestCase):
         self.assertEqual(devices.memory(self.root, 'quarantine_list', 'project')['count'], 0)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_memory_quarantine.py', 'env': {}, 'ledger': 'sandbox'}

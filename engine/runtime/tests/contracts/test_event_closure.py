@@ -290,3 +290,4 @@ def main() -> int:
     return 0 if result['ok'] else 1
 if __name__ == '__main__':
     raise SystemExit(main())
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_event_closure.py', 'env': {}, 'ledger': 'sandbox'}

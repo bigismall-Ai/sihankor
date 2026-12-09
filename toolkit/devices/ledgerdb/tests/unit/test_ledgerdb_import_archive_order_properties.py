@@ -180,3 +180,4 @@ class ImportArchiveOrderPropertyTests(unittest.TestCase):
                 self.assert_stream_seqs(rebuilt, {GATE: [1, 101, 103], LEASE: [2, 102]})
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_order_properties.py', 'env': {}, 'ledger': 'sandbox'}

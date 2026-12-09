@@ -161,3 +161,4 @@ class GitCacheGuardTest(unittest.TestCase):
         self.assertEqual(first, second)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_git_cache_guard.py', 'env': {}, 'ledger': 'sandbox'}

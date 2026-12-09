@@ -166,3 +166,4 @@ class DeterministicAndSealed(ReportBase):
         self.assertEqual(before, after)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/contracts/test_bench_gate_report.py', 'env': {}, 'ledger': 'sandbox'}

@@ -403,3 +403,4 @@ class GoldLedgerTest(P06Base):
                 scm.load_policy()
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/contracts/test_p06_judge_supply_chain.py', 'env': {}, 'ledger': 'sandbox'}

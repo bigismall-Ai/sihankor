@@ -304,3 +304,4 @@ class ParseRefsTest(unittest.TestCase):
         self.assertTrue(any(('page 引用不在账本' in p for p in problems)), problems)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_extverify.py', 'env': {}, 'ledger': 'sandbox'}

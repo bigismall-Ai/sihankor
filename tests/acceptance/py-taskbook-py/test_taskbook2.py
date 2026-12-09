@@ -496,3 +496,4 @@ class Taskbook2SmokeTest(unittest.TestCase):
             self.assertEqual(cres['status'], 'ok', cres.get('detail'))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/py-taskbook-py/test_taskbook2.py', 'env': {}, 'ledger': 'sandbox'}

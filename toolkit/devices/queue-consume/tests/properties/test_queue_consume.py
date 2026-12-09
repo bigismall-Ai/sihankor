@@ -250,3 +250,4 @@ class TestPolicyFailClosed(QueueConsumeBase):
             qc.load_policy(tmp)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/queue-consume/tests/properties/test_queue_consume.py', 'env': {}, 'ledger': 'sandbox'}

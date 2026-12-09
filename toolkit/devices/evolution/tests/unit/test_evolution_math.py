@@ -338,3 +338,4 @@ class EvolutionMathTest(unittest.TestCase):
             self.assertTrue(yellow[0]['id'].endswith('probe-unit'), f"病灶号应带源前缀：{yellow[0]['id']}")
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/evolution/tests/unit/test_evolution_math.py', 'env': {}, 'ledger': 'sandbox'}

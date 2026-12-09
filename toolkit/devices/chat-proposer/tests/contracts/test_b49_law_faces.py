@@ -225,3 +225,4 @@ class AnchorEvidenceClosedSetTest(unittest.TestCase):
         self.assertEqual(trace_card['evidence']['kind'], 'trace')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/chat-proposer/tests/contracts/test_b49_law_faces.py', 'env': {}, 'ledger': 'sandbox'}

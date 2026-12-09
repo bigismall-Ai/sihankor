@@ -281,3 +281,4 @@ class PayloadHash(unittest.TestCase):
             self.assertFalse(eng.replay(sess.dir.name)['ok'], '删见证必须红')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_payload_hash.py', 'env': {}, 'ledger': 'sandbox'}

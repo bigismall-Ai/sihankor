@@ -182,3 +182,4 @@ class GovernanceReplicaTest(unittest.TestCase):
         self.assertEqual(package.records[0].page_bytes, first)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_governance_replica.py', 'env': {}, 'ledger': 'sandbox'}

@@ -140,3 +140,4 @@ class RunsLedgerFaceTest(OpeningsBase):
         self.assertEqual(before, after, '只读面竟在盘上落了件')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/contracts/test_taskbook_openings.py', 'env': {}, 'ledger': 'sandbox'}

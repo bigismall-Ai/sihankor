@@ -1073,3 +1073,4 @@ class ProviderV4ContractTests(unittest.TestCase):
         visit(golden)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_governance_provider_adapter.py', 'env': {}, 'ledger': 'sandbox'}

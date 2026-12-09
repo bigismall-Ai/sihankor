@@ -577,3 +577,4 @@ class Step3BWiringE2ETest(unittest.TestCase):
         self.assertEqual(serialize_event_page(page), page_bytes)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_wiring_e2e.py', 'env': {}, 'ledger': 'sandbox'}

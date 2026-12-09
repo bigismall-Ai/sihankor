@@ -401,3 +401,4 @@ class SitemapTests(_Env):
         self.assertEqual(urls, ['https://docs.test/a', 'https://docs.test/b'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch46_packs.py', 'env': {}, 'ledger': 'sandbox'}

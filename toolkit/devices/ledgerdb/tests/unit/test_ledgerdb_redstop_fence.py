@@ -281,3 +281,4 @@ class RedStopFenceTest(unittest.TestCase):
         self.assertEqual(self.production.read_bytes(), before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_redstop_fence.py', 'env': {}, 'ledger': 'sandbox'}

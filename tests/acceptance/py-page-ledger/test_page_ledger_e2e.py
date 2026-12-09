@@ -312,3 +312,4 @@ class VerifyRedWiring(E2eBase):
         self.assertTrue(any(('索引' in p for p in detail['detail']['problems'])))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/py-page-ledger/test_page_ledger_e2e.py', 'env': {}, 'ledger': 'sandbox'}

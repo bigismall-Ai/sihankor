@@ -217,3 +217,4 @@ class TestLesionAggregate(unittest.TestCase):
         self.assertEqual(len(filtered), after['total'], '夹具里全在 open 态')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/lesion/tests/unit/test_lesion.py', 'env': {}, 'ledger': 'sandbox'}

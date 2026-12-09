@@ -5,45 +5,41 @@
 时才归一，并记 `tool.alias` 留痕；别的一律拒。
 """
 import unittest
-
 from sihruntime.gateway import Gateway, Reject
 
-
 class _Ledger:
+
     def __init__(self):
         self.events = []
 
     def append(self, type_, payload):
-        self.events.append({"type": type_, "payload": payload})
-
+        self.events.append({'type': type_, 'payload': payload})
 
 def _gw():
     gw = Gateway.__new__(Gateway)
     gw.ledger = _Ledger()
     return gw
 
-
 class ToolAliasTest(unittest.TestCase):
+
     def test_prefixed_name_normalizes_and_is_logged(self):
         gw = _gw()
-        self.assertEqual(gw._plate("preflight:dump"), "dump")
-        self.assertEqual(gw._plate("preflight/read_file"), "read_file")
-        self.assertEqual([e["type"] for e in gw.ledger.events],
-                         ["tool.alias", "tool.alias"])
-        self.assertEqual(gw.ledger.events[0]["payload"]["used"], "dump")
+        self.assertEqual(gw._plate('preflight:dump'), 'dump')
+        self.assertEqual(gw._plate('preflight/read_file'), 'read_file')
+        self.assertEqual([e['type'] for e in gw.ledger.events], ['tool.alias', 'tool.alias'])
+        self.assertEqual(gw.ledger.events[0]['payload']['used'], 'dump')
 
     def test_unknown_still_rejected(self):
         gw = _gw()
         with self.assertRaises(Reject) as ctx:
-            gw._plate("preflight:not_a_tool")
-        self.assertEqual(ctx.exception.rule, "AGT-02")
+            gw._plate('preflight:not_a_tool')
+        self.assertEqual(ctx.exception.rule, 'AGT-02')
         self.assertEqual(gw.ledger.events, [])
 
     def test_plain_name_untouched(self):
         gw = _gw()
-        self.assertEqual(gw._plate("dump"), "dump")
+        self.assertEqual(gw._plate('dump'), 'dump')
         self.assertEqual(gw.ledger.events, [])
-
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch12_tool_alias.py', 'env': {}, 'ledger': 'sandbox'}

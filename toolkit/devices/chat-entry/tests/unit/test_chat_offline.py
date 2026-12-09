@@ -108,3 +108,4 @@ class ChatOfflineSwitchTest(unittest.TestCase):
                     os.environ[seats.OFFLINE_ENV] = prev
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/chat-entry/tests/unit/test_chat_offline.py', 'env': {}, 'ledger': 'sandbox'}

@@ -284,3 +284,4 @@ class RedblueToolTest(unittest.TestCase):
             redblue.append_ledger_row(row, led, self.policy)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/redblue/tests/unit/test_redblue_tool.py', 'env': {}, 'ledger': 'sandbox'}

@@ -292,3 +292,4 @@ class tempfile_dir:
         return False
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_provider_wire_formats.py', 'env': {}, 'ledger': 'sandbox'}

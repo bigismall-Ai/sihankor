@@ -82,3 +82,4 @@ class FillTruncationRetry(unittest.TestCase):
         self.assertEqual(out['attempts'], 2, out)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_intent_fill.py', 'env': {}, 'ledger': 'sandbox'}

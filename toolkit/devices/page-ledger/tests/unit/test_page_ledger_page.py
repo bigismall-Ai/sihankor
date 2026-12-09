@@ -493,3 +493,4 @@ class TestAllKinds(unittest.TestCase):
             self.assertEqual(builder()['v'], 'page-v1', msg=kind)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_page.py', 'env': {}, 'ledger': 'sandbox'}

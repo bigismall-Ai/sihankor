@@ -545,3 +545,4 @@ class AttemptResetEndToEnd(unittest.TestCase):
         self.assertEqual([row['verdict'] for row in judged], ['fail', 'pass'], '验收 fail 打回→迭代→pass')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_delivery_nudge.py', 'env': {}, 'ledger': 'sandbox'}

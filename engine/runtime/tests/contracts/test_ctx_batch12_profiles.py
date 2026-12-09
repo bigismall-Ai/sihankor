@@ -43,3 +43,4 @@ class CtxProfileTest(unittest.TestCase):
         self.assertIn('untested', self.engine.ctx_profiles['default']['basis'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_ctx_batch12_profiles.py', 'env': {}, 'ledger': 'sandbox'}

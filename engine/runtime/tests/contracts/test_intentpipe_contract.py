@@ -232,3 +232,4 @@ class CompressTest(unittest.TestCase):
         self.assertEqual(res['reason'], 'structure_invalid')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_intentpipe_contract.py', 'env': {}, 'ledger': 'sandbox'}

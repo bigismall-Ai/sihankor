@@ -196,3 +196,4 @@ class TestNonConvergenceE2E(E2ECase):
         self.assertGreaterEqual(int(fact.get('repeat_count') or 0), 10, fact)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/cross-context-bench-runtime/test_b42_liveness_e2e.py', 'env': {}, 'ledger': 'sandbox'}

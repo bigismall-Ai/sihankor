@@ -297,3 +297,4 @@ class IndependentDecisionClaimGoldenDecoderTest(unittest.TestCase):
         self.assertFalse(imported_roots & {'governance_replica', 'governance_ledger', 'governance_auth'})
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/governance-replica/tests/unit/test_decision_claim_golden_decode.py', 'env': {}, 'ledger': 'sandbox'}

@@ -2,30 +2,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-
-import test_selfhost_bridge as B  # noqa: E402  夹具族同源复用
-from sihruntime.engine import Engine  # noqa: E402
-
-TASKS_WITH_STAMP = """\
-[task."task.construction"]
-description = "盖章批夹具"
-plan    = "recreate_loop"
-profile = "long_horizon_bugfix"
-gate    = "command"
-command = "true"
-wo_targets_open = true
-render_cmds = ["cp out.txt stamp.txt"]
-
-[task."task.construction_plain"]
-description = "无 render_cmds 对照（旧类形）"
-plan    = "recreate_loop"
-profile = "long_horizon_bugfix"
-gate    = "command"
-command = "true"
-wo_targets_open = true
-"""
-
+import test_selfhost_bridge as B
+from sihruntime.engine import Engine
+TASKS_WITH_STAMP = '[task."task.construction"]\ndescription = "盖章批夹具"\nplan    = "recreate_loop"\nprofile = "long_horizon_bugfix"\ngate    = "command"\ncommand = "true"\nwo_targets_open = true\nrender_cmds = ["cp out.txt stamp.txt"]\n\n[task."task.construction_plain"]\ndescription = "无 render_cmds 对照（旧类形）"\nplan    = "recreate_loop"\nprofile = "long_horizon_bugfix"\ngate    = "command"\ncommand = "true"\nwo_targets_open = true\n'
 
 class TestRenderStamp(unittest.TestCase):
     """盖章批（law/construction-render，2026-11-15 用户裁定意旨「盖章的活本身
@@ -43,29 +22,23 @@ class TestRenderStamp(unittest.TestCase):
         self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         self.repo = B._repo(self.tmp)
-        self.intents = self.tmp / "intent-events.ndjson"
+        self.intents = self.tmp / 'intent-events.ndjson'
         B._seed_intents(self.intents)
-        B._Env(self, SIH_INTENT_EVENTS=str(self.intents),
-               SIH_TASK=None, SIH_PLAN=None, SIH_TEST_SELECTOR=None)
+        B._Env(self, SIH_INTENT_EVENTS=str(self.intents), SIH_TASK=None, SIH_PLAN=None, SIH_TEST_SELECTOR=None)
         self.provider = B._NeverDeliver
         B._register(self.provider.name, self.provider)
 
     def _eng(self, tasks_text: str) -> Engine:
-        agents = self.tmp / "agents.toml"
-        agents.write_text(B.AGENTS.format(provider=self.provider.name, max_turns=3),
-                          encoding="utf-8")
-        plan = self.tmp / "plan.toml"
-        plan.write_text(B.PLAN.format(retry_line=""), encoding="utf-8")
-        tasks = self.tmp / "tasks.toml"
-        tasks.write_text(tasks_text, encoding="utf-8")
-        return Engine(self.tmp / "run", agents_path=agents, plans_path=plan,
-                      tasks_path=tasks, demo_src=self.repo)
+        agents = self.tmp / 'agents.toml'
+        agents.write_text(B.AGENTS.format(provider=self.provider.name, max_turns=3), encoding='utf-8')
+        plan = self.tmp / 'plan.toml'
+        plan.write_text(B.PLAN.format(retry_line=''), encoding='utf-8')
+        tasks = self.tmp / 'tasks.toml'
+        tasks.write_text(tasks_text, encoding='utf-8')
+        return Engine(self.tmp / 'run', agents_path=agents, plans_path=plan, tasks_path=tasks, demo_src=self.repo)
 
-    def _create_advance(self, eng: Engine, task_class: str = "task.construction") -> str:
-        sid = eng.create("自举二批夹具单", source=self.repo,
-                         task_class=task_class,
-                         workorder=B._wo(cmds=[{"cmd": "true",
-                                                "provenance": B._prov("user")}]))
+    def _create_advance(self, eng: Engine, task_class: str='task.construction') -> str:
+        sid = eng.create('自举二批夹具单', source=self.repo, task_class=task_class, workorder=B._wo(cmds=[{'cmd': 'true', 'provenance': B._prov('user')}]))
         eng.advance(sid)
         return sid
 
@@ -76,35 +49,29 @@ class TestRenderStamp(unittest.TestCase):
         sid = self._create_advance(eng)
         s = eng.session(sid)
         evs = s.ledger.events
-        renders = [(i, e["payload"]) for i, e in enumerate(evs)
-                   if e["type"] == "render.mechanical"]
-        judged = [i for i, e in enumerate(evs) if e["type"] == "batch.judged"]
-        self.assertTrue(renders, "render.mechanical 必须落账")
-        self.assertTrue(all(p.get("auto") for _, p in renders))
-        self.assertTrue(judged and max(judged) > max(i for i, _ in renders),
-                        "渲染必须在包线验收之前")
-        self.assertTrue((s.work / "stamp.txt").is_file(), "渲染物必须真落工作树")
+        renders = [(i, e['payload']) for i, e in enumerate(evs) if e['type'] == 'render.mechanical']
+        judged = [i for i, e in enumerate(evs) if e['type'] == 'batch.judged']
+        self.assertTrue(renders, 'render.mechanical 必须落账')
+        self.assertTrue(all((p.get('auto') for _, p in renders)))
+        self.assertTrue(judged and max(judged) > max((i for i, _ in renders)), '渲染必须在包线验收之前')
+        self.assertTrue((s.work / 'stamp.txt').is_file(), '渲染物必须真落工作树')
 
     def test_render_failure_does_not_block_acceptance(self):
         """考题②：渲失败（命令不存在）不拦验收——batch.judged 照落，终局照判。"""
-        eng = self._eng(TASKS_WITH_STAMP.replace(
-            '"cp out.txt stamp.txt"', '"python3 不存在的渲染器.py"'))
+        eng = self._eng(TASKS_WITH_STAMP.replace('"cp out.txt stamp.txt"', '"python3 不存在的渲染器.py"'))
         sid = self._create_advance(eng)
         evs = eng.session(sid).ledger.events
-        renders = [e for e in evs if e["type"] == "render.mechanical"]
-        judged = [e for e in evs if e["type"] == "batch.judged"]
-        self.assertTrue(renders and renders[0]["payload"]["exit_code"] != 0,
-                        "渲失败要如实落账（exit_code 非 0）")
-        self.assertTrue(judged, "渲失败不拦验收（套件新鲜度测试才是判官）")
+        renders = [e for e in evs if e['type'] == 'render.mechanical']
+        judged = [e for e in evs if e['type'] == 'batch.judged']
+        self.assertTrue(renders and renders[0]['payload']['exit_code'] != 0, '渲失败要如实落账（exit_code 非 0）')
+        self.assertTrue(judged, '渲失败不拦验收（套件新鲜度测试才是判官）')
 
     def test_class_without_cmds_unchanged(self):
         """考题③：无 render_cmds 的类别零渲染（旧行为逐字节不变）。"""
         eng = self._eng(TASKS_WITH_STAMP)
-        sid = self._create_advance(eng, task_class="task.construction_plain")
+        sid = self._create_advance(eng, task_class='task.construction_plain')
         evs = eng.session(sid).ledger.events
-        self.assertFalse([e for e in evs if e["type"] == "render.mechanical"],
-                         "无 render_cmds＝零渲染")
-
-
-if __name__ == "__main__":
+        self.assertFalse([e for e in evs if e['type'] == 'render.mechanical'], '无 render_cmds＝零渲染')
+if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_render_stamp.py', 'env': {}, 'ledger': 'sandbox'}

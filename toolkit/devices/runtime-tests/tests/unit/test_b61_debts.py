@@ -167,3 +167,4 @@ class ProbeMapExams(unittest.TestCase):
             self.assertTrue(str(row.get('model') or '').strip(), f'provider {name} 缺 model 键')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py', 'env': {}, 'ledger': 'sandbox'}

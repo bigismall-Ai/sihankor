@@ -402,3 +402,4 @@ class MixedAndDisciplineTest(unittest.TestCase):
         self.assertFalse(str(out.get('reason') or '').startswith('[machine] '))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_batch31fix_halfway_probe.py', 'env': {}, 'ledger': 'sandbox'}

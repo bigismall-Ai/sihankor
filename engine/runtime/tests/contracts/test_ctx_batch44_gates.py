@@ -186,3 +186,4 @@ class BackgroundJobTimeoutClamp(unittest.TestCase):
                 background_job(work, 'kill', job_id=started['job_id'], session_dir=sess)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_ctx_batch44_gates.py', 'env': {}, 'ledger': 'sandbox'}

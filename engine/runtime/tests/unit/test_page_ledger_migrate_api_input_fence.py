@@ -143,3 +143,4 @@ class MigrateApiInputFence(unittest.TestCase):
         self.assertEqual(old_db.read_bytes(), before, '冻结改写了合法旧库')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_migrate_api_input_fence.py', 'env': {}, 'ledger': 'sandbox'}

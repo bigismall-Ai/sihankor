@@ -415,3 +415,4 @@ class ArtifactNoticeAnchor(_SealableSessions):
         self.assertEqual(self.eng._wo_target_rows(fold(self.sess)), [{'path': 'utils.py', 'min_bytes': 0}, {'path': 'test_utils.py', 'min_bytes': 0}])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_live3_envelope_gate.py', 'env': {}, 'ledger': 'sandbox'}

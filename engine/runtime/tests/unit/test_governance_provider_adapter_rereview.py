@@ -464,3 +464,4 @@ class ProviderV4RereviewTests(unittest.TestCase):
         self.assertIs(manual.authorize(request).status, DecisionStatus.ALLOW)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_governance_provider_adapter_rereview.py', 'env': {}, 'ledger': 'sandbox'}

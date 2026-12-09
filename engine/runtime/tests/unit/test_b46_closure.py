@@ -515,3 +515,4 @@ class TestMonitorDualProbes(unittest.TestCase):
         self.assertIn('验收全绿不交卷', rows[0]['payload']['reason'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b46_closure.py', 'env': {}, 'ledger': 'sandbox'}

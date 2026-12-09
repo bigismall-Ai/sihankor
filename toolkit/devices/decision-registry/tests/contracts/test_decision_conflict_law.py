@@ -150,3 +150,4 @@ class TestDecisionConflictLaw(unittest.TestCase):
         self.assertEqual(changed, [], f'旧公式被动过：{changed}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/decision-registry/tests/contracts/test_decision_conflict_law.py', 'env': {}, 'ledger': 'sandbox'}

@@ -168,3 +168,4 @@ class CtxLoopTest(unittest.TestCase):
             if k not in base:
                 total += float(v)
         self.assertLessEqual(round(total, 6), 1.0, f'份额合成合计 {total} 越界（数据件腾挪未对齐）')
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_loop.py', 'env': {}, 'ledger': 'sandbox'}

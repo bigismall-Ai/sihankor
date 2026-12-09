@@ -1125,3 +1125,4 @@ class Batch19SelectorSanitizeTest(unittest.TestCase):
         self.assertEqual(sanitize(''), '')
         self.assertEqual(sanitize('   '), '')
         self.assertEqual(sanitize('::'), '')
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_runner_swebench.py', 'env': {}, 'ledger': 'sandbox'}

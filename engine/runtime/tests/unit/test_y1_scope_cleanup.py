@@ -54,3 +54,4 @@ class TestY1ScopeCleanup(unittest.TestCase):
         self.assertNotRegex(mem08, 'req_count\\(q\\) \\* m(?![A-Za-z_])')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_y1_scope_cleanup.py', 'env': {}, 'ledger': 'sandbox'}

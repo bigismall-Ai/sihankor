@@ -375,3 +375,4 @@ class EmptyCmdsStillRefused(_Base):
         self.assertFalse(any((e['type'] == 'task.completed' for e in sess.ledger.events)))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_fix_r01_r02.py', 'env': {}, 'ledger': 'sandbox'}

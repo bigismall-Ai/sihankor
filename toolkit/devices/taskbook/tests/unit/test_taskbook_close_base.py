@@ -53,3 +53,4 @@ class CloseBaseFor(unittest.TestCase):
         self.assertEqual(got, 'master', '重收路径被误改成补办基线')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_taskbook_close_base.py', 'env': {}, 'ledger': 'sandbox'}

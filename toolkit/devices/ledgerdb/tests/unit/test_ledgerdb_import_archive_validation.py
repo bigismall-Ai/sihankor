@@ -171,3 +171,4 @@ class ImportArchiveRowValidationTests(unittest.TestCase):
             self.assertEqual(archive.read_bytes(), before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_validation.py', 'env': {}, 'ledger': 'sandbox'}

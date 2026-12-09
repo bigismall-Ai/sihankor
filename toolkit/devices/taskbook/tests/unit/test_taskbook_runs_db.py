@@ -168,3 +168,4 @@ class TaskbookRunsDbTest(unittest.TestCase):
         self.assertTrue(any(('不是对象' in p for p in problems)), f'没点名坏行：{problems}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py', 'env': {}, 'ledger': 'sandbox'}

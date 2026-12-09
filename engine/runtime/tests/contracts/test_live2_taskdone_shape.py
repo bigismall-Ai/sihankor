@@ -71,3 +71,4 @@ class RejectionNoticeShapeHint(unittest.TestCase):
         self.assertTrue(notice.startswith('【MOD-06 交付】task_done 被拒：'))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_live2_taskdone_shape.py', 'env': {}, 'ledger': 'sandbox'}

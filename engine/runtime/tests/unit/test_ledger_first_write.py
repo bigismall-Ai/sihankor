@@ -113,3 +113,4 @@ class FirstWriteEntryPoint(unittest.TestCase):
         self.assert_db_untouched()
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ledger_first_write.py', 'env': {}, 'ledger': 'sandbox'}

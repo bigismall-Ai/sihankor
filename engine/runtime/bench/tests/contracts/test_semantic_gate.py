@@ -677,3 +677,4 @@ class GoldEmbeddedTextPresent(GateBase):
         row = self._face_gold('   ')
         self.assertEqual(row['action'], 'hold', row)
         self.assertIn('gold_present', row['structure']['missing'], row)
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/contracts/test_semantic_gate.py', 'env': {}, 'ledger': 'sandbox'}

@@ -260,3 +260,4 @@ class IntentLoopPlateAndRounds(FreezeSplitLoop):
         self.assertTrue(any((u.get('outcome') == 'semantic_reject' for u in units)), '打回局应如实记 semantic_reject 行')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_split.py', 'env': {}, 'ledger': 'sandbox'}

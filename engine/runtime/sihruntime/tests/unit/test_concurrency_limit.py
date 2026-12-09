@@ -52,3 +52,4 @@ class ConcurrencyLimitTest(unittest.TestCase):
             concurrency.load_policy(bad)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/unit/test_concurrency_limit.py', 'env': {}, 'ledger': 'sandbox'}

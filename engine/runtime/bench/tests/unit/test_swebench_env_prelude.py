@@ -344,3 +344,4 @@ class RunnerEnvPreludeTest(unittest.TestCase):
         self.assertTrue(cmd.startswith(ASTROPY_PRELUDE + ' && '), cmd)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_swebench_env_prelude.py', 'env': {}, 'ledger': 'sandbox'}

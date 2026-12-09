@@ -297,3 +297,4 @@ class LegacyFixBugUnchanged(unittest.TestCase):
                 self.assertNotIn(step['tool'], ('write_file', 'edit_file'))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch48_write.py', 'env': {}, 'ledger': 'sandbox'}

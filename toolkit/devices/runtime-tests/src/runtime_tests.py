@@ -213,9 +213,37 @@ def run_one(rel: str) -> tuple[bool, str]:
     env = dict(os.environ)
     env['PYTHONPATH'] = _test_import_path([], start_dir=_wake.path('tests'))
     env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env.get('PATH', '')
-    proc = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(_wake.path('tests')), '-p', name], cwd=str(_runtime_tree()), env=env, capture_output=True, text=True, timeout=600)
+    argv = ['discover', '-s', str(_wake.path('tests')), '-p', name]
+    proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(_runtime_tree()),
+                          env=_wake_env(env, ROOT), capture_output=True, text=True, timeout=600)
     tail = [ln for ln in (proc.stdout + proc.stderr).strip().splitlines() if ln.strip()]
     return (proc.returncode == 0, tail[-1][:160] if tail else '')
+
+#: 子进程唤醒引导（R165/R178）：测试件自己不再找根、导入期就要唤醒上下文——
+#: 由跑测器（经总台起）在子进程开跑**之前**把上下文建好，再交给 unittest。
+_WAKE_CHILD = (
+    'import json, os, sys\n'
+    'from pathlib import Path\n'
+    'root = Path(os.environ["SIH_DESK_PROJECT_DIR"]).resolve()\n'
+    'sys.path.insert(0, str(root / "py"))\n'
+    'import boot\n'
+    'dirs = [str(root / "py"), *boot.import_surface_dirs(root), str(root / "engine" / "runtime")]\n'
+    'for d in reversed(dirs):\n'
+    '    if d not in sys.path:\n'
+    '        sys.path.insert(0, d)\n'
+    'import pathreg, desk_wake\n'
+    'desk_wake.wake(project_dir=root, paths=pathreg.Registry(root),\n'
+    '               ledger=json.loads(os.environ.get("SIH_DESK_LEDGER") or "{}"),\n'
+    '               ticket=os.environ.get("SIH_DESK_TICKET") or None)\n'
+    'import unittest\n'
+    'unittest.main(module=None, argv=["unittest"] + sys.argv[1:])\n'
+)
+
+
+def _wake_env(env: dict, root: Path) -> dict:
+    out = dict(env)
+    out["SIH_DESK_PROJECT_DIR"] = str(root)
+    return out
 
 def env_readings() -> dict:
     """门 JSON 的环境两格：解释器版本＋zstd 后端在不在。
@@ -446,7 +474,9 @@ def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tupl
     env['PATH'] = str(Path(sys.executable).parent) + os.pathsep + env.get('PATH', '')
     start = target.parent if target.is_file() else _wake.path('tests')
     env['PYTHONPATH'] = _test_import_path(import_keys, start_dir=start)
-    proc = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', str(start), '-t', str(start), '-p', name, '-v'], cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=600)
+    argv = ['discover', '-s', str(start), '-t', str(start), '-p', name, '-v']
+    proc = subprocess.run([sys.executable, '-c', _WAKE_CHILD, *argv], cwd=str(ROOT),
+                          env=_wake_env(env, ROOT), capture_output=True, text=True, timeout=600)
     pairs = _parse_verbose(proc.stdout + '\n' + proc.stderr)
     return (proc.returncode == 0, pairs, (proc.stderr or '').strip())
 

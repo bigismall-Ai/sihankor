@@ -425,3 +425,4 @@ class Benchmark10k(V2WriteBase):
         self.assertEqual(detail['detail']['pages'], n + 3)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/properties/test_page_ledger_v2_write.py', 'env': {}, 'ledger': 'sandbox'}

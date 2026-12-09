@@ -262,3 +262,4 @@ class ScorecardTimelineCliTest(ScoreDatasetBase):
         self.assertEqual(group['coverage_total'], 1, group)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_score_dataset.py', 'env': {}, 'ledger': 'sandbox'}

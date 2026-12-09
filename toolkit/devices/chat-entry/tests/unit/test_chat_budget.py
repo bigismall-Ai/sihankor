@@ -133,3 +133,4 @@ class ChatBudgetExam(unittest.TestCase):
         self.assertIn('cw.budget_policy.chat_session_budget()', src, '聊天口自测的预算期望没现读册')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/chat-entry/tests/unit/test_chat_budget.py', 'env': {}, 'ledger': 'sandbox'}

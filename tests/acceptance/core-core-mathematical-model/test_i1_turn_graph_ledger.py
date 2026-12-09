@@ -111,3 +111,4 @@ class IdentityWaveDeclaredTest(unittest.TestCase):
             self.assertIn(ids[fid], [new for _old, new in entries[fid]], f'{fid} 申报里没有 identities.tsv 的现身份')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/core-core-mathematical-model/test_i1_turn_graph_ledger.py', 'env': {}, 'ledger': 'sandbox'}

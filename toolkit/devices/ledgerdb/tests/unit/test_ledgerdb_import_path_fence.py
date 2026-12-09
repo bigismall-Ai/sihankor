@@ -83,3 +83,4 @@ class LegacyPathFenceTests(unittest.TestCase):
         self.assertEqual(calls, 2)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_path_fence.py', 'env': {}, 'ledger': 'sandbox'}

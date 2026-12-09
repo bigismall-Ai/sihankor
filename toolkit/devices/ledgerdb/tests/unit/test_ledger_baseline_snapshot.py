@@ -111,3 +111,4 @@ class BaselineSnapshotTest(unittest.TestCase):
         self.assertFalse(shm.exists(), 'immutable 只读打开不应新建 -shm')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/ledgerdb/tests/unit/test_ledger_baseline_snapshot.py', 'env': {}, 'ledger': 'sandbox'}

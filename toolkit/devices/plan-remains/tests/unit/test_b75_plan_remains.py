@@ -232,3 +232,4 @@ class PlanRemainsTest(unittest.TestCase):
         self.assertTrue(pr.remains_url({'minimax': seg}), '本机接入件读不出余额端点（端点行没落到位）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/plan-remains/tests/unit/test_b75_plan_remains.py', 'env': {}, 'ledger': 'sandbox'}

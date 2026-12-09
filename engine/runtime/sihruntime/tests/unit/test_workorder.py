@@ -522,3 +522,4 @@ class PolicySourced(unittest.TestCase):
         self.assertEqual(envelope['sealed_hash'], sha16(canonical_json(body)))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/unit/test_workorder.py', 'env': {}, 'ledger': 'sandbox'}

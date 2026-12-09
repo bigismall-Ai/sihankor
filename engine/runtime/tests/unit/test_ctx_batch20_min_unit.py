@@ -146,3 +146,4 @@ class LawAndRuntimeTest(unittest.TestCase):
         self.assertEqual(ctxmod.LONG_TEXT, TOOL_RESULT_UNIT * 4)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch20_min_unit.py', 'env': {}, 'ledger': 'sandbox'}

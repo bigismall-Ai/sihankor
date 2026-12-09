@@ -101,3 +101,4 @@ class CliExitZero(unittest.TestCase):
         self.assertIn('anchor.derived', [r['type'] for r in rows])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/chat-entry/tests/unit/test_intent_llm_absent_wrap.py', 'env': {}, 'ledger': 'sandbox'}

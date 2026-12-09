@@ -214,3 +214,4 @@ class ArtifactWiring(unittest.TestCase):
             self.art.get(digest)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_ctx_batch66_blobinfra.py', 'env': {}, 'ledger': 'sandbox'}

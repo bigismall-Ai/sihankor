@@ -772,3 +772,4 @@ class ZeroRegressionExams(_Rig):
             self.assertEqual(int(row['budget']['tokens']), 0, '工牌 tokens 档被动了（缺省 0 ＝ 不设）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b82_directive_persistence.py', 'env': {}, 'ledger': 'sandbox'}

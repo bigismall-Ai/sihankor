@@ -369,3 +369,4 @@ class TestModelsCli(unittest.TestCase):
         self.assertIn('指纹不符', text2)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/model-assets/tests/contracts/test_model_assets.py', 'env': {}, 'ledger': 'sandbox'}

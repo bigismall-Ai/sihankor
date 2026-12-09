@@ -246,3 +246,4 @@ class DocStoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list_docs()), 2)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_ctx_batch59_blobstore.py', 'env': {}, 'ledger': 'sandbox'}

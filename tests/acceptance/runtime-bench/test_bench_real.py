@@ -301,3 +301,4 @@ class BankRunSection(unittest.TestCase):
         self.assertEqual(list(runnermod.scorecard_fields(bank)), list(runnermod.SCORECARD_FIELDS))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'tests/acceptance/runtime-bench/test_bench_real.py', 'env': {}, 'ledger': 'sandbox'}

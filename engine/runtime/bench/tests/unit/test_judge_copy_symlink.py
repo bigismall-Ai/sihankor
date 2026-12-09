@@ -165,3 +165,4 @@ class SelfcheckHonorsCopyCleanlinessGate(unittest.TestCase):
             self.assertIn(out[arm]['verdict'], ('pass', 'fail'), f'{arm} 臂判据态越闭集（不得是 rejected）：{out[arm]}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_judge_copy_symlink.py', 'env': {}, 'ledger': 'sandbox'}

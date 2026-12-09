@@ -280,3 +280,4 @@ class TestB67RoadmapView(unittest.TestCase):
         self.assertIn(units[0]['coverage'], doc.get('schema', {}).get('coverages', []))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/roadmap-view/tests/unit/test_b67_roadmap_view.py', 'env': {}, 'ledger': 'sandbox'}

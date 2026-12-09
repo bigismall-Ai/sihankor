@@ -206,3 +206,4 @@ class TaskbookCancelTest(_DbIsolation):
             self.assertEqual(len([r for r in rows if r['event'] == 'cancelled']), 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/lease/tests/unit/test_lease_cancel.py', 'env': {}, 'ledger': 'sandbox'}

@@ -110,3 +110,4 @@ class PhilosophyPatchTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, f'模板过不了 FORMAT 自查：{proc.stdout}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/render-philosophy-patch/tests/unit/test_b59_philosophy_patch.py', 'env': {}, 'ledger': 'sandbox'}

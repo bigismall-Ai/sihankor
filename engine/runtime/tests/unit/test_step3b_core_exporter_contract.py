@@ -106,3 +106,4 @@ class Step3BCoreExporterContractTests(unittest.TestCase):
         self.assertEqual(bad_boundary.exception.reason_code, 'through_local_seq_out_of_range')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_exporter_contract.py', 'env': {}, 'ledger': 'sandbox'}

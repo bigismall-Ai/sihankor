@@ -231,3 +231,4 @@ class DAGUnionTest(unittest.TestCase):
             dag.union(self.g, [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_dag.py', 'env': {}, 'ledger': 'sandbox'}

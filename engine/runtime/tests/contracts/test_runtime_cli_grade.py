@@ -102,3 +102,4 @@ class RuntimeCliGradeTest(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 0)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_runtime_cli_grade.py', 'env': {}, 'ledger': 'sandbox'}

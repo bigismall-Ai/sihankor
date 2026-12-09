@@ -288,3 +288,4 @@ class Wiring(unittest.TestCase):
             self.assertNotIn('memory', table.get('tools', []))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch64_memory.py', 'env': {}, 'ledger': 'sandbox'}

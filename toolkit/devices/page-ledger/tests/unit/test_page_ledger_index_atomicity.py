@@ -144,3 +144,4 @@ class IndexUpsertManyAtomicityTests(unittest.TestCase):
         self._assert_retry_success(items, before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_atomicity.py', 'env': {}, 'ledger': 'sandbox'}

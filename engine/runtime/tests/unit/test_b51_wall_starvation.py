@@ -267,3 +267,4 @@ class TestFlagChain(BenchCase):
         self.assertTrue(found, 'CLI 没把 --wall-budget 接到迭代档（旗链断头）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b51_wall_starvation.py', 'env': {}, 'ledger': 'sandbox'}

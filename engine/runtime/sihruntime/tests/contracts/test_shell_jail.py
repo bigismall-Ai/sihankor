@@ -29,3 +29,4 @@ class TestShellJail(unittest.TestCase):
             self.assertNotIn('越界', str(e))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_shell_jail.py', 'env': {}, 'ledger': 'sandbox'}

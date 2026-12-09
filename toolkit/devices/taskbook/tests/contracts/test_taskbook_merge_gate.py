@@ -66,3 +66,4 @@ class MergeGateExam(unittest.TestCase):
         self.assertEqual(stale_merged, [], '存在「分支已合并但租约未归还」的补合并活（' + '；'.join(stale_merged) + '）——正规出路：taskbook collect 补办验收（旧账用 --base-commit 声明施工前基线），close 五项全绿才归还；不许再手动合并新活')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py', 'env': {}, 'ledger': 'sandbox'}

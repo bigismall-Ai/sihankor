@@ -352,3 +352,4 @@ class SchemaAndMigration(_Base):
         self.assertEqual(out['links']['edges'], 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_ctx_batch61_storage.py', 'env': {}, 'ledger': 'sandbox'}

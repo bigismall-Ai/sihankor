@@ -324,3 +324,4 @@ class TestSessionsSource(OfficialGradeTestBase):
         self.assertIsNone(og.resolve_instance_filter('all'))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_official_grade.py', 'env': {}, 'ledger': 'sandbox'}

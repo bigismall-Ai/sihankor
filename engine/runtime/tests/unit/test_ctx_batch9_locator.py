@@ -202,3 +202,4 @@ class CardSafety(unittest.TestCase):
                 self.assertNotIn(banned, text)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch9_locator.py', 'env': {}, 'ledger': 'sandbox'}

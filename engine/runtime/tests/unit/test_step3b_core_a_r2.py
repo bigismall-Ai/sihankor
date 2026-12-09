@@ -323,3 +323,4 @@ class Step3BCoreAR2TriggerTest(unittest.TestCase):
         self._assert_trigger_dependency(unbound_db, 'trg_governance_events_device_guard', 'device-A', 'unbound')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_a_r2.py', 'env': {}, 'ledger': 'sandbox'}

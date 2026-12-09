@@ -469,3 +469,4 @@ class SelfBootstrapSmokeTest(unittest.TestCase):
         self.assertIn(str(item['quote']), block)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/feedback/tests/unit/test_feedback.py', 'env': {}, 'ledger': 'sandbox'}

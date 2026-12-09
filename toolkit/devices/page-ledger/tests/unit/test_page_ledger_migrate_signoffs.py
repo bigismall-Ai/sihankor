@@ -630,3 +630,4 @@ def _load_rows(path: Path) -> list[dict]:
     return [json.loads(line) for line in Path(path).read_text(encoding='utf-8').splitlines() if line.strip()]
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_migrate_signoffs.py', 'env': {}, 'ledger': 'sandbox'}

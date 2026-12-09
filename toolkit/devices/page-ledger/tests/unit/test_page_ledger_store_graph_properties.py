@@ -507,3 +507,4 @@ class PageStoreGraphProperties(unittest.TestCase):
         self.assertEqual(dag.validate(read_back), [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_store_graph_properties.py', 'env': {}, 'ledger': 'sandbox'}

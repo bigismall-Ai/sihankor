@@ -73,3 +73,4 @@ class TestBookModel(unittest.TestCase):
                 dc.load_book_models(Path(td))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/derive-check/tests/contracts/test_derive_book_model.py', 'env': {}, 'ledger': 'sandbox'}

@@ -525,3 +525,4 @@ class ZeroRegressionExams(_Rig):
                     self.assertNotIn(text, blob, '旧臂被塞了指令（零回归破）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_b80_mirror_directives.py', 'env': {}, 'ledger': 'sandbox'}

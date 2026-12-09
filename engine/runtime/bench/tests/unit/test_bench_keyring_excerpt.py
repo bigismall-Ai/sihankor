@@ -193,3 +193,4 @@ class ContainerExcerptFallback(unittest.TestCase):
         self.assertNotIn('collect_error', res)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_keyring_excerpt.py', 'env': {}, 'ledger': 'sandbox'}

@@ -131,3 +131,4 @@ class ReindexAuthorization(unittest.TestCase):
             index.close()
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_reindex_auth.py', 'env': {}, 'ledger': 'sandbox'}

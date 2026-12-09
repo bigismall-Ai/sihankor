@@ -150,3 +150,4 @@ class GraNegativeExamTest(unittest.TestCase):
         self.assertFalse(_consumers_reads_edges(mutated2), '反查改成读存量表而没被抓到＝检查没牙')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/tide-poc/tests/unit/test_b49_gra_negatives.py', 'env': {}, 'ledger': 'sandbox'}

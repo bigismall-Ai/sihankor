@@ -436,3 +436,4 @@ class ChatSessionCallsZero(unittest.TestCase):
         self.assertTrue(budget.over_line())
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b34_inner_limits_zero.py', 'env': {}, 'ledger': 'sandbox'}

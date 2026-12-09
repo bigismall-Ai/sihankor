@@ -491,3 +491,4 @@ class NoAutoCancelTest(ClusterDispatchBase):
         self.assertTrue(applied(self.pages(), cluster, PAGE_POLICY), 'canonical 已随簇引用施用')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_cluster.py', 'env': {}, 'ledger': 'sandbox'}

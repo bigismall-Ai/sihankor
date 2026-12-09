@@ -224,3 +224,4 @@ class EngineDeathRestartSuppression(BR.BenchRealBase):
         self.assertNotIn(out.get('session'), sids, sids)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_bench_engine_fixes_p0.py', 'env': {}, 'ledger': 'sandbox'}

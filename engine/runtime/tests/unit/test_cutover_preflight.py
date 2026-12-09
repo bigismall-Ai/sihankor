@@ -210,3 +210,4 @@ class CutoverPreflightTest(unittest.TestCase):
         self.assertTrue(any(('旧库路径不符' in item for item in payload['detail']['problems'])))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_cutover_preflight.py', 'env': {}, 'ledger': 'sandbox'}

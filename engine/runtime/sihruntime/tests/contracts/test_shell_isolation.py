@@ -249,3 +249,4 @@ class ShellIsolationTest(unittest.TestCase):
         self.assertFalse(bool(out.get('running')), '超限的作业还在跑')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/sihruntime/tests/contracts/test_shell_isolation.py', 'env': {}, 'ledger': 'sandbox'}

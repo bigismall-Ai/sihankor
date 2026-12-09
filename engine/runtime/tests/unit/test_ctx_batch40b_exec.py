@@ -432,3 +432,4 @@ AGENTS_BG = '[agent.runner]\ncharter = "起后台作业再收工。"\nprovider =
 PLAN_BG = '[plan.bg_loop]\ndescription = "批 40-B 夹具：起后台作业 → 收工（应被 reaped）"\nprofile = "long_horizon_bugfix"\n\n[[plan.bg_loop.step]]\nid = "build"\nagent = "runner"\nneeds = []\n'
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch40b_exec.py', 'env': {}, 'ledger': 'sandbox'}

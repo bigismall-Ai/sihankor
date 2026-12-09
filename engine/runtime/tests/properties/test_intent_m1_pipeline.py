@@ -329,3 +329,4 @@ class ZeroExternalFaces(unittest.TestCase):
             self.assertNotIn('subprocess', source, name)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/properties/test_intent_m1_pipeline.py', 'env': {}, 'ledger': 'sandbox'}

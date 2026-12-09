@@ -170,3 +170,4 @@ class Step3BCoreCheckpointEvidenceTests(unittest.TestCase):
         self.assertEqual(count, 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_step3b_core_trusted_pages.py', 'env': {}, 'ledger': 'sandbox'}

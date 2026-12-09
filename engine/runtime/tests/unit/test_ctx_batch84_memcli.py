@@ -233,3 +233,4 @@ class SharedStoreWithModelTool(_Base):
         self.assertEqual(stats['scopes']['project']['entries'], 2)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch84_memcli.py', 'env': {}, 'ledger': 'sandbox'}

@@ -143,3 +143,4 @@ class ProductionSkippedExams(unittest.TestCase):
             self.assertNotIn(banned, src, f'判据面混进了 LLM／网络调用：{banned}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b87c_skipped_not_green.py', 'env': {}, 'ledger': 'sandbox'}

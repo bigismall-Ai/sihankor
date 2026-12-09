@@ -229,3 +229,4 @@ class TestNoRegression(TaskbookExperimentExamBase):
         self.assertFalse(result.errors, result.errors)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/taskbook/tests/unit/test_taskbook_experiment_exam.py', 'env': {}, 'ledger': 'sandbox'}

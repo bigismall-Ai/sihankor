@@ -145,3 +145,4 @@ class IndexRebuildAtomicityTests(unittest.TestCase):
         self._assert_rebuild_success(store, before_tables)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_rebuild_atomicity.py', 'env': {}, 'ledger': 'sandbox'}

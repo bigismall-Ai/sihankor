@@ -234,3 +234,4 @@ class JudgeConsistency(unittest.TestCase):
         self.assertTrue(groups <= declared, f'F 的函数组 {groups} 越声明集 {declared}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/failure-set/tests/unit/test_b61_verify_targets.py', 'env': {}, 'ledger': 'sandbox'}

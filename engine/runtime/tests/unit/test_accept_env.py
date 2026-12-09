@@ -110,3 +110,4 @@ class TestRunTestsLayout(unittest.TestCase):
         self.assertEqual([d.relative_to(root).as_posix() for d in dirs], ['runtime/tests'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_accept_env.py', 'env': {}, 'ledger': 'sandbox'}

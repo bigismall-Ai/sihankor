@@ -293,3 +293,4 @@ class TestHealthPolicyLoad(unittest.TestCase):
             self.assertIn(section, str(ctx.exception))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/health/tests/unit/test_health.py', 'env': {}, 'ledger': 'sandbox'}

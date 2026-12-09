@@ -181,3 +181,4 @@ class AssetSignoffBatch87Test(unittest.TestCase):
         self.assertEqual(before, after)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/signoff/tests/contracts/test_ctx_batch87_assets.py', 'env': {}, 'ledger': 'sandbox'}

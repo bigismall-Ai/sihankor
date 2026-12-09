@@ -98,3 +98,4 @@ class BookDrivenPredicateLayerTest(unittest.TestCase):
         self.assertEqual(problems, [], f'负例自证有红：{problems}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/layer-loading/tests/unit/test_b52_layer_predicates.py', 'env': {}, 'ledger': 'sandbox'}

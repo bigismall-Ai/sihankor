@@ -360,3 +360,4 @@ class ScanExportTest(unittest.TestCase):
             scan_export({'page': {'export': {'forbidden_patterns': []}}}, {'commit': 'abc'})
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/contracts/test_page_ledger_policy.py', 'env': {}, 'ledger': 'sandbox'}

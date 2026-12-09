@@ -263,3 +263,4 @@ class GeneratedFace(unittest.TestCase):
         self.assertEqual(res['detail']['books'].get('PGL'), 'ledger.toml', 'intake BOOK 有 PGL 归宿')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/page-ledger/tests/contracts/test_page_ledger_laws_b.py', 'env': {}, 'ledger': 'sandbox'}

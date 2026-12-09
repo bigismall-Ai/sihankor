@@ -182,3 +182,4 @@ class GatewayRunTestsDefaults(unittest.TestCase):
             self.assertEqual(artifacts.get(invoked['payload']['args_ref'])['selector'], 'test_two.py::test_green')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_batch19_selector.py', 'env': {}, 'ledger': 'sandbox'}

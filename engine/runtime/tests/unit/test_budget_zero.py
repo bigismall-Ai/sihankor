@@ -447,3 +447,4 @@ class BenchInnerBudgetOff(unittest.TestCase):
             self.assertEqual(int(agent['budget']['calls']), 0, f'{name} 的 calls 档也属内层预算，应一并 0 化')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_budget_zero.py', 'env': {}, 'ledger': 'sandbox'}

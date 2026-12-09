@@ -80,3 +80,4 @@ class Ont03LoadingCrossCheckTest(unittest.TestCase):
         self.assertEqual(got, sorted(set(rule['symbols'])))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/layer-loading/tests/unit/test_b49_layer_loading.py', 'env': {}, 'ledger': 'sandbox'}

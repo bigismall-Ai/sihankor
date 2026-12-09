@@ -168,3 +168,4 @@ class PlainOutputRegressionTest(unittest.TestCase):
         self.assertEqual(judgemod.parse_test_results('\n\n'), [])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_judge_ansi.py', 'env': {}, 'ledger': 'sandbox'}

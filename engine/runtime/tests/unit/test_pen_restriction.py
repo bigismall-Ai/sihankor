@@ -280,3 +280,4 @@ class PenEndToEnd(unittest.TestCase):
         self.assertIn('propose_patch', list(eng.agents['writer'].get('tools') or []))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_pen_restriction.py', 'env': {}, 'ledger': 'sandbox'}

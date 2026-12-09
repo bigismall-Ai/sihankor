@@ -201,3 +201,4 @@ class IntentKeyChainTests(unittest.TestCase):
                 self.assertNotIn(SECRET, err)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_b84_intent_key_chain.py', 'env': {}, 'ledger': 'sandbox'}

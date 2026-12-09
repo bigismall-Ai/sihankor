@@ -174,3 +174,4 @@ class ReplayCheck(unittest.TestCase):
             self.assertIn('不参与装配指纹', report['answer_note'])
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_ctx_replay_check.py', 'env': {}, 'ledger': 'sandbox'}

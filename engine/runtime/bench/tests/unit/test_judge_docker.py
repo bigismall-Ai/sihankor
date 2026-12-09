@@ -575,3 +575,4 @@ class RunnerDispatchTest(DockerJudgeBase):
         self.assertEqual(row['verdict'], 'skipped')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/bench/tests/unit/test_judge_docker.py', 'env': {}, 'ledger': 'sandbox'}

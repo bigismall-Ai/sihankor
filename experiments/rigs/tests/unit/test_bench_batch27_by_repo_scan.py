@@ -17,43 +17,30 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 
 """
 from __future__ import annotations
-
 import importlib.util
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
-
-
-import boot  # noqa: E402  唯一引导件（根与逻辑键的唯一通道）
+import boot
 REPO = boot.repo_root(Path(__file__))
 PATHS = boot.paths(REPO)
-ROOT = PATHS.get("engine_runtime")
-
-
-#: 脚本件在仓内的相对位置（runtime 与 experiments/rigs 同级——考场机与主仓同构）。
-SCRIPT = PATHS.get("experiments") / "rigs" / "sr_judge_e2e.py"
-
+ROOT = PATHS.get('engine_runtime')
+SCRIPT = PATHS.get('experiments') / 'rigs' / 'sr_judge_e2e.py'
 
 def load_script():
     """装载脚本件（不在场＝跳过：主仓布局可能没这份件——不假装考过）。"""
     if not SCRIPT.is_file():
-        raise unittest.SkipTest(f"脚本件不在场：{SCRIPT}")
-    spec = importlib.util.spec_from_file_location("sr_judge_e2e_b27", SCRIPT)
+        raise unittest.SkipTest(f'脚本件不在场：{SCRIPT}')
+    spec = importlib.util.spec_from_file_location('sr_judge_e2e_b27', SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
-
 def write_question(bookdir: Path, iid: str, repo: str, image: str) -> None:
     """写一题假卷面（只带脚本要读的三样：id／env.repo／env.image）。"""
-    (bookdir / f"{iid}.toml").write_text(
-        f'[question]\nid = "{iid}"\n\n'
-        f'[question.env]\nform = "remote-docker"\nrepo = "{repo}"\n'
-        f'image = "{image}"\n',
-        encoding="utf-8")
-
+    (bookdir / f'{iid}.toml').write_text(f'[question]\nid = "{iid}"\n\n[question.env]\nform = "remote-docker"\nrepo = "{repo}"\nimage = "{image}"\n', encoding='utf-8')
 
 class ByRepoScanTest(unittest.TestCase):
     """按仓全扫的考题（①～⑤）。"""
@@ -66,63 +53,55 @@ class ByRepoScanTest(unittest.TestCase):
 
     def test_repo_grouping_and_deterministic_pick(self):
         """①② 仓分组按 env.repo；仓内按题目 id 字典序（确定、可复现）。"""
-        write_question(self.bookdir, "org__beta-2", "org/beta", "img/beta-2")
-        write_question(self.bookdir, "org__beta-10", "org/beta", "img/beta-10")
-        write_question(self.bookdir, "org__alpha-1", "org/alpha", "img/alpha-1")
+        write_question(self.bookdir, 'org__beta-2', 'org/beta', 'img/beta-2')
+        write_question(self.bookdir, 'org__beta-10', 'org/beta', 'img/beta-10')
+        write_question(self.bookdir, 'org__alpha-1', 'org/alpha', 'img/alpha-1')
         by_repo = self.mod.scan_by_repo(self.bookdir)
-        self.assertEqual(sorted(by_repo), ["org/alpha", "org/beta"])
-        # 仓内按 id 字典序：beta 的首道是 beta-10（字符串序：'1' < '2'）。
-        self.assertEqual([row["id"] for row in by_repo["org/beta"]],
-                         ["org__beta-10", "org__beta-2"])
-        first = [row["id"] for row in by_repo["org/beta"]][0]
-        again = [row["id"] for row in self.mod.scan_by_repo(self.bookdir)["org/beta"]][0]
-        self.assertEqual(first, again, "挑法要可复现")
+        self.assertEqual(sorted(by_repo), ['org/alpha', 'org/beta'])
+        self.assertEqual([row['id'] for row in by_repo['org/beta']], ['org__beta-10', 'org__beta-2'])
+        first = [row['id'] for row in by_repo['org/beta']][0]
+        again = [row['id'] for row in self.mod.scan_by_repo(self.bookdir)['org/beta']][0]
+        self.assertEqual(first, again, '挑法要可复现')
 
     def test_pick_skips_questions_whose_image_is_absent(self):
         """③ 镜像不在位的题跳过 → 取仓内第一道**镜像在位**的题。"""
-        write_question(self.bookdir, "org__beta-1", "org/beta", "img/absent")
-        write_question(self.bookdir, "org__beta-2", "org/beta", "img/present")
+        write_question(self.bookdir, 'org__beta-1', 'org/beta', 'img/absent')
+        write_question(self.bookdir, 'org__beta-2', 'org/beta', 'img/present')
         by_repo = self.mod.scan_by_repo(self.bookdir)
-        present = {"img/present"}
-        with mock.patch.object(self.mod, "image_present",
-                               side_effect=lambda image: image in present):
+        present = {'img/present'}
+        with mock.patch.object(self.mod, 'image_present', side_effect=lambda image: image in present):
             picked = None
-            for candidate in by_repo["org/beta"]:
-                if self.mod.image_present(candidate["image"]):
+            for candidate in by_repo['org/beta']:
+                if self.mod.image_present(candidate['image']):
                     picked = candidate
                     break
         self.assertIsNotNone(picked)
-        self.assertEqual(picked["id"], "org__beta-2")
+        self.assertEqual(picked['id'], 'org__beta-2')
 
     def test_image_present_reads_docker(self):
         """③ 镜像在位的判定走 docker（本机没镜像＝不在位，如实说）。"""
-        with mock.patch.object(self.mod.subprocess, "run") as run:
+        with mock.patch.object(self.mod.subprocess, 'run') as run:
             run.return_value = mock.Mock(returncode=0)
-            self.assertTrue(self.mod.image_present("img/x"))
-            self.assertIn("image", " ".join(run.call_args[0][0]))
-        with mock.patch.object(self.mod.subprocess, "run") as run:
+            self.assertTrue(self.mod.image_present('img/x'))
+            self.assertIn('image', ' '.join(run.call_args[0][0]))
+        with mock.patch.object(self.mod.subprocess, 'run') as run:
             run.return_value = mock.Mock(returncode=1)
-            self.assertFalse(self.mod.image_present("img/x"))
+            self.assertFalse(self.mod.image_present('img/x'))
 
     def test_table_lists_absent_image_repos_honestly(self):
         """④ 镜像不在位的仓**如实列一行**（跳过，不装、不猜）。"""
-        write_question(self.bookdir, "org__beta-1", "org/beta", "img/absent")
-        with mock.patch.object(self.mod, "image_present", return_value=False):
+        write_question(self.bookdir, 'org__beta-1', 'org/beta', 'img/absent')
+        with mock.patch.object(self.mod, 'image_present', return_value=False):
             code = self.mod.run_by_repo(self.mod, self.bookdir)
-        # 一个仓都没判上 → **不冒充「全通」**：退出码 2（环境错误）。
         self.assertEqual(code, 2)
 
     def test_failure_class_column_comes_from_the_judge_result(self):
         """⑤ 「不通原因分类」取判卷结果的 failure_class（不自己另编一套）。"""
-        write_question(self.bookdir, "org__beta-1", "org/beta", "img/present")
-        judge_row = {"id": "org__beta-1", "ok": False, "verdict": "fail",
-                     "failure_class": "env", "detail": "环境类失败：conda 环境名不存在",
-                     "image": "img/present"}
-        with mock.patch.object(self.mod, "image_present", return_value=True), \
-                mock.patch.object(self.mod, "judge_one", return_value=judge_row):
+        write_question(self.bookdir, 'org__beta-1', 'org/beta', 'img/present')
+        judge_row = {'id': 'org__beta-1', 'ok': False, 'verdict': 'fail', 'failure_class': 'env', 'detail': '环境类失败：conda 环境名不存在', 'image': 'img/present'}
+        with mock.patch.object(self.mod, 'image_present', return_value=True), mock.patch.object(self.mod, 'judge_one', return_value=judge_row):
             code = self.mod.run_by_repo(self.mod, self.bookdir)
-        self.assertEqual(code, 1, "有仓不通 → 退出码 1")
-
-
-if __name__ == "__main__":
+        self.assertEqual(code, 1, '有仓不通 → 退出码 1')
+if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'experiments/rigs/tests/unit/test_bench_batch27_by_repo_scan.py', 'env': {}, 'ledger': 'sandbox'}

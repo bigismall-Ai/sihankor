@@ -217,3 +217,4 @@ class NegativeTest(LeaseLedgerDbBase):
         self.assertTrue(any(('缺键' in p for p in problems)), problems)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/lease/tests/unit/test_lease_ledger_db.py', 'env': {}, 'ledger': 'sandbox'}

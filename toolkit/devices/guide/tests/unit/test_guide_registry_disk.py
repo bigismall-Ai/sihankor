@@ -76,3 +76,4 @@ class RegistryDiskProblemsTest(unittest.TestCase):
         self.assertEqual([p for p in problems if '注册表指空' in p], [], problems)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/guide/tests/unit/test_guide_registry_disk.py', 'env': {}, 'ledger': 'sandbox'}

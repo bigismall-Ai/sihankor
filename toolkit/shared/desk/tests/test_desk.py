@@ -5,7 +5,6 @@
 （导入位＝仓根＋设备源码面键＋desk 与 pathreg 的共享库键；由命令环境构造。）
 """
 from __future__ import annotations
-
 import importlib.util
 import json
 import os
@@ -13,39 +12,35 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-
 import desk
-import cli_registry  # noqa: E402  注册表装载器（负例：缺 ruling 只报问题、不崩栈）
-import pathreg  # noqa: E402  共享库（登记表相对位由它给出）
-
+import cli_registry
+import pathreg
 
 class DeskTest(unittest.TestCase):
+
     def test_root_forwards_boot(self):
-        # 按归属：仓根就是 repo_root 键的 current（"." 解析成的仓根）
-        self.assertEqual(str(desk.root()), str(desk.paths.get("repo_root")))
+        self.assertEqual(str(desk.root()), str(desk.paths.get('repo_root')))
 
     def test_paths_handle_resolves_key(self):
-        # 比完整路径（不只判「是个目录」）：键位＝仓根＋键登记的现名
-        self.assertEqual(desk.paths.get("tests"), desk.paths.root / desk.paths.rel("tests"))
-        self.assertTrue(desk.paths.get("tests").is_dir())
-        # 句柄自带注册表位（不拼路径字面）
+        self.assertEqual(desk.paths.get('tests'), desk.paths.root / desk.paths.rel('tests'))
+        self.assertTrue(desk.paths.get('tests').is_dir())
         self.assertTrue(desk.paths.registry_path.is_file())
 
     def test_tool_returns_command_handle(self):
-        handle = desk.tool("feedback")
-        self.assertEqual(handle["name"], "feedback")
-        self.assertTrue(handle["path"].is_file())
-        self.assertTrue(handle["interpreter"])
+        handle = desk.tool('feedback')
+        self.assertEqual(handle['name'], 'feedback')
+        self.assertTrue(handle['path'].is_file())
+        self.assertTrue(handle['interpreter'])
 
     def test_call_runs_registered_command(self):
-        proc = desk.call("feedback", ["list"])
-        self.assertEqual(proc["exit"], 0, proc["stderr"])
-        self.assertIsInstance(proc["last_json"], dict)
-        self.assertEqual(proc["last_json"]["tool"], "feedback")
+        proc = desk.call('feedback', ['list'])
+        self.assertEqual(proc['exit'], 0, proc['stderr'])
+        self.assertIsInstance(proc['last_json'], dict)
+        self.assertEqual(proc['last_json']['tool'], 'feedback')
 
     def test_unknown_tool_fails_closed(self):
         with self.assertRaises(SystemExit):
-            desk.tool("no-such-device")
+            desk.tool('no-such-device')
 
     def test_runner_builds_import_env_for_nested_device_dir(self):
         """动态反例（更正三第 7 条／更正四：沙箱一律 tempfile，键用环境变量覆盖指过去）。
@@ -57,68 +52,41 @@ class DeskTest(unittest.TestCase):
         指到 tempfile 沙箱，不往已跟踪测试目录写临时件；件跑完即删，不进仓。
         """
         root = desk.root()
-        handle = desk.tool("runtime-tests")
-        # 外层进程导入面里没有探针模块：证明下面的 import 只来自 runner 构造的环境
-        self.assertIsNone(importlib.util.find_spec("desk_import_env_probe"))
-        # 沙箱建在仓根下（dir=仓根）：pathreg 的根解析不许越出仓根，临时树放仓外取不到键。
-        # 退出即删，不在仓里留痕。
-        with tempfile.TemporaryDirectory(dir=str(root), prefix=".testkit-dyn-") as tds:
+        handle = desk.tool('runtime-tests')
+        self.assertIsNone(importlib.util.find_spec('desk_import_env_probe'))
+        with tempfile.TemporaryDirectory(dir=str(root), prefix='.testkit-dyn-') as tds:
             sandbox = Path(tds)
-            nested = sandbox / "nested" / "deeper" / "devices"
+            nested = sandbox / 'nested' / 'deeper' / 'devices'
             nested.mkdir(parents=True)
-            # 「不在仓根顶层」：设备目录的真实落位就是沙箱三层下的 devices。
-            # 这条由上面的构造式保证（不另写同义反复断言）；整路径比在别处做。
-            (nested / "desk_import_env_probe.py").write_text(
-                "MARKER = 'sandbox-only'\n", encoding="utf-8")
-            test_home = sandbox / "testhome"
+            (nested / 'desk_import_env_probe.py').write_text("MARKER = 'sandbox-only'\n", encoding='utf-8')
+            test_home = sandbox / 'testhome'
             test_home.mkdir()
-            test_name = "test_zz_desk_import_env_probe.py"
-            (test_home / test_name).write_text(
-                "import unittest\n"
-                "import desk_import_env_probe\n"
-                "class Probe(unittest.TestCase):\n"
-                "    def test_marker(self):\n"
-                "        self.assertEqual(desk_import_env_probe.MARKER, 'sandbox-only')\n",
-                encoding="utf-8")
-            rel = desk.paths.rel("tests", test_name)
-            manifest = sandbox / "manifest.json"
-            manifest.write_text(json.dumps({
-                "files": [rel],
-                "entries": {rel: {"owner": "runtime-tests", "kind": "unit",
-                                  "import_keys": []}},
-            }), encoding="utf-8")
+            test_name = 'test_zz_desk_import_env_probe.py'
+            (test_home / test_name).write_text("import unittest\nimport desk_import_env_probe\nclass Probe(unittest.TestCase):\n    def test_marker(self):\n        self.assertEqual(desk_import_env_probe.MARKER, 'sandbox-only')\n", encoding='utf-8')
+            rel = desk.paths.rel('tests', test_name)
+            manifest = sandbox / 'manifest.json'
+            manifest.write_text(json.dumps({'files': [rel], 'entries': {rel: {'owner': 'runtime-tests', 'kind': 'unit', 'import_keys': []}}}), encoding='utf-8')
             env = dict(os.environ)
-            env["SIH_TOOLKIT_ROOT"] = str(nested)
-            env["SIH_TESTS_ROOT"] = str(test_home)
-            env["PYTHONDONTWRITEBYTECODE"] = "1"
-            proc = subprocess.run(
-                [handle["interpreter"], str(handle["path"]),
-                 "--run-manifest", str(manifest)],
-                cwd=str(root), env=env, capture_output=True, text=True, timeout=300)
+            env['SIH_TOOLKIT_ROOT'] = str(nested)
+            env['SIH_TESTS_ROOT'] = str(test_home)
+            env['PYTHONDONTWRITEBYTECODE'] = '1'
+            proc = subprocess.run([handle['interpreter'], str(handle['path']), '--run-manifest', str(manifest)], cwd=str(root), env=env, capture_output=True, text=True, timeout=300)
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
             doc = json.loads(last)
-            self.assertEqual(doc["status"], "ok")
-            self.assertEqual(doc["detail"]["cases"], 1)
-
+            self.assertEqual(doc['status'], 'ok')
+            self.assertEqual(doc['detail']['cases'], 1)
 
 class CliRegistryLoadTest(unittest.TestCase):
     """注册表失败路径：缺 [registry].ruling 必须进问题清单，不许崩栈（更正五第 2 条）。"""
 
     def test_missing_registry_ruling_is_problem_not_crash(self):
         with tempfile.TemporaryDirectory() as tds:
-            path = Path(tds) / "cli-registry.toml"
-            path.write_text(
-                '[[cli]]\n'
-                'name = "demo"\n'
-                'path = "demo.py"\n'
-                'usage = "demo"\n'
-                'in_gates = false\n',
-                encoding="utf-8")
+            path = Path(tds) / 'cli-registry.toml'
+            path.write_text('[[cli]]\nname = "demo"\npath = "demo.py"\nusage = "demo"\nin_gates = false\n', encoding='utf-8')
             rows, problems = cli_registry.load(path)
             self.assertEqual(len(rows), 1)
-            self.assertTrue(any("[registry].ruling 缺" in p for p in problems), problems)
-
+            self.assertTrue(any(('[registry].ruling 缺' in p for p in problems)), problems)
 
 class CliRegistryLocateTest(unittest.TestCase):
     """``locate`` 按登记串解析（``resolve_declared``）：对不上任何键即红，不许静默回退。
@@ -133,39 +101,28 @@ class CliRegistryLocateTest(unittest.TestCase):
         登记表相对位由 pathreg 库给出（它自己认这个位）——本件不手拼路径字面。
         """
         root = Path(tds)
-        (root / "alpha" / "beta").mkdir(parents=True)
+        (root / 'alpha' / 'beta').mkdir(parents=True)
         table = root / pathreg.REGISTRY_REL
         table.parent.mkdir(parents=True, exist_ok=True)
-        table.write_text(
-            'schema = "test/minimal-paths@1"\n\n'
-            '[[paths]]\nid = "core_law"\nkind = "directory"\n'
-            'current = "alpha/beta"\nenv = "SIH_CORE_LAW"\non_missing = "fail"\n',
-            encoding="utf-8")
-        (root / "alpha" / "beta" / "cli-registry.toml").write_text(
-            '[registry]\nruling = "test/cli-registry"\n\n'
-            '[[cli]]\nname = "demo"\n'
-            f'path = "{registry_path}"\n'
-            'usage = "demo"\n'
-            'in_gates = false\n',
-            encoding="utf-8")
+        table.write_text('schema = "test/minimal-paths@1"\n\n[[paths]]\nid = "core_law"\nkind = "directory"\ncurrent = "alpha/beta"\nenv = "SIH_CORE_LAW"\non_missing = "fail"\n', encoding='utf-8')
+        (root / 'alpha' / 'beta' / 'cli-registry.toml').write_text(f'[registry]\nruling = "test/cli-registry"\n\n[[cli]]\nname = "demo"\npath = "{registry_path}"\nusage = "demo"\nin_gates = false\n', encoding='utf-8')
         return root
 
     def test_unregistered_path_is_red_not_silent_fallback(self):
         with tempfile.TemporaryDirectory() as tds:
-            root = self._sandbox(tds, "no/such/registered/key.py")
+            root = self._sandbox(tds, 'no/such/registered/key.py')
             with self.assertRaises(SystemExit) as ctx:
-                cli_registry.locate("demo", root=root)
-            self.assertIn("对不上逻辑键", str(ctx.exception))
+                cli_registry.locate('demo', root=root)
+            self.assertIn('对不上逻辑键', str(ctx.exception))
 
     def test_registered_path_resolves(self):
         """正例：登记串对上键 → locate 给得出句柄（对照负例）。"""
         with tempfile.TemporaryDirectory() as tds:
-            root = self._sandbox(tds, "alpha/beta/demo.py")
-            (root / "alpha" / "beta" / "demo.py").write_text("x = 1\n", encoding="utf-8")
-            handle = cli_registry.locate("demo", root=root)
-            self.assertEqual(handle["name"], "demo")
-            self.assertTrue(handle["path"].is_file())
-
-
-if __name__ == "__main__":
+            root = self._sandbox(tds, 'alpha/beta/demo.py')
+            (root / 'alpha' / 'beta' / 'demo.py').write_text('x = 1\n', encoding='utf-8')
+            handle = cli_registry.locate('demo', root=root)
+            self.assertEqual(handle['name'], 'demo')
+            self.assertTrue(handle['path'].is_file())
+if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/shared/desk/tests/test_desk.py', 'env': {}, 'ledger': 'sandbox'}

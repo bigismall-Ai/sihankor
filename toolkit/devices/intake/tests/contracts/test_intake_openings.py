@@ -130,3 +130,4 @@ class CheckFaceTest(OpeningsBase):
         self.assertEqual(before, after, '只读面竟在盘上落了件')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'toolkit/devices/intake/tests/contracts/test_intake_openings.py', 'env': {}, 'ledger': 'sandbox'}

@@ -250,3 +250,4 @@ class SpendSession(unittest.TestCase):
             self.assertEqual(spend_total(sess), 123)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/contracts/test_intent_b6_wiring.py', 'env': {}, 'ledger': 'sandbox'}

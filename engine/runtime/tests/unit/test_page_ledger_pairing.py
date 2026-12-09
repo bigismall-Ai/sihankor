@@ -323,3 +323,4 @@ class WriterWiringTest(PairingBase):
         self.assertEqual(len(self.lease_file.read_text(encoding='utf-8').splitlines()), 1)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_pairing.py', 'env': {}, 'ledger': 'sandbox'}

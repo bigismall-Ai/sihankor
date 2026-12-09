@@ -135,3 +135,4 @@ class LegacyDbInputFence(unittest.TestCase):
         self.assertEqual(empty.read_bytes(), before)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'target': 'engine/runtime/tests/unit/test_page_ledger_db_input_fence.py', 'env': {}, 'ledger': 'sandbox'}
