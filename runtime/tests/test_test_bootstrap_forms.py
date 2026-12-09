@@ -8,8 +8,9 @@
 - 红两式：①模块级数父目录找仓根（从 ``__file__`` 数到仓根）；②模块级为找根而
   ``sys.path.insert/append``（引导面／仓根／runtime 树／tests 目录自插，含循环与
   带守卫形）。
-- 豁免：不碰清单（账本线 38 件，逐件列在 EXEMPT；含支合流前不在盘的 10 件）、
-  白名单 3 件（语义用：test_shell_isolation／test_entry_positions／
+- 豁免：不碰清单（账本线 38 件，逐件列在 SKIP_NAMES；含支合流前不在盘的 10 件）＋
+  本单实查漏列的 2 件账本线件（test_lawcov_packet_audit／test_page_ledger_cutover，
+  未编归属、报告列待归属建议）、白名单 3 件（语义用：test_shell_isolation／test_entry_positions／
   test_import_surface_dirs——它们测的就是路径／导入行为或用引导件造预期面）、
   助件 ``_mutation_kit.py``（另一条支整件所有）、本件。
 - 键缺的帮手面（``tools/``）自插不红（补键归合流后）；env／cwd 数据锚不红。
@@ -76,6 +77,10 @@ SKIP_NAMES = {
     "test_taskbook_experiment_exam.py",
     "test_taskbook_runs_db.py",
     "test_writer_dual_write_contract.py",
+    # 本单实查：账本线引入、避让清单 55 条漏列的 2 件——未编归属（列报告待归属建议），
+    # 绊线按「避让清单同类件」豁免并在此注明。
+    "test_lawcov_packet_audit.py",
+    "test_page_ledger_cutover.py",
 }
 
 #: 避让清单里的**测试件**名（期望值用；辅助件不算测试件）。
@@ -312,6 +317,48 @@ class TestBootstrapForms(unittest.TestCase):
             relist, floor,
             f"登记形件数异常少（{relist} < 下限 {floor}＝表里钉了跑测器且不在避让清单的"
             f"登记测试件数）——绊线口径或大面回退")
+
+    def test_04_every_test_file_has_an_owner_row(self):
+        """登记的测试目录下 test_*.py 必须能在归属表里找到行（缺行即红）。
+
+        豁免（在此注明）：①避让清单（账本线）里的件——本单不碰，按清单豁免
+        （SKIP_NAMES 逐件列名）；②证据副本 records/evidence、夹具 tests/fixtures、
+        数据集 datasets 不算测试件。扫的目录＝登记面各件现位／目标位的父目录＋
+        tests 键目录（只本层，不递归——子目录各有自己的登记面）。
+        """
+        registered = {Path(r["path"]).name for r in _registered_test_rows()}
+        dirs = sorted({p.parent for p in _registered_test_positions()} | {TESTS_DIR})
+        repo_root = PATHS.get("repo_root")
+
+        def _offenders() -> list[str]:
+            hit: list[str] = []
+            for d in dirs:
+                if not d.is_dir():
+                    continue
+                for p in sorted(d.glob("test_*.py")):
+                    if p.name in registered or p.name in SKIP_NAMES:
+                        continue
+                    if {"evidence", "fixtures", "datasets"} & set(p.parts):
+                        continue
+                    hit.append(p.relative_to(repo_root).as_posix())
+            return hit
+
+        # 绊线自证：造一件「在登记目录、无归属行」的临时件必须被点名；看完即撤。
+        probe = TESTS_DIR / "test_owner_row_probe_tmp.py"
+        probe.write_text("import unittest\n\n\nclass P(unittest.TestCase):\n"
+                         "    def test_ok(self):\n        pass\n", encoding="utf-8")
+        try:
+            self.assertIn(probe.relative_to(repo_root).as_posix(), _offenders(),
+                          "绊线没抓到「登记目录下有件无归属行」的负例（绊线失效）")
+        finally:
+            probe.unlink(missing_ok=True)
+        self.assertFalse(probe.exists(), "负例探针未撤干净")
+
+        offenders = _offenders()
+        self.assertEqual(
+            offenders, [],
+            f"{len(offenders)} 件测试件在登记目录下却没有归属行（补行，或按避让清单"
+            f"豁免并注明）：\n" + "\n".join(offenders[:40]))
 
     def test_03_tripwire_catches_a_bad_header(self):
         """绊线自证：造一个旧形坏例（数父目录＋插引导面）必须红；看完即撤。
