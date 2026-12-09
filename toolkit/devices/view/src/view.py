@@ -34,7 +34,7 @@ PY = Path(__file__).resolve().parent
 MODEL = ROOT / 'core' / 'mathematical-model'
 LAW = ROOT / 'core' / 'law'
 TEMPLATE = LAW / 'view-template.toml'
-OUT = ROOT / 'generated' / 'view' / 'index.html'
+OUT = _wake.path('generated') / 'view' / 'index.html'
 sys.path.insert(0, str(PY))
 import tide_poc as tp
 TOOL = 'view'

@@ -46,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 REGISTRY = ROOT / 'core' / 'law' / 'enforcement-registry.toml'
 LEDGER = _wake.path('gate_ledger')
-CANDIDATES = ROOT / 'generated' / 'model' / 'enforcement-candidates.tsv'
+CANDIDATES = _wake.path('generated') / 'model' / 'enforcement-candidates.tsv'
 MODEL_DIR = ROOT / 'core' / 'mathematical-model'
 GATES_SRC = _wake.path('gates_src')
 SELF_GATE = '执法登记'

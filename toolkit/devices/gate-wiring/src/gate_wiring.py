@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
 LAW_PATH = ROOT / 'core' / 'law' / 'gate-wiring.toml'
 REGISTRY_PATH = ROOT / 'core' / 'law' / 'enforcement-registry.toml'
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 
 def emit(status: str, detail, code: int) -> int:

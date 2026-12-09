@@ -52,7 +52,7 @@ SIG = LAW / 'signature.toml'
 SYMBOL_MAP = LAW / 'symbol-map.toml'
 EXPR_GAP = LAW / 'expr-gap.toml'
 TERMS = LAW / 'terms.toml'
-OUT = ROOT / 'generated' / 'model' / 'symbols.tsv'
+OUT = _wake.path('generated') / 'model' / 'symbols.tsv'
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
 TOOL = 'symbols'

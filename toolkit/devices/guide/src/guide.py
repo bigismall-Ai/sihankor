@@ -30,7 +30,7 @@ import tomllib
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = _wake.project_dir(Path(__file__))
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import gates as gates_mod
 import certificates as cert_mod
@@ -39,7 +39,7 @@ import hold_check as hold_mod
 LAW = ROOT / 'core' / 'law'
 MODEL = ROOT / 'core' / 'mathematical-model'
 TEMPLATE = LAW / 'agents-template.toml'
-IDENTITIES = ROOT / 'generated' / 'model' / 'identities.tsv'
+IDENTITIES = _wake.path('generated') / 'model' / 'identities.tsv'
 CLAIMS = MODEL / '_material' / 'claims.toml'
 PLATES = LAW / 'device-plates.toml'
 AGENTS = ROOT / 'AGENTS.md'

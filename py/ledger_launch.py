@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "py"))
+sys.path.insert(0, str(_wake.path('py_face')))
 
 import ledger_page_root
 from page_ledger import policy as page_policy  # noqa: E402

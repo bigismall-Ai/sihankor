@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
+import desk_wake as _wake  # noqa: E402  仓位置一律按键取
 
 sys.dont_write_bytecode = True
 
@@ -39,7 +40,7 @@ CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 
 WORKTREE = Path(__file__).resolve().parents[1]
 WORKSPACE = WORKTREE.parent
-DEFAULT_CONTRACT_ROOT = WORKTREE / "py" / "governance_replica"
+DEFAULT_CONTRACT_ROOT = _wake.path_join('py_face', 'governance_replica')
 DEFAULT_ARTIFACTS = (
     WORKSPACE
     / "experiments"

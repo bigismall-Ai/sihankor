@@ -32,8 +32,8 @@ sys.path.insert(0, str(IRONBIRD))
 import devices as dev
 import evidence as evidence_dev
 import gateway as gw
-GEN = ROOT / 'generated' / 'ironbird'
-REPORT = GEN / 'report.md'
+GEN = _wake.path('generated') / 'ironbird'
+REPORT = _wake.path_join('generated', 'report.md')
 LEDGER_FILE = _wake.path('file_generated_ironbird_ledger_ndjson')
 REWORK_LOG = _wake.path('file_generated_ironbird_rework_log_ndjson')
 FIXTURES_DIR = IRONBIRD / 'fixtures'

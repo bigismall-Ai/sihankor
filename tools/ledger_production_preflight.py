@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 REPO = _wake.project_dir()
-PY_DIR = REPO / 'py'
+PY_DIR = _wake.path('py_face')
 TOOLS_DIR = REPO / 'tools'
 if str(PY_DIR) not in sys.path:
     sys.path.insert(0, str(PY_DIR))

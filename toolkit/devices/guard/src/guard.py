@@ -44,12 +44,12 @@ def _repo_root() -> Path:
 
 
 ROOT = _repo_root()
-LAW = ROOT / "core" / "law"
-SECRETS_FILE = LAW / "guard-secrets.toml"
-ACTIONS_FILE = LAW / "guard-actions.toml"
-CASES_FILE = LAW / "guard-cases.toml"
-POLICY_FILE = LAW / "guard-policy.toml"
-SEATS_POLICY = LAW / "seat-policy.toml"
+LAW = _wake.path('core_law')
+SECRETS_FILE = _wake.path_join('core_law', 'guard-secrets.toml')
+ACTIONS_FILE = _wake.path_join('core_law', 'guard-actions.toml')
+CASES_FILE = _wake.path_join('core_law', 'guard-cases.toml')
+POLICY_FILE = _wake.path_join('core_law', 'guard-policy.toml')
+SEATS_POLICY = _wake.path_join('core_law', 'seat-policy.toml')
 LOCK_FILE = _wake.path_join('runtime_config', 'guard-lexicon.lock.json')
 
 TOOL = "guard"

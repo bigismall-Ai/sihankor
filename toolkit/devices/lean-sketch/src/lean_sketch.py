@@ -66,7 +66,7 @@ MODEL = ROOT / 'core' / 'mathematical-model'
 LAW = ROOT / 'core' / 'law'
 SIG = LAW / 'signature.toml'
 SORTS = LAW / 'sorts.toml'
-OUT = ROOT / 'generated' / 'lean'
+OUT = _wake.path('generated') / 'lean'
 TOOL = 'lean_sketch'
 TIMEOUT = 300
 sys.path.insert(0, str(PY))
