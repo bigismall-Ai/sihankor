@@ -17,6 +17,7 @@ import hashlib
 import json
 import signoff as S
 
+SIGNOFF_POL = S.load_policy()
 POLICY_META = {'id': SIGNOFF_POL['policy']['id'], 'version': SIGNOFF_POL['_version']}
 
 def _canon(obj) -> str:

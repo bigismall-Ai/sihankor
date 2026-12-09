@@ -43,7 +43,6 @@ from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 from _page_ledger_signoff_pages import POLICY_META, _auto_event, _canon, _human_event, _retract_event, _sha16
 POLICY = load_policy()
-SIGNOFF_POL = S.load_policy()
 TS = '2026-12-03T00:00:00Z'
 
 def _session(read_mode: str | None=None, write_mode: str | None=None) -> str:
