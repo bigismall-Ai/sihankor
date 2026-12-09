@@ -205,7 +205,7 @@ from pathlib import Path
 import chat_worker as cw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 _REPO_ROOT = _wake.project_dir(Path(__file__))
-for _p in (str(_REPO_ROOT / 'runtime'), str(_REPO_ROOT)):
+for _p in (str(_wake.path('engine_runtime')), str(_REPO_ROOT)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 from sihruntime import named_deletion as _named_deletion

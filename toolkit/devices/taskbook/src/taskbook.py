@@ -1327,7 +1327,7 @@ def _import_model_snapshot():
 
 def _import_concurrency():
     """复用跨进程并发槽位（4+4 的 OS 级硬闸）。"""
-    runtime = str(ROOT / 'runtime')
+    runtime = str(_wake.path('engine_runtime'))
     if runtime not in sys.path:
         sys.path.insert(0, runtime)
     from sihruntime import concurrency
