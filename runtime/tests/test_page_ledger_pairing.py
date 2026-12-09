@@ -34,10 +34,10 @@ from pathlib import Path
 import contextlib
 from unittest import mock
 
-from page_ledger import policy as page_policy
-
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "py"))
+
+from page_ledger import policy as page_policy  # noqa: E402  路径配置后再导入（R145-C）
 
 import enforcement_registry as er  # noqa: E402
 import lease  # noqa: E402

@@ -506,9 +506,13 @@ def _window(args: list[str]) -> int:
             if not line.strip():
                 continue
             parts = line.split()
+            if len(parts) < 2:
+                # R145-D①：窗口内出现无父提交（根提交/孤儿历史）＝窗口选错或历史
+                # 被改写——失败关闭单行 JSON（analyze() 同面同防护），不裸崩。
+                return _emit("reject", {
+                    "error": f"窗口内含无父提交（根提交）：{parts[0][:12]}——"
+                             "window 的起点必须在仓库根之后（孤儿历史并入请先核历史）"}, 1)
             commit, parent = parts[0], parts[1]
-            if not parent:
-                continue                      # 根提交无第一父（窗口不含基线之前的历史）
             if parent not in cache:
                 cache[parent] = snapshot(parent)
             if commit not in cache:

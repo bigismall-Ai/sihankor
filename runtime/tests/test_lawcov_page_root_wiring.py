@@ -320,6 +320,32 @@ class SandboxE2ETests(WiringBase):
         self.assertEqual(pd.get("before"), entry.get("before_sha"))
         self.assertEqual(pd.get("after"), entry.get("after_sha"))
 
+    def test_window_root_commit_in_range_fails_closed(self) -> None:
+        """R145-D①：窗口内含无父提交（根提交）⇒ 单行 JSON reject，不裸崩。"""
+        s = self._build_sandbox()
+        # 造第二棵根（orphan）并并入 ⇒ base..flip 窗口里出现无父提交
+        self._sh(["git", "checkout", "-q", "--orphan", "orphan-line"], s["repo"])
+        self._sh(["git", "rm", "-rq", "--cached", "."], s["repo"])
+        (s["repo"] / "orphan.txt").write_text("orphan root\n", encoding="utf-8")
+        # 孤儿根也改一个法源件（否则被 window 的法源面路径过滤掉，触发不了）
+        (s["repo"] / "core" / "law" / "terms.toml").write_text(
+            "# orphan-root terms\n", encoding="utf-8")
+        self._sh(["git", "add", "orphan.txt", "core/law/terms.toml"], s["repo"])
+        self._sh(["git", "commit", "-q", "-m", "orphan root"], s["repo"])
+        orphan_root = self._sh(["git", "rev-parse", "HEAD"], s["repo"]).stdout.strip()
+        self._sh(["git", "checkout", "-q", "-f", "--detach", s["flip"]], s["repo"])
+        self._sh(["git", "-c", "user.name=sim-e2e", "-c", "user.email=sim-e2e@localhost",
+                  "merge", "-q", "--allow-unrelated-histories", "-X", "ours",
+                  orphan_root], s["repo"])
+        merged = self._sh(["git", "rev-parse", "HEAD"], s["repo"]).stdout.strip()
+        proc = self._sh([sys.executable, "py/lawcov.py", "window", s["base"], merged],
+                        s["repo"], check=False)
+        lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+        payload = json.loads(lines[-1]) if lines else {}
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertEqual(payload.get("status"), "reject", payload)
+        self.assertIn("无父提交", str(payload.get("detail")), payload)
+
     def test_e2e_page_root_wired_from_law_source(self) -> None:
         s = self._build_sandbox()
         self._pin_law(s["repo"])

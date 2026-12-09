@@ -1555,7 +1555,10 @@ def build_window_packet(before: dict, after: dict, per_commit_changes: list[dict
 
     per_commit_changes＝每笔提交的原始变更项列表（compute_signals 形、带 detail；
     照提交序拼接——取法见 `py/lawcov.py window <起点> <终点>`，与覆盖门同一套
-    snapshot 现算口径）。
+    snapshot 现算口径）。窗口只有一笔时与 build_packet **逐字节相同**，原因很朴素：
+    两路同吃 compute_signals 的同一份清单——它末行本就按 (fact_id, kinds) 排序，
+    本函数不再另排（多笔窗口保持逐笔逐项顺序；顺序对覆盖门无影响，索引按
+    fact_id＋kind 取候选）。
     """
     pol = policy if policy is not None else load_policy()
     c = classify(before, after, pol)
