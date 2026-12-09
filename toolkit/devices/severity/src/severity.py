@@ -307,7 +307,10 @@ def selftest() -> int:
     rec('状态现算·support 但只 S1 → 初步', state_of('S1', 'support', 'x', policy) == '初步')
     rec('状态现算·存活缺边界 → 无结论', state_of('S2', 'support', '', policy) == '无结论')
     with tempfile.TemporaryDirectory() as td:
-        led = _wake.path_unchecked('severe_tests')
+        # R-02：照搬前源码恢复沙箱面（搬前 sandbox=pathreg.Registry(td, …)；搬家那笔写成
+        # _wake.path_unchecked('severe_tests')＝真仓面 ⇒ 自检会往真仓里写账）
+        sandbox = pathreg.Registry(td, registry_path=_wake.registry_path())
+        led = sandbox.path('severe_tests')
         led.parent.mkdir(parents=True, exist_ok=True)
         led.write_text('', encoding='utf-8')
         r1 = append_row(dict(good), led, policy)

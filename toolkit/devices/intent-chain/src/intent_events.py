@@ -241,7 +241,9 @@ def _selftest() -> int:
             ok = False
         except IntentLedgerError:
             print('  [PASS] 参数件缺件必拒（fail-closed）')
-        p = _wake.path_unchecked('core_law') / LEDGER_NAME
+        # R-02：照搬前源码恢复沙箱面（搬前 sb=pathreg.Registry(td, …)；搬家那笔写成真仓面）
+        sb = pathreg.Registry(td, registry_path=_wake.registry_path())
+        p = sb.path('core_law') / LEDGER_NAME
         trans = KIND_OF_ROLE.get('transitioned', '')
         append_event(trans, {'h': 't1:same', 'kappa': '3/4', 'state': 'C'}, path=p)
         state, kappa = hypothesis_state('t1:same', path=p)
@@ -267,7 +269,7 @@ def _selftest() -> int:
             ok = False
         except IntentLedgerError:
             print('  [PASS] 改一字链断（append-only 哈希链）')
-        lp = _wake.path_unchecked('core_law') / ('life' + ACCT_SUFFIX)
+        lp = sb.path('core_law') / ('life' + ACCT_SUFFIX)
         r1 = open_hypothesis('ih:abc', path=lp, params=prm)
         s1, k1 = hypothesis_state('ih:abc', path=lp)
         r2 = open_hypothesis('ih:abc', path=lp, params=prm)
