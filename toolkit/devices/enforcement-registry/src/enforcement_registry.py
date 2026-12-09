@@ -50,7 +50,17 @@ CANDIDATES = ROOT / 'generated' / 'model' / 'enforcement-candidates.tsv'
 MODEL_DIR = ROOT / 'core' / 'mathematical-model'
 GATES_SRC = _wake.path('gates_src')
 SELF_GATE = '执法登记'
-SCAN_GLOBS = ('py/*.py', 'py/hooks/*', 'py/ironbird/*.py', 'py/eyes/*.py', 'py/witness/*.toml', 'runtime/sihruntime/*.py')
+#: 扫描面（按键取；老样式表已删）。每项＝（登记键, 片段…, 样式）——片段一段一个参数。
+#: 设备面按**登记面**逐设备取 src（各设备 src 一层的扁平模块＋包下一层，与旧面
+#: py/*.py＋py/ironbird/*.py＋py/eyes/*.py 同款）；见证夹具、运行时 sihruntime、
+#: 仍留 py/ 的引导与总台面各按自己的键取。**旧提交钩子（已退役）不在面内**。
+SCAN_SURFACE: tuple[tuple[str, ...], ...] = (
+    ('toolkit_devices', '*', 'src', '*.py'),
+    ('toolkit_devices', '*', 'src', '*', '*.py'),
+    ('witness_fixtures', '*.toml'),
+    ('runtime_sihruntime', '*.py'),
+    ('py_face', '*.py'),
+)
 SEED_FACTS = ('AGT-05', 'AGT-08', 'AGT-12', 'AGT-14', 'AGT-18', 'AGT-19', 'AGT-20', 'CTX-10', 'CTX-15', 'CTX-16', 'CTX-18', 'CTX-22', 'CTX-23')
 ENTRY_KEYS = frozenset({'fact_id', 'book', 'enforcers', 'tests', 'watchers', 'status', 'note', 'upgrade_when', 'deadline', 'ruling'})
 TEST_KEYS = frozenset({'type', 'ref', 'runned_by'})
@@ -501,9 +511,15 @@ def verify_problems(registry_path: Path, model_dir: Path, ledger_path: Path | No
 
 def _scan_sites() -> list[Path]:
     out: list[Path] = []
-    for pattern in SCAN_GLOBS:
-        out += sorted(ROOT.glob(pattern))
-    return out
+    for entry in SCAN_SURFACE:
+        base = _wake.path(entry[0])
+        pattern = '/'.join(entry[1:])
+        try:
+            hits = sorted(base.glob(pattern))
+        except (OSError, ValueError):
+            continue
+        out += [h for h in hits if h.is_file()]
+    return sorted(set(out))
 _ID_LEFT_CHARS = frozenset('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-')
 
 def _formula_id_trie(formula_ids) -> dict:

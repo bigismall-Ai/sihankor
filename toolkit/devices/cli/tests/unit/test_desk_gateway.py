@@ -289,6 +289,8 @@ class TestLedgerScrub(unittest.TestCase):
         ticket = _json.loads(made['env']['SIH_LEDGER_MODE_SESSION'])
         self.assertTrue(str(ticket['by']).startswith('sim-'))
         self.assertTrue(str(ticket['ticket']).startswith('sim-'))
+        self.assertNotIn('sim-sim', str(ticket['by']))          # 单一前缀
+        self.assertEqual(str(ticket['ticket']), 'sim-runner')
         self.assertRegex(str(ticket['at']), r'^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$')
         self.assertNotEqual(ticket['at'], '2026-12-09T00:00:00Z')
 
@@ -307,6 +309,38 @@ class TestLedgerScrub(unittest.TestCase):
             pairing.is_production_root = original
         after = set(_glob.glob(_os.path.join(tempdir, 'sih-test-ledger-*')))
         self.assertEqual(after - before, set())
+
+
+class TestLedgerTicketDelivery(unittest.TestCase):
+    """B-15c：票的 id 串走 SIH_DESK_TICKET；登记面读不出＝该件记红。"""
+
+    def test_child_patch_carries_ticket_id_only(self):
+        import runtime_tests as rt
+        original = rt._wake_decl
+        rt._wake_decl = lambda rel: ({'tool': 'runtime-tests', 'ledger': 'sandbox'}, '')
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._wake_decl = original
+        self.assertEqual(why, '')
+        self.assertEqual(patch['SIH_DESK_TICKET'], 'sim-runner')
+        self.assertNotIn('{', str(patch['SIH_DESK_TICKET']))     # 不是整张票的 JSON
+        self.assertIn('page_root', patch['SIH_DESK_LEDGER'])
+
+    def test_registry_unreadable_is_violation(self):
+        import runtime_tests as rt
+        original = rt._ledger_env_names
+
+        def boom():
+            raise rt.LedgerEnvError('登记面读不出（core/paths.toml）：测试替身')
+        rt._ledger_env_names = boom
+        try:
+            patch, why = rt._ledger_child_env('engine/runtime/tests/unit/test_accept_env.py')
+        finally:
+            rt._ledger_env_names = original
+        self.assertEqual(patch, {})
+        self.assertIn('违例', why)
+        self.assertIn('登记面读不出', why)
 
 
 if __name__ == '__main__':
