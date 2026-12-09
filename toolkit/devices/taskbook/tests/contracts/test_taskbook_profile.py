@@ -31,8 +31,8 @@ TB = _load_taskbook()
 OLD_EXAM_GLOBS = ['runtime/tests/test_*.py', 'runtime/proofs/**']
 OLD_EXAM_CWD = '.'
 OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=runtime', sys.executable, '-m', 'unittest', 'discover', '-s', 'runtime/tests', '-p', 'test_taskbook_profile.py']
-OLD_GATES_CMD = ['python3', _wake.path("gates_src")]
-OLD_SUPPLEMENT_CMD = [['python3', _wake.path("file_py_guide_py"), '--agents'], ['git', 'diff', '--exit-code', '--', 'AGENTS.md'], ['python3', 'runtime/bin/sih', 'handbook', '--check']]
+OLD_GATES_CMD = ['python3', 'py/gates.py']
+OLD_SUPPLEMENT_CMD = [['python3', 'py/guide.py', '--agents'], ['git', 'diff', '--exit-code', '--', 'AGENTS.md'], ['python3', 'runtime/bin/sih', 'handbook', '--check']]
 
 class ProfileBase(unittest.TestCase):
 
@@ -50,7 +50,7 @@ class TestProfileParse(ProfileBase):
         prof = self.policy['collect']['profile']['sihankor']
         self.assertEqual(prof['exam_glob'], OLD_EXAM_GLOBS)
         self.assertEqual(prof['exam_cwd'], OLD_EXAM_CWD)
-        self.assertEqual(TB.expand_cmd(prof['exam_run_cmd'], exam='test_taskbook_profile', exam_path=_wake.path("toolkit_devices") / "taskbook/tests/contracts/test_taskbook_profile.py"), OLD_EXAM_RUN_CMD)
+        self.assertEqual(TB.expand_cmd(prof['exam_run_cmd'], exam='test_taskbook_profile', exam_path='runtime/tests/test_taskbook_profile.py'), OLD_EXAM_RUN_CMD)
         self.assertEqual(prof['gates_cmd'], OLD_GATES_CMD)
         self.assertEqual(prof['gates_pass'], 'same_as_first')
         self.assertEqual(prof['supplement_cmd'], OLD_SUPPLEMENT_CMD)
@@ -108,7 +108,7 @@ class TestProfileFailClosed(ProfileBase):
         """④ 防降级：profile 声明含 skip／空命令→拒载（不许跳过检查）。"""
 
         def mutate_skip(text):
-            return text.replace('gates_cmd = ["python3", _wake.path("gates_src")]\ngates_pass = "same_as_first"', 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)
+            return text.replace('gates_cmd = ["python3", "py/gates.py"]\ngates_pass = "same_as_first"', 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)
         msg = self._load_mutated(mutate_skip)
         self.assertIn('skip', msg)
 
@@ -118,7 +118,7 @@ class TestProfileFailClosed(ProfileBase):
         self.assertIn('exam_run_cmd', msg2)
 
         def mutate_blank(text):
-            return text.replace('supplement_cmd = [\n  ["python3", _wake.path("file_py_guide_py"), "--agents"],', 'supplement_cmd = [\n  [""],', 1)
+            return text.replace('supplement_cmd = [\n  ["python3", "py/guide.py", "--agents"],', 'supplement_cmd = [\n  [""],', 1)
         msg3 = self._load_mutated(mutate_blank)
         self.assertIn('supplement_cmd', msg3)
 
@@ -170,7 +170,7 @@ class TestSupplementProfileWiring(ProfileBase):
             wt = Path(td)
             marker = wt / 'profile-ran.marker'
             fake = {'supplement_cmd': [[sys.executable, '-c', "open(%r, 'w').write('ran')" % str(marker)]], 'supplement_restore_paths': [], 'supplement_restore_after': 0}
-            legacy = TB.check_supplement(self.policy, wt, ['python3', _wake.path("file_py_guide_py"), '--agents'], ['python3', 'runtime/bin/sih', 'handbook', '--check'])
+            legacy = TB.check_supplement(self.policy, wt, ['python3', 'py/guide.py', '--agents'], ['python3', 'runtime/bin/sih', 'handbook', '--check'])
             self.assertFalse(legacy['ok'], '旧链在夹具仓应当红（无 py/guide.py）')
             self.assertFalse(marker.exists(), '旧链不该产出 profile 标记')
             res = TB.check_supplement(self.policy, wt, None, None, profile=fake, require_profile=True)

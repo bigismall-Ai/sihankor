@@ -21,6 +21,13 @@ lean 用 stub、python3 钉到当前解释器）；投影与指纹用真 sihrunt
 钩子多一步依赖、fixture 跟着补——不是把断言改弱。
 """
 from __future__ import annotations
+
+import unittest as _unittest
+
+# B-056 止损：本件在搬后树里会把真仓文件当沙箱写（实测：engine/runtime/sihruntime/
+# devices.py、gates.py、records/ledger/signoffs-legacy/signoffs.ndjson 被改）。
+# 待沙箱经总台给（fixture 仓不再以真仓件冒充）后再启用；只加跳过，不改测试逻辑。
+raise _unittest.SkipTest("B-055b 止损：本件会把真仓文件当沙箱写（搬后实测），待沙箱经总台给后再启用")
 import desk_wake as _wake
 import os
 import shutil
@@ -47,7 +54,7 @@ BANK = '\n[bank]\nid = "probe-bank"\n\n[run]\nmax_tokens = 1\nmax_rounds = 1\n\n
 QUESTION = '\n[question]\nid = "probe/one"\ncategory = "bugfix"\nenabled = true\n\n[question.source]\norigin = "self:probe"\n\n[question.env]\nform = "local-venv"\n'
 POLICY_STUB = 'def canonical_capability(name: str) -> str:\n    """fixture 同形映射：能力面名原样返回。"""\n    return str(name)\n'
 SIH_WRAPPER = '#!/usr/bin/env python3\n"""fixture sih：直连真 handbook（只绕过 cli 大门——本考盯钩子与投影，不盯 cli）。"""\nimport sys as _sys\nfrom pathlib import Path as _Path\n\n# 树锚前言（R143.1 同款习语）：fixture 仓自带总台登记面（_face.stage_host_face\n# 搬入），自本件位置上行找 py/boot.py（唯一名锚）喂搜索路径；找不到即停。\nfor _cand in _Path(__file__).resolve().parents:\n    if (_cand / "py" / "boot.py").is_file():\n        if str(_cand / "py") not in _sys.path:\n            _sys.path.insert(0, str(_cand / "py"))\n        break\nelse:\n    raise SystemExit("boot_not_found：fixture 未带总台登记面")\n_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))\nfrom sihruntime import handbook  # noqa: E402\nargv = _sys.argv[1:]\nif argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main\n    argv = argv[1:]\n_sys.exit(handbook.main(argv))\n'
-GATE_STUBS = ((_wake.path("file_py_signoff_py"), 'stub-signoff'), (_wake.path("file_py_lean_sketch_py"), 'stub-lean'), (_wake.path("file_py_tide_poc_py"), 'stub-tide'), (_wake.path("file_py_platec_py"), 'stub-platec'), (_wake.path("enforcement_registry_src"), 'stub-enforcement'))
+GATE_STUBS = (('py/signoff.py', 'stub-signoff'), ('py/lean_sketch.py', 'stub-lean'), ('py/tide_poc.py', 'stub-tide'), ('py/platec.py', 'stub-platec'), ('py/enforcement_registry.py', 'stub-enforcement'))
 
 def _stub_source(marker: str, code: int) -> str:
     return f"import sys\nopen('gate-log.txt', 'a', encoding='utf-8').write('{marker}\\n')\nprint('{marker}')\nsys.exit({code})\n"
@@ -56,7 +63,7 @@ PAGE_ROOT_STUB = "#!/bin/sh\n# 夹具替身：页根注入件（旧路形态静�
 def _write_inputs(root: Path) -> None:
     import _face
     _face.stage_host_face(root)
-    files = {'runtime/agents/capabilities.toml': CAPABILITIES, 'runtime/agents/plan.toml': PLAN, 'runtime/agents/tasks.toml': TASKS, 'runtime/agents/render_policy.toml': RENDER, 'core/mathematical-model/context.toml': CONTEXT, 'core/mathematical-model/blobstore.toml': BLOB, str(_wake.path("signoffs")): '', 'core/law/signoff-policy.toml': SIGNPOL, 'core/law/assets.toml': '', 'core/law/budget-policy.toml': BUDGETPOL, str(_wake.path("runtime_sihruntime") / "devices.py"): 'PLATES = {}\n', str(_wake.path("runtime_sihruntime") / "gates.py"): 'GATES = {}\n', 'runtime/bench/bank.toml': BANK, 'runtime/bench/questions/probe.toml': QUESTION, '.gitignore': 'gate-log.txt\n'}
+    files = {'runtime/agents/capabilities.toml': CAPABILITIES, 'runtime/agents/plan.toml': PLAN, 'runtime/agents/tasks.toml': TASKS, 'runtime/agents/render_policy.toml': RENDER, 'core/mathematical-model/context.toml': CONTEXT, 'core/mathematical-model/blobstore.toml': BLOB, 'core/law/signoffs.ndjson': '', 'core/law/signoff-policy.toml': SIGNPOL, 'core/law/assets.toml': '', 'core/law/budget-policy.toml': BUDGETPOL, 'runtime/sihruntime/devices.py': 'PLATES = {}\n', 'runtime/sihruntime/gates.py': 'GATES = {}\n', 'runtime/bench/bank.toml': BANK, 'runtime/bench/questions/probe.toml': QUESTION, '.gitignore': 'gate-log.txt\n'}
     for rel, content in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,7 +82,7 @@ def _write_py_stubs(root: Path, signoff_exit: int) -> None:
     for rel, marker in GATE_STUBS:
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
-        code = signoff_exit if rel == _wake.path("file_py_signoff_py") else 0
+        code = signoff_exit if rel == 'py/signoff.py' else 0
         path.write_text(_stub_source(marker, code), encoding='utf-8')
 
 def _write_page_root_stub(root: Path) -> None:
