@@ -6,7 +6,7 @@
   二、页账形态、环境无 `SIH_LEDGER_HOME` ⇒ 经注入件取**法源页根**并注入本进程读；
   三、页账形态、环境里另有一个**不一致**的 `SIH_LEDGER_HOME` ⇒ 明报红
       （单行 JSON reject、非零退出）——不许静默二选一；一致 ⇒ 无差别；
-  四、端到端（子进程真跑 `python3 py/lawcov.py check`）：零 `SIH_LEDGER_*`、空 HOME
+  四、端到端（子进程真跑 `python3 -m lawcov check`）：零 `SIH_LEDGER_*`、空 HOME
       沙箱、法源页根钉到沙箱克隆 ⇒ 读得到沙箱页并按覆盖出读数（签前红、签后绿、
       环境值不一致红）。
 
@@ -26,9 +26,10 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path('runtime_tests_fixtures')))
 import lawcov
 from _ledger_mode import mode_policy_doc
 ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_LEDGER_HOME', 'SIH_PAGE_LEDGER', 'SIH_PAGE_LEDGER_READ', 'SIH_SIGNOFF_PAGE_LEDGER', 'SIH_SIGNOFF_PAGE_READ', 'SIH_LEDGER_WRITE_AUTHORIZED', 'SIH_LEDGER_CUTOVER_AUTHORIZED', 'SIH_LEDGER_WRITER_REHEARSAL', 'SIH_LEDGER_MODE_SESSION')
@@ -128,9 +129,9 @@ class WiringStateTests(WiringBase):
         self.assertIn('页根取不到', str(ctx.exception))
 
 class SandboxE2ETests(WiringBase):
-    """四：端到端——子进程真跑 `python3 py/lawcov.py check`（零 SIH_LEDGER_*）。
+    """四：端到端——子进程真跑 `python3 -m lawcov check`（零 SIH_LEDGER_*）。
 
-    做法：沙箱＝真 git 检出（仓内 py/core 的一份拷贝，含 lawcov 与签收件本体），
+    做法：沙箱＝仓的一次性克隆（树外，--shared 不复制对象；被测件与装配面都在），
     两笔提交（base→flip 改政策件）；法源件工作树改形钉页账形态＋生产对指沙箱
     （未提交——lawcov 的模式判读读工作树法源，覆盖分析读 git 提交，两边各取所需）；
     页账初始化（init→建库→migrate genesis）；给 flip 的变更造包并按页账形态正常签
@@ -147,7 +148,7 @@ class SandboxE2ETests(WiringBase):
 
     def _sh(self, args, cwd, env_extra=None, check=True):
         env = {k: v for k, v in os.environ.items() if not k.startswith('SIH_LEDGER_')}
-        env.update({'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp), 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_OPTIONAL_LOCKS': '0', 'PYTHONPATH': 'py'})
+        env.update({'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp), 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_OPTIONAL_LOCKS': '0'})
         (self.tmp / 'home').mkdir(exist_ok=True)
         env.update(env_extra or {})
         proc = subprocess.run(args, cwd=str(cwd), env=env, capture_output=True, text=True)
@@ -155,16 +156,27 @@ class SandboxE2ETests(WiringBase):
             raise AssertionError(f"沙箱步骤失败：{' '.join(map(str, args))}\nrc={proc.returncode}\nstdout={proc.stdout[-600:]}\nstderr={proc.stderr[-600:]}")
         return proc
 
+    def _spawn(self, spec, cwd, env_extra=None):
+        """起被测子进程：经总台 spawn（唤醒上下文与导入面由总台给，本件不拼 PYTHONPATH）。"""
+        import desk_gateway as _desk
+        (self.tmp / 'home').mkdir(exist_ok=True)
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp), 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_OPTIONAL_LOCKS': '0'}
+        env.update(env_extra or {})
+        spec = dict(spec)
+        spec.update({'argv': list(spec.get('argv') or []), 'env': env, 'cwd': str(cwd), 'project_dir': str(cwd)})
+        res = _desk.spawn(spec)
+        streams = res.get('streams') or {}
+        code = res.get('device_exit_code')
+        return SimpleNamespace(returncode=int(code) if isinstance(code, int) else 2, stdout=streams.get('stdout') or '', stderr=streams.get('stderr') or '', envelope=res)
+
     def _build_sandbox(self) -> dict:
         s = self.tmp / 'repo'
-        s.mkdir()
-        shutil.copytree(REPO / 'py', s / 'py', ignore=shutil.ignore_patterns('__pycache__'))
-        shutil.copytree(REPO / 'core', s / 'core', ignore=shutil.ignore_patterns('__pycache__'))
+        # 沙箱＝仓的一次性克隆（树外）：被测件与装配面都在（不复制对象，不改源仓）。
+        self._sh(['git', 'clone', '--shared', '--quiet', str(REPO), str(s)], self.tmp)
         self._register_rehearsal_identity(s)
-        self._sh(['git', 'init', '-q'], s)
         self._sh(['git', 'config', 'user.name', 'sim-e2e'], s)
         self._sh(['git', 'config', 'user.email', 'sim-e2e@localhost'], s)
-        self._sh(['git', 'add', 'py', 'core'], s)
+        self._sh(['git', 'add', 'toolkit/devices/ledger/src/page_ledger/migrate_signoffs.py'], s)
         self._sh(['git', 'commit', '-q', '-m', 'base'], s)
         base = self._sh(['git', 'rev-parse', 'HEAD'], s).stdout.strip()
         law = s / 'core' / 'law' / 'ledger-policy.toml'
@@ -180,7 +192,7 @@ class SandboxE2ETests(WiringBase):
         改法与工单 ③ 同一性质（只改一次性沙箱里的件）：实时 human／retract 分支
         各加一支 `sim-` 前缀 → by=签署人、via=signoff（明标演练签）；锚不唯一即拒。
         """
-        target = s / 'py' / 'page_ledger' / 'migrate_signoffs.py'
+        target = s / 'toolkit' / 'devices' / 'ledger' / 'src' / 'page_ledger' / 'migrate_signoffs.py'
         text = target.read_text(encoding='utf-8')
         human_anchor = '        if signer == "moc":\n            out["by"], out["via"] = "moc", VIA_SIGNOFF\n        elif _is_agent_recorded(signer):\n            out["by"], out["via"] = "moc", LEGACY_AGENT_VIA\n            if row["kind"] == "signoff_rejected" or retracted:'
         human_patched = '        if isinstance(signer, str) and signer.startswith("sim-"):\n            # 演练身份登记（R130.3 次序演练夹具专用：sim- 前缀＝明标演练签；\n            # 生产仓内代码不含本支——见仓内原版 _attribute）\n            out["by"], out["via"] = signer, VIA_SIGNOFF\n        elif signer == "moc":\n            out["by"], out["via"] = "moc", VIA_SIGNOFF\n        elif _is_agent_recorded(signer):\n            out["by"], out["via"] = "moc", LEGACY_AGENT_VIA\n            if row["kind"] == "signoff_rejected" or retracted:'
@@ -211,7 +223,7 @@ class SandboxE2ETests(WiringBase):
         law.write_text(text, encoding='utf-8')
 
     def _lawcov(self, s: Path, base: str, env_extra=None):
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'check', '--base', base], s, env_extra=env_extra, check=False)
+        proc = self._spawn({'module': 'lawcov', 'argv': ['check', '--base', base]}, s, env_extra=env_extra)
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1]) if lines else {}
         return (proc.returncode, payload, proc.stdout)
@@ -219,7 +231,7 @@ class SandboxE2ETests(WiringBase):
     def test_window_subcommand_lists_per_commit_changes(self) -> None:
         """R130.3(8)：`lawcov.py window <起点> <终点>` 逐笔列变更项（造包的机械取法）。"""
         s = self._build_sandbox()
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'window', s['base'], s['flip']], s['repo'])
+        proc = self._spawn({'module': 'lawcov', 'argv': ['window', s['base'], s['flip']]}, s['repo'])
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1])
         self.assertEqual(payload.get('status'), 'ok', payload)
@@ -252,7 +264,7 @@ class SandboxE2ETests(WiringBase):
         self._sh(['git', 'checkout', '-q', '-f', '--detach', s['flip']], s['repo'])
         self._sh(['git', '-c', 'user.name=sim-e2e', '-c', 'user.email=sim-e2e@localhost', 'merge', '-q', '--allow-unrelated-histories', '-X', 'ours', orphan_root], s['repo'])
         merged = self._sh(['git', 'rev-parse', 'HEAD'], s['repo']).stdout.strip()
-        proc = self._sh([sys.executable, 'py/lawcov.py', 'window', s['base'], merged], s['repo'], check=False)
+        proc = self._spawn({'module': 'lawcov', 'argv': ['window', s['base'], merged]}, s['repo'])
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
         payload = json.loads(lines[-1]) if lines else {}
         self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
@@ -265,10 +277,10 @@ class SandboxE2ETests(WiringBase):
         page = self.tmp / 'page'
         db = self.tmp / 'db' / 'ledger.sqlite'
         db.parent.mkdir(parents=True, exist_ok=True)
-        self._sh([sys.executable, '-m', 'page_ledger.cli', 'init', '--root', str(page)], s['repo'])
-        self._sh([sys.executable, '-c', f"import sqlite3,sys;sys.path.insert(0,'py');import ledgerdb;sqlite3.connect('{db}').close();c=ledgerdb.connect('{db}',ledgerdb.load_policy());ledgerdb.init_db(c);c.close()"], s['repo'], env_extra={'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
-        self._sh([sys.executable, '-m', 'page_ledger.cli', 'migrate', '--db', str(db), '--root', str(page), '--archive', str(self.tmp / 'archive.ndjson')], s['repo'], env_extra={'SIH_LEDGER_CUTOVER_AUTHORIZED': '1', 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
-        proc = self._sh([sys.executable, '-c', "import sys;sys.path.insert(0,'py');import lawcov, signoff;before = lawcov.snapshot(sys.argv[1]);after = lawcov.snapshot(sys.argv[2]);pol = signoff.load_policy();cls = signoff.classify(before, after, pol);packet = signoff.build_packet(before, after, cls, pol);signoff.write_packet_file(packet, 'sim-e2e-pageroot', pol);print(packet['packet_hash'])", s['base'], s['flip']], s['repo'])
+        self._spawn({'module': 'page_ledger.cli', 'argv': ['init', '--root', str(page)]}, s['repo'])
+        self._spawn({'code': f"import sqlite3,sys;sys.path.insert(0,'py');import ledgerdb;sqlite3.connect('{db}').close();c=ledgerdb.connect('{db}',ledgerdb.load_policy());ledgerdb.init_db(c);c.close()"}, s['repo'], env_extra={'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
+        self._spawn({'module': 'page_ledger.cli', 'argv': ['migrate', '--db', str(db), '--root', str(page), '--archive', str(self.tmp / 'archive.ndjson')]}, s['repo'], env_extra={'SIH_LEDGER_CUTOVER_AUTHORIZED': '1', 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
+        proc = self._spawn({'code': "import sys;sys.path.insert(0,'py');import lawcov, signoff;before = lawcov.snapshot(sys.argv[1]);after = lawcov.snapshot(sys.argv[2]);pol = signoff.load_policy();cls = signoff.classify(before, after, pol);packet = signoff.build_packet(before, after, cls, pol);signoff.write_packet_file(packet, 'sim-e2e-pageroot', pol);print(packet['packet_hash'])", 'argv': [s['base'], s['flip']]}, s['repo'])
         packet_hash = proc.stdout.strip().splitlines()[-1]
         self.assertTrue(packet_hash.startswith('ph:'), packet_hash)
         code, payload, out = self._lawcov(s['repo'], s['base'])
@@ -276,7 +288,7 @@ class SandboxE2ETests(WiringBase):
         self.assertEqual(payload.get('status'), 'reject', out)
         self.assertEqual(payload['detail']['red_commits'], [s['flip']], out)
         self.assertNotIn('无页根', out, '页根应经注入件取到，不许报缺页根')
-        proc = self._sh([sys.executable, 'py/signoff.py', 'sign', packet_hash, '--by', 'sim-e2e', '--reason', '明标演练签（R130.3(2) 端到端考题，非真人签）'], s['repo'], env_extra={'SIH_LEDGER_HOME': str(page), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
+        proc = self._spawn({'module': 'signoff', 'argv': ['sign', packet_hash, '--by', 'sim-e2e', '--reason', '明标演练签（R130.3(2) 端到端考题，非真人签）']}, s['repo'], env_extra={'SIH_LEDGER_HOME': str(page), 'SIH_LEDGER_WRITE_AUTHORIZED': '1'})
         self.assertIn('"status": "ok"', proc.stdout, proc.stdout[-400:])
         self.assertIn('human_signed', proc.stdout, proc.stdout[-400:])
         code, payload, out = self._lawcov(s['repo'], s['base'])
