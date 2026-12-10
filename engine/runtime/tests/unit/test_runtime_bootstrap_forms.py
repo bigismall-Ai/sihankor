@@ -61,7 +61,7 @@ class SandboxRootIsSandboxRoot(unittest.TestCase):
 import re
 _PATTERNS = ((re.compile('parents\\[\\s*[2-9]\\s*\\]'), '数父目录（parents[N≥2]）'), (re.compile('(\\.parent\\s*){2,}'), '连写 .parent'), (re.compile('\\b(REPO|ROOT)\\s*=\\s*[A-Za-z_][A-Za-z0-9_]*\\.parent\\b\\s*(#.*)?$'), '两步找仓根（VAR = VAR.parent）'), (re.compile('/\\s*[\\"\']py[\\"\']'), '手写 "py" 位置段'), (re.compile('/\\s*[\\"\']agents[\\"\']'), '手写 "agents" 位置段'))
 _PREAMBLE_LINES = ('if (_cand / "py" / "boot.py").is_file():', 'if str(_cand / "py") not in _sys.path:', '_sys.path.insert(0, str(_cand / "py"))')
-_WHITELIST = {'bin/sih': {'连写 .parent': '树锚（runtime 树内一级，非找仓根）：bin/sih 的树面插入，非本批 C1/C2 找根对象'}, 'sihruntime/engine.py': {'连写 .parent': '树锚（＝runtime 树根，非找仓根）：本件非 C1（树内相对），转写候统一批'}, 'sihruntime/exec_audit.py': {'连写 .parent': '树锚（＝runtime 树根）：reports/frozen 数据位在树内，非找仓根（agents 位已改 runtime_config 键）'}, 'bench/swebench/official_grade.py': {'两步找仓根（VAR = VAR.parent）': '树内一级（bench 目录→runtime 树，非找仓根）'}, 'proofs/chain-verify-family-faithful.py': {'两步找仓根（VAR = VAR.parent）': 'proofs 搬迁表逐件行受阻（验证器祖先/子行重叠红）——R143.4 先补行再转，转写顺延下一批', '手写 "py" 位置段': '同上：proofs 簇整簇顺延（ironbird/py 面），行落即转'}}
+_WHITELIST = {'bin/sih': {'连写 .parent': '树锚（runtime 树内一级，非找仓根）：bin/sih 的树面插入，非本批 C1/C2 找根对象'}, 'sihruntime/engine.py': {'连写 .parent': '树锚（＝runtime 树根，非找仓根）：本件非 C1（树内相对），转写候统一批'}, 'sihruntime/exec_audit.py': {'连写 .parent': '树锚（＝runtime 树根）：reports/frozen 数据位在树内，非找仓根（agents 位已改 runtime_config 键）'}, 'proofs/chain-verify-family-faithful.py': {'两步找仓根（VAR = VAR.parent）': 'proofs 搬迁表逐件行受阻（验证器祖先/子行重叠红）——R143.4 先补行再转，转写顺延下一批', '手写 "py" 位置段': '同上：proofs 簇整簇顺延（ironbird/py 面），行落即转'}}
 
 class NoParentCountingInRuntimeSources(unittest.TestCase):
     """runtime 非测试程序件：不数父目录找仓根、不手写 "py" 段（白名单逐件带理由）。"""
