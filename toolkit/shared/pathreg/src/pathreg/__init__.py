@@ -25,6 +25,7 @@ __all__ = [
     "Registry",
     "registry",
     "EXCEPTION_KINDS",
+    "LEGACY_NAME_KEYS",
 ]
 
 REGISTRY_REL = PurePosixPath("core") / "paths.toml"
@@ -34,6 +35,10 @@ REGISTRY_REL = PurePosixPath("core") / "paths.toml"
 #: non_path＝非路径值（环境变量名／裸文件名）；model_blob＝模型 blob 位（归属待裁）。
 EXCEPTION_KINDS = frozenset({"glob", "absolute", "external", "non_path", "model_blob"})
 EXCEPTION_KEYS = ("pattern", "kind", "reason", "owner")
+
+#: 老名对照表（``[[legacy_name]]``）行字段闭集：d1d9a32f 起（R332）。
+#: old＝搬家前那把键的旧 current（仓根相对串）；key＝现表里的键 id。
+LEGACY_NAME_KEYS = ("old", "key")
 
 
 class PathregError(Exception):
@@ -69,6 +74,7 @@ class Registry:
             raise PathregError("registry_read", "逻辑路径源无 [[paths]] 行")
         self._rows = {str(row["id"]): row for row in rows if isinstance(row, dict) and "id" in row}
         self._exceptions = self._read_exceptions(doc)
+        self._legacy_names = self._read_legacy_names(doc)
 
     @staticmethod
     def _read_exceptions(doc: dict) -> dict[str, dict]:
@@ -107,6 +113,80 @@ class Registry:
                     f"失败关闭）",
                 )
             out[pattern] = row
+        return out
+
+    def _read_legacy_names(self, doc: dict) -> dict[str, str]:
+        """读老名对照表（``[[legacy_name]]``）：旧 current 串 → 现键 id（R332）。
+
+        表只作**解析别名**：老位串今天在盘上可以没有残留，命中即按现键解析
+        （老位 → 现位），不加存在性检查。表缺这一段时返回空字典，解析行为与
+        未加本段之前逐字相同。
+
+        装载期五闸（一律 ``registry_read`` 失败关闭）：
+            ① ``old`` 重复（同串两条＝后一条悄悄盖掉前一条）；
+            ② ``old`` 等于任何一把键的 ``current``（整仓根键 ``.`` 不算）；
+            ③ ``key`` 指不到任何一把键；
+            ④ ``old`` 不是规范的仓根相对串（空串／绝对路径／``..``／反斜杠）；
+            ⑤ 块缺字段或多出未知字段。
+        """
+        raw = doc.get("legacy_name", [])
+        if raw is None:
+            raw = []
+        if not isinstance(raw, list):
+            raise PathregError("registry_read", "老名对照表 [[legacy_name]] 必须是数组")
+        currents: set[PurePosixPath] = set()
+        for row in self._rows.values():
+            current = PurePosixPath(str(row.get("current") or "."))
+            if current != PurePosixPath("."):
+                currents.add(current)
+        out: dict[str, str] = {}
+        for row in raw:
+            if not isinstance(row, dict):
+                raise PathregError("registry_read", "老名对照表行必须是表")
+            unknown = sorted(set(row) - set(LEGACY_NAME_KEYS))
+            if unknown:
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表行含未知字段 {unknown}：{row!r}（字段闭集＝{list(LEGACY_NAME_KEYS)}）",
+                )
+            missing = [key for key in LEGACY_NAME_KEYS if not str(row.get(key) or "").strip()]
+            if missing:
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表行缺必需字段 {missing}：{row!r}",
+                )
+            old = str(row["old"]).strip()
+            key = str(row["key"]).strip()
+            posix = PurePosixPath(old)
+            if (
+                not old
+                or posix.is_absolute()
+                or posix == PurePosixPath(".")
+                or "\\" in old
+                or "\x00" in old
+                or ".." in posix.parts
+                or posix.as_posix() != old
+            ):
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表 old 不是规范的仓根相对串：{old!r}",
+                )
+            if old in out:
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表 old 重复：{old!r}（同串两条＝后一条悄悄盖掉前一条，失败关闭）",
+                )
+            if posix in currents:
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表 old 撞现名：{old!r} 已是某把键的 current（别名会顶掉活键，失败关闭）",
+                )
+            if key not in self._rows:
+                raise PathregError(
+                    "registry_read",
+                    f"老名对照表 key 指不到任何一把键：{key!r}（old＝{old!r}）",
+                )
+            out[old] = key
         return out
 
     # ---- 内部 ----
@@ -221,11 +301,12 @@ class Registry:
     def resolve_declared(self, rel: str) -> Path:
         """把**法源件／注册表里登记的仓根相对串**按键解析（更正二口径）。
 
-        命中规则：等于某文件键的 ``current``，或落在某目录键的 ``current`` 之下
-        （取最长前缀）→ 用该键解析（环境变量覆盖、布局切换都跟着键走）。
-        目录键并列（多个键 current 相同且同为最长前缀）→ ``declared_ambiguous``
-        失败关闭，消息列出并列键（先指明键再消费）。对不上任何键 →
-        ``declared_unregistered`` 失败关闭。
+        命中规则（R332 起）：①等于某文件键的 ``current``；②老名对照表里 ``old``
+        全等，或 ``old`` 作目录前缀带余段（取最长）；③落在某目录键的 ``current``
+        之下（取最长前缀）。命中后用该键解析（环境变量覆盖、布局切换、封存状态
+        都跟着键走；封存键走 ``blocked_key``，不兜底成字面路径）。并列 →
+        ``declared_ambiguous`` 失败关闭，消息列出并列键（先指明键再消费）。
+        对不上任何键 → ``declared_unregistered`` 失败关闭。
 
         语义：**只解析不查件**（同 :meth:`path`）——目标可能尚未落盘；调用方自己
         做存在性判断。这样文件键 ``on_missing=fail`` 不会在这里抢先抛错，调用方
@@ -235,8 +316,28 @@ class Registry:
         posix = PurePosixPath(text)
         if not text or posix.is_absolute() or "\\" in text or ".." in posix.parts:
             raise PathregError("invalid_input", f"非法仓根相对串 {rel!r}")
+        # ② 老名（R332：全等优先，其次老名作目录前缀带余段，多个命中取最长）。
+        legacy = self._legacy_names
+        if legacy:
+            exact_key = legacy.get(text)
+            if exact_key is not None:
+                return self.path(exact_key)
+            best_size = -1
+            best: list[tuple[str, str]] = []
+            for old, key in legacy.items():
+                old_posix = PurePosixPath(old)
+                if old_posix in posix.parents:
+                    remainder = "/".join(posix.parts[len(old_posix.parts):])
+                    size = len(old_posix.parts)
+                    if size > best_size:
+                        best_size, best = size, [(key, remainder)]
+                    elif size == best_size:
+                        best.append((key, remainder))
+            if best:
+                return self._resolve_best(rel, best)
+        # ③ 目录键最长前缀（现行规则）。
         best_size = -1
-        best: list[tuple[str, str]] = []  # [(键, 余下相对串)]
+        best: list[tuple[str, str]] = []
         for key, row in self._rows.items():
             current = PurePosixPath(str(row.get("current") or "."))
             if current == PurePosixPath("."):
@@ -258,6 +359,10 @@ class Registry:
                 "declared_unregistered",
                 f"登记的仓根相对串 {rel!r} 对不上任何逻辑键（先加键再消费）",
             )
+        return self._resolve_best(rel, best)
+
+    def _resolve_best(self, rel: str, best: list[tuple[str, str]]) -> Path:
+        """多个命中同长度并列 → ``declared_ambiguous``；唯一命中按键解析。"""
         if len(best) > 1:
             raise PathregError(
                 "declared_ambiguous",
