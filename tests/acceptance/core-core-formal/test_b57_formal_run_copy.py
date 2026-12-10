@@ -37,9 +37,12 @@ REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 FORMAL = _wake.path('core_formal')
 SPEC = _wake.path('core_formal') / 'closure-gate.tla'
-MAKER = FORMAL / 'make_run_copy.py'
-LANDED_RUN_COPY = FORMAL / 'tlc-b51' / 'ClosureGate-run-copy.tla'
-LANDED_DIFF = FORMAL / 'tlc-b51' / 'run-copy.diff'
+# 机械件已搬到 toolkit/devices/formal/src/；TLC 运行件已搬到 records/formal-runs/tlc-b51/
+# （都按键取现位；父目录键 toolkit_devices ＋一段一个参数）。
+MAKER = _wake.path('toolkit_devices') / 'formal' / 'src' / 'make_run_copy.py'
+TLC_DIR = _wake.path('formal_tlc_b51')
+LANDED_RUN_COPY = TLC_DIR / 'ClosureGate-run-copy.tla'
+LANDED_DIFF = TLC_DIR / 'run-copy.diff'
 RUN_COPY_SUFFIX = '-run-copy'
 MODULE_RE = re.compile('^[ \\t]*-{3,}[ \\t]*MODULE[ \\t]+([A-Za-z0-9_]+)[ \\t]*-{3,}[ \\t]*$', re.M)
 
@@ -48,9 +51,9 @@ def _module_name(text: str) -> str | None:
     m = MODULE_RE.search(text)
     return m.group(1) if m else None
 
-def _tla_files(root: Path) -> list[Path]:
-    """`core/formal/` 下所有 `.tla` 件（排序，判定可复现）。"""
-    return sorted((p for p in root.rglob('*.tla') if p.is_file()))
+def _tla_files(*roots: Path) -> list[Path]:
+    """给定根下所有 `.tla` 件（排序，判定可复现）。"""
+    return sorted((p for root in roots for p in root.rglob('*.tla') if p.is_file()))
 
 class TestRunCopyIsMechanical(unittest.TestCase):
     """运行副本必须能由脚本**机械重造**（逐字节）。"""
@@ -85,7 +88,7 @@ class TestRunCopyIsMechanical(unittest.TestCase):
 
     def test_maker_check_mode_agrees(self):
         """脚本自带对表面（--check）：生成件 vs 已落件，逐字节（绿）。"""
-        proc = subprocess.run([sys.executable, str(MAKER), '--check', str(LANDED_RUN_COPY)], capture_output=True, text=True)
+        proc = subprocess.run([sys.executable, str(MAKER), '--spec', str(SPEC), '--check', str(LANDED_RUN_COPY)], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_red_when_landed_run_copy_drifts(self):
@@ -96,7 +99,7 @@ class TestRunCopyIsMechanical(unittest.TestCase):
             broken = out.read_text(encoding='utf-8').replace('Safety == (', 'Safety ==  (', 1)
             self.assertNotEqual(broken, out.read_text(encoding='utf-8'), '负例夹具没改到东西')
             out.write_text(broken, encoding='utf-8')
-            proc = subprocess.run([sys.executable, str(MAKER), '--check', str(out)], capture_output=True, text=True)
+            proc = subprocess.run([sys.executable, str(MAKER), '--spec', str(SPEC), '--check', str(out)], capture_output=True, text=True)
             self.assertEqual(proc.returncode, 1, '对表件坏了竟然没红（闸没牙）')
 
 class TestModuleNameDiscipline(unittest.TestCase):
@@ -105,7 +108,7 @@ class TestModuleNameDiscipline(unittest.TestCase):
     def test_tlc_input_stem_equals_module_name(self):
         """凡标为 TLC 输入的件（`-run-copy` 后缀）→ stem 去后缀后必须＝模块名。"""
         checked = 0
-        for path in _tla_files(FORMAL):
+        for path in _tla_files(FORMAL, TLC_DIR):
             if not path.stem.endswith(RUN_COPY_SUFFIX):
                 continue
             checked += 1
@@ -117,7 +120,7 @@ class TestModuleNameDiscipline(unittest.TestCase):
     def test_repo_hyphen_file_has_run_copy(self):
         """仓本位连字符件 → 必须存在对应运行副本（缺件即红）。"""
         found = 0
-        for path in _tla_files(FORMAL):
+        for path in _tla_files(FORMAL, TLC_DIR):
             if path.stem.endswith(RUN_COPY_SUFFIX):
                 continue
             if '-' not in path.stem:
@@ -125,7 +128,7 @@ class TestModuleNameDiscipline(unittest.TestCase):
             found += 1
             name = _module_name(path.read_text(encoding='utf-8'))
             self.assertIsNotNone(name, f'{path.name}：读不出件内声明的模块名')
-            run_copies = sorted(FORMAL.rglob(f'{name}{RUN_COPY_SUFFIX}.tla'))
+            run_copies = sorted([p for root in (FORMAL, TLC_DIR) for p in root.rglob(f'{name}{RUN_COPY_SUFFIX}.tla') if p.is_file()])
             self.assertTrue(run_copies, f'{path.name} 是仓本位连字符件——缺对应运行副本 {name}{RUN_COPY_SUFFIX}.tla（TLC 进不去）')
         self.assertGreater(found, 0, 'core/formal/ 下没有仓本位连字符件——纪律没被行使')
 

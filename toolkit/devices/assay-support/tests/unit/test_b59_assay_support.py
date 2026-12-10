@@ -21,9 +21,9 @@ import desk_gateway as _desk
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 TOOL = _wake.path('assay_support_src')
-# 位置串按测试位置分支（b80f8c93）：gate-ledger 已搬到 records/ledger/gate/（旧位 core/law/ 已不在树）。
-NEEDED_FILES = ['core/law/enforcement-registry.toml', 'records/ledger/gate/gate-ledger.ndjson', 'core/law/feedback.ndjson', 'core/law/feedback-queue.ndjson', 'core/law/feedback-policy.toml', 'py/gates.py', 'generated/selftest/ledger.ndjson', 'generated/selftest/tide-report.md']
-NEEDED_DIRS = ['py/witness', 'core/formal']
+# 源件位置一律按键取（回迁后的现位；gate-ledger／feedback／feedback-queue 均已搬到 records/ledger/）。
+NEEDED_FILES = [_wake.rel('core_law', 'enforcement-registry.toml'), _wake.rel('gate_ledger'), _wake.rel('feedback'), _wake.rel('feedback_queue'), _wake.rel('core_law', 'feedback-policy.toml'), _wake.rel('gates_src'), _wake.rel('selftest_ledger'), _wake.rel('generated', 'selftest', 'tide-report.md')]
+NEEDED_DIRS = [_wake.rel('witness_fixtures'), _wake.rel('formal_tlc_b51'), _wake.rel('core_formal')]
 
 def make_bed(tmp: Path) -> Path:
     """牙床：把采集面依赖的源件搬进临时仓根（只读源件原样拷贝，不改仓内真件）。"""
@@ -98,11 +98,12 @@ class AssaySupportTest(unittest.TestCase):
     def test_negative_delete_source_marks_missing_no_fabrication(self) -> None:
         """负例二：删反馈账 →该面标缺，且缺格表点名缺什么；不得补数。"""
         root = make_bed(self.tmp)
-        (root / 'core/law/feedback.ndjson').unlink()
+        feedback_rel = _wake.rel('feedback')
+        (root / feedback_rel).unlink()
         out = self.tmp / 'missing.md'
         text = render(root, out)
         self.assertIn('缺格', text, '删源后无缺格标记')
-        self.assertIn('core/law/feedback.ndjson', text, '缺格未点名源路径')
+        self.assertIn(feedback_rel, text, '缺格未点名源路径')
         self.assertNotIn('五段全穿 2 件', text, '删源后仍吐真读数＝编造')
         self.assertIn('反馈五段管道穿越实数', text, '该面整段消失（应标缺）')
 
