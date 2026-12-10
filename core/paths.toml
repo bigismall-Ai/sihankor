@@ -6369,3 +6369,26 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:359"
 notes = "补登（只追加）：bench 设备入口件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，plan_remains 不在其中（--emit 算不出），故照既有文件级键体例（file_py_ledgerdb_py）补一把；owner 照 path-map.csv:359（toolkit/devices/bench）。"
+
+[[paths]]
+id = "file_py_eyes_scripted_rules_toml"
+current = "tests/fixtures/eyes/scripted-rules.toml"
+target = "tests/fixtures/eyes/scripted-rules.toml"
+layout = "both"
+base = "repo"
+env = "SIH_FILE_PY_EYES_SCRIPTED_RULES_TOML"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "tests/fixtures/eyes"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:318"
+notes = "补登（只追加）：眼睛夹具规则件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，此件不在其中（--emit 算不出），故照既有文件级键体例补一把；owner 照 path-map.csv:318（tests/fixtures/eyes）。"
