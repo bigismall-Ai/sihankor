@@ -100,20 +100,47 @@ def _read_ndjson(path: Path) -> list[dict]:
         rows.append(row)
     return rows
 
+#: 题库两处基的**逻辑键**（R222：按键取现位，不数父目录）。
+#:
+#: 搬家把题库册与题面劈开了：册子本件在题库册资产位（键 ``bank_assets``）之下，
+#: 题目册在题库数据根（键 ``bench_data``）之下——两处不再同父目录。
+#: 相对化必须**逐件按覆盖它的那个键的现位**取基（不许拿一个裸基跨根硬算：
+#: 那样相对串会随布局变＝指纹不稳）。
+BANK_BOOK_BASE_KEY = 'bank_assets'
+BANK_DATA_BASE_KEY = 'bench_data'
+
+def _digest_base(piece: Path, key: str, own: Path) -> Path:
+    """该件的相对化基：**覆盖该件的键的现位**（键表现位）。
+
+    该件不在该键位之下（调用方自带册子与题面）⇒ 用自带树的根（自带的位置
+    就是它的基——与搬前同规矩）。不在键位之下又不自带＝没有基，拒。
+    """
+    base = _wake.path(key)
+    if piece == base or base in piece.parents:
+        return base
+    return Path(own)
+
 def bank_sha256(bank) -> str:
     """题库册的**复合指纹**（sha256）——bank.toml＋全部题目册，逐件喂进同一哈希。
 
     喂入序＝册子本件在前、题目册按卷内相对路径排序（确定性：同内容同指纹，
-    与检出位置无关——相对路径一律取 bank.path 的父目录）。重放面现算这份指纹
-    与成绩行对表：不符＝bank 变化（法源件处置＝invalid）。
+    与检出位置无关——相对串逐件按**覆盖该件的键的现位**取基：册子本件按题库册
+    资产位（键 ``bank_assets``），题目册按题库数据根（键 ``bench_data``））。
+    重放面现算这份指纹与成绩行对表：不符＝bank 变化（法源件处置＝invalid）。
     """
-    base = Path(bank.path).parent
-    files = [Path(bank.path)]
+    book_base = _digest_base(Path(bank.path), BANK_BOOK_BASE_KEY, Path(bank.path).parent)
+    data_base = _digest_base(Path(bank.root), BANK_DATA_BASE_KEY, Path(bank.root))
     books = sorted({Path(q.path) for q in bank.questions if getattr(q, 'path', None)}, key=lambda p: str(p))
-    files.extend(books)
+    items = [(Path(bank.path), book_base)]
+    items.extend((book, data_base) for book in books)
     digest = hashlib.sha256()
-    for path in files:
-        digest.update(path.relative_to(base).as_posix().encode('utf-8'))
+    for path, base in items:
+        try:
+            rel = path.relative_to(base).as_posix()
+        except ValueError as exc:
+            raise SupplyChainError(
+                f'题库件 {path} 不在它的基 {base} 之下（fail-closed）') from exc
+        digest.update(rel.encode('utf-8'))
         digest.update(b'\x00')
         digest.update(hashlib.sha256(path.read_bytes()).digest())
         digest.update(b'\x00')
