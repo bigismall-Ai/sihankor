@@ -34,7 +34,23 @@ REPO = REPO_ROOT
 POLICY_SRC = _wake.path('core_law') / 'evolution-policy.toml'
 LESION_POLICY_SRC = _wake.path('core_law') / 'lesion-policy.toml'
 CHARTER_SRC = _wake.path('core_law') / 'evolution-charter.toml'
-ANCHOR_SRC = (_wake.path('state_chat_memory'), _wake.path('core_law') / 'mutation-policy.toml')
+
+def _charter_anchor_rels() -> list[str]:
+    """章程声明的锚件位（**法源现值**）——不写死老位，也不写死新位的字面。
+
+    锚件位有两族：自旋子域的 ``anchor``（件在不在即可）与五闸的
+    ``anchor_file``（件在且含 ``anchor_section``）。两族都照章程现声明取。
+    """
+    import tomllib
+    doc = tomllib.loads(CHARTER_SRC.read_text(encoding='utf-8'))
+    rels: list[str] = []
+    for entry in (doc.get('domains') or {}).get('post_hoc') or []:
+        rels.append(str(entry.get('anchor') or ''))
+    for entry in (doc.get('gates') or {}).get('entry') or []:
+        rels.append(str(entry.get('anchor_file') or ''))
+    return [rel for rel in dict.fromkeys(rels) if rel]
+
+
 PRE = {'priority_closed_set': ['P1', 'P2', 'P3'], 'severity_closed_set': ['critical', 'high', 'medium', 'low'], 'idle': {'lesions': 0, 'suggestions': 0, 'dispatched': 0}, 'yellow_fixture': {'yellow': 2, 'suggestions': 2}, 'law_touch': {'suggestions': 1, 'dispatched': 0, 'reason': '涉法只建议'}, 'capacity_full': {'suggestions': 1, 'dispatched': 0, 'reason': '容量满'}, 'idempotent': {'first': 1, 'second_suggestions': 0}, 'dispatch_diff': {'dry_run': 1, 'dispatch': 1}}
 
 def _mc_toml(rows: list[tuple[str, str]]) -> str:
@@ -63,8 +79,10 @@ class EvolutionTriggerTest(unittest.TestCase):
         (law / 'evolution-policy.toml').write_text(POLICY_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         (law / 'lesion-policy.toml').write_text(LESION_POLICY_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         (law / 'evolution-charter.toml').write_text(CHARTER_SRC.read_text(encoding='utf-8'), encoding='utf-8')
-        for anchor in ANCHOR_SRC:
-            (law / anchor.name).write_text(anchor.read_text(encoding='utf-8'), encoding='utf-8')
+        for rel in _charter_anchor_rels():
+            dst = self.base / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(_wake.resolve_declared(rel).read_text(encoding='utf-8'), encoding='utf-8')
         (law / 'mutations').mkdir()
         (law / 'feedback-queue.ndjson').write_text('', encoding='utf-8')
         (law / 'model-coverage.toml').write_text('', encoding='utf-8')
@@ -185,7 +203,7 @@ class EvolutionTriggerTest(unittest.TestCase):
         second = evolution.patrol(root=self.base)['detail']
         self.assertEqual(second['suggestions'], PRE['idempotent']['second_suggestions'])
         self.assertEqual(second['deduped'], PRE['idempotent']['first'])
-        ledger = self.base / 'core' / 'law' / 'evolution.ndjson'
+        ledger = self.base / str(evolution.load_policy(evolution.policy_path(self.base))['patrol']['suggestion_ledger'])
         rows = [json.loads(ln) for ln in ledger.read_text(encoding='utf-8').splitlines() if ln.strip()]
         fps = [r['fingerprint'] for r in rows]
         self.assertEqual(len(fps), len(set(fps)), '同日同指纹不得重复落账')
