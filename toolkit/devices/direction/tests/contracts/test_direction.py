@@ -27,7 +27,8 @@ def _root(td: Path) -> tuple[Path, dict]:
     return (root, D.load_policy(base / 'direction-law.toml'))
 
 def _clause(**over) -> dict:
-    row = {'clause_id': 'C1', 'statement': TEXT, 'acceptance': 'gate:核签', 'negative': 'run:py/direction.py::probe exit-one', 'trace': TEXT, 'rollback': '撤销后回到不要求改门提交先跑核签门的现状。', 'serves': GOAL}
+    # 负例路径跟 direction 件现位走（direction_src 键；搬前写 py/direction.py）。
+    row = {'clause_id': 'C1', 'statement': TEXT, 'acceptance': 'gate:核签', 'negative': 'run:' + _wake.rel('direction_src') + '::probe exit-one', 'trace': TEXT, 'rollback': '撤销后回到不要求改门提交先跑核签门的现状。', 'serves': GOAL}
     row.update(over)
     return row
 

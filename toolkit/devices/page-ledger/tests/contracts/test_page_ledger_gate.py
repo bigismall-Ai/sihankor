@@ -463,8 +463,11 @@ class GateRegistration(unittest.TestCase):
         self.assertEqual(problems, [])
         row = next((r for r in rows if r['name'] == 'page-ledger'))
         self.assertTrue(row['in_gates'])
-        self.assertEqual(row['path'], 'py/page_ledger/cli.py')
-        self.assertEqual(row['usage'], docstring_first_line(REPO / 'py/page_ledger/cli.py'), 'usage 必须与 cli.py 头注释首行逐字同（guide --check 同查）')
+        # 期望跟注册表现值走（core/law/cli-registry.toml:522-526；page_ledger 族已搬
+        # 到 toolkit/devices/ledger/src/page_ledger/，键 file_py_page_ledger_cli_py）。
+        cli_rel = _wake.rel('file_py_page_ledger_cli_py')
+        self.assertEqual(row['path'], cli_rel)
+        self.assertEqual(row['usage'], docstring_first_line(_wake.path('file_py_page_ledger_cli_py')), 'usage 必须与 cli.py 头注释首行逐字同（guide --check 同查）')
 
     def test_42_wiring_section(self):
         """gate-wiring [[gate]] name=台账 在场：cli 本体在执法面 runs 内、钉面件在盘。"""
@@ -472,14 +475,19 @@ class GateRegistration(unittest.TestCase):
         sec = next((g for g in wiring['gate'] if g['name'] == '台账'), None)
         self.assertIsNotNone(sec, 'gate-wiring 缺台账段')
         self.assertEqual(sec['cli'], 'page-ledger')
+        # 期望跟 gate-wiring 现值走（core/law/gate-wiring.toml:121-131 的台账段；
+        # page_ledger 族已搬到 toolkit/devices/ledger/src/page_ledger/）。
+        cli_rel = _wake.rel('file_py_page_ledger_cli_py')
+        migrate_rel = _wake.rel('file_py_page_ledger_migrate_py')
+        gate_exam_rel = _wake.rel('file_runtime_tests_test_page_ledger_gate_py')
         runs = [r for r in sec['runs'] if r.endswith('/')]
-        self.assertTrue(any(('py/page_ledger/cli.py'.startswith(r) for r in runs)), 'cli 本体必须落在该门执法面 runs 内（gate_wiring 同查）')
+        self.assertTrue(any((cli_rel.startswith(r) for r in runs)), 'cli 本体必须落在该门执法面 runs 内（gate_wiring 同查）')
         for pin in sec['pin']:
             self.assertTrue((REPO / pin).is_file(), f'钉面件不在盘：{pin}')
-        self.assertIn('py/page_ledger/cli.py', sec['pin'], '钉面须含门真跑的 verify 接线本体')
-        self.assertIn(_wake.path("file_runtime_tests_test_page_ledger_gate_py"), sec['pin'], '钉面须含本考题面（六负例＋诚实门＋注册面）')
-        self.assertIn('py/page_ledger/migrate.py', sec['pin'], '钉面须含 freeze 本体（cutover 页/档案锚写者）')
-        self.assertIn('runtime/tests/test_page_ledger_cutover.py', sec['pin'], '钉面须含冻结考题面（archive_check 四态/史锚口径）')
+        self.assertIn(cli_rel, sec['pin'], '钉面须含门真跑的 verify 接线本体')
+        self.assertIn(gate_exam_rel, sec['pin'], '钉面须含本考题面（六负例＋诚实门＋注册面）')
+        self.assertIn(migrate_rel, sec['pin'], '钉面须含 freeze 本体（cutover 页/档案锚写者）')
+        self.assertIn('tests/runtime/test_page_ledger_cutover.py', sec['pin'], '钉面须含冻结考题面（archive_check 四态/史锚口径）')
         self.assertIn('诚实门', sec['note'], '台账段 note 须写明诚实门口径')
 
 class GateReadOnly(unittest.TestCase):
