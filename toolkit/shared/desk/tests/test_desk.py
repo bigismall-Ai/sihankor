@@ -64,7 +64,6 @@ class DeskTest(unittest.TestCase):
         指到 tempfile 沙箱，不往已跟踪测试目录写临时件；件跑完即删，不进仓。
         """
         root = desk.root()
-        handle = desk.tool('runtime-tests')
         self.assertIsNone(importlib.util.find_spec('desk_import_env_probe'))
         with tempfile.TemporaryDirectory(dir=str(root), prefix='.testkit-dyn-') as tds:
             sandbox = Path(tds)
@@ -74,17 +73,21 @@ class DeskTest(unittest.TestCase):
             test_home = sandbox / 'testhome'
             test_home.mkdir()
             test_name = 'test_zz_desk_import_env_probe.py'
-            (test_home / test_name).write_text("import unittest\nimport desk_import_env_probe\nclass Probe(unittest.TestCase):\n    def test_marker(self):\n        self.assertEqual(desk_import_env_probe.MARKER, 'sandbox-only')\n", encoding='utf-8')
+            (test_home / test_name).write_text("import unittest\nimport desk_import_env_probe\nclass Probe(unittest.TestCase):\n    def test_marker(self):\n        self.assertEqual(desk_import_env_probe.MARKER, 'sandbox-only')\n__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}\n", encoding='utf-8')
             rel = desk.paths.rel('tests', test_name)
+            # 合成件的归属行（R209：家由归属表说了算）——沙箱配置位经 SIH_RUNTIME_TESTS_CONFIG 覆盖。
+            cfg = sandbox / 'cfg'
+            cfg.mkdir()
+            (cfg / 'ownership.csv').write_text('path,owner,kind,import_keys\n' + f'{rel},runtime/sihruntime,unit,\n', encoding='utf-8')
             manifest = sandbox / 'manifest.json'
-            manifest.write_text(json.dumps({'files': [rel], 'entries': {rel: {'owner': 'runtime-tests', 'kind': 'unit', 'import_keys': []}}}), encoding='utf-8')
-            env = dict(os.environ)
-            env['SIH_TOOLKIT_ROOT'] = str(nested)
-            env['SIH_TESTS_ROOT'] = str(test_home)
-            env['PYTHONDONTWRITEBYTECODE'] = '1'
-            proc = subprocess.run([handle['interpreter'], str(handle['path']), '--run-manifest', str(manifest)], cwd=str(root), env=env, capture_output=True, text=True, timeout=300)
-            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
+            manifest.write_text(json.dumps({'files': [rel], 'entries': {rel: {'owner': 'runtime-tests', 'kind': 'unit', 'import_keys': ['toolkit_devices']}}}), encoding='utf-8')
+            env = {'SIH_TOOLKIT_ROOT': str(nested), 'SIH_TESTS_ROOT': str(test_home), 'SIH_RUNTIME_TESTS_CONFIG': str(cfg), 'PYTHONDONTWRITEBYTECODE': '1'}
+            res = _desk.spawn({'tool': 'runtime-tests', 'argv': ['--run-manifest', str(manifest)], 'env': env, 'cwd': str(root), 'timeout': 300})
+            self.assertEqual(res.get('status'), 'ok', res.get('reason'))
+            stdout = (res.get('streams') or {}).get('stdout', '') or ''
+            stderr = (res.get('streams') or {}).get('stderr', '') or ''
+            self.assertEqual(int(res.get('device_exit_code') or 0), 0, stdout + stderr)
+            last = [ln for ln in stdout.splitlines() if ln.strip()][-1]
             doc = json.loads(last)
             self.assertEqual(doc['status'], 'ok')
             self.assertEqual(doc['detail']['cases'], 1)
