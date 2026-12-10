@@ -4,8 +4,9 @@
 - 装配面（按登记面取）装好的目录集＝**目录集**（同一目录多台设备共用时只留一次）；
 - 跑测器与入口起子进程时，``PYTHONPATH`` ＝ 仓根 ＋ **导入面目录集** ＋ 固定通道
   ＋（跑测器）清单行 import_keys 指到的目录——**不逐键拼、不写死键名**；
-- **现布局下逐字节不变**：目录集＝设备面那一个（现布局设备都在 py 面），故子进程
-  ``PYTHONPATH`` ＝ 仓根＋设备面＋运行时树（＋import_keys 目录）。
+- **现布局**：设备各归各的 ``src/``，目录集＝各台设备的 src 目录（同一目录多台设备
+  共用时只留一次），故子进程 ``PYTHONPATH`` ＝ 仓根＋导入面目录集＋运行时树
+  （＋import_keys 目录）。
 """
 from __future__ import annotations
 import desk_wake as _wake
@@ -20,6 +21,20 @@ import runtime_tests as rt
 DEVICE_FACE_KEY = 'toolkit_devices'
 DESK_SRC_KEY = 'desk_src'
 
+
+def _device_faces() -> list[str]:
+    """现布局的导入面设备面：登记面 ``[devices]`` 各台的 src 目录（位置一律按键取）。"""
+    import tomllib
+    registry = boot.device_registry_path(REPO)
+    if registry is None:
+        return []
+    doc = tomllib.loads(registry.read_text(encoding='utf-8'))
+    faces = []
+    for key in sorted(str(k) for k in (doc.get('devices') or {}).values()):
+        entry = _wake.path(key)
+        faces.append(str(entry.parent if entry.is_file() else entry))
+    return faces
+
 class ImportSurfaceDirsTest(unittest.TestCase):
     """导入面目录集：现布局读数钉住（改前逐字节相同的那个形状）。"""
 
@@ -30,14 +45,16 @@ class ImportSurfaceDirsTest(unittest.TestCase):
 
     def test_02_current_layout_dirs_are_the_device_face(self):
         dirs = boot.import_surface_dirs(REPO)
-        face = str(_wake.path(DEVICE_FACE_KEY))
-        self.assertIn(face, dirs, f'现布局的导入面里没有设备面：{dirs}')
-        self.assertEqual(len(dirs), 1, f'现布局的导入面目录集应只有设备面：{dirs}')
+        faces = _device_faces()
+        self.assertTrue(faces, '登记面 [devices] 没有设备面（现布局各台 src 目录）')
+        missing = [face for face in faces if face not in dirs]
+        self.assertEqual(missing, [], f'现布局的导入面里没有设备面：{missing}（目录集 {dirs}）')
+        self.assertGreater(len(dirs), 1, f'现布局的导入面目录集应是各台设备面（非单一 py 面）：{dirs}')
 
     def test_03_runner_child_path_is_byte_identical_to_the_old_shape(self):
-        face = str(_wake.path(DEVICE_FACE_KEY))
-        expected = os.pathsep.join([str(REPO), face, str(rt._runtime_tree())])
-        self.assertEqual(rt._test_import_path([]), expected, '跑测器子进程 PYTHONPATH 与改前不逐字节相同')
+        surface = boot.import_surface_dirs(REPO)
+        expected = os.pathsep.join([str(REPO), *surface, str(rt._runtime_tree())])
+        self.assertEqual(rt._test_import_path([]), expected, '跑测器子进程 PYTHONPATH 与导入面不逐字节相同')
         with_keys = rt._test_import_path([DESK_SRC_KEY])
         self.assertTrue(with_keys.startswith(expected + os.pathsep), with_keys)
         self.assertTrue(with_keys.endswith(str(_wake.path(DESK_SRC_KEY))), with_keys)
