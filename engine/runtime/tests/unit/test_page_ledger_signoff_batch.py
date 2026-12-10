@@ -32,11 +32,11 @@ import inspect
 import io
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 REPO = _wake.project_dir()
@@ -238,18 +238,29 @@ class ImmediateCloseTest(SignoffBatchBase):
         emit、再各自收口 ⇒ 账成多头（后续写页直接拒；实测复现过）。整段持一次
         `_emit_lock` 后不再交错——本用例按 8 进程压住这个回归。
         """
-        script = "import sys, os, json\nsys.path.insert(0, {py!r})\nimport signoff as S\nev = json.loads(sys.argv[1])\nS._append_event(os.environ['W5_LEDGER'], ev)\n".format(py=str(_wake.path('toolkit_devices')))
-        env = dict(os.environ, W5_LEDGER=str(self.ledger))
-        env.setdefault('SIH_LEDGER_MODE_SESSION', _session_payload())
-        env['SIH_LEDGER_HOME'] = str(self.root)
-        env.pop('SIH_BATCH_ID', None)
-        procs = []
-        for i in range(1, 9):
-            ev = self.human_event('ph:' + str(i) * 16, reason=f'并发{i}')
-            procs.append(subprocess.Popen([sys.executable, '-c', script, json.dumps(ev, ensure_ascii=False)], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
-        for proc in procs:
-            out, err = proc.communicate(timeout=180)
-            self.assertEqual(proc.returncode, 0, f'{out}\n{err}')
+        script = ("import json, os, sys\n"
+                  "import signoff as S\n"
+                  "ev = json.loads(sys.argv[1])\n"
+                  "S._append_event(os.environ['W5_LEDGER'], ev)\n")
+        # 唤醒上下文与导入面由总台给（R178）：子进程只认调用单里的给件，不自己找仓根。
+        patch = {'W5_LEDGER': str(self.ledger), 'SIH_LEDGER_HOME': str(self.root),
+                 'SIH_BATCH_ID': None,
+                 'SIH_LEDGER_MODE_SESSION': os.environ.get('SIH_LEDGER_MODE_SESSION') or _session_payload()}
+        import desk_gateway as _desk
+        project = str(_wake.project_dir())
+
+        def run_one(ev: dict) -> dict:
+            return _desk.spawn({'code': script, 'argv': [json.dumps(ev, ensure_ascii=False)],
+                                'env': patch, 'cwd': project, 'project_dir': project,
+                                'timeout': 180})
+        events = [self.human_event('ph:' + str(i) * 16, reason=f'并发{i}') for i in range(1, 9)]
+        with ThreadPoolExecutor(max_workers=len(events)) as pool:
+            results = list(pool.map(run_one, events))
+        for res in results:
+            streams = res.get('streams') or {}
+            out = streams.get('stdout') or ''
+            err = streams.get('stderr') or ''
+            self.assertEqual(res.get('device_exit_code'), 0, f'{out}\n{err}')
         self.assertEqual(len(self.signoff_pages()), 8)
         from page_ledger.dag import heads as dag_heads
         self.assertEqual(len(dag_heads(self.pages())), 1, '并发双写把账弄成多头')
