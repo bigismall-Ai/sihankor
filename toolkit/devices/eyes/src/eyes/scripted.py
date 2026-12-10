@@ -1,7 +1,8 @@
 """eye-scripted-judge——提名者·剧本演员（nominator）：按「同构跨域」规则提名。
 
 role=nominator／determinism=deterministic／cost=free；落点 py/eyes/scripted.py。
-规则住数据件 py/eyes/fixtures/scripted-rules.toml（正则 pattern 命中查询文本
+规则住数据件 tests/fixtures/eyes/scripted-rules.toml（键 file_py_eyes_scripted_rules_toml，
+按键取、不按 __file__ 同级拼——正则 pattern 命中查询文本
 → 提名 fid＋why），代码零私设规则；提名的 fid 必须在册（越册＝该眼拒用，插座执法）。
 剧本演员＝确定性替身：演示与自测「提名通路」的机制，不装聪明（同 runtime
 providers 的 scripted-writer 口径）。
@@ -12,7 +13,9 @@ import re
 import tomllib
 from pathlib import Path
 
-RULES_PATH = Path(__file__).resolve().parent / "fixtures" / "scripted-rules.toml"
+import desk_wake as _wake
+
+RULES_PATH = _wake.path('file_py_eyes_scripted_rules_toml')
 
 
 def load_rules(path: Path = RULES_PATH) -> list[dict]:
