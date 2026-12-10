@@ -23,10 +23,15 @@ def _human_bytes(n) -> str:
         size /= 1024
     return f'{size:.1f}GB'
 
+#: 模型库位的**逻辑键**（R222：按键取现位，不数父目录）——git 在册面按这个前缀列。
+#: 搬家把 models/ 搬去了 engine/models/，写死老前缀＝在册面恒空。
+MODELS_DIR_KEY = 'engine_models'
+
 def _git_ls_files() -> set[str] | None:
-    """git 在册面（models/ 前缀）；git 不可用＝None（如实报，不冒充）。"""
+    """git 在册面（模型库前缀＝键 ``engine_models`` 的现位）；git 不可用＝None（如实报，不冒充）。"""
+    prefix = _wake.rel(MODELS_DIR_KEY)
     try:
-        proc = subprocess.run(['git', 'ls-files', 'models/'], cwd=ROOT, capture_output=True, text=True, timeout=30)
+        proc = subprocess.run(['git', 'ls-files', prefix + '/'], cwd=ROOT, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return None
     if proc.returncode != 0:
