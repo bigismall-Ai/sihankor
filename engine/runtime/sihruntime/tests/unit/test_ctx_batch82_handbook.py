@@ -57,13 +57,16 @@ def _cli(*argv: str) -> dict:
 def _write_minimal(root: Path) -> None:
     import _face
     _face.stage_host_face(root)
-    files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('signoffs'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('bank_assets', 'bank.toml'): BENCH_BANK, _wake.rel('bench_data', 'questions', 'probe.toml'): BENCH_QUESTION}
+    files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('signoffs'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('bank_assets', 'bank.toml'): BENCH_BANK}
     for rel, content in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding='utf-8')
-    for name in ('devices.py', 'gates.py'):
-        rel = _wake.rel('runtime_sihruntime', name)
+    # 题库那一件按题库目录位写（目录位在盘；册名是本夹具自取的）
+    qdir = root / _wake.rel('bench_data', 'questions')
+    qdir.mkdir(parents=True, exist_ok=True)
+    (qdir / 'probe.toml').write_text(BENCH_QUESTION, encoding='utf-8')
+    for rel in (_wake.rel('runtime_sihruntime', 'devices.py'), _wake.rel('runtime_sihruntime', 'gates.py')):
         dst = root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO / rel, dst)
