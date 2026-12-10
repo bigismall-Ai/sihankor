@@ -114,7 +114,9 @@ class FormatEnforcement(unittest.TestCase):
     def test_good_mutation_parses(self):
         muts, problems = kit.load_mutations()
         self.assertEqual(problems, [])
-        self.assertGreaterEqual(len(muts), 9, '九条新变异必须全部在册')
+        faces = kit.load_policy()['face']
+        declared = sum((1 for row in faces if row.get('kind') == 'mutations'))
+        self.assertGreaterEqual(len(muts), declared, f'在册变异 {len(muts)} 条少于政策面册声明的 mutations 面 {declared} 个——地板随法源现算，不写死')
 
 class OldSurfacesZeroMigration(unittest.TestCase):
     """五 旧变异面零迁移：builtin 收录、行为不变（真仓原样自检仍绿）。"""

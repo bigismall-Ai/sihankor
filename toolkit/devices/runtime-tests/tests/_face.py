@@ -27,6 +27,7 @@ def stage_host_face(dst: Path, extra_dirs: tuple[Path, ...]=()) -> None:
     （path() 只解析不查件——写入目标位允许暂缺）。
     """
     dst.mkdir(parents=True, exist_ok=True)
+    base = _wake.project_dir().resolve()
     core_dir = _wake.registry_path().parent
     toolkit_dir = core_dir.parent / Path(_wake.rel('toolkit_shared')).parts[0]
     runtime_tree = _wake.path('engine_runtime')
@@ -37,7 +38,10 @@ def stage_host_face(dst: Path, extra_dirs: tuple[Path, ...]=()) -> None:
         src = Path(src)
         if not src.is_dir() or src.resolve() == dst.resolve():
             continue
-        dst_rel = src.name
+        try:
+            dst_rel = src.resolve().relative_to(base)
+        except ValueError:
+            dst_rel = Path(src.name)
         target = dst / dst_rel
         if target.resolve() == src.resolve():
             continue

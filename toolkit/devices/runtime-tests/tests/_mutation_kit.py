@@ -33,6 +33,7 @@ for _d in boot.import_surface_dirs():
     if _d not in sys.path:
         sys.path.insert(0, _d)
 from _face import stage_host_face
+import desk_gateway as _desk
 import gates as gates_mod
 _LAW = _wake.path('core_law')
 POLICY = _LAW / 'mutation-policy.toml'
@@ -286,9 +287,13 @@ def _stage(only: str, td: Path) -> Path:
     return tmp
 
 def _run_gate(tmp: Path, face: str) -> int:
+    """变异对照跑门：器件子进程一律经总台起（唤醒上下文由总台现建——裸起即 not_woken）。"""
     path_s, args = _gate_command(face)
-    proc = subprocess.run([sys.executable, str(tmp / path_s), *args], cwd=str(tmp), capture_output=True, text=True, timeout=RUN_TIMEOUT, env=_augmented_env())
-    return proc.returncode
+    res = _desk.spawn({'file': str(tmp / path_s), 'argv': [str(a) for a in args],
+                       'cwd': str(tmp), 'project_dir': str(tmp), 'timeout': RUN_TIMEOUT,
+                       'env': {'PATH': _augmented_env()['PATH']}})
+    rc = res.get('device_exit_code')
+    return rc if isinstance(rc, int) else 1
 
 def _apply(tmp: Path, mut: Mutation) -> None:
     p = tmp / mut.target
@@ -317,9 +322,12 @@ def mutations_by_name(mutations_dir: Path=MUTATIONS_DIR) -> dict[str, Mutation]:
     return {Path(m.file).stem: m for m in muts}
 
 def old_surface_selftest(script: str, args: list[str]) -> int:
-    """旧变异面（builtin 形、不迁移）行为对照：在真仓原样跑其自检，退出码原样返回。"""
-    proc = subprocess.run([sys.executable, str(ROOT / script), *args], cwd=str(ROOT), capture_output=True, text=True, timeout=RUN_TIMEOUT, env=_augmented_env())
-    return proc.returncode
+    """旧变异面（builtin 形、不迁移）行为对照：在真仓原样跑其自检，退出码原样返回。
+
+    器件子进程一律经总台起（唤醒上下文由总台在子进程里现建——裸起即 not_woken）。"""
+    res = _desk.spawn({'file': str(ROOT / script), 'argv': [str(a) for a in args], 'cwd': str(ROOT)})
+    rc = res.get('device_exit_code')
+    return rc if isinstance(rc, int) else 1
 if __name__ == '__main__':
     import argparse
     ap = argparse.ArgumentParser()
