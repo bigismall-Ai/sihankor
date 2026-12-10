@@ -547,12 +547,27 @@ def load_rows(parquet_path: Path) -> list[dict]:
     return pq.read_table(str(parquet_path)).to_pylist()
 
 
+def _output_base(out_dir: Path) -> Path:
+    """换算**输出根**——金标面与测试材料落在哪。
+
+    题面落在题库数据根（键 ``bench_data``）之下 ⇒ 输出根＝该键的现位（与搬前同形：
+    题目册在 ``<根>/questions`` 下、金标在 ``<根>/gold``、材料在 ``<根>/materials``）；
+    调用方自带题面树（``out_dir`` 不在数据根之下）⇒ 输出根＝该树的父目录——输出根
+    **跟着调用方给的参数走**，金标与材料不落进真仓。
+    """
+    data_root = _wake.path('bench_data')
+    if out_dir == data_root or data_root in out_dir.parents:
+        return data_root
+    return out_dir.parent
+
+
 def convert(rows: list[dict], out_dir: Path = QUESTIONS_DIR, *,
             include_hints: bool = False, dry_run: bool = False) -> dict:
     """全量转换：parquet 行 → 题目册（＋金标面／测试材料落盘，供对账）。"""
     out_dir = Path(out_dir)
-    gold_dir = _wake.path('bench_data') / 'gold' / 'swebench-verified'
-    mat_dir = _wake.path('bench_data') / 'materials' / 'swebench-verified'
+    base = _output_base(out_dir)
+    gold_dir = base / 'gold' / 'swebench-verified'
+    mat_dir = base / 'materials' / 'swebench-verified'
     written = 0
     for row in rows:
         record = build_record(row, include_hints=include_hints)
