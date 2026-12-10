@@ -25,7 +25,7 @@ import tempfile
 import unittest
 from pathlib import Path
 REPO = _wake.project_dir()
-TEST_DIR = Path(__file__).resolve().parent
+TEST_DIR = _wake.path('runtime_tests_fixtures')
 POLICY_PATH = REPO / 'core' / 'law' / 'ledger-policy.toml'
 sys.path.insert(0, str(REPO / 'py'))
 if str(TEST_DIR) not in sys.path:
