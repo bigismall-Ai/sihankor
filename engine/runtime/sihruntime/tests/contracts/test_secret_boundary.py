@@ -17,6 +17,7 @@
 跑法：`cd runtime && env PYTHONPATH=.. python3 -m unittest discover -s tests -p "test_secret_boundary.py" -v`
 """
 from __future__ import annotations
+import desk_wake as _wake
 import json
 import os
 import sys
@@ -25,10 +26,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(RUNTIME))
-sys.path.insert(0, str(REPO / 'py'))
+REPO = _wake.project_dir(Path(__file__))
 import taskbook
 from sihruntime import guard as rt_guard
 from sihruntime.artifacts import Artifacts
@@ -265,7 +263,7 @@ class ProductionWiringTest(unittest.TestCase):
 
     def _engine(self, providers_file: Path, broker=None):
         from sihruntime.engine import Engine
-        return Engine(self.tmp, agents_path=RUNTIME / 'agents' / 'agents.go.toml', providers_path=providers_file, broker=broker)
+        return Engine(self.tmp, agents_path=_wake.path('runtime_config') / 'agents.go.toml', providers_path=providers_file, broker=broker)
 
     def test_09_provider_call_takes_key_from_broker(self):
         """真实端口调用：请求头里的钥匙来自**宿主 broker**（provider 面不直读 env）。"""

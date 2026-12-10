@@ -24,10 +24,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-sys.path.insert(0, str(REPO / 'py'))
-sys.path.insert(0, str(RUNTIME))
+REPO = _wake.project_dir(Path(__file__))
+RUNTIME = _wake.path('engine_runtime')
 from sihruntime import handbook
 CAPABILITIES = '\n[capability.builder]\ncharter = "构建工（fixture）"\nprovider = "p"\nmodel = "m"\ntools = ["read_file"]\nbudget_pointer = "budget-policy:agent.builder"\nmax_turns = 3\n'
 BUDGETPOL = '\n[meta]\nruling_date = "2026-12-01"\nruling_quotes = ["fixture 拍数，非真裁定。"]\ncalibration = "fixture 未校准"\nzero_semantics = "0＝不设（fixture 同口径）"\n\n[[agent]]\nname = "builder"\nbudget = { calls = 7, tokens = 70, context_tokens = 700 }\n'
@@ -40,7 +38,27 @@ SIGNPOL = '\n[packet]\nstore = "generated/model/signoff-packets"\n'
 BANK = '\n[bank]\nid = "probe-bank"\n\n[run]\nmax_tokens = 1\nmax_rounds = 1\n\n[[question]]\nid = "probe/one"\nbook = "questions/probe.toml"\n'
 QUESTION = '\n[question]\nid = "probe/one"\ncategory = "bugfix"\nenabled = true\n\n[question.source]\norigin = "self:probe"\n\n[question.env]\nform = "local-venv"\n'
 POLICY_STUB = 'def canonical_capability(name: str) -> str:\n    """fixture 同形映射：能力面名原样返回。"""\n    return str(name)\n'
-SIH_WRAPPER = '#!/usr/bin/env python3\n"""fixture sih：直连真 handbook（只绕过 cli 大门——本考盯投影，不盯 cli）。"""\nimport sys as _sys\nfrom pathlib import Path as _Path\n\n# 树锚前言（R143.1 同款习语）：fixture 仓自带总台登记面（_face.stage_host_face\n# 搬入），自本件位置上行找 py/boot.py（唯一名锚）喂搜索路径；找不到即停。\nfor _cand in _Path(__file__).resolve().parents:\n    if (_cand / "py" / "boot.py").is_file():\n        if str(_cand / "py") not in _sys.path:\n            _sys.path.insert(0, str(_cand / "py"))\n        break\nelse:\n    raise SystemExit("boot_not_found：fixture 未带总台登记面")\n_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))\nfrom sihruntime import handbook  # noqa: E402\nargv = _sys.argv[1:]\nif argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main\n    argv = argv[1:]\n_sys.exit(handbook.main(argv))\n'
+SIH_WRAPPER = '''#!/usr/bin/env python3
+"""fixture sih：直连真 handbook（只绕过 cli 大门——本考盯投影，不盯 cli）。"""
+import sys as _sys
+from pathlib import Path as _Path
+
+# 树锚前言（R143.1 同款习语）：fixture 仓自带总台登记面（_face.stage_host_face
+# 搬入），自本件位置上行找 py/boot.py（唯一名锚）喂搜索路径；找不到即停。
+for _cand in _Path(__file__).resolve().parents:
+    if (_cand / "py" / "boot.py").is_file():
+        if str(_cand / "py") not in _sys.path:
+            _sys.path.insert(0, str(_cand / "py"))
+        break
+else:
+    raise SystemExit("boot_not_found：fixture 未带总台登记面")
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
+from sihruntime import handbook  # noqa: E402
+argv = _sys.argv[1:]
+if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main
+    argv = argv[1:]
+_sys.exit(handbook.main(argv))
+'''
 GATE_STUBS = ((_wake.rel('py_face', 'signoff.py'), 'stub-signoff'), (_wake.rel('py_face', 'lean_sketch.py'), 'stub-lean'), (_wake.rel('py_face', 'tide_poc.py'), 'stub-tide'), (_wake.rel('py_face', 'platec.py'), 'stub-platec'), (_wake.rel('py_face', 'enforcement_registry.py'), 'stub-enforcement'))
 
 def _stub_source(marker: str, code: int) -> str:
