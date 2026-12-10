@@ -23,7 +23,7 @@ import hashlib
 import json
 from pathlib import Path
 ROOT = _wake.project_dir(Path(__file__))
-AGENTS = _wake.project_dir() / 'AGENTS.md'
+AGENTS = _wake.path('file_repo_agents_md')
 TOOL = 'hold-check'
 PROBE_LEN = 12
 PROBE_COUNT = 3
