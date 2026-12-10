@@ -950,14 +950,19 @@ def _arg_value(argv: list[str], name: str) -> str:
         raise ValueError(f'{key} 缺值')
     return argv[i + 1]
 
-def cmd_scan() -> int:
+def cmd_scan(candidates: str='') -> int:
+    """写面：渲候选面。缺省写本仓生成位 `CANDIDATES`（一字不变）；给了位置即写给的路径。
+
+    位置参数照 `verify-at` 的 `--candidates` 先例：`scan --candidates <路径>`；父目录不存在就建。
+    """
+    target = Path(candidates) if candidates else CANDIDATES
     books, stats = scan_formulas()
-    CANDIDATES.parent.mkdir(parents=True, exist_ok=True)
-    CANDIDATES.write_text(render_candidates(stats=stats), encoding='utf-8')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(render_candidates(stats=stats), encoding='utf-8')
     report = seed_recall_report(stats=stats)
     borrow = sorted(borrow_only_ids(stats))
     hit = sum((1 for s in stats.values() if s['hits'] > 0))
-    print(f"  候选面已渲 {CANDIDATES}：公式 {len(stats)}｜有命中 {hit}｜借用甄别集 {len(borrow)}{('（' + '、'.join(borrow[:6]) + '…）' if len(borrow) > 6 else '')}")
+    print(f"  候选面已渲 {target}：公式 {len(stats)}｜有命中 {hit}｜借用甄别集 {len(borrow)}{('（' + '、'.join(borrow[:6]) + '…）' if len(borrow) > 6 else '')}")
     if report['misses']:
         print(f"  [观察项] 种子召回漏 {len(report['misses'])}：" + '、'.join((m['fact_id'] for m in report['misses'])) + '（R2-3：漏一记报告不红——覆盖由逐条登记兜底）')
     doc = load_registry()
@@ -1024,6 +1029,8 @@ def cmd_staged() -> int:
 def main(argv: list[str]) -> int:
     if argv == ['scan']:
         return cmd_scan()
+    if argv[:1] == ['scan'] and len(argv) == 3 and argv[1] == '--candidates' and argv[2]:
+        return cmd_scan(candidates=argv[2])
     if argv == ['stats']:
         return cmd_stats()
     if argv == ['verify']:
@@ -1036,6 +1043,6 @@ def main(argv: list[str]) -> int:
         return cmd_ledger_read(argv[1:])
     if argv and argv[0] == 'ledger-append':
         return cmd_ledger_append(argv[1:])
-    return emit('usage', 'enforcement_registry.py scan｜stats｜verify｜verify-at｜ledger-read｜ledger-append｜--staged', 2)
+    return emit('usage', 'enforcement_registry.py scan [--candidates <候选面>]｜stats｜verify｜verify-at｜ledger-read｜ledger-append｜--staged', 2)
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))

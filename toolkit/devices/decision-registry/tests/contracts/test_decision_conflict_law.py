@@ -115,16 +115,21 @@ class TestDecisionConflictLaw(unittest.TestCase):
             self.assertIn('真机运行时', row.get('watchers', []), f'{fid} 缺真机运行时 watcher')
 
     def test_scan_counts(self) -> None:
-        res = _desk.spawn({'file': str(_wake.path('enforcement_registry_src')),
-                           'argv': ['scan']})
-        out = (res.get('streams') or {}).get('stdout', '') or ''
-        self.assertEqual(res.get('device_exit_code'), 0, f'scan 红：{out[-600:]}')
-        last = [ln for ln in out.strip().splitlines() if ln.startswith('{')]
-        self.assertTrue(last, 'scan 无 JSON 行')
-        detail = json.loads(last[-1])['detail']
-        expected = len(formulas_by_book())
-        self.assertEqual(detail['formulas'], expected, f'公式数应等于盘上真实公式数 {expected}')
-        self.assertEqual(detail['hit'], expected, f'命中数应等于盘上真实公式数 {expected}')
+        import tempfile  # 临时位只在本例用（不新增件级 import）
+        real = _wake.path_join('generated', 'model', 'enforcement-candidates.tsv')
+        before = real.read_bytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            res = _desk.spawn({'file': str(_wake.path('enforcement_registry_src')),
+                               'argv': ['scan', '--candidates', str(Path(tmp) / 'enforcement-candidates.tsv')]})
+            out = (res.get('streams') or {}).get('stdout', '') or ''
+            self.assertEqual(res.get('device_exit_code'), 0, f'scan 红：{out[-600:]}')
+            last = [ln for ln in out.strip().splitlines() if ln.startswith('{')]
+            self.assertTrue(last, 'scan 无 JSON 行')
+            detail = json.loads(last[-1])['detail']
+            expected = len(formulas_by_book())
+            self.assertEqual(detail['formulas'], expected, f'公式数应等于盘上真实公式数 {expected}')
+            self.assertEqual(detail['hit'], expected, f'命中数应等于盘上真实公式数 {expected}')
+        self.assertEqual(real.read_bytes(), before, 'scan 例写脏了真仓生成物（应写临时位）')
 
     def test_old_formulas_unchanged(self) -> None:
         parents = subprocess.run(['git', 'rev-list', '--parents', '-n', '1', 'HEAD'], cwd=str(ROOT), capture_output=True, text=True).stdout.split()
