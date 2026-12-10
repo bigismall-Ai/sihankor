@@ -1231,9 +1231,10 @@ def check_commit_prefix(policy: dict, worktree: Path) -> dict:
     body = subject[len(hit):].lstrip('：: ')
     if len(body) < min_body:
         return {'ok': False, 'detail': f'末笔提交信息只有前缀没有批号描述：{subject[:80]}'}
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    from runtime.sihruntime.merge_reviewer import lint_commit_msg
+    runtime = str(_wake.path('engine_runtime'))
+    if runtime not in sys.path:
+        sys.path.insert(0, runtime)
+    from sihruntime.merge_reviewer import lint_commit_msg
     lint = lint_commit_msg(subject)
     if not lint['ok']:
         return {'ok': False, 'detail': f"末笔提交主题行不合固定模板（样例：{lint['sample']}）：{subject[:80]}"}
