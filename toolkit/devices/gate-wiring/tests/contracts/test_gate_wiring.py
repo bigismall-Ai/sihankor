@@ -23,6 +23,7 @@ import sys
 import tomllib
 import unittest
 from pathlib import Path
+import desk_gateway as _desk
 import cli_registry as cr
 import gate_wiring as gw
 REPO = _wake.project_dir(Path(__file__))
@@ -123,15 +124,19 @@ class GateRunnerExam(unittest.TestCase):
     """门跑实证：接门两门真跑（真机运行时门跑钉面考题；接门门跑覆盖面核验）。"""
 
     def test_runtime_gate_runs(self):
-        proc = subprocess.run([sys.executable, _wake.path("file_py_runtime_tests_py"), '--stats'], cwd=str(REPO), capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, f'真机运行时门读数面红：{proc.stdout[-400:]}')
-        payload = json.loads([ln for ln in proc.stdout.splitlines() if ln.startswith('{')][-1])
+        """门真跑经总台起（R177 唤醒面：设备不许自己找仓根，直接起子进程＝not_woken）。"""
+        res = _desk.spawn({'tool': 'runtime-tests', 'argv': ['--stats'], 'timeout': 120})
+        out = (res.get('streams') or {}).get('stdout') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, f'真机运行时门读数面红：{out[-400:]}')
+        payload = json.loads([ln for ln in out.splitlines() if ln.startswith('{')][-1])
         self.assertGreaterEqual(payload['detail']['count'], 20, '钉面件数太少（覆盖面不够）')
 
     def test_wiring_gate_runs(self):
-        proc = subprocess.run([sys.executable, _wake.path("file_py_gate_wiring_py")], cwd=str(REPO), capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, f'接门门红：{proc.stdout[-400:]}')
-        payload = json.loads([ln for ln in proc.stdout.splitlines() if ln.startswith('{')][-1])
+        """接门门真跑经总台起（同 test_runtime_gate_runs 的唤醒面口径）。"""
+        res = _desk.spawn({'tool': 'gate-wiring', 'argv': [], 'timeout': 120})
+        out = (res.get('streams') or {}).get('stdout') or ''
+        self.assertEqual(res.get('device_exit_code'), 0, f'接门门红：{out[-400:]}')
+        payload = json.loads([ln for ln in out.splitlines() if ln.startswith('{')][-1])
         self.assertGreaterEqual(payload['detail']['machine_nails'], 30, '机核钉太少')
         self.assertGreaterEqual(payload['detail']['red_coded'], 30, '留红码行太少')
 if __name__ == '__main__':

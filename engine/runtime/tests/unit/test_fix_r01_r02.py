@@ -270,6 +270,7 @@ class NonDictRowUnknown(_Base):
         self.assertEqual(len(judged), judged_before + 2, '包线命令一条不少全落账（修前非 dict 行被静默跳）')
         self.assertEqual(judged[-2]['verdict'], 'pass')
         self.assertEqual(judged[-1]['verdict'], 'unknown')
+        # 一行如实记：证据里写明行不合形（AGT-20 引用式——正文在物件库）。
         ev = sess.artifacts.get(judged[-1]['evidence_ref'][len('artifact:'):-len('.json')])
         self.assertIn('非 dict', str(ev.get('receipt', {}).get('error') or ''))
         tail = sess.ledger.events[events_before:]
