@@ -119,4 +119,68 @@ class OwnerTableColumnAlignment(unittest.TestCase):
             self.assertEqual(code, 0, buf.getvalue())
             doc = json.loads(out.read_text(encoding='utf-8'))
             self.assertEqual(doc['entries']['alpha/beta.py']['import_keys'], ['desk_src', 'pathreg_src'])
+class VerboseParse(unittest.TestCase):
+    """跑测器解析面的自测（unittest verbose 输出的判定词定位）。
+
+    背景：unittest 先写「... 」分隔符，测试自己的输出（多行 docstring 的余行／
+    引擎日志）插在中间，判定词（ok／FAIL／ERROR／skipped）才落到后面的行上——
+    只认同行的旧口径会把这一类件判成「整件没起来」（0 例解析）。
+    """
+
+    def _parse(self, text: str):
+        import runtime_tests as rt
+        return rt._parse_verbose(text)
+
+    def test_single_line_docstring_still_parsed(self):
+        """单行 docstring（判定词与「... 」同行）照旧认。"""
+        text = 'test_a (m.C.test_a)\n说明 ... ok\n'
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_no_docstring_still_parsed(self):
+        """无 docstring（判定词与件名同行）照旧认。"""
+        text = 'test_a (m.C.test_a) ... ok\n'
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_multiline_docstring_is_parsed(self):
+        """多行 docstring：判定词落在最后一行——必须认成 1 例。"""
+        text = ('test_a (m.C.test_a)\n第一行 ... \n第二行\n第三行\nok\n')
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_output_between_separator_and_verdict_is_parsed(self):
+        """测试自己的输出插在「... 」与判定词之间——仍认（这一类曾被判 0 例）。"""
+        text = ('test_a (m.C.test_a)\n说明 ... \n[引擎] 拒载点名：x\n[引擎] 拒载点名：y\nok\n')
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_chinese_and_blank_lines_in_docstring(self):
+        """docstring 含中文与空行——判定词仍认。"""
+        text = 'test_a (m.C.test_a)\n说明（含中文）：…… ... \n\n第二段（空行后）\nok\n'
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_fail_and_error_lines_still_recognized(self):
+        """真 FAIL／ERROR 照旧记红（不得因放宽而放过）。"""
+        text = ('test_a (m.C.test_a)\n说明 ... \nTraceback (most recent call last):\n  ...\nFAIL\n'
+                'test_b (m.C.test_b)\n说明 ... \nTraceback (most recent call last):\n  ...\nERROR\n')
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'FAIL'), ('m.C.test_b', 'FAIL')])
+
+    def test_skipped_line_still_recognized(self):
+        """skipped 行照旧记 SKIP（带理由的也认）。"""
+        text = "test_a (m.C.test_a)\n说明 ... \nskipped '没装东西'\n"
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'SKIP')])
+
+    def test_ansi_colored_verdict_is_parsed(self):
+        """TTY 下判定词带主题色码——剥掉色码后照旧认。"""
+        text = 'test_a (m.C.test_a)\n说明 ... \n\x1b[32mok\x1b[0m\n'
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_last_verdict_in_block_wins(self):
+        """同一测试块里多个「单独成行的判定词」——以最后一个为准（判定写在块末）。"""
+        text = ('test_a (m.C.test_a)\n说明 ... \nok\n[测试自己打印] ok\n')
+        self.assertEqual(self._parse(text), [('m.C.test_a', 'ok')])
+
+    def test_unparsable_output_records_nothing(self):
+        """解析不出的行照旧不记（不放宽判定）。"""
+        text = '这是一行普通输出\n又一行\n'
+        self.assertEqual(self._parse(text), [])
+
+
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
