@@ -1,3 +1,4 @@
+import desk_wake as _wake
 import sys
 import tempfile
 import unittest
@@ -115,14 +116,14 @@ class TestProviderGenCap(unittest.TestCase):
     def test_no_seat_card_declares_gen_cap(self):
         """**任何席卡都不得声明 max_tokens**——引擎不替模型定输出额度。"""
         import tomllib
-        doc = tomllib.loads((Path(__file__).resolve().parents[1] / 'agents' / 'providers.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'providers.toml')).read_text(encoding='utf-8'))
         offenders = [name for name, row in doc['provider'].items() if isinstance(row, dict) and 'max_tokens' in row]
         self.assertEqual(offenders, [], f'这些席卡声明了 max_tokens（违 2026-11-25 裁定）：{offenders}')
 
     def test_qwen_card_keeps_timeout_only(self):
         """Qwen 席卡保留的只是请求时限（过程侧：900s），不是生成顶。"""
         import tomllib
-        doc = tomllib.loads((Path(__file__).resolve().parents[1] / 'agents' / 'providers.toml').read_text(encoding='utf-8'))
+        doc = tomllib.loads((_wake.path_join('runtime_config', 'providers.toml')).read_text(encoding='utf-8'))
         row = doc['provider']['local-qwen']
         self.assertNotIn('max_tokens', row, row)
         self.assertEqual(row['timeout_s'], 900)

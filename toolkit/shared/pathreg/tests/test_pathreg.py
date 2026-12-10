@@ -7,7 +7,6 @@
 
     env PYTHONPATH=<本库 src> python3 -m unittest discover -s <本库 tests>
 """
-import desk_wake as _wake
 import os
 import tempfile
 import unittest
@@ -63,7 +62,8 @@ class SandboxRegistryTest(unittest.TestCase):
         try:
             missing_reg.write('[[paths]]\nid = "late"\nkind = "file"\ncurrent = "late/file.txt"\nenv = "SIH_LATE"\non_missing = "fail"\n')
             missing_reg.close()
-            resolved = _wake.resolve_declared('late/file.txt')
+            reg = pathreg.Registry(self.root, registry_path=missing_reg.name)
+            resolved = reg.resolve_declared('late/file.txt')
             self.assertEqual(resolved, (self.root / 'late' / 'file.txt').resolve())
             self.assertFalse(resolved.exists())
         finally:
@@ -72,8 +72,9 @@ class SandboxRegistryTest(unittest.TestCase):
     def test_ambiguous_directory_keys_fail_closed(self):
         amb = self.root / 'ambiguous.toml'
         amb.write_text('[[paths]]\nid = "one"\nkind = "directory"\ncurrent = "shared/dir"\n[[paths]]\nid = "two"\nkind = "directory"\ncurrent = "shared/dir"\n', encoding='utf-8')
+        reg = pathreg.Registry(self.root, registry_path=amb)
         with self.assertRaises(pathreg.PathregError) as ctx:
-            _wake.resolve_declared('shared/dir/file.txt')
+            reg.resolve_declared('shared/dir/file.txt')
         self.assertEqual(ctx.exception.code, 'declared_ambiguous')
         self.assertEqual(ctx.exception.extra.get('keys'), ['one', 'two'])
 
@@ -92,9 +93,10 @@ class SandboxRegistryTest(unittest.TestCase):
         no_env.write_text('[[paths]]\nid = "no_env_dir"\nkind = "directory"\ncurrent = "alpha/beta/noenv"\n[[paths]]\nid = "with_env_dir"\nkind = "directory"\ncurrent = "alpha/beta/withenv"\nenv = "SIH_WITH_ENV_DIR"\n', encoding='utf-8')
         os.environ['SIH_NO_ENV_DIR'] = 'alpha/beta/elsewhere'
         os.environ['SIH_WITH_ENV_DIR'] = 'alpha/beta/elsewhere'
+        reg = pathreg.Registry(self.root, registry_path=no_env)
         try:
-            self.assertEqual(_wake.path_unchecked('no_env_dir'), _wake.project_dir() / 'alpha' / 'beta' / 'noenv')
-            self.assertEqual(_wake.path_unchecked('with_env_dir'), _wake.project_dir() / 'alpha' / 'beta' / 'elsewhere')
+            self.assertEqual(reg.path('no_env_dir'), reg.root / 'alpha' / 'beta' / 'noenv')
+            self.assertEqual(reg.path('with_env_dir'), reg.root / 'alpha' / 'beta' / 'elsewhere')
         finally:
             os.environ.pop('SIH_NO_ENV_DIR', None)
             os.environ.pop('SIH_WITH_ENV_DIR', None)
@@ -154,8 +156,9 @@ class ExceptionTableTest(unittest.TestCase):
     def test_registry_without_exception_table_is_fine(self):
         plain = self.root / 'plain.toml'
         plain.write_text('[[paths]]\nid = "a"\nkind = "directory"\ncurrent = "a"\nenv = "SIH_A"\non_missing = "fail"\n', encoding='utf-8')
-        self.assertEqual(_wake.exceptions(), {})
-        self.assertFalse(_wake.is_exception('a'))
+        reg = pathreg.Registry(self.root, registry_path=plain)
+        self.assertEqual(reg.exceptions(), {})
+        self.assertFalse(reg.is_exception('a'))
 
     def test_duplicate_exception_pattern_fails_closed(self):
         """负例：例外表同一 pattern 出现两次即红（后一条不许悄悄盖掉前一条）。"""

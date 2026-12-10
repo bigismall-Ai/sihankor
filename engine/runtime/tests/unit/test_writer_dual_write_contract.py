@@ -212,7 +212,7 @@ class WriterDualWriteContract(unittest.TestCase):
 
     def test_sign_d0_page_only_branch_skips_legacy_chain(self) -> None:
         """sign_d0（D0 自动签第二写入口）只写页形态：不发旧台账、不读旧账链（prev 不取）。"""
-        fn = _function(REPO / 'py' / 'signoff.py', 'sign_d0')
+        fn = _function(_wake.path('file_py_signoff_py'), 'sign_d0')
         only = _branch_if(fn, 'signoff_page_only_enabled')
         self.assertTrue(any((isinstance(stmt, ast.Return) for stmt in only.body)), 'sign_d0 只写页分支必须早退')
         self.assertEqual(len(_calls(only, '_page_dual_write')), 1, 'sign_d0 只写页分支必须接页账双写')
