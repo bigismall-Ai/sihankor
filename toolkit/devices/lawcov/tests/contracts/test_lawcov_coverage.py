@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path('runtime_tests_fixtures')))
 import lawcov
 from _ledger_mode import session_pin
 
