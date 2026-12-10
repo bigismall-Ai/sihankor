@@ -59,14 +59,17 @@ class DoorBase(unittest.TestCase):
         import ledger_launch
         captured = {}
 
-        def _fake_run(cmd, **kwargs):
-            captured['cmd'] = cmd
-            captured['env'] = dict(kwargs.get('env') or {})
-
-            class _Proc:
-                returncode = 0
-            return _Proc()
-        with unittest.mock.patch.object(ledger_launch.subprocess, 'run', _fake_run):
+        def _fake_spawn(spec):
+            captured['spec'] = dict(spec or {})
+            env = dict(os.environ)
+            for key, value in (spec.get('env') or {}).items():
+                if value is None:
+                    env.pop(key, None)
+                else:
+                    env[key] = value
+            captured['env'] = env
+            return {'status': 'ok', 'device_exit_code': 0, 'streams': {'stdout': '', 'stderr': ''}}
+        with unittest.mock.patch.object(ledger_launch._desk, 'spawn', _fake_spawn):
             code = ledger_launch.main(list(args))
         return (code, captured.get('env', {}))
 
@@ -153,6 +156,7 @@ class ShellDelegationContract(unittest.TestCase):
     正门不读注册表（cli_registry 零 import），薄壳路径在正门侧唯此一处。"""
 
     def test_door_has_no_registry_access_and_single_shell_pointer(self) -> None:
+        """R102.3 改口径（一切经总台）：正门**不自己起进程**——起子程序只许一处，经总台。"""
         import ast
         source = LAUNCH.read_text(encoding='utf-8')
         tree = ast.parse(source)
@@ -161,9 +165,10 @@ class ShellDelegationContract(unittest.TestCase):
             names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or '']
             for name in names:
                 self.assertNotIn('cli_registry', name, '正门不得读注册表（R102.3：调度只在薄壳一处）')
+                self.assertNotIn('subprocess', name, '正门不得自己起子进程（一切经总台）')
         doc_end = tree.body[0].end_lineno or 0
         shell_mentions = [i for i, line in enumerate(source.splitlines(), start=1) if 'sih.py' in line and i > doc_end]
-        self.assertEqual(len(shell_mentions), 1, f'薄壳路径在正门代码侧只许出现一处：行 {shell_mentions}')
+        self.assertEqual(shell_mentions, [], f'薄壳路径不得写字面（按键取）：行 {shell_mentions}')
 
         def dotted(node):
             parts = []
@@ -173,11 +178,10 @@ class ShellDelegationContract(unittest.TestCase):
             if isinstance(node, ast.Name):
                 parts.append(node.id)
             return '.'.join(reversed(parts))
-        spawn_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and dotted(n.func) == 'subprocess.run']
-        self.assertEqual(len(spawn_calls), 1, '正门应恰一个起子程序点（经薄壳）')
-        shell_defs = [n for n in ast.walk(tree) if isinstance(n, ast.Assign) and any((getattr(t, 'id', '') == 'SHELL' for t in n.targets))]
-        self.assertEqual(len(shell_defs), 1, '薄壳常量应恰一处声明')
-        self.assertLess(shell_defs[0].lineno, spawn_calls[0].lineno, '起子程序应引用薄壳常量（常量声明在起子程序之前）')
+        spawn_calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and dotted(n.func) == '_desk.spawn']
+        self.assertEqual(len(spawn_calls), 1, '正门应恰一个起子程序点（经总台）')
+        spawn_attr = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and dotted(n.func) == 'subprocess.run']
+        self.assertEqual(spawn_attr, [], '正门不得留裸子进程起法')
 
 class ForwardingAndTraceTests(DoorBase):
     """③ 带票跑通（留痕两处）＋④ 原样转发／透传退出码／不包 stdout。"""

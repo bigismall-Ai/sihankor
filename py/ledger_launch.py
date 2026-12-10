@@ -27,11 +27,11 @@
 模式值域闭集与「未接线即红」口径住 `py/page_ledger/policy.py` 的唯一求值点。
 """
 from __future__ import annotations
+import desk_gateway as _desk
 import desk_wake as _wake
 
 import json
 import os
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -273,11 +273,23 @@ def main(argv: list[str]) -> int:
               file=sys.stderr, flush=True)
 
     name, args = rest[0], rest[1:]
-    # 起子程序交薄壳（R102.3）：注册表读法／作用域／目标路径只有薄壳一处——
-    # 未知名／runtime 指针行／path 指空的拒与用法错都由薄壳出，正门透传退出码。
-    proc = subprocess.run([sys.executable, str(_wake.path('sih_src')), name, *args],
-                          cwd=str(ROOT), env=child_env)
-    return proc.returncode
+    # 起子程序经总台（一切经总台）：本件不自己拼起法、不自己找仓根——
+    # 总台在子进程里现建唤醒上下文再跑薄壳（sih_src 登记键）；退出码透传、
+    # stdout 不包（末行 JSON 归子程序）、stderr 原样转发。
+    patch = {key: child_env.get(key)
+             for key in ("SIH_LEDGER_HOME", "SIH_LEDGER_DB",
+                         page_policy.SESSION_MODE_ENV)}
+    result = _desk.spawn({"file": str(_wake.path("sih_src")),
+                          "argv": [name, *args], "cwd": str(ROOT), "env": patch})
+    streams = result.get("streams") or {}
+    sys.stdout.write(streams.get("stdout") or "")
+    sys.stdout.flush()
+    sys.stderr.write(streams.get("stderr") or "")
+    sys.stderr.flush()
+    if result.get("status") != "ok":
+        return emit("error", {"reason": result.get("reason") or "总台起子程序失败"}, 2)
+    code = result.get("device_exit_code")
+    return code if isinstance(code, int) else 2
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
