@@ -168,6 +168,115 @@ class ExceptionTableTest(unittest.TestCase):
             pathreg.Registry(self.root, registry_path=dup)
         self.assertEqual(ctx.exception.code, 'registry_read')
         self.assertIn('pattern 重复', str(ctx.exception))
+LEGACY_FIXTURE_TOML = ('[[paths]]\nid = "new_dir"\nkind = "directory"\ncurrent = "new/place/dir"\nenv = "SIH_NEW_DIR"\non_missing = "fail"\n\n'
+                       '[[paths]]\nid = "new_file"\nkind = "file"\ncurrent = "new/place/dir/file.txt"\nenv = "SIH_NEW_FILE"\non_missing = "fail"\n\n'
+                       '[[paths]]\nid = "sealed_dir"\nkind = "directory"\ncurrent = "sealed/place"\nstatus = "blocked"\nnotes = "退役键（封存）"\n\n'
+                       '[[legacy_name]]\nold = "old/place/dir"\nkey = "new_dir"\n\n'
+                       '[[legacy_name]]\nold = "old/place/file.txt"\nkey = "new_file"\n\n'
+                       '[[legacy_name]]\nold = "old/sealed"\nkey = "sealed_dir"\n')
+PLAIN_FIXTURE_TOML = ('[[paths]]\nid = "plain_dir"\nkind = "directory"\ncurrent = "new/place/dir"\nenv = "SIH_PLAIN_DIR"\non_missing = "fail"\n\n'
+                      '[[paths]]\nid = "plain_file"\nkind = "file"\ncurrent = "new/place/dir/file.txt"\nenv = "SIH_PLAIN_FILE"\non_missing = "fail"\n')
+
+class LegacyNameTableTest(unittest.TestCase):
+    """老名对照表（R332）：老位 → 现位，装载期五闸，无该段时行为不变。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.registry = self.root / 'paths.toml'
+        self.registry.write_text(LEGACY_FIXTURE_TOML, encoding='utf-8')
+        (self.root / 'new' / 'place' / 'dir').mkdir(parents=True)
+        (self.root / 'new' / 'place' / 'dir' / 'file.txt').write_text('x\n', encoding='utf-8')
+        self.reg = pathreg.Registry(self.root, registry_path=self.registry)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _load_with(self, text):
+        reg = self.root / 'other.toml'
+        reg.write_text(text, encoding='utf-8')
+        return pathreg.Registry(self.root, registry_path=reg)
+
+    def _assert_load_error(self, text, needle=None):
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            self._load_with(text)
+        self.assertEqual(ctx.exception.code, 'registry_read')
+        if needle is not None:
+            self.assertIn(needle, str(ctx.exception))
+        return str(ctx.exception)
+
+    def test_legacy_name_hits_file_key(self):
+        resolved = self.reg.resolve_declared('old/place/file.txt')
+        self.assertEqual(resolved, self.reg.path('new_file'))
+        self.assertEqual(resolved, (self.root / 'new' / 'place' / 'dir' / 'file.txt').resolve())
+
+    def test_legacy_name_hits_directory_key_with_remainder(self):
+        resolved = self.reg.resolve_declared('old/place/dir/sub/x.toml')
+        self.assertEqual(resolved, self.reg.path('new_dir') / 'sub' / 'x.toml')
+
+    def test_unknown_legacy_name_still_declared_unregistered(self):
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            self.reg.resolve_declared('old/nope/file.txt')
+        self.assertEqual(ctx.exception.code, 'declared_unregistered')
+
+    def test_duplicate_old_name_fails_closed_at_load(self):
+        text = (LEGACY_FIXTURE_TOML + '\n\n[[legacy_name]]\nold = "old/place/dir"\nkey = "new_file"\n')
+        self._assert_load_error(text, '重复')
+
+    def test_old_name_colliding_with_current_fails_closed_at_load(self):
+        text = (LEGACY_FIXTURE_TOML + '\n\n[[legacy_name]]\nold = "new/place/dir"\nkey = "new_dir"\n')
+        self._assert_load_error(text, '撞现名')
+
+    def test_legacy_name_to_blocked_key_raises_blocked_key(self):
+        for old in ('old/sealed', 'old/sealed/sub/dir'):
+            with self.assertRaises(pathreg.PathregError) as ctx:
+                self.reg.resolve_declared(old)
+            self.assertEqual(ctx.exception.code, 'blocked_key')
+
+    def test_legacy_load_rejects_unknown_field_and_noncanonical_old(self):
+        self._assert_load_error(LEGACY_FIXTURE_TOML + '\n\n[[legacy_name]]\nold = "old/x"\nkey = "new_dir"\nnotes = "n"\n', '未知字段')
+        for old in ('../escape', '/abs/path', 'back\\slash', '', 'old//dbl', 'old/x/'):
+            self._assert_load_error(LEGACY_FIXTURE_TOML + f'\n\n[[legacy_name]]\nold = {old!r}\nkey = "new_dir"\n')
+
+    def test_registry_without_legacy_section_resolves_as_before(self):
+        """硬条件：无 ``[[legacy_name]]`` 段时，全部键 current 的解析与旧实现逐名相同。"""
+        reg = self._load_with(PLAIN_FIXTURE_TOML)
+        self.assertFalse(getattr(reg, '_legacy_names'))
+        for key in ('plain_dir', 'plain_file'):
+            self.assertEqual(reg.resolve_declared(reg.rel(key)), reg.path(key))
+        self.assertEqual(reg.resolve_declared('new/place/dir/extra.toml'), reg.path('plain_dir') / 'extra.toml')
+        with self.assertRaises(pathreg.PathregError) as ctx:
+            reg.resolve_declared('unknown/place.txt')
+        self.assertEqual(ctx.exception.code, 'declared_unregistered')
+
+LIVE_PREFIX_FIXTURE_TOML = ('[[paths]]\nid = "live_dir"\nkind = "directory"\ncurrent = "zeta/live/long"\nenv = "SIH_LIVE_DIR"\non_missing = "fail"\n\n'
+                            '[[paths]]\nid = "elsewhere"\nkind = "directory"\ncurrent = "yankee/place"\nenv = "SIH_ELSEWHERE"\non_missing = "fail"\n\n'
+                            '[[legacy_name]]\nold = "zeta/live"\nkey = "elsewhere"\n')
+
+class LegacyLivePrefixTest(unittest.TestCase):
+    """活键现名比老名更长时按活键：别名是兜底，不许顶掉还活着的现名。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        Path(self.root, 'zeta', 'live', 'long').mkdir(parents=True)
+        Path(self.root, 'yankee', 'place').mkdir(parents=True)
+        self.reg = pathreg.Registry(self.root, registry_path=self._write_temp(LIVE_PREFIX_FIXTURE_TOML))
+
+    def _write_temp(self, text):
+        path = self.root / 'paths.toml'
+        path.write_text(text, encoding='utf-8')
+        return path
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_live_current_beats_shorter_legacy_prefix(self):
+        self.assertEqual(self.reg.resolve_declared('zeta/live/long/x.toml'),
+                         self.reg.path('live_dir').joinpath('x.toml'))
+        self.assertEqual(self.reg.resolve_declared('zeta/live/other'), self.reg.path('elsewhere').joinpath('other'))
+        self.assertEqual(self.reg.resolve_declared('zeta/live'), self.reg.path('elsewhere'))
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
