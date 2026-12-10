@@ -13,12 +13,12 @@ from __future__ import annotations
 import desk_wake as _wake
 import json
 import os
-import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+from types import SimpleNamespace
+sys.path.insert(0, str(_wake.path('runtime_tests_fixtures')))
 from _ledger_mode import session_pin
 REPO = _wake.project_dir()
 LAUNCH = REPO / 'py' / 'ledger_launch.py'
@@ -33,12 +33,17 @@ class DoorBase(unittest.TestCase):
         self.child = CHILD_CMD
 
     def _run(self, args, env_extra=None):
-        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.root), 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONPATH': str(REPO / 'py')}
+        # 经总台起正门（唤醒上下文与导入面由总台给；本件不拼 PYTHONPATH）。
+        import desk_gateway as _desk
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.root), 'PYTHONDONTWRITEBYTECODE': '1'}
         pinned = os.environ.get('SIH_LEDGER_MODE_SESSION')
         if pinned:
             env['SIH_LEDGER_MODE_SESSION'] = pinned
         env.update(env_extra or {})
-        return subprocess.run([sys.executable, str(LAUNCH), *args], cwd=str(REPO), env=env, capture_output=True, text=True)
+        res = _desk.spawn({'file': str(LAUNCH), 'argv': list(args), 'env': env, 'cwd': str(REPO)})
+        streams = res.get('streams') or {}
+        code = res.get('device_exit_code')
+        return SimpleNamespace(returncode=int(code) if isinstance(code, int) else 2, stdout=streams.get('stdout') or '', stderr=streams.get('stderr') or '', envelope=res)
 
     def _last_json(self, proc) -> dict:
         lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
