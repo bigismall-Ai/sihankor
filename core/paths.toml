@@ -6392,3 +6392,766 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:318"
 notes = "补登（只追加）：眼睛夹具规则件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，此件不在其中（--emit 算不出），故照既有文件级键体例补一把；owner 照 path-map.csv:318（tests/fixtures/eyes）。"
+
+# ── 老名对照（[[legacy_name]]，R332／F-11）：旧位 → 现键（只追加；改由机械重算）──
+# 本段是什么：搬家前那版键表的旧 current → 现表同 id 键。老位解析别名；解析处不加
+# 存在性检查——写入目标键与退役封存键的老名也要认（封存键照旧走 blocked_key）。
+# 机械复算：来源＝`git show 7758f4df^:core/paths.toml` 与现表按 id 内连接、取 current
+# 变了的行；剔除 old 撞现名（已是某键 current，整仓根键 . 不算）的 2 条
+# （runtime＝dir_runtime 现名、py＝py_face 现名）；有效共 189 条。改一字须整段重算，不许手改。
+
+[[legacy_name]]
+old = "core/law/alarms.ndjson"
+key = "alarms"
+
+[[legacy_name]]
+old = "py/assay_support.py"
+key = "assay_support_src"
+
+[[legacy_name]]
+old = "runtime/bench/questions"
+key = "datasets_bench"
+
+[[legacy_name]]
+old = "core/law/decisions.ndjson"
+key = "decisions"
+
+[[legacy_name]]
+old = "py/direction.py"
+key = "direction_src"
+
+[[legacy_name]]
+old = "py/enforcement_registry.py"
+key = "enforcement_registry_src"
+
+[[legacy_name]]
+old = "rust/sihankor-core"
+key = "engine_kernel"
+
+[[legacy_name]]
+old = "models"
+key = "engine_models"
+
+[[legacy_name]]
+old = "core/law/evolution-wake.ndjson"
+key = "evolution_wake"
+
+[[legacy_name]]
+old = "core/law/feedback.ndjson"
+key = "feedback"
+
+[[legacy_name]]
+old = "core/law/feedback-queue.ndjson"
+key = "feedback_queue"
+
+[[legacy_name]]
+old = "generated/evolution/stubs"
+key = "file_generated_evolution_stubs"
+
+[[legacy_name]]
+old = "generated/evolution/suggestions"
+key = "file_generated_evolution_suggestions"
+
+[[legacy_name]]
+old = "generated/model/eye-recordings"
+key = "file_generated_model_eye_recordings"
+
+[[legacy_name]]
+old = "generated/model/signoff-packets"
+key = "file_generated_model_signoff_packets"
+
+[[legacy_name]]
+old = "generated/redblue/recordings"
+key = "file_generated_redblue_recordings"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_bin_eval_card_ort_py"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/l1_serial_peak_ort.py"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_bin_l1_serial_peak_ort_py"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/chat_template.jinja"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_chat_template_jinja"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/config-serve-ort.json"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_config_serve_ort_json"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/genai_config.json"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_genai_config_json"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_model_onnx"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer_config.json"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_tokenizer_config_json"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer.json"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_models_ft9a_ort_tokenizer_json"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_assets_thresholds_c7_negabc_s20261019_cf_clean_json"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_assets_vocab_vocab_txt"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/fill_ort_server.py"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_fill_ort_server_py"
+
+[[legacy_name]]
+old = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py"
+key = "file_models_fill_ft_9a_rb2q_ort_combined_s20261028_wiring_judge_onnx_ft9_py"
+
+[[legacy_name]]
+old = "models/gate/ft10dv2-tokenizer.json"
+key = "file_models_gate_ft10dv2_tokenizer_json"
+
+[[legacy_name]]
+old = "models/judge/c7x5-cross-fp32.onnx"
+key = "file_models_judge_c7x5_cross_fp32_onnx"
+
+[[legacy_name]]
+old = "models/judge/c7x5-tokenizer.json"
+key = "file_models_judge_c7x5_tokenizer_json"
+
+[[legacy_name]]
+old = "models/README.md"
+key = "file_models_readme_md"
+
+[[legacy_name]]
+old = "py/certificates.py"
+key = "file_py_certificates_py"
+
+[[legacy_name]]
+old = "py/chat_entry.py"
+key = "file_py_chat_entry_py"
+
+[[legacy_name]]
+old = "py/chat_fill_runner.py"
+key = "file_py_chat_fill_runner_py"
+
+[[legacy_name]]
+old = "py/chat_judge_runner.py"
+key = "file_py_chat_judge_runner_py"
+
+[[legacy_name]]
+old = "py/chat_proposer.py"
+key = "file_py_chat_proposer_py"
+
+[[legacy_name]]
+old = "py/chat_tower_runner.py"
+key = "file_py_chat_tower_runner_py"
+
+[[legacy_name]]
+old = "py/chat_web.py"
+key = "file_py_chat_web_py"
+
+[[legacy_name]]
+old = "py/chat_worker.py"
+key = "file_py_chat_worker_py"
+
+[[legacy_name]]
+old = "py/context_assembler.py"
+key = "file_py_context_assembler_py"
+
+[[legacy_name]]
+old = "py/coverage.py"
+key = "file_py_coverage_py"
+
+[[legacy_name]]
+old = "py/decision_registry.py"
+key = "file_py_decision_registry_py"
+
+[[legacy_name]]
+old = "py/derive_check.py"
+key = "file_py_derive_check_py"
+
+[[legacy_name]]
+old = "py/evolution.py"
+key = "file_py_evolution_py"
+
+[[legacy_name]]
+old = "py/eyes/c7tower.py"
+key = "file_py_eyes_c7tower_py"
+
+[[legacy_name]]
+old = "py/eyes/llm.py"
+key = "file_py_eyes_llm_py"
+
+[[legacy_name]]
+old = "py/eyes/ngram.py"
+key = "file_py_eyes_ngram_py"
+
+[[legacy_name]]
+old = "py/eyes/scripted.py"
+key = "file_py_eyes_scripted_py"
+
+[[legacy_name]]
+old = "py/feedback.py"
+key = "file_py_feedback_py"
+
+[[legacy_name]]
+old = "py/formula_link.py"
+key = "file_py_formula_link_py"
+
+[[legacy_name]]
+old = "py/four_numbers.py"
+key = "file_py_four_numbers_py"
+
+[[legacy_name]]
+old = "py/gate_wiring.py"
+key = "file_py_gate_wiring_py"
+
+[[legacy_name]]
+old = "py/guard.py"
+key = "file_py_guard_py"
+
+[[legacy_name]]
+old = "py/guide.py"
+key = "file_py_guide_py"
+
+[[legacy_name]]
+old = "py/header_claims.py"
+key = "file_py_header_claims_py"
+
+[[legacy_name]]
+old = "py/health.py"
+key = "file_py_health_py"
+
+[[legacy_name]]
+old = "py/hookgate.py"
+key = "file_py_hookgate_py"
+
+[[legacy_name]]
+old = "py/hooks/pre-commit"
+key = "file_py_hooks_pre_commit"
+
+[[legacy_name]]
+old = "py/intake.py"
+key = "file_py_intake_py"
+
+[[legacy_name]]
+old = "py/intent_chain.py"
+key = "file_py_intent_chain_py"
+
+[[legacy_name]]
+old = "py/intent_events.py"
+key = "file_py_intent_events_py"
+
+[[legacy_name]]
+old = "py/ironbird/crosscheck.py"
+key = "file_py_ironbird_crosscheck_py"
+
+[[legacy_name]]
+old = "py/ironbird/devices.py"
+key = "file_py_ironbird_devices_py"
+
+[[legacy_name]]
+old = "py/ironbird/evidence.py"
+key = "file_py_ironbird_evidence_py"
+
+[[legacy_name]]
+old = "py/ironbird/gateway.py"
+key = "file_py_ironbird_gateway_py"
+
+[[legacy_name]]
+old = "py/ironbird/pcm.py"
+key = "file_py_ironbird_pcm_py"
+
+[[legacy_name]]
+old = "py/kernel_check.py"
+key = "file_py_kernel_check_py"
+
+[[legacy_name]]
+old = "py/lawcov.py"
+key = "file_py_lawcov_py"
+
+[[legacy_name]]
+old = "py/layer_loading.py"
+key = "file_py_layer_loading_py"
+
+[[legacy_name]]
+old = "py/lean_sketch.py"
+key = "file_py_lean_sketch_py"
+
+[[legacy_name]]
+old = "py/lease.py"
+key = "file_py_lease_py"
+
+[[legacy_name]]
+old = "py/ledgerdb.py"
+key = "file_py_ledgerdb_py"
+
+[[legacy_name]]
+old = "py/model_coverage.py"
+key = "file_py_model_coverage_py"
+
+[[legacy_name]]
+old = "py/model_snapshot.py"
+key = "file_py_model_snapshot_py"
+
+[[legacy_name]]
+old = "py/models.py"
+key = "file_py_models_py"
+
+[[legacy_name]]
+old = "py/page_ledger/checkpoint.py"
+key = "file_py_page_ledger_checkpoint_py"
+
+[[legacy_name]]
+old = "py/page_ledger/cli.py"
+key = "file_py_page_ledger_cli_py"
+
+[[legacy_name]]
+old = "py/page_ledger/conflict.py"
+key = "file_py_page_ledger_conflict_py"
+
+[[legacy_name]]
+old = "py/page_ledger/dag.py"
+key = "file_py_page_ledger_dag_py"
+
+[[legacy_name]]
+old = "py/page_ledger/extverify.py"
+key = "file_py_page_ledger_extverify_py"
+
+[[legacy_name]]
+old = "py/page_ledger/manifest.py"
+key = "file_py_page_ledger_manifest_py"
+
+[[legacy_name]]
+old = "py/page_ledger/migrate.py"
+key = "file_py_page_ledger_migrate_py"
+
+[[legacy_name]]
+old = "py/page_ledger/page.py"
+key = "file_py_page_ledger_page_py"
+
+[[legacy_name]]
+old = "py/platec.py"
+key = "file_py_platec_py"
+
+[[legacy_name]]
+old = "py/probe.py"
+key = "file_py_probe_py"
+
+[[legacy_name]]
+old = "py/redblue.py"
+key = "file_py_redblue_py"
+
+[[legacy_name]]
+old = "py/render_philosophy_patch.py"
+key = "file_py_render_philosophy_patch_py"
+
+[[legacy_name]]
+old = "py/roadmap_view.py"
+key = "file_py_roadmap_view_py"
+
+[[legacy_name]]
+old = "py/rt_check.py"
+key = "file_py_rt_check_py"
+
+[[legacy_name]]
+old = "py/ruling.py"
+key = "file_py_ruling_py"
+
+[[legacy_name]]
+old = "py/runtime_tests.py"
+key = "file_py_runtime_tests_py"
+
+[[legacy_name]]
+old = "py/scaffold.py"
+key = "file_py_scaffold_py"
+
+[[legacy_name]]
+old = "py/severity.py"
+key = "file_py_severity_py"
+
+[[legacy_name]]
+old = "py/signoff.py"
+key = "file_py_signoff_py"
+
+[[legacy_name]]
+old = "py/symbols.py"
+key = "file_py_symbols_py"
+
+[[legacy_name]]
+old = "py/sync_manifest.py"
+key = "file_py_sync_manifest_py"
+
+[[legacy_name]]
+old = "py/terms.py"
+key = "file_py_terms_py"
+
+[[legacy_name]]
+old = "py/tide_poc.py"
+key = "file_py_tide_poc_py"
+
+[[legacy_name]]
+old = "py/transcriber.py"
+key = "file_py_transcriber_py"
+
+[[legacy_name]]
+old = "py/type_negatives.py"
+key = "file_py_type_negatives_py"
+
+[[legacy_name]]
+old = "py/view.py"
+key = "file_py_view_py"
+
+[[legacy_name]]
+old = "py/witness.py"
+key = "file_py_witness_py"
+
+[[legacy_name]]
+old = "py/work_dedupe.py"
+key = "file_py_work_dedupe_py"
+
+[[legacy_name]]
+old = "runtime/bin/sih"
+key = "file_runtime_bin_sih"
+
+[[legacy_name]]
+old = "runtime/tests/test_accept_retry_loop.py"
+key = "file_runtime_tests_test_accept_retry_loop_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_anchors_ext.py"
+key = "file_runtime_tests_test_anchors_ext_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_approval_auth.py"
+key = "file_runtime_tests_test_approval_auth_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_b49_gra_negatives.py"
+key = "file_runtime_tests_test_b49_gra_negatives_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_b49_law_faces.py"
+key = "file_runtime_tests_test_b49_law_faces_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_b49_layer_loading.py"
+key = "file_runtime_tests_test_b49_layer_loading_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_b52_layer_predicates.py"
+key = "file_runtime_tests_test_b52_layer_predicates_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_b88a_intent_workorder_bridge.py"
+key = "file_runtime_tests_test_b88a_intent_workorder_bridge_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_budget_actuals.py"
+key = "file_runtime_tests_test_budget_actuals_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_concurrency_limit.py"
+key = "file_runtime_tests_test_concurrency_limit_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch26_signflag.py"
+key = "file_runtime_tests_test_ctx_batch26_signflag_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch64_memory.py"
+key = "file_runtime_tests_test_ctx_batch64_memory_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch66_blobinfra.py"
+key = "file_runtime_tests_test_ctx_batch66_blobinfra_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch7_evidence.py"
+key = "file_runtime_tests_test_ctx_batch7_evidence_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch82_handbook.py"
+key = "file_runtime_tests_test_ctx_batch82_handbook_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_batch8b_preflight.py"
+key = "file_runtime_tests_test_ctx_batch8b_preflight_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_body_hash.py"
+key = "file_runtime_tests_test_ctx_body_hash_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_cold_hot.py"
+key = "file_runtime_tests_test_ctx_cold_hot_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_ctx_payload_hash.py"
+key = "file_runtime_tests_test_ctx_payload_hash_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_decision_registry.py"
+key = "file_runtime_tests_test_decision_registry_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_dispatch_contract.py"
+key = "file_runtime_tests_test_dispatch_contract_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_enforcement_registry.py"
+key = "file_runtime_tests_test_enforcement_registry_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_evolution_math.py"
+key = "file_runtime_tests_test_evolution_math_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_exec_audit.py"
+key = "file_runtime_tests_test_exec_audit_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_feedback.py"
+key = "file_runtime_tests_test_feedback_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_finish_rule_matrix.py"
+key = "file_runtime_tests_test_finish_rule_matrix_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_fix_r01_r02.py"
+key = "file_runtime_tests_test_fix_r01_r02_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_gate_wiring_laws.py"
+key = "file_runtime_tests_test_gate_wiring_laws_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_gate_wiring.py"
+key = "file_runtime_tests_test_gate_wiring_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_gateway_diff.py"
+key = "file_runtime_tests_test_gateway_diff_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_health.py"
+key = "file_runtime_tests_test_health_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_judge_coverage_gate.py"
+key = "file_runtime_tests_test_judge_coverage_gate_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_lease_cancel.py"
+key = "file_runtime_tests_test_lease_cancel_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_lease.py"
+key = "file_runtime_tests_test_lease_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_math_governance_b88.py"
+key = "file_runtime_tests_test_math_governance_b88_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_memory_law.py"
+key = "file_runtime_tests_test_memory_law_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_memory_quarantine.py"
+key = "file_runtime_tests_test_memory_quarantine_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_mvp.py"
+key = "file_runtime_tests_test_mvp_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_named_deletion.py"
+key = "file_runtime_tests_test_named_deletion_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_p06_judge_supply_chain.py"
+key = "file_runtime_tests_test_p06_judge_supply_chain_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_p0_model_snapshot.py"
+key = "file_runtime_tests_test_p0_model_snapshot_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_page_ledger_gate.py"
+key = "file_runtime_tests_test_page_ledger_gate_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_pen_restriction.py"
+key = "file_runtime_tests_test_pen_restriction_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_queue_consume.py"
+key = "file_runtime_tests_test_queue_consume_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_secret_boundary.py"
+key = "file_runtime_tests_test_secret_boundary_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_shell_isolation.py"
+key = "file_runtime_tests_test_shell_isolation_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_task_validity.py"
+key = "file_runtime_tests_test_task_validity_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_trigger_face_exec.py"
+key = "file_runtime_tests_test_trigger_face_exec_py"
+
+[[legacy_name]]
+old = "runtime/tests/test_workorder.py"
+key = "file_runtime_tests_test_workorder_py"
+
+[[legacy_name]]
+old = "core/formal/tlc-b51"
+key = "formal_tlc_b51"
+
+[[legacy_name]]
+old = "core/law/gate-ledger.ndjson"
+key = "gate_ledger"
+
+[[legacy_name]]
+old = "py/gates.py"
+key = "gates_src"
+
+[[legacy_name]]
+old = "py/ironbird/plans.toml"
+key = "ironbird_plans"
+
+[[legacy_name]]
+old = "py/ironbird"
+key = "ironbird_src"
+
+[[legacy_name]]
+old = "py/kernel_vectors.py"
+key = "kernel_vectors_src"
+
+[[legacy_name]]
+old = "lean-toolchain"
+key = "lean_toolchain"
+
+[[legacy_name]]
+old = "core/law/lease.ndjson"
+key = "lease"
+
+[[legacy_name]]
+old = "py/lesion.py"
+key = "lesion_src"
+
+[[legacy_name]]
+old = "core/law/lesions.ndjson"
+key = "lesions"
+
+[[legacy_name]]
+old = "core/law/material-events.ndjson"
+key = "material_events"
+
+[[legacy_name]]
+old = "py/prop_tests.py"
+key = "prop_tests_src"
+
+[[legacy_name]]
+old = "py/queue_consume.py"
+key = "queue_consume_src"
+
+[[legacy_name]]
+old = "ledger"
+key = "records_ledger"
+
+[[legacy_name]]
+old = "generated/taskbook"
+key = "records_runs"
+
+[[legacy_name]]
+old = "core/law/redblue-runs.ndjson"
+key = "redblue_runs"
+
+[[legacy_name]]
+old = "py/roadmap-domains.toml"
+key = "roadmap_domains"
+
+[[legacy_name]]
+old = "runtime/bench"
+key = "runtime_bench"
+
+[[legacy_name]]
+old = "runtime/agents"
+key = "runtime_config"
+
+[[legacy_name]]
+old = "runtime/proofs"
+key = "runtime_proofs"
+
+[[legacy_name]]
+old = "runtime/sihruntime"
+key = "runtime_sihruntime"
+
+[[legacy_name]]
+old = "py/seats.py"
+key = "seats_src"
+
+[[legacy_name]]
+old = "generated/selftest/ledger.ndjson"
+key = "selftest_ledger"
+
+[[legacy_name]]
+old = "core/law/severe-tests.ndjson"
+key = "severe_tests"
+
+[[legacy_name]]
+old = "core/law/sign-mandates.ndjson"
+key = "sign_mandates"
+
+[[legacy_name]]
+old = "core/law/signoffs.ndjson"
+key = "signoffs"
+
+[[legacy_name]]
+old = "py/sih.py"
+key = "sih_src"
+
+[[legacy_name]]
+old = "core/law/chat-memory.toml"
+key = "state_chat_memory"
+
+[[legacy_name]]
+old = "generated/evolution/watch-cursor.json"
+key = "state_evolution_cursor"
+
+[[legacy_name]]
+old = "generated/evolution/watch-heartbeat.json"
+key = "state_evolution_heartbeat"
+
+[[legacy_name]]
+old = "generated/model/transcribe-drafts"
+key = "state_transcribe_drafts"
+
+[[legacy_name]]
+old = "core/law/taskbook-runs.ndjson"
+key = "taskbook_runs"
+
+[[legacy_name]]
+old = "py/taskbook.py"
+key = "taskbook_src"
+
+[[legacy_name]]
+old = "runtime/tests"
+key = "tests"
+
+[[legacy_name]]
+old = "py/witness"
+key = "witness_fixtures"
