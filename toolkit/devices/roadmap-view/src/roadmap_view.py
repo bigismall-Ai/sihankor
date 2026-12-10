@@ -33,6 +33,7 @@ import tomllib
 from pathlib import Path
 ROOT = _wake.project_dir(Path(__file__))
 import pathreg
+import desk_gateway as _desk
 TOOL = 'roadmap-view'
 DOMAINS_FILE = 'roadmap-domains.toml'
 ACCT_SUFFIX = os.path.splitext(_wake.rel('gate_ledger'))[1]
@@ -234,10 +235,11 @@ def read_registry(repo: Path) -> dict:
     try:
         if script is None:
             raise FileNotFoundError('stats 面缺登记键（键缺即红，不兜底）')
-        proc = subprocess.run([sys.executable, str(script), 'stats'], cwd=str(repo), capture_output=True, text=True, timeout=300)
-        tail = [ln for ln in (proc.stdout + proc.stderr).splitlines() if ln.strip()]
-        if proc.returncode != 0 or not tail:
-            face['problems'].append('stats 接口不绿（rc=' + str(proc.returncode) + '）')
+        res = _desk.spawn({'file': str(script), 'argv': ['stats'], 'cwd': str(repo), 'project_dir': str(repo), 'timeout': 300})
+        streams = res.get('streams') or {}
+        tail = [ln for ln in ((streams.get('stdout') or '') + (streams.get('stderr') or '')).splitlines() if ln.strip()]
+        if res.get('device_exit_code') != 0 or not tail:
+            face['problems'].append('stats 接口不绿（rc=' + str(res.get('device_exit_code')) + '）')
         else:
             receipt = json.loads(tail[-1])
             face['stats'] = receipt.get('detail')
