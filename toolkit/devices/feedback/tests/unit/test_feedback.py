@@ -23,8 +23,9 @@
 
 
 定性（R84.3）：owner＝feedback。凡登记子命令（register／list／verify／verify-anchors／
-park／promote／discard／execute／recheck）覆盖的行为一律走 ``boot.call("feedback", …)``，
-沙箱根经 ``SIH_REPO_ROOT`` 环境变量指到 tempfile 沙箱。没有命令口、只能读设备内部
+park／promote／discard／execute／recheck）覆盖的行为一律经总台调用单
+（``desk_gateway.call`` 的 ``payload.project_dir``）把 tempfile 沙箱根作为项目目录
+传给设备（设备不自己找仓根、不读环境变量认根）。没有命令口、只能读设备内部
 函数／账面的断言，逐条注「待开口：<需要的操作>」（汇总见架构准备设备的
 device-interop-registry.md「待设备开口」表）——这些注解不是豁免，是登记。
 
@@ -36,7 +37,6 @@ device-interop-registry.md「待设备开口」表）——这些注解不是豁
 from __future__ import annotations
 import desk_wake as _wake
 import json
-import os
 import shutil
 import tempfile
 import tomllib
@@ -44,13 +44,15 @@ import types
 import unittest
 from pathlib import Path
 
-def _desk_run(argv, env=None):
-    """经总台起 feedback（信封→旧四格形：exit/stdout/stderr/last_json）。"""
+def _desk_run(argv, project_dir=None):
+    """经总台起 feedback（信封→旧四格形：exit/stdout/stderr/last_json）。
+
+    ``project_dir`` 是经总台调用单传给设备的项目目录（缺省＝本进程唤醒上下文）；
+    沙箱用例由 :class:`Fixture` 传自己的临时根，设备按它取键面（不读环境变量认根）。
+    """
     pkg = {'argv': [str(a) for a in argv]}
-    if env is not None:
-        pkg['env'] = {str(k): str(v) for k, v in env.items()}
     res = _desk.call({'tool': 'feedback', 'face': 'cli',
-                      'payload': {'project_dir': str(_wake.project_dir()),
+                      'payload': {'project_dir': str(project_dir or _wake.project_dir()),
                                   'return_streams': True}, 'cli': pkg})
     s = res.get('streams') or {}
     return {'exit': res.get('device_exit_code'), 'stdout': s.get('stdout', '') or '',
@@ -82,9 +84,9 @@ def _args(**kw):
 class Fixture:
     """临时仓（真路径源件＋真政策件＋假模型册＋假登记册）——坏料全住这儿。
 
-    沙箱是可解析的完整小仓：路径源件与 canonical 标志件齐备，故子进程经
-    ``SIH_REPO_ROOT`` 指进来后，``feedback`` 命令按自己的键取到沙箱内的两面账
-    （R84.6：沙箱一律 tempfile，键用环境变量覆盖指过去）。
+    沙箱是可解析的完整小仓：路径源件与 canonical 标志件齐备，故总台调用单把
+    ``payload.project_dir`` 指到本根后，``feedback`` 命令按自己的键取到沙箱内的两面账
+    （R84.6：沙箱一律 tempfile；根由总台给，不读环境变量）。
     """
 
     def __init__(self, root: Path):
@@ -99,10 +101,19 @@ class Fixture:
         evidence_dir = self.reg.path('experiments')
         evidence_dir.mkdir(parents=True, exist_ok=True)
         (evidence_dir / 'evidence.md').write_text('夹具审阅档。\n', encoding='utf-8')
-        for key in ('feedback_queue', 'feedback'):
+        for key in ('feedback_queue', 'feedback', 'gate_ledger'):
             target = self.reg.path(key)
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text('', encoding='utf-8')
+        # 唤醒面给总台装配导入面时要按键取 runtime 树（键 engine_runtime，on_missing=fail）：
+        # 沙箱须有该键的实体，总台才起得来设备（R227：位置经沙箱登记面取）。
+        self.reg.path('engine_runtime').mkdir(parents=True, exist_ok=True)
+        # 产品件 import 期按 path_join 取父目录键（join 先 get 父键，on_missing=fail）。
+        self.reg.path('generated').mkdir(parents=True, exist_ok=True)
+        # 产品件 import 期按 ``get`` 查的键（on_missing=fail）：沙箱须有实体，按现位拷入。
+        gates_src = self.reg.path('gates_src')
+        gates_src.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(_wake.path('gates_src'), gates_src)
         shutil.copyfile(_wake.registry_path(), root.joinpath('core', 'paths.toml'))
         for rel in boot.markers()['current']:
             target = root.joinpath(*Path(rel).parts)
@@ -114,22 +125,9 @@ class Fixture:
                     target.write_text('sandbox\n', encoding='utf-8')
         self.ctx = fb.Ctx(root=root, paths=self.reg)
 
-    def env(self) -> dict:
-        """子进程环境：换根（沙箱根是完整小仓，键照旧自解析）＋共享库导入位。
-
-        ``pathreg`` 的落位由 root 设备按「根」告知；沙箱根下没有共享库源码，故把
-        当前进程已装入的 ``pathreg`` 自己的 src 目录带进子进程导入面（按归属取，
-        不做键＋相对名拼写）。
-        """
-        pathreg_file = Path(pathreg.__file__).resolve()
-        pathreg_pkg = pathreg_file.parent
-        pathreg_src = str(pathreg_pkg.parent)
-        prior = os.environ.get('PYTHONPATH', '')
-        return {'SIH_REPO_ROOT': str(self.root), 'PYTHONPATH': os.pathsep.join((p for p in (prior, pathreg_src) if p))}
-
     def cli(self, *argv) -> dict:
-        """经真入口跑 feedback 子命令（沙箱根由环境变量给）。"""
-        return _desk_run(list(argv), env=self.env())
+        """经真入口跑 feedback 子命令（沙箱根由总台调用单的项目目录给）。"""
+        return _desk_run(list(argv), project_dir=self.root)
 
     def item(self, fact_id: str='D-01', **kw) -> dict:
         base = {'fact_id': fact_id, 'book': 'demo.toml', 'quote': 'p(x) → q(x)', 'instrument': 'experiments/evidence.md:§1', 'review': 'experiments/evidence.md', 'finding': '夹具发现。', 'candidate_action': '夹具候选动作。', 'batch': 'fixture-batch'}
