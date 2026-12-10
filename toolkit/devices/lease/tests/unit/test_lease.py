@@ -69,24 +69,15 @@ def _ledger_row(ts: str, commit: str) -> str:
     return json.dumps({'ts': ts, 'commit': commit, 'dirty': False, 'gates': {'自检': 'ok'}, 'gates_sha': 'stub'}, ensure_ascii=False)
 
 def _sandbox(tmp: Path) -> Path:
-    """造沙箱仓：master 分支＋替身件＋基线台账行＋租约账空件（够跑租约与 taskbook 接线）。
-
-    替身件位置按键表现值摆：policy 命形标记与收稿/补笔命令都指现位；老位副本留着不碍事。
-    """
+    """造沙箱仓：master 分支＋替身件＋基线台账行＋租约账空件（够跑租约与 taskbook 接线）。"""
     repo = tmp / 'repo'
     (repo / 'py').mkdir(parents=True)
     (repo / 'runtime' / 'bin').mkdir(parents=True)
     (repo / 'core' / 'law').mkdir(parents=True)
-    (repo / 'toolkit' / 'devices' / 'gates' / 'src').mkdir(parents=True)
-    (repo / 'toolkit' / 'devices' / 'guide' / 'src').mkdir(parents=True)
-    (repo / 'engine' / 'runtime' / 'cli').mkdir(parents=True)
     (repo / 'py' / 'guide.py').write_text(_GUIDE_STUB, encoding='utf-8')
     (repo / 'py' / 'gates.py').write_text(_GATES_STUB, encoding='utf-8')
     (repo / 'runtime' / 'bin' / 'sih').write_text(_SIH_STUB, encoding='utf-8')
     (repo / 'runtime' / 'bin' / 'sih').chmod(493)
-    (repo / 'toolkit' / 'devices' / 'gates' / 'src' / 'gates.py').write_text(_GATES_STUB, encoding='utf-8')
-    (repo / 'toolkit' / 'devices' / 'guide' / 'src' / 'guide.py').write_text(_GUIDE_STUB, encoding='utf-8')
-    (repo / 'engine' / 'runtime' / 'cli' / 'sih').write_text(_SIH_STUB, encoding='utf-8')
     (repo / 'core' / 'law' / 'gate-ledger.ndjson').write_text(_ledger_row('2026-11-16T00:00:00Z', '0' * 40) + '\n', encoding='utf-8')
     (repo / 'core' / 'law' / 'lease.ndjson').write_text('', encoding='utf-8')
     _git(repo, 'init', '-b', 'master')
@@ -585,9 +576,8 @@ def _fake_agent(repo: Path, with_commit: bool=True):
 
     def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
         if with_commit:
-            probe = cwd / 'toolkit' / 'devices' / 'taskbook' / 'tests' / 'unit'
-            probe.mkdir(parents=True, exist_ok=True)
-            (probe / 'test_lease_probe.py').write_text(_PROBE_GREEN, encoding='utf-8')
+            (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
+            (cwd / 'runtime' / 'tests' / 'test_lease_probe.py').write_text(_PROBE_GREEN, encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
             (cwd / 'docs').mkdir(parents=True, exist_ok=True)
             (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
