@@ -71,7 +71,7 @@ class DryRunUnchanged(unittest.TestCase):
 
     @staticmethod
     def _bank():
-        return bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
+        return bankmod.load_bank()
 
 class RealRunMechanism(BenchRealBase):
     """②③④⑤ 真模型档四件：推进到底＋会话持久＋独立判卷＋成绩落账。"""
@@ -207,7 +207,7 @@ class BankRunSection(unittest.TestCase):
     """护栏与成绩账字段闭集住册子（判据住数据件，不写死在码里）。"""
 
     def test_real_bank_has_run_section(self):
-        bank = bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
+        bank = bankmod.load_bank()
         self.assertTrue(getattr(bank, 'run', None), '册子缺 [run] 段')
         self.assertEqual(bank.run['max_tokens'], 0)
         self.assertEqual(bank.run['max_rounds'], 0)
@@ -245,7 +245,7 @@ class BankRunSection(unittest.TestCase):
             self.assertIn('run', str(ctx.exception))
 
     def test_scorecard_fields_match_bank(self):
-        bank = bankmod.load_bank(_wake.path_join('bank_assets', 'bank.toml'))
+        bank = bankmod.load_bank()
         self.assertEqual(list(runnermod.scorecard_fields(bank)), list(runnermod.SCORECARD_FIELDS))
 if __name__ == '__main__':
     unittest.main()

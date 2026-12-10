@@ -34,7 +34,8 @@ from bench import judge as judgemod
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-BANK_PATH = _wake.path('runtime_bench') / 'bank.toml'
+# 题库册与题面搬后分住两树（册住 bank_assets 键＝core/evaluation/bank，题面住 bench_data 键＝datasets/bench）：
+# 真册一律走产品缺省装载（load_bank() 内部现取 DEFAULT_BANK＋bench_data 数据根）。
 EXPECTED_SWE_LITE = 20
 EXPECTED_TERMINAL_BENCH = 3
 EXPECTED_SELF = 2
@@ -114,7 +115,7 @@ class BankRealBank(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.bank = bankmod.load_bank(BANK_PATH)
+        cls.bank = bankmod.load_bank()
 
     def test_real_bank_loads(self):
         self.assertGreaterEqual(len(self.bank.questions), 1)
@@ -188,7 +189,7 @@ class SelfcheckOnPreparedRanges(unittest.TestCase):
     """② 真题面双向：已备好靶场的 SWE 题——金标过、错补丁 fail（需真装环境）。"""
 
     def test_prepared_swe_questions_are_bidirectional(self):
-        bank = bankmod.load_bank(BANK_PATH)
+        bank = bankmod.load_bank()
         targets = [q for q in bank.questions if q.source['origin'].startswith('swe-bench-lite:')]
         checked = 0
         skipped: list[str] = []
@@ -212,7 +213,7 @@ class PrepareLocalVenv(unittest.TestCase):
     def test_prepare_clones_and_installs_lightest_question(self):
         if os.environ.get('SIH_BENCH_PREPARE') != '1':
             self.skipTest('真 clone 装需网络；用 SIH_BENCH_PREPARE=1 开')
-        bank = bankmod.load_bank(BANK_PATH)
+        bank = bankmod.load_bank()
         q = runnermod.lightest_local_question(bank)
         self.assertIsNotNone(q, '题库里应有 local-venv 题')
         out = runnermod.prepare(bank, q.id)
@@ -224,7 +225,7 @@ class RunDryRun(unittest.TestCase):
     """④ dry-run 档：管线接到「模型缺席如实回退」即算通；零模型调用。"""
 
     def test_dry_run_reports_model_absent_honestly(self):
-        bank = bankmod.load_bank(BANK_PATH)
+        bank = bankmod.load_bank()
         q = next((x for x in bank.questions if x.category == 'recreate' and x.env['form'] == 'local-venv'))
         out = runnermod.run_dry(bank, q.id, provider='')
         self.assertEqual(out['status'], 'model_absent', out)
@@ -233,7 +234,7 @@ class RunDryRun(unittest.TestCase):
         self.assertTrue(out['reason'], '缺席原因要如实记，不得吞')
 
     def test_dry_run_compiles_workorder_for_recreate(self):
-        bank = bankmod.load_bank(BANK_PATH)
+        bank = bankmod.load_bank()
         q = next((x for x in bank.questions if x.category == 'recreate' and x.env['form'] == 'local-venv'))
         out = runnermod.run_dry(bank, q.id, provider='')
         self.assertIn('workorder', out)
@@ -284,7 +285,7 @@ class GoldIsolation(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.bank = bankmod.load_bank(BANK_PATH)
+        cls.bank = bankmod.load_bank()
 
     def test_engine_material_has_no_gold_diff(self):
         for q in self.bank.questions:

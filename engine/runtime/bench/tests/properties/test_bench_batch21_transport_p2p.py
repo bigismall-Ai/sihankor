@@ -316,16 +316,16 @@ class BankClosedSetTest(unittest.TestCase):
     """E3：册子装载（新闭集在册；越闭集仍拒载）。"""
 
     def test_real_bank_has_transport_kind(self):
-        bank = bankmod.load_bank(RUNTIME / 'bench' / 'bank.toml')
+        bank = bankmod.load_bank()
         self.assertIn('transport', runnermod.abort_kinds(bank))
-        text = (RUNTIME / 'bench' / 'bank.toml').read_text(encoding='utf-8')
+        text = _wake.path_join('bank_assets', 'bank.toml').read_text(encoding='utf-8')
         self.assertIn('2026-11-24', text)
         self.assertIn('transport', text)
 
     def test_row_outside_closed_set_still_rejected(self):
         """越闭集仍拒载（扩位不等于开口子）。"""
         with self.assertRaises(bankmod.BankError):
-            bankmod.load_rows(bankmod.load_bank(RUNTIME / 'bench' / 'bank.toml'), _write_row_with_kind('野死因'))
+            bankmod.load_rows(bankmod.load_bank(), _write_row_with_kind('野死因'))
 
 def _write_row_with_kind(kind: str) -> Path:
     import tempfile
