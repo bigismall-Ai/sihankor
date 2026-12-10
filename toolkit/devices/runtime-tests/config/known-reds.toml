@@ -43,19 +43,19 @@ note_retire = "retire_after_batches＝手册条目退役批数（现算连续覆
 # ── 回归家族（全量 runtime 套件）预存在红 ─────────────────────────────────
 
 [[red]]
-test = "tests/test_seat_parity.py::SeatParityTest::test_live_access_matches_providers"
+test = "toolkit/devices/seats/tests/contracts/test_seat_parity.py::SeatParityTest::test_live_access_matches_providers"
 surface = "regression-family"
 reason = "环境形态红（live 席位面依赖端点在场；本机端点缺席形态）——批61 基线拍照在案"
 since = "b61-baseline"
 
 [[red]]
-test = "tests/test_taskbook.py::CloseGateTest::test_pos_five_checks_green"
+test = "toolkit/devices/taskbook/tests/unit/test_taskbook.py::CloseGateTest::test_pos_five_checks_green"
 surface = "regression-family"
 reason = "AGENTS.md 重渲差形态红（补笔检查：本 rig 提交里 AGENTS.md 与重渲面非零差——4941f1d 干树同形）；AGENTS.md 零改动红线批内不修"
 since = "b61-baseline"
 
 [[red]]
-test = "tests/test_ctx_batch21_test_evidence_ws.py::test_evidence_section"
+test = "engine/runtime/tests/unit/test_ctx_batch21_test_evidence_ws.py::test_evidence_section"
 surface = "regression-family"
 kind = "error"
 reason = "收集错误（error 非 fail）；4941f1d 干树预存在（批61 基线拍照）"
@@ -64,7 +64,7 @@ since = "b61-baseline"
 # ── 环境形态条件红（按环境点名单列；本 rig 有 .git 故实测不红，条目照工单点名留档）──
 
 [[red]]
-test = "tests/test_bench_batch33_judge_closeout.py::MaxTokensCleanupTest::test_no_other_generation_cap_config"
+test = "engine/runtime/bench/tests/unit/test_bench_batch33_judge_closeout.py::MaxTokensCleanupTest::test_no_other_generation_cap_config"
 surface = "regression-family"
 env = "rig-no-git"
 reason = "批33 git 类红——受控源树扫描靠 `git ls-files`，rig 无 .git 环境独有（批63/67 归并先例在案：主仓本绿）；本 rig 有 .git，实测不红——条目照批61 工单点名留档，防无 .git 考场误报"
