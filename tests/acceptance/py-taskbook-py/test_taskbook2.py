@@ -93,7 +93,7 @@ class Taskbook2DispatchTest(unittest.TestCase):
             code = _git(repo, 'rev-parse', '--verify', 'refs/heads/law/tb2').returncode
             self.assertEqual(code, 0, '分支没建起来')
             self.assertTrue(Path(detail['output_file']).is_file(), '会话产物没落盘')
-            ledger = repo / 'core' / 'law' / 'taskbook-runs.ndjson'
+            ledger = repo / _wake.rel('taskbook_runs')
             rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
             self.assertEqual(problems, [], '运行账装载即验没过')
             self.assertEqual(len(rows), 1)
@@ -122,8 +122,9 @@ class Taskbook2CollectTest(unittest.TestCase):
 
             def silent_agent(argv, cwd, out_path, err_path):
                 """假后端：干真活（提交）但 stdout 空、stderr 记超时——r3 棒实况。"""
-                (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
-                (cwd / 'runtime' / 'tests' / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
+                probe = cwd / _wake.rel('toolkit_devices', 'taskbook', 'tests', 'unit')
+                probe.mkdir(parents=True, exist_ok=True)
+                (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
                 (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
                 (cwd / 'docs').mkdir(parents=True, exist_ok=True)
                 (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
@@ -148,8 +149,9 @@ class Taskbook2CollectTest(unittest.TestCase):
             repo = _sandbox(Path(td))
 
             def silent_agent(argv, cwd, out_path, err_path):
-                (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
-                (cwd / 'runtime' / 'tests' / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
+                probe = cwd / _wake.rel('toolkit_devices', 'taskbook', 'tests', 'unit')
+                probe.mkdir(parents=True, exist_ok=True)
+                (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
                 (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
                 (cwd / 'docs').mkdir(parents=True, exist_ok=True)
                 (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
@@ -216,7 +218,7 @@ class Taskbook2CollectTest(unittest.TestCase):
             cres = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
             self.assertEqual(cres['status'], 'reject', 'close 有红却进了合并')
             self.assertTrue(cres['detail'].get('failed'), '没点名哪些项红')
-            ledger = repo / 'core' / 'law' / 'taskbook-runs.ndjson'
+            ledger = repo / _wake.rel('taskbook_runs')
             rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
             self.assertEqual(problems, [])
             events = [r['event'] for r in rows]
@@ -247,7 +249,7 @@ class Taskbook2CollectTest(unittest.TestCase):
             step_names = [s['step'] for s in cres['detail']['steps']]
             for want in taskbook.load_policy(POLICY_PATH)['collect']['steps']:
                 self.assertIn(want, step_names, f'步 {want} 没落账')
-            ledger = repo / 'core' / 'law' / 'taskbook-runs.ndjson'
+            ledger = repo / _wake.rel('taskbook_runs')
             rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
             self.assertEqual(problems, [])
             self.assertEqual([r['event'] for r in rows], ['dispatched', 'collected', 'merged'])

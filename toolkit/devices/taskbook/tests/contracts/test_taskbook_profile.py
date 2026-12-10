@@ -32,7 +32,7 @@ TB = _load_taskbook()
 # （B-31 已把 py/ 老位改到 toolkit/devices/，这里跟着法源现值走，不抄老位）。
 OLD_EXAM_GLOBS = [_wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py'), _wake.rel('runtime_proofs', '**')]
 OLD_EXAM_CWD = '.'
-OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=engine/runtime:py', sys.executable, '-m', 'unittest', 'discover', '-s', _wake.rel('toolkit_devices', 'taskbook', 'tests'), '-p', 'test_taskbook_profile.py']
+OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=engine/runtime:py', sys.executable, '-m', 'unittest', 'discover', '-s', _wake.rel('toolkit_devices', 'taskbook', 'tests', 'contracts'), '-p', 'test_taskbook_profile.py']
 OLD_GATES_CMD = ['python3', _wake.rel('gates_src')]
 OLD_SUPPLEMENT_CMD = [['python3', _wake.rel('file_py_guide_py'), '--agents'], ['git', 'diff', '--exit-code', '--', _wake.rel('file_repo_agents_md')], ['python3', _wake.rel('file_runtime_bin_sih'), 'handbook', '--check']]
 
@@ -110,7 +110,7 @@ class TestProfileFailClosed(ProfileBase):
         """④ 防降级：profile 声明含 skip／空命令→拒载（不许跳过检查）。"""
 
         gates_line = f'gates_cmd = ["python3", "{_wake.rel("gates_src")}"]\ngates_pass = "same_as_first"'
-        exam_line = f'exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{{python}}", "-m", "unittest", "discover", "-s", "{_wake.rel("toolkit_devices", "taskbook", "tests")}", "-p", "{{exam_file}}"]'
+        exam_line = f'exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{{python}}", "-m", "unittest", "discover", "-s", "{{exam_dir}}", "-p", "{{exam_file}}"]'
 
         def mutate_skip(text):
             return text.replace(gates_line, 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)

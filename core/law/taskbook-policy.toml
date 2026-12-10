@@ -327,7 +327,7 @@ cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exa
 [close.exam_roots.runtime]
 prefix = "toolkit/devices/taskbook/tests/"
 cwd = "."
-cmd = ["/bin/sh", "-c", "PYTHONPATH=engine/runtime:py {python} -m unittest discover -s toolkit/devices/taskbook/tests -p '{exam_file}'"]
+cmd = ["/bin/sh", "-c", "PYTHONPATH=engine/runtime:py {python} -m unittest discover -s '{exam_dir}' -p '{exam_file}'"]
 
 # —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
 #   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
@@ -576,7 +576,7 @@ repo_match = ["sihankor"]
 repo_markers = ["toolkit/devices/gates/src/gates.py", "toolkit/devices/guide/src/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
 exam_glob = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/runtime/proofs/**"]
 exam_cwd = "."
-exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{python}", "-m", "unittest", "discover", "-s", "toolkit/devices/taskbook/tests", "-p", "{exam_file}"]
+exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
 gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
