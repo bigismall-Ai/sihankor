@@ -31,6 +31,7 @@ import inspect
 import json
 import sys
 import tempfile
+import tomllib
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -41,8 +42,19 @@ POLICY_SRC = _wake.path('core_law') / 'evolution-policy.toml'
 LEASE_SRC = _wake.path('core_law') / 'lease-policy.toml'
 EVOLUTION_SRC = _wake.path('file_py_evolution_py')
 PRE = {'watch_exactly_once': {'wake_rows': 1, 'replay_wake_rows': 1, 'replay_decision': 'replayed'}, 'debounce': {'lines': 5, 'wake_rows': 1, 'consume_rows': 1}, 'timer_due': {'fired': 1, 'wake_rows': 1, 'delivered': True, 'settled_rows': 1, 'run_started': False}, 'self_excitation': {'rejected': True}, 'delivery_closed': {'closed_books_unchanged': True, 'policy_rejected': True}, 'catch_up': {'fired': 1, 'missed': True, 'pending_over_cap': 1, 'overflow_reported': True, 'wake_rows': 1}, 'watchdog': {'missed_heartbeat': 1, 'wake_rows': 1, 'missed': True, 'process_autostart': False}, 'cursor_no_replay': {'second_run_facts': 0, 'wake_rows': 1}, 'quiet_hours': {'wake_rows': 1, 'delivered': False, 'consume_rows': 0}, 'daily_cap': {'wake_rows': 1, 'delivered': False, 'reason': '日额满'}, 'load_negative': {'rejected': 3, 'required_sections': ['watch', 'timer']}}
-CLOSED_DELIVERY_BOOKS = ('core/law/lesions.ndjson', _wake.rel('core_law', 'taskbook-runs.ndjson'), _wake.rel('core_law', 'material-events.ndjson'))
+# 账路一律按法源现值（core/law/evolution-policy.toml 的 [watch]/[timer] 声明）：
+# 沙箱夹具写在法源宣言的位置上，测试读数也按宣言位置读——不写老位字面量。
+LESIONS_REL = _wake.rel('lesions')
+TASKBOOK_RUNS_REL = _wake.rel('taskbook_runs')
+MATERIAL_EVENTS_REL = _wake.rel('material_events')
+CLOSED_DELIVERY_BOOKS = (LESIONS_REL, TASKBOOK_RUNS_REL, MATERIAL_EVENTS_REL)
 FORBIDDEN_TOKENS = ('start_run', 'subprocess', 'Popen', 'os.system', 'os.exec', 'start_new_session', 'fork(')
+
+def _sandbox_policy(root: Path) -> dict:
+    return tomllib.loads((root / 'core' / 'law' / 'evolution-policy.toml').read_text(encoding='utf-8'))
+
+def _sandbox_lease(root: Path) -> dict:
+    return tomllib.loads((root / 'core' / 'law' / 'lease-policy.toml').read_text(encoding='utf-8'))
 
 def _policy_text(quiet: str | None=None) -> str:
     text = POLICY_SRC.read_text(encoding='utf-8')
@@ -61,9 +73,14 @@ def _sandbox(tmp: Path, policy_text: str | None=None) -> Path:
     root = tmp / 'repo'
     law = root / 'core' / 'law'
     law.mkdir(parents=True)
-    (law / 'evolution-policy.toml').write_text(policy_text if policy_text is not None else _policy_text(_non_quiet_window()), encoding='utf-8')
+    written = policy_text if policy_text is not None else _policy_text(_non_quiet_window())
+    (law / 'evolution-policy.toml').write_text(written, encoding='utf-8')
     (law / 'lease-policy.toml').write_text(LEASE_SRC.read_text(encoding='utf-8'), encoding='utf-8')
-    (law / 'lesions.ndjson').write_text('', encoding='utf-8')
+    # 观察面源件照**法源宣言的位置**落盘（沙箱内容跟移民家后的现位）。
+    for rel in tomllib.loads(written)['watch']['sources']:
+        p = root / str(rel)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('', encoding='utf-8')
     return root
 
 def _policy_file(tmp: Path, text: str) -> Path:
@@ -92,10 +109,12 @@ def _body_rows(path: Path) -> list[dict]:
     return rows
 
 def _wake_rows(root: Path) -> list[dict]:
-    return _body_rows(root / 'core' / 'law' / 'evolution-wake.ndjson')
+    rel = str(_sandbox_policy(root)['watch']['wake_ledger'])
+    return _body_rows(root / rel)
 
 def _consume_rows(root: Path) -> list[dict]:
-    return _rows(root / 'core' / 'law' / 'consume.ndjson')
+    rel = str(_sandbox_lease(root)['consume']['ledger_path'])
+    return _rows(root / rel)
 
 def _drop_section(text: str, name: str) -> str:
     """抹掉一个顶层段（照 TOML 顶层段形：行首 '[' 且非 '[['）。"""
@@ -124,7 +143,7 @@ class WatchDeliveryTest(unittest.TestCase):
     def test_watch_new_line_wakes_exactly_once_and_replay_does_not_rewake(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = _sandbox(Path(tmp))
-            (root / 'core/law/lesions.ndjson').write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
+            (root / LESIONS_REL).write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
             res = evolution.cmd_watch(root, once=True)
             self.assertEqual(res['status'], 'ok')
             wakes = _wake_rows(root)
@@ -139,7 +158,7 @@ class WatchDeliveryTest(unittest.TestCase):
     def test_watch_debounce_coalesces_many_lines_into_one_wake(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = _sandbox(Path(tmp))
-            with (root / 'core/law/lesions.ndjson').open('a', encoding='utf-8') as fh:
+            with (root / LESIONS_REL).open('a', encoding='utf-8') as fh:
                 for i in range(PRE['debounce']['lines']):
                     fh.write(json.dumps({'id': f'L-{i}'}) + '\n')
             res = evolution.cmd_watch(root, once=True)
@@ -160,7 +179,7 @@ class TimerEventOnlyTest(unittest.TestCase):
             self.assertEqual(len(wakes), PRE['timer_due']['wake_rows'])
             self.assertEqual(wakes[0]['kind'], 'follow-up')
             self.assertEqual(bool(wakes[0]['delivered']), PRE['timer_due']['delivered'])
-            alarms = _body_rows(root / 'core/law/alarms.ndjson')
+            alarms = _body_rows(root / str(_sandbox_policy(root)['timer']['storage']))
             settled = [r for r in alarms if bool(r.get('settled'))]
             self.assertEqual(len(settled), PRE['timer_due']['settled_rows'])
             src = EVOLUTION_SRC.read_text(encoding='utf-8')
@@ -180,13 +199,15 @@ class SelfExcitationGateTest(unittest.TestCase):
             law = base / 'core' / 'law'
             law.mkdir(parents=True)
             text = _policy_text()
-            bad = text.replace('"core/law/feedback-queue.ndjson"]', '"core/law/feedback-queue.ndjson",\n           "core/law/evolution-wake.ndjson"]', 1)
+            fb_rel = _wake.rel('feedback_queue')
+            wake_rel = _wake.rel('evolution_wake')
+            bad = text.replace(f'"{fb_rel}"]', f'"{fb_rel}",\n           "{wake_rel}"]', 1)
             self.assertNotEqual(bad, text, '负例构造失败：白名单没插进投递面')
             (law / 'evolution-policy.toml').write_text(bad, encoding='utf-8')
             with self.assertRaises(evolution.EvolutionError):
                 evolution.load_policy(law / 'evolution-policy.toml')
             policy = evolution.load_policy(POLICY_SRC)
-            policy['watch']['sources'] = [_wake.rel('core_law', 'evolution-wake.ndjson')]
+            policy['watch']['sources'] = [_wake.rel('evolution_wake')]
             with self.assertRaises(evolution.EvolutionError):
                 evolution._scan_sources(base, policy, {})
             self.assertEqual(PRE['self_excitation']['rejected'], True)
@@ -203,13 +224,14 @@ class DeliverySurfaceClosedTest(unittest.TestCase):
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text('', encoding='utf-8')
                 before[rel] = p.read_bytes()
-            (root / 'core/law/gate-ledger.ndjson').write_text(json.dumps({'id': 'G-1'}) + '\n', encoding='utf-8')
+            (root / _wake.rel('gate_ledger')).write_text(json.dumps({'id': 'G-1'}) + '\n', encoding='utf-8')
             evolution.cmd_watch(root, once=True)
             for rel in CLOSED_DELIVERY_BOOKS:
                 self.assertEqual((root / rel).read_bytes(), before[rel], f'wake 事件写进了闭集账 {rel}——投递面闭集破')
                 self.assertEqual(len(_body_rows(root / rel)), 0)
             self.assertEqual(len(_wake_rows(root)), 1)
-            bad = _policy_text().replace('wake_ledger = "core/law/evolution-wake.ndjson"', 'wake_ledger = "core/law/lesions.ndjson"', 1)
+            wake_rel = _wake.rel('evolution_wake')
+            bad = _policy_text().replace(f'wake_ledger = "{wake_rel}"', f'wake_ledger = "{LESIONS_REL}"', 1)
             self.assertNotEqual(bad, _policy_text())
             with self.assertRaises(evolution.EvolutionError):
                 evolution.load_policy(_policy_file(Path(tmp) / 'neg', bad))
@@ -259,14 +281,14 @@ class HashCursorTest(unittest.TestCase):
     def test_watch_restart_does_not_replay_old_lines(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = _sandbox(Path(tmp))
-            (root / 'core/law/lesions.ndjson').write_text(json.dumps({'id': 'L-1'}) + '\n' + json.dumps({'id': 'L-2'}) + '\n', encoding='utf-8')
+            (root / LESIONS_REL).write_text(json.dumps({'id': 'L-1'}) + '\n' + json.dumps({'id': 'L-2'}) + '\n', encoding='utf-8')
             evolution.cmd_watch(root, once=True)
             res2 = evolution.cmd_watch(root, once=True)
             self.assertEqual(res2['detail']['facts'], PRE['cursor_no_replay']['second_run_facts'])
             self.assertEqual(len(_wake_rows(root)), PRE['cursor_no_replay']['wake_rows'])
             cur = json.loads((root / evolution.WAKE_CURSOR_REL).read_text(encoding='utf-8'))
-            self.assertIn('core/law/lesions.ndjson', cur['cursors'])
-            self.assertTrue(cur['cursors']['core/law/lesions.ndjson'])
+            self.assertIn(LESIONS_REL, cur['cursors'])
+            self.assertTrue(cur['cursors'][LESIONS_REL])
 
 class QuietHoursTest(unittest.TestCase):
     """⑨ quiet_hours 内 wake 降级为只记账不投递（不静默丢事实）。"""
@@ -277,7 +299,7 @@ class QuietHoursTest(unittest.TestCase):
             text = _policy_text().replace('quiet_hours = "22:00-08:00"', f'quiet_hours = "{win}"')
             self.assertNotEqual(text, _policy_text())
             root = _sandbox(Path(tmp), text)
-            (root / 'core/law/lesions.ndjson').write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
+            (root / LESIONS_REL).write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
             res = evolution.cmd_watch(root, once=True)
             self.assertEqual(res['detail']['wake'], 'recorded-only')
             self.assertIn('静默', str(res['detail'].get('reason', '')))
@@ -297,7 +319,7 @@ class DailyCapTest(unittest.TestCase):
             qc = evolution._import_queue_consume()
             lease = qc.load_policy(root / evolution.LEASE_POLICY_REL)
             qc.append_row({'scope': 'wake-delivery', 'key': 'pre:1', 'req_hash': 'prehash', 'status': 'completed', 'result': '', 'source_event': 'consume.executed', 'ts': evolution._utc_now(), 'note': '预置'}, root / str(lease['consume']['ledger_path']), lease['consume'])
-            (root / 'core/law/lesions.ndjson').write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
+            (root / LESIONS_REL).write_text(json.dumps({'id': 'L-1'}) + '\n', encoding='utf-8')
             res = evolution.cmd_watch(root, once=True)
             self.assertEqual(res['detail']['wake'], 'recorded-only')
             self.assertEqual(res['detail']['reason'], PRE['daily_cap']['reason'])
@@ -316,7 +338,9 @@ class LoadNegativeTest(unittest.TestCase):
             self.assertNotEqual(stripped, text, '负例构造失败：[timer] 段没抹掉')
             with self.assertRaises(evolution.EvolutionError):
                 evolution.load_policy(_policy_file(Path(tmp) / 'a', stripped))
-            bad_self = text.replace('"core/law/feedback-queue.ndjson"]', '"core/law/feedback-queue.ndjson",\n           "core/law/evolution-wake.ndjson"]', 1)
+            fb_rel = _wake.rel('feedback_queue')
+            wake_rel = _wake.rel('evolution_wake')
+            bad_self = text.replace(f'"{fb_rel}"]', f'"{fb_rel}",\n           "{wake_rel}"]', 1)
             self.assertNotEqual(bad_self, text)
             with self.assertRaises(evolution.EvolutionError):
                 evolution.load_policy(_policy_file(Path(tmp) / 'b', bad_self))
