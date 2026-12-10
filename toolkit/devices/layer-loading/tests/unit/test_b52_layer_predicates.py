@@ -66,14 +66,14 @@ class BookDrivenPredicateLayerTest(unittest.TestCase):
         self.assertTrue(any(('活边违规' in p for p in problems)), problems)
 
     def test_ont26_code_arm_impl_drift_red(self):
-        mutated = self.dev_text.replace('IMPL = {\n    "read_file": read_file,', 'IMPL = {\n    "read_file": read_file,\n    "ghost_device": read_file,', 1)
+        mutated = ll.mutate_device_table(self.dev_text, 'ghost_key')
         self.assertNotEqual(mutated, self.dev_text, '码里找不到可改的实现表')
         problems = self._check(code_texts={DEV_REL: mutated})
         self.assertTrue(problems, '码侧结构偏离而闸不红＝闸没牙')
         self.assertTrue(any(('缺活边' in p for p in problems)), problems)
 
     def test_ont27_devices_impl_missing_entry_red(self):
-        mutated = self.dev_text.replace('    "dump": dump,\n', '', 1)
+        mutated = ll.mutate_device_table(self.dev_text, 'drop_entry')
         self.assertNotEqual(mutated, self.dev_text, '码里找不到可删的实现条目')
         problems = self._check(code_texts={DEV_REL: mutated})
         self.assertTrue(problems, 'IMPL 少一个实现而闸不红＝盲区没闭合')
