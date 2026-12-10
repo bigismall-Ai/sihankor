@@ -6346,3 +6346,26 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:780（evidence→records/evidence，append-only）；B-25 复核：records/evidence 下的 schema-bundle 取不到——键表原无此位"
 notes = "H-01 补登（只追加）：证据副本目录键（B-25「schema-bundle/tests 未被发现」那条的缺键）——照既有目录键体例补一把；owner 记父位 records。"
+
+[[paths]]
+id = "file_py_plan_remains_py"
+current = "toolkit/devices/bench/src/plan_remains.py"
+target = "toolkit/devices/bench/src/plan_remains.py"
+layout = "both"
+base = "repo"
+env = "SIH_FILE_PY_PLAN_REMAINS_PY"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "toolkit/devices/bench"
+lifecycle = "source"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:359"
+notes = "补登（只追加）：bench 设备入口件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，plan_remains 不在其中（--emit 算不出），故照既有文件级键体例（file_py_ledgerdb_py）补一把；owner 照 path-map.csv:359（toolkit/devices/bench）。"
