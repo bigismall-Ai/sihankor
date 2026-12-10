@@ -117,7 +117,14 @@ class EnforcementEntry(unittest.TestCase):
                 self.assertEqual(t.get('runned_by'), '真机运行时')
 
     def test_expected_enforcers(self):
-        want = {'AGT-40': ['engine/runtime/bench/runner.py:coverage_spec', 'engine/runtime/bench/runner.py:append_coverage', 'engine/runtime/bench/runner.py:judge_coverage', 'engine/runtime/bench/runner.py:replay_score'], 'INT-27': ['runtime/sihruntime/workorder.py:validate_envelope', 'py/chat_entry.py:ChatEngine']}
+        # 钉面期望里的位置按 R222 取法：父目录的键＋一段一个参数（不写字面现位）。
+        # AGT-40 的四处执法点住 <runtime_bench>/runner.py；INT-27 的两处是搬前老位
+        # （'runtime/sihruntime/…'／'py/…'）——法源登记册现值是现位，两边不一致
+        # 属法源/登记面那一族，本单只列不改（见报告 §六）。
+        _runner = _wake.rel('runtime_bench', 'runner.py')
+        want = {'AGT-40': [f'{_runner}:coverage_spec', f'{_runner}:append_coverage',
+                            f'{_runner}:judge_coverage', f'{_runner}:replay_score'],
+                'INT-27': ['runtime/sihruntime/workorder.py:validate_envelope', 'py/chat_entry.py:ChatEngine']}
         for fid, refs in want.items():
             self.assertEqual(self.rows(fid)[0].get('enforcers'), refs, f'{fid} 执法点清单不合')
 

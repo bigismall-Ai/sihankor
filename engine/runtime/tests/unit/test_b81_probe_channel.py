@@ -499,7 +499,7 @@ class MirrorTwoStateExams(_Rig):
         """
         from sihruntime.canon import canonical_json
         import importlib.util
-        proc = subprocess.run(['git', 'show', 'HEAD:engine/runtime/sihruntime/mirror.py'], cwd=str(REPO), capture_output=True, text=True)
+        proc = subprocess.run(['git', 'show', 'HEAD:' + _wake.rel('runtime_sihruntime', 'mirror.py')], cwd=str(REPO), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, f'取不到改前 HEAD 版 mirror.py：{proc.stderr[:200]}')
         with tempfile.TemporaryDirectory() as tds:
             pre_path = Path(tds) / 'mirror_pre.py'
