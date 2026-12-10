@@ -315,7 +315,8 @@ class TestPyFaceGuards(unittest.TestCase):
 
     def test_py_model_assets_mirror_resolves_and_verifies(self):
         """py 面镜像模块（py/model_assets.py）与 runtime 面同读同判（同文持有纪律）。"""
-        sys.path.insert(0, str(REPO / 'py'))
+        src_dir = str(_wake.path('file_py_models_py').parent)  # py 面镜像件搬进 model-assets 设备 src（path-map 行 354）
+        sys.path.insert(0, src_dir)
         try:
             import model_assets as py_ma
             law = py_ma.load_law(LAW_PATH)
@@ -324,7 +325,7 @@ class TestPyFaceGuards(unittest.TestCase):
             self.assertIsNone(refusal)
             self.assertEqual(resolved, Path('/anywhere') / 'models' / 'x.onnx')
         finally:
-            sys.path.remove(str(_wake.path('toolkit_devices')))
+            sys.path.remove(src_dir)
 
 class TestModelsCli(unittest.TestCase):
     """`sih models` CLI 面（list／verify 两档）——**经总台跑设备命令面**。
