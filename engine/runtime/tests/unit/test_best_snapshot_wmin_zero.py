@@ -25,7 +25,7 @@ from sihruntime.artifacts import Artifacts
 from sihruntime.engine import Engine, Session
 from bench.runner import build_park_legacy, session_conv_best_ref
 REPO = _wake.project_dir(Path(__file__))
-FIXTURES = Path(__file__).parent / 'fixtures' / 'best-snapshot-smoke15'
+FIXTURES = _wake.path_join('dir_runtime', 'tests', 'fixtures', 'best-snapshot-smoke15')  # 夹具仍在老位（搬家表只读，未随件搬）——按父目录键取现位
 TARGET = 'test/rules/std_L016_L36_combo.py::test__rules__std_L016_L036_long_line_fix2'
 BASE = '512530b1be31673329a94886cd94f6aa02bbca13'
 
