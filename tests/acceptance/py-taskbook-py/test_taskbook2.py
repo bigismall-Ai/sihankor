@@ -282,8 +282,9 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
         """台账冲突→自动并集解：行数＝双侧并集、按 ts 排序、无标记残留。"""
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            repo = self._conflicting_repo(tmp, _wake.path("gate_ledger"), ours='', theirs='')
-            ledger = repo / 'core' / 'law' / 'gate-ledger.ndjson'
+            gate_rel = _wake.rel('gate_ledger')
+            repo = self._conflicting_repo(tmp, gate_rel, ours='', theirs='')
+            ledger = repo / gate_rel
             base_row = _ledger_row('2026-11-16T00:00:00Z', '0' * 40)
             _git(repo, 'checkout', 'law/conflict')
             ledger.write_text(base_row + '\n' + _ledger_row('2026-11-16T00:02:00Z', '1' * 40) + '\n', encoding='utf-8')

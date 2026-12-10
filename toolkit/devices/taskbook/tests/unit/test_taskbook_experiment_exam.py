@@ -22,6 +22,7 @@
 from __future__ import annotations
 import desk_wake as _wake
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -29,12 +30,14 @@ import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
+import desk_gateway as _desk
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_REPO_ROOT = REPO
 _POLICY = _wake.path('core_law') / 'taskbook-policy.toml'
 _LEASE = _wake.path('core_mathematical_model') / 'lease.toml'
 _REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
@@ -73,8 +76,9 @@ class TestExamGlobSurface(TaskbookExperimentExamBase):
         """①a exam_globs 罩得住 experiments 考卷（旧 runtime 面逐字保留）。"""
         globs = list(self.policy['close']['exam_globs'])
         self.assertIn('experiments/rigs/**/test_*.py', globs)
-        self.assertIn('runtime/tests/test_*.py', globs)
-        self.assertIn('runtime/proofs/**', globs)
+        # 法源 B-31 已把 runtime 老位改成 Taskbook 族现位（tests/runtime/proofs 亦同）
+        self.assertIn(_wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py'), globs)
+        self.assertIn(_wake.rel('runtime_proofs', '**'), globs)
 
     def test_02_exam_glob_matches_experiments_test_file(self):
         """①b glob 形状真能匹配上 experiments 下的考题件（fnmatch 面实跑）。"""
@@ -192,12 +196,25 @@ class TestNoRegression(TaskbookExperimentExamBase):
         self.addCleanup(self._mode_pin.__exit__, None, None, None)
     '⑤ 旧考题零回红：真跑仓内既有考题（子进程真跑，不假装）。'
 
-    def _run(self, pattern: str) -> subprocess.CompletedProcess:
-        env = dict(os.environ)
-        env['PYTHONPATH'] = os.pathsep.join([p for p in ('runtime', 'py', 'runtime/tests') if p])
-        env['PATH'] = _PATH
-        env['SIH_TASKBOOK_EXAM_CHILD'] = '1'
-        return subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'runtime/tests', '-p', pattern], cwd=str(_REPO_ROOT), capture_output=True, text=True, env=env, timeout=900)
+    def _exam_file_rel(self, pattern: str) -> str:
+        """旧考题件的现位（Taskbook 族现位；test_taskbook2 在 tests/acceptance 家）。"""
+        if pattern == 'test_taskbook2.py':
+            # 该件在 tests/acceptance 家（按已登记的 tests_acceptance 键取现位）。
+            return _wake.rel('tests_acceptance', 'py-taskbook-py', pattern)
+        kind = 'contracts' if pattern in ('test_dispatch_contract.py', 'test_taskbook_merge_gate.py') else 'unit'
+        base = _wake.path('toolkit_devices') / 'taskbook' / 'tests' / kind
+        return str((base / pattern).relative_to(_REPO_ROOT))
+
+    def _run(self, pattern: str) -> SimpleNamespace:
+        """经总台起跑测器跑一件旧考题（设备子进程一律走总台——唤醒语境由总台现建）。"""
+        rel = self._exam_file_rel(pattern)
+        with tempfile.TemporaryDirectory() as td:
+            man = Path(td) / 'exam.json'
+            man.write_text(json.dumps({'schema': 'sihankor-test-manifest@1', 'files': [rel]}, ensure_ascii=False), encoding='utf-8')
+            res = _desk.spawn({'tool': 'runtime-tests', 'argv': ['--run-manifest', str(man)]})
+        streams = res.get('streams') or {}
+        return SimpleNamespace(returncode=int(res.get('device_exit_code') or 0),
+                               stdout=streams.get('stdout', '') or '', stderr=streams.get('stderr', '') or '')
 
     def test_12_dispatch_contract_still_green(self):
         """⑤a test_dispatch_contract.py 仍全绿（熔断面没被本批改红）。"""

@@ -21,7 +21,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from boot import call
+from tests._tb_cli import tb_cli
 REPO = _wake.project_dir(Path(__file__))
 TOOL = 'taskbook'
 RUN_FIELDS = ('run_id', 'event', 'ts', 'spec_path', 'spec_sha256', 'branch', 'worktree', 'backend', 'seat', 'session_pid', 'output_file', 'note', 'steps')
@@ -38,9 +38,13 @@ _DEVICE_TICKET = json.dumps({'read_mode': 'legacy', 'write_mode': 'legacy_only',
 _DEVICE_ENV = {'SIH_LEDGER_MODE_SESSION': _DEVICE_TICKET}
 
 def _run(*argv: str) -> dict:
-    """经总台跑 taskbook；回执＝末行 JSON＋exit＋stderr（沙盒约定随调用带过去）。"""
-    res = call(TOOL, [str(a) for a in argv], env=_DEVICE_ENV)
-    return {'exit': res['exit'], 'json': _last_json(res['stdout']), 'stdout': res['stdout'], 'stderr': res['stderr']}
+    """经总台跑 taskbook；回执＝末行 JSON＋exit＋stderr（沙盒约定随调用带过去）。
+
+    设备子进程一律经总台起：唤醒上下文由总台在子进程里现建，本件不自己起裸子进程
+    （唤醒上下文不随环境继承——裸起必然 not_woken）。沙盒账路仍由 --ledger 参数给。
+    """
+    res = tb_cli(*[str(a) for a in argv])
+    return {'exit': res['exit'], 'json': res['payload'], 'stdout': res['stdout'], 'stderr': res['stderr']}
 
 def _row(run_id: str='r1', event: str='dispatched') -> dict:
     """一行运行事件（字段闭集齐全——照政策件的字段闭集）。"""

@@ -28,11 +28,13 @@ def _load_taskbook():
     spec.loader.exec_module(mod)
     return mod
 TB = _load_taskbook()
-OLD_EXAM_GLOBS = ['runtime/tests/test_*.py', _wake.rel('runtime_proofs', '**')]
+# 回归钉的现值＝法源 core/law/taskbook-policy.toml [collect.profile.sihankor] 的现值
+# （B-31 已把 py/ 老位改到 toolkit/devices/，这里跟着法源现值走，不抄老位）。
+OLD_EXAM_GLOBS = [_wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py'), _wake.rel('runtime_proofs', '**')]
 OLD_EXAM_CWD = '.'
-OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=runtime', sys.executable, '-m', 'unittest', 'discover', '-s', 'runtime/tests', '-p', 'test_taskbook_profile.py']
-OLD_GATES_CMD = ['python3', _wake.rel('py_face', 'gates.py')]
-OLD_SUPPLEMENT_CMD = [['python3', _wake.rel('py_face', 'guide.py'), '--agents'], ['git', 'diff', '--exit-code', '--', _wake.rel('generated', 'AGENTS.md')], ['python3', _wake.rel('file_runtime_bin_sih'), 'handbook', '--check']]
+OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=engine/runtime:py', sys.executable, '-m', 'unittest', 'discover', '-s', _wake.rel('toolkit_devices', 'taskbook', 'tests'), '-p', 'test_taskbook_profile.py']
+OLD_GATES_CMD = ['python3', _wake.rel('gates_src')]
+OLD_SUPPLEMENT_CMD = [['python3', _wake.rel('file_py_guide_py'), '--agents'], ['git', 'diff', '--exit-code', '--', _wake.rel('file_repo_agents_md')], ['python3', _wake.rel('file_runtime_bin_sih'), 'handbook', '--check']]
 
 class ProfileBase(unittest.TestCase):
 
@@ -50,7 +52,7 @@ class TestProfileParse(ProfileBase):
         prof = self.policy['collect']['profile']['sihankor']
         self.assertEqual(prof['exam_glob'], OLD_EXAM_GLOBS)
         self.assertEqual(prof['exam_cwd'], OLD_EXAM_CWD)
-        self.assertEqual(TB.expand_cmd(prof['exam_run_cmd'], exam='test_taskbook_profile', exam_path='runtime/tests/test_taskbook_profile.py'), OLD_EXAM_RUN_CMD)
+        self.assertEqual(TB.expand_cmd(prof['exam_run_cmd'], exam='test_taskbook_profile', exam_path=_wake.rel('toolkit_devices', 'taskbook', 'tests', 'contracts', 'test_taskbook_profile.py')), OLD_EXAM_RUN_CMD)
         self.assertEqual(prof['gates_cmd'], OLD_GATES_CMD)
         self.assertEqual(prof['gates_pass'], 'same_as_first')
         self.assertEqual(prof['supplement_cmd'], OLD_SUPPLEMENT_CMD)
@@ -107,18 +109,21 @@ class TestProfileFailClosed(ProfileBase):
     def test_04_skip_semantics_and_empty_cmd_rejected(self):
         """④ 防降级：profile 声明含 skip／空命令→拒载（不许跳过检查）。"""
 
+        gates_line = f'gates_cmd = ["python3", "{_wake.rel("gates_src")}"]\ngates_pass = "same_as_first"'
+        exam_line = f'exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{{python}}", "-m", "unittest", "discover", "-s", "{_wake.rel("toolkit_devices", "taskbook", "tests")}", "-p", "{{exam_file}}"]'
+
         def mutate_skip(text):
-            return text.replace('gates_cmd = ["python3", "py/gates.py"]\ngates_pass = "same_as_first"', 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)
+            return text.replace(gates_line, 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)
         msg = self._load_mutated(mutate_skip)
         self.assertIn('skip', msg)
 
         def mutate_empty(text):
-            return text.replace('exam_run_cmd = ["env", "PYTHONPATH=runtime", "{python}", "-m", "unittest", "discover", "-s", "runtime/tests", "-p", "{exam_file}"]', 'exam_run_cmd = []', 1)
+            return text.replace(exam_line, 'exam_run_cmd = []', 1)
         msg2 = self._load_mutated(mutate_empty)
         self.assertIn('exam_run_cmd', msg2)
 
         def mutate_blank(text):
-            return text.replace('supplement_cmd = [\n  ["python3", "py/guide.py", "--agents"],', 'supplement_cmd = [\n  [""],', 1)
+            return text.replace(f'supplement_cmd = [\n  ["python3", "{_wake.rel("file_py_guide_py")}", "--agents"],', 'supplement_cmd = [\n  [""],', 1)
         msg3 = self._load_mutated(mutate_blank)
         self.assertIn('supplement_cmd', msg3)
 
@@ -194,7 +199,7 @@ class TestSupplementProfileWiring(ProfileBase):
         """⑩ sihankor profile 补笔声明＝旧链逐字等价（回归钉——重构不改行为）。"""
         prof = self.policy['collect']['profile']['sihankor']
         sup = next((c for c in self.policy['close_checks'] if c.get('kind') == 'supplement_check'))
-        legacy = [list(sup['agents_cmd']), ['git', 'diff', '--exit-code', '--', _wake.rel('generated', 'AGENTS.md')], list(sup['handbook_cmd'])]
+        legacy = [list(sup['agents_cmd']), ['git', 'diff', '--exit-code', '--', _wake.rel('file_repo_agents_md')], list(sup['handbook_cmd'])]
         self.assertEqual(prof['supplement_cmd'], legacy, 'sihankor profile 的补笔声明与旧链不逐字等价——行为会变')
         self.assertEqual(prof['supplement_cmd'], OLD_SUPPLEMENT_CMD)
 
