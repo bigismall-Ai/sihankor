@@ -30,6 +30,7 @@ import unittest
 from pathlib import Path
 import health
 import lesion
+import desk_gateway as _desk
 from _health import _sandbox
 REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
@@ -72,15 +73,20 @@ def _freeze(root: Path, signer: str='测试人', day: str='2026-11-20') -> dict:
     landed = health.refreeze_signed(root, path)
     return {'pending': pending, 'landed': landed}
 
+def _lesion_ledger(root: Path) -> Path:
+    """病灶账路照健康政策件 [indicators.lesion_open].ledger 宣言取现位。"""
+    pol = health.load_policy(root / 'core' / 'law' / 'health-policy.toml')
+    return root / str(pol['indicators']['lesion_open']['ledger'])
+
 def _ledger_rows(root: Path) -> list[dict]:
     lp = lesion.load_policy(root / 'core' / 'law' / 'lesion-policy.toml')
-    rows, problems = lesion.load_ledger(root / 'core' / 'law' / 'lesions.ndjson', lp)
+    rows, problems = lesion.load_ledger(_lesion_ledger(root), lp)
     assert not problems, problems
     return rows
 
 def _open_count(root: Path) -> int:
     lp = lesion.load_policy(root / 'core' / 'law' / 'lesion-policy.toml')
-    rows, problems = lesion.load_ledger(root / 'core' / 'law' / 'lesions.ndjson', lp)
+    rows, problems = lesion.load_ledger(_lesion_ledger(root), lp)
     assert not problems, problems
     entries = lesion.derive_human(rows, lp)
     return sum((1 for e in entries if e['state'] == 'open'))
@@ -161,15 +167,17 @@ class TestHealthDrift(unittest.TestCase):
         self.assertFalse(cand['landed'], '候选未确认前不许落账')
         self.assertEqual(cand['source'], 'human-report')
         self.assertTrue(cand['evidence_ref'].startswith('core/law/health-policy.toml#drift/'))
-        self.assertIn('py/lesion.py report human-report', cand['confirm_command'])
+        self.assertIn(f"{_wake.rel('lesion_src')} report human-report", cand['confirm_command'])
         before_rows = len(_ledger_rows(self.root))
         self.assertEqual(before_rows, 2, '夹具应有 1 行人报＋1 行劣化人报')
         self.assertEqual(_open_count(self.root), PRE['indicators']['lesion_open'] + 1, '报警不得自己落账（open 数不该被 health 改动）')
         cmd = cand['confirm_command']
-        proc = subprocess.run(shlex.split(cmd), cwd=str(REPO_ROOT), capture_output=True, text=True, timeout=120)
-        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        argv = shlex.split(cmd)
+        # 人确认命令是设备命令面：经总台起（唤醒语境由总台现建，裸起必然 not_woken）。
+        res = _desk.spawn({'file': str(_wake.path('lesion_src')), 'argv': argv[2:]})
+        self.assertEqual(res.get('device_exit_code'), 0, json.dumps(res.get('streams') or {}, ensure_ascii=False))
         self.assertEqual(_open_count(self.root), PRE['indicators']['lesion_open'] + 2, '人确认后台账 open 应＋1')
-        (self.root / 'core' / 'law' / 'lesions.ndjson').unlink()
+        _lesion_ledger(self.root).unlink()
         better = health.status(self.root)
         self.assertEqual(better['drift'], [], '改善方向不报警')
         self.assertEqual(better['candidates'], [])
@@ -228,7 +236,7 @@ class TestHealthRefreeze(unittest.TestCase):
         policy = health.load_policy(self.root / 'core' / 'law' / 'health-policy.toml')
         self.assertEqual(policy['baseline']['values']['yellow_count'], PRE['after_source_change']['yellow_count'], '落段没生效')
         self.assertTrue(policy['baseline']['fingerprints'], '落段须写基线指纹')
-        record_path = self.root / 'core' / 'law' / 'health-refreeze.ndjson'
+        record_path = self.root / str(health.load_policy(self.root / 'core' / 'law' / 'health-policy.toml')['refreeze']['record_path'])
         rows = [json.loads(ln) for ln in record_path.read_text(encoding='utf-8').splitlines() if ln.strip()]
         self.assertEqual(len(rows), 2, '重冻记录只追加，一冻一行')
         self.assertEqual(rows[0]['old_values'], first['landed']['old_values'])

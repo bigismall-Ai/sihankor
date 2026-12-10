@@ -43,7 +43,9 @@ class RegistryDiskProblemsTest(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._sandbox(root, *PY_REL.split('/')).mkdir()
+            # 产品面 disk_cli_paths 仍扫 py/ 段（沙箱给出该目录，免 iterdir 起不来）。
+            (root / _wake.rel('py_face')).mkdir(parents=True, exist_ok=True)
+            self._sandbox(root, *PY_REL.split('/')).mkdir(parents=True)
             self._sandbox(root, *PY_REL.split('/'), 'unguarded_cli.py').write_text(UNGUARDED, encoding='utf-8')
             original_root = guide.ROOT
             original_target = guide.declared_target
@@ -61,7 +63,8 @@ class RegistryDiskProblemsTest(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            self._sandbox(root, *PY_REL.split('/')).mkdir()
+            (root / _wake.rel('py_face')).mkdir(parents=True, exist_ok=True)
+            self._sandbox(root, *PY_REL.split('/')).mkdir(parents=True)
             self._sandbox(root, *DEV_REL.split('/'), 'probe', 'src').mkdir(parents=True)
             self._sandbox(root, *DEV_REL.split('/'), 'probe', 'src', 'probe_cli.py').write_text(GUARDED, encoding='utf-8')
             original_root = guide.ROOT

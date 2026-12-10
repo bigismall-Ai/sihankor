@@ -258,7 +258,7 @@ class TestB67RoadmapView(unittest.TestCase):
         rows = [r for r in doc.get('cli', []) if r.get('name') == 'roadmap-view']
         self.assertEqual(len(rows), 1, '注册表 roadmap-view 行必须恰一条')
         row = rows[0]
-        self.assertEqual(row['path'], 'py/roadmap_view.py')
+        self.assertEqual(row['path'], _wake.rel('file_py_roadmap_view_py'))
         self.assertFalse(row['in_gates'], '只读视图不进门')
         first = rv.__doc__.strip().splitlines()[0].strip()
         self.assertEqual(row['usage'], first, 'usage 必须与头注首行逐字同（自报门对表）')

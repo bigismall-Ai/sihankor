@@ -15,6 +15,7 @@ import 别的家的测试件**；被多家共用的那部分抽进**唯一登记
 from __future__ import annotations
 import json
 import shutil
+import tomllib
 from pathlib import Path
 import desk_wake as _wake
 import lesion
@@ -38,6 +39,10 @@ def _sandbox(tmp: Path) -> Path:
     shutil.copy(LESION_POLICY_SRC, law / 'lesion-policy.toml')
     (law / 'model-coverage.toml').write_text(_FIX_MC, encoding='utf-8')
     (law / 'enforcement-registry.toml').write_text(_FIX_REG, encoding='utf-8')
-    (law / 'gate-ledger.ndjson').write_text(_FIX_GATE_LEDGER, encoding='utf-8')
+    # 账路照政策件**宣言的位置**落盘（gate-ledger 已搬到 records/ledger/gate/）。
+    gate_rel = str(tomllib.loads((law / 'health-policy.toml').read_text(encoding='utf-8'))['indicators']['gate_red_drift']['ledger'])
+    gate = root / gate_rel
+    gate.parent.mkdir(parents=True, exist_ok=True)
+    gate.write_text(_FIX_GATE_LEDGER, encoding='utf-8')
     lesion.report(root=root, source='human-report', evidence='runtime/tests/test_health.py:夹具', note='夹具人报')
     return root

@@ -146,7 +146,7 @@ class GraNegativeExamTest(unittest.TestCase):
         mutated = self.tide_source + '\nREVERSE_INDEX = {}\n'
         findings = _stored_reverse_findings(mutated)
         self.assertTrue(findings, '存了倒表而抓不到＝检查没牙')
-        mutated2 = self.tide_source.replace('return [c for (c, p) in EDGES if p == node]', 'return list(STORED_REVERSE.get(node, []))')
+        mutated2 = self.tide_source.replace('return [c for c, p in EDGES if p == node]', 'return list(STORED_REVERSE.get(node, []))')
         self.assertFalse(_consumers_reads_edges(mutated2), '反查改成读存量表而没被抓到＝检查没牙')
 if __name__ == '__main__':
     unittest.main()
