@@ -9,6 +9,7 @@ import desk_wake as _wake
 import base64
 import io
 import json
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -25,7 +26,44 @@ GOVERNANCE_SRC_KEYS = ('governance_acceptance_src', 'governance_auth_src',
                         'governance_integration_src', 'governance_ledger_src',
                         'governance_provider_adapter_src', 'governance_recovery_src',
                         'governance_replica_src')
-EXTERNAL_ARTIFACTS = REPO_ROOT.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6'
+#: 候选产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``，与金标对账那件同一口径）：
+#: 不按克隆深度猜上一级目录、不 skip；缺或空即明拒。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——本件对表的候选产物目录须由调用方给'
+            '（例：SIH_CCR_ARTIFACTS=<…>/contract-rounds/artifacts/<候选根>）')
+    return Path(raw).resolve()
+
+
+def _artifact_path(declared) -> Path:
+    """把清单声明的产物位重挂到调用方给的产物根上（切点＝产物根**自己的目录名**）。
+
+    清单里声明的是「仓根相对串」（形如 ``../…/artifacts/<候选根>/schemas/x.json``），
+    按仓根解出来只对该仓深度成立；搬进克隆后那些位就落到克隆旁边。这里不写字面、
+    不猜深度：取声明串里 ``<候选根>`` 之后的余下段，接到给定根上。
+    """
+    root = _artifacts_root()
+    declared = Path(declared)
+    parts = declared.parts
+    if root.name not in parts:
+        # 清单里同时有**本仓内**的产物（如 provider-v4 的 schema／golden）——那些照原位，
+        # 只有候选面（路径里带候选根目录名）的才重挂。
+        return declared.resolve()
+    return (root.joinpath(*parts[parts.index(root.name) + 1:])).resolve()
+
+
+def _load_config():
+    """读缺省清单，并把产物位重挂到调用方给的产物根（清单本身不改）。"""
+    config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+    return replace(config,
+                   schema_files=tuple(_artifact_path(path) for path in config.schema_files),
+                   golden_files=tuple(_artifact_path(path) for path in config.golden_files))
 from run_zero_crypto_gate import main as run_gate_main
 from zero_crypto_gate import DEFAULT_REF_POLICY, LAYER_ORDER, GateConfig, GateConfigError, OpaqueRef, RefInputError, RefKind, RefObservation, SqliteCheckpointStore, TargetSpec, check_ref_conflicts, load_gate_config, main as ref_gate_main, run_layered_gate, validate_ref_policy
 
@@ -165,7 +203,7 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(raw['dependency_manifests'], [])
         self.assertEqual(raw['distributions'], [])
         self.assertIs(raw['stdlib_only'], True)
-        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+        config = _load_config()
         result = run_layered_gate(config)
         self.assertTrue(result.ok, result.findings)
         self.assertEqual(result.reason_code, 'Z7_GATE_OK')
@@ -277,15 +315,15 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(self.layer(result, 'ref_scope').reason_code, 'REF_SCOPE_VIOLATION')
 
     def test_default_manifest_covers_all_candidate_schema_and_golden_files(self) -> None:
-        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+        config = _load_config()
         inventory = json.loads(ARTIFACT_INVENTORY.read_text(encoding='utf-8'))
-        expected_schemas = {(REPO_ROOT / path).resolve() for path in inventory['schema_files']}
-        expected_goldens = {(REPO_ROOT / path).resolve() for path in inventory['golden_files']}
+        expected_schemas = {_artifact_path(path) for path in inventory['schema_files']}
+        expected_goldens = {_artifact_path(path) for path in inventory['golden_files']}
         self.assertEqual(set(config.schema_files), expected_schemas)
         self.assertEqual(set(config.golden_files), expected_goldens)
 
     def test_default_manifest_scans_all_governance_modules_and_candidate_root(self) -> None:
-        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+        config = _load_config()
         expected_targets = {(_wake.path(key) / key.removesuffix('_src')).resolve()
                          for key in GOVERNANCE_SRC_KEYS}
         actual_targets = {(REPO_ROOT / target.path).resolve() for target in config.targets}
@@ -308,7 +346,7 @@ class GateLayerTests(unittest.TestCase):
         candidate_artifacts = set(config.schema_files) | set(config.golden_files)
         self.assertTrue(candidate_artifacts - provider_artifacts)
         for path in candidate_artifacts - provider_artifacts:
-            self.assertTrue(path.is_relative_to(EXTERNAL_ARTIFACTS.resolve()), f'artifact is not bound to the R6 candidate root: {path}')
+            self.assertTrue(path.is_relative_to(_artifacts_root()), f'artifact is not bound to the given candidate root: {path}')
 
     def test_default_manifest_provider_v4_omission_is_red(self) -> None:
         target_text = TARGETS_MANIFEST.read_text(encoding='utf-8')
@@ -349,7 +387,7 @@ class GateLayerTests(unittest.TestCase):
         self.assertEqual(self.layer(result, 'ref_scope').reason_code, 'REF_SCOPE_VIOLATION')
 
     def test_default_manifest_covers_single_approval_integration_target(self) -> None:
-        config = load_gate_config(TARGETS_MANIFEST, DEPENDENCY_LIST, ARTIFACT_INVENTORY)
+        config = _load_config()
         self.assertIn('TB-INTEGRATION', {target.id for target in config.targets})
         integration = tuple((target for target in config.targets if target.id == 'TB-INTEGRATION'))
         result = run_layered_gate(replace(config, targets=integration))
