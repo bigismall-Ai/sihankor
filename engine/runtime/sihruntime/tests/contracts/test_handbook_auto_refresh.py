@@ -11,12 +11,6 @@
 """
 from __future__ import annotations
 
-import unittest as _unittest
-
-# B-056 止损：本件在搬后树里会把真仓文件当沙箱写（实测：engine/runtime/sihruntime/
-# devices.py、gates.py、records/ledger/signoffs-legacy/signoffs.ndjson 被改）。
-# 待沙箱经总台给（fixture 仓不再以真仓件冒充）后再启用；只加跳过，不改测试逻辑。
-raise _unittest.SkipTest("B-055b 止损：本件会把真仓文件当沙箱写（搬后实测），待沙箱经总台给后再启用")
 import desk_wake as _wake
 import os
 import shutil
@@ -68,7 +62,7 @@ PAGE_ROOT_STUB = "#!/bin/sh\n# 夹具替身：页根注入件（旧路形态静�
 def _write_inputs(root: Path) -> None:
     import _face
     _face.stage_host_face(root)
-    files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('core_law', 'signoffs.ndjson'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('runtime_sihruntime', 'devices.py'): 'PLATES = {}\n', _wake.rel('runtime_sihruntime', 'gates.py'): 'GATES = {}\n', _wake.rel('bank_assets', 'bank.toml'): BANK, _wake.rel('datasets_bench', 'probe.toml'): QUESTION, '.gitignore': 'gate-log.txt\n'}
+    files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('signoffs'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('runtime_sihruntime', 'devices.py'): 'PLATES = {}\n', _wake.rel('runtime_sihruntime', 'gates.py'): 'GATES = {}\n', _wake.rel('bank_assets', 'bank.toml'): BANK, _wake.rel('datasets_bench', 'probe.toml'): QUESTION, '.gitignore': 'gate-log.txt\n'}
     for rel, content in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
