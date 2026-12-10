@@ -60,7 +60,7 @@ def _tb_cli(*argv: str) -> dict:
     """
     return tb_cli(*argv)
 TS = '2026-12-03T00:00:00Z'
-ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID')
+ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_LEDGER_MODE_SESSION')
 WORK_SPEC = '# workgate 派单判重 · 施工图（mcode 任务书，2026-12-03）\n\n> 你在 /tmp/workgate-sandbox/repo-wt-workgate（git worktree，基线 master，分支 law/workgate）干活。\n> 一句话目标：**让 dispatch 走 work gate 只派一次**。\n> 用户裁定（2026-12-03）：「同一件活只派一次。」\n> 先读：py/taskbook.py、core/law/taskbook-policy.toml。\n\n## 设计（定死，别另起）\n\n1. dispatch 建场前查 work_status；租约 seal 后 emit work_dispatch。\n2. collect/cancel 终局 emit work_result。\n\n## 执行受阻协议\n\n宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_page_ledger_work_gate.py）\n\n先红：同 work_key 换说法二派必红。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests -k work_gate`；仓根 `python3 py/gates.py` 对照零回归。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: workgate 派单判重`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
 WORK_SPEC_REWORD = WORK_SPEC.replace('# workgate 派单判重 · 施工图', '# workgate 派单判重二 · 施工图').replace('> 一句话目标：**让 dispatch 走 work gate 只派一次**。', '> 一句话目标：**让 DISPATCH 走\u3000work\u3000gate 只派一次**！！').replace('`cd runtime && python3 -m unittest discover -s tests -k work_gate`；仓根 `python3 py/gates.py` 对照零回归。', '`CD RUNTIME && python3  -m unittest discover -s tests -k work_gate`；仓根 `python3 py/gates.py` 对照零回归！')
 WORK_SPEC_NO_GOAL = WORK_SPEC.replace('# workgate 派单判重 · 施工图', '# workgate 缺目标行 · 施工图').replace('> 一句话目标：**让 dispatch 走 work gate 只派一次**。\n', '\n## 一句话目标＋裁定原话\n\n用户裁定（2026-12-03）：「同一件活只派一次。」\n')
@@ -82,6 +82,8 @@ class GateBase(unittest.TestCase):
         self.db = self.tmp / 'ledger.sqlite'
         self._saved = {key: os.environ.get(key) for key in ENV_KEYS}
         self.addCleanup(self._restore_env)
+        for key in ENV_KEYS:
+            self.setenv(key, None)          # 清继承：模式只由沙箱政策件／用例显式钉
         self.setenv('SIH_LEDGER_DB', str(self.db))
         self.policy = taskbook.load_policy(POLICY_PATH)
         _genesis(self.page_root)

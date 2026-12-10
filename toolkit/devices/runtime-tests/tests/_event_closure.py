@@ -22,7 +22,7 @@ REPO = _wake.project_dir(Path(__file__))
 
 RUNTIME = _wake.path('engine_runtime')
 
-GOVERNANCE_LEDGER_FALLBACK_FILES = {_wake.rel('py_face', 'governance_integration', 'ledger_appender.py'): 'Ledger is injected by the composition root; no top-level import'}
+GOVERNANCE_LEDGER_FALLBACK_FILES = {_wake.rel('governance_integration_src', 'governance_integration', 'ledger_appender.py'): 'Ledger is injected by the composition root; no top-level import'}
 
 SKIP_DIRS = {'.git', '__pycache__', '.venv', 'node_modules', 'target', 'dist', 'build', '.mypy_cache', '.pytest_cache', '.oqc', 'generated', '.sessions', '.b42-pre'}
 

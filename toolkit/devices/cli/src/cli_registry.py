@@ -22,8 +22,14 @@ OPTIONAL = ('note', 'scope', 'import_name', 'entry')
 SCOPES = ('repo', 'runtime')
 
 def registry_path(root=None) -> Path:
-    """注册表路径：经 ``paths.join("core_law", REGISTRY_NAME)`` 取（不手拼布局段）。"""
-    import boot
+    """注册表路径：经 ``paths.join("core_law", REGISTRY_NAME)`` 取（不手拼布局段）。
+
+    ``root`` 给了＝按该根下的登记面（``pathreg.Registry(root)``）取；没给＝与唤醒面
+    现值逐字相同（``_wake.path_join``）。
+    """
+    if root is not None:
+        import pathreg
+        return pathreg.Registry(root).join('core_law', REGISTRY_NAME)
     return _wake.path_join('core_law', REGISTRY_NAME)
 
 def load(path: Path | None=None) -> tuple[list[dict], list[str]]:
@@ -93,9 +99,10 @@ def resolve_declared(rel: str, root=None) -> Path:
     回退到「按仓根相对串直接拼」那种旧办法（R90.2②；R94.5⑤／路丙①）。
     供**三方共用同一读法**（sih／gates／guide）——防漂成两本账。
     """
-    import boot
     import pathreg
     try:
+        if root is not None:
+            return pathreg.Registry(root).resolve_declared(rel)
         return _wake.resolve_declared(rel)
     except pathreg.PathregError as exc:
         raise SystemExit(f'cli_registry.resolve_declared：登记串 {rel!r} 对不上逻辑键：{exc.message}（{exc.code}）') from exc
@@ -110,14 +117,14 @@ def locate(name: str, root=None) -> dict:
     注册表串对不上任何逻辑键即红（``declared_unregistered``／``declared_ambiguous``），
     不许静默回退到「按仓根相对串直接拼」那种旧办法（R90.2②；R94.5⑤／路丙①）。
     """
-    import boot
-    registry = _wake.path_join('core_law', REGISTRY_NAME)
+    import pathreg
+    registry = registry_path(root)
     rows, problems = load(registry)
     if problems:
         raise SystemExit(f"cli_registry.locate：注册表不合写法：{'；'.join(problems)}")
     row = find(rows, name)
     if row is None:
-        where = _wake.rel('core_law', REGISTRY_NAME)
+        where = pathreg.Registry(root).rel('core_law', REGISTRY_NAME) if root is not None else _wake.rel('core_law', REGISTRY_NAME)
         raise SystemExit(f'cli_registry.locate：未登记命令 {name!r}（{where} 无此行）')
     rel = str(row['path'])
     target = resolve_declared(rel, root=root)

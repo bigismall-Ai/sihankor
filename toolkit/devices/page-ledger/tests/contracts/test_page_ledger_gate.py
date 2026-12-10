@@ -44,8 +44,6 @@ import io
 import json
 import os
 import shutil
-import subprocess
-import sys
 import tempfile
 import tomllib
 import unittest
@@ -59,7 +57,25 @@ from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 REPO = _wake.project_dir(Path(__file__))
 POLICY = load_policy()
-GATE_CMD = ['verify', '--root', 'ledger', '--require-checkpoint']
+
+
+def _gate_cmd(root: Path) -> list[str]:
+    """门命令（模块形）的参数：页根**显式**给（不在 clone 里找不存在的 ``ledger/``）。"""
+    return ['verify', '--root', str(root), '--require-checkpoint']
+
+
+def _declared_page_root() -> Path:
+    """页根的**声明位**（``records/ledger``）：摘掉会话继承的位置覆盖再按键取。
+
+    跑测器给子进程建了沙箱账本语境（``SIH_LEDGER_HOME`` 指向沙箱页根）；本考要复制
+    的是仓内声明的正式页根（只读副本，不写生产），故取位时显式剔掉继承值。
+    """
+    saved = os.environ.pop('SIH_LEDGER_HOME', None)
+    try:
+        return _wake.path('records_ledger')
+    finally:
+        if saved is not None:
+            os.environ['SIH_LEDGER_HOME'] = saved
 
 def ts_now(offset_seconds: int=0) -> str:
     """页模型 UTC 形的现时钟（pending 阈值判定的对照面——不硬编码会过期的时刻）。"""
@@ -503,12 +519,18 @@ class GateReadOnly(unittest.TestCase):
         **已移入门表自己的自测面**（runtime/tests/test_gates.py）——命令构造是
         门表自己的契约；本件只验「这条门命令在生产页根跑出什么读数」。
         """
-        cmd = [sys.executable, '-m', 'page_ledger.cli', *GATE_CMD]
-        env = dict(os.environ)
-        env['PYTHONPATH'] = str(_wake.path('toolkit_devices')) + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-        proc = subprocess.run(cmd, cwd=str(REPO), env=env, capture_output=True, text=True, timeout=300)
-        last = json.loads(proc.stdout.strip().splitlines()[-1])
-        self.assertEqual(proc.returncode, 1, f'生产页根未切正须如实红：{proc.stdout[-600:]}{proc.stderr[-400:]}')
+        import desk_gateway as _desk
+        root = _declared_page_root()
+        res = _desk.spawn({'module': 'page_ledger.cli', 'argv': _gate_cmd(root),
+                           'cwd': str(REPO), 'project_dir': str(REPO), 'timeout': 300})
+        streams = res.get('streams') or {}
+        stdout = streams.get('stdout') or ''
+        stderr = streams.get('stderr') or ''
+        self.assertEqual(res.get('device_exit_code'), 1,
+                         f'生产页根未切正须如实红：{stdout[-600:]}{stderr[-400:]}')
+        lines = [ln for ln in stdout.strip().splitlines() if ln.strip()]
+        self.assertTrue(lines, f'门命令无回执行：{stderr[-400:]}')
+        last = json.loads(lines[-1])
         self.assertEqual(last['status'], 'red')
         problems = last['detail']['problems']
         self.assertTrue(any(('尚未切正' in p for p in problems)), f'红文案须点名尚未切正：{problems}')
@@ -521,7 +543,7 @@ class GateReadOnly(unittest.TestCase):
         生产页根在诚实门后红（未切正）；本考锁「红也纯只读、两跑同读数」——
         门红不是靠写页造成的，换机/fresh clone 同样可判。
         """
-        src = _wake.path('records_ledger')
+        src = _declared_page_root()
         tmp = Path(tempfile.mkdtemp(prefix='page-ledger-gate-ro-'))
         self.addCleanup(shutil.rmtree, tmp, True)
         dst = tmp / 'ledger'

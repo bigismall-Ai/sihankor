@@ -195,7 +195,7 @@ class EventClosureL1(unittest.TestCase):
             for path in sorted(tmp.glob('sih-wt-*')):
                 subprocess.run(['git', 'worktree', 'remove', '--force', str(path)], cwd=repo, capture_output=True, text=True)
         self.assertEqual(set(cap.types), {'worktree.created', 'worktree.removed', 'worktree.force_removed'})
-        allowed = DYNAMIC_LEDGER_SITES['runtime/sihruntime/devices.py::_worktree_log']
+        allowed = DYNAMIC_LEDGER_SITES['engine/runtime/sihruntime/devices.py::_worktree_log']
         self.assertTrue(set(cap.types) <= allowed)
 
 def main() -> int:
