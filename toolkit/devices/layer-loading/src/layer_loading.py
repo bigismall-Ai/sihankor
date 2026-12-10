@@ -274,6 +274,82 @@ def check_loading(root: Path=ROOT, law: dict | None=None, law_path: Path=LAW_PAT
     problems += check_predicates(root, law=law, law_path=law_path, code_texts=code_texts)
     return problems
 
+def _line_starts(text: str) -> list[int]:
+    """每行起始**字节**偏移（0 起），供 ast 的行列 → 源码字节位置换算。
+
+    ast 的 col_offset／end_col_offset 是 UTF-8 字节偏移、行首也是按字节计的，
+    所以行首表必须按字节累计；按字符累计会在「同一行前面出现非 ASCII 字符」时错位。
+    """
+    starts = [0]
+    for line in text.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line.encode('utf-8')))
+    return starts
+
+
+def _byte_pos(starts: list[int], lineno: int, col: int) -> int:
+    """ast 的 (lineno, col_offset) → 源码 UTF-8 字节偏移（col 本身就是字节偏移，直接相加）。"""
+    return starts[lineno - 1] + col
+
+
+def _impl_dict_node(dev_text: str) -> ast.Dict:
+    """ast 定位模块级 `IMPL = {...}` 的字典字面量；定位不到即抛 LookupError（不静默）。"""
+    try:
+        tree = ast.parse(dev_text)
+    except SyntaxError as exc:
+        raise LookupError(f'码侧解析不了，实现表定不了位：{exc}') from exc
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            targets, value = (node.targets, node.value)
+        elif isinstance(node, ast.AnnAssign):
+            targets, value = ([node.target], node.value)
+        else:
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == 'IMPL' for t in targets):
+            continue
+        if isinstance(value, ast.Dict):
+            return value
+        raise LookupError('IMPL 不是字典字面量（dict(...) 调用／多表合并式本函数不支持），负例造不成')
+    raise LookupError('码里找不到模块级 IMPL = {...} 的字典字面量（ast 定位失败），负例造不成')
+
+
+def mutate_device_table(dev_text: str, kind: str, drop_key: str='dump') -> str:
+    """一处真身地造实现表负例（ast 定位，不认引号种类与换行排版）。
+
+    kind='ghost_key'：在字典字面量开括号后插一条无铭牌的条目，值沿用首条的值表达式；
+    kind='drop_entry'：按键名（缺省 dump）定位，删掉键＋值＋其后逗号。
+    定位不到一律抛 LookupError，绝不静默返回原文（否则负例自证会假绿）。
+    位置换算与增删一律在 UTF-8 字节串上做（ast 偏移是字节偏移），最后再 decode。
+    """
+    table = _impl_dict_node(dev_text)
+    if not table.keys or not table.values:
+        raise LookupError('IMPL 是空字典，造不出负例')
+    starts = _line_starts(dev_text)
+    data = dev_text.encode('utf-8')
+    if kind == 'ghost_key':
+        if any(isinstance(k, ast.Constant) and k.value == 'ghost_device' for k in table.keys):
+            raise LookupError('IMPL 里已经有 ghost_device，幽灵键负例造不成')
+        value_src = ast.get_source_segment(dev_text, table.values[0])
+        if not value_src:
+            raise LookupError('取不到 IMPL 首条的值表达式，幽灵键插不进去')
+        at = _byte_pos(starts, table.lineno, table.col_offset) + 1  # 跳过开括号 '{'（ASCII，字节＝字符）
+        inserted = f"'ghost_device': {value_src}, ".encode('utf-8')
+        return (data[:at] + inserted + data[at:]).decode('utf-8')
+    if kind == 'drop_entry':
+        for key, value in zip(table.keys, table.values):
+            if isinstance(key, ast.Constant) and key.value == drop_key:
+                head = _byte_pos(starts, key.lineno, key.col_offset)
+                tail = _byte_pos(starts, value.end_lineno, value.end_col_offset)
+                while tail < len(data) and data[tail] in b' \t\r\n':
+                    tail += 1
+                if tail < len(data) and data[tail] == ord(','):
+                    tail += 1
+                    while tail < len(data) and data[tail] in b' \t':
+                        tail += 1
+                return (data[:head] + data[tail:]).decode('utf-8')
+        raise LookupError(f'IMPL 里没有键 {drop_key!r}，删条目负例造不成')
+    raise LookupError(f'未知的负例型 {kind!r}（只支持 ghost_key／drop_entry）')
+
+
 def selftest(root: Path=ROOT, law_path: Path=LAW_PATH) -> list[str]:
     """负例自证（内存坏料，不落盘）：册改／码改／见证缺臂，三型必红。"""
     problems: list[str] = []
@@ -318,11 +394,13 @@ def selftest(root: Path=ROOT, law_path: Path=LAW_PATH) -> list[str]:
         problems.append('负例型五未抓到：册里没有谓词声明指码侧文件')
     else:
         dev_text = (root / dev_rel).read_text(encoding='utf-8')
-        mutated_dev = dev_text.replace('IMPL = {\n    "read_file": read_file,', 'IMPL = {\n    "read_file": read_file,\n    "ghost_device": read_file,', 1)
-        if mutated_dev == dev_text:
-            problems.append('负例型五未抓到：码里找不到可改的实现表')
-        elif not check_loading(root, law=law, law_path=law_path, code_texts={dev_rel: mutated_dev}):
-            problems.append('负例型五未抓到：码侧结构偏离而闸不红')
+        try:
+            mutated_dev = mutate_device_table(dev_text, 'ghost_key')
+        except LookupError as exc:
+            problems.append(f'负例型五未抓到：{exc}')
+        else:
+            if not check_loading(root, law=law, law_path=law_path, code_texts={dev_rel: mutated_dev}):
+                problems.append('负例型五未抓到：码侧结构偏离而闸不红')
     return problems
 
 def main(argv: list[str]) -> int:
