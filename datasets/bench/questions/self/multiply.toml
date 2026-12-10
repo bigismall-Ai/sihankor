@@ -10,7 +10,7 @@ accept_cmds = ["{python} -m pytest tests/test_multiply.py -q"]
 
 [question.env]
 form = "local-venv"
-repo_url = "file://runtime/bench/fixtures/self/multiply"
+repo_url = "file://tests/fixtures/bench/self/multiply"
 base_commit = "sha256:ac45c05e30355600b9d9621d22b75db07e0ab610444597fa9f3fdee483e00e17"
 install_cmd = "{pip} install pytest"
 python = "3.11"

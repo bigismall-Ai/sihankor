@@ -88,7 +88,7 @@ label = "验收（照抄进报告）"
 scope = "section"
 heading_patterns = ["验收"]
 required = [
-  { id = "runnable_cmd", label = "可跑命令（unittest discover／gates／selftest 等）", pattern = "(?:unittest discover|py/gates\\.py|gates\\s*\\d|selftest|python3 -m unittest)" },
+  { id = "runnable_cmd", label = "可跑命令（unittest discover／gates／selftest 等）", pattern = "(?:unittest discover|toolkit/devices/gates/src/gates\\.py|gates\\s*\\d|selftest|python3 -m unittest)" },
 ]
 
 [[skeleton.slots]]
@@ -275,7 +275,7 @@ trigger = ""
 base_branch = "master"
 ledger_path = "records/ledger/gate/gate-ledger.ndjson"
 # 考题件面：runtime 考卷（旧面，逐字节不变）＋ experiments 考卷（实验考卷新面）。
-exam_globs = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/acceptance/py-taskbook-py/test_*.py", "runtime/proofs/**", "experiments/rigs/**/test_*.py"]
+exam_globs = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/acceptance/py-taskbook-py/test_*.py", "tests/runtime/proofs/**", "experiments/rigs/**/test_*.py"]
 test_root = "runtime"
 commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
@@ -574,7 +574,7 @@ rerender = [
 #   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
 repo_match = ["sihankor"]
 repo_markers = ["toolkit/devices/gates/src/gates.py", "toolkit/devices/guide/src/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
-exam_glob = ["toolkit/devices/taskbook/tests/**/test_*.py", "runtime/proofs/**"]
+exam_glob = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/runtime/proofs/**"]
 exam_cwd = "."
 exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{python}", "-m", "unittest", "discover", "-s", "toolkit/devices/taskbook/tests", "-p", "{exam_file}"]
 gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]

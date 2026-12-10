@@ -59,7 +59,7 @@ tag = ""
 [[asset]]
 role = "tower_tok"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt"
 bytes = 109540
 sha256 = "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
 in_git = true
@@ -77,7 +77,7 @@ tag = ""
 [[asset]]
 role = "fill_server"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/fill_ort_server.py"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/fill_ort_server.py"
 bytes = 10973
 sha256 = "f7d6adbb46cae5d5c30e2a39b1819e7e11971226fdae56a1d2122302fb003634"
 in_git = true
@@ -87,7 +87,7 @@ tag = ""
 [[asset]]
 role = "fill_judge_wiring"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py"
 bytes = 24647
 sha256 = "d8726dd2e6a4f7efc5be32cd95e32912294428921fbab1f1095a6492c21c8a48"
 in_git = true
@@ -107,7 +107,7 @@ tag = ""
 [[asset]]
 role = "fill_thresholds"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json"
 bytes = 1799
 sha256 = "a150092c34c58027d46fd21e04b4b3c37655244d45fe0e22b0ff6a31449628a1"
 in_git = true
@@ -117,7 +117,7 @@ tag = ""
 [[asset]]
 role = "fill_model"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx"
 bytes = 191965
 sha256 = "b1fbeffe96337bf9e3065ec243af6e469deaa4cadc391fdafd47f1e11fd94daf"
 in_git = true
@@ -137,7 +137,7 @@ tag = ""
 [[asset]]
 role = "fill_tokenizer"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer.json"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer.json"
 bytes = 2430526
 sha256 = "48443076df5fdbcbebae88fec1f3bb15ab9049f8c46738217c1bc890eaf5256e"
 in_git = true
@@ -147,7 +147,7 @@ tag = ""
 [[asset]]
 role = "fill_tokenizer_config"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer_config.json"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/tokenizer_config.json"
 bytes = 695
 sha256 = "35c37fe281bb6e5ed2a6699349c8dc7191a79c4c829abbffab33133908f11daa"
 in_git = true
@@ -157,7 +157,7 @@ tag = ""
 [[asset]]
 role = "fill_chat_template"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/chat_template.jinja"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/chat_template.jinja"
 bytes = 2427
 sha256 = "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5"
 in_git = true
@@ -167,7 +167,7 @@ tag = ""
 [[asset]]
 role = "fill_config_serve"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/config-serve-ort.json"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/config-serve-ort.json"
 bytes = 279
 sha256 = "b630d9663768febdd7260cbd5030d4bb7dc6a9a2c4e3f47f37c4013f019e0761"
 in_git = true
@@ -177,7 +177,7 @@ tag = ""
 [[asset]]
 role = "fill_genai_config"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/genai_config.json"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/genai_config.json"
 bytes = 1470
 sha256 = "43b5e9fb6a826bd1a12cf9b7728bcbc6b9ba8e1ec240f57aec7f8751b628cc98"
 in_git = true
@@ -187,7 +187,7 @@ tag = ""
 [[asset]]
 role = "fill_bin_eval"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py"
 bytes = 12489
 sha256 = "e6e21292011560c44d5aacafeeb7efc1f91b7ed4b0f93861d9399c4840c29f23"
 in_git = true
@@ -197,7 +197,7 @@ tag = ""
 [[asset]]
 role = "fill_bin_l1"
 kind = "file"
-path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/l1_serial_peak_ort.py"
+path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/l1_serial_peak_ort.py"
 bytes = 7300
 sha256 = "ff2a9909e72d9497495ddb6cbe25d9922b29c0452f352fb1e72a002d7e4f5a8e"
 in_git = true
@@ -207,7 +207,7 @@ tag = ""
 [[asset]]
 role = "cross_onnx"
 kind = "file"
-path = "models/judge/c7x5-cross-fp32.onnx"
+path = "engine/models/judge/c7x5-cross-fp32.onnx"
 bytes = 39984
 sha256 = "68ab9ea76abf7c036d554a787803843171c8c762cd0593e6e850339af002d2aa"
 in_git = true
@@ -217,7 +217,7 @@ tag = ""
 [[asset]]
 role = "cross_tok"
 kind = "file"
-path = "models/judge/c7x5-tokenizer.json"
+path = "engine/models/judge/c7x5-tokenizer.json"
 bytes = 439119
 sha256 = "e772e5fead29ba73cc246dc3f35ff14a844d9919a7dec1821360bdc4b6677352"
 in_git = true
@@ -237,7 +237,7 @@ tag = ""
 [[asset]]
 role = "gate_tok"
 kind = "file"
-path = "models/gate/ft10dv2-tokenizer.json"
+path = "engine/models/gate/ft10dv2-tokenizer.json"
 bytes = 268961
 sha256 = "53ff61207898738bbdc000f38abebef01041c8d23b6270c11855fc692d0a3ad6"
 in_git = true
@@ -247,7 +247,7 @@ tag = ""
 [[asset]]
 role = "readme"
 kind = "file"
-path = "models/README.md"
+path = "engine/models/docs/README.md"
 bytes = 1011
 sha256 = "2416a7599a562ae9fc1163fae986343c6c9d4bcd77298a04abae321e2050b12e"
 in_git = true
