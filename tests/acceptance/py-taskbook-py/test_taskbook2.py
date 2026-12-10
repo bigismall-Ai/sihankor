@@ -36,6 +36,7 @@ from _taskbook2 import PROBE_GREEN, _fake_agent, _fake_prober, _git, _ledger_row
 REPO_ROOT = _wake.project_dir()
 sys.path.insert(0, str(REPO_ROOT / 'py'))
 import taskbook
+import pathreg
 REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -282,8 +283,11 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
         """台账冲突→自动并集解：行数＝双侧并集、按 ts 排序、无标记残留。"""
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            repo = self._conflicting_repo(tmp, _wake.path("gate_ledger"), ours='', theirs='')
-            ledger = repo / 'core' / 'law' / 'gate-ledger.ndjson'
+            # R227：沙箱根的登记面——键按**沙箱根**解析（真仓登记件只作「键怎么拼」的源），
+            # 落点全在沙箱里（原写 _wake.path('gate_ledger') 是**真仓**绝对位，repo / abs 会越出沙箱 → 截真台账）。
+            sb = pathreg.Registry(tmp / 'repo', registry_path=_wake.registry_path())
+            repo = self._conflicting_repo(tmp, sb.rel('gate_ledger'), ours='', theirs='')
+            ledger = sb.path('gate_ledger')
             base_row = _ledger_row('2026-11-16T00:00:00Z', '0' * 40)
             _git(repo, 'checkout', 'law/conflict')
             ledger.write_text(base_row + '\n' + _ledger_row('2026-11-16T00:02:00Z', '1' * 40) + '\n', encoding='utf-8')

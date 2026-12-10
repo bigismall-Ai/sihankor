@@ -19,10 +19,16 @@ REPO = _wake.project_dir()
 sys.path.insert(0, str(REPO / 'py'))
 import boot
 PY_FACE = _wake.path('toolkit_devices')
+PY_LIB = _wake.path('py_face')
 
 def _run(argv: list[str], cwd: Path | None=None) -> subprocess.CompletedProcess:
     env = dict(__import__('os').environ)
-    env['PYTHONPATH'] = str(PY_FACE) + (__import__('os').pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
+    # 老位入口（sih_src 现指 toolkit/devices/cli/src/sih.py）要读 py 家的引导件（desk_wake）：
+    # 导入面＝py 家（py_face 键）＋设备家（toolkit_devices 键）——两键都在册。
+    _paths = [str(PY_LIB), str(PY_FACE)]
+    if env.get('PYTHONPATH'):
+        _paths.append(env['PYTHONPATH'])
+    env['PYTHONPATH'] = __import__('os').pathsep.join(_paths)
     return subprocess.run([sys.executable, *argv], capture_output=True, text=True, cwd=str(cwd or REPO), env=env)
 
 class EntryPositionsTest(unittest.TestCase):
