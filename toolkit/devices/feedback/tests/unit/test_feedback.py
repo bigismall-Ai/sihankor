@@ -123,6 +123,16 @@ class Fixture:
                     shutil.copyfile(_wake.path_join('core_law', 'cli-registry.toml'), target)
                 else:
                     target.write_text('sandbox\n', encoding='utf-8')
+        # 总台按调用单的 project_dir 去沙箱根找设备件（toolkit／engine 两棵树）：
+        # 先摘占位（markers 已把 toolkit/devices/cli/src/sih.py 写成占位，
+        # 留着会与真件撞 SameFileError），再整树拷入（symlinks=False：拷实体，不穿透真树）。
+        for _name in ('toolkit', 'engine'):
+            _target = root / _name
+            if _target.is_symlink() or _target.is_file():
+                _target.unlink()
+            elif _target.exists():
+                shutil.rmtree(_target)
+            shutil.copytree(_wake.project_dir() / _name, _target, symlinks=False)
         self.ctx = fb.Ctx(root=root, paths=self.reg)
 
     def cli(self, *argv) -> dict:
