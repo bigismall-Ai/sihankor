@@ -30,6 +30,8 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
+import json
 import os
 import shutil
 import subprocess
@@ -128,6 +130,55 @@ def _selfcheck_fixture(tmp: Path) -> dict:
     (gold / 'calc.py').write_text(FIXED_CALC, encoding='utf-8')
     return {'root': tmp / 'root', 'material': tmp / 'material'}
 
+#: 探针题库（judge 三向自检的合成册；字段闭集照 bench 装载面）
+_PROBE_BANK = '[bank]\nid = "probe-bank"\nruling = "bench-law"\n\n[schema]\ncategories = ["bugfix_nodes", "bugfix", "gui_web", "recreate"]\nenv_forms = ["local-venv", "remote-docker"]\ngates = ["nodes_pass", "command"]\nsource_fields = ["origin", "license", "fingerprint"]\ngate_params = { nodes_pass = ["fail_to_pass"], command = ["accept_cmds"] }\nenv_params = { local-venv = ["repo_url", "base_commit", "install_cmd"], remote-docker = ["host", "image"] }\ncategory_map = { bugfix_nodes = "bugfix_nodes", bugfix = "bugfix", gui_web = "gui_web", recreate = "task.recreate" }\n\n[run]\nmax_tokens = 1500000\nmax_rounds = 60\nscorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out", "verdict", "source", "wall_seconds", "session_id", "diff", "reason", "abort_kind", "ts"]\nabort_kinds = ["crash", "guardrail", "copy_pollution"]\nskip_terminals = []\nverdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]\n\n[terminals]\nstates = { pending = "pending", awaiting_input = "pending_input" }\n'
+_PROBE_BOOK = '[question]\nid = "probe/symlink"\nsource = { origin = "self:probe-symlink", license = "MIT", fingerprint = "sha256:deadbeef" }\ncategory = "bugfix_nodes"\nenabled = true\n\n[question.judge]\ngate = "nodes_pass"\nfail_to_pass = ["test_calc.py::TestAdd::test_add"]\n\n[question.env]\nform = "local-venv"\nrepo_url = "file:///probe/symlink"\nbase_commit = "0000000000000000000000000000000000000000"\ninstall_cmd = "true"\n\n[task]\ntext = "探针题面"\n\n[material]\ngold_dir = "gold/symlink-probe"\n'
+
+def _judge_sandbox(root: Path) -> dict:
+    """造 judge 三向沙箱（树外）：一次性共享克隆（代码＋登记面）＋靶场＋金标＋探针题库。
+
+    数据位全落在 ``bench_data``（datasets/bench）与 ``bench_generated_compat``
+    （generated/bench）两键解析到的位；不设 ``SIH_BENCH_ROOT``、不 patch 老 seam。
+    """
+    sha = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], check=True,
+                         capture_output=True, text=True).stdout.strip()
+    subprocess.run(['git', 'clone', '--quiet', '--shared', '--no-checkout', str(REPO), str(root)],
+                   check=True, capture_output=True, text=True)
+    subprocess.run(['git', '-C', str(root), 'checkout', '--quiet', '--detach', sha],
+                   check=True, capture_output=True, text=True)
+    src = _symlink_repo(root / 'seed')
+    (src / 'calc.py').write_text(BUGGY_CALC, encoding='utf-8')
+    (src / 'test_calc.py').write_text(TEST_CALC, encoding='utf-8')
+    _run_git(src, 'add', '-A')
+    _run_git(src, '-c', 'user.email=bench@example.com', '-c', 'user.name=bench', 'commit', '-q', '-m', 'bug + test')
+    repo = root / 'generated' / 'bench' / 'ranges' / 'probe__symlink' / 'repo'
+    repo.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(src, repo, symlinks=True)
+    gold = root / 'datasets' / 'bench' / 'gold' / 'symlink-probe'
+    gold.mkdir(parents=True, exist_ok=True)
+    (gold / 'calc.py').write_text(FIXED_CALC, encoding='utf-8')
+    bankdir = root / 'bankdir'
+    bankdir.mkdir()
+    (bankdir / 'question.toml').write_text(_PROBE_BOOK, encoding='utf-8')
+    bank = bankdir / 'bank.toml'
+    bank.write_text(_PROBE_BANK + '\n[[question]]\nid = "probe/symlink"\nbook = "question.toml"\n', encoding='utf-8')
+    return {'root': root, 'bank': bank}
+
+def _desk_selfcheck(sandbox: Path, bank: Path) -> dict:
+    """经总台把沙箱根作为项目目录起 ``bench selfcheck``，回探针那一行（判据态照读）。"""
+    envelope = _desk.spawn({'tool': 'bench',
+                            'argv': ['--bank', str(bank), 'selfcheck', '--id', 'probe/symlink'],
+                            'project_dir': str(sandbox),
+                            'env': {'SIH_BENCH_ROOT': None},
+                            'timeout': 300})
+    if envelope.get('status') != 'ok':
+        raise AssertionError(f'总台没转成（{envelope.get("status")}）：{envelope.get("reason")}')
+    device = envelope.get('device_envelope') or {}
+    rows = (device.get('detail') or {}).get('rows') or []
+    if not rows:
+        raise AssertionError(f'bench selfcheck 没出行：{envelope}')
+    return rows[0]
+
 class SelfcheckHonorsCopyCleanlinessGate(unittest.TestCase):
     """③ selfcheck 与判卷同口径：副本脏 → 必 fail 且点名，不得吞。"""
 
@@ -151,9 +202,8 @@ class SelfcheckHonorsCopyCleanlinessGate(unittest.TestCase):
         自验面复现它＝副本脏被当成了题没做对）。
         """
         with tempfile.TemporaryDirectory() as td:
-            fx = _selfcheck_fixture(Path(td))
-            with mock.patch.dict(os.environ, {'SIH_BENCH_ROOT': str(fx['root'])}), mock.patch.object(runnermod, 'BENCH_DIR', fx['material']):
-                out = runnermod.selfcheck_one(_ProbeBank(), _ProbeQuestion.id)
+            fx = _judge_sandbox(Path(td) / 'sandbox')
+            out = _desk_selfcheck(fx['root'], fx['bank'])
         self.assertEqual(out['verdict'], 'pass', out)
         self.assertTrue(out['gold_pass'], out)
         self.assertTrue(out['nopatch_fail'], out)
