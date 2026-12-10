@@ -33,7 +33,7 @@ RENDER = '\n[[slot]]\nkind = "task"\nto = "user"\norder = 10\n'
 BUDGETPOL = '\n[[agent]]\nname = "writer"\nbudget = { calls = 1, tokens = 2, context_tokens = 3 }\n'
 CONTEXT = '\n[model]\nname = "context"\n\n[[formula]]\nfact_id = "CTX-01"\nsemantic_label = "上下文分节装配"\n'
 BLOB = '\n[model]\nname = "blobstore"\n\n[[formula]]\nfact_id = "BLOB-01"\nsemantic_label = "往返恒等"\n'
-SIGNPOL = '\n[packet]\nstore = "generated/model/signoff-packets"\n'
+SIGNPOL = '\n[packet]\nstore = "%s"\n' % _wake.rel('file_generated_model_signoff_packets')
 BENCH_BANK = '\n[bank]\nid = "probe-bank"\nruling = "bench-law"\n\n[schema]\ncategories = ["bugfix_nodes"]\nenv_forms = ["local-venv"]\ngates = ["nodes_pass"]\nsource_fields = ["origin", "license", "fingerprint"]\ngate_params = { nodes_pass = ["fail_to_pass"] }\nenv_params = { local-venv = ["repo_url", "base_commit", "install_cmd"] }\ncategory_map = { bugfix_nodes = "bugfix_nodes" }\n\n[run]\nmax_tokens = 1500000\nmax_rounds = 60\nscorecard_fields = ["question", "round", "tokens", "verdict", "abort_kind", "ts"]\nabort_kinds = ["crash", "guardrail", "copy_pollution"]\nskip_terminals = ["pending", "awaiting_input"]\nverdicts = ["pass", "fail", "aborted", "rejected", "pending", "awaiting_input"]\n\n[terminals]\nstates = { pending = "pending", awaiting_input = "pending_input" }\n\n[[question]]\nid = "probe/one"\nbook = "questions/probe.toml"\n'
 BENCH_QUESTION = '\n[question]\nid = "probe/one"\nsource = { origin = "self:probe", license = "MIT", fingerprint = "sha256:deadbeef" }\ncategory = "bugfix_nodes"\nenabled = true\n\n[question.judge]\ngate = "nodes_pass"\nfail_to_pass = ["test_probe.py::test_probe"]\n\n[question.env]\nform = "local-venv"\nrepo_url = "file:///probe/one"\nbase_commit = "0000000000000000000000000000000000000000"\ninstall_cmd = "true"\n\n[task]\ntext = "探针题面"\n'
 
@@ -57,12 +57,13 @@ def _cli(*argv: str) -> dict:
 def _write_minimal(root: Path) -> None:
     import _face
     _face.stage_host_face(root)
-    files = {'runtime/agents/capabilities.toml': CAPABILITIES, 'runtime/agents/plan.toml': PLAN, 'runtime/agents/tasks.toml': TASKS, 'runtime/agents/render_policy.toml': RENDER, 'core/mathematical-model/context.toml': CONTEXT, 'core/mathematical-model/blobstore.toml': BLOB, 'core/law/signoffs.ndjson': '', 'core/law/signoff-policy.toml': SIGNPOL, 'core/law/assets.toml': '', 'core/law/budget-policy.toml': BUDGETPOL, 'core/evaluation/bank/bank.toml': BENCH_BANK, 'runtime/bench/questions/probe.toml': BENCH_QUESTION}
+    files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('signoffs'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('bank_assets', 'bank.toml'): BENCH_BANK, _wake.rel('bench_data', 'questions', 'probe.toml'): BENCH_QUESTION}
     for rel, content in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding='utf-8')
-    for rel in ('runtime/sihruntime/devices.py', 'runtime/sihruntime/gates.py'):
+    for name in ('devices.py', 'gates.py'):
+        rel = _wake.rel('runtime_sihruntime', name)
         dst = root / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPO / rel, dst)
@@ -131,11 +132,11 @@ class HandbookBatch82Test(unittest.TestCase):
 
     def test_signed_counts_match_signoffs(self):
         packets = {}
-        for path in sorted((REPO / 'generated/model/signoff-packets').glob('*.json')):
+        for path in sorted(_wake.path('file_generated_model_signoff_packets').glob('*.json')):
             doc = json.loads(path.read_text(encoding='utf-8'))
             packets[doc['packet_hash']] = doc
         signed = set()
-        for line in (REPO / 'core/law/signoffs.ndjson').read_text(encoding='utf-8').splitlines():
+        for line in _wake.path('signoffs').read_text(encoding='utf-8').splitlines():
             if not line.strip():
                 continue
             ev = json.loads(line)
