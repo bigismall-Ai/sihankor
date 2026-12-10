@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
 import json
 import subprocess
 import sys
@@ -31,12 +32,21 @@ def _run(argv: list[str], cwd: Path | None=None) -> subprocess.CompletedProcess:
     env['PYTHONPATH'] = __import__('os').pathsep.join(_paths)
     return subprocess.run([sys.executable, *argv], capture_output=True, text=True, cwd=str(cwd or REPO), env=env)
 
+def _run_via_desk(path: Path, argv: list[str]) -> subprocess.CompletedProcess:
+    """老位入口现是须总台唤醒的设备壳：经总台起（唤醒上下文由总台现建），按件位跑。"""
+    res = _desk.spawn({'file': str(path), 'argv': list(argv), 'cwd': str(REPO), 'timeout': 120})
+    if res.get('status') != 'ok':
+        raise AssertionError(f'总台没转成：file={path}｜reason={res.get("reason")!r}')
+    streams = res.get('streams') or {}
+    return subprocess.CompletedProcess([str(path), *argv], int(res.get('device_exit_code') or 0),
+                                       streams.get('stdout', '') or '', streams.get('stderr', '') or '')
+
 class EntryPositionsTest(unittest.TestCase):
     """型①②：两处启动位同形、老位零断。"""
 
     def test_01_top_level_and_old_entry_same_receipt(self):
         top = _run([str(REPO / 'sih'), 'four-numbers'])
-        old = _run([str(boot.entry_file('sih_src')), 'four-numbers'])
+        old = _run_via_desk(boot.entry_file('sih_src'), ['four-numbers'])
         self.assertEqual(top.returncode, old.returncode, f'顶层与老位退出码不同：{top.returncode} vs {old.returncode}')
         top_last = _last_json(top.stdout)
         old_last = _last_json(old.stdout)
