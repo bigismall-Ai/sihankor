@@ -417,7 +417,7 @@ class Exam4WorktreeBadges(unittest.TestCase):
         eng = Engine(self.tmp / 'run', plans_path=self.tmp / 'plan.toml', tasks_path=DEFAULT_TASKS, demo_src=self.repo)
         defn = eng.tasks['task.construction']
         self.assertEqual(defn['plan'], 'recreate_loop')
-        capabilities, _notice = load_capability_set(RUNTIME / 'agents')
+        capabilities, _notice = load_capability_set(_wake.path('runtime_config'))
         builder_tools = set(capabilities['builder']['tools'])
         for name in ('worktree_create', 'worktree_list', 'worktree_remove'):
             self.assertIn(name, builder_tools)
