@@ -225,7 +225,7 @@ class BankPlate(BR.BenchRealBase):
     """判据面：三键住真册 bank.toml [run]（缺省值如设计——数据件是唯一出处）。"""
 
     def test_11_plate_keys(self):
-        caps = getattr(bankmod.load_bank(REPO / 'runtime' / 'bench' / 'bank.toml'), 'run', {}) or {}
+        caps = getattr(bankmod.load_bank(), 'run', {}) or {}
         self.assertEqual(caps.get('freeze_split'), False)
         self.assertEqual(caps.get('freeze_split_unit_nodes'), 3)
         self.assertEqual(caps.get('freeze_split_max_units'), 6)
@@ -235,7 +235,7 @@ class IntentLoopPlateAndRounds(FreezeSplitLoop):
 
     def test_15_intent_plate_keys(self):
         """三键住真册 bank.toml [run]：seat 空串＝缺席／gate_rounds 1／fallback True。"""
-        caps = getattr(bankmod.load_bank(REPO / 'runtime' / 'bench' / 'bank.toml'), 'run', {}) or {}
+        caps = getattr(bankmod.load_bank(), 'run', {}) or {}
         self.assertEqual(caps.get('intent_loop_seat'), '')
         self.assertEqual(caps.get('intent_loop_gate_rounds'), 1)
         self.assertEqual(caps.get('intent_loop_fallback'), True)

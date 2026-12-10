@@ -49,7 +49,6 @@ from bench import bank as bankmod
 from bench import runner as runnermod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-REAL_BANK = _wake.path('runtime_bench') / 'bank.toml'
 REAL_BOOK = _wake.path('core_law') / 'budget-policy.toml'
 REAL_CAPS = DEFAULT_CAPABILITIES
 KEEP_CALLS = {'writer': 0, 'writer_self': 0, 'applier': 0, 'verifier': 0, 'builder': 0, 'preflight': 0}
@@ -288,7 +287,7 @@ class RoundsGuard(unittest.TestCase):
 
     def test_real_bank_has_zero_max_rounds(self):
         """生产册现值＝0（原值 60 是引擎拍的数字，本裁定撤掉）。"""
-        real = bankmod.load_bank(REAL_BANK)
+        real = bankmod.load_bank()
         self.assertEqual(real.run['max_rounds'], 0)
         self.assertEqual(real.run['max_tokens'], 0)
 

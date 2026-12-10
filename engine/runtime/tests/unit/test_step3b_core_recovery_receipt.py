@@ -12,7 +12,9 @@ from unittest.mock import patch
 WORKSPACE = Path(__file__).resolve().parents[3]
 import governance_recovery.protocol as rp
 from governance_recovery import markers
-from tests import test_step3b_core_w4 as w4
+# 同家（同目录）取法：搬家后本件与 test_step3b_core_w4.py 同住 engine/runtime/tests/unit，
+# 跑测器以本目录为 top-level dir，同家件按本家相对名直接取（不再经老位 tests 包）。
+import test_step3b_core_w4 as w4
 REPO = _wake.project_dir(Path(__file__))
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_recovery_receipt.py'
 

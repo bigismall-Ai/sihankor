@@ -156,9 +156,8 @@ class CtxLoopTest(unittest.TestCase):
         ——合计 1.01 越界，CTX-02 拒装全会话秒死。修复＝覆盖值随基础值重算 .01。
         """
         import tomllib
-        repo = Path(__file__).resolve().parents[2]
-        kinds = tomllib.loads((repo / 'core/law/context-kinds.toml').read_text(encoding='utf-8'))
-        prof = tomllib.loads((repo / 'runtime/agents/ctx-profiles.toml').read_text(encoding='utf-8'))
+        kinds = tomllib.loads(_wake.path_join('core_law', 'context-kinds.toml').read_text(encoding='utf-8'))
+        prof = tomllib.loads(_wake.path_join('runtime_config', 'ctx-profiles.toml').read_text(encoding='utf-8'))
         base = {k: float(v.get('budget_share', 0)) for k, v in (kinds.get('kinds') or {}).items()}
         ov = prof['profile']['long_horizon_bugfix'].get('shares') or {}
         total = 0.0

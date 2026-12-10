@@ -311,7 +311,7 @@ class RepoGuardScanner(unittest.TestCase):
 
     def test_scan_surface_covers_the_named_files(self):
         self.assertIn('core/evaluation/bank/bank.toml', self.scanned)
-        self.assertIn('runtime/agents/providers.toml', self.scanned)
+        self.assertIn('engine/runtime/config/providers.toml', self.scanned)
         self.assertIn('core/law/semantic-gate.toml', self.scanned)
         self.assertIn('core/law/intent-pipeline-law.toml', self.scanned)
         self.assertIn('core/law/eye-policy.toml', self.scanned)

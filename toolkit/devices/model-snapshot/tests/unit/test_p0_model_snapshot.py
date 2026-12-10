@@ -263,7 +263,7 @@ class CanaryDriftTest(unittest.TestCase):
         landed = health.refreeze_signed(self.root, path)
         self.assertTrue(landed['landed'])
         self.assertEqual(landed['new_model_snapshots'], pending['new_model_snapshots'])
-        record_path = self.root / 'core' / 'law' / 'health-refreeze.ndjson'
+        record_path = Path(landed['record_path'])  # 重冻记录落点由 product 按政策件 [refreeze].record_path 现读（现位 records/ledger/health-refreeze/）
         rows = [json.loads(ln) for ln in record_path.read_text(encoding='utf-8').splitlines() if ln.strip()]
         self.assertEqual(rows[-1]['new_model_snapshots'], pending['new_model_snapshots'])
         self.assertIn('old_model_snapshots', rows[-1])

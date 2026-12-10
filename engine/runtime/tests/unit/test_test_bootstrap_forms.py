@@ -211,7 +211,10 @@ class TestBootstrapForms(unittest.TestCase):
             if p.name in EXEMPT:
                 continue
             src = p.read_text(encoding='utf-8', errors='replace')
-            if 'boot.repo_root(Path(__file__))' not in src.split('"""')[0] and 'import boot' not in src[:2000]:
+            # 登记形＝本仓现行找根规范形（R177 后唤醒面从 boot 换到 desk_wake：
+            # `_wake.project_dir(Path(__file__))`／`import desk_wake`；老件仍认 boot 形）。
+            head = src.split('"""')[0]
+            if '_wake.project_dir(Path(__file__))' not in head and 'desk_wake' not in src[:2000] and 'boot.repo_root(Path(__file__))' not in head and 'import boot' not in src[:2000]:
                 continue
             relist += 1
         self.assertGreaterEqual(relist, floor, f'登记形件数异常少（{relist} < 下限 {floor}＝表里钉了跑测器且不在避让清单的登记测试件数）——绊线口径或大面回退')
