@@ -26,25 +26,29 @@ generated/model/eye-recordings/
 # 模型资产批（2026-11-14）：models/ 大件不入 git——整段忽略后白名单反排除小件
 # （进 git 界＝bytes ≤16MB 且后缀属文本/词表/小 onnx——界住 core/law/model-assets.toml
 # [model] 段；指纹清单进 git，本体大件（c7 塔/ft10dv2/FT-9A model.onnx.data/包内 c7-negABC）
-# 不进；多 worktree 共享走 SIH_MODELS_ROOT，见 models/README.md）。
+# 不进；多 worktree 共享走 SIH_MODELS_ROOT，见 engine/models/docs/README.md）。
+# 2026-12-10 R-05b1 迁位（搬家表 287-294 行）：小资产现位＝engine/models/，白名单随迁；
+# 老位 models/** 保留——法源 6 条 in_git=false 大件路径未改（目标位待 model-store 定义）。
 models/**
-!models/README.md
-!models/judge/
-!models/judge/c7x5-cross-fp32.onnx
-!models/judge/c7x5-tokenizer.json
-!models/gate/
-!models/gate/ft10dv2-tokenizer.json
-!models/fill/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/*.py
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/*
-models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/*.py
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/
-!models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt
+engine/models/**
+!engine/models/docs/
+!engine/models/docs/README.md
+!engine/models/judge/
+!engine/models/judge/c7x5-cross-fp32.onnx
+!engine/models/judge/c7x5-tokenizer.json
+!engine/models/gate/
+!engine/models/gate/ft10dv2-tokenizer.json
+!engine/models/fill/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/*.py
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/*
+engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/*.py
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/thresholds_c7_negABC-s20261019_cf_clean.json
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/
+!engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/vocab/vocab.txt
