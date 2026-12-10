@@ -433,3 +433,4 @@ class WorkKeyPageProof(PageOnlyBase):
             self.assertIn('pass', constants, f'{label} 的守卫应判 verdict==pass')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}

@@ -185,3 +185,4 @@ class ImplementationWiringTests(InjectorBase):
         self.assertIn(code, (0, 2), err)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

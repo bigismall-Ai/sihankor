@@ -247,3 +247,4 @@ class PageFaceReadTests(unittest.TestCase):
                 os.environ['SIH_LEDGER_HOME'] = saved
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
