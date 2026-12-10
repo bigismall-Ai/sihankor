@@ -141,7 +141,7 @@ class A3Conservation(_Case):
         self.assertEqual(row['gap_auto'], {'unsigned': 1, 'auto_bypassed': 0, 'denom': 2})
 
     def test_frozen_manifest_reproduces_known_totals(self):
-        doc = json.loads((RUNTIME / 'reports' / 'frozen-229.json').read_text(encoding='utf-8'))
+        doc = json.loads((_wake.path('records_runs_runtime_freeze') / 'frozen-229.json').read_text(encoding='utf-8'))
         self.assertEqual(doc['epoch'], 'exec@0')
         self.assertEqual(len(doc['sessions']), 229)
         self.assertEqual(doc['totals']['calls'], 685)
