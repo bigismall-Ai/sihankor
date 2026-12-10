@@ -49,7 +49,7 @@ eye = ["eye_c7"]
 [[asset]]
 role = "tower_onnx"
 kind = "file"
-path = "engine/models/tower/c7-sib4ABC-s20261028_int8_pc.onnx"
+path = "models/tower/c7-sib4ABC-s20261028_int8_pc.onnx"
 bytes = 57609311
 sha256 = "18208fca98d705c22b883572d26fee67206ecdddca068299510ed821116e3c56"
 in_git = false
@@ -69,7 +69,7 @@ tag = ""
 [[asset]]
 role = "fill_wiring"
 kind = "dir"
-path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring"
 in_git = false
 frozen = "FT-9A rb2q-ORT-combined 包内件（s20261028）——自仓外 models/ft9 …/package-mac/_retired 只读迁入；在役核实＝chat 链活桥 lsof 装载记录＋语义闸批 20 题读数复现（模型资产入仓批 law/model-assets，2026-11-14）"
 tag = ""
@@ -97,7 +97,7 @@ tag = ""
 [[asset]]
 role = "fill_c7_assets"
 kind = "file"
-path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/c7-negABC-s20261019_static_int8.onnx"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/assets/c7-negABC-s20261019_static_int8.onnx"
 bytes = 24444067
 sha256 = "a4143345bb0cfc74c57a232873236b1b856c07d29769237578e087379ac85eff"
 in_git = false
@@ -127,7 +127,7 @@ tag = ""
 [[asset]]
 role = "fill_model_data"
 kind = "file"
-path = "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data"
+path = "models/fill/FT-9A-rb2q-ORT-combined-s20261028/models/ft9a-ort/model.onnx.data"
 bytes = 250778496
 sha256 = "49beebc7afb6f4f31eff741bf5935dee5dd100cc5a3d62bfa2d9bb4b287ad44a"
 in_git = false
@@ -227,7 +227,7 @@ tag = ""
 [[asset]]
 role = "gate_onnx"
 kind = "file"
-path = "engine/models/gate/ft10dv2-fp16.onnx"
+path = "models/gate/ft10dv2-fp16.onnx"
 bytes = 203643325
 sha256 = "ca57ac3df75be2b641ac3eb09b57b768f6695fe4edc295d754316240dfc7d673"
 in_git = false
@@ -257,7 +257,7 @@ tag = ""
 [[asset]]
 role = "eye_c7"
 kind = "file"
-path = "engine/models/tower/c7-negABC-s20261019_static_int8.onnx"
+path = "models/tower/c7-negABC-s20261019_static_int8.onnx"
 bytes = 24444067
 sha256 = "a4143345bb0cfc74c57a232873236b1b856c07d29769237578e087379ac85eff"
 in_git = false
