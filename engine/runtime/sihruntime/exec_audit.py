@@ -34,9 +34,84 @@ EPOCH_KEYS = {'epoch', 'sessions', 'calls', 'by_tool', 'covered_packet', 'decide
 FORBIDDEN_KEYS = {'overall_rate', 'total_rate', 'overall_signed_rate', 'signed_rate', 'compliance_rate', 'overall_compliance', 'merged_rate', 'combined_rate', 'rate'}
 EXITS: dict[str, dict] = {'E1': {'name': 'allow-auto', 'event': 'effect.decided', 'decision': 'allow', 'via': 'auto', 'terminal': 'tool.returned|tool.rejected'}, 'E2': {'name': 'allow-signed', 'event': 'effect.decided', 'decision': 'allow', 'via': 'packet', 'terminal': 'tool.returned|tool.rejected'}, 'E3': {'name': 'ask-pending', 'event': 'approval.requested', 'decision': 'ask', 'via': 'packet', 'terminals': {'E3a': 'approval.granted', 'E3b': 'approval.denied', 'E3c': 'approval.expired'}}, 'E4': {'name': 'deny-human', 'event': 'effect.decided', 'decision': 'deny', 'via': 'packet', 'terminal': 'Reject（不写 tool.invoked）'}, 'E5': {'name': 'deny-rule', 'event': 'effect.decided', 'decision': 'deny', 'via': 'rule', 'terminal': 'Reject（不写 tool.invoked）'}, 'E6': {'name': 'control-unsigned', 'event': 'approval.auto_granted', 'decision': 'allow', 'via': 'control', 'terminal': 'tool.returned|tool.rejected'}, 'E7': {'name': 'session-close', 'event': 'exec.audited', 'decision': 'INCOMPLETE', 'via': 'session', 'terminal': 'exec.audited{verdict}'}, 'E8': {'name': 'tool-error', 'event': 'tool.rejected', 'decision': '-', 'via': '-', 'terminal': 'tool.rejected{rule:AGT-03}'}}
 EXIT_COUNT_KEYS = ('E1', 'E2', 'E3a', 'E3b', 'E3c', 'E4', 'E5', 'E6', 'E7', 'E8')
-EXEC2_EVENT_TYPES = {'session.opened', 'tool.alias', 'effect.decided', 'tool.invoked', 'tool.returned', 'tool.rejected', 'approval.requested', 'approval.granted', 'approval.auto_granted', 'approval.denied', 'approval.expired', 'exec.audited', 'task.completed', 'task.failed', 'step.started', 'step.finished', 'step.auto_finished', 'proposal.created', 'evidence.produced', 'evidence.required', 'evidence.read', 'unknown.declared', 'final.rejected', 'gate.evaluated', 'context.assembled', 'model.requested', 'model.responded', 'model.failed', 'model.rendered', 'plan.started', 'session.rolled_back', 'evidence.presented', 'task.done', 'question.asked', 'question.answered', 'question.delivered', 'bg.reaped', 'tools.batched', 'tools.deferred', 'intent.compiled', 'intent.degraded', 'intent.skipped', 'intent.reused', 'intent.budget.exceeded', 'external.requested', 'external.called', 'worktree.created', 'worktree.removed', 'worktree.force_removed', 'memory.changed', 'memory.compacted', 'model.answered', 'unknown.rejected', 'workorder.sealed', 'workorder.voided', 'batch.judged', 'guard.blocked', 'approval.batch_granted', 'render.mechanical', 'model.request_started', 'model.request_finished', 'model.request_backoff', 'patch.testfile_blocked'}
+EXEC2_EVENT_TYPES = {
+    "session.opened", "tool.alias", "effect.decided", "tool.invoked",
+    "tool.returned", "tool.rejected", "approval.requested", "approval.granted",
+    "approval.auto_granted", "approval.denied", "approval.expired",
+    "exec.audited", "task.completed", "task.failed", "step.started",
+    "step.finished", "step.auto_finished", "proposal.created",
+    "evidence.produced", "evidence.required", "evidence.read",
+    "unknown.declared", "final.rejected", "gate.evaluated",
+    "context.assembled", "model.requested", "model.responded", "model.failed",
+    "model.rendered", "plan.started", "session.rolled_back",
+    # 批 40-A（交付链）与批 40-B（跑命令／后台作业／问人）：活跑账本会出现这些
+    # 事件，白名单必须与设备面同步；漏登记即「活跑把白名单撑破」。
+    "evidence.presented", "task.done",
+    "question.asked", "question.answered", "question.delivered", "bg.reaped",
+    # 批 78（一轮多调用）：批量执行账与审批挂起延后账。
+    "tools.batched", "tools.deferred",
+    # 意图接入 B2（R3-FINAL 待签 #4，2026-11-10）：一次登记 14 型（39→53）——
+    #   新 7＋worktree 3＋漂移 4。漏一型＝账上有一类结局看不见。
+    # `intent.*` 5 型：B1/B3 的拆解步产出，status／fold／I5 判读消费。
+    "intent.compiled", "intent.degraded", "intent.skipped", "intent.reused",
+    "intent.budget.exceeded",
+    # `external.*` 2 型：B3 的 gateway.external_call 调前／调后各一条（成本锚）。
+    "external.requested", "external.called",
+    # `worktree.*` 3 型：devices 的 worktree_create／worktree_remove 动态落账。
+    "worktree.created", "worktree.removed", "worktree.force_removed",
+    # 漂移补登：早已在账上、白名单漏登的 4 型（R2-BLUE RB-5 实扫）。
+    # 不先补就开 L1 执法，活跑立刻红。
+    "memory.changed", "memory.compacted", "model.answered", "unknown.rejected",
+    # 工单批（AGT-17~20，2026-11-10，四包已签）：三型全部动态落账（事件名从
+    # workorder-policy.toml [events] 现读），闭集口径＝政策件 verdict 三值。
+    "workorder.sealed", "workorder.voided", "batch.judged",
+    # 守卫批一（2026-11-11，RUL guard-law）：两型——
+    #   `guard.blocked`＝绊线细节事件（动态落账；事件名从 guard-policy.toml [event].name
+    #     现读）；体形只三格 {kind, rule_id, len_bucket}，**绝不落原文与对象哈希**。
+    #   `approval.batch_granted`＝批签回执（一批一 args 哈希清单；上限住政策件 [batch] 段）。
+    "guard.blocked", "approval.batch_granted",
+    # 盖章批（law/construction-render，2026-11-15 用户裁定意旨「盖章的活本身就是
+    # 机械的，不应该给 LLM」）：一型——`render.mechanical`＝验收执行面在包线
+    # 验收前机械重渲生成物（命令形住 tasks.toml render_cmds 数据件；payload 带
+    # auto=true，「模型亲手」与「引擎代执行」分得开）。动态点＝engine::_judge_and_finish。
+    "render.mechanical",
+    # 批㊷（G2 在途可见性，2026-11-25）＋R7 补丁锁（2026-11-25）：四型——
+    #   `model.request_started`／`model.request_finished`／`model.request_backoff`
+    #     ＝在途可见性三型（网络出口前／出口后／退避前）：落点＝gateway.model_call
+    #     的旁路回调，事件名**字面量**写死——静态扫得到，不进动态表；既有
+    #     model.requested／model.responded／model.failed 载荷一字不动。
+    #   `patch.testfile_blocked`＝R7 补丁锁（测试文件被补丁锁挡住）：落点＝
+    #     runtime/bench/runner.py，由 R7 批落账——本批**只登记事件名**
+    #     （「先登记后落产」＝fail-closed 的老规矩；那一型暂无生产者，
+    #     白名单里留着，L1 扫描器不算它漏登）。
+    "model.request_started", "model.request_finished", "model.request_backoff",
+    "patch.testfile_blocked",
+}
 RESERVED_EVENT_TYPES = {'approval.denied', 'approval.expired', 'plan.started'}
-DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {'runtime/sihruntime/devices.py::_worktree_log': {'worktree.created', 'worktree.removed', 'worktree.force_removed'}, 'runtime/sihruntime/engine.py::create': {'workorder.sealed'}, 'runtime/sihruntime/engine.py::_judge_and_finish': {'batch.judged', 'render.mechanical'}, 'runtime/sihruntime/tools.py::check_workorder': {'workorder.voided'}, 'runtime/sihruntime/tools.py::_guard_blocked': {'guard.blocked'}, 'runtime/tests/test_delivery_nudge.py::_judged_fail': {'batch.judged'}, 'runtime/tests/test_finish_rule_matrix.py::_judged_pass': {'batch.judged'}}
+DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
+    "engine/runtime/sihruntime/devices.py::_worktree_log": {
+        "worktree.created", "worktree.removed", "worktree.force_removed",
+    },
+    # 工单批三动态点：事件名政策件现读，各点恰产一型。
+    "engine/runtime/sihruntime/engine.py::create": {"workorder.sealed"},
+    "engine/runtime/sihruntime/engine.py::_judge_and_finish": {"batch.judged",
+                                                        "render.mechanical"},
+    "engine/runtime/sihruntime/tools.py::check_workorder": {"workorder.voided"},
+    # 守卫批一：绊线细节事件（事件名从 guard-policy.toml [event].name 现读）。
+    "engine/runtime/sihruntime/tools.py::_guard_blocked": {"guard.blocked"},
+    # 交付面收口批（law/delivery-nudge，2026-11-15）：考题夹具（账本夹具只摆
+    # 事件、不跑模型）的判卷落账点——事件名政策件现读（wo_event_kinds()
+    # ["judged"]），该点恰产一型。
+    "engine/runtime/tests/unit/test_delivery_nudge.py::_judged_fail": {"batch.judged"},
+    # R-01 修红批（fix/gate-ledger，2026-11-15）：收工闸改读账本现算判卷批后，
+    # 收口矩阵夹具的 pass 判卷落账点（同上先例——政策件现读，恰产一型）。
+    "engine/runtime/tests/unit/test_finish_rule_matrix.py::_judged_pass": {"batch.judged"},
+    # 批㊷（R7 补丁锁，2026-11-25）：`patch.testfile_blocked` 的落点在
+    # runtime/bench/runner.py，由 R7 批落账。**本批不预登记**——L1 扫描器
+    # 「登记了不存在的点」同样判红（防表烂掉）；等那个落点真在代码里了，
+    # 若它是**动态** append（事件名从政策件现读）再在此登记一行，若是
+    # 字面量 `ledger.append("patch.testfile_blocked", …)` 则无需登记。
+}
 DEFAULT_SIGNERS = _wake.path_join('runtime_config', 'signers.toml')
 DEFAULT_ROSTER = _wake.path_join('runtime_config', 'control-sessions.txt')
 DEFAULT_LOCK = _wake.path_join('runtime_config', 'plates.lock.json')
