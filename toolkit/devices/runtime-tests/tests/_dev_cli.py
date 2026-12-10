@@ -66,4 +66,6 @@ def dev_cli(tool: str, *argv: str) -> dict:
         raise AssertionError(f'{exc}｜tool={tool}｜argv={args}｜exit={exit_code}｜stdout 尾段={stdout[-200:]!r}｜stderr={stderr!r}') from exc
     if 'status' not in payload:
         raise AssertionError(f'设备回执缺 status 字段｜tool={tool}｜argv={args}｜exit={exit_code}｜回执={payload!r}｜stderr={stderr!r}')
-    return {'exit': exit_code, 'status': str(payload.get('status', '')), 'detail': payload.get('detail', {}), 'stderr': stderr}
+    # stdout／payload 照原样带上：调用方要逐字看末行 JSON 全形（tool／op 等顶层键）时用。
+    return {'exit': exit_code, 'status': str(payload.get('status', '')), 'detail': payload.get('detail', {}),
+            'stderr': stderr, 'stdout': stdout, 'payload': payload}

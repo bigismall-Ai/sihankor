@@ -56,7 +56,11 @@ class EvolutionCharterTest(unittest.TestCase):
         for name in ANCHOR_FILES:
             src = ANCHOR_SOURCES[name]
             self.assertTrue(src.is_file(), f'锚件不在场：{name}')
-            (law / name).write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
+            # 锚件照**章程宣言的位置**落沙箱（chat-memory 已在 state/chat-memory/）。
+            rel = _wake.rel('state_chat_memory') if name == 'chat-memory.toml' else _wake.rel('core_law', name)
+            dst = self.base / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
         self.policy_text = (law / 'evolution-policy.toml').read_text(encoding='utf-8')
         self.charter_text = (law / 'evolution-charter.toml').read_text(encoding='utf-8')
 
@@ -194,7 +198,11 @@ class EvolutionCharterLedgerTest(unittest.TestCase):
         (law / 'evolution-policy.toml').write_text(POLICY_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         (law / 'evolution-charter.toml').write_text(CHARTER_SRC.read_text(encoding='utf-8'), encoding='utf-8')
         for name in ANCHOR_FILES:
-            (law / name).write_text((LAW / name).read_text(encoding='utf-8'), encoding='utf-8')
+            src = ANCHOR_SOURCES[name]
+            rel = _wake.rel('state_chat_memory') if name == 'chat-memory.toml' else _wake.rel('core_law', name)
+            dst = self.base / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(src.read_text(encoding='utf-8'), encoding='utf-8')
 
     def tearDown(self) -> None:
         self._tmp.cleanup()

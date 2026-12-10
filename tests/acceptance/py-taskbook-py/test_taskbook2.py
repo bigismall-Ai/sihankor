@@ -285,6 +285,7 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
             tmp = Path(td)
             # R227：沙箱根的登记面——键按**沙箱根**解析（真仓登记件只作「键怎么拼」的源），
             # 落点全在沙箱里（原写 _wake.path('gate_ledger') 是**真仓**绝对位，repo / abs 会越出沙箱 → 截真台账）。
+            # tests5 的同一意图（键经 _wake.rel 走登记面、落点＝repo/相对位、不碰真仓账本）由本写法等价满足。
             sb = pathreg.Registry(tmp / 'repo', registry_path=_wake.registry_path())
             repo = self._conflicting_repo(tmp, sb.rel('gate_ledger'), ours='', theirs='')
             ledger = sb.path('gate_ledger')

@@ -31,6 +31,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import taskbook
+from tests._tb_cli import tb_cli
 REPO_ROOT = _wake.project_dir(Path(__file__))
 REPO = REPO_ROOT
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
@@ -92,9 +93,8 @@ class LintPositiveTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             spec = Path(td) / 'SPEC.md'
             spec.write_text(POSITIVE_BOOK, encoding='utf-8')
-            proc = subprocess.run([sys.executable, str(_wake.path('taskbook_src')), 'lint', str(spec)], capture_output=True, text=True)
-        last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
-        data = json.loads(last)
+            # 设备子进程一律经总台起（唤醒上下文由总台现建；裸起必然 not_woken）。
+            data = tb_cli('lint', str(spec))['payload']
         self.assertEqual(data['tool'], 'taskbook')
         self.assertEqual(data['op'], 'lint')
         self.assertIn('status', data)
@@ -378,8 +378,9 @@ class CloseGateTest(unittest.TestCase):
         .pth 劫持包名 tests → from tests.* 全灭；政策件须有 runtime 分根，且旧根不破。
         """
         cfg = self.policy.get('close', {})
-        hit = taskbook.exam_root_for(cfg, 'runtime/tests/test_x.py')
-        self.assertIsNotNone(hit, 'runtime/tests/ 考题未命中任何分根')
+        runtime_root_prefix_rel = _wake.rel('toolkit_devices', 'taskbook', 'tests', 'unit', 'test_x.py')
+        hit = taskbook.exam_root_for(cfg, runtime_root_prefix_rel)
+        self.assertIsNotNone(hit, f'{runtime_root_prefix_rel} 考题未命中任何分根')
         cwd_rel, cmd = hit
         self.assertEqual(cwd_rel, '.', 'runtime 分根 cwd 应为仓根')
         self.assertIn('-p', ' '.join(cmd), 'runtime 分根命令应含 -p 文件名形状')

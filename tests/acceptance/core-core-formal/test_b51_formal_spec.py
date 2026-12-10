@@ -31,7 +31,9 @@ ENGINE = _wake.path('runtime_sihruntime') / 'engine.py'
 RUNNER = _wake.path('runtime_bench') / 'runner.py'
 SPEC_TOKENS = ('VARIABLES', 'Init', 'Next', 'Spec', 'TypeOK', 'Safety', 'RuleMatchesTerminal', 'ForcedSubmitCarriesSubmit', 'CheckAtRoundBoundary', 'ModelRound', 'CheckAtStep', 'EndStep', 'StallGate', 'NonconvGate')
 README = _wake.path('core_formal') / 'README.md'
-EVIDENCE = REPO / 'core' / 'formal' / 'tlc-b51' / 'run-manifest.md'
+# 证据件已搬到 records/formal-runs/tlc-b51/（按键取现位）；README 里的指针写法仍是
+# `tlc-b51/run-manifest.md`，故 REL 保持该后缀串（README 属产品文档，本单不改）。
+EVIDENCE = _wake.path('formal_tlc_b51') / 'run-manifest.md'
 EVIDENCE_REL = 'tlc-b51/run-manifest.md'
 NOT_VERIFIED = '未经 TLC 验证'
 
@@ -229,7 +231,7 @@ class TestSpecCodeTable(unittest.TestCase):
     def test_red_when_code_changes_rule_code(self):
         """改码 → 红：rule 码与棋规对不上（跨侧锚断）。"""
         spec, cfgs, engine, runner = _real_inputs()
-        broken = runner.replace('WALL_FORCE_RULE = "LIV-05"', 'WALL_FORCE_RULE = "LIV-09"')
+        broken = runner.replace("WALL_FORCE_RULE = 'LIV-05'", "WALL_FORCE_RULE = 'LIV-09'")
         self.assertNotEqual(broken, runner, '负例夹具没改到东西')
         reds = check_spec_vs_code(spec, cfgs, engine, broken)
         self.assertTrue(reds, '改码竟然没红（闸没牙）')

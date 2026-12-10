@@ -167,13 +167,14 @@ class LeakSkipTest(LeakBase):
     """受阻协议：非 .py 考题件（proofs/** 等）跳过并列明，不硬解析。"""
 
     def test_07_non_python_exam_skipped_and_listed(self):
-        self._write('runtime/proofs/lemma.lean', 'theorem foo : True := trivial\n')
+        proof_rel = _wake.rel('runtime_proofs', 'lemma.lean')
+        self._write(proof_rel, 'theorem foo : True := trivial\n')
         self._write('toolkit/devices/taskbook/tests/unit/test_lean.py', 'def test_x():\n    assert True\n')
         self._write('src/impl_x.py', 'X = 1\n')
         self._commit()
         res = self._screen()
         self.assertTrue(res['ok'], res['detail'])
-        self.assertTrue(any(('runtime/proofs/lemma.lean' in s for s in res['skipped'])), res['skipped'])
+        self.assertTrue(any((proof_rel in s for s in res['skipped'])), res['skipped'])
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
