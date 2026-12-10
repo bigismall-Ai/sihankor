@@ -129,3 +129,4 @@ class AlignmentNegativeTests(unittest.TestCase):
         self.assertTrue(any(('换过变更清单' in p for p in problems)), problems)
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

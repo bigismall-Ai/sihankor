@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "24a80d76ae2e6a0e72092b3444837e02083a9c42e5b810fd4b103f65b54155a9",
-  "count": 393,
+  "owner_table_sha256": "4d0c926405f916759b1e8602c1ea4d1bdd20b9359a646bea5783fab2a89d5dca",
+  "count": 418,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -397,68 +397,93 @@
     "engine/runtime/tests/unit/test_test_bootstrap_forms.py",
     "engine/runtime/tests/unit/test_writer_dual_write_contract.py",
     "engine/runtime/tests/unit/test_y1_scope_cleanup.py",
-    "toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py"
+    "toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py",
+    "experiments/rigs/context-four-arm/test_build_tasks.py",
+    "experiments/rigs/context-four-arm/test_run_real.py",
+    "experiments/rigs/derive_check/test_derive_check.py",
+    "experiments/rigs/h1-subtype/test_h1_subtype.py",
+    "experiments/rigs/j1-lean-fallback/test_j1_lean_fallback.py",
+    "experiments/rigs/l1-minigen/test_l1_minigen.py",
+    "experiments/rigs/mathlib_cache/test_shared_cache.py",
+    "experiments/rigs/p1a-proof-ledger/test_certificates_ledger.py",
+    "experiments/rigs/theorem-line/test_v1_lease_evo.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/test_integration_schema_lint.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py",
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py",
+    "toolkit/devices/hardcoding-guard/tests/test_hardcoding_guard.py",
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py",
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_packet_audit.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_launch_door.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_mode_dispatch.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_mode_probe.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_only_wiring.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_root_injector.py",
+    "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py",
+    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_accept_retry_loop.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/model-coverage/tests/unit/test_anchor_calibration.py": {
-      "owner": "py/model_coverage.py",
+      "owner": "toolkit/devices/model-coverage/src/model_coverage.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py": {
-      "owner": "py/enforcement_registry.py",
+      "owner": "toolkit/devices/enforcement-registry/src/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/properties/test_approval_auth.py": {
-      "owner": "runtime/sihruntime/approval_auth.py",
+      "owner": "engine/runtime/sihruntime/approval_auth.py",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_audit_bounce_reentry.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/eyes/tests/unit/test_b26_fix_eyes_budget.py": {
-      "owner": "py/eyes",
+      "owner": "toolkit/devices/eyes/src/eyes",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b26_token_ledger.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b34_inner_limits_zero.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b42_liveness.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "tests/acceptance/cross-context-bench-runtime/test_b42_liveness_e2e.py": {
       "owner": "cross-context:bench+runtime",
@@ -467,25 +492,25 @@
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_b46_closure.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/tide-poc/tests/unit/test_b49_gra_negatives.py": {
-      "owner": "py/tide_poc.py",
+      "owner": "toolkit/devices/tide-poc/src/tide_poc.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/chat-proposer/tests/contracts/test_b49_law_faces.py": {
-      "owner": "py/chat_proposer.py",
+      "owner": "toolkit/devices/chat/src/chat_proposer.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/layer-loading/tests/unit/test_b49_layer_loading.py": {
-      "owner": "py/layer_loading.py",
+      "owner": "toolkit/devices/layer-loading/src/layer_loading.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -497,13 +522,13 @@
       "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_b51_wall_starvation.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/layer-loading/tests/unit/test_b52_layer_predicates.py": {
-      "owner": "py/layer_loading.py",
+      "owner": "toolkit/devices/layer-loading/src/layer_loading.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -521,100 +546,100 @@
       "dispatch": "integration"
     },
     "toolkit/devices/assay-support/tests/unit/test_b59_assay_support.py": {
-      "owner": "py/assay_support.py",
+      "owner": "toolkit/devices/assay-support/src/assay_support.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/render-philosophy-patch/tests/unit/test_b59_philosophy_patch.py": {
-      "owner": "py/render_philosophy_patch.py",
+      "owner": "toolkit/devices/render-philosophy-patch/src/render_philosophy_patch.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_b61_convergence_runtime.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py": {
-      "owner": "py/runtime_tests.py",
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/failure-set/tests/unit/test_b61_failure_set.py": {
-      "owner": "py/failure_set.py",
+      "owner": "toolkit/devices/judge/src/failure_set.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b61_nonconv_probe.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_b61_park.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/failure-set/tests/unit/test_b61_verify_targets.py": {
-      "owner": "py/failure_set.py",
+      "owner": "toolkit/devices/judge/src/failure_set.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/roadmap-view/tests/unit/test_b67_roadmap_view.py": {
-      "owner": "py/roadmap_view.py",
+      "owner": "toolkit/devices/roadmap-view/src/roadmap_view.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/plan-remains/tests/unit/test_b75_plan_remains.py": {
-      "owner": "py/plan_remains.py",
+      "owner": "toolkit/devices/bench/src/plan_remains.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/properties/test_b78_progress_mirror.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_b80_mirror_directives.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b81_probe_channel.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b82_directive_persistence.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b83_outer_wall.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b84_intent_key_chain.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "tests/acceptance/cross-context-bench-runtime/test_b84_intent_pre_runner.py": {
       "owner": "cross-context:bench+runtime",
@@ -623,43 +648,43 @@
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_b86_starve_admission.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87_observation_truth.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87b_target_green_close.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87c_skipped_not_green.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87d_selfreport_no_reset.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87e_repeat_not_interrupted.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_b87f_final_render_keeps_source.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -677,25 +702,25 @@
       "dispatch": "cross"
     },
     "engine/runtime/bench/tests/unit/test_bench_bank.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/properties/test_bench_batch21_transport_p2p.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "property",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch23_transport_r1r6.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch25_conda_paths.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -704,166 +729,166 @@
       "owner": "experiments/rigs/sr_judge_e2e.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch27_failure_class.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch27_fix_per_node_class.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch30_budget_rounds.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch31_machine_fault.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch31fix_halfway_probe.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch33_judge_closeout.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_batch63_judge_prefix_match.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_engine_fixes_p0.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_engine_fixes_p1p2.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/contracts/test_bench_gate_report.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_intent_seat.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_judge_prefix_exact_priority.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_keyring_excerpt.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_model_label_effective.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/contracts/test_bench_netpolicy.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_patch_error_class.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/properties/test_bench_prepare_git_base.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "property",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "tests/acceptance/runtime-bench/test_bench_real.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "acceptance",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_runner_transport.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_score_dataset.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_bench_split.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_budget_actuals.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_budget_manifest.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_budget_zero.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/chat-entry/tests/unit/test_chat_budget.py": {
-      "owner": "py/chat_entry.py",
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/chat-entry/tests/unit/test_chat_memory_canonical.py": {
-      "owner": "py/chat_entry.py",
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/chat-entry/tests/unit/test_chat_offline.py": {
-      "owner": "py/chat_entry.py",
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
@@ -875,22 +900,22 @@
         "desk_src",
         "pathreg_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "cross"
     },
     "toolkit/devices/code-index/tests/contracts/test_code_probe.py": {
-      "owner": "py/code_index.py",
+      "owner": "toolkit/devices/probe/src/code_index.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_coldface_precise.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_concurrency_limit.py": {
-      "owner": "runtime/sihruntime/concurrency.py",
+      "owner": "engine/runtime/sihruntime/concurrency.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -902,529 +927,529 @@
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch10_twohop.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch11_retry.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_ctx_batch12_profiles.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch12_test_evidence.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch12_tool_alias.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_ctx_batch13_providers.py": {
-      "owner": "runtime/sihruntime/providers.py",
+      "owner": "engine/runtime/sihruntime/providers.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch14_dedup.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch14b_delta.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch15_shares.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch16_constraints.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch17_locator_render.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch18_task_pointer.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch19_selector.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch20_min_unit.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch20b_verify_result.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch20c_bench_retry_evidence.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch21_test_evidence_ws.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch22_taskclass.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch26_signflag.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch29_toolspecs.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch2b.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch32_usage.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch40a_present.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch40b_exec.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch42_net.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_ctx_batch44_gates.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch46_packs.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch48_write.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch49_crawl.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch4a.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch51_paths.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch53_quota.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch57_sources.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_ctx_batch59_blobstore.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch5_expand.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_ctx_batch61_storage.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch62_tbfix.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch63_tools.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch64_memory.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch65_memory.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_ctx_batch66_blobinfra.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch68_render.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch6_dump.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch70_fresh.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch72_terms.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch74_vocab.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch75_rank.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch78_batchcalls.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch79_maxcalls.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch7_evidence.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch81_capability.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_ctx_batch82_handbook.py": {
-      "owner": "runtime/sihruntime/handbook.py",
+      "owner": "engine/runtime/sihruntime/handbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch84_memcli.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/signoff/tests/contracts/test_ctx_batch87_assets.py": {
-      "owner": "py/signoff.py",
+      "owner": "toolkit/devices/signoff/src/signoff.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_ctx_batch8b_preflight.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_batch9_locator.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_body_hash.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_cold_hot.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_default.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_loop.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_payload_hash.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ctx_replay_check.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_ctx_schema_gate.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/decision-registry/tests/contracts/test_decision_conflict_law.py": {
-      "owner": "py/decision_registry.py",
+      "owner": "toolkit/devices/decision-registry/src/decision_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py": {
-      "owner": "py/decision_registry.py",
+      "owner": "toolkit/devices/decision-registry/src/decision_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_delivery_nudge.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/derive-check/tests/contracts/test_derive_book_model.py": {
-      "owner": "py/derive_check.py",
+      "owner": "toolkit/devices/derive-check/src/derive_check.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/derive-check/tests/contracts/test_derive_book_model_p5d2.py": {
-      "owner": "py/derive_check.py",
+      "owner": "toolkit/devices/derive-check/src/derive_check.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_diff_baseline.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/direction/tests/contracts/test_direction.py": {
-      "owner": "py/direction.py",
+      "owner": "toolkit/devices/direction/src/direction.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/contracts/test_dispatch_contract.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py": {
-      "owner": "py/enforcement_registry.py",
+      "owner": "toolkit/devices/enforcement-registry/src/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_event_closure.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/evolution/tests/unit/test_evolution_charter.py": {
-      "owner": "py/evolution.py",
+      "owner": "toolkit/devices/evolution/src/evolution.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/evolution/tests/unit/test_evolution_math.py": {
-      "owner": "py/evolution.py",
+      "owner": "toolkit/devices/evolution/src/evolution.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/evolution/tests/unit/test_evolution_trigger.py": {
-      "owner": "py/evolution.py",
+      "owner": "toolkit/devices/evolution/src/evolution.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_exec_audit.py": {
-      "owner": "runtime/sihruntime/exec_audit.py",
+      "owner": "engine/runtime/sihruntime/exec_audit.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/feedback/tests/unit/test_feedback.py": {
-      "owner": "py/feedback.py",
+      "owner": "toolkit/devices/feedback/src/feedback.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_final_close.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_finish_rule_matrix.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_fix_r01_r02.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/four-numbers/tests/contracts/test_four_numbers.py": {
-      "owner": "py/four_numbers.py",
+      "owner": "toolkit/devices/four-numbers/src/four_numbers.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_fuzzy_replace.py": {
-      "owner": "runtime/sihruntime/fuzzy_replace.py",
+      "owner": "engine/runtime/sihruntime/fuzzy_replace.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_fuzzy_wire.py": {
-      "owner": "runtime/sihruntime/canon.py",
+      "owner": "engine/runtime/sihruntime/canon.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_fv_phase1.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/ledger/tests/contracts/test_gate_ledger_db.py": {
-      "owner": "py/ledgerdb.py",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring.py": {
-      "owner": "py/gate_wiring.py",
+      "owner": "toolkit/devices/gate-wiring/src/gate_wiring.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring_laws.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1436,7 +1461,7 @@
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_git_cache_guard.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1448,25 +1473,25 @@
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_guard_parity.py": {
-      "owner": "runtime/sihruntime/guard.py",
+      "owner": "engine/runtime/sihruntime/guard.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_handbook_auto_refresh.py": {
-      "owner": "runtime/sihruntime/handbook.py",
+      "owner": "engine/runtime/sihruntime/handbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_handbook_freshness.py": {
-      "owner": "runtime/sihruntime/handbook.py",
+      "owner": "engine/runtime/sihruntime/handbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/health/tests/unit/test_health.py": {
-      "owner": "py/health.py",
+      "owner": "toolkit/devices/health/src/health.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
@@ -1484,109 +1509,109 @@
       "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_intent_b3_metering.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_intent_b4_render.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_intent_b6_wiring.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_intent_fill.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "tests/acceptance/py-chat-entry-py/test_intent_hypothesis_e2e.py": {
-      "owner": "py/chat_entry.py",
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
       "kind": "acceptance",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/chat-entry/tests/unit/test_intent_llm_absent_wrap.py": {
-      "owner": "py/chat_entry.py",
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_intent_m1_pipeline.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/properties/test_intent_m2_fold.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_intent_m3_metrics.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_intent_m4_independence.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_intentpipe_contract.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_ansi.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_copy_symlink.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/contracts/test_judge_coverage_gate.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_docker.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_evidence_depth.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_exception_suffix.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_judge_sympy_bin_test.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1598,67 +1623,67 @@
       "dispatch": "cross"
     },
     "toolkit/devices/taskbook/tests/unit/test_leak_screen.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/lease/tests/unit/test_lease.py": {
-      "owner": "py/lease.py",
+      "owner": "toolkit/devices/lease/src/lease.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/lease/tests/unit/test_lease_cancel.py": {
-      "owner": "py/lease.py",
+      "owner": "toolkit/devices/lease/src/lease.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/lease/tests/unit/test_lease_cancel_db_runs.py": {
-      "owner": "py/lease.py",
+      "owner": "toolkit/devices/lease/src/lease.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/lease/tests/unit/test_lease_ledger_db.py": {
-      "owner": "py/lease.py",
+      "owner": "toolkit/devices/lease/src/lease.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/ledger/tests/properties/test_ledgerdb.py": {
-      "owner": "py/ledgerdb.py",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/lesion/tests/unit/test_lesion.py": {
-      "owner": "py/lesion.py",
+      "owner": "toolkit/devices/lesion/src/lesion.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_live2_taskdone_shape.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_live3_envelope_gate.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_live3_wrapup_nudge.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_live4_budget_converge.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -1667,40 +1692,40 @@
       "owner": "experiments/exp-loop-survey",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py": {
-      "owner": "py/enforcement_registry.py",
+      "owner": "toolkit/devices/enforcement-registry/src/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_memory_law.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_memory_quarantine.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_merge_review.py": {
-      "owner": "runtime/sihruntime/merge_reviewer.py",
+      "owner": "engine/runtime/sihruntime/merge_reviewer.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/model-assets/tests/contracts/test_model_assets.py": {
-      "owner": "py/model_assets.py",
+      "owner": "toolkit/devices/model-assets/src/model_assets.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/model-coverage/tests/contracts/test_model_coverage.py": {
-      "owner": "py/model_coverage.py",
+      "owner": "toolkit/devices/model-coverage/src/model_coverage.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
@@ -1712,409 +1737,409 @@
       "dispatch": "integration"
     },
     "tests/acceptance/runtime-sihruntime/test_mvp.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "acceptance",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_named_deletion.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_no_proposal_nudge.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/unit/test_noise_band.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/bench/tests/unit/test_official_grade.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/signoff/tests/contracts/test_p05_signoff_scope.py": {
-      "owner": "py/signoff.py",
+      "owner": "toolkit/devices/signoff/src/signoff.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/contracts/test_p06_judge_supply_chain.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/model-snapshot/tests/unit/test_p0_model_snapshot.py": {
-      "owner": "py/model_snapshot.py",
+      "owner": "toolkit/devices/model-snapshot/src/model_snapshot.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_p200_resume_patch_carry.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_p200b_park_reopen.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_adapters.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_cluster.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/properties/test_page_ledger_conflict.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_dag.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_drawer.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "tests/acceptance/py-page-ledger/test_page_ledger_e2e.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "acceptance",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/properties/test_page_ledger_export.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_extverify.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_laws_b.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_manifest_checkpoint.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_migrate.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_migrate_signoffs.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_page.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_policy.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_readover.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/properties/test_page_ledger_signoff_pages.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "property",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/properties/test_page_ledger_store.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/properties/test_page_ledger_v2_write.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_work.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_work_gate.py": {
-      "owner": "py/page_ledger",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_pen_restriction.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/unit/test_prediction_face.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/claim-checks/tests/contracts/test_product_lab_boundary.py": {
-      "owner": "py/claim_checks.py",
+      "owner": "toolkit/devices/header-claims/src/claim_checks.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_projection_delivery.py": {
-      "owner": "runtime/sihruntime/projection.py",
+      "owner": "engine/runtime/sihruntime/projection.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/proofs/tests/unit/test_proofs.py": {
-      "owner": "runtime/proofs",
+      "owner": "tests/runtime/proofs",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "integration"
     },
     "engine/runtime/tests/unit/test_propose_patch_rejected_final.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_provider_transport_retry.py": {
-      "owner": "runtime/sihruntime/providers.py",
+      "owner": "engine/runtime/sihruntime/providers.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_provider_wire_formats.py": {
-      "owner": "runtime/sihruntime/providers.py",
+      "owner": "engine/runtime/sihruntime/providers.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/queue-consume/tests/properties/test_queue_consume.py": {
-      "owner": "py/queue_consume.py",
+      "owner": "toolkit/devices/queue-consume/src/queue_consume.py",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/redblue/tests/unit/test_redblue_tool.py": {
-      "owner": "py/redblue.py",
+      "owner": "toolkit/devices/redblue/src/redblue.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_render_stamp.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_replay_stream_key.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_runner_swebench.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/runtime-tests/tests/contracts/test_runtime_tests_gate.py": {
-      "owner": "py/runtime_tests.py",
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_scorecard_stop_kind.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/seats/tests/contracts/test_seat_parity.py": {
-      "owner": "py/seats.py",
+      "owner": "toolkit/devices/model-assets/src/seats.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py": {
-      "owner": "runtime/sihruntime/keybroker.py",
+      "owner": "engine/runtime/sihruntime/keybroker.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "tests/acceptance/runtime-sihruntime/test_selfhost_bridge.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "acceptance",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/contracts/test_semantic_gate.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_shell_isolation.py": {
-      "owner": "runtime/sihruntime/shell_sandbox.py",
+      "owner": "engine/runtime/sihruntime/shell_sandbox.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/contracts/test_shell_jail.py": {
-      "owner": "runtime/sihruntime/shell_sandbox.py",
+      "owner": "engine/runtime/sihruntime/shell_sandbox.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_swebench_convert.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_swebench_env_prelude.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/bench/tests/unit/test_swebench_official_cmd.py": {
-      "owner": "runtime/bench",
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/sync-manifest/tests/contracts/test_sync_manifest.py": {
-      "owner": "py/sync_manifest.py",
+      "owner": "toolkit/devices/sync-manifest/src/sync_manifest.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "engine/runtime/tests/contracts/test_task_validity.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/unit/test_taskbook.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "tests/acceptance/py-taskbook-py/test_taskbook2.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "acceptance",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/unit/test_taskbook_close_base.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/taskbook/tests/unit/test_taskbook_experiment_exam.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
     },
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_profile.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
     },
     "engine/runtime/tests/unit/test_tool_rejection_delivery.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_trace.py": {
-      "owner": "runtime/sihruntime/trace.py",
+      "owner": "engine/runtime/sihruntime/trace.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_trace_chain_escape.py": {
-      "owner": "runtime/sihruntime/trace.py",
+      "owner": "engine/runtime/sihruntime/trace.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/evolution/tests/properties/test_trigger_face_exec.py": {
-      "owner": "py/evolution.py",
+      "owner": "toolkit/devices/evolution/src/evolution.py",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
@@ -2126,13 +2151,13 @@
       "dispatch": "cross"
     },
     "toolkit/devices/work-dedupe/tests/properties/test_work_dedupe.py": {
-      "owner": "py/work_dedupe.py",
+      "owner": "toolkit/devices/work-dedupe/src/work_dedupe.py",
       "kind": "property",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/sihruntime/tests/unit/test_workorder.py": {
-      "owner": "runtime/sihruntime/workorder.py",
+      "owner": "engine/runtime/sihruntime/workorder.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
@@ -2143,7 +2168,7 @@
       "import_keys": [
         "root_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/shared/desk/tests/test_desk.py": {
       "owner": "toolkit/shared/desk",
@@ -2161,7 +2186,7 @@
         "desk_src",
         "pathreg_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/shared/pathreg/tests/test_pathreg.py": {
       "owner": "toolkit/shared/pathreg",
@@ -2169,76 +2194,76 @@
       "import_keys": [
         "pathreg_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/contracts/test_ledgerdb_openings.py": {
-      "owner": "py/ledgerdb.py",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/lease/tests/contracts/test_lease_openings.py": {
-      "owner": "py/lease.py",
+      "owner": "toolkit/devices/lease/src/lease.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_openings.py": {
-      "owner": "py/taskbook.py",
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/enforcement-registry/tests/contracts/test_enforcement_registry_openings.py": {
-      "owner": "py/enforcement_registry.py",
+      "owner": "toolkit/devices/enforcement-registry/src/enforcement_registry.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/intake/tests/contracts/test_intake_openings.py": {
-      "owner": "py/intake.py",
+      "owner": "toolkit/devices/intake/src/intake.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/lesion/tests/contracts/test_lesion_openings.py": {
-      "owner": "py/lesion.py",
+      "owner": "toolkit/devices/lesion/src/lesion.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/derive-check/tests/contracts/test_derive_check_openings.py": {
-      "owner": "py/derive_check.py",
+      "owner": "toolkit/devices/derive-check/src/derive_check.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
     },
     "toolkit/devices/runtime-tests/tests/contracts/test_ownership_dispatch_consistency.py": {
-      "owner": "runtime/tests",
+      "owner": "engine/runtime/tests",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/runtime-entry/tests/contracts/test_entry_positions.py": {
-      "owner": "runtime/tests",
+      "owner": "engine/runtime/tests",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/gates/tests/contracts/test_gates.py": {
-      "owner": "py/gates.py",
+      "owner": "toolkit/devices/gates/src/gates.py",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "engine/runtime/tests/contracts/test_runtime_cli_grade.py": {
-      "owner": "runtime/sihruntime",
+      "owner": "engine/runtime/sihruntime",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "selftest"
     },
     "toolkit/devices/runtime-tests/tests/contracts/test_import_surface_dirs.py": {
-      "owner": "runtime/tests",
+      "owner": "engine/runtime/tests",
       "kind": "contract",
       "import_keys": [],
       "dispatch": "cross"
@@ -2277,7 +2302,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_cutover_preflight.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2289,13 +2314,13 @@
       "owner": "toolkit/devices/decision-claim-golden-decode/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-replica/tests/unit/test_decision_claim_golden_parity.py": {
       "owner": "toolkit/devices/governance-replica/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_governance_acceptance.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2307,25 +2332,25 @@
       "owner": "toolkit/devices/governance-auth/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-integration/tests/unit/test_governance_integration_readiness.py": {
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-integration/tests/unit/test_governance_integration_readiness_r2_r3.py": {
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-ledger/tests/unit/test_governance_ledger_core.py": {
       "owner": "toolkit/devices/governance-ledger/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_governance_provider_adapter.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2343,7 +2368,7 @@
       "owner": "toolkit/devices/governance-recovery/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_governance_replica.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2355,25 +2380,25 @@
       "owner": "toolkit/devices/governance-replica/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-replica/tests/unit/test_governance_replica_page_v2.py": {
       "owner": "toolkit/devices/governance-replica/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/guide/tests/unit/test_guide_registry_disk.py": {
       "owner": "toolkit/devices/guide/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledger_baseline_snapshot.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ledger_cutover_tool.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2400,10 +2425,10 @@
       "dispatch": "cross"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledger_state_failclosed.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_ledger_writer_wrapper.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2418,76 +2443,76 @@
       "dispatch": "cross"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_atomicity.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_order_properties.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_path_fence.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_validation.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_path_fence.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_payload_json_properties.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_readonly_path_fence.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_redstop_fence.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_writable_path_fence.py": {
-      "owner": "toolkit/devices/ledgerdb/tests/unit",
+      "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_candidates.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_read_properties.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_write_fence.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_page_ledger_cli_auth_matrix.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2502,40 +2527,40 @@
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_final_state_order.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_freeze_recovery.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_graph_properties.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_atomicity.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_cycle_guard.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_index_rebuild_atomicity.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_page_ledger_indexboot.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2568,16 +2593,16 @@
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_read_merge.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_reindex_auth.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_page_ledger_repair.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2604,22 +2629,22 @@
       "dispatch": "cross"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_store_graph_properties.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/page-ledger/tests/unit/test_page_ledger_store_path_fence.py": {
-      "owner": "toolkit/devices/page-ledger/tests/unit",
+      "owner": "toolkit/devices/ledger/src/page_ledger",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-integration/tests/unit/test_production_write_recovery_policy.py": {
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_recovery_generation_event_uid.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2631,7 +2656,7 @@
       "owner": "engine/runtime/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_signoff_read_reuse.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2685,7 +2710,7 @@
       "owner": "toolkit/devices/governance-ledger/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_step3b_core_recovery_receipt.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2697,7 +2722,7 @@
       "owner": "toolkit/devices/governance-ledger/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_step3b_core_trusted_pages.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2727,19 +2752,19 @@
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-integration/tests/unit/test_step3b_grant_consumer_adapter.py": {
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "toolkit/devices/governance-integration/tests/unit/test_step3b_ledger_appender_adapter.py": {
       "owner": "toolkit/devices/governance-integration/tests/unit",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_step3b_wiring_e2e.py": {
       "owner": "engine/runtime/tests/unit",
@@ -2769,7 +2794,157 @@
       "owner": "toolkit/devices/zero-crypto-gate/tests/unit",
       "kind": "unit",
       "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "experiments/rigs/context-four-arm/test_build_tasks.py": {
+      "owner": "experiments/rigs/context-four-arm/test_build_tasks.py",
+      "kind": "unit",
+      "import_keys": [],
       "dispatch": "integration"
+    },
+    "experiments/rigs/context-four-arm/test_run_real.py": {
+      "owner": "experiments/rigs/context-four-arm/test_run_real.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "experiments/rigs/derive_check/test_derive_check.py": {
+      "owner": "experiments/rigs/derive_check/test_derive_check.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "experiments/rigs/h1-subtype/test_h1_subtype.py": {
+      "owner": "experiments/rigs/h1-subtype/test_h1_subtype.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "experiments/rigs/j1-lean-fallback/test_j1_lean_fallback.py": {
+      "owner": "experiments/rigs/j1-lean-fallback/test_j1_lean_fallback.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "experiments/rigs/l1-minigen/test_l1_minigen.py": {
+      "owner": "experiments/rigs/l1-minigen/test_l1_minigen.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "experiments/rigs/mathlib_cache/test_shared_cache.py": {
+      "owner": "experiments/rigs/mathlib_cache/test_shared_cache.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "experiments/rigs/p1a-proof-ledger/test_certificates_ledger.py": {
+      "owner": "experiments/rigs/p1a-proof-ledger/test_certificates_ledger.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "experiments/rigs/theorem-line/test_v1_lease_evo.py": {
+      "owner": "experiments/rigs/theorem-line/test_v1_lease_evo.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/test_integration_schema_lint.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/integration/test_integration_schema_lint.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py": {
+      "owner": "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "toolkit/devices/hardcoding-guard/tests/test_hardcoding_guard.py": {
+      "owner": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py": {
+      "owner": "toolkit/devices/lawcov/src/lawcov.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_packet_audit.py": {
+      "owner": "toolkit/devices/lawcov/src/lawcov.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_launch_door.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_mode_dispatch.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_mode_probe.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_only_wiring.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_root_injector.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py": {
+      "owner": "toolkit/devices/signoff/src/signoff.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py": {
+      "owner": "toolkit/devices/signoff/src/signoff.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [

@@ -198,3 +198,4 @@ class PageFacePacketAuditTests(unittest.TestCase):
         self.assertTrue([r for r in reds if '无签/驳页' in r], f'未决且已提交的包应红：{reds}')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

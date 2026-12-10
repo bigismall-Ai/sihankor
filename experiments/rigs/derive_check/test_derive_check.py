@@ -108,3 +108,4 @@ class DeriveCheckExam(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

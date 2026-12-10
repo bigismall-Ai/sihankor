@@ -88,3 +88,4 @@ class EvidencePackDigestBindingTests(unittest.TestCase):
         self.assertTrue(str(entry[0].get('detail_digest') or '').startswith('dg:'), 'E1 证据包变更项应带 detail 摘要（页账按内容覆盖认得住）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

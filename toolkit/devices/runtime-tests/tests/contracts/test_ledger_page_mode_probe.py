@@ -359,3 +359,4 @@ class PageRootRequiredRegression(ProbeBase):
         self.assertIsInstance(problems, list, '旧路无页根照旧（不红）')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}

@@ -259,3 +259,4 @@ class EffectiveFormPageRootTests(DoorBase):
         self.assertTrue(str(root), '页账形态应取到法源页根')
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}
