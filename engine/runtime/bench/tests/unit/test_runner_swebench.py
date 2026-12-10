@@ -903,7 +903,7 @@ class SessionTestPatchTest(ProbeBase):
         self.addCleanup(shutil.rmtree, mat_dir, ignore_errors=True)
         (mat_dir / 'x.test.patch').write_text('diff --git a/x b/x\n--- a/x\n+++ b/x\n', encoding='utf-8')
         question = {'id': 'probe/remote', 'env': {'form': 'remote-docker', 'image': 'img:latest'}, 'judge': {'gate': 'nodes_pass'}, 'material': {'test_patch': 'x.test.patch'}}
-        with mock.patch.object(runnermod, 'BENCH_DIR', mat_dir):
+        with mock.patch.object(runnermod, '_bench_data_root', lambda: mat_dir):
             out = runnermod._apply_test_patch_in_container(question, 'c1')
         self.assertTrue(out['applied'], out)
         self.assertEqual(out['error'], '')
