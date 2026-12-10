@@ -27,7 +27,13 @@ VERSION = "pilot-root@draft-2026-12-08"
 PATHREG_SRC_REL = "toolkit/shared/pathreg/src"
 
 MARKER_SETS = {
-    "current": ("core/law/cli-registry.toml", "py/sih.py", "lean-toolchain"),
+    # 现布局三件标记：**已搬走的两件按搬家表的现位取**（搬家表 path-map.csv
+    # 行 375：`py/sih.py` → `toolkit/devices/cli/src/sih.py`；行 276：
+    # `lean-toolchain` → `core/formal/lean-toolchain`）。搬家把这两件搬走了，
+    # 标记集却还指着老位 ⇒ 仓根判不出「现布局」（只判得出「目标布局」）——
+    # 搬家带进来的坏，按现位恢复（不改组合的件数与语义）。
+    "current": ("core/law/cli-registry.toml", "toolkit/devices/cli/src/sih.py",
+                "core/formal/lean-toolchain"),
     # 目标布局：**两项都在原位**的结构件——法源侧命令登记册 ＋ 设备登记面。
     # `lean-toolchain` 已由搬家表迁去 `core/formal/`（领域数据、不是结构标记）；
     # 把它留作根标记要么钉住已搬位置、要么新加位置字面——两者都不许，故不列为标记。
