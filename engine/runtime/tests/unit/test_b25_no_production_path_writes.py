@@ -474,10 +474,10 @@ def _scan_source(source: str, path: str='<fixture>') -> list[Violation]:
 
 def _schema_bundle_test_roots() -> list[Path]:
     roots: list[Path] = []
-    direct = REPO / 'schema-bundle' / 'tests'
+    evidence = _wake.path('records_evidence')
+    direct = evidence / 'schema-bundle' / 'tests'
     if direct.is_dir():
         roots.append(direct)
-    evidence = REPO / 'evidence'
     if evidence.is_dir():
         for bundle in evidence.rglob('schema-bundle'):
             if bundle.is_dir():
