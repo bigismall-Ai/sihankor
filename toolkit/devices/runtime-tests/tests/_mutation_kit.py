@@ -287,9 +287,13 @@ def _stage(only: str, td: Path) -> Path:
     return tmp
 
 def _run_gate(tmp: Path, face: str) -> int:
+    """变异对照跑门：器件子进程一律经总台起（唤醒上下文由总台现建——裸起即 not_woken）。"""
     path_s, args = _gate_command(face)
-    proc = subprocess.run([sys.executable, str(tmp / path_s), *args], cwd=str(tmp), capture_output=True, text=True, timeout=RUN_TIMEOUT, env=_augmented_env())
-    return proc.returncode
+    res = _desk.spawn({'file': str(tmp / path_s), 'argv': [str(a) for a in args],
+                       'cwd': str(tmp), 'project_dir': str(tmp), 'timeout': RUN_TIMEOUT,
+                       'env': {'PATH': _augmented_env()['PATH']}})
+    rc = res.get('device_exit_code')
+    return rc if isinstance(rc, int) else 1
 
 def _apply(tmp: Path, mut: Mutation) -> None:
     p = tmp / mut.target
