@@ -6323,3 +6323,26 @@ role = "leaf"
 status = "draft"
 evidence = "B-27k 补登：类型层负例的常量面目录（该目录取不到——键表原无此位）"
 notes = "H-01 补登（只追加）：类型层负例常量目录的目录键——键表原无键能取到这个位（只被 toolkit_devices 这把大目录键罩住），照既有目录键体例补一把。"
+
+[[paths]]
+id = "records_evidence"
+current = "records/evidence"
+target = "records/evidence"
+layout = "both"
+base = "repo"
+env = "SIH_RECORDS_EVIDENCE"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "records"
+lifecycle = "append-only"
+source_state = "present"
+action = "leave"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:780（evidence→records/evidence，append-only）；B-25 复核：records/evidence 下的 schema-bundle 取不到——键表原无此位"
+notes = "H-01 补登（只追加）：证据副本目录键（B-25「schema-bundle/tests 未被发现」那条的缺键）——照既有目录键体例补一把；owner 记父位 records。"
