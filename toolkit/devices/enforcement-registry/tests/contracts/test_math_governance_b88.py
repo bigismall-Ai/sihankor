@@ -48,6 +48,19 @@ def registry_entries() -> list[dict]:
     doc = tomllib.loads((_wake.path('core_law') / 'enforcement-registry.toml').read_text(encoding='utf-8'))
     return list(doc.get('entry', []))
 
+def behavior_pin_files(fid: str) -> list[str]:
+    """该公式的行为钉件（法源登记册 ``tests[].ref`` 声明的仓根相对位）。
+
+    位置跟法源现值走——不写死老位（那两个既有考卷搬后换了家）。
+    """
+    rows = [e for e in registry_entries() if e.get('fact_id') == fid]
+    out: list[str] = []
+    for t in ((rows[0].get('tests') or []) if rows else []):
+        rel = str(t.get('ref') or '').split('::')[0]
+        if rel and rel not in out:
+            out.append(rel)
+    return out
+
 class FormulaBook(unittest.TestCase):
     """① 两条公式在册、公理挂靠正确。"""
 
@@ -118,13 +131,16 @@ class EnforcementEntry(unittest.TestCase):
 
     def test_expected_enforcers(self):
         # 钉面期望里的位置按 R222 取法：父目录的键＋一段一个参数（不写字面现位）。
-        # AGT-40 的四处执法点住 <runtime_bench>/runner.py；INT-27 的两处是搬前老位
-        # （'runtime/sihruntime/…'／'py/…'）——法源登记册现值是现位，两边不一致
-        # 属法源/登记面那一族，本单只列不改（见报告 §六）。
+        # AGT-40 的四处执法点住 <runtime_bench>/runner.py；INT-27 的两处同法取
+        # （<runtime_sihruntime>/workorder.py ＋ 键 file_py_chat_entry_py）——
+        # 法源登记册现值（core/law/enforcement-registry.toml 的 INT-27 行 enforcers
+        # 栏）与盘上实况一致，期望跟法源现值走。
         _runner = _wake.rel('runtime_bench', 'runner.py')
+        _workorder = _wake.rel('runtime_sihruntime', 'workorder.py')
+        _chat_entry = _wake.rel('file_py_chat_entry_py')
         want = {'AGT-40': [f'{_runner}:coverage_spec', f'{_runner}:append_coverage',
                             f'{_runner}:judge_coverage', f'{_runner}:replay_score'],
-                'INT-27': ['runtime/sihruntime/workorder.py:validate_envelope', 'py/chat_entry.py:ChatEngine']}
+                'INT-27': [f'{_workorder}:validate_envelope', f'{_chat_entry}:ChatEngine']}
         for fid, refs in want.items():
             self.assertEqual(self.rows(fid)[0].get('enforcers'), refs, f'{fid} 执法点清单不合')
 
@@ -159,13 +175,24 @@ class NoRegression(unittest.TestCase):
     """⑤ 既有 coverage 考卷与 b88a 桥考卷零回红（真跑）。"""
 
     def test_existing_suites_green(self):
-        env = dict(os.environ)
-        env['PYTHONPATH'] = str(REPO)
+        """既有 coverage 考卷与 b88a 桥考卷零回红（**经总台**起一次性小算子真跑）。
+
+        考卷件位照法源登记册的行为钉（``tests[].ref``）——不写死老位；考卷身份
+        照预注册的两件名。设备间不互引：一律经总台起子进程（唤醒上下文由总台给）。
+        """
+        import desk_gateway as _desk
+        pins: dict[str, str] = {}
+        for fid in ('AGT-40', 'INT-27'):
+            for rel in behavior_pin_files(fid):
+                pins[Path(rel).name] = rel
         for name in EXISTING_SUITES:
             with self.subTest(suite=name):
-                proc = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', name], cwd=str(RUNTIME), env=env, capture_output=True, text=True, timeout=600)
-                tail = (proc.stdout + proc.stderr).strip().splitlines()
-                self.assertEqual(proc.returncode, 0, f"{name} 回红：{(tail[-1] if tail else '(无输出)')}")
+                rel = pins.get(name)
+                self.assertIsNotNone(rel, f'{name} 不在法源登记册的行为钉里')
+                res = _desk.spawn({'file': str(_wake.resolve_declared(rel)), 'cwd': str(REPO)})
+                streams = res.get('streams') or {}
+                out = (streams.get('stdout') or '') + (streams.get('stderr') or '')
+                self.assertEqual(res.get('device_exit_code'), 0, f"{name} 回红：{out[-400:]}")
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
