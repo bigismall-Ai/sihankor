@@ -398,7 +398,9 @@ class GateWiring(unittest.TestCase):
 
     def test_gate24_in_gates_table(self):
         src = _wake.path('gates_src').read_text(encoding='utf-8')
-        self.assertIn('("执法登记", "enforcement-registry", ["verify"])', src, '执法登记门必须进 GATES 表（每批必跑）')
+        # 期望跟门表现值走（toolkit/devices/gates/src/gates.py:109 的 GATES 表；
+        # 搬家批把表改成单引号形，行内容与执法登记门不变）。
+        self.assertIn("('执法登记', 'enforcement-registry', ['verify'])", src, '执法登记门必须进 GATES 表（每批必跑）')
         names = list(er.gate_names())
         self.assertEqual(names.count('执法登记'), 1, '执法登记门在 GATES 恰一次（一门一 CLI）')
 
