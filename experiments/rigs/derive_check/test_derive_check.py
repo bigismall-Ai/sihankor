@@ -4,7 +4,7 @@ close 闸按 experiments 考卷面跑（core/law/taskbook-policy.toml [close.exa
     cd <仓根> && python3 -m unittest discover -s experiments/rigs/derive_check -p test_derive_check.py
 
 考卷只核「门是不是真的在跑、是不是真能杀、读数是不是自洽」——不钉今日条数（公式册会长），
-也不替门做判定（判据住 py/derive_check.py 与后续法源件）。
+也不替门做判定（判据住 derive-check 设备与后续法源件）。
 """
 import json
 import os
@@ -15,15 +15,40 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-PY = ROOT / "py"
+PY = ROOT / "py"          # 引导面：唯一 bootstrap 与路径通道住这
 MODEL = ROOT / "core" / "mathematical-model"
+
+sys.path.insert(0, str(PY))
+import boot  # noqa: E402  路径通道唯一入口（件里不自己拼键表位）
+
+#: 工具位置只认这一把键（键表是位置唯一出处）。
+TOOL_KEY = "file_py_derive_check_py"
+
+
+def tool_path() -> Path:
+    """工具现位按键表取：缺键／缺件都失败关闭，提示只写键名。"""
+    tool = boot.paths(ROOT).get(TOOL_KEY)
+    if not tool.is_file():
+        raise FileNotFoundError(f"键 {TOOL_KEY} 的 current 所指文件不在盘")
+    return tool
+
+
+def wake_bootstrap() -> str:
+    """子进程唤醒引导：照总台那一份（唯一出处），考卷不另抄一份。
+
+    工具与它的库件在导入期按唤醒上下文取值，裸进程起会失败关闭；故与总台起设备同一形态。
+    """
+    import desk_gateway  # noqa: PLC0415 只有本处要，导入期不建面
+    return desk_gateway._WAKE_BOOTSTRAP
 
 
 def run_tool(*args: str) -> tuple[int, dict, str]:
     """跑一次 derive_check，返回（退出码, 末行 JSON, 全量 stdout）。"""
     env = dict(os.environ)
-    env["PYTHONPATH"] = str(PY)
-    proc = subprocess.run([sys.executable, str(PY / "derive_check.py"), *args],
+    tool = tool_path()
+    env["PYTHONPATH"] = str(tool.parent)
+    env["SIH_DESK_PROJECT_DIR"] = str(ROOT)
+    proc = subprocess.run([sys.executable, "-c", wake_bootstrap(), str(tool), *args],
                           cwd=str(ROOT), capture_output=True, text=True, env=env)
     lines = [ln for ln in proc.stdout.strip().splitlines() if ln.strip().startswith("{")]
     payload = json.loads(lines[-1]) if lines else {}
