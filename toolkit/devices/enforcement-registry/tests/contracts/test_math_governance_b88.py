@@ -174,25 +174,34 @@ class AppendOnly(unittest.TestCase):
 class NoRegression(unittest.TestCase):
     """⑤ 既有 coverage 考卷与 b88a 桥考卷零回红（真跑）。"""
 
-    def test_existing_suites_green(self):
-        """既有 coverage 考卷与 b88a 桥考卷零回红（**经总台**起一次性小算子真跑）。
-
-        考卷件位照法源登记册的行为钉（``tests[].ref``）——不写死老位；考卷身份
-        照预注册的两件名。设备间不互引：一律经总台起子进程（唤醒上下文由总台给）。
-        """
-        import desk_gateway as _desk
-        pins: dict[str, str] = {}
+    def _pinned_suite(self, name: str) -> str:
+        """按法源登记册的行为钉（``tests[].ref``）取那件既有考卷的仓根相对位。"""
         for fid in ('AGT-40', 'INT-27'):
             for rel in behavior_pin_files(fid):
-                pins[Path(rel).name] = rel
-        for name in EXISTING_SUITES:
-            with self.subTest(suite=name):
-                rel = pins.get(name)
-                self.assertIsNotNone(rel, f'{name} 不在法源登记册的行为钉里')
-                res = _desk.spawn({'file': str(_wake.resolve_declared(rel)), 'cwd': str(REPO)})
-                streams = res.get('streams') or {}
-                out = (streams.get('stdout') or '') + (streams.get('stderr') or '')
-                self.assertEqual(res.get('device_exit_code'), 0, f"{name} 回红：{out[-400:]}")
+                if Path(rel).name == name:
+                    return rel
+        return ''
+
+    def _assert_suite_green(self, name: str) -> None:
+        """**经总台**起一次性小算子真跑那一件既有考卷（设备间不互引）。
+
+        唤醒上下文与导入面由总台给；件位照法源行为钉走（不写死老位）。
+        """
+        import desk_gateway as _desk
+        rel = self._pinned_suite(name)
+        self.assertTrue(rel, f'{name} 不在法源登记册的行为钉里')
+        res = _desk.spawn({'file': str(_wake.resolve_declared(rel)), 'cwd': str(REPO)})
+        streams = res.get('streams') or {}
+        out = (streams.get('stdout') or '') + (streams.get('stderr') or '')
+        self.assertEqual(res.get('device_exit_code'), 0, f"{name} 回红：{out[-400:]}")
+
+    def test_judge_coverage_gate_suite_green(self):
+        """既有 coverage 考卷零回红（真跑）。"""
+        self._assert_suite_green(EXISTING_SUITES[0])
+
+    def test_b88a_bridge_suite_green(self):
+        """既有 b88a 桥考卷零回红（真跑）。"""
+        self._assert_suite_green(EXISTING_SUITES[1])
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
