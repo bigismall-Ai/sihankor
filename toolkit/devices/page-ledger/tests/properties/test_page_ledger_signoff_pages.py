@@ -291,7 +291,8 @@ class VerifierRedsTest(unittest.TestCase):
 
     def test_tamper_page_field_red(self):
         """改页内 reason_ref → page_id 重算不符（内容寻址必红）。"""
-        page = self._pages()[0]
+        # 页序随核签政策版本变（page_id 变则排序变），不按位置取；取第一张签核页。
+        page = next((p for p in self._pages() if p.get('kind') in SP.PAGE_KINDS))
         page['public']['reason_ref'] = 'rf:' + '0' * 16
         reds, _ = SP.verify_signoff_pages([page], policy=POLICY)
         self.assertTrue(any(('不过页模型' in r for r in reds)), reds)

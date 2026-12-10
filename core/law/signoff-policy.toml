@@ -379,3 +379,21 @@ digest_keys = [
   "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
   "neighbors_digest",
 ]
+
+# sp:8e175…＝法源路径值清零批（cb2edba1）之前的现版；35 个证据包签在此版下。
+[[superseded]]
+fingerprint = "sp:8e175c9ec8457473"
+human_event_keys = ["kind", "policy", "packet_hash", "signer", "reason", "prev", "neighbors"]
+packet_sections = [
+  "changes", "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+]
+packet_fields = [
+  "policy", "tier", "tier_name", "disposition", "basis",
+  "changes", "change_detail", "identity_table", "signals",
+  "blast_closure", "dedup_scan", "gloss_lint", "rt_four_check", "neighbors",
+  "packet_hash", "content_hash",
+]
+digest_keys = [
+  "identities_digest", "closure_digest", "dedup_digest", "lint_digest", "rt_digest",
+  "neighbors_digest",
+]
