@@ -15,14 +15,39 @@ from pathlib import Path
 
 import desk_wake as _wake
 
-RULES_PATH = _wake.path('file_py_eyes_scripted_rules_toml')
+#: 规则件的登记键（位置一律按键取；本件不存位置串）。
+RULES_KEY = 'file_py_eyes_scripted_rules_toml'
 
 
-def load_rules(path: Path = RULES_PATH) -> list[dict]:
-    """读剧本规则（数据件）：pattern 须可编译、fid 须非空；坏规则＝拒载。"""
-    if not path.is_file():
-        return []
-    doc = tomllib.loads(path.read_text(encoding="utf-8"))
+class ScriptedRulesError(RuntimeError):
+    """剧本规则件不在盘／读不了（失败关闭）。
+
+    为什么不许静默当空：缺件当空 ⇒ 提名面全空，而「没提名」与「没规则」在读数上分不开，
+    测试照过（本线出过实锤：搬家后键位没跟上）。缺件必须红，空规则才是空。
+    """
+
+
+def load_rules(path=None) -> list[dict]:
+    """读剧本规则（数据件）：pattern 须可编译、fid 须非空；坏规则＝拒载。
+
+    规则件**不在盘或读不了 ⇒ 明拒**（抛 :class:`ScriptedRulesError`；提示只说登记键，
+    不写位置串——位置只经键表取）。件在盘但确实没有规则 ⇒ 照旧返回空。
+    """
+    target = _wake.path(RULES_KEY) if path is None else Path(path)
+    try:
+        text = target.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ScriptedRulesError(
+            f"剧本规则件读不了（登记键 {RULES_KEY}）：{exc.strerror or exc}"
+            "——缺件不许静默当空（提名面会变全空而看着没事）") from exc
+    except UnicodeDecodeError as exc:
+        raise ScriptedRulesError(
+            f"剧本规则件不是 UTF-8 文本（登记键 {RULES_KEY}）：{exc}") from exc
+    try:
+        doc = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ScriptedRulesError(
+            f"剧本规则件不是合法 TOML（登记键 {RULES_KEY}）：{exc}") from exc
     rules = []
     for r in doc.get("rule", []):
         if not str(r.get("pattern", "")).strip() or not str(r.get("fid", "")).strip():

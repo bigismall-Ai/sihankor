@@ -115,6 +115,42 @@ class OtherLlmKeysUnchanged(unittest.TestCase):
         with self.assertRaises(eyes.EyeError) as ctx:
             eyes.validate_policy(_doc_with(timeout_seconds=0))
         self.assertIn('timeout_seconds', str(ctx.exception))
+class ScriptedRulesMissingIsRed(unittest.TestCase):
+    """剧本规则件缺件／读不了 ⇒ 明拒（不许静默当空）；件在盘但无规则 ⇒ 照旧空。"""
+
+    def _tmp(self):
+        import tempfile
+        temporary = tempfile.TemporaryDirectory(prefix='eyes-rules-')
+        self.addCleanup(temporary.cleanup)
+        return Path(temporary.name)
+
+    def test_missing_rules_file_is_refused(self):
+        from eyes.scripted import ScriptedRulesError, load_rules
+        missing = self._tmp() / 'not-there.toml'
+        with self.assertRaises(ScriptedRulesError) as ctx:
+            load_rules(missing)
+        message = str(ctx.exception)
+        self.assertIn('file_py_eyes_scripted_rules_toml', message)
+        self.assertNotIn(str(missing), message, '提示里不许写位置串')
+
+    def test_unreadable_rules_file_is_refused(self):
+        from eyes.scripted import ScriptedRulesError, load_rules
+        broken = self._tmp() / 'broken.toml'
+        broken.write_bytes(b'\xff\xfe\x00not-utf8')
+        with self.assertRaises(ScriptedRulesError):
+            load_rules(broken)
+
+    def test_rules_file_without_rules_is_still_empty(self):
+        from eyes.scripted import load_rules
+        empty = self._tmp() / 'empty.toml'
+        empty.write_text('# 没有 [[rule]]\n', encoding='utf-8')
+        self.assertEqual(load_rules(empty), [])
+
+    def test_default_rules_key_loads_nominations(self):
+        """缺省（按键取）那份规则件在盘 ⇒ 照旧读得出规则（不因改口径而空）。"""
+        from eyes.scripted import load_rules
+        self.assertTrue(load_rules(), '缺省规则件应读得出规则')
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
