@@ -33,6 +33,7 @@ import desk_wake as _wake
 import desk_gateway as _desk
 import json
 import os
+import pathreg
 import shutil
 import subprocess
 import sys
@@ -151,10 +152,11 @@ def _judge_sandbox(root: Path) -> dict:
     (src / 'test_calc.py').write_text(TEST_CALC, encoding='utf-8')
     _run_git(src, 'add', '-A')
     _run_git(src, '-c', 'user.email=bench@example.com', '-c', 'user.name=bench', 'commit', '-q', '-m', 'bug + test')
-    repo = root / 'generated' / 'bench' / 'ranges' / 'probe__symlink' / 'repo'
+    reg = pathreg.Registry(root)
+    repo = reg.path('bench_generated_compat') / 'ranges' / 'probe__symlink' / 'repo'
     repo.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, repo, symlinks=True)
-    gold = root / 'datasets' / 'bench' / 'gold' / 'symlink-probe'
+    gold = reg.path('bench_data') / 'gold' / 'symlink-probe'
     gold.mkdir(parents=True, exist_ok=True)
     (gold / 'calc.py').write_text(FIXED_CALC, encoding='utf-8')
     bankdir = root / 'bankdir'
