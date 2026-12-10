@@ -167,7 +167,17 @@ def home_tests_roots(rel: str) -> tuple[list[Path], str]:
     return ([root] if root is not None else [], '')
 
 def _known_red_file(rel_in_runtime: str) -> Path:
-    """红名单条目的件路径：``tests/…`` 形经 ``tests`` 键组合（目标布局同样对）。"""
+    """红名单条目的件路径：仓根相对串先按键解析；``tests/…`` 形经 ``tests`` 键组合（旧形照旧）。"""
+    try:
+        candidate = _wake.resolve_declared(rel_in_runtime)
+    except pathreg.PathregError:
+        return _known_red_file_by_tests_key(rel_in_runtime)
+    if candidate.is_file():
+        return candidate
+    return _known_red_file_by_tests_key(rel_in_runtime)
+
+def _known_red_file_by_tests_key(rel_in_runtime: str) -> Path:
+    """旧形（原 ``_known_red_file`` 的 ``tests/…`` 分支，一字不改）。"""
     head, _, tail = rel_in_runtime.partition('/')
     if head == 'tests' and tail:
         return _wake.path_join('tests', *tail.split('/'))
