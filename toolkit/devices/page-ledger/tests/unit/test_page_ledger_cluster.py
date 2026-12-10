@@ -57,7 +57,7 @@ TS4 = '2026-12-03T00:00:03Z'
 WK_A = 'wk:' + 'a' * 64
 WK_B = 'wk:' + 'b' * 64
 WK_C = 'wk:' + 'c' * 64
-ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_WORK_DEDUPE_TOWER', 'SIH_WORK_DEDUPE_EYE')
+ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_WORK_DEDUPE_TOWER', 'SIH_WORK_DEDUPE_EYE', 'SIH_LEDGER_MODE_SESSION')
 
 def make_genesis() -> dict:
     return build_page(kind='genesis', entity_key='ar:' + 'a' * 64, semantic_key={'archive_root': 'ar:' + 'a' * 64}, decision={'archive_root': 'ar:' + 'a' * 64, 'archive_page_count': 0}, public={'archive_root': 'ar:' + 'a' * 64, 'archive_page_count': 0, 'ledger_version': 'page-v1', 'created_at': TS}, commitment=None, content_ref=None, parents=(), by='moc', via='cluster-test', ts=TS, batch_id='batch:control', policy=POLICY)
@@ -283,6 +283,8 @@ class ClusterDispatchBase(unittest.TestCase):
         self._saved = {key: os.environ.get(key) for key in ENV_KEYS}
         self.addCleanup(self._restore_env)
         self.setenv('SIH_LEDGER_DB', str(self.db))
+        # 模式由本夹具的 ModeSwitch（沙箱政策件）显式声明；不吃继承来的会话形态。
+        self.setenv('SIH_LEDGER_MODE_SESSION', None)
         self.policy = taskbook.load_policy(_wake.path('core_law') / 'taskbook-policy.toml')
         self._genesis()
         self._mode_switch = ModeSwitch()

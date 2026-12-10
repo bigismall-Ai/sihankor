@@ -39,7 +39,7 @@ DEFAULT_LEDGER_GATE = _wake.path('gate_ledger')
 DEFAULT_LEDGER_LEASE = _wake.path('lease')
 DEFAULT_LEDGER_RUNS = _wake.path('taskbook_runs')
 KEY = 'ab' * 32
-ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE')
+ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE', 'SIH_LEDGER_MODE_SESSION')
 
 class AdapterBase(unittest.TestCase):
     """共用夹具：临时库/页根/抽屉根，全部经环境指路；收尾逐键还原环境。"""
@@ -63,6 +63,9 @@ class AdapterBase(unittest.TestCase):
         self._mode_switch = ModeSwitch()
         self.addCleanup(self._mode_switch.close)
         self.addCleanup(self._restore_env)
+        # 会话模式覆盖是登记过的唯一通道；夹具自己不吃继承来的会话形态——
+        # 模式一律由本夹具的 ModeSwitch（沙箱政策件 [page.mode]）显式声明。
+        self.setenv('SIH_LEDGER_MODE_SESSION', None)
         self.setenv('SIH_LEDGER_DB', str(self.db))
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)
         self.taskbook_policy = taskbook.load_policy(TASKBOOK_POLICY_PATH)
