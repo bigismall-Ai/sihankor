@@ -181,10 +181,13 @@ def emit(status: str, detail, code: int) -> int:
 def sha16(text: str) -> str:
     return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
 
+#: GATES 表一行＝``(<门名>, <注册表命令名>, [参数])``；单引号／双引号两种写法都认（第 2 组＝门名）。
+GATE_ROW_RE = re.compile(r"\(\s*(['\"])([^'\"]+)\1\s*,\s*(['\"])[a-z0-9-]+\3")
+
 def gate_names(include_self: bool=True) -> tuple[str, ...]:
     """GATES 门名真身：从 py/gates.py 的 GATES 表机械抽（单一事实源＝gates.py）。"""
     src = GATES_SRC.read_text(encoding='utf-8')
-    names = re.findall('\\("([^"]+)",\\s*"[a-z0-9-]+"', src)
+    names = [m.group(2) for m in GATE_ROW_RE.finditer(src)]
     return tuple(names) if include_self else tuple((n for n in names if n != SELF_GATE))
 
 def gate_names_excluding_self() -> tuple[str, ...]:
