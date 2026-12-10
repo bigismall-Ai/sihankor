@@ -2,6 +2,7 @@
   "schema_version": "z7-dependency-list/v1",
   "repo_root": "../../../..",
   "dependency_roots": [
+    "py",
     "toolkit/devices/governance-acceptance/src",
     "toolkit/devices/governance-auth/src",
     "toolkit/devices/governance-integration/src",
