@@ -20,6 +20,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 """
 from __future__ import annotations
 import desk_wake as _wake
+import desk_gateway as _desk
 import hashlib
 import json
 import os
@@ -30,7 +31,6 @@ import unittest
 from pathlib import Path
 from bench import local_bridges as bridges_mod
 from bench import model_assets as ma
-import boot
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 LAW_PATH = _wake.path('core_law') / 'model-assets.toml'
@@ -332,8 +332,8 @@ class TestModelsCli(unittest.TestCase):
 
     本件不再 import models（那是一对 cross 对：models CLI 只作参照系、断言的
     被测对象是资产面自己的对表——设计件 device-openings-design.md §3.3 栏三
-    第十二对，归 models 自测面）：CLI 面改经 `boot.call("models", …)` 跑
-    （命令级断言，回执形状与在进程内直调一致——末行单行 JSON）。
+    第十二对，归 models 自测面）：CLI 面改经总台调用单 `desk_gateway.call` 按名起
+    models（命令级断言，回执形状与在进程内直调一致——末行单行 JSON）。
     """
 
     def setUp(self):
@@ -347,8 +347,11 @@ class TestModelsCli(unittest.TestCase):
 
     def _main(self, *args) -> tuple[int, str]:
         """经总台跑 models 命令面：回（退出码，末行 JSON 前的全文）。"""
-        res = boot.call('models', [*args, '--law', str(self.law_path), '--root', str(self.root)])
-        return (res['exit'], res['stdout'])
+        pkg = {'argv': [str(a) for a in (*args, '--law', str(self.law_path), '--root', str(self.root))]}
+        res = _desk.call({'tool': 'models', 'face': 'cli',
+                          'payload': {'project_dir': str(REPO), 'return_streams': True}, 'cli': pkg})
+        streams = res.get('streams') or {}
+        return (res.get('device_exit_code'), streams.get('stdout', '') or '')
 
     def test_list_overview(self):
         code, text = self._main('list')
