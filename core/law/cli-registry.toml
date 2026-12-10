@@ -687,3 +687,12 @@ entry = "main"
 usage = "Independent, standard-library-only CCR v0.4 golden decoder."
 in_gates = false
 note = "H-01 收编第一批：金标解码器新立成小设备（独立第二实现：只用标准库、不 import 治理件、不算摘要）"
+
+[[cli]]
+name = "handbook"
+path = "engine/runtime/sihruntime/handbook.py"
+import_name = "sihruntime.handbook"
+entry = "main"
+usage = "机械投影：把运行时的能力面／工具／法条／渲染策略／判据汇成一份手册。"
+in_gates = false
+note = "册外 CLI 登记（2026-12-10）：运行时手册投影（generate／--check／--out／--root），只读输入件、只出文本，不进门"

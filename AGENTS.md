@@ -32,7 +32,7 @@
 - 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：32 道（GATES 现数，名册在册的 gates 设备）
-- CLI：71 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：72 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -72,7 +72,7 @@
 31. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
 32. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
 
-命令（71 件仓内＋3 行指针）：
+命令（72 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -144,6 +144,7 @@
 - governance-recovery-verify Read-only public verification helpers and the independent-process probe.
 - zero-crypto-gate Run the Z7 five-layer zero-cryptography gate from frozen manifests and artifact inventory.
 - decision-claim-golden-decode Independent, standard-library-only CCR v0.4 golden decoder.
+- handbook 机械投影：把运行时的能力面／工具／法条／渲染策略／判据汇成一份手册。
 - runtime（runtime 未收编·指针行） sih 运行时（多代理改代码 MVP）——三个 AI 在一份真 git 克隆里干活：写手提补丁、落盘员打进会话分支、独立验收员跑测试；提交进历史前必须人签字。
 - bench（runtime 未收编·指针行） 题库跑批器 CLI（sih bench）——题库总览／备靶场／金标自验／语义闸／干跑／真模型档／成绩账／日报。
 - bench-report（runtime 未收编·指针行） 日报投影（sih bench report）——两本账并排计数，说清「当天真正跑了什么」。

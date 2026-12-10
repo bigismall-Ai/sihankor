@@ -49,3 +49,12 @@
 - ROADMAP 记 D17（eye 批）；BACKLOG 记候办（LLM 真跑记录音、规则扩员、v2 分意器换装沿用既有条）。
 
 来源：2026-10-24 eye 批（用户明令：眼睛插座三件首装、热集＝定排者 top-k ∪ 提名、缺席降级、冻结考题、AGT-13/14 验收、裁定随批落；签发人与日期见提交信息）。
+
+## 七、铭牌 spec 的位置口径（2026-12-11 用户裁定，ZCode 代签）
+
+- 改动：铭牌 `eye-scripted-judge` 的 `spec` 里「规则住 `py/eyes/fixtures/scripted-rules.toml`」改为「规则住键 `file_py_eyes_scripted_rules_toml`（位置以键表为准）」，其余文字一字未动。规则件现位 `tests/fixtures/eyes/scripted-rules.toml`，位置以键表 `core/paths.toml` 为唯一出处，铭牌不再写位置字面。
+- 原因：整树搬位后旧位置字面是死串（键表已切到新位）。
+- 聚合面 `core/law/device-plates.toml` 与索引 `generated/model/plate-map.tsv` 由 `sih plate-map --write` 重渲，不手改。
+- 用户原话（2026-12-11）：「签字你代签，把测试登记进清单，法条先不动」。本节由 ZCode 代签。
+
+来源：2026-12-11 用户裁定（ZCode 代签；依 RUL plate-authority §四「改牌必挂裁定」与本件同笔）。
