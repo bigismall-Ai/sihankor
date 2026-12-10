@@ -285,7 +285,7 @@ class TestGitFaces(unittest.TestCase):
 
     def test_git_ls_files_matches_whitelist(self):
         """考题④：git ls-files models/ 恰列白名单件（与清单 in_git 集对表）。"""
-        listed = {l.strip() for l in self._git('ls-files', 'models/').splitlines() if l.strip()}
+        listed = {l.strip() for l in self._git('ls-files', _wake.rel('engine_models') + '/').splitlines() if l.strip()}
         law = ma.load_law(LAW_PATH)
         expected = {a['path'] for a in law['assets'] if a['in_git']}
         self.assertEqual(listed, expected, f'git 在册≠清单白名单：多 {listed - expected}／少 {expected - listed}')
