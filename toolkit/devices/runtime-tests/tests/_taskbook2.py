@@ -46,15 +46,15 @@ def _sandbox(tmp: Path) -> Path:
     (repo / 'py').mkdir(parents=True)
     (repo / 'runtime' / 'bin').mkdir(parents=True)
     (repo / 'core' / 'law').mkdir(parents=True)
-    (repo / 'toolkit' / 'devices' / 'gates' / 'src').mkdir(parents=True)
-    (repo / 'toolkit' / 'devices' / 'guide' / 'src').mkdir(parents=True)
-    (repo / 'engine' / 'runtime' / 'cli').mkdir(parents=True)
+    (repo.joinpath('toolkit', 'devices', 'gates', 'src')).mkdir(parents=True)
+    (repo.joinpath('toolkit', 'devices', 'guide', 'src')).mkdir(parents=True)
+    (repo.joinpath('engine', 'runtime', 'cli')).mkdir(parents=True)
     (repo / 'py' / 'guide.py').write_text(GUIDE_STUB, encoding='utf-8')
     (repo / 'py' / 'gates.py').write_text(GATES_STUB, encoding='utf-8')
     (repo / 'runtime' / 'bin' / 'sih').write_text(SIH_STUB, encoding='utf-8')
-    (repo / 'toolkit' / 'devices' / 'gates' / 'src' / 'gates.py').write_text(GATES_STUB, encoding='utf-8')
-    (repo / 'toolkit' / 'devices' / 'guide' / 'src' / 'guide.py').write_text(GUIDE_STUB, encoding='utf-8')
-    (repo / 'engine' / 'runtime' / 'cli' / 'sih').write_text(SIH_STUB, encoding='utf-8')
+    (repo.joinpath('toolkit', 'devices', 'gates', 'src', 'gates.py')).write_text(GATES_STUB, encoding='utf-8')
+    (repo.joinpath('toolkit', 'devices', 'guide', 'src', 'guide.py')).write_text(GUIDE_STUB, encoding='utf-8')
+    (repo.joinpath('engine', 'runtime', 'cli', 'sih')).write_text(SIH_STUB, encoding='utf-8')
     (repo / 'core' / 'law' / 'gate-ledger.ndjson').write_text(_ledger_row('2026-11-16T00:00:00Z', '0' * 40) + '\n', encoding='utf-8')
     _git(repo, 'init', '-b', 'master')
     _git(repo, 'config', 'user.email', 'tb2@example.com')
@@ -76,7 +76,7 @@ def _fake_agent(with_commit: bool=True, msg: str='feat: tb2 假后端微批（�
 
     def runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path) -> int:
         if with_commit:
-            probe = cwd / 'toolkit' / 'devices' / 'taskbook' / 'tests' / 'unit'
+            probe = cwd.joinpath('toolkit', 'devices', 'taskbook', 'tests', 'unit')
             probe.mkdir(parents=True, exist_ok=True)
             (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
