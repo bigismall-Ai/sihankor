@@ -17,7 +17,7 @@ import shutil
 import sys
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 from sihruntime import handbook
@@ -64,6 +64,7 @@ def _write_inputs(root: Path) -> None:
     _face.stage_host_face(root)
     files = {_wake.rel('runtime_config', 'capabilities.toml'): CAPABILITIES, _wake.rel('runtime_config', 'plan.toml'): PLAN, _wake.rel('runtime_config', 'tasks.toml'): TASKS, _wake.rel('runtime_config', 'render_policy.toml'): RENDER, _wake.rel('core_mathematical_model', 'context.toml'): CONTEXT, _wake.rel('core_mathematical_model', 'blobstore.toml'): BLOB, _wake.rel('signoffs'): '', _wake.rel('core_law', 'signoff-policy.toml'): SIGNPOL, _wake.rel('core_law', 'assets.toml'): '', _wake.rel('core_law', 'budget-policy.toml'): BUDGETPOL, _wake.rel('runtime_sihruntime', 'devices.py'): 'PLATES = {}\n', _wake.rel('runtime_sihruntime', 'gates.py'): 'GATES = {}\n', _wake.rel('bank_assets', 'bank.toml'): BANK, _wake.rel('datasets_bench', 'probe.toml'): QUESTION, '.gitignore': 'gate-log.txt\n'}
     for rel, content in files.items():
+        assert not PurePosixPath(rel).is_absolute(), f'夹具写入位必须是仓根相对串，收到绝对路径：{rel}'
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding='utf-8')
