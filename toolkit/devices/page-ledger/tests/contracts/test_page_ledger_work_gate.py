@@ -228,8 +228,9 @@ class DoneGateTest(GateBase):
         self.assertEqual(bad['detail']['status'], 'done')
 
         def rerun_agent(argv, cwd, out_path, err_path):
-            (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
-            (cwd / 'runtime' / 'tests' / 'test_tb2_probe_r2.py').write_text('import unittest\n\n\nclass T2(unittest.TestCase):\n    def test_green(self):\n        self.assertTrue(True)\n', encoding='utf-8')
+            probe = cwd / 'toolkit' / 'devices' / 'taskbook' / 'tests' / 'unit'
+            probe.mkdir(parents=True, exist_ok=True)
+            (probe / 'test_tb2_probe_r2.py').write_text('import unittest\n\n\nclass T2(unittest.TestCase):\n    def test_green(self):\n        self.assertTrue(True)\n', encoding='utf-8')
             _git(cwd, 'add', '-A')
             _git(cwd, 'commit', '--no-verify', '-m', 'feat: workgate rerun 微批（考题件＋补笔）')
             out_path.write_text('rerun done\n', encoding='utf-8')
@@ -365,8 +366,9 @@ class ResultPageTest(GateBase):
         """stdout 空但分支有提交（P-227 续收）→ 恰一张 done 结果页，无 expired 页。"""
 
         def silent_agent(argv, cwd, out_path, err_path):
-            (cwd / 'runtime' / 'tests').mkdir(parents=True, exist_ok=True)
-            (cwd / 'runtime' / 'tests' / 'test_tb2_probe.py').write_text('import unittest\n\n\nclass T(unittest.TestCase):\n    def test_green(self):\n        self.assertTrue(True)\n', encoding='utf-8')
+            probe = cwd / 'toolkit' / 'devices' / 'taskbook' / 'tests' / 'unit'
+            probe.mkdir(parents=True, exist_ok=True)
+            (probe / 'test_tb2_probe.py').write_text('import unittest\n\n\nclass T(unittest.TestCase):\n    def test_green(self):\n        self.assertTrue(True)\n', encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
             (cwd / 'docs').mkdir(parents=True, exist_ok=True)
             (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
