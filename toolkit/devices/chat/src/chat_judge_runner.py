@@ -23,13 +23,11 @@ stderr 一行（桥外翻译为缺席）。坏请求照答错误（塔桥同款�
 CLI 注册表收编为非门行（桥件非人面 CLI，经 JudgeBridge 程序调用；铭牌随 chat-entry 批注）。
 """
 from __future__ import annotations
-import desk_wake as _wake
 import json
 import os
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 MAXLEN = 128
 CROSS_BATCH = 16
 GATE_BATCH = 1

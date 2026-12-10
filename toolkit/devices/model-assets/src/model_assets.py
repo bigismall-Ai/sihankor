@@ -18,18 +18,19 @@ chat 链模型件解析序（承三级解析先例＋接入件级＋清单缺省
   [chat-models]；塔另有换装前 [c7] 共席位兜底）＞ 清单缺省。
 """
 from __future__ import annotations
-import desk_wake as _wake
 import hashlib
 import os
 import re
 import sys
 import tomllib
 from pathlib import Path
-REPO = _wake.project_dir(Path(__file__))
-DEFAULT_LAW = _wake.path_join('core_law', 'model-assets.toml')
-KEYS_PATH = _wake.path_unchecked('state_config_secrets')
-DARK_PATH = _wake.path_unchecked('eye_local_darkroom')
-PARAMS_PATH = _wake.path_unchecked('state_chat_memory')
+from boot import repo_root, paths as _paths  # noqa: E402  唯一 bootstrap
+REPO = repo_root(Path(__file__))               # 仓根（唯一 bootstrap 给，不数层级）
+PATHS = _paths(REPO)
+DEFAULT_LAW = PATHS.join('core_law', 'model-assets.toml')
+KEYS_PATH = PATHS.path('state_config_secrets')
+DARK_PATH = PATHS.path('eye_local_darkroom')
+PARAMS_PATH = PATHS.path('state_chat_memory')
 CHAT_FACE_WIRING = {'tower': {'section': 'chat-tower', 'env': {'tower_onnx': 'SIH_CHAT_TOWER_ONNX', 'tower_tok': 'SIH_CHAT_TOWER_VOCAB'}, 'legacy_c7': ('onnx', 'vocab')}, 'fill': {'section': 'chat-fill', 'env': {'fill_wiring': 'SIH_CHAT_FILL_WIRING'}}, 'judge': {'section': 'chat-judge', 'env': {'cross_onnx': 'SIH_CHAT_C7X_ONNX', 'cross_tok': 'SIH_CHAT_C7X_TOK', 'gate_onnx': 'SIH_CHAT_GATE_ONNX', 'gate_tok': 'SIH_CHAT_GATE_TOK'}}}
 
 class ModelAssetError(Exception):

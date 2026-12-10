@@ -20,14 +20,12 @@ onnx/vocab（换装前共席位兜底）→ 清单缺省 core/law/model-assets.t
 经 TowerBridge 程序调用；铭牌随 chat-entry 批注）。
 """
 from __future__ import annotations
-import desk_wake as _wake
 import json
 import sys
 from pathlib import Path
 MAXLEN = 128
 BATCH = 16
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 
 def _resolve() -> tuple[str, str]:
     """模型件解析（五级·模型资产入仓批 2026-11-14）：env SIH_CHAT_TOWER_* → 接入件

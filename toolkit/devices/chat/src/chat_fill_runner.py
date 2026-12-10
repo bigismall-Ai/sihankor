@@ -24,14 +24,12 @@ prompt 形承真实流水线（E2E 事故账 #4：手造极简 prompt 出 0-toke
 CLI 注册表收编为非门行（桥件非人面 CLI，经 FillBridge 程序调用；铭牌随 chat-entry 批注）。
 """
 from __future__ import annotations
-import desk_wake as _wake
 import json
 import os
 import sys
 import time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-ROOT = _wake.project_dir(Path(__file__))
 
 def _resolve_wiring() -> str | None:
     """模型件解析（模型资产入仓批 2026-11-14）：env SIH_CHAT_FILL_WIRING → 接入件
