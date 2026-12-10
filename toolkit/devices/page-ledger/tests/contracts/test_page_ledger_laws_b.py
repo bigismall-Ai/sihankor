@@ -165,7 +165,9 @@ class RegistryFace(unittest.TestCase):
 
 class CoverageFace(unittest.TestCase):
     """三、覆盖面：九个页账机关全绿 fact 锚。"""
-    UNITS = [('py/page_ledger/page.py:compute_page_id', 'PGL-01'), ('py/page_ledger/page.py:validate_page', 'PGL-01'), ('py/page_ledger/dag.py:validate', 'PGL-03'), ('py/page_ledger/dag.py:union', 'PGL-04'), ('py/page_ledger/conflict.py:conflicts', 'PGL-09'), ('py/page_ledger/conflict.py:unresolved', 'PGL-09'), ('py/page_ledger/manifest.py:verify_manifest', 'PGL-13'), ('py/page_ledger/checkpoint.py:verify_monotonic', 'PGL-14'), ('py/page_ledger/checkpoint.py:uncovered', 'PGL-14')]
+    # 期望跟法源现值走（core/law/model-coverage.toml:2548-2612 的九个 unit name；
+    # 搬家批把 py/page_ledger/ 整族搬到 toolkit/devices/ledger/src/page_ledger/）。
+    UNITS = [('toolkit/devices/ledger/src/page_ledger/page.py:compute_page_id', 'PGL-01'), ('toolkit/devices/ledger/src/page_ledger/page.py:validate_page', 'PGL-01'), ('toolkit/devices/ledger/src/page_ledger/dag.py:validate', 'PGL-03'), ('toolkit/devices/ledger/src/page_ledger/dag.py:union', 'PGL-04'), ('toolkit/devices/ledger/src/page_ledger/conflict.py:conflicts', 'PGL-09'), ('toolkit/devices/ledger/src/page_ledger/conflict.py:unresolved', 'PGL-09'), ('toolkit/devices/ledger/src/page_ledger/manifest.py:verify_manifest', 'PGL-13'), ('toolkit/devices/ledger/src/page_ledger/checkpoint.py:verify_monotonic', 'PGL-14'), ('toolkit/devices/ledger/src/page_ledger/checkpoint.py:uncovered', 'PGL-14')]
 
     def test_engine_units_modeled(self):
         doc = tomllib.loads(COVERAGE.read_text(encoding='utf-8'))
