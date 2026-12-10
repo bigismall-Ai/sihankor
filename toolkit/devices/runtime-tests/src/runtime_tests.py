@@ -677,23 +677,58 @@ def gen_manifest(owner_table: Path | None=None, out: Path | None=None) -> int:
     target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'  清单生成：{target}（件 {len(files)}＋夹具 {len(fixtures)}）')
     return _emit_status('ok', {'manifest': str(target), 'count': len(files), 'fixtures': len(fixtures)}, 0)
-_START_RE = re.compile('^\\S+ \\((?P<fid>[^)]+)\\)')
-_RESULT_RE = re.compile('\\.\\.\\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)')
+#: 件名行＝「<方法名> (<件全名>)」；件全名必带点（module.Class.method）——
+#: 否则 Python 回溯里的「Traceback (most recent call last):」会被当成件名行，
+#: 把待判定的例顶掉（判定词随后落到别的 id 上）。
+_START_RE = re.compile(r'^\S+ \((?P<fid>[^)]+\.[^)]+)\)')
+_RESULT_RE = re.compile(r'\.\.\. (ok|FAIL|ERROR|skipped|expected failure|unexpected success)')
+#: 主题色尾随码（unittest 在 TTY 下把判定词包上色码；解析前剥掉）。
+_ANSI_RE = re.compile(r'\x1b\[[0-9;]*m')
+#: **判定词单独成行**那一行（unittest 的判定只写判定词：ok／FAIL／ERROR／
+#: skipped '…'／expected failure／unexpected success）。
+_VERDICT_RE = re.compile(r'^(ok|FAIL|ERROR|skipped.*|expected failure.*|unexpected success.*)$')
+
+def _verdict_of(word: str) -> str:
+    """判定词→读数（口径照旧：expected failure 记 ok；skipped 记 SKIP；其余 FAIL）。"""
+    if word in ('ok', 'expected failure'):
+        return 'ok'
+    if word == 'skipped' or word.startswith('skipped '):
+        return 'SKIP'
+    return 'FAIL'
 
 def _parse_verbose(stdout: str) -> list[tuple[str, str]]:
-    """解析 unittest -v 输出为「测试全名→ok/FAIL/SKIP」表（不 import 测试件）。"""
+    """解析 unittest -v 输出为「测试全名→ok/FAIL/SKIP」表（不 import 测试件）。
+
+    **判定词可能在「... 」分隔符之后的另一行**：unittest 先写「... 」，测试自己的
+    输出（多行 docstring 的余行／引擎日志）插在中间，判定词才落到后面的行上——
+    旧口径只认同行，於是这一类件被判成「整件没起来」（0 例解析）。
+
+    故：同行判定照旧认；另认「判定词单独成行」那一行（同一测试块里以最后一个为准
+    ——判定是 unittest 写在该测试块末尾的）。真 FAIL／ERROR 照旧记红；解析不出的行
+    照旧不记。
+    """
     out: list[tuple[str, str]] = []
     pending = ''
-    for line in stdout.splitlines():
+    candidate = ''
+    for raw in stdout.splitlines():
+        line = _ANSI_RE.sub('', raw)
         m = _START_RE.match(line.strip())
         if m:
+            if pending and candidate:
+                out.append((pending, candidate))
             pending = m.group('fid')
+            candidate = ''
         r = _RESULT_RE.search(line)
         if r and pending:
-            word = r.group(1)
-            verdict = 'ok' if word in ('ok', 'expected failure') else 'SKIP' if word == 'skipped' else 'FAIL'
-            out.append((pending, verdict))
+            out.append((pending, _verdict_of(r.group(1))))
             pending = ''
+            candidate = ''
+            continue
+        v = _VERDICT_RE.match(line.strip())
+        if v and pending:
+            candidate = _verdict_of(v.group(1))
+    if pending and candidate:
+        out.append((pending, candidate))
     return out
 
 def _run_file_verbose(rel: str, import_keys: list[str]) -> tuple[bool, list[tuple[str, str]], str]:

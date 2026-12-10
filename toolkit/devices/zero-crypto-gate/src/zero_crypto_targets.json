@@ -70,7 +70,8 @@
     ["governance_provider_adapter", "governance_auth"],
     ["governance_replica", "governance_integration"],
     ["governance_auth", "governance_ledger"],
-    ["governance_auth", "governance_replica"]
+    ["governance_auth", "governance_replica"],
+    ["governance_replica", "desk_wake"]
   ],
   "ref_policy": {
     "package_ref": "single_reconcile_request",

@@ -29,6 +29,30 @@ EXTERNAL_ARTIFACTS = REPO_ROOT.parent / 'experiments' / 'rigs' / 'redesign-2026-
 from run_zero_crypto_gate import main as run_gate_main
 from zero_crypto_gate import DEFAULT_REF_POLICY, LAYER_ORDER, GateConfig, GateConfigError, OpaqueRef, RefInputError, RefKind, RefObservation, SqliteCheckpointStore, TargetSpec, check_ref_conflicts, load_gate_config, main as ref_gate_main, run_layered_gate, validate_ref_policy
 
+def _declared_local_files(config, target_labels) -> set:
+    """清单声明的本地边**带进来的**件（目标包之外的本地件）——按 dependency_roots 现算。
+
+    清单（allowed_local_edges）声明一条边，闸就会顺着那条边把边指向的本地模块也扫进本地
+    import 闭包（如 governance_replica→desk_wake ⇒ 唤醒面那件 py/desk_wake.py）。
+    这里照闸的取法（root/<标签>.py ＝ root/<标签>/__init__.py ＝ root/<标签>/）现算那些件，
+    **不写死件数**——清单改一条边，期望跟着清单走。
+    """
+    out = set()
+    for _frm, to in config.allowed_local_edges:
+        if to in target_labels:
+            continue
+        for root in config.dependency_roots:
+            single = root / f'{to}.py'
+            package = root / to
+            if single.is_file():
+                out.add(single.resolve())
+                break
+            if package.is_dir():
+                out.update(path.resolve() for path in package.rglob('*.py') if path.is_file())
+                break
+    return out
+
+
 class GateLayerTests(unittest.TestCase):
 
     def setUp(self) -> None:
@@ -269,7 +293,16 @@ class GateLayerTests(unittest.TestCase):
         expected_python_files = {path.resolve() for target in expected_targets for path in target.rglob('*.py') if path.is_file()}
         result = run_layered_gate(config)
         self.assertTrue(result.ok, result.findings)
-        self.assertEqual(result.counts['files_scanned'], len(expected_python_files))
+        # 扫描件数＝**目标包的 .py 件数 ＋ 清单声明的本地边带进来的件**（按清单现算，不写死件数）：
+        # 清单声明了 governance_replica→desk_wake 这条本地边 ⇒ 唤醒面那件（py/desk_wake.py）
+        # 进了本地 import 闭包，闸会连它一起扫（故比目标包的件数多 1）。
+        declared_extra = _declared_local_files(config, {target.name for target in expected_targets})
+        expected_all = expected_python_files | declared_extra
+        self.assertEqual(
+            result.counts['files_scanned'], len(expected_all),
+            f'扫描件数应＝目标包的 .py 件数（{len(expected_python_files)}）＋清单声明的本地边带进来的件'
+            f'（{len(declared_extra)}：{sorted(str(p) for p in declared_extra)}）＝{len(expected_all)} 件',
+        )
         provider_root = _wake.path('governance_provider_adapter_src') / 'governance_provider_adapter'
         provider_artifacts = {(provider_root / name).resolve() for name in ('provider-v4.schema.json', 'provider-v4.golden.json')}
         candidate_artifacts = set(config.schema_files) | set(config.golden_files)
