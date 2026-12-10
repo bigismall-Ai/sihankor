@@ -26,10 +26,8 @@ import tempfile
 import unittest
 from pathlib import Path
 REPO = _wake.project_dir()
-TEST_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / 'py'))
-if str(TEST_DIR) not in sys.path:
-    sys.path.insert(0, str(TEST_DIR))
+sys.path.insert(0, str(_wake.path('runtime_tests_fixtures')))
 import enforcement_registry as er
 import lease as lease_mod
 import ledgerdb
@@ -42,8 +40,8 @@ from page_ledger.store import PageStore
 from page_ledger.writer import _mode_policy_doc
 LEASE_POLICY_PATH = REPO / 'core' / 'law' / 'lease-policy.toml'
 TASKBOOK_POLICY_PATH = REPO / 'core' / 'law' / 'taskbook-policy.toml'
-DEFAULT_LEASE = REPO / 'core' / 'law' / 'lease.ndjson'
-DEFAULT_RUNS = REPO / 'core' / 'law' / 'taskbook-runs.ndjson'
+DEFAULT_LEASE = _wake.path('lease')
+DEFAULT_RUNS = _wake.path('taskbook_runs')
 LEGACY_SUFFIXES = ('-wal', '-shm', '-journal')
 ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_LEDGER_HOME', SESSION_MODE_ENV, 'SIH_PAGE_LEDGER', 'SIH_PAGE_LEDGER_READ', 'SIH_SIGNOFF_PAGE_LEDGER', 'SIH_SIGNOFF_PAGE_READ', 'SIH_LEDGER_WRITE_AUTHORIZED', 'SIH_LEDGER_CUTOVER_AUTHORIZED', 'SIH_LEDGER_WRITER_REHEARSAL', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE', 'SIH_EYE_OFFLINE')
 
@@ -400,7 +398,7 @@ class WorkKeyPageProof(PageOnlyBase):
 
     def test_dispatch_emits_page_before_row_carries_work_key(self) -> None:
         import ast as _ast
-        source = (REPO / 'py' / 'taskbook.py').read_text(encoding='utf-8')
+        source = _wake.path('taskbook_src').read_text(encoding='utf-8')
         tree = _ast.parse(source)
         funcs = [node for node in tree.body if isinstance(node, _ast.FunctionDef) and node.name == 'dispatch']
         self.assertEqual(len(funcs), 1, 'dispatch 应恰一个')
@@ -431,6 +429,7 @@ class WorkKeyPageProof(PageOnlyBase):
             self.assertIsNotNone(guard, f'{label} 应在闸分支内')
             test_src = _ast.get_source_segment(source, guard.test) or ''
             self.assertIn('verdict', test_src, f'{label} 的守卫应判闸 verdict')
-            self.assertIn('"pass"', test_src, f'{label} 的守卫应判 verdict==pass')
+            constants = [n.value for n in _ast.walk(guard.test) if isinstance(n, _ast.Constant)]
+            self.assertIn('pass', constants, f'{label} 的守卫应判 verdict==pass')
 if __name__ == '__main__':
     unittest.main()
