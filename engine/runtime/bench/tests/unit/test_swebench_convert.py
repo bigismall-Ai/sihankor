@@ -284,7 +284,7 @@ class TestSmokeSpread(unittest.TestCase):
 
 class TestDeliveredArtifacts(unittest.TestCase):
     """交付物自检：coverage.json／smoke20.json 在场且合口径（缺件则跳过）。"""
-    SWEBENCH_DIR = ROOT / 'bench' / 'swebench'
+    SWEBENCH_DIR = _wake.path('bench_data') / 'swebench'
 
     @unittest.skipUnless((SWEBENCH_DIR / 'coverage.json').is_file(), 'coverage.json 不在场（未跑镜像映射器）')
     def test_coverage_artifact(self) -> None:

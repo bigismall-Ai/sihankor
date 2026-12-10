@@ -42,9 +42,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-#: 题库目录（bench/）与仓根。
-BENCH_DIR = Path(__file__).resolve().parents[1]
-REPO = BENCH_DIR.parent
+import desk_wake as _wake
+
+#: 题库数据根（登记键 ``bench_data``）与项目目录（总台唤醒时给）。
+BENCH_DIR = _wake.path('bench_data')
+REPO = _wake.project_dir(Path(__file__))
 
 #: 官方数据集名（缺省；官方 harness 的 `--dataset_name` 形）。
 DEFAULT_DATASET = "princeton-nlp/SWE-bench_Verified"
