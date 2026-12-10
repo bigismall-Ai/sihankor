@@ -84,11 +84,15 @@ _TEST_DIR = Path(__file__).resolve().parent
 if str(_TEST_DIR) not in sys.path:
     sys.path.insert(0, str(_TEST_DIR))
 from _ledger_mode import ModeSwitch as _ModeSwitch
+from _ledger_mode import session_pin as _session_pin
 
 def _pin_legacy_mode(testcase) -> None:
     switch = _ModeSwitch()
     testcase.addCleanup(switch.close)
     switch._install({'read_mode': 'legacy', 'write_mode': 'legacy_only'})
+    pin = _session_pin(read_mode='legacy', write_mode='legacy_only', ticket='t16h-lease-cancel-db-runs')
+    pin.__enter__()
+    testcase.addCleanup(pin.__exit__, None, None, None)
 
 class LeaseCancelDbRunsTest(unittest.TestCase):
     """S3c 考题面：在跑会话判定切库（DB 优先／文件回退／坏库失败关闭）。"""
@@ -122,7 +126,8 @@ class LeaseCancelDbRunsTest(unittest.TestCase):
         self.assertTrue(self.db.is_file(), '库文件没落盘')
 
     def _write_file_dispatched(self, repo: Path, run_id: str, session_pid: int) -> None:
-        path = repo / 'core' / 'law' / 'taskbook-runs.ndjson'
+        path = repo / str(self.policy['wiring']['taskbook_runs_path'])
+        path.parent.mkdir(parents=True, exist_ok=True)
         row = self._payload(run_id, session_pid)
         with path.open('a', encoding='utf-8') as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + '\n')

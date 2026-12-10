@@ -82,6 +82,10 @@ def _pin_legacy_mode(testcase) -> None:
     switch = _ModeSwitch()
     testcase.addCleanup(switch.close)
     switch._install({'read_mode': 'legacy', 'write_mode': 'legacy_only'})
+    # 会话形态也显式钉成本件要测的那条路（子进程同样继承）；不吃沙盒会话的继承值。
+    pin = _session_pin(read_mode='legacy', write_mode='legacy_only', ticket='t16h-lease-cancel')
+    pin.__enter__()
+    testcase.addCleanup(pin.__exit__, None, None, None)
 
 class _DbIsolation(unittest.TestCase):
     """库路隔离：SIH_LEDGER_DB 指临时库——既有考题零写生产库（断言不变）。"""
@@ -162,7 +166,8 @@ class LeaseCancelTest(_DbIsolation):
             repo = _sandbox(tmp)
             wt, row = _site(repo, tmp)
             run = {'run_id': row['run_id'], 'event': 'dispatched', 'ts': '2026-12-01T00:00:00Z', 'spec_path': 'spec.md', 'spec_sha256': '0' * 64, 'branch': row['branch'], 'worktree': str(wt), 'backend': 'test', 'seat': 'test', 'session_pid': __import__('os').getpid(), 'output_file': 'out.txt', 'note': 'running fixture', 'steps': []}
-            taskbook.append_run_event(run, repo / 'core' / 'law' / 'taskbook-runs.ndjson', taskbook.load_policy(TB_POLICY_PATH))
+            tb_policy = taskbook.load_policy(TB_POLICY_PATH)
+            taskbook.append_run_event(run, repo / str(tb_policy['runs']['path']), tb_policy)
             policy = lease.load_policy(POLICY_PATH)
             with self.assertRaises(lease.LeaseError) as ctx:
                 lease.cancel(row['lease_id'], policy=policy, repo=repo, reason='running')
