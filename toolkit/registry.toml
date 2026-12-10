@@ -11,6 +11,7 @@ layout = "both"
 
 [devices]
 assay-support = "assay_support_src"
+bench = "file_py_plan_remains_py"
 certificates = "file_py_certificates_py"
 chat = "file_py_chat_worker_py"
 cli = "sih_src"
