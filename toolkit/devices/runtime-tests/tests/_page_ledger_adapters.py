@@ -22,6 +22,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest import mock
 from _shared_lock import shared_test_lock
@@ -39,7 +40,12 @@ DEFAULT_LEDGER_GATE = _wake.path('gate_ledger')
 DEFAULT_LEDGER_LEASE = _wake.path('lease')
 DEFAULT_LEDGER_RUNS = _wake.path('taskbook_runs')
 KEY = 'ab' * 32
-ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE')
+ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_PAGE_LEDGER', 'SIH_LEDGER_HOME', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE', 'SIH_LEDGER_MODE_SESSION')
+
+def fresh_ts(offset_seconds: int=0) -> str:
+    """相对当前时间生成的「新鲜」时间戳（跨日运行不撞 48 小时 pending 过期窗）。"""
+    stamp = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(seconds=offset_seconds)
+    return stamp.strftime('%Y-%m-%dT%H:%M:%SZ')
 
 class AdapterBase(unittest.TestCase):
     """共用夹具：临时库/页根/抽屉根，全部经环境指路；收尾逐键还原环境。"""
@@ -63,6 +69,9 @@ class AdapterBase(unittest.TestCase):
         self._mode_switch = ModeSwitch()
         self.addCleanup(self._mode_switch.close)
         self.addCleanup(self._restore_env)
+        # 跑测器按 __wake__.ledger=sandbox 注入会话票（dual_write/page_ledger）；夹具自带
+        # 沙箱模式面（ModeSwitch），会话票若留着会盖过夹具——清掉，让夹具的环境与它注入的一致。
+        self.setenv('SIH_LEDGER_MODE_SESSION', None)
         self.setenv('SIH_LEDGER_DB', str(self.db))
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)
         self.taskbook_policy = taskbook.load_policy(TASKBOOK_POLICY_PATH)
@@ -138,9 +147,11 @@ class AdapterBase(unittest.TestCase):
         with mock.patch.dict(os.environ, {'SIH_LEDGER_CUTOVER_AUTHORIZED': '1'}):
             return freeze_old_ledger(db_path=self.db, root=self.page_root, by='moc')
 
-    def lease_draft(self, lease_id: str, event: str='sealed', *, worktree: str='/tmp/wt-adapt', note: str='适配器考题') -> dict:
-        return {'lease_id': lease_id, 'event': event, 'ts': '2026-12-03T00:00:00Z', 'branch': 'law/adapt', 'base_commit': '0' * 40, 'worktree': worktree, 'holder': 'test', 'sealed_at': '2026-12-03T00:00:00Z', 'run_id': 'run-adapt', 'note': note}
+    def lease_draft(self, lease_id: str, event: str='sealed', *, worktree: str='/tmp/wt-adapt', note: str='适配器考题', ts: str|None=None) -> dict:
+        stamp = ts or '2026-12-03T00:00:00Z'
+        return {'lease_id': lease_id, 'event': event, 'ts': stamp, 'branch': 'law/adapt', 'base_commit': '0' * 40, 'worktree': worktree, 'holder': 'test', 'sealed_at': stamp, 'run_id': 'run-adapt', 'note': note}
 
-    def run_draft(self, run_id: str, event: str='dispatched') -> dict:
-        return {'run_id': run_id, 'event': event, 'ts': '2026-12-03T00:01:00Z', 'spec_path': '/tmp/spec-adapt.md', 'spec_sha256': 'f' * 64, 'branch': 'law/adapt', 'worktree': '/tmp/wt-adapt', 'backend': 'local', 'seat': 'G', 'session_pid': 424242, 'output_file': '/tmp/out-adapt.md', 'note': '适配器考题', 'steps': []}
+    def run_draft(self, run_id: str, event: str='dispatched', *, ts: str|None=None) -> dict:
+        stamp = ts or '2026-12-03T00:01:00Z'
+        return {'run_id': run_id, 'event': event, 'ts': stamp, 'spec_path': '/tmp/spec-adapt.md', 'spec_sha256': 'f' * 64, 'branch': 'law/adapt', 'worktree': '/tmp/wt-adapt', 'backend': 'local', 'seat': 'G', 'session_pid': 424242, 'output_file': '/tmp/out-adapt.md', 'note': '适配器考题', 'steps': []}
 

@@ -19,7 +19,7 @@ import lease
 import ledgerdb
 import taskbook
 from page_ledger import writer
-from _page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS
+from _page_ledger_adapters import DEFAULT_LEDGER_LEASE, DEFAULT_LEDGER_RUNS, fresh_ts
 from _page_ledger_readover import ReadoverBase
 
 class B18MergedReadProjection(ReadoverBase):
@@ -29,21 +29,21 @@ class B18MergedReadProjection(ReadoverBase):
         self.flag_on()
         self.seed_genesis()
         self._mode_switch.write_only_off()
-        old_lease = self.lease_draft('ls-b18-archive')
-        old_run = self.run_draft('r-b18-archive')
+        old_lease = self.lease_draft('ls-b18-archive', ts=fresh_ts())
+        old_run = self.run_draft('r-b18-archive', ts=fresh_ts(1))
         old_gate = er.append_ledger_row({'B18旧档': 'ok'})
         lease.append_event(old_lease, DEFAULT_LEDGER_LEASE, self.lease_policy)
         taskbook.append_run_event(old_run, DEFAULT_LEDGER_RUNS, self.taskbook_policy)
         self.freeze_ledger()
         self.flag_on()
         page_policy = writer.load_policy()
-        live_lease = self.lease_draft('ls-b18-archive', event='returned')
-        live_run = self.run_draft('r-b18-archive', event='merged')
-        live_gate = er._gate_page_draft({'ts': '2026-12-06T00:00:00Z', 'commit': old_gate['commit'], 'dirty': False, 'gates': {'B18活动页': 'ok'}, 'gates_sha': 'b18-live-gates-sha'})
+        live_lease = self.lease_draft('ls-b18-archive', event='returned', ts=fresh_ts(2))
+        live_run = self.run_draft('r-b18-archive', event='merged', ts=fresh_ts(3))
+        live_gate = er._gate_page_draft({'ts': fresh_ts(4), 'commit': old_gate['commit'], 'dirty': False, 'gates': {'B18活动页': 'ok'}, 'gates_sha': 'b18-live-gates-sha'})
         for draft in (lease._lease_page_draft(live_lease), taskbook._taskbook_page_draft(live_run), live_gate):
             writer.emit(root=self.page_root, policy=page_policy, **draft)
         if live_dispatched:
-            live = self.run_draft('r-b18-live')
+            live = self.run_draft('r-b18-live', ts=fresh_ts(5))
             live['session_pid'] = os.getpid()
             writer.emit(root=self.page_root, policy=page_policy, **taskbook._taskbook_page_draft(live))
         return {'old_lease': old_lease, 'old_run': old_run, 'old_gate': old_gate, 'live_lease': live_lease, 'live_run': live_run, 'live_gate': live_gate}
@@ -86,8 +86,8 @@ class B18MergedReadProjection(ReadoverBase):
         self.flag_on()
         self.seed_genesis()
         self._mode_switch.write_only_off()
-        old_lease = self.lease_draft('ls-b18-archive-only')
-        old_run = self.run_draft('r-b18-archive-only')
+        old_lease = self.lease_draft('ls-b18-archive-only', ts=fresh_ts())
+        old_run = self.run_draft('r-b18-archive-only', ts=fresh_ts(1))
         old_gate = er.append_ledger_row({'B18仅档案': 'ok'})
         lease.append_event(old_lease, DEFAULT_LEDGER_LEASE, self.lease_policy)
         taskbook.append_run_event(old_run, DEFAULT_LEDGER_RUNS, self.taskbook_policy)
