@@ -50,6 +50,12 @@ def _sandbox(tmp: Path) -> Path:
 def _policy_text(root: Path) -> str:
     return (root / 'core' / 'law' / 'lesion-policy.toml').read_text(encoding='utf-8')
 
+def _ledger(root: Path) -> Path:
+    """病灶账位按政策件 [ledger].path 取（沙箱根＋声明位；不写死老位串）。"""
+    path = lesion.ledger_path(root, lesion.load_policy(root / 'core' / 'law' / 'lesion-policy.toml'))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
 def _write_policy(root: Path, text: str) -> None:
     (root / 'core' / 'law' / 'lesion-policy.toml').write_text(text, encoding='utf-8')
 
@@ -90,7 +96,7 @@ class TestLesionPolicyLoad(unittest.TestCase):
             lesion.load_policy(self.root / 'core' / 'law' / 'lesion-policy.toml')
         self.assertIn('闭集', str(ctx.exception))
         _write_policy(self.root, text)
-        ledger = self.root / 'core' / 'law' / 'lesions.ndjson'
+        ledger = _ledger(self.root)
         ledger.write_text(json.dumps({'id': 'le-bad', 'event': 'reported', 'source': 'not-a-source', 'evidence_ref': 'x:1', 'found_at': '2026-11-20T00:00:00Z', 'state': 'open', 'prev_state': '', 'note': '', 'ts': '2026-11-20T00:00:00Z', 'prev': '0000000000000000', 'hash': '0' * 16}, ensure_ascii=False) + '\n', encoding='utf-8')
         policy = lesion.load_policy(self.root / 'core' / 'law' / 'lesion-policy.toml')
         rows, problems = lesion.load_ledger(ledger, policy)
@@ -113,7 +119,7 @@ class TestLesionPolicyLoad(unittest.TestCase):
         self.assertIn('字段闭集', str(ctx.exception))
         _write_policy(self.root, text)
         policy = lesion.load_policy(self.root / 'core' / 'law' / 'lesion-policy.toml')
-        ledger = self.root / 'core' / 'law' / 'lesions.ndjson'
+        ledger = _ledger(self.root)
         base = {'id': 'le-x', 'event': 'reported', 'source': 'human-report', 'evidence_ref': 'x:1', 'found_at': '2026-11-20T00:00:00Z', 'state': 'open', 'prev_state': '', 'note': '', 'ts': '2026-11-20T00:00:00Z', 'prev': '0000000000000000', 'hash': '0' * 16}
         extra = dict(base, oops=1)
         missing = {k: v for k, v in base.items() if k != 'note'}
@@ -157,7 +163,7 @@ class TestLesionStateMachine(unittest.TestCase):
         with self.assertRaises(lesion.LesionError) as ctx:
             lesion.mark(root=self.root, lesion_id=lid, state='not-a-state')
         self.assertIn('闭集', str(ctx.exception))
-        ledger = self.root / 'core' / 'law' / 'lesions.ndjson'
+        ledger = _ledger(self.root)
         rows, problems = lesion.load_ledger(ledger, policy)
         self.assertEqual(problems, [], problems)
         self.assertEqual(len(rows), 3, rows)
@@ -173,7 +179,7 @@ class TestLesionStateMachine(unittest.TestCase):
         with self.assertRaises(lesion.LesionError) as ctx:
             lesion.report(root=self.root, source='model-coverage-yellow', evidence='core/law/model-coverage.toml#unit/tool-alpha', note='越权代写')
         self.assertIn('人报', str(ctx.exception))
-        ledger = self.root / 'core' / 'law' / 'lesions.ndjson'
+        ledger = _ledger(self.root)
         self.assertFalse(ledger.exists(), '被拒的报不得落账')
         ok = lesion.report(root=self.root, source='human-report', evidence='runtime/tests/test_lesion.py:④', note='带证据的人报')
         self.assertTrue(ok['evidence_ref'])
@@ -198,7 +204,7 @@ class TestLesionAggregate(unittest.TestCase):
         self.assertEqual(by_source.get('model-coverage-yellow'), fix['yellow'], by_source)
         self.assertEqual(by_source.get('registry-broken'), fix['broken'], by_source)
         self.assertEqual(by_source.get('human-report'), fix['human'], by_source)
-        ledger = self.root / 'core' / 'law' / 'lesions.ndjson'
+        ledger = _ledger(self.root)
         ledger_rows, problems = lesion.load_ledger(ledger, lesion.load_policy(self.root / 'core' / 'law' / 'lesion-policy.toml'))
         self.assertEqual(problems, [], problems)
         self.assertEqual(len(ledger_rows), fix['human'], '机器路病灶不得拷进账')

@@ -34,11 +34,15 @@ _TEST_DIR = Path(__file__).resolve().parent
 if str(_TEST_DIR) not in sys.path:
     sys.path.insert(0, str(_TEST_DIR))
 from _ledger_mode import ModeSwitch as _ModeSwitch
+from _ledger_mode import session_pin as _session_pin
 
 def _pin_legacy_mode(testcase) -> None:
     switch = _ModeSwitch()
     testcase.addCleanup(switch.close)
     switch._install({'read_mode': 'legacy', 'write_mode': 'legacy_only'})
+    pin = _session_pin(read_mode='legacy', write_mode='legacy_only', ticket='t16h-lease-ledger-db')
+    pin.__enter__()
+    testcase.addCleanup(pin.__exit__, None, None, None)
 
 class LeaseLedgerDbBase(unittest.TestCase):
     """共用夹具：tmp 库路（SIH_LEDGER_DB 指临时库）＋仓内政策件。"""

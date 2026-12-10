@@ -71,6 +71,8 @@ class AdapterBase(unittest.TestCase):
         self.addCleanup(self._restore_env)
         # 跑测器按 __wake__.ledger=sandbox 注入会话票（dual_write/page_ledger）；夹具自带
         # 沙箱模式面（ModeSwitch），会话票若留着会盖过夹具——清掉，让夹具的环境与它注入的一致。
+        # 会话模式覆盖是登记过的唯一通道；夹具自己不吃继承来的会话形态——
+        # 模式一律由本夹具的 ModeSwitch（沙箱政策件 [page.mode]）显式声明。
         self.setenv('SIH_LEDGER_MODE_SESSION', None)
         self.setenv('SIH_LEDGER_DB', str(self.db))
         self.lease_policy = lease.load_policy(LEASE_POLICY_PATH)

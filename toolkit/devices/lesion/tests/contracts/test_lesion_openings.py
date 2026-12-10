@@ -21,6 +21,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import desk_gateway as _desk
+import lesion
 REPO = _wake.project_dir(Path(__file__))
 TOOL = 'lesion'
 LAW_PARTS = Path(_wake.rel('core_law')).parts
@@ -154,7 +155,9 @@ class HumanFaceTest(OpeningsBase):
 
     def test_31_human_rejects_ledger_row_outside_closed_set(self):
         """负例（真能杀）：账行 source 越闭集即红（退 1）——不许静默吞掉。"""
-        ledger = self.root.joinpath(*LAW_PARTS, 'lesions.ndjson')
+        policy = lesion.load_policy(self.root / 'core' / 'law' / 'lesion-policy.toml')
+        ledger = lesion.ledger_path(self.root, policy)
+        ledger.parent.mkdir(parents=True, exist_ok=True)
         ledger.write_text(_human_row('le-fix-02', source='not-a-source'), encoding='utf-8')
         res = self.run_face('human')
         self.assertEqual(res['exit'], 1, res['stdout'])

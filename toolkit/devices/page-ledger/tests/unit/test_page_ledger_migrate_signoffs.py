@@ -51,7 +51,7 @@ POLICY = load_policy()
 TS = MS.LEGACY_TS
 BATCH = MS.LEGACY_BATCH_ID
 REAL_LEDGER = _wake.path('signoffs')
-REAL_PACKET_DIRS = (_wake.path('file_generated_model_signoff_packets'), REPO / 'generated' / 'model' / 'signoff-evidence-packets')
+REAL_PACKET_DIRS = (_wake.path('file_generated_model_signoff_packets'), _wake.path('file_generated_model_signoff_evidence_packets'))
 REAL_MANDATES = _wake.path('sign_mandates')
 REAL_SCOPE = _wake.path('core_law') / 'signoff-approval-scope.toml'
 SCOPE_APPROVED_AT = '2026-12-03'
@@ -420,7 +420,7 @@ class MigrateRealLedgerTest(unittest.TestCase):
         cls.rows = _load_rows(REAL_LEDGER)
         cls.digests = [SP.legacy_line_digest(row) for row in cls.rows]
         cls.retracted_rows, _src, _fail = SP._row_retractions(cls.rows)
-        cls.result = MS.migrate(ledger_path=REAL_LEDGER, root=cls.root, policy=POLICY, verify=True, packet_dirs=REAL_PACKET_DIRS, mandate_ledger=REAL_MANDATES)
+        cls.result = MS.migrate(ledger_path=REAL_LEDGER, root=cls.root, policy=POLICY, verify=True, packet_dirs=REAL_PACKET_DIRS, mandate_ledger=REAL_MANDATES, approval_scope_path=REAL_SCOPE)
         cls.store = PageStore(cls.root, policy=POLICY)
         cls.pages = [p for p in cls.store.iter_pages() if p['kind'] in SP.PAGE_KINDS]
 
@@ -576,9 +576,12 @@ class MigrateRealLedgerTest(unittest.TestCase):
         """影子对账零差：旧 check 与页 verifier 同绿（GRA-14 翻面证据）。"""
         import os
         import signoff as S
+        # check 会把归因行追加到**传入的**旧账尾；传沙箱副本，真账只读（R252）。
+        ledger_copy = self.tmp / 'real-ledger-copy.ndjson'
+        ledger_copy.write_bytes(REAL_LEDGER.read_bytes())
         os.environ['SIH_LEDGER_HOME'] = str(self.root)
         try:
-            report = S.page_shadow_reconcile(root=self.root, packet_dirs=REAL_PACKET_DIRS, mandate_ledger=REAL_MANDATES)
+            report = S.page_shadow_reconcile(root=self.root, ledger_path=ledger_copy, packet_dirs=REAL_PACKET_DIRS, mandate_ledger=REAL_MANDATES)
         finally:
             os.environ.pop('SIH_LEDGER_HOME', None)
         self.assertEqual(report['old_problems'], [])
