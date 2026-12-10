@@ -303,9 +303,10 @@ class Registry:
 
         命中规则（R332 起）：①等于某文件键的 ``current``；②老名对照表里 ``old``
         全等，或 ``old`` 作目录前缀带余段（取最长）；③落在某目录键的 ``current``
-        之下（取最长前缀）。命中后用该键解析（环境变量覆盖、布局切换、封存状态
-        都跟着键走；封存键走 ``blocked_key``，不兜底成字面路径）。并列 →
-        ``declared_ambiguous`` 失败关闭，消息列出并列键（先指明键再消费）。
+        之下（取最长前缀）。老名与现名同池比「最长」：活键 ``current`` 更长时按活键
+        （老名是兜底别名，不许顶掉还活着的现名）。命中后用该键解析（环境变量覆盖、
+        布局切换、封存状态都跟着键走；封存键走 ``blocked_key``，不兜底成字面路径）。
+        并列 → ``declared_ambiguous`` 失败关闭，消息列出并列键（先指明键再消费）。
         对不上任何键 → ``declared_unregistered`` 失败关闭。
 
         语义：**只解析不查件**（同 :meth:`path`）——目标可能尚未落盘；调用方自己
@@ -317,27 +318,27 @@ class Registry:
         if not text or posix.is_absolute() or "\\" in text or ".." in posix.parts:
             raise PathregError("invalid_input", f"非法仓根相对串 {rel!r}")
         # ② 老名（R332：全等优先，其次老名作目录前缀带余段，多个命中取最长）。
+        # ③ 目录键最长前缀（现行规则）与老名同池比「最长」：活键现名（current）比
+        #    老名更长时按活键——别名是兜底，不许顶掉还活着的现名（实锤：老名
+        #    rust/sihankor-core 是 cache_cargo 现名 rust/sihankor-core/target 的前缀）。
         legacy = self._legacy_names
+        best_size = -1
+        best: list[tuple[str, str]] = []
+        legacy_size = -1
+        legacy_best: list[tuple[str, str]] = []
         if legacy:
             exact_key = legacy.get(text)
             if exact_key is not None:
                 return self.path(exact_key)
-            best_size = -1
-            best: list[tuple[str, str]] = []
             for old, key in legacy.items():
                 old_posix = PurePosixPath(old)
                 if old_posix in posix.parents:
                     remainder = "/".join(posix.parts[len(old_posix.parts):])
                     size = len(old_posix.parts)
-                    if size > best_size:
-                        best_size, best = size, [(key, remainder)]
-                    elif size == best_size:
-                        best.append((key, remainder))
-            if best:
-                return self._resolve_best(rel, best)
-        # ③ 目录键最长前缀（现行规则）。
-        best_size = -1
-        best: list[tuple[str, str]] = []
+                    if size > legacy_size:
+                        legacy_size, legacy_best = size, [(key, remainder)]
+                    elif size == legacy_size:
+                        legacy_best.append((key, remainder))
         for key, row in self._rows.items():
             current = PurePosixPath(str(row.get("current") or "."))
             if current == PurePosixPath("."):
@@ -354,7 +355,13 @@ class Registry:
                     best_size, best = size, [(key, remainder)]
                 elif size == best_size:
                     best.append((key, remainder))
+        if legacy_best and not best:
+            return self._resolve_best(rel, legacy_best)
+        if legacy_best and legacy_size > best_size:
+            return self._resolve_best(rel, legacy_best)
         if not best:
+            if legacy_best:
+                return self._resolve_best(rel, legacy_best)
             raise PathregError(
                 "declared_unregistered",
                 f"登记的仓根相对串 {rel!r} 对不上任何逻辑键（先加键再消费）",

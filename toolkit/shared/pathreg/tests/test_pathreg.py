@@ -249,6 +249,34 @@ class LegacyNameTableTest(unittest.TestCase):
             reg.resolve_declared('unknown/place.txt')
         self.assertEqual(ctx.exception.code, 'declared_unregistered')
 
+LIVE_PREFIX_FIXTURE_TOML = ('[[paths]]\nid = "live_dir"\nkind = "directory"\ncurrent = "rust/core/target"\nenv = "SIH_LIVE_DIR"\non_missing = "fail"\n\n'
+                            '[[paths]]\nid = "elsewhere"\nkind = "directory"\ncurrent = "moved/dir"\nenv = "SIH_ELSEWHERE"\non_missing = "fail"\n\n'
+                            '[[legacy_name]]\nold = "rust/core"\nkey = "elsewhere"\n')
+
+class LegacyLivePrefixTest(unittest.TestCase):
+    """活键现名比老名更长时按活键：别名是兜底，不许顶掉还活着的现名。"""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        (self.root / 'rust' / 'core' / 'target').mkdir(parents=True)
+        (self.root / 'moved' / 'dir').mkdir(parents=True)
+        self.reg = pathreg.Registry(self.root, registry_path=self._write_temp(LIVE_PREFIX_FIXTURE_TOML))
+
+    def _write_temp(self, text):
+        path = self.root / 'paths.toml'
+        path.write_text(text, encoding='utf-8')
+        return path
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_live_current_beats_shorter_legacy_prefix(self):
+        self.assertEqual(self.reg.resolve_declared('rust/core/target/x.toml'),
+                         self.reg.path('live_dir') / 'x.toml')
+        self.assertEqual(self.reg.resolve_declared('rust/core/other'), self.reg.path('elsewhere') / 'other')
+        self.assertEqual(self.reg.resolve_declared('rust/core'), self.reg.path('elsewhere'))
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
