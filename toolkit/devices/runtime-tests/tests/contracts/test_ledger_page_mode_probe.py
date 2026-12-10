@@ -27,23 +27,21 @@ import tempfile
 import unittest
 from pathlib import Path
 REPO = _wake.project_dir()
-TEST_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / 'py'))
-if str(TEST_DIR) not in sys.path:
-    sys.path.insert(0, str(TEST_DIR))
+sys.path.insert(0, str(_wake.path('runtime_tests_fixtures')))
 import enforcement_registry as er
 import lease as lease_mod
 import ledgerdb
 import signoff as signoff_mod
 import taskbook as taskbook_mod
-import test_page_ledger_signoff_pages as _spt
+import _page_ledger_signoff_pages as _spt
 from page_ledger.migrate import freeze as freeze_old_ledger
 from page_ledger.migrate import migrate as migrate_old_ledger
 from page_ledger.policy import SESSION_MODE_ENV
 LEASE_POLICY_PATH = REPO / 'core' / 'law' / 'lease-policy.toml'
 TASKBOOK_POLICY_PATH = REPO / 'core' / 'law' / 'taskbook-policy.toml'
-DEFAULT_LEASE = REPO / 'core' / 'law' / 'lease.ndjson'
-DEFAULT_RUNS = REPO / 'core' / 'law' / 'taskbook-runs.ndjson'
+DEFAULT_LEASE = _wake.path('lease')
+DEFAULT_RUNS = _wake.path('taskbook_runs')
 LEGACY_SUFFIXES = ('-wal', '-shm', '-journal')
 ENV_KEYS = ('SIH_LEDGER_DB', 'SIH_LEDGER_HOME', SESSION_MODE_ENV, 'SIH_PAGE_LEDGER', 'SIH_PAGE_LEDGER_READ', 'SIH_SIGNOFF_PAGE_LEDGER', 'SIH_SIGNOFF_PAGE_READ', 'SIH_LEDGER_WRITE_AUTHORIZED', 'SIH_LEDGER_CUTOVER_AUTHORIZED', 'SIH_LEDGER_WRITER_REHEARSAL', 'SIH_BATCH_ID', 'SIH_SESSION_ID', 'SIH_DRAWER_KEY', 'SIH_DRAWER_ROOT', 'SIH_DRAWER_KEY_FILE')
 
@@ -195,7 +193,7 @@ class FullPageModeProbe(ProbeBase):
         self.assertEqual(counter['opens'], 0, f"窗外场景打开了旧账文件（豁免只给 signoff.check）：{counter['hits'][:4]}")
         exempt_total = sum((e['max_opens'] for e in AUDIT_EXEMPT.values()))
         counter = self._probe()
-        signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir)
+        signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
         self.assertEqual(counter['opens'], exempt_total, f"signoff.check 窗内开旧库 {counter['opens']} 次 ≠ 豁免登记 {exempt_total} 次：{counter['hits'][:4]}")
 
     def test_signoff_read_face_gate_refuses_without_opening_old_ledger(self) -> None:
@@ -285,7 +283,7 @@ class ExemptTableRegression(ProbeBase):
         try:
             pol, packet_dir, ledger = self._setup_for_probe()
             counter = self._probe()
-            signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir)
+            signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
             self.assertGreater(counter['opens'], 0, '无豁免时 check 的归因读旧账应被探针抓到')
         finally:
             AUDIT_EXEMPT.update(saved)
@@ -302,7 +300,7 @@ class ExemptTableRegression(ProbeBase):
         """窗内多开一次→红（check 归因读了 2 次 ≠ 登记 1 次）。"""
         pol, packet_dir, ledger = self._setup_for_probe()
         counter = self._probe()
-        signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir)
+        signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
         ledgerdb.connect(self.db, ledgerdb.load_policy()).close()
         exempt_total = sum((e['max_opens'] for e in AUDIT_EXEMPT.values()))
         self.assertGreater(counter['opens'], exempt_total, f"窗内多开一次（{counter['opens']}）≠ 豁免登记（{exempt_total}）→ 红")
@@ -328,7 +326,7 @@ class CheckPageModeRegression(ProbeBase):
         (packet_dir / f'{ph}.json').write_text(json.dumps(packet, ensure_ascii=False, sort_keys=True, indent=2) + '\n', encoding='utf-8')
         signoff_mod._append_event(ledger, _spt._human_event('0' * 16, ph))
         signoff_mod._append_event(ledger, {'kind': 'evidence_signed', 'packet_hash': 'ph:' + 'c' * 16, 'tier': 'D1', 'reason': '回归'})
-        problems, detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir)
+        problems, detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
         self.assertTrue(detail.get('page_mode'), '应在页账体检分支')
         self.assertEqual(problems, [], f"页账形态 check 应零红（修前每页红「政策件缺 [page] 段」）：{[p for p in problems if '页模型' in p][:3]}…")
 
@@ -341,7 +339,7 @@ class PageRootRequiredRegression(ProbeBase):
         self._mode_set(read_mode='page_ledger', write_mode='page_ledger_only')
         counter = self._probe()
         with self.assertRaises(Exception) as ctx:
-            signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy())
+            signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy(), evidence_packet_dir=self.tmp / 'evp')
         counter['active'] = False
         self.assertIn('无页根可审', str(ctx.exception))
         self.assertIn('R102.1', str(ctx.exception))
@@ -350,14 +348,14 @@ class PageRootRequiredRegression(ProbeBase):
     def test_page_mode_with_root_ok(self) -> None:
         self._seed_old_ledger()
         self._mode_set(read_mode='page_ledger', write_mode='page_ledger_only')
-        problems, detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy())
+        problems, detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy(), evidence_packet_dir=self.tmp / 'evp')
         self.assertTrue(detail.get('page_mode'), '应在页账体检分支')
 
     def test_legacy_mode_no_root_unchanged(self) -> None:
         self._seed_old_ledger()
         os.environ.pop('SIH_LEDGER_HOME', None)
         self._mode_set(read_mode='legacy', write_mode='legacy_only')
-        problems, _detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy())
+        problems, _detail = signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=signoff_mod.load_policy(), evidence_packet_dir=self.tmp / 'evp')
         self.assertIsInstance(problems, list, '旧路无页根照旧（不红）')
 if __name__ == '__main__':
     unittest.main()
