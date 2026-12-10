@@ -241,7 +241,12 @@ class TestInFlightEvents(PolicyCase):
 
     def test_gateway_lands_three_types_on_ledger(self):
         """网关侧旁路落账三型（账上可读出在途）。"""
-        tmp = Path(self.tmp.name)
+        # 沙箱位取**全路径**：self.tmp 已是 Path，.name 只是 basename——写成
+        # Path(self.tmp.name) 会变成相对路径，账本随子进程 cwd（跑测器起件 cwd
+        # ＝仓根）落到仓根（实测落出仓根 b42-*/ledger.ndjson）。
+        # 搬前 9e4407e4 同一处也这样写、同样落仓根（实测那棵树上跑这一件也出
+        # ?? b42-*/）⇒ 这毛病搬前就有，不是搬后引入；这里只把落点收回沙箱。
+        tmp = self.tmp
         ledger = Ledger(tmp / 'ledger.ndjson')
 
         class Provider:
