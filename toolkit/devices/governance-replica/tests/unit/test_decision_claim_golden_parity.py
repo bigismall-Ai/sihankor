@@ -11,15 +11,28 @@ H-01（收编第一批）：金标解码器收编成独立设备 ``decision-clai
 from __future__ import annotations
 import base64
 import json
+import os
 import unittest
 from pathlib import Path
 import desk_wake as _wake
 import desk_gateway as _desk
 from governance_replica.claims import DecisionClaimContract, decode_decision_claim
-REPO = _wake.project_dir(Path(__file__))
 #: 治理包目录（决策声明 schema/golden 所在）——按键取。
 CLAIMS_ROOT = _wake.path('governance_replica_src') / 'governance_replica'
-ARTIFACTS = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6'
+#: 金标对账的产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``），不按克隆深度猜：
+#: 参数缺或空即明拒——不 skip、不回退旧拼法、不向上找 workspace。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——金标对账的产物目录须由调用方给'
+        )
+    return Path(raw)
+
 
 class DecisionClaimGoldenParityTest(unittest.TestCase):
 
@@ -33,7 +46,7 @@ class DecisionClaimGoldenParityTest(unittest.TestCase):
         """经**总台**起「金标解码器」设备，取它的机器可读读数。"""
         res = _desk.spawn({
             'tool': 'decision-claim-golden-decode',
-            'argv': ['--claims-root', str(CLAIMS_ROOT), '--artifacts', str(ARTIFACTS)],
+            'argv': ['--claims-root', str(CLAIMS_ROOT), '--artifacts', str(_artifacts_root())],
             'timeout': 900,
         })
         streams = res.get('streams') or {}
