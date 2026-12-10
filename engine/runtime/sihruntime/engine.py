@@ -1377,7 +1377,7 @@ class Engine:
         交付能力面（工牌无 present＋task_done，判据照 _wrapup_notice 条件⑤）／
         工单已作废 → 不注入。
         """
-        if not {'present', 'task_done'}.issubset(set(agent.get('tools') or [])):
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
             return None
         if st.get('workorder_voided'):
             return None
@@ -1414,7 +1414,7 @@ class Engine:
         start = int(st.get('wrapup_nudge_turn') or 0)
         if start <= 0 or turn + 1 < start:
             return None
-        if not {'present', 'task_done'}.issubset(set(agent.get('tools') or [])):
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
             return None
         if st.get('workorder_voided'):
             return None
@@ -2972,7 +2972,7 @@ class Engine:
         判据住能力面工牌（数据件），代码零私设：不持有交付工具的步（调查步、
         验收步）不催它交付。
         """
-        return {'present', 'task_done'}.issubset(set(agent.get('tools') or []))
+        return {"present", "task_done"}.issubset(set(agent.get("tools") or []))
 
     @staticmethod
     def _attempt_start(s: Session) -> int:
@@ -4645,7 +4645,7 @@ class Engine:
         limit = self._accept_retry_max(st)
         if limit <= 0:
             return None
-        if not {'present', 'task_done'}.issubset(set(agent.get('tools') or [])):
+        if not {"present", "task_done"}.issubset(set(agent.get("tools") or [])):
             return None
         batches = judged_batches(s)
         if not batches:
