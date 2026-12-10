@@ -41,7 +41,7 @@ from page_ledger import signoff_pages as SP
 from page_ledger.errors import PageLedgerError
 from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
-from _page_ledger_signoff_pages import POLICY_META, _auto_event, _canon, _human_event, _retract_event, _sha16
+from _page_ledger_signoff_pages import POLICY_META, _auto_event, _canon, _d1_packet, _human_event, _retract_event, _sha16
 POLICY = load_policy()
 TS = '2026-12-03T00:00:00Z'
 
@@ -167,16 +167,6 @@ class MappingTableTest(unittest.TestCase):
             _draft(_retract_event('0' * 16, 'ev:' + 'c' * 16, 'human_signed', 'ph:' + '1' * 16))
         with self.assertRaises(PageLedgerError):
             SP.event_to_page_draft(row=_human_event('0' * 16, 'ph:' + '1' * 16), source='BAD', by='moc', via='signoff', ts=TS, batch_id=BATCH)
-
-def _d1_packet(pol: dict) -> dict:
-    """造一个能过四查的最小 D1 签核包（四查全部按旧面公式重算）。"""
-    identity_table = [['T-1', 'a', 'a']]
-    basis = {'facts': 1, 'identities_stable': 1, 'identities_digest': 'idx:' + _sha16(_canon(identity_table)), 'closure_digest': 'cl:' + _sha16(_canon([])), 'dedup_digest': 'dd:' + _sha16(_canon([])), 'lint_digest': 'gl:' + _sha16(_canon([])), 'rt_digest': 'rt:' + _sha16(_canon({})), 'neighbors_digest': 'nb:' + _sha16(_canon({'sim': None}))}
-    changes = [{'fact_id': 'T-1', 'kinds': ['gloss']}]
-    body = {'policy': {'id': pol['policy']['id'], 'version': pol['_version']}, 'tier': 'D1', 'disposition': 'packet', 'basis': basis, 'changes': changes}
-    packet = {'policy': body['policy'], 'tier': 'D1', 'tier_name': '方向类（测试包）', 'disposition': 'packet', 'basis': basis, 'changes': changes, 'change_detail': [], 'identity_table': identity_table, 'signals': {}, 'blast_closure': [], 'dedup_scan': [], 'gloss_lint': [], 'rt_four_check': {}, 'neighbors': {'sim': None}, 'packet_hash': 'ph:' + _sha16(_canon(body))}
-    packet['content_hash'] = 'pp:' + _sha16(_canon({k: v for k, v in packet.items() if k != 'content_hash'}))
-    return packet
 
 class RetractEffectiveSetTest(unittest.TestCase):
     """三、四：撤单生效集与一包一决（撤后重签绿／四负例红／跨 kind 双决红）。"""
