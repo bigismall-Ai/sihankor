@@ -3,7 +3,7 @@
 定位（P3-TESTKIT，ZCode R77.1-4 c）：进 git 的测试不直连设备、不拼路径；
 它按名字 import 本门面，从门面拿：
 
-    root()            -> 仓根（一律转发 boot.repo_root()，不自己从 __file__ 往上找）
+    root()            -> 仓根（一律转发根设备 boot.repo_root()，不自己从 __file__ 往上找）
     paths             -> pathreg.Registry 句柄（**唤醒面**给：惰性取已唤醒那一份，不自建第二套）
     tool(name)        -> 按名取命令句柄 {name, rel, path, interpreter}（转发 boot.tool()）
     call(name, argv)  -> 经**总台正门**（desk_gateway.call 的五键调用单）起该设备，
@@ -21,8 +21,13 @@ import boot
 import desk_gateway
 
 def root(start=None):
-    """仓根：一律转发 boot.repo_root(start)（本模块不存 marker、不数层级）。"""
-    return _wake.project_dir(start)
+    """仓根：一律转发 ``boot.repo_root(start)``（本模块不存 marker、不数层级）。
+
+    这是门面的**老合同**（R230 照搬前恢复）：给了起点就按起点解析，没给起点就
+    按 cwd／模块位置解析（解析面只有一份——根设备）。唤醒面只管**设备**的项目目录
+    （设备不许自己问仓根）；门面的仓根面是「仓根」这一件事本身，不是设备的问法。
+    """
+    return boot.repo_root(start)
 
 def tool(name):
     """按名取命令句柄（转发 boot.tool → cli_registry.locate）。"""
