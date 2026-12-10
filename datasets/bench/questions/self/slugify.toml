@@ -10,7 +10,7 @@ accept_cmds = ["{python} -m pytest tests/test_slugify.py -q"]
 
 [question.env]
 form = "local-venv"
-repo_url = "file://runtime/bench/fixtures/self/slugify"
+repo_url = "file://tests/fixtures/bench/self/slugify"
 base_commit = "sha256:212a9cb7100f87c46f6edc654819bd7a46c5deb9ee115fd9680b6f0f558f5e81"
 install_cmd = "{pip} install pypinyin pytest"
 python = "3.11"
