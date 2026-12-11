@@ -292,6 +292,11 @@ def _now_ts() -> str:
     return datetime.now().astimezone().strftime('%Y-%m-%dT%H:%M:%S%z')
 ENGINE_DEPLOY_ENV = 'SIH_ENGINE_DEPLOY'
 MODEL_OVERRIDE_ENV = 'SIH_MODEL'
+# 运行时指纹两 env（2026-12-11 批）：由跑批驱动注入（值由 siinfer 侧
+# runtime_fingerprint.sh 派生后 export；人工钉死用 SIH_MODEL_RUNTIME_OVERRIDE）。
+MODEL_RUNTIME_ENV = 'SIH_MODEL_RUNTIME'
+MODEL_RUNTIME_OVERRIDE_ENV = 'SIH_MODEL_RUNTIME_OVERRIDE'
+MODEL_WEIGHTS_SHA_ENV = 'SIH_MODEL_WEIGHTS_SHA256'
 _TS_RE = re.compile('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}[+-]\\d{4}$')
 _TS_FORMAT = '%Y-%m-%dT%H:%M:%S%z'
 
@@ -314,6 +319,34 @@ def engine_version(repo: Path | None=None) -> str | None:
 def engine_deploy() -> str | None:
     """引擎侧另记的**部署提交**（env 现读；缺省／空串＝None，不冒充）。"""
     value = str(os.environ.get(ENGINE_DEPLOY_ENV) or '').strip()
+    return value or None
+
+def model_runtime() -> str | None:
+    """模型运行时指纹（成绩行 model_runtime 列源；2026-12-11 批）。
+
+    读法：`SIH_MODEL_RUNTIME_OVERRIDE`（人工钉死）＞ `SIH_MODEL_RUNTIME`
+    （跑批驱动注入——**权威值＝siinfer 侧 runtime_fingerprint.sh 每批现算
+    输出，不许手写不许跨批缓存**；现役实测派生参考
+    llamacpp-b13146-ade310008+ple-gpu+c262144+np4+q8_0）。
+    两处都取不到／空串＝None——落缺值桶，**不编造**（不许拿席卡缺省值或
+    上批值冒充；warmup20 实锤：漏注 env 落 5 行 engine_deploy=null，
+    缺就如实缺）。同一份权重、不同运行时＝不同模型身份，指纹只如实记。
+    """
+    override = str(os.environ.get(MODEL_RUNTIME_OVERRIDE_ENV) or '').strip()
+    if override:
+        return override
+    value = str(os.environ.get(MODEL_RUNTIME_ENV) or '').strip()
+    return value or None
+
+def model_weights_sha256() -> str | None:
+    """权重根指纹（成绩行 model_weights_sha256 列源；2026-12-11 批）。
+
+    env `SIH_MODEL_WEIGHTS_SHA256` 现读（跑批驱动注入——权重文件的 sha256，
+    现役 Q 席＝GGUF Qwen4-35B-A3B Q4_K_M）。取不到／空串＝None——落缺值桶，
+    不编造（warmup20 实锤：model_root_fingerprint=null＝权重根没挂进成绩面；
+    这次起有值就记、没值就空）。
+    """
+    value = str(os.environ.get(MODEL_WEIGHTS_SHA_ENV) or '').strip()
     return value or None
 
 def seat_model(provider: str) -> str | None:
@@ -379,9 +412,13 @@ def _score_row(*, qid: str, question, rounds: int, tokens_in: int, tokens_out: i
     （判卷节点数；没进判卷＝null）。
     network_route（容器网络路投影，用户裁定 2026-12-04：proxy/mirror/direct
     与 index host——判卷明细带出；没进判卷＝null。只记路，不改判卷语义）。
+    model_runtime／model_weights_sha256（运行时指纹两件，2026-12-11 批——
+    env 现读：SIH_MODEL_RUNTIME〔人工钉死走 SIH_MODEL_RUNTIME_OVERRIDE〕与
+    SIH_MODEL_WEIGHTS_SHA256，都由跑批驱动注入；缺值＝null 桶，不编造。
+    同一份权重、不同运行时属于不同模型身份，成绩靠这两列区分）。
     """
     ts = _now_ts()
-    return {'question': qid, 'round': rounds, 'tokens': tokens_in + tokens_out, 'tokens_in': tokens_in, 'tokens_out': tokens_out, 'verdict': verdict, 'source': question.origin, 'wall_seconds': wall, 'session_id': sid, 'diff': diff, 'reason': reason, 'abort_kind': abort_kind, 'image_digest': image_digest, 'bank_sha256': bank_sha256, 'gold_e2e': gold_e2e, 'ts': ts, 'engine_version': engine_version(), 'engine_deploy': engine_deploy(), 'provider': provider, 'model': model, 'ts_start': ts_start, 'ts_end': ts, 'lineage': lineage, 'attempt': None, 'diff_bytes': diff_bytes, 'coverage_class': coverage_class, 'failure_class': failure_class, 'judged_nodes': judged_nodes, 'network_route': network_route}
+    return {'question': qid, 'round': rounds, 'tokens': tokens_in + tokens_out, 'tokens_in': tokens_in, 'tokens_out': tokens_out, 'verdict': verdict, 'source': question.origin, 'wall_seconds': wall, 'session_id': sid, 'diff': diff, 'reason': reason, 'abort_kind': abort_kind, 'image_digest': image_digest, 'bank_sha256': bank_sha256, 'gold_e2e': gold_e2e, 'ts': ts, 'engine_version': engine_version(), 'engine_deploy': engine_deploy(), 'provider': provider, 'model': model, 'ts_start': ts_start, 'ts_end': ts, 'lineage': lineage, 'attempt': None, 'diff_bytes': diff_bytes, 'coverage_class': coverage_class, 'failure_class': failure_class, 'judged_nodes': judged_nodes, 'network_route': network_route, 'model_runtime': model_runtime(), 'model_weights_sha256': model_weights_sha256()}
 
 def category_map(bank) -> dict:
     """类别 → 运行时任务类别名（现读册子；代码零字面量）。"""
@@ -2557,7 +2594,7 @@ def _session_usage(sessions_root: Path) -> tuple[int, int]:
             if isinstance(payload, dict):
                 tokens += int(payload.get('tokens') or 0)
     return (model_events, tokens)
-SCORECARD_FIELDS = ('question', 'round', 'tokens', 'tokens_in', 'tokens_out', 'verdict', 'source', 'wall_seconds', 'session_id', 'diff', 'reason', 'abort_kind', 'image_digest', 'bank_sha256', 'gold_e2e', 'ts', 'engine_version', 'engine_deploy', 'provider', 'model', 'ts_start', 'ts_end', 'lineage', 'attempt', 'diff_bytes', 'coverage_class', 'failure_class', 'judged_nodes', 'network_route')
+SCORECARD_FIELDS = ('question', 'round', 'tokens', 'tokens_in', 'tokens_out', 'verdict', 'source', 'wall_seconds', 'session_id', 'diff', 'reason', 'abort_kind', 'image_digest', 'bank_sha256', 'gold_e2e', 'ts', 'engine_version', 'engine_deploy', 'provider', 'model', 'ts_start', 'ts_end', 'lineage', 'attempt', 'diff_bytes', 'coverage_class', 'failure_class', 'judged_nodes', 'network_route', 'model_runtime', 'model_weights_sha256')
 
 def _count_prior_attempts(root: Path | None, qid: str) -> int:
     """成绩账里该题**已有的尝试行数**（attempt 序号的底数；账不在＝0）。"""
@@ -2672,6 +2709,18 @@ def judge_coverage(root: Path | None=None, rows: list[dict] | None=None, bank=No
     valid = not problems and ratio >= threshold
     return {'total': total, 'judged': judged, 'ratio': ratio, 'by_class': by_class, 'threshold': threshold, 'valid': valid, 'gated': True, 'problems': problems, 'numerator': 'judged + patch_error（失败分类判定出的；政策件 [coverage].failure_counts_as_judged）'}
 
+MODEL_RUNTIME_COLUMN = 'model_runtime'
+MISSING_MODEL_RUNTIME_KEY = 'missing_model_runtime_rows'
+
+def count_missing_model_runtime(rows) -> int:
+    """成绩行 model_runtime 为 null 的行数（只读计数；2026-12-11 补活）。
+
+    旧行缺列与显式 null 同桶（装载面缺键记 null 同一口径）。落账面不编造
+    （缺值＝null 桶），读侧把缺值行数如实点出——>0 即这批账里有行没带上运行时
+    指纹（跑批驱动漏注 env），0＝批内行行可追溯。只计数，不改行、不改语义。
+    """
+    return sum(1 for row in rows if row.get(MODEL_RUNTIME_COLUMN) is None)
+
 def replay_score(root: Path | None=None, bank=None) -> dict:
     """重放成绩账算分（与原分一致＝账可重放）。
 
@@ -2733,6 +2782,7 @@ def replay_score(root: Path | None=None, bank=None) -> dict:
         key = NULL_BUCKET if value is None else str(value)
         gold_bucket[key] = gold_bucket.get(key, 0) + 1
     out['gold_e2e'] = gold_bucket
+    out[MISSING_MODEL_RUNTIME_KEY] = count_missing_model_runtime(rows)
     for value, count in counts.items():
         out[roles.get(value, value)] = count
     return out
@@ -2784,7 +2834,9 @@ def question_results(root: Path | None=None, bank=None) -> list[dict]:
     model／date（ts_end 的日期；缺＝None）／ts_start／ts_end／session_id／
     lineage／attempt／attempts（该题原始尝试数）／tokens／wall_seconds／
     diff_bytes／coverage_class／failure_class（覆盖两列——行内复写优先，行内
-    缺时按 score_ref 从覆盖账对表；都没有＝None）／judged_nodes／abort_kind。
+    缺时按 score_ref 从覆盖账对表；都没有＝None）／judged_nodes／abort_kind／
+    model_runtime（运行时指纹，2026-12-11 批追加——旧行缺列＝null 桶，
+    追加式不改既有键语义）。
     返回按 ts 升序（时间线读法；缺 ts 的排最前）。
     """
     bank = bank if bank is not None else _default_bank()
@@ -2807,19 +2859,23 @@ def question_results(root: Path | None=None, bank=None) -> list[dict]:
             hit = coverage_rows.get(score_ref_of(row)) or {}
             cov_class = hit.get('coverage_class')
             fail_class = hit.get('failure_class')
-        out.append({'question': qid, 'verdict': row.get('verdict'), 'engine_version': row.get('engine_version'), 'engine_deploy': row.get('engine_deploy'), 'provider': row.get('provider'), 'model': row.get('model'), 'date': parsed.strftime('%Y-%m-%d') if parsed is not None else None, 'ts_start': row.get('ts_start'), 'ts_end': ts_end, 'session_id': row.get('session_id'), 'lineage': row.get('lineage'), 'attempt': row.get('attempt'), 'attempts': attempts, 'tokens': row.get('tokens'), 'wall_seconds': row.get('wall_seconds'), 'diff_bytes': row.get('diff_bytes'), 'coverage_class': cov_class, 'failure_class': fail_class, 'judged_nodes': row.get('judged_nodes'), 'abort_kind': row.get('abort_kind')})
+        out.append({'question': qid, 'verdict': row.get('verdict'), 'engine_version': row.get('engine_version'), 'engine_deploy': row.get('engine_deploy'), 'provider': row.get('provider'), 'model': row.get('model'), 'date': parsed.strftime('%Y-%m-%d') if parsed is not None else None, 'ts_start': row.get('ts_start'), 'ts_end': ts_end, 'session_id': row.get('session_id'), 'lineage': row.get('lineage'), 'attempt': row.get('attempt'), 'attempts': attempts, 'tokens': row.get('tokens'), 'wall_seconds': row.get('wall_seconds'), 'diff_bytes': row.get('diff_bytes'), 'coverage_class': cov_class, 'failure_class': fail_class, 'judged_nodes': row.get('judged_nodes'), 'abort_kind': row.get('abort_kind'), 'model_runtime': row.get('model_runtime')})
     out.sort(key=lambda entry: (_ts_epoch(entry.get('ts_end')), str(entry.get('question') or '')))
     return out
 
 def score_timeline(root: Path | None=None, bank=None) -> dict:
-    """时间线聚合：`engine_version × 日期` 分组（正式层官方结果算分）——只读。
+    """时间线聚合：`engine_version × 运行时 × 日期` 分组（正式层官方结果算分）——只读。
 
-    每组：engine_version（旧行缺列＝null 桶）、date（缺 ts＝no_date 桶）、
-    questions（题数）、passed／failed（官方过／红；角色表现读 bank 面）、other
-    （其余终态单列，不冒充红）、coverage_judged／coverage_total（官方结果的覆盖
-    分子／分母——分子口径与覆盖闸同政策：judged＋失败分类判定出的 patch_error）、
-    tokens、wall_seconds（官方结果合计）、attempts（该组对应的**原始尝试数**）、
-    lineage（该组原始行的非空血缘清单，去重排序）。
+    分组键（2026-12-11 批追加运行时维度——同一份权重、不同运行时属于不同
+    模型身份，成绩按 model_runtime 切片；旧行缺列＝null 桶，纯旧数据分组
+    形状与改前一致，追加式不改既有键语义）：engine_version（旧行缺列＝null
+    桶）、model_runtime（运行时指纹；旧行缺列＝null 桶）、date（缺 ts＝
+    no_date 桶）、questions（题数）、passed／failed（官方过／红；角色表现读
+    bank 面）、other（其余终态单列，不冒充红）、coverage_judged／
+    coverage_total（官方结果的覆盖分子／分母——分子口径与覆盖闸同政策：
+    judged＋失败分类判定出的 patch_error）、tokens、wall_seconds（官方结果
+    合计）、attempts（该组对应的**原始尝试数**）、lineage（该组原始行的非空
+    血缘清单，去重排序）。
     """
     bank = bank if bank is not None else _default_bank()
     results = question_results(root, bank)
@@ -2831,12 +2887,12 @@ def score_timeline(root: Path | None=None, bank=None) -> dict:
     raw_by_key: dict[tuple, list[dict]] = {}
     for row in raw_rows:
         parsed = parse_ts(row.get('ts_end') or row.get('ts'))
-        key = (row.get('engine_version'), parsed.strftime('%Y-%m-%d') if parsed is not None else NO_DATE_BUCKET)
+        key = (row.get('engine_version'), row.get('model_runtime'), parsed.strftime('%Y-%m-%d') if parsed is not None else NO_DATE_BUCKET)
         raw_by_key.setdefault(key, []).append(row)
     groups: dict[tuple, dict] = {}
     for entry in results:
-        key = (entry.get('engine_version'), entry.get('date') or NO_DATE_BUCKET)
-        group = groups.setdefault(key, {'engine_version': entry.get('engine_version'), 'date': entry.get('date') or NO_DATE_BUCKET, 'questions': 0, 'passed': 0, 'failed': 0, 'other': 0, 'coverage_judged': 0, 'coverage_total': 0, 'tokens': 0, 'wall_seconds': 0.0, 'attempts': 0, 'lineage': set()})
+        key = (entry.get('engine_version'), entry.get('model_runtime'), entry.get('date') or NO_DATE_BUCKET)
+        group = groups.setdefault(key, {'engine_version': entry.get('engine_version'), 'model_runtime': entry.get('model_runtime'), 'date': entry.get('date') or NO_DATE_BUCKET, 'questions': 0, 'passed': 0, 'failed': 0, 'other': 0, 'coverage_judged': 0, 'coverage_total': 0, 'tokens': 0, 'wall_seconds': 0.0, 'attempts': 0, 'lineage': set()})
         group['questions'] += 1
         role = roles.get(str(entry.get('verdict') or ''))
         if role == 'passed':
@@ -2862,17 +2918,19 @@ def score_timeline(root: Path | None=None, bank=None) -> dict:
             continue
         group['attempts'] = len(members)
         group['lineage'] = sorted({str(row.get('lineage')) for row in members if row.get('lineage') is not None})
-    ordered = [groups[key] for key in sorted(groups, key=lambda k: (k[1] if k[1] != NO_DATE_BUCKET else '', str(k[0]) if k[0] is not None else ''))]
+    ordered = [groups[key] for key in sorted(groups, key=lambda k: (k[2] if k[2] != NO_DATE_BUCKET else '', str(k[0]) if k[0] is not None else '', str(k[1]) if k[1] is not None else ''))]
     return {'groups': ordered, 'question_results': results, 'questions': len(results), 'attempts': len(raw_rows)}
 
 def render_timeline(timeline: dict) -> list[str]:
-    """时间线的人读面（正式层逐题＋版本×日期分组；全现读值，不手抄闭集）。"""
+    """时间线的人读面（正式层逐题＋版本×运行时×日期分组；全现读值，不手抄闭集）。"""
     out = [f"成绩时间线（正式层＝每题最后终局；原始尝试全留可追——题 {timeline.get('questions')}｜原始尝试 {timeline.get('attempts')}）"]
     for group in timeline.get('groups') or []:
         version = group.get('engine_version')
         version = 'null' if version is None else str(version)
+        runtime = group.get('model_runtime')
+        runtime = 'null' if runtime is None else str(runtime)
         lineage = '、'.join(group.get('lineage') or []) or '—'
-        out.append(f"  [{version} × {group.get('date')}] 题 {group.get('questions')}（过 {group.get('passed')}／红 {group.get('failed')}／其他 {group.get('other')}）｜覆盖 {group.get('coverage_judged')}/{group.get('coverage_total')}｜tokens {group.get('tokens')}｜耗时 {float(group.get('wall_seconds') or 0):.1f}s｜原始尝试 {group.get('attempts')}｜血缘 {lineage}")
+        out.append(f"  [{version} × {group.get('date')}] 题 {group.get('questions')}（过 {group.get('passed')}／红 {group.get('failed')}／其他 {group.get('other')}）｜覆盖 {group.get('coverage_judged')}/{group.get('coverage_total')}｜tokens {group.get('tokens')}｜耗时 {float(group.get('wall_seconds') or 0):.1f}s｜原始尝试 {group.get('attempts')}｜血缘 {lineage}｜运行时 {runtime}")
     for entry in timeline.get('question_results') or []:
         version = entry.get('engine_version')
         version = 'null' if version is None else str(version)
@@ -2880,7 +2938,9 @@ def render_timeline(timeline: dict) -> list[str]:
         lineage = '—' if lineage is None else str(lineage)
         attempt = entry.get('attempt')
         attempt = 'null' if attempt is None else str(attempt)
-        out.append(f"  {entry.get('question')}: verdict={entry.get('verdict')}｜版本 {version[:12]}｜日期 {entry.get('date') or NO_DATE_BUCKET}｜官方尝试 {entry.get('attempts')}（第 {attempt} 局）｜会话 {entry.get('session_id') or '—'}｜血缘 {lineage}｜覆盖 {entry.get('coverage_class') or '—'}／{entry.get('failure_class') or '—'}")
+        runtime = entry.get('model_runtime')
+        runtime = 'null' if runtime is None else str(runtime)
+        out.append(f"  {entry.get('question')}: verdict={entry.get('verdict')}｜版本 {version[:12]}｜日期 {entry.get('date') or NO_DATE_BUCKET}｜官方尝试 {entry.get('attempts')}（第 {attempt} 局）｜会话 {entry.get('session_id') or '—'}｜血缘 {lineage}｜覆盖 {entry.get('coverage_class') or '—'}／{entry.get('failure_class') or '—'}｜运行时 {runtime}")
     return out
 TRANSPORT_RULE = 'AGT-05'
 TRANSPORT_REASON_CODES = ('network', 'env')

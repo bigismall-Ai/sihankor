@@ -10,7 +10,9 @@
     sih bench scorecard [--replay]      成绩账（append-only；重放算分）
     sih bench scorecard --timeline [--root <账目录>]
                                         版本化时间线投影（只读）：正式层每题最后终局
-                                        ＋engine_version×日期聚合（2026-12 裁定批）
+                                        ＋engine_version×model_runtime×日期聚合
+                                        （2026-12 裁定批；运行时维度 2026-12-11 批
+                                        追加——同权重不同运行时按指纹切组）
     sih bench report [--root <账目录>]  日报投影：两本账并排计数（当天真正跑了什么）
 
 末行输出单行 JSON（tool/status/detail/forms_pending）。退出码：0＝ok；1＝红；2＝用法错。
@@ -65,7 +67,7 @@ def build_parser() -> argparse.ArgumentParser:
     sr.add_argument('--plan', default=None, help='批84 选路：显式单次运行声明（计划名，须在 agents/plan.toml 在册）。缺省＝不声明——走题目声明／类别声明／任务类别缺省（缺省零变化）；声明了但计划不在册＝拒跑，不回退缺省计划')
     sc = sub.add_parser('scorecard', help='成绩账：重放算分；--timeline 出版本化时间线投影')
     sc.add_argument('--replay', action='store_true', help='重放算分（默认同）')
-    sc.add_argument('--timeline', action='store_true', help='版本化时间线成绩数据集投影（只读）：正式层每题最后终局＋engine_version×日期聚合（题数／官方过红／覆盖／tokens／耗时／原始尝试数／血缘）；不改成绩账')
+    sc.add_argument('--timeline', action='store_true', help='版本化时间线成绩数据集投影（只读）：正式层每题最后终局＋engine_version×model_runtime×日期聚合（题数／官方过红／覆盖／tokens／耗时／原始尝试数／血缘）；不改成绩账')
     sc.add_argument('--root', default='', help='账目录（--timeline 用；缺省仓根相对 generated/bench/）')
     sr2 = sub.add_parser('report', help='日报投影：两本账并排计数（当天真正跑了什么）')
     sr2.add_argument('--root', default='', help='账目录（缺省仓根相对 generated/bench/）')
@@ -267,8 +269,10 @@ def _score_text(score, status: str='') -> str:
 def _cmd_scorecard_timeline(args, out, bank) -> int:
     """版本化时间线成绩数据集投影（2026-12 裁定批）——**只读**，不改成绩账。
 
-    人读面＝两层：engine_version×日期分组（题数／官方过红／覆盖／tokens／耗时
-    ／原始尝试数／血缘）＋正式层逐题官方结果；JSON 末行含同构数据
+    人读面＝两层：engine_version×model_runtime×日期分组（题数／官方过红／
+    覆盖／tokens／耗时／原始尝试数／血缘；运行时维度 2026-12-11 批追加——
+    同一份权重、不同运行时属于不同模型身份，按 model_runtime 切组，旧行缺列
+    ＝null 桶）＋正式层逐题官方结果；JSON 末行含同构数据
     （groups／question_results／questions／attempts）。旧行缺新列＝null 如实
     可见（不猜、不回填、不炸）。
     """

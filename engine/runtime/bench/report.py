@@ -133,7 +133,7 @@ def build_report(root: Path | None=None, *, bank_path: Path | None=None, policy_
     gate_buckets = _ts_buckets(gate_rows)
     score_fields = [str(name) for name in bank.run.get('scorecard_fields') or []]
     gate_fields = [str(name) for name in profile['fields']]
-    return {'root': str(base), 'ledgers': {'scorecard': {'file': SCORECARD_FILE, 'total': len(score_rows), 'by_date': score_buckets['by_date'], NO_DATE_BUCKET: score_buckets[NO_DATE_BUCKET], MALFORMED_BUCKET: score_buckets[MALFORMED_BUCKET], 'malformed_rows': score_buckets['malformed_rows'], 'flags': _flags(score_buckets, score_fields), 'counts': _axis_counts(score_rows, bankmod.count_axes(bank))}, 'gate': {'file': GATE_FILE, 'total': len(gate_rows), 'by_date': gate_buckets['by_date'], NO_DATE_BUCKET: gate_buckets[NO_DATE_BUCKET], MALFORMED_BUCKET: gate_buckets[MALFORMED_BUCKET], 'malformed_rows': gate_buckets['malformed_rows'], 'flags': _flags(gate_buckets, gate_fields)}}}
+    return {'root': str(base), 'ledgers': {'scorecard': {'file': SCORECARD_FILE, 'total': len(score_rows), 'by_date': score_buckets['by_date'], NO_DATE_BUCKET: score_buckets[NO_DATE_BUCKET], MALFORMED_BUCKET: score_buckets[MALFORMED_BUCKET], 'malformed_rows': score_buckets['malformed_rows'], 'flags': _flags(score_buckets, score_fields), 'counts': _axis_counts(score_rows, bankmod.count_axes(bank)), runnermod.MISSING_MODEL_RUNTIME_KEY: runnermod.count_missing_model_runtime((row for _lineno, row in score_rows))}, 'gate': {'file': GATE_FILE, 'total': len(gate_rows), 'by_date': gate_buckets['by_date'], NO_DATE_BUCKET: gate_buckets[NO_DATE_BUCKET], MALFORMED_BUCKET: gate_buckets[MALFORMED_BUCKET], 'malformed_rows': gate_buckets['malformed_rows'], 'flags': _flags(gate_buckets, gate_fields)}}}
 
 def render_text(report: dict) -> list[str]:
     """人读面（两账并排；闭集键名与值现读，不手抄）。"""
@@ -145,6 +145,9 @@ def render_text(report: dict) -> list[str]:
         for axis, bucket in (section.get('counts') or {}).items():
             body = '｜'.join((f'{key}={value}' for key, value in bucket.items()))
             out.append(f'    {axis}：{body}')
+        missing_runtime = section.get(runnermod.MISSING_MODEL_RUNTIME_KEY)
+        if missing_runtime is not None:
+            out.append(f'    {runnermod.MISSING_MODEL_RUNTIME_KEY}：{missing_runtime}（运行时指纹列 null 桶——>0 即本批有行没带上运行时指纹）')
         for flag in section['flags']:
             out.append(f'    ⚑ {flag}')
     return out

@@ -158,6 +158,17 @@ writer_budget_pointer = "budget-policy:scene.bench.writer"
 #   network_route（容器网络路投影，用户裁定 2026-12-04：proxy/mirror/direct 与
 #     index host——判卷明细 network_route 现带；没进判卷＝null。只记路不改判卷
 #     语义，供版本时间线数据集溯源「这批成绩走的是哪条网络路」）。
+#   运行时指纹批扩位（2026-12-11，起因＝warmup20 两处账面缺陷：5 行
+#     engine_deploy=null——补跑驱动漏注 env；model_root_fingerprint=null——权重
+#     根没挂进成绩面）：再追加两列——model_runtime（模型运行时指纹：env
+#     SIH_MODEL_RUNTIME 现读，人工钉死用 SIH_MODEL_RUNTIME_OVERRIDE（优先）；
+#     **权威值＝siinfer 侧 runtime_fingerprint.sh 每批现算输出，不许手写不许
+#     跨批缓存**（现役实测派生参考 llamacpp-b13146-ade310008+ple-gpu+
+#     c262144+np4+q8_0，c262144＝每槽 262144×4 槽）——同一份
+#     权重、不同运行时属于不同模型身份，成绩必须靠本列区分）、
+#     model_weights_sha256（权重根指纹：env SIH_MODEL_WEIGHTS_SHA256 现读，
+#     现役＝GGUF Qwen4-35B-A3B Q4_K_M 的 sha256）。两列都由跑批驱动注入，
+#     缺值＝null 桶（如实缺，不编造——不许拿席卡缺省值或上批值冒充）。
 # 原则：原始尝试全留、可追（append-only）；旧行缺新列＝null（读侧兼容，不改史）。
 # 既有列一字不动、顺序不动，只在末尾追加。
 scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
@@ -166,7 +177,7 @@ scorecard_fields = ["question", "round", "tokens", "tokens_in", "tokens_out",
                     "engine_version", "engine_deploy", "provider", "model",
                     "ts_start", "ts_end", "lineage", "attempt", "diff_bytes",
                     "coverage_class", "failure_class", "judged_nodes",
-                    "network_route"]
+                    "network_route", "model_runtime", "model_weights_sha256"]
 # 坏收场死因闭集（现读；行级 abort_kind 值越闭集＝拒载；null＝不是坏收场——
 # **pass 行的 abort_kind 恒 null**（**批83 唯一例外**：`wrapper_timeout` 行＝外层
 # 掐断后**收 best 快照走判卷**的行——判卷真值在 verdict 列，掐断死因在
