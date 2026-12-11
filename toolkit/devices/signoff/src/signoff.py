@@ -105,6 +105,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import tomllib
 from datetime import datetime, timezone
@@ -1309,26 +1310,38 @@ def _run_lean_sketch_semantic() -> dict:
     降级数不增的基线由 sign_evidence 从台账上一条 evidence_signed 读入。
     """
     import subprocess
+    # 起 lean_sketch 一律经总台（与 gates 同法）：唤醒上下文与导入面由总台在子进程里现建，
+    # 本件不拼 PYTHONPATH、不直接跑入口件（R36-U 实测：直接跑入口件＝not_woken，恒算不了）。
     try:
-        # 位置一律按键取（R36-U：搬后 lean_sketch 住 toolkit/devices/lean-sketch/src，
-        # 旧写「signoff 自家 src／lean_sketch.py」在现布局恒缺件——按文件级键取入口件）。
-        lean_entry = _wake.path('file_py_lean_sketch_py')
-    except Exception as e:  # noqa: BLE001  键取不到即算不了（fail-closed，不猜位置）
-        return {'ok': False, 'reason': f'lean_sketch 入口件位置取不到（键 file_py_lean_sketch_py）：{type(e).__name__}: {e}'}
+        import desk_gateway as _desk
+    except ImportError as e:  # noqa: BLE001  总台取不到即算不了（fail-closed）
+        return {'ok': False, 'reason': f'总台取不到（lean 现算面须经总台起）：{type(e).__name__}: {e}'}
+    path_env = os.environ.get('PATH', '')
+    for tool_dir, tool in ((Path.home() / '.elan' / 'bin', 'lean'), (Path.home() / '.cargo' / 'bin', 'cargo')):
+        if tool_dir.is_dir() and shutil.which(tool, path=path_env) is None:
+            path_env = str(tool_dir) + os.pathsep + path_env
     try:
-        proc = subprocess.run([sys.executable, str(lean_entry), '--all', '--semantic'], capture_output=True, text=True, cwd=str(ROOT), timeout=1800)
+        envelope = _desk.call({'tool': 'lean-sketch', 'face': 'cli',
+                               'payload': {'project_dir': str(ROOT), 'return_streams': True},
+                               'cli': {'argv': ['--all', '--semantic'], 'env': {'PATH': path_env}, 'timeout': 1800}})
     except (OSError, subprocess.SubprocessError) as e:
         return {'ok': False, 'reason': f'lean_sketch 起不来：{type(e).__name__}: {e}'}
+    if not isinstance(envelope, dict) or envelope.get('status') != 'ok':
+        why = str((envelope or {}).get('reason') or '信封非 ok') if isinstance(envelope, dict) else '信封非 ok'
+        return {'ok': False, 'reason': f'lean_sketch 起不来（总台）：{why[:300]}'}
+    proc_out = (envelope.get('streams') or {}).get('stdout', '') or ''
+    proc_err = (envelope.get('streams') or {}).get('stderr', '') or ''
+    returncode = envelope.get('device_exit_code')
     last = ''
-    for line in proc.stdout.splitlines():
+    for line in proc_out.splitlines():
         if line.strip().startswith('{'):
             last = line.strip()
     try:
         doc = json.loads(last) if last else {}
     except json.JSONDecodeError:
         doc = {}
-    if proc.returncode != 0 or doc.get('status') != 'ok':
-        tail = ' / '.join((proc.stdout or proc.stderr).strip().splitlines()[-3:])
+    if returncode != 0 or doc.get('status') != 'ok':
+        tail = ' / '.join((proc_out or proc_err).strip().splitlines()[-3:])
         return {'ok': False, 'reason': f'lean_sketch --semantic 不绿：{tail[:300]}'}
     degrade = (doc.get('detail') or {}).get('degraded')
     if not isinstance(degrade, int):
