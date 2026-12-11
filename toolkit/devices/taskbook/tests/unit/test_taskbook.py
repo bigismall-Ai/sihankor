@@ -323,12 +323,11 @@ class CloseGateTest(unittest.TestCase):
         subprocess.run(['git', '-C', str(wt), 'commit', '-m', message, '--no-verify'], check=True, capture_output=True, text=True)
 
     def _close(self, wt: Path) -> dict:
-        """跑 close（gates 用替身命令），回末行 JSON。"""
-        proc = subprocess.run([sys.executable, str(_wake.path('taskbook_src')), 'close', '--worktree', str(wt), '--gates-cmd', f'{sys.executable} {self.stub}'], capture_output=True, text=True)
-        last = [ln for ln in proc.stdout.splitlines() if ln.strip()][-1]
-        data = json.loads(last)
-        data['_stdout'] = proc.stdout
-        data['_returncode'] = proc.returncode
+        """跑 close（gates 用替身命令；经总台起设备——唤醒上下文由总台建），回末行 JSON。"""
+        res = tb_cli('close', '--worktree', str(wt), '--base', self._base_commit(), '--gates-cmd', f'{sys.executable} {self.stub}')
+        data = dict(res['payload'])
+        data['_stdout'] = res['stdout']
+        data['_returncode'] = res['exit']
         return data
 
     @staticmethod
