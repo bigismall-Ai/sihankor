@@ -8,7 +8,7 @@
 考法：投影与指纹用真 sihruntime.handbook 求值（夹具在临时目录现造，不碰仓内真件）。
 钩子面（pre-commit）手册续鲜（2026-12-11 R36-M 恢复批回填，钩子经总台起 `python3 sih <设备>`）：
   四 钩子面手册续鲜步在位：门照跑在前，续鲜居尾；
-  五 手册过期时，钩子重算并只暂存 docs/HANDBOOK.md（不扫别的脏面），门照过、提交继续；
+  五 手册过期时，钩子重算并只暂存 generated/handbook/HANDBOOK.md（不扫别的脏面），门照过、提交继续；
   六 手册新鲜时，钩子对盘零动作（不重渲不暂存）；
   七 重算本身红（输入坏册）＝失败关闭拦下；门红照旧拦（续鲜不代门放行）。
 原钉的「钩子先取页根（tools/ledger_page_root.sh）」两件**不成立**：该 sh 壳已随 36376f2a
@@ -192,7 +192,7 @@ class HookAutoRefreshTest(unittest.TestCase):
         for needle in ('python3 sih signoff check', 'python3 sih lean-sketch --all --semantic', 'python3 sih tide-poc --hook', 'python3 sih plate-map --staged', 'python3 sih enforcement-registry --staged'):
             self.assertIn(needle, src, f'续鲜批不得动既有门：{needle}')
         self.assertIn('python3 sih handbook --check', src)
-        self.assertIn('git add docs/HANDBOOK.md', src)
+        self.assertIn('git add generated/handbook/HANDBOOK.md', src)
         self.assertLess(src.index('python3 sih enforcement-registry --staged'), src.index('python3 sih handbook --check'), '手册续鲜步必须居各门之后（不代门放行）')
 
     def test_stale_handbook_regenerated_and_staged_only_itself(self):
@@ -202,9 +202,9 @@ class HookAutoRefreshTest(unittest.TestCase):
         proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('[handbook 续鲜]', proc.stdout)
-        self.assertEqual((root / 'docs' / 'HANDBOOK.md').read_text(encoding='utf-8'), handbook.render(root))
+        self.assertEqual((root / 'generated' / 'handbook' / 'HANDBOOK.md').read_text(encoding='utf-8'), handbook.render(root))
         staged = _porcelain(root)
-        self.assertIn('M  docs/HANDBOOK.md', staged)
+        self.assertIn('M  generated/handbook/HANDBOOK.md', staged)
         self.assertIn(' M core/law/budget-policy.toml', staged)
         log = (root / 'gate-log.txt').read_text(encoding='utf-8')
         for _name, marker in GATE_STUBS:
@@ -227,7 +227,7 @@ class HookAutoRefreshTest(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn('[handbook 续鲜拦]', proc.stdout)
         staged = _porcelain(root)
-        self.assertNotIn('M  docs/HANDBOOK.md', staged)
+        self.assertNotIn('M  generated/handbook/HANDBOOK.md', staged)
         self.assertIn(' M core/law/budget-policy.toml', staged)
 
     def test_failing_gate_blocks_despite_fresh_handbook(self):
