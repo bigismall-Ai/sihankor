@@ -14,7 +14,7 @@
 [registry]
 ruling = "cli-registry"
 
-# ——  门引用面（in_gates=true；三十二道门现况，gates 按引用序跑）——
+# ——  门引用面（in_gates=true；三十三道门现况，gates 按引用序跑）——
 
 [[cli]]
 name = "tide-poc"
@@ -179,6 +179,15 @@ in_gates = true
 note = "门「内核对表」（--check）"
 
 [[cli]]
+name = "hookgate"
+path = "toolkit/devices/hookgate/src/hookgate.py"
+import_name = "hookgate"
+entry = "main"
+usage = "提交门（第十八道）：GRA-14 执法面的在位检查。"
+in_gates = true
+note = "门「提交门」（GRA-14 执法面在位检查：hooksPath 已配指钩子目录／pre-commit 钩子在位可执行／钩子实跑；页根注入照 R126.1）"
+
+[[cli]]
 name = "lawcov"
 path = "toolkit/devices/lawcov/src/lawcov.py"
 import_name = "lawcov"
@@ -266,7 +275,7 @@ name = "gates"
 path = "toolkit/devices/gates/src/gates.py"
 import_name = "gates"
 entry = "main"
-usage = "总门禁（gates）——一条命令跑完三十二道门；任一红即红。"
+usage = "总门禁（gates）——一条命令跑完三十三道门；任一红即红。"
 in_gates = false
 note = "总门禁自身，不自引用（对齐查禁递归引用）"
 

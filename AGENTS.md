@@ -13,8 +13,8 @@
 地图（机械扫，今日盘况）：
 - 仓根：core／datasets／docs／engine／experiments／generated／py／records／state／tests／toolkit／tools（另 README.md、sih）
 - core/law/：agents-template.toml、approval-auth-policy.toml、assets.toml、budget-policy.toml、cli-registry.toml、code-probe-policy.toml、concurrency-policy.toml、context-kind-groups.toml、context-kinds.toml、context-slots.toml、coverage.toml、decision-policy.toml、device-plates.toml、direction-law.toml、enforcement-registry.toml、evolution-charter.toml、evolution-policy.toml、expr-gap.toml、eye-policy.toml、feedback-policy.toml、gate-faces.toml、gate-wiring.toml、goals.toml、guard-actions.toml、guard-cases.toml、guard-policy.toml、guard-secrets.toml、header-claims.toml、health-policy.toml、intent-chain-params.toml、intent-pipeline-law.toml、judge-adapters.toml、judge-supply-chain.toml、layer-boundary-loading.toml、lease-policy.toml、ledger-policy.toml、lesion-policy.toml、liveness-policy.toml、memory-policy.toml、merge-review-policy.toml、model-assets.toml、model-coverage.toml、mutation-policy.toml、orchestration-policy.toml、plate-policy.toml、redblue-tool.toml、roundtable-policy.toml、seat-policy.toml、semantic-gate.toml、severe-testing.toml、shell-isolation-policy.toml、signature.toml、signoff-approval-scope.toml、signoff-policy.toml、sorts.toml、symbol-map.toml、taskbook-policy.toml、terms.toml、undeclared-symbols.toml、view-template.toml、work-dedupe-policy.toml、work-terms.toml、workorder-policy.toml＋子目录 axioms、directions、mutations、plates、rebases、rulings；core/mathematical-model/：15 本模型书＋_material/
-- 设备面：登记面 68 台（toolkit/registry.toml，src 位置按键取）；设备代码 168 件（各设备 src/ 下 .py）；共享库 5 件（toolkit/shared/）
-- 引擎：engine/runtime 304 件（.py）、engine/kernel（真机内核，Rust）
+- 设备面：登记面 69 台（toolkit/registry.toml，src 位置按键取）；设备代码 169 件（各设备 src/ 下 .py）；共享库 5 件（toolkit/shared/）
+- 引擎：engine/runtime 305 件（.py）、engine/kernel（真机内核，Rust）
 - generated/：assay-support／enforcement／handbook／ironbird／lean／model／selftest／view（生成物勿手改，随批重渲）
 
 ## 五条红线（只给指针，不抄原文）
@@ -31,14 +31,14 @@
 - 材料断言：269 条（core/mathematical-model/_material/claims.toml）
 - 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
-- 门：32 道（GATES 现数，名册在册的 gates 设备）
-- CLI：72 件仓内（被门引 32 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- 门：33 道（GATES 现数，名册在册的 gates 设备）
+- CLI：73 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
 统一入口：python3 sih <名> [参数…]（薄壳，参数原样转发；无参即列全部命令）
 
-门（32 道，按跑序——门与注册表双向对齐，gates 自检执法）：
+门（33 道，按跑序——门与注册表双向对齐，gates 自检执法）：
 1. 自检 ← tide-poc（toolkit/devices/tide-poc/src/tide_poc.py）
 2. 裁定 ← ruling（toolkit/devices/ruling/src/ruling.py）
 3. 证书 ← certificates（toolkit/devices/certificates/src/certificates.py）
@@ -56,23 +56,24 @@
 15. 铁鸟 ← pcm（toolkit/devices/ironbird/src/ironbird/pcm.py）
 16. 真机对表 ← crosscheck（toolkit/devices/ironbird/src/ironbird/crosscheck.py）
 17. 内核对表 ← kernel-check（toolkit/devices/kernel-check/src/kernel_check.py）
-18. 自报 ← guide（toolkit/devices/guide/src/guide.py）
-19. 装配 ← context-assembler（toolkit/devices/context-assembler/src/context_assembler.py）
-20. 意图链 ← intent-chain（toolkit/devices/intent-chain/src/intent_chain.py）
-21. 聊天口 ← chat-entry（toolkit/devices/chat/src/chat_entry.py）
-22. 严酷 ← severity（toolkit/devices/severity/src/severity.py）
-23. 防漂 ← header-claims（toolkit/devices/header-claims/src/header_claims.py）
-24. 台账 ← page-ledger（toolkit/devices/ledger/src/page_ledger/cli.py）
-25. 执法登记 ← enforcement-registry（toolkit/devices/enforcement-registry/src/enforcement_registry.py）
-26. 模型覆盖 ← model-coverage（toolkit/devices/model-coverage/src/model_coverage.py）
-27. 真机运行时 ← runtime-tests（toolkit/devices/runtime-tests/src/runtime_tests.py）
-28. 接门 ← gate-wiring（toolkit/devices/gate-wiring/src/gate_wiring.py）
-29. 类型层负例 ← type-negatives（toolkit/devices/type-negatives/src/type_negatives.py）
-30. 法源覆盖 ← lawcov（toolkit/devices/lawcov/src/lawcov.py）
-31. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
-32. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
+18. 提交门 ← hookgate（toolkit/devices/hookgate/src/hookgate.py）
+19. 自报 ← guide（toolkit/devices/guide/src/guide.py）
+20. 装配 ← context-assembler（toolkit/devices/context-assembler/src/context_assembler.py）
+21. 意图链 ← intent-chain（toolkit/devices/intent-chain/src/intent_chain.py）
+22. 聊天口 ← chat-entry（toolkit/devices/chat/src/chat_entry.py）
+23. 严酷 ← severity（toolkit/devices/severity/src/severity.py）
+24. 防漂 ← header-claims（toolkit/devices/header-claims/src/header_claims.py）
+25. 台账 ← page-ledger（toolkit/devices/ledger/src/page_ledger/cli.py）
+26. 执法登记 ← enforcement-registry（toolkit/devices/enforcement-registry/src/enforcement_registry.py）
+27. 模型覆盖 ← model-coverage（toolkit/devices/model-coverage/src/model_coverage.py）
+28. 真机运行时 ← runtime-tests（toolkit/devices/runtime-tests/src/runtime_tests.py）
+29. 接门 ← gate-wiring（toolkit/devices/gate-wiring/src/gate_wiring.py）
+30. 类型层负例 ← type-negatives（toolkit/devices/type-negatives/src/type_negatives.py）
+31. 法源覆盖 ← lawcov（toolkit/devices/lawcov/src/lawcov.py）
+32. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
+33. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
 
-命令（72 件仓内＋3 行指针）：
+命令（73 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -91,6 +92,7 @@
 - pcm（门） 铁鸟 PCM（产品校准监控 PoC）——每批跑标准任务集，量测「法源预测 vs 铁鸟实测」的偏差。
 - crosscheck（门） 真机对表（crosscheck）——Rust 核心 v0 过铁鸟同一套验收单的执法面（第十五道门）。
 - kernel-check（门） 内核对表（kernel_check）——判卷机核心 v1 过验收单的执法面（第十七道门）。
+- hookgate（门） 提交门（第十八道）：GRA-14 执法面的在位检查。
 - lawcov（门） 法源覆盖（lawcov）——凡改过法源面的提交，其公式身份／符号变更必须有已签事件覆盖。
 - direction（门） 方向受理（direction）——人一句话不是公理：原文留存→拆条款→五闸→冻结→人签。
 - context-assembler（门） 上下文装配器（context-assembler）——按种类注册表把候选小节装成一轮上下文，超限转指针。
@@ -100,7 +102,7 @@
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 - four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
 - plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护。
-- gates 总门禁（gates）——一条命令跑完三十二道门；任一红即红。
+- gates 总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
 - scaffold 设备脚手架（scaffold）——一句话规格进，五件待签草稿出。工具面纯生成器，判据不私设。
