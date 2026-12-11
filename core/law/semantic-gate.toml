@@ -116,10 +116,8 @@ tower_runner = "toolkit/devices/chat/src/chat_tower_runner.py"
 judge_runner = "toolkit/devices/chat/src/chat_judge_runner.py"
 fill_runner = "toolkit/devices/chat/src/chat_fill_runner.py"
 tower_python_env = "SIH_TOWER_PYTHON"
-tower_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python"
 tower_read_timeout = 120
 fill_python_env = "SIH_CHAT_FILL_PYTHON"
-fill_python_default = "/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python"
 fill_read_timeout = 180
 keys_rel = ".sih/keys.toml"
 

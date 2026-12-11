@@ -4985,6 +4985,17 @@ pattern = "~/.sih/sihankor/ledger.sqlite"
 kind = "absolute"
 reason = "绝对路径／家目录路径：仓外位置，不作仓根相对键"
 owner = "state/config"
+[[declared_exception]]
+pattern = "^.*/core/law(/.*)?$"
+kind = "non_path"
+reason = "正则式（shell 隔离政策的路径匹配式），不是位置名；守门员按整串精确匹配豁免"
+owner = "core/law"
+
+[[declared_exception]]
+pattern = "tests"
+kind = "external"
+reason = "跨仓 profile（agent-framework）自己的考题根前缀，不是本仓位置；本仓考题根走 toolkit/devices/taskbook/tests/"
+owner = "core/law"
 # ==== END Route C 生成块 ====
 
 [[paths]]
@@ -6392,6 +6403,52 @@ role = "leaf"
 status = "draft"
 evidence = "path-map.csv:318"
 notes = "补登（只追加）：眼睛夹具规则件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，此件不在其中（--emit 算不出），故照既有文件级键体例补一把；owner 照 path-map.csv:318（tests/fixtures/eyes）。"
+
+[[paths]]
+id = "file_py_eyes_frozen_set_toml"
+current = "tests/fixtures/eyes/frozen-set.toml"
+target = "tests/fixtures/eyes/frozen-set.toml"
+layout = "both"
+base = "repo"
+env = "SIH_FILE_PY_EYES_FROZEN_SET_TOML"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "tests/fixtures/eyes"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:318"
+notes = "补登（只追加）：眼睛冻结考题组件键——法源 core/law/eye-policy.toml 的 frozen_set 指针指向它；位置随 path-map.csv:318（py/eyes/fixtures→tests/fixtures/eyes）迁来，此前无键。"
+
+[[paths]]
+id = "file_runtime_tests_test_page_ledger_cutover_py"
+current = "tests/runtime/test_page_ledger_cutover.py"
+target = "tests/runtime/test_page_ledger_cutover.py"
+layout = "both"
+base = "repo"
+env = "SIH_FILE_RUNTIME_TESTS_TEST_PAGE_LEDGER_CUTOVER_PY"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "file"
+owner = "tests/runtime"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:792"
+notes = "补登（只追加）：台账门钉面件键——法源 core/law/gate-wiring.toml 的钉面列表含它；位置随 path-map.csv:792（runtime/tests→tests/runtime）迁来，此前无键。"
 
 # ── 老名对照（[[legacy_name]]，R332／F-11）：旧位 → 现键（只追加；改由机械重算）──
 # 本段是什么：搬家前那版键表的旧 current → 现表同 id 键。老位解析别名；解析处不加

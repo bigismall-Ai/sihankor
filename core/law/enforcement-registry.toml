@@ -2159,7 +2159,7 @@ upgrade_when = "test-appears"
 fact_id = "NPL-18"
 book = "nameplate-registry.toml"
 status = "pure_law"
-note = "不擅自降级（走不通原路径必停下并上报，不许自动改换模型或执行路径）——正文住 nameplate-registry.toml NPL-18（intake 通道写入），见证夹具住 py/witness/NPL-18.toml（正例二臂＋负例二臂）；现状查证：runtime/sihruntime/providers.py:1647 未知模型端口即拒、engine/runtime/sihruntime/tools.py:232 守卫装载失败即拒（均装载即验，非本条执法点）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
+note = "不擅自降级（走不通原路径必停下并上报，不许自动改换模型或执行路径）——正文住 nameplate-registry.toml NPL-18（intake 通道写入），见证夹具住键 witness_fixtures 下 NPL-18.toml（正例二臂＋负例二臂）；现状查证：sihruntime.providers:1647 未知模型端口即拒、sihruntime.tools:232 守卫装载失败即拒（均装载即验，非本条执法点）；本批无执法面（runtime 零改动），如实落 pure_law 认输态"
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
 
