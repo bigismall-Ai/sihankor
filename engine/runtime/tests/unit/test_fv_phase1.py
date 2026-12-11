@@ -263,7 +263,15 @@ class R08TamperTFiveBooks(unittest.TestCase):
         cargo = shutil.which('cargo')
         if cargo is None:
             self.skipTest('cargo 不在 PATH（rust 本考题跳过，见报告偏差）')
-        proc = subprocess.run(['cargo', 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), capture_output=True, text=True, timeout=300)
+        # 隔离 HOME 里没有 rustup 的默认工具链目录；cargo 二进制所在的家（…/.cargo/bin/cargo）
+        # 的兄弟 .rustup 即工具链家——只补未设的两枚变量，不改调用方环境。
+        env = dict(os.environ)
+        cargo_home = Path(cargo).resolve().parent.parent
+        if (cargo_home / 'bin').is_dir() and (cargo_home.parent / '.rustup').is_dir():
+            env.setdefault('CARGO_HOME', str(cargo_home))
+            env.setdefault('RUSTUP_HOME', str(cargo_home.parent / '.rustup'))
+        env['CARGO_NET_OFFLINE'] = 'true'
+        proc = subprocess.run([cargo, 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), env=env, capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-500:])
 
 class TornLineRefused(unittest.TestCase):
