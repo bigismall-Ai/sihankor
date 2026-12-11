@@ -1310,7 +1310,13 @@ def _run_lean_sketch_semantic() -> dict:
     """
     import subprocess
     try:
-        proc = subprocess.run([sys.executable, str(PY / 'lean_sketch.py'), '--all', '--semantic'], capture_output=True, text=True, cwd=str(ROOT), timeout=1800)
+        # 位置一律按键取（R36-U：搬后 lean_sketch 住 toolkit/devices/lean-sketch/src，
+        # 旧写「signoff 自家 src／lean_sketch.py」在现布局恒缺件——按文件级键取入口件）。
+        lean_entry = _wake.path('file_py_lean_sketch_py')
+    except Exception as e:  # noqa: BLE001  键取不到即算不了（fail-closed，不猜位置）
+        return {'ok': False, 'reason': f'lean_sketch 入口件位置取不到（键 file_py_lean_sketch_py）：{type(e).__name__}: {e}'}
+    try:
+        proc = subprocess.run([sys.executable, str(lean_entry), '--all', '--semantic'], capture_output=True, text=True, cwd=str(ROOT), timeout=1800)
     except (OSError, subprocess.SubprocessError) as e:
         return {'ok': False, 'reason': f'lean_sketch 起不来：{type(e).__name__}: {e}'}
     last = ''
@@ -4517,6 +4523,92 @@ def _cmd_page_shadow() -> int:
     print(_json.dumps({'tool': TOOL, 'status': 'ok' if report['zero_diff'] else 'reject', 'detail': {k: report[k] for k in ('old_problems', 'page_problems', 'zero_diff', 'page_stats')}, 'forms_pending': []}, ensure_ascii=False))
     return 0 if report['zero_diff'] else 1
 
+def _evidence_sign_flow(before: dict, after: dict, policy: dict | None=None, ledger_path: Path=DEFAULT_LEDGER, *, rebases: list[dict] | None=None, witness_runner=None, derive_runner=None, lean_runner=None, expected_false_runner=None) -> dict:
+    """证据签的**判定面**（纯判定，落账只经 sign_evidence）——命令行与考题共用这一个口。
+
+    顺序照 R440／RUL sign-mandate §四：
+      1. classify：未命中档／处置非 evidence ⇒ 拒（点名档位与处置，零落账）；
+      2. sign_evidence：七件现算；missing 非空 ⇒ 拒（点名缺件，零落账；无 force／skip 口子）；
+      3. 全过 ⇒ sign_evidence 追加 evidence_signed。
+    返回 {decision, tier, tier_name, disposition, changes, missing, evidence, event, packet, reason}。
+    """
+    try:
+        pol = policy if policy is not None else load_policy()
+    except PolicyError as e:
+        return {'decision': 'REFUSED', 'reason': f'政策不在场或不合口径：{e}', 'tier': None, 'disposition': None}
+    c = classify(before, after, pol)
+    base = {'tier': c['tier'], 'tier_name': c['tier_name'], 'disposition': c['disposition'], 'changes': [ch.get('fact_id', '') for ch in c['changes']]}
+    if not c['matched']:
+        return {**base, 'decision': 'REFUSED', 'reason': '信号组合未命中任何档（政策 on_unmatched 从重）'}
+    if c['disposition'] != 'evidence':
+        return {**base, 'decision': 'REFUSED', 'reason': f"档位 {c['tier']}（{c['tier_name']}）处置 {c['disposition']}——内容类机器证据签只办 evidence 档，不走本条（人签／包签各走各的门）"}
+    r = sign_evidence(before, after, pol, ledger_path=ledger_path, witness_runner=witness_runner, derive_runner=derive_runner, lean_runner=lean_runner, rebases=rebases if rebases is not None else _load_rebases(), expected_false_runner=expected_false_runner)
+    if r['decision'] != 'SIGNED':
+        ev = r.get('evidence') or {}
+        return {**base, 'decision': 'REFUSED', 'reason': r.get('reason', '拒签'), 'missing': r.get('missing', []), 'evidence': ev}
+    return {**base, 'decision': 'SIGNED', 'event': r['event'], 'packet': r['packet'], 'missing': [], 'evidence': r['packet']['evidence']}
+
+def _cmd_evidence(argv: list[str]) -> int:
+    """evidence 子命令：内容类（档 E1／E2）机器证据签——两快照现算、七件现算、缺一拒签零落账。
+
+    用法：signoff.py evidence --base <ref> [--after <ref>（缺省 HEAD）] [--name <包名>]
+    口径：before＝base、after＝--after；两份快照都走 lawcov.snapshot（用该提交自身代码算）；
+    档位处置必须是 evidence；七件任一缺 ⇒ 拒签且不写台账；全过则只经 sign_evidence 落
+    evidence_signed，再用 write_evidence_packet 把证据包写进证据包仓。无 --force／--skip。
+    """
+    base = after_ref = name = None
+    rest = list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a == '--base' and rest:
+            base = rest.pop(0)
+        elif a == '--after' and rest:
+            after_ref = rest.pop(0)
+        elif a == '--name' and rest:
+            name = rest.pop(0)
+        else:
+            return emit('usage', f'不认识的参数 {a!r}（--base／--after／--name）', 2)
+    if not base:
+        return emit('usage', f'{TOOL}.py evidence --base <ref> [--after <ref>（缺省 HEAD）] [--name <包名>]', 2)
+    after_ref = after_ref or 'HEAD'
+    try:
+        import lawcov as _lawcov
+    except ImportError as e:  # noqa: BLE001  证据签必须现算法源快照，取不到即失败关闭
+        return emit('error', f'取不到 lawcov（证据签须用该提交自身代码现算法源快照）：{type(e).__name__}: {e}', 1)
+    try:
+        base_rev = _lawcov._rev(base)
+        after_rev = _lawcov._rev(after_ref)
+        before = _lawcov.snapshot(base_rev)
+        after = _lawcov.snapshot(after_rev)
+    except _lawcov.LawcovError as e:
+        return emit('refused', {'base': base, 'after': after_ref, 'reason': f'法源快照算不出（失败关闭）：{e}'}, 1)
+    events, bad = load_events(DEFAULT_LEDGER)
+    if bad:
+        return emit('refused', {'base': base, 'after': after_ref, 'reason': f'签核台账读红（fail-closed，不在红账上签字）：{bad[0]}'}, 1)
+    r = _evidence_sign_flow(before, after, None, DEFAULT_LEDGER)
+    print(f"  档位 {r.get('tier')}（{r.get('tier_name')}）处置 {r.get('disposition')}｜变更 {len(r.get('changes') or [])} 项")
+    for ch_fid in r.get('changes') or []:
+        print(f'    change: {ch_fid}')
+    ev_items = (r.get('evidence') or {}).get('items') or {}
+    for item in EVIDENCE_ITEMS:
+        row = ev_items.get(item) or {}
+        mark = 'ok' if row.get('ok') else ('missing' if not row else 'not-ok')
+        print(f"    [{mark}] {item}")
+    missing = r.get('missing') or []
+    print(f"  missing: {missing}")
+    if r['decision'] != 'SIGNED':
+        return emit('refused', {'base': base_rev, 'after': after_rev, 'tier': r.get('tier'), 'tier_name': r.get('tier_name'), 'disposition': r.get('disposition'), 'reason': r['reason'], 'missing': missing, 'ledger': str(DEFAULT_LEDGER.relative_to(ROOT)), 'events_before': len(events)}, 1)
+    ev = r['event']
+    packet_name = (name or f"E1-{after_rev[:8]}").strip()
+    path = write_evidence_packet(r['packet'], packet_name)
+    n_after = len(load_events(DEFAULT_LEDGER)[0])
+    try:
+        shown = path.relative_to(ROOT).as_posix()
+    except ValueError:
+        shown = str(path)
+    print(f"  已落 {ev['kind']}：{ev['packet_hash']}｜prev {ev['prev'][:11]}…｜台账 {len(events)} → {n_after} 行｜证据包 {shown}")
+    return emit('ok', {'base': base_rev, 'after': after_rev, 'tier': ev['tier'], 'disposition': ev['disposition'], 'packet_hash': ev['packet_hash'], 'changes': [ch.get('fact_id', '') for ch in ev['changes']], 'evidence_items': {k: bool((ev['evidence']['items'].get(k) or {}).get('ok')) for k in EVIDENCE_ITEMS}, 'missing': [], 'events_before': len(events), 'events_after': n_after, 'packet': shown, 'ledger': str(DEFAULT_LEDGER.relative_to(ROOT))}, 0)
+
 def main(argv: list[str]) -> int:
     try:
         if argv[:1] == ['check']:
@@ -4533,9 +4625,11 @@ def main(argv: list[str]) -> int:
             return _cmd_mandate(argv[1:])
         if argv[:1] == ['page-shadow']:
             return _cmd_page_shadow()
+        if argv[:1] == ['evidence']:
+            return _cmd_evidence(argv[1:])
         if not argv:
-            return emit('usage', 'signoff.py check │ sign <packet_hash> --by <人> --reason <理由> [--delegate <m:…> --actor <代签者>] [--neighbor …] │ reject <packet_hash> --by <人> --reason <理由> │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因> │ asset <声明 id> │ mandate list|grant|revoke │ page-shadow', 2)
-        return emit('usage', 'signoff.py check │ sign │ reject │ retract │ asset │ mandate │ page-shadow', 2)
+            return emit('usage', 'signoff.py check │ sign <packet_hash> --by <人> --reason <理由> [--delegate <m:…> --actor <代签者>] [--neighbor …] │ reject <packet_hash> --by <人> --reason <理由> │ retract <ev:行指纹|packet_hash> --by <人> --reason <撤因> │ asset <声明 id> │ mandate list|grant|revoke │ evidence --base <ref> [--after <ref>] [--name <包名>] │ page-shadow', 2)
+        return emit('usage', 'signoff.py check │ sign │ reject │ retract │ asset │ mandate │ evidence │ page-shadow', 2)
     except (OSError, ValueError, tomllib.TOMLDecodeError) as e:
         return emit('error', f'{type(e).__name__}: {e}', 2)
 if __name__ == '__main__':
