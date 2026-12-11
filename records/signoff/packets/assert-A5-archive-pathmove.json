@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:43e70363aa05351f",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "A5",
+        "basis": "批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。批 78 加 progress-mirror 槽位（进步镜去向：system 槽，trusted 事实面照 cold-summary 同款口径）——**声明随已批改动更新，照批 68／b58 先例**，签核包与签名仍待人重产重签。bench 引擎修复批（2026-12-04）加 session-legacy 槽位（park 重开的上轮遗产去向：system 槽 order 56——trusted 事实面照 cold-summary／progress-mirror 同款口径；四题批实锤：政策件缺此声明 → 渲染失败关闭整包拒发，8 个重开局零消息零 token）——**声明随已批改动更新，照批 68／b58／b78 先例**，签核包与签名仍待人重产重签。",
+        "declared": "sha256:110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89",
+        "file_sha256": "110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89",
+        "note": "整件 sha 绑定，任何字节变化都算漂移；cold-summary 槽位＝冷面摘要的渲染去向（CTX-24）；verify-result 通道路由＝验收结果段回灌（批⑳乙）；progress-mirror 槽位＝进步镜（诚实的镜子）的渲染去向（批78）",
+        "path": "runtime/agents/render_policy.toml",
+        "pointer": "<whole-file>",
+        "value": "sha256:110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89"
+      },
+      "fact_id": "assert:A5",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:A5",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:4f7ac48774b2096d",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:A5",
+      "110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89",
+      "110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:45c5e0332b50ba73",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:8e175c9ec8457473"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "资产声明（assert:A5）"
+}

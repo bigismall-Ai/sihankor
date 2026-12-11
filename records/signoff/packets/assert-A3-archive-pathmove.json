@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:f225c5d5f65cb6d8",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "A3",
+        "basis": "批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停",
+        "declared": 600000,
+        "file_sha256": "a79e13b86670c7fcd13288a8438a9ee04ee4146b33c3a803d8c9f0c3294a01e9",
+        "note": "单会话 token 上限兜底，不是通用默认",
+        "path": "runtime/agents/agents.go.toml",
+        "pointer": "capability.writer.budget.tokens",
+        "value": 600000
+      },
+      "fact_id": "assert:A3",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:A3",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:a62579584de8d75b",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:A3",
+      "a79e13b86670c7fcd13288a8438a9ee04ee4146b33c3a803d8c9f0c3294a01e9",
+      "a79e13b86670c7fcd13288a8438a9ee04ee4146b33c3a803d8c9f0c3294a01e9"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:0aab2c28070db614",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:9971ee029eca4ec2"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "资产声明（assert:A3）"
+}
