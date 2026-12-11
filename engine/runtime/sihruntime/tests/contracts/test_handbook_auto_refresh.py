@@ -75,7 +75,7 @@ MARKERS = %(markers)r
 name = sys.argv[1] if len(sys.argv) > 1 else ""
 if name == "handbook":
     root = Path.cwd()
-    sys.path.insert(0, str(root / "runtime" / "sihruntime"))
+    sys.path.insert(0, str(root / "runtime"))
     from sihruntime import handbook
     argv = sys.argv[2:]
     sys.exit(handbook.main(argv))
