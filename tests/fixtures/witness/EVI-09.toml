@@ -1,0 +1,59 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-09-a"
+fact = "EVI-09"
+expected = true
+note = "正例：两层均无违例，闸判绿。"
+[case.assign]
+"z7.layers" = ["l1", "l2"]
+[case.domains]
+r = ["r1"]
+l = ["l1", "l2"]
+[[case.fn]]
+name = "z7.green"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "z7.findings"
+args = ["r1", "l1"]
+value = []
+[[case.fn]]
+name = "z7.findings"
+args = ["r1", "l2"]
+value = []
+[[case.fn]]
+name = "count"
+args = [[]]
+value = 0
+
+[[case]]
+id = "C-EVI-09-b"
+fact = "EVI-09"
+expected = false
+note = "负例：一层扫出违例，闸仍判绿。"
+[case.assign]
+"z7.layers" = ["l1", "l2"]
+[case.domains]
+r = ["r1"]
+l = ["l1", "l2"]
+[[case.fn]]
+name = "z7.green"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "z7.findings"
+args = ["r1", "l1"]
+value = ["x1"]
+[[case.fn]]
+name = "z7.findings"
+args = ["r1", "l2"]
+value = []
+[[case.fn]]
+name = "count"
+args = [["x1"]]
+value = 1
+[[case.fn]]
+name = "count"
+args = [[]]
+value = 0

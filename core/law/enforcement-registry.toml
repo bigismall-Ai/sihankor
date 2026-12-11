@@ -2431,3 +2431,12 @@ note = "探针无错即对表（只读）：无错只在观测=期望（ACTIVE�
 enforcers = ["toolkit/devices/governance-recovery/src/governance_recovery/verify.py:probe", "toolkit/devices/governance-recovery/src/governance_recovery/verify.py:read_active", "toolkit/devices/governance-recovery/src/governance_recovery/verify.py:verify_generation"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-09"
+book = "evidence.toml"
+status = "pure_law"
+note = "闸绿即全空：判绿＝五层扫描在声明目标集上一例不剩。执法点＝toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py 的 run_layered_gate（:1486 逐层 ok=not findings 组层）＋同件 LayeredGateResult.ok（:638 五层合取）；跑批入口 run_zero_crypto_gate.py:main（:32）错误路径同样只出 finding、不出摘要。行为钉＝toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py::test_positive_control_all_five_layers_pass_in_order（:121 断言五层序与全绿）／::test_forbidden_import_is_mechanical_red（:130）／::test_single_command_emits_machine_json_and_layer_order（:399 断言 digest_mode=forbidden），在盘真跑绿。转 enforced 缺口＝接门 pin：本件考题面不在任何门 pin 清单内（core/law/gate-wiring.toml「真机运行时」pin 段无此件）。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py:run_layered_gate"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

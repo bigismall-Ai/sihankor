@@ -94,3 +94,10 @@ semantic_label = "探针无错即对表"
 expression = "clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ live(owner(lock(p))))"
 gloss = "无错只在观测等于期望、轮锁被活进程持有时成立。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-09"
+semantic_label = "闸绿即全空"
+expression = "∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7.layers → count(z7.findings(r, l)) = 0)"
+gloss = "零密码学闸判绿，当且仅当五层扫描一例违例都没有。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]

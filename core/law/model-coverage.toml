@@ -2891,3 +2891,21 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-08"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：EVI-09 工具行＋引擎面一行。
+[[unit]]
+name = "zero-crypto-gate"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-09"
+since = "2026-12-11"
+note = "Z7 五层零密码学闸（cli-registry）：只读扫目标清单声明的包与冻结产物清单，五层全空才判绿，自身不算摘要（sha_mode／digest_mode 恒 forbidden）。"
+
+[[unit]]
+name = "toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py:run_layered_gate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-09"
+since = "2026-12-11"

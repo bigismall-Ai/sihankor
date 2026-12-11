@@ -24,11 +24,14 @@ r = "r1"
 real = "real"
 unknown = "unknown"
 z = "e1"
+"z7.layers" = ["l1", "l2"]
 
 [domains]
 c = ["c1", "c2"]
 e = ["e1"]
 p = ["p1"]
+r = ["r1"]
+l = ["l1", "l2"]
 m = ["m1"]
 m2 = ["m1"]
 
@@ -221,3 +224,21 @@ value = "own1"
 name = "live"
 args = ["own1"]
 value = true
+
+# ---- EVI-09：闸绿即全空（五层扫描一例不剩） ----
+[[fn]]
+name = "z7.green"
+args = ["r1"]
+value = true
+[[fn]]
+name = "z7.findings"
+args = ["r1", "l1"]
+value = []
+[[fn]]
+name = "z7.findings"
+args = ["r1", "l2"]
+value = []
+[[fn]]
+name = "count"
+args = [[]]
+value = 0

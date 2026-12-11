@@ -1974,3 +1974,10 @@ text = "探针无错即对表（只读）：无错只在观测=期望（ACTIVE�
 terms = []
 disposition = "derived"
 derived_to = ["EVI-08"]
+
+[[claim]]
+id = "M-276"
+text = "闸绿即全空：判绿＝五层扫描在声明目标集上一例不剩。执法点＝toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py 的 run_layered_gate（逐层 ok=not findings 组层）与 LayeredGateResult.ok（五层合取）；跑批入口 run_zero_crypto_gate.py 的 main 错误路径同样只出 finding、不出摘要。行为钉＝toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py 的五层序全绿、禁入 import 机械红、单命令机读 JSON 与 digest_mode=forbidden 用例（未接门，故落 pure_law）。"
+terms = []
+disposition = "derived"
+derived_to = ["EVI-09"]
