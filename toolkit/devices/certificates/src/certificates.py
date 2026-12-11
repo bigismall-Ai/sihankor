@@ -764,6 +764,17 @@ def run_check(command: str) -> tuple[str, str, str]:
     if not any(((Path(d) / parts[0]).is_file() for d in env.get('PATH', '').split(os.pathsep) if d)):
         if (elan / parts[0]).is_file():
             env['PATH'] = f"{elan}{os.pathsep}{env.get('PATH', '')}"
+    if Path(parts[0]).name in ('lean', 'lake') and 'ELAN_TOOLCHAIN' not in env:
+        # 仓根搬后不再有 lean-toolchain（迁到键表指的位置），elan 会落默认档；
+        # 按键取钉版本文件的内容设 ELAN_TOOLCHAIN（位置以键表为准，本件不写字面串）。
+        try:
+            pinned_file = _wake.path('lean_toolchain')
+        except (SystemExit, Exception):  # noqa: BLE001 未登键／缺件——行为不变
+            pinned_file = None
+        if pinned_file is not None and Path(pinned_file).is_file():
+            pinned = Path(pinned_file).read_text(encoding='utf-8').strip()
+            if pinned:
+                env['ELAN_TOOLCHAIN'] = pinned
     if not _on_path(parts[0], env) and _registered_name(parts[0]):
         return _run_registered(parts[0], parts[1:], env)
     try:
