@@ -88,7 +88,7 @@ label = "验收（照抄进报告）"
 scope = "section"
 heading_patterns = ["验收"]
 required = [
-  { id = "runnable_cmd", label = "可跑命令（unittest discover／gates／selftest 等）", pattern = "(?:unittest discover|toolkit/devices/gates/src/gates\\.py|gates\\s*\\d|selftest|python3 -m unittest)" },
+  { id = "runnable_cmd", label = "可跑命令（unittest discover／gates／selftest 等）", pattern = "(?:unittest discover|python3 sih gates|gates\\s*\\d|selftest|python3 -m unittest)" },
 ]
 
 [[skeleton.slots]]
@@ -276,7 +276,6 @@ base_branch = "master"
 ledger_path = "records/ledger/gate/gate-ledger.ndjson"
 # 考题件面：runtime 考卷（旧面，逐字节不变）＋ experiments 考卷（实验考卷新面）。
 exam_globs = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/acceptance/py-taskbook-py/test_*.py", "tests/runtime/proofs/**", "experiments/rigs/**/test_*.py"]
-test_root = "runtime"
 commit_prefixes = ["feat", "fix", "docs", "chore"]
 min_subject_body = 4            # 前缀之后须有实质描述（≥N 字）＝批号在位
 gates_runs = 2                  # gates 跑几趟（对照用：第一趟热身，第二趟判读）
@@ -292,7 +291,7 @@ measured_at = "2026-12-03T04:15:17Z"   # 实测窗口起点（UTC）
 head = "c08a893"                 # 实测所在 HEAD（同一 HEAD 连跑 5 趟）
 runs = 5                         # 实测趟数（< min_runs 即拒载）
 min_runs = 5                     # 趟数下限：没测够不许用带（fail-closed）
-condition = "本机常态工况（toolkit/devices/gates/src/gates.py 门内 4+4 并发）；同 HEAD 连跑 5 趟逐趟记红门数与红门名清单"
+condition = "本机常态工况（gates 门内 4+4 并发）；同 HEAD 连跑 5 趟逐趟记红门数与红门名清单"
 
 # 适用门名单（差分带覆盖到的门）：这些门受环境形态影响会抖，带内新红走黄报点名
 # 放行；名单外新红仍按旧口径硬红（闸有牙）。锚定语义闸（六忠实锚对应机制，由
@@ -311,10 +310,8 @@ gate = "自报"
 reason = "AGENTS.md 重渲差非零形态红（补笔重渲面未对齐时形态独有）——环境形态敏感门"
 
 # 考题分根表：按考题路径前缀分派「跑哪棵根、用什么命令形状」。
-#   runtime 考卷＝旧面（cwd=runtime，discover -s tests -k <件名>）——不加此表条目时
-#     仍走 test_root 的旧默认形状（逐字节不变）。
 #   experiments 考卷＝仓根（cwd=仓根，discover -s <该件所在目录> -p <文件名>）——
-#     实验考卷自带相对路径，按目录就地跑，不并进 runtime 根（并进去＝找错根＝红）。
+#     实验考卷自带相对路径，按目录就地跑，不并进别根（并进去＝找错根＝红）。
 [close.exam_roots.experiments]
 prefix = "experiments/"
 cwd = "."
@@ -324,10 +321,20 @@ cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exa
 #   被本机残留 editable .pth 劫持包名 tests（SiHankor/sih-tools/facet）→ from tests.* 全灭
 #   （实证：CHAT-2b 收稿 exam_run 4 红＋close 夹具探针 4 error）。改带 PYTHONPATH 的
 #   -p 文件名形状：只装载考题件本身，无关模块不加载，且不受包名劫持。
+#   导入面按键取（engine_runtime／py_face），不写位置字面。
 [close.exam_roots.runtime]
 prefix = "toolkit/devices/taskbook/tests/"
 cwd = "."
-cmd = ["/bin/sh", "-c", "PYTHONPATH=engine/runtime:py {python} -m unittest discover -s '{exam_dir}' -p '{exam_file}'"]
+cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
+pythonpath_keys = ["engine_runtime", "py_face"]
+
+# 搬家后 runtime 测试件落在 tests/runtime/（runtime/ 老位已不在树）：同带按键取的
+#   PYTHONPATH，不写位置字面，也不回落新旧硬编码根。
+[close.exam_roots.tests_runtime]
+prefix = "tests/runtime/"
+cwd = "."
+cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
+pythonpath_keys = ["engine_runtime", "py_face"]
 
 # —— 泄漏筛（leak_screen）判据：考题件字面量 × 实现件 diff 新增行 ——————
 #   目标：收稿时在考题实跑**之前**机械筛一遍——考题件里的长串/数值字面量有没有
@@ -381,22 +388,22 @@ repro = "git diff --unified=0 master...HEAD"
 id = "exam_run"
 label = "考题实跑绿（对新考题件跑 discover）"
 kind = "unittest_discover"
-repro = "cd runtime && python3 -m unittest discover -s tests -k <考题件名>"
+repro = "照 [close.exam_roots] 里该考题件那一根的 cmd 跑（{exam_dir}／{exam_file} 代入考题件）"
 
 [[close_checks]]
 id = "gates_compare"
 label = "gates 两趟对照（第二趟不劣于基线红名单）"
 kind = "gates_twice"
-cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
-repro = "python3 toolkit/devices/gates/src/gates.py && python3 toolkit/devices/gates/src/gates.py"
+cmd = ["gates"]
+repro = "python3 sih gates && python3 sih gates"
 
 [[close_checks]]
 id = "supplement"
 label = "补笔检查（guide --agents 重渲 diff 空＋handbook --check）"
 kind = "supplement_check"
-agents_cmd = ["python3", "toolkit/devices/guide/src/guide.py", "--agents"]
-handbook_cmd = ["python3", "engine/runtime/cli/sih", "handbook", "--check"]
-repro = "python3 <file_py_guide_py> --agents && git diff --exit-code -- AGENTS.md && python3 <file_runtime_bin_sih> handbook --check"
+agents_cmd = ["guide", "--agents"]
+handbook_cmd = ["handbook", "--check"]
+repro = "python3 sih guide --agents && git diff --exit-code -- AGENTS.md && python3 sih handbook --check"
 
 [[close_checks]]
 id = "commit_prefix"
@@ -412,7 +419,7 @@ id = "prediction_reconcile"
 label = "预测面对账（predicted vs 实测·三态·report-only 不阻塞）"
 kind = "prediction_reconcile"
 sidecar_dir = "generated/predictions"
-repro = "python3 toolkit/devices/taskbook/src/taskbook.py lint <spec.md> && 查 generated/predictions/<run_id>.json"
+repro = "python3 sih taskbook lint <spec.md> && 查 generated/predictions/<run_id>.json"
 
 # ==========================================================================
 # 六、二期：派单（dispatch）／收稿（collect）／运行账（runs）
@@ -544,11 +551,11 @@ merge_commit_message = "chore: taskbook 合并收尾——分支 {branch} 入 {b
 ledger_commit_message = "chore: 台账行随跑落盘（taskbook 合并前清位）"
 supplement_commit_message = "chore: taskbook 合并后重渲补笔"
 runs_commit_message = "chore: taskbook 运行账行落盘"
-gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
+gates_cmd = ["gates"]
 # 重渲落点（渲后 diff 空校验——渲完对盘逐字节比）
 rerender = [
-  { path = "AGENTS.md", cmd = ["python3", "toolkit/devices/guide/src/guide.py", "--agents"] },
-  { path = "docs/HANDBOOK.md", cmd = ["python3", "engine/runtime/cli/sih", "handbook"] },
+  { path = "AGENTS.md", cmd = ["guide", "--agents"] },
+  { path = "docs/HANDBOOK.md", cmd = ["handbook"] },
 ]
 
 # ==========================================================================
@@ -570,19 +577,20 @@ rerender = [
 #   test_taskbook_merge_gate.py、test_taskbook_experiment_exam.py 等全族文件都拽进
 #   考题跑（89 例），其中 test_no_merged_branch_with_unreturned_lease 是活账面不变量
 #   （并行会话手动合并未归还租约的债），与在制批无关却把任何带 taskbook 考题的批染红。
-#   -p 精确文件名＝「对投产考题件本身跑」的本来语义；PYTHONPATH=runtime 治本机残留
-#   editable .pth 劫持包名 tests（照 agent-framework 段 env 前缀先例）。
+#   -p 精确文件名＝「对投产考题件本身跑」的本来语义；导入面按键取（engine_runtime／py_face），
+#   不写位置字面。
 repo_match = ["sihankor"]
-repo_markers = ["toolkit/devices/gates/src/gates.py", "toolkit/devices/guide/src/guide.py"]   # 仓形标记（替身仓／沙箱仓 basename 随机时认形）
+repo_markers = ["gates", "guide"]   # 仓形标记＝该仓命令登记面里登过的名字（替身仓／沙箱仓 basename 随机时认形）
 exam_glob = ["toolkit/devices/taskbook/tests/**/test_*.py", "tests/runtime/proofs/**"]
 exam_cwd = "."
-exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
-gates_cmd = ["python3", "toolkit/devices/gates/src/gates.py"]
+exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]
+pythonpath_keys = ["engine_runtime", "py_face"]
+gates_cmd = ["gates"]
 gates_pass = "same_as_first"          # 两趟红集一致且不劣于台账基线
 supplement_cmd = [
-  ["python3", "toolkit/devices/guide/src/guide.py", "--agents"],
+  ["guide", "--agents"],
   ["git", "diff", "--exit-code", "--", "AGENTS.md"],
-  ["python3", "engine/runtime/cli/sih", "handbook", "--check"],
+  ["handbook", "--check"],
 ]
 supplement_restore_paths = ["AGENTS.md"]
 supplement_restore_after = 2          # diff 对表之后复原（close 只报告不改盘）
