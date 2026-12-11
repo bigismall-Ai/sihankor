@@ -161,7 +161,9 @@ def _git(root: Path, *args: str) -> str:
 
 def _build_fixture(case: unittest.TestCase) -> Path:
     """fixture 仓：总台替身（handbook 真跑、其余设备落 marker）＋真投影，基线提交里手册新鲜。"""
-    td = tempfile.TemporaryDirectory()
+    # 夹具仓带 .git；macOS 上偶发收尾竞态（objects/info 目录 not empty）会让
+    # TemporaryDirectory.cleanup 抛 OSError 把考题记 ERROR——忽略收尾错，不动断言。
+    td = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     case.addCleanup(td.cleanup)
     root = Path(td.name)
     _write_inputs(root)
