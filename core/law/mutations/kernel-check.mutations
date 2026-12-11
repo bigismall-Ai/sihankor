@@ -6,5 +6,5 @@ mutation one pinned rust-side identity is hand-edited
 detects 内核对表
 target generated/model/rust-identities.tsv
 only cargo
-- AGT-01	alpha_normalized	si:4f9c71d5e2fcc0e9
-+ AGT-01	alpha_normalized	si:4f9c71d5e2fcc0eX
+- AGT-01	alpha_normalized	si:3e318e65361c872f
++ AGT-01	alpha_normalized	si:3e318e65361c872e

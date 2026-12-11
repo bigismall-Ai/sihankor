@@ -72,6 +72,12 @@ evidence = "toolkit/devices/witness/src/witness.py:取反"
 note = "--selftest 把每条夹具期望取反断言必红（期望翻转杀得死见证）；另有 --model-dir 换册变异对照的文档化复现步骤。"
 
 [[face]]
+name = "推导"
+kind = "builtin"
+evidence = "toolkit/devices/derive-check/src/derive_check.py:四型负例＋两型对照"
+note = "负例自证四型＋两型对照（内存坏料：假边父真子假必红；不落盘）。"
+
+[[face]]
 name = "覆盖"
 kind = "builtin"
 evidence = "toolkit/devices/coverage/src/coverage.py:负例夹具"
@@ -98,7 +104,7 @@ note = "门原本无负例自证——本批补（四查的必红样本：元数
 [[face]]
 name = "核签"
 kind = "builtin"
-evidence = "toolkit/devices/signoff/src/signoff.py:负正都要"
+evidence = "toolkit/devices/signoff/src/signoff.py:夹具负正测"
 note = "自检夹具负正两测（六、自检夹具节），坏包/越权签/账不符各有负例。"
 
 [[face]]
@@ -180,6 +186,12 @@ evidence = "toolkit/devices/header-claims/src/header_claims.py:负例五型"
 note = "负例五型（删 check／未登记／检查被删等，全内存；漏抓一型＝本门自红）。"
 
 [[face]]
+name = "台账"
+kind = "builtin"
+evidence = "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_manifest_checkpoint.py:require-checkpoint 覆盖红函数"
+note = "清单／检查点负例面：每非控制批恰一份、分叉检查点必红、未被检查点头覆盖的非控制页在 require-checkpoint 下必红。"
+
+[[face]]
 name = "执法登记"
 kind = "builtin"
 evidence = "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py:坏料"
@@ -202,6 +214,30 @@ name = "接门"
 kind = "builtin"
 evidence = "toolkit/devices/gate-wiring/src/gate_wiring.py:覆盖面机核"
 note = "法条↔门表接线覆盖面机核三关（钉面在位／执法面在位／留红码纪律）＋负例四型自证：不硬凑名义接线——挂不进的如实留红。"
+
+[[face]]
+name = "类型层负例"
+kind = "builtin"
+evidence = "toolkit/devices/type-negatives/src/type_negatives.py:该拒的都拒"
+note = "真跑装载负例（`*` 已废写法一律拒）＋合一负例（该红的必须红）。"
+
+[[face]]
+name = "法源覆盖"
+kind = "builtin"
+evidence = "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py:页账形态无页根 ⇒ 应明报红"
+note = "法源变更签核闸负例：篡改包／缺签驳回按失败关闭明报红；页账形态无页根不悄悄退旧面。"
+
+[[face]]
+name = "方向受理"
+kind = "builtin"
+evidence = "toolkit/devices/direction/src/direction.py:负例真跑"
+note = "五闸负例夹具真跑真红（退出码恰为 expected_exit 才算闸可杀）。"
+
+[[face]]
+name = "语句链接"
+kind = "builtin"
+evidence = "toolkit/devices/formula-link/src/formula_link.py:负例自证"
+note = "定理类型须同棵 AST 重渲一致；--selftest 只跑负例（闸可杀，不自证）。"
 
 [[face]]
 name = "判卷"
