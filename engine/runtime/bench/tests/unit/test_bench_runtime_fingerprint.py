@@ -26,7 +26,10 @@ siinfer 侧 runtime_fingerprint.sh 派生后 export）。**缺值＝null 桶，�
   ⑥ `sih bench scorecard --timeline`：JSON 末行 question_results／groups
      追加式带出 model_runtime；投影只读（成绩账字节不变）；
   ⑦ 端到端（scripted 夹具真跑一局）：env 设值 → 成绩行两列落真值；
-     env 未设 → 成绩行两列 null（不冒充）。
+     env 未设 → 成绩行两列 null（不冒充）；
+  ⑧ 补活（同批追加式，只新增键不改既有键）：scorecard／report 两处各带
+     `missing_model_runtime_rows` 计数（本批 model_runtime 为 null 的行数）——
+     有 null 行时计数>0、无 null 行时为 0、旧行缺列同桶。
 
 python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
@@ -43,6 +46,7 @@ import _bench_real as BR
 from bench import bank as bankmod
 from bench import cli as climod
 from bench import runner as runnermod
+from bench import supplychain as supplymod
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 RUNTIME_FP = 'llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0'
@@ -249,6 +253,66 @@ class ScorecardTimelineCliTest(IsolatedRootBase):
         self.assertEqual(group['model_runtime'], RUNTIME_FP, group)
         self.assertEqual(group['engine_version'], 'aaaa', group)
         self.assertEqual(group['date'], '2026-12-11', group)
+
+class MissingRuntimeCounterTest(IsolatedRootBase):
+    """⑧ 补活（2026-12-11）：本批 model_runtime 为 null 的行数——scorecard／report
+    两处读数各带同一计数。钉子：有 null 行时计数>0（且逐行点对）；无 null 行时
+    为 0；旧行缺列同桶；只新增键、既有键不被动。"""
+
+    def _result(self):
+        return runnermod.replay_score(self.root)
+
+    def test_50_counter_positive_when_null_rows_present(self):
+        """⑧a 有 null 行 → 计数>0 且逐行点对（两行里只一行缺指纹）。"""
+        self._write_raw(self._row(question='probe/mini', verdict='pass', session_id='a', model_runtime=None, model_weights_sha256=None))
+        self._write_raw(self._row(question='probe/other', verdict='fail', session_id='b', model_runtime=RUNTIME_FP, model_weights_sha256=WEIGHTS_SHA))
+        result = self._result()
+        self.assertGreater(result['missing_model_runtime_rows'], 0, result)
+        self.assertEqual(result['missing_model_runtime_rows'], 1, result)
+
+    def test_51_counter_zero_when_all_rows_carry_runtime(self):
+        """⑧b 无 null 行 → 计数为 0。"""
+        self._write_raw(self._row(question='probe/mini', verdict='pass', session_id='a', model_runtime=RUNTIME_FP, model_weights_sha256=WEIGHTS_SHA))
+        result = self._result()
+        self.assertEqual(result['missing_model_runtime_rows'], 0, result)
+
+    def test_52_old_rows_without_key_count_as_missing(self):
+        """⑧c 旧行缺列（整键不在）→ 同 null 桶，计数照点。"""
+        raw = {'question': 'probe/mini', 'round': 1, 'tokens': 5, 'tokens_in': 2, 'tokens_out': 3, 'verdict': 'fail', 'source': 'self:probe', 'wall_seconds': 2.0, 'session_id': 'old1', 'diff': '', 'reason': 'old', 'abort_kind': None, 'ts': '2026-12-01T08:00:00+0800'}
+        self._write_raw(raw)
+        result = self._result()
+        self.assertEqual(result['missing_model_runtime_rows'], 1, result)
+
+    def test_53_cli_scorecard_detail_carries_counter_and_keeps_existing_keys(self):
+        """⑧d `sih bench scorecard` JSON detail 追加式带计数；既有键一字不缺。"""
+        self._write_raw(self._row(question='probe/mini', verdict='pass', session_id='a', model_runtime=None, model_weights_sha256=None, bank_sha256=supplymod.bank_sha256(bankmod.load_bank())))
+        lines: list[str] = []
+        rc = climod.main(['scorecard', '--root', str(self.root)], out=lines.append)
+        self.assertEqual(rc, 0, lines)
+        last = json.loads(lines[-1])
+        detail = last['detail']
+        self.assertEqual(detail['missing_model_runtime_rows'], 1, detail)
+        for key in ('total', 'passed', 'failed', 'score', 'rows', 'gold_e2e', 'closeout'):
+            self.assertIn(key, detail, detail)
+        self.assertIn('supply', detail, detail)
+
+    def test_54_report_scorecard_section_carries_counter(self):
+        """⑧e `sih bench report` 成绩账段带同一计数；闸账段不带（只新增不越位）。"""
+        from bench import report as reportmod
+        self._write_raw(self._row(question='probe/mini', verdict='pass', session_id='a', model_runtime=None, model_weights_sha256=None))
+        self._write_raw(self._row(question='probe/other', verdict='fail', session_id='b', model_runtime=RUNTIME_FP, model_weights_sha256=WEIGHTS_SHA))
+        rep = reportmod.build_report(self.root)
+        self.assertEqual(rep['ledgers']['scorecard']['missing_model_runtime_rows'], 1, rep['ledgers']['scorecard'])
+        self.assertNotIn('missing_model_runtime_rows', rep['ledgers']['gate'], rep['ledgers']['gate'])
+        text = reportmod.render_text(rep)
+        self.assertTrue(any('missing_model_runtime_rows' in line for line in text), text)
+
+    def test_55_report_counter_zero_when_no_null(self):
+        """⑧f report 同钉子：无 null 行 → 计数 0。"""
+        from bench import report as reportmod
+        self._write_raw(self._row(question='probe/mini', verdict='pass', session_id='a', model_runtime=RUNTIME_FP, model_weights_sha256=WEIGHTS_SHA))
+        rep = reportmod.build_report(self.root)
+        self.assertEqual(rep['ledgers']['scorecard']['missing_model_runtime_rows'], 0, rep['ledgers']['scorecard'])
 
 class EndToEndEnvToRowTest(BR.BenchRealBase):
     """⑦：端到端——scripted 夹具真跑一局，env → 成绩行两列。"""

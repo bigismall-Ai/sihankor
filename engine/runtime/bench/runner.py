@@ -2708,6 +2708,18 @@ def judge_coverage(root: Path | None=None, rows: list[dict] | None=None, bank=No
     valid = not problems and ratio >= threshold
     return {'total': total, 'judged': judged, 'ratio': ratio, 'by_class': by_class, 'threshold': threshold, 'valid': valid, 'gated': True, 'problems': problems, 'numerator': 'judged + patch_error（失败分类判定出的；政策件 [coverage].failure_counts_as_judged）'}
 
+MODEL_RUNTIME_COLUMN = 'model_runtime'
+MISSING_MODEL_RUNTIME_KEY = 'missing_model_runtime_rows'
+
+def count_missing_model_runtime(rows) -> int:
+    """成绩行 model_runtime 为 null 的行数（只读计数；2026-12-11 补活）。
+
+    旧行缺列与显式 null 同桶（装载面缺键记 null 同一口径）。落账面不编造
+    （缺值＝null 桶），读侧把缺值行数如实点出——>0 即这批账里有行没带上运行时
+    指纹（跑批驱动漏注 env），0＝批内行行可追溯。只计数，不改行、不改语义。
+    """
+    return sum(1 for row in rows if row.get(MODEL_RUNTIME_COLUMN) is None)
+
 def replay_score(root: Path | None=None, bank=None) -> dict:
     """重放成绩账算分（与原分一致＝账可重放）。
 
@@ -2769,6 +2781,7 @@ def replay_score(root: Path | None=None, bank=None) -> dict:
         key = NULL_BUCKET if value is None else str(value)
         gold_bucket[key] = gold_bucket.get(key, 0) + 1
     out['gold_e2e'] = gold_bucket
+    out[MISSING_MODEL_RUNTIME_KEY] = count_missing_model_runtime(rows)
     for value, count in counts.items():
         out[roles.get(value, value)] = count
     return out
