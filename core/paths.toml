@@ -6473,6 +6473,29 @@ status = "draft"
 evidence = "path-map.csv:281-283"
 notes = "补登（只追加）：Lean 分析档工作区目录键——lakefile／manifest／lean-toolchain 搬家时随 path-map 迁到 core/formal/lean（path-map.csv:281-283），此前无键；法源证书检查命令 lake --dir <formal_lean_workspace> … 据此取位，不再写死位置。"
 
+[[paths]]
+id = "tests_runtime"
+current = "tests/runtime"
+target = "tests/runtime"
+layout = "both"
+base = "repo"
+env = "SIH_TESTS_RUNTIME"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "tests/runtime"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:792"
+notes = "补登（只追加）：跨上下文切版测试根目录键——taskbook 政策件考题根 [close.exam_roots.tests_runtime] 的 prefix 指向它；位置随 path-map.csv:792（runtime/tests→tests/runtime）迁来，此前无目录键。"
+
 
 # ── 老名对照（[[legacy_name]]，R332／F-11）：旧位 → 现键（只追加；改由机械重算）──
 # 本段是什么：搬家前那版键表的旧 current → 现表同 id 键。老位解析别名；解析处不加
