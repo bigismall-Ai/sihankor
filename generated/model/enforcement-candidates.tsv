@@ -42,6 +42,7 @@ AGT-42	agent-runtime.toml	6	0	tests/fixtures/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	tests/fixtures/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	tests/fixtures/witness/AGT-44.toml:1
 AGT-45	agent-runtime.toml	5	0	engine/runtime/sihruntime/tools.py:190
+AGT-46	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-46.toml:5
 ANC-01	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	10	0	tests/fixtures/witness/ANC-02.toml:5
 ANC-03	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-03.toml:5
@@ -115,6 +116,11 @@ EVI-02	evidence.toml	11	2	engine/runtime/sihruntime/tools.py:11
 EVI-03	evidence.toml	21	0	engine/runtime/sihruntime/artifacts.py:3
 EVI-04	evidence.toml	6	0	tests/fixtures/witness/EVI-04.toml:5
 EVI-05	evidence.toml	6	0	tests/fixtures/witness/EVI-05.toml:5
+EVI-06	evidence.toml	2	0	tests/fixtures/witness/EVI-06.toml:5
+EVI-07	evidence.toml	2	0	tests/fixtures/witness/EVI-07.toml:5
+EVI-08	evidence.toml	2	0	tests/fixtures/witness/EVI-08.toml:5
+EVI-09	evidence.toml	2	0	tests/fixtures/witness/EVI-09.toml:5
+EVI-10	evidence.toml	2	0	tests/fixtures/witness/EVI-10.toml:5
 GRA-01	tide-transaction.toml	3	0	tests/fixtures/witness/tide-transaction.toml:968
 GRA-02	tide-transaction.toml	32	0	tests/fixtures/witness/tide-transaction.toml:4
 GRA-03	tide-transaction.toml	5	0	tests/fixtures/witness/tide-transaction.toml:36
@@ -232,6 +238,7 @@ PGL-06	ledger.toml	5	0	tests/fixtures/witness/PGL-06.toml:1
 PGL-09	ledger.toml	6	0	tests/fixtures/witness/PGL-09.toml:1
 PGL-13	ledger.toml	7	0	tests/fixtures/witness/PGL-13.toml:1
 PGL-14	ledger.toml	6	0	tests/fixtures/witness/PGL-14.toml:1
+PGL-15	ledger.toml	2	0	tests/fixtures/witness/PGL-15.toml:5
 RT-01	roundtrip-closure.toml	4	0	tests/fixtures/witness/roundtrip-closure.toml:6
 RT-02	roundtrip-closure.toml	17	0	tests/fixtures/witness/roundtrip-closure.toml:86
 RT-03	roundtrip-closure.toml	9	0	tests/fixtures/witness/roundtrip-closure.toml:4

@@ -1,4 +1,4 @@
-<!-- source: ledger@5a0d01487e8e91fc -->
+<!-- source: ledger@2f6aafacaaa7247b -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -44,6 +44,7 @@
 - AGT-43｜决策双向包含冗余｜alpha_normalized｜`decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)`｜人话：两决策互相收纳者，即决策冗余；单向收纳不算。｜公理：AX-CANON-SUBSET｜回指：←M-257
 - AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
 - AGT-45｜并发硬上限｜alpha_normalized｜`active(l) ≤ limit(l)`｜人话：施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。｜公理：AX-CANON-SUBSET｜回指：←M-263
+- AGT-46｜手册投影可复算｜alpha_normalized｜`∀ r . project(r) → (idempotent(r) ∧ (handwritten(out(r)) → hash(out(r)) ≠ hash(render(r))))`｜人话：手册投影同输入重渲必同字节，人改则哈希对不上。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-278
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
@@ -117,6 +118,11 @@
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(z)) ⊆ refs(z)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
 - EVI-04｜验收吃证据｜alpha_normalized｜`passed(c) → ev(refs(gate(c)), gate(c)) = pass`｜人话：组件要过，门引用的证据必须判过；没有证据同样不得过。｜公理：AX-PAIRING、AX-HASH｜回指：←M-101
 - EVI-05｜凭据非伪证｜alpha_normalized｜`cited_pass(e) → (exec_form(e) = real ∧ output_match(e))`｜人话：被引作通过凭据的证据必真跑真对上。｜公理：AX-PAIRING、AX-HASH｜回指：←M-240
+- EVI-06｜就绪即真证｜alpha_normalized｜`ready(r) → (impl(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared(c)))`｜人话：就绪只认真凭据：真实现、独立零写、无阻塞、逐项实测等于声明。｜公理：AX-PAIRING、AX-HASH｜回指：←M-273
+- EVI-07｜交付据全｜alpha_normalized｜`delivered(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src(db) → (∃ m . m ∈ entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))`｜人话：交付成功即三据齐全；缺一即失败关闭回滚，原库不动。｜公理：AX-PAIRING、AX-HASH｜回指：←M-274
+- EVI-08｜探针无错即对表｜alpha_normalized｜`clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ live(owner(lock(p))))`｜人话：无错只在观测等于期望、轮锁被活进程持有时成立。｜公理：AX-PAIRING、AX-HASH｜回指：←M-275
+- EVI-09｜闸绿即全空｜alpha_normalized｜`∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7_layers → count(z7.findings(r, l)) = 0)`｜人话：零密码学闸判绿，当且仅当五层扫描一例违例都没有。｜公理：AX-PAIRING、AX-HASH｜回指：←M-276
+- EVI-10｜金标逐字节｜alpha_normalized｜`∀ c . c ∈ Gdc → (gdc.canon(gdc.decode(c)) = gdc.bytes(c) ∧ gdc.decode(gdc.bytes(c)) = gdc.decode(c))`｜人话：金标每案独立解码再压回，必与金标字节逐字相同。｜公理：AX-PAIRING、AX-HASH｜回指：←M-277
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH｜回指：←M-058
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH｜回指：←M-059
@@ -234,6 +240,7 @@
 - PGL-09｜决定唯一｜alpha_normalized｜`∀ a . ∀ b . (unresolved(a, b) ⟺ (sid(a) = sid(b) ∧ dh(a) ≠ dh(b) ∧ ¬ancestor(a, b) ∧ ¬ancestor(b, a) ∧ ¬adjudged(a, b)))`｜人话：同义并发异决即冲突，有裁决才消红。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-269
 - PGL-13｜批清单完整｜alpha_normalized｜`∀ bt . (count(batch(bt)) > 0 ∧ bt ≠ ledger.control → (∃ m . manifest(m, bt) ∧ mset(m) = batch(bt) ∧ (∀ m2 . manifest(m2, bt) → m2 = m) ∧ (∀ p . p ∈ batch(bt) → ancestor(p, m))))`｜人话：实批恰一份清单，批内页页被盖。｜公理：AX-HASH、AX-CANON-SUBSET｜回指：←M-270
 - PGL-14｜检查点单调｜alpha_normalized｜`(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))`｜人话：检查点只进不退：岔头或漏盖即红。｜公理：AX-APPEND、AX-HASH｜回指：←M-271
+- PGL-15｜覆盖凭票｜alpha_normalized｜`(∀ o . o ∈ Ov → (effective(o) ⟺ (by_door(o) ∧ has_ticket(o)))) ∧ (∀ f . f ∈ Inh → (inh_rejected(f) ∧ ¬spawned(f)))`｜人话：会话级覆盖只在经正门且带票时生效，继承来的旧旗先拒。｜公理：AX-CANON-SUBSET｜回指：←M-272
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086
