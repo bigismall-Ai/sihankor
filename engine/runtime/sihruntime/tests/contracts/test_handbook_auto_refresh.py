@@ -199,12 +199,12 @@ class HookAutoRefreshTest(unittest.TestCase):
 
     def test_stale_handbook_regenerated_and_staged_only_itself(self):
         root = _build_fixture(self)
-        pol = root / 'core' / 'law' / 'budget-policy.toml'
+        pol = root / _wake.rel('core_law', 'budget-policy.toml')
         pol.write_text(pol.read_text(encoding='utf-8').replace('calls = 7', 'calls = 8'), encoding='utf-8')
         proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('[handbook 续鲜]', proc.stdout)
-        self.assertEqual((root / 'generated' / 'handbook' / 'HANDBOOK.md').read_text(encoding='utf-8'), handbook.render(root))
+        self.assertEqual((root / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).read_text(encoding='utf-8'), handbook.render(root))
         staged = _porcelain(root)
         self.assertIn('M  generated/handbook/HANDBOOK.md', staged)
         self.assertIn(' M core/law/budget-policy.toml', staged)
@@ -224,7 +224,7 @@ class HookAutoRefreshTest(unittest.TestCase):
 
     def test_generation_failure_fails_closed(self):
         root = _build_fixture(self)
-        (root / 'core' / 'law' / 'budget-policy.toml').write_text('budget = { calls = }\n', encoding='utf-8')
+        (root / _wake.rel('core_law', 'budget-policy.toml')).write_text('budget = { calls = }\n', encoding='utf-8')
         proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn('[handbook 续鲜拦]', proc.stdout)

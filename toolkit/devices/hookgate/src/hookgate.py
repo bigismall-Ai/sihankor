@@ -20,8 +20,8 @@ def _page_root_env() -> tuple[dict, list[str]]:
     problems: list[str] = []
     if str(os.environ.get(PAGE_ROOT_ENV, '') or '').strip():
         return ({}, problems)                      # 调用方已给页根（位置旗照既有登记读）
-    if str(ROOT / 'py') not in sys.path:
-        sys.path.insert(0, str(ROOT / 'py'))
+    # 导入面不自拼布局段：py 面由总台装配后进本进程 sys.path（本件开头 `import desk_wake`
+    # 能成即是据），取位一律经路径源／总台装配面（硬编码守门员段拼接不涨）。
     try:
         import ledger_page_root as lpr
         from page_ledger import policy as page_policy
