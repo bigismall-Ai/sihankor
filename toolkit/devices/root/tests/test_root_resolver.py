@@ -187,9 +187,10 @@ class RootResolverTests(unittest.TestCase):
             _write_markers(repo, 'current')
             _write_markers(repo, 'target')
             resolver = _install_resolver(repo)
+            # 两组闭集齐不红（R114.1／R119(e)）——默认取 current；显式声明仍可选中 target。
             result = _run([str(resolver), 'resolve', '--json'], repo)
-            self.assertEqual(result.returncode, 1)
-            self.assertEqual(_last_json(result.stdout)['detail']['code'], 'layout_conflict')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(_last_json(result.stdout)['detail']['layout'], 'current')
             chosen = _run([str(resolver), 'resolve', '--layout', 'target', '--json'], repo)
             self.assertEqual(chosen.returncode, 0, chosen.stderr)
             self.assertEqual(_last_json(chosen.stdout)['detail']['layout'], 'target')
