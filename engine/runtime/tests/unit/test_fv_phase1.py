@@ -235,9 +235,9 @@ class R08TamperTFiveBooks(unittest.TestCase):
     ROWS = [('batch', {'k': 1}), ('dev.record', {'device': 'clock'}), ('gate', {'verdict': 'pass'})]
 
     def _tide_rows(self, tamper: bool):
-        """py/tide_poc 现算三行账（同式同哈希；篡 t＝末行 t 改 99）。"""
+        """tide-poc 设备现算三行账（同式同哈希；篡 t＝末行 t 改 99）。"""
         # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建；导入面由总台备好——本件不塞 sys.path）
-        code = f"import copy, json\nimport tide_poc as tp\nimport gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
+        code = f"import copy, json\nimport tide_poc as tp\nimport ironbird.gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
         res = _desk.spawn({'code': code, 'timeout': 120})
         stdout = (res.get('streams') or {}).get('stdout', '') or ''
         stderr = (res.get('streams') or {}).get('stderr', '') or ''

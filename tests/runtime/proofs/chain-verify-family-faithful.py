@@ -8,9 +8,9 @@
 被测对象＝**五本真链验**（同一份字节，五本各给各的答案）：
   ① runtime ledger   ——sihruntime.ledger.Ledger（加载即验＋verify 三查）；
   ② exec_audit      ——sihruntime.exec_audit.verify_chain；
-  ③ tide_poc        ——py/tide_poc.py 的 verify_chain（铁鸟账本原式）；
-  ④ ironbird gateway——py/ironbird/gateway.py 的 chain_verify；
-  ⑤ rust ledger     ——rust/sihankor-core（tests/chain_family.rs 读同一份账
+  ③ tide_poc        ——tide-poc 设备的 verify_chain（铁鸟账本原式）；
+  ④ ironbird gateway——ironbird 设备的 chain_verify；
+  ⑤ rust ledger     ——engine_kernel 键（rust 侧 chain_family 读同一份账
                        给答案：SIH_CHAIN_FAMILY_VERDICT／…_NO_T）。
 python 四本吃内存事件表，rust 本吃盘上同一份 NDJSON——**同一份字节**。
 
@@ -30,7 +30,7 @@ python 四本吃内存事件表，rust 本吃盘上同一份 NDJSON——**同�
   M1–M4 任一本删 t 检查（R-08 旧病形）：四本 python 的旧病形＋rust 本自报
      的旧病形（VERDICT_NO_T）——猎物：只篡 t 的样本（旧病形说绿，真判定说红）。
 
-跑法：python3 runtime/proofs/chain-verify-family-faithful.py（退出码 0＝全绿）。
+跑法：经总台 spawn 起（唤醒上下文由总台现建；自退出 0/1、stdout 末行单行 JSON）。
 """
 from __future__ import annotations
 
@@ -57,20 +57,16 @@ import sys
 import tempfile
 from pathlib import Path
 
-RUNTIME = Path(__file__).resolve().parents[1]
-REPO = RUNTIME.parent
-RUST_CRATE = REPO / "rust" / "sihankor-core"
-sys.path.insert(0, str(REPO / "py" / "ironbird"))
-sys.path.insert(0, str(REPO / "py"))
-sys.path.insert(0, str(RUNTIME.parent))
-sys.path.insert(0, str(RUNTIME))
+import desk_wake as _wake
+
+RUST_CRATE = _wake.path('engine_kernel')
 
 from sihruntime.canon import GENESIS, canonical_json, chain_hash, sha16  # noqa: E402
 from sihruntime.exec_audit import verify_chain as audit_verify_chain  # noqa: E402
 from sihruntime.ledger import Ledger, LedgerError  # noqa: E402
 
-import tide_poc as tp  # noqa: E402  铁鸟账本原式（py/tide_poc.py）
-import gateway as gw  # noqa: E402  铁鸟网关链验（py/ironbird/gateway.py）
+import tide_poc as tp  # noqa: E402  铁鸟账本原式
+import ironbird.gateway as gw  # noqa: E402  铁鸟网关链验
 
 RESULTS: list[tuple[str, bool, str]] = []
 OBSERVATIONS: list[str] = []
@@ -143,6 +139,12 @@ def _rust_book(path: Path, expect: str):
     if not Path(cargo).exists():
         return False, None, None
     env = dict(os.environ)
+    # 隔离 HOME 里没有 rustup 的默认工具链目录；cargo 二进制所在的家（…/.cargo/bin/cargo）
+    # 的兄弟 .rustup 即工具链家——只补未设的两枚变量，不改调用方环境。
+    cargo_home = Path(cargo).resolve().parent.parent
+    if (cargo_home / "bin").is_dir() and (cargo_home.parent / ".rustup").is_dir():
+        env.setdefault("CARGO_HOME", str(cargo_home))
+        env.setdefault("RUSTUP_HOME", str(cargo_home.parent / ".rustup"))
     env["SIH_CHAIN_FAMILY_LEDGER"] = str(path)
     env["SIH_CHAIN_FAMILY_EXPECT"] = expect
     env["CARGO_NET_OFFLINE"] = "true"
@@ -297,7 +299,7 @@ def main() -> int:
         else:
             OBSERVATIONS.append(
                 f"五本各答：正样本 1＋篡改 {len(POSITIONS) * len(TARGET_ROWS)} 个样本，"
-                f"rust 本每次跑 cargo test（tests/chain_family.rs）读同一份盘上字节；"
+                f"rust 本每次跑 cargo test 的 chain_family 目标读同一份盘上字节；"
                 f"旧病形（删 t 单查）四本 python ＋ rust 本自报各对表一次")
     finally:
         shutil.rmtree(root, ignore_errors=True)

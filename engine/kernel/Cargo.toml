@@ -16,6 +16,12 @@ path = "src/bin/pcm.rs"
 name = "sihankor-kernel-parity"
 path = "src/bin/kernel-parity.rs"
 
+# 搬家后链验族 rust 本住测试树（与本 crate 并列的家），Cargo 自动发现只认
+# crate 内 tests/——显式给目标路径，链验族忠实性锚才跑得到 rust 本。
+[[test]]
+name = "chain_family"
+path = "../../tests/kernel/chain_family.rs"
+
 [dependencies]
 # 防腐层纪律（RUL rust-core-v0 §二、rust-core-v1 §三）：外部 crate 只许出现在
 #   src/boundary/——crypto.rs 用 sha2（sha256 摘要）、toml_in.rs 用 toml（法源侧
