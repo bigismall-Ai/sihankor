@@ -6393,6 +6393,29 @@ status = "draft"
 evidence = "path-map.csv:318"
 notes = "补登（只追加）：眼睛夹具规则件键——生成器 gen_file_keys.py 的口径只覆盖法源面出现过的位置串，此件不在其中（--emit 算不出），故照既有文件级键体例补一把；owner 照 path-map.csv:318（tests/fixtures/eyes）。"
 
+[[paths]]
+id = "tests_runtime"
+current = "tests/runtime"
+target = "tests/runtime"
+layout = "both"
+base = "repo"
+env = "SIH_TESTS_RUNTIME"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "tests/runtime"
+lifecycle = "test"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:792"
+notes = "补登（只追加）：跨上下文切版测试根目录键——taskbook 政策件考题根 [close.exam_roots.tests_runtime] 的 prefix 指向它；位置随 path-map.csv:792（runtime/tests→tests/runtime）迁来，此前无目录键。"
+
 # ── 老名对照（[[legacy_name]]，R332／F-11）：旧位 → 现键（只追加；改由机械重算）──
 # 本段是什么：搬家前那版键表的旧 current → 现表同 id 键。老位解析别名；解析处不加
 # 存在性检查——写入目标键与退役封存键的老名也要认（封存键照旧走 blocked_key）。
