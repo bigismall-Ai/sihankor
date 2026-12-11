@@ -150,6 +150,12 @@ evidence = "mutations/kernel-check.mutations"
 note = "门原本无负例自证——本批补（盘上 rust-identities.tsv 新鲜度的必红样本：篡一行身份）。"
 
 [[face]]
+name = "提交门"
+kind = "mutations"
+evidence = "mutations/hookgate.mutations"
+note = "门原本只查在位与实跑、无「见过失败」样本——本批补（钩子末行 exit 0→1→实跑红）。"
+
+[[face]]
 name = "自报"
 kind = "builtin"
 evidence = "toolkit/devices/guide/src/guide.py:负例"

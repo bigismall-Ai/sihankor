@@ -165,6 +165,13 @@ ruling = "header-claims"
 since = "2026-11-19"
 
 [[unit]]
+name = "hookgate"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "GRA-14"
+
+[[unit]]
 name = "intake"
 kind = "tool"
 coverage = "modeled"
@@ -1309,6 +1316,20 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AUD-05"
+
+[[unit]]
+name = "toolkit/devices/hookgate/src/hookgate.py:main"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "GRA-14"
+
+[[unit]]
+name = "toolkit/devices/hookgate/hooks/pre-commit"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "GRA-14"
 
 [[unit]]
 name = "toolkit/devices/intent-chain/src/intent_chain.py:jump"

@@ -1,22 +1,21 @@
-"""总门禁（gates）——一条命令跑完三十二道门；任一红即红。
+"""总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 
 用法：
-    python3 sih gates                # 全量面（缺省，32 道门）
-    python3 sih gates --face session # 会话面（跳 3 跑 29，见下）
+    python3 sih gates                # 全量面（缺省，33 道门）
+    python3 sih gates --face session # 会话面（跳 4 跑 29，见下）
 退出码：0＝全绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON。
 
 双面（自举二批 law/selfhost-bridge，2026-11-15）：会话分支真跑真提交的真活管
-线里，三道门对会话工作树**天然红**——执法登记（门禁台账锚 HEAD∧干净树）、
-核签（签核随数据件改动漂移）、自报（投影新鲜度）——它们只在合并时
-点有意义（**提交门已退役**——用户令，2026-12-09；门面册的跳过清单照
-core/law/gate-faces.toml 逐字点名）。跳过清单住数据件 core/law/gate-faces.toml（[face.session] skip），
+线里，四道门对会话工作树**天然红**——执法登记（门禁台账锚 HEAD∧干净树）、
+核签与提交门（签核随数据件改动漂移）、自报（投影新鲜度）——它们只在合并时
+点有意义。跳过清单住数据件 core/law/gate-faces.toml（[face.session] skip），
 装载即验（点名不存在的门＝拒载）；会话面输出明标「会话面：跳过 N 道（合并
 时点跑全量面）」，且**不落门禁台账行**（会话克隆里的台账行无执法位、还会污
 染交付对账集合）。全量面（缺省）行为逐字节不变；双面纪律＝会话面只用于施工
 类验收步，合并时点必须全量面（RUL selfhost-bridge-law）。
 
-三十二道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
+三十三道门（门与册双向对齐：GATES 表只写「门名、注册表命令名、固定参数」，
 路径运行时从 CLI 注册表 core/law/cli-registry.toml 解析——单一事实源＝注册表；
 注册表 in_gates=true 的行必须恰好被 GATES 引用一次，多／少／重复引用都红，
 对齐查进本门自检并带内存负例自证）：
@@ -41,12 +40,14 @@ core/law/gate-faces.toml 逐字点名）。跳过清单住数据件 core/law/gat
               ＋双跑确定性＋报告新鲜度；RUL rust-core-v0）
  17. 内核对表  kernel-check --check   （Rust 判卷机核心 v1 构建＋全册身份重算与 identities.tsv
               逐行逐字节零差＋向量面 cargo test 全绿＋双跑与向量新鲜度；权威不翻，RUL rust-core-v1）
- 18. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
+ 18. 提交门    hookgate               （GRA-14 执法面在位检查：hooksPath 已配指钩子目录／
+              pre-commit 钩子在位且可执行／钩子对当前状态实跑通过；页根注入照 R126.1）
+ 19. 自报      guide --check          （册盘对表：注册表恰罩仓内 CLI；usage 机械抄对表；
               AGENTS.md 生成物新鲜度——手改即红；负例四型自证。RUL cli-registry）
- 19. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
+ 20. 装配      context-assembler --check（种类注册表失败关闭＋装配六型负例＋正例＋确定性；
               RUL context-assembler）
- 20. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
- 21. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
+ 21. 意图链    intent-chain --selftest（INT-09..12 夹具即单测；RUL intent-chain-v0）
+ 22. 聊天口    chat-entry --selftest（锚点工作台＋干活循环＋拆解检出接线＋自主档位＋问句分流＋判官独立＋本地四件套：拆解全链／
               编辑四操作／规划器边契约／五触发退人闭集／自动收退重试／白名单与 --live／
               检查执法硬证（按落点扩展名族·τ 纠偏留痕）／交付卡三档／@1 老账兼容重放／
               LlmDecomposer 缺席回退／塔桥缺席退 canon-only／持久面装载回写救回／重放字节／
@@ -56,31 +57,31 @@ core/law/gate-faces.toml 逐字点名）。跳过清单住数据件 core/law/gat
               〔CRITERIA-C7X5 三格合并式：塔判同＝格 same admit·塔判异才问交叉分格 contra/
               unrelated·交叉缺席降单席——换装批 2026-10-28 塔席换 c7-sib4ABC〕／质检闸拒复述
               〔INT-08 树良构灰条可救回·缺席免闸〕／参数缺省与 [chat-models] 保段；RUL chat-entry-mvp1）
- 22. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
+ 23. 严酷      severity check        （严酷台账：只追加账本＋哈希链、认输条件在场、严酷度与证据相符
               〔虚报低报都红〕、claim 在模型书里、状态现算；负例七型自证；RUL severe-testing）
- 23. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
+ 24. 防漂      header-claims --check （法册头注声明逐条绑机器检查：每条 claim 必有 check 且真跑、
               锚点须逐字在法册里、登记检查不许无人引用；负例五型自证；RUL header-claims）
- 24. 台账      page-ledger verify     （活页账全账判定＝诚实门——生产页根 ledger/ 纯只读：
+ 25. 台账      page-ledger verify     （活页账全账判定＝诚实门——生产页根 ledger/ 纯只读：
               内容寻址重算＋DAG 闭合＋冲突＋批清单恰一份〔集合相等＋后代汇合〕＋
               检查点单调＋覆盖（--require-checkpoint）＋W3 诚实面：空账永不绿、无 cutover
               的生产形账红「尚未切正」、档案锚须在盘且重算相符、史锚豁免只给被取代者
               （detail.superseded_anchors 点名不静默）；在途批（已开未收口）列
               pending 不红、过期即红（阈值住政策件 [pending]）；spec-page-ledger-v2 §9）
- 25. 执法登记  enforcement-registry verify
+ 26. 执法登记  enforcement-registry verify
                                     （每条法条一张执法牌：登记册装载即验＋三查对表〔执法点在场∧
               语义钉在台账最近行真绿∧对表无差〕＋门禁台账判读〔最新行 commit==HEAD ∧
               dirty=false〕＋候选面新鲜；RUL enforcement-registry-law）
- 26. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
+ 27. 模型覆盖  model-coverage       （代码机关四态闸：modeled 绿／provisional 黄／未登记红；
               RUL model-coverage-law）
- 27. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
+ 28. 真机运行时 runtime-tests        （接门批新增：runtime 侧考题逐件真跑——门跑的时候就在跑
               那些法条的执法点；钉面清单住 core/law/gate-wiring.toml）
- 28. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
+ 29. 接门      gate-wiring          （接门批新增：法条↔门表接线覆盖面机核〔钉面在位∧执法面
               在位∧留红码纪律〕＋负例四型自证）
- 29. 类型层负例 type-negatives       （F1 类型真值守卫修复批新增：真跑 py/type_negatives.py
+ 30. 类型层负例 type-negatives       （F1 类型真值守卫修复批新增：真跑 py/type_negatives.py
               ——装载负例〔`*` 语法已废：返回位／参数位／裸用／嵌套一律装载即拒〕＋
               合一负例〔非集合当集合传、claim／set claim 越出 declared 有限域〕；
               任一「该红不红」即红）
- 32. 语句链接  formula-link --all     （B1 单书端到端批新增：定理类型必须定义等价于同一棵
+ 33. 语句链接  formula-link --all     （B1 单书端到端批新增：定理类型必须定义等价于同一棵
               AST 渲染出的公式类型——证书门只核定理名、C1 链接件只核文字，本门核类型；
               ∧→∨／证成 True 两型负例常驻；另查一态覆盖：入线书每条公式 linked 或 assumed）
 
@@ -106,7 +107,7 @@ sys.path.insert(0, str(ROOT / 'py'))
 import cli_registry as cr
 import enforcement_registry as ereg
 import desk_gateway  # noqa: E402  总台：起门设备一律经它（唤醒上下文由它现建）
-GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
+GATES = [('自检', 'tide-poc', []), ('裁定', 'ruling', ['check']), ('证书', 'certificates', []), ('见证', 'witness', []), ('推导', 'derive-check', []), ('覆盖', 'coverage', []), ('合拢', 'rt-check', []), ('词册', 'terms', []), ('符号', 'symbols', []), ('核签', 'signoff', ['check']), ('誊写', 'transcriber', ['--check']), ('Lean', 'lean-sketch', ['--all', '--semantic']), ('通道', 'intake', ['--replay-all']), ('视图', 'view', ['--check']), ('铁鸟', 'pcm', ['--check']), ('真机对表', 'crosscheck', ['--check']), ('内核对表', 'kernel-check', ['--check']), ('提交门', 'hookgate', []), ('自报', 'guide', ['--check']), ('装配', 'context-assembler', ['--check']), ('意图链', 'intent-chain', ['--selftest']), ('聊天口', 'chat-entry', ['--selftest']), ('严酷', 'severity', ['check']), ('防漂', 'header-claims', ['--check']), ('台账', 'page-ledger', ['verify', '--root', 'ledger', '--require-checkpoint']), ('执法登记', 'enforcement-registry', ['verify']), ('模型覆盖', 'model-coverage', []), ('真机运行时', 'runtime-tests', []), ('接门', 'gate-wiring', []), ('类型层负例', 'type-negatives', []), ('法源覆盖', 'lawcov', ['check']), ('方向受理', 'direction', ['gate']), ('语句链接', 'formula-link', ['--all'])]
 
 def alignment_problems(rows: list[dict], gates=None) -> list[str]:
     """双向对齐查：注册表 in_gates=true 的行必须恰好被 GATES 引用一次（纯函数，gates 参数供负例）。"""

@@ -74,7 +74,7 @@ class GateTableContract(unittest.TestCase):
         self.assertEqual(gates_mod.alignment_selftest(rows), [])
 
 class ExamSessionFace(unittest.TestCase):
-    """门表侧契约三：gates --face session 的跳 3 跑 29、明标、拒载与 reject 照旧。
+    """门表侧契约三：gates --face session 的跳 4 跑 29、明标、拒载与 reject 照旧。
 
     （原在 runtime/tests/test_selfhost_bridge.py——门面选门与拒载是门表自己的
     契约，按设计件 §3.3 栏三第四对归门表自测面。）
@@ -93,22 +93,21 @@ class ExamSessionFace(unittest.TestCase):
             rc = gatesmod.main(list(argv))
         return (rc, out.getvalue(), fake.calls, ledger_mock)
 
-    def test_face_session_skips_exactly_three_with_banner(self):
-        """考题①：--face session 跳过恰 3 道（跳过清单住数据件）且输出带明标；
+    def test_face_session_skips_exactly_four_with_banner(self):
+        """考题①：--face session 跳过恰 4 道（跳过清单住数据件）且输出带明标；
         台账不落行（会话克隆里的台账行无执法位、还会污染交付对账集合）。
 
-        门数现算（正式台账门批改）：跳过清单照数据件逐字点名（三道是语义钉），
+        门数现算（正式台账门批改）：跳过清单照数据件逐字点名（四道是语义钉），
         跑几道＝GATES 总数减跳过数，不再手抄死数——门表增门考题不回红。
-        跳过数由 4 变 3：**提交门已退役**（用户令，2026-12-09）——门面册
-        core/law/gate-faces.toml 的 skip 已是「核签／自报／执法登记」三道。
+        跳过数为四道：提交门随 R36-M 恢复批回会话面跳过清单（2026-12-11）。
         """
         import gates as gatesmod
         faces, problems = gatesmod.load_gate_faces(self.faces_path)
         self.assertEqual(problems, [])
         self.assertEqual(set(faces), {'session'})
         skip = faces['session']
-        self.assertEqual(set(skip), {'执法登记', '核签', '自报'},
-                         '会话面跳过三道：提交门已退役（用户令，2026-12-09）')
+        self.assertEqual(set(skip), {'执法登记', '核签', '提交门', '自报'},
+                         '会话面跳过四道（R36-M 恢复提交门）')
         selected, skipped = gatesmod.gates_for_face('session', faces)
         self.assertEqual(len(selected), len(gatesmod.GATES) - len(skip))
         self.assertEqual(skipped, skip)
@@ -170,14 +169,14 @@ class ExamSessionFace(unittest.TestCase):
         import gates as gatesmod
         rc, output, calls, ledger = self._main(['--face', 'session'], returncodes={'coverage': 1})
         self.assertEqual(rc, 1, output)
-        self.assertEqual(len(calls), len(gatesmod.GATES) - 3,
-                         '会话面跳三道：提交门已退役（用户令，2026-12-09）')
+        self.assertEqual(len(calls), len(gatesmod.GATES) - 4,
+                         '会话面跳四道（R36-M 恢复提交门）')
         self.assertIn('[FAIL] 覆盖', output)
         last = json.loads(output.strip().splitlines()[-1])
         self.assertEqual(last['status'], 'reject')
         self.assertEqual(last['detail']['failed'], ['覆盖'])
-        self.assertEqual(last['detail']['skipped'], ['核签', '自报', '执法登记'],
-                         '会话面跳三道：提交门已退役（用户令，2026-12-09）')
+        self.assertEqual(last['detail']['skipped'], ['核签', '提交门', '自报', '执法登记'],
+                         '会话面跳四道（R36-M 恢复提交门）')
         ledger.assert_not_called()
 
     def test_usage_contract_unchanged(self):

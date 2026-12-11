@@ -1,0 +1,16 @@
+# Mutations for the mutation runner. Each one swaps a piece of the repo for a
+# plausible bug and names the one gate that must go red on it. The `- ` block
+# must occur exactly once in the target file; `+ ` lines replace it.
+
+mutation the pre-commit hook fails unconditionally at its last line
+detects 提交门
+target toolkit/devices/hookgate/hooks/pre-commit
+only git-clone
+- exit 0
++ exit 1
+
+# Baseline needs a real git history (the hook runs tide --hook against HEAD),
+# so the runner clones the repo and configures core.hooksPath first — exactly
+# the first-flight setup a fresh clone performs. 2026-12-11 R36-M 恢复批：
+# 靶件随钩子件归位改到 toolkit/devices/hookgate/hooks/pre-commit（旧位
+# py/hooks/pre-commit 已随连根拆不在树）。

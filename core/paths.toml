@@ -2628,9 +2628,9 @@ lifecycle = "source"
 source_state = "present"
 action = "move"
 role = "leaf"
-status = "blocked"
+status = "draft"
 evidence = "path-map.csv:333"
-notes = "退役（2026-12-09，用户令）：「提交门」设备随旧提交钩子一并退役，源件已删（声明位 path-map.csv:333）；本键标 blocked＝取用即抛 blocked_key（pathreg），位不再在盘；不删行（键表只追加）。"
+notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；owner 照 path-map 行（toolkit/devices/hookgate）；status 由 blocked 解回 draft：2026-12-11 R36-M 按当前树恢复「提交门」设备与两钩子（2026-12-09 用户令的连根拆按现行义务重建执法点）；不删行、不改 id。"
 
 [[paths]]
 id = "file_py_hooks_pre_commit"
@@ -2651,9 +2651,9 @@ lifecycle = "source"
 source_state = "present"
 action = "move"
 role = "leaf"
-status = "blocked"
+status = "draft"
 evidence = "path-map.csv:334"
-notes = "退役（2026-12-09，用户令）：旧提交钩子 pre-commit 两件已删（声明位 path-map.csv:334）；本键标 blocked＝取用即抛 blocked_key（pathreg），位不再在盘；不删行（键表只追加）。"
+notes = "文件级键（Route C 落地件一；gen_file_keys.py 现算，勿手改）；status 由 blocked 解回 draft：2026-12-11 R36-M 恢复 pre-commit 钩子（按当前树改调设备经总台起）；不删行、不改 id。"
 
 [[paths]]
 id = "file_py_intake_py"
