@@ -728,7 +728,10 @@ def _parse_verbose(stdout: str) -> list[tuple[str, str]]:
                 out.append((pending, candidate))
             pending = m.group('fid')
             candidate = ''
-        r = _RESULT_RE.search(line)
+        #: 同一行可能出现多个「... 判定词」——docstring 里引用的示例（如「`... ERROR` 行」）
+        #: 排在真判定之前；unittest 的真判定写在该行末尾，故取最后一个匹配。
+        hits = list(_RESULT_RE.finditer(line))
+        r = hits[-1] if hits else None
         if r and pending:
             out.append((pending, _verdict_of(r.group(1))))
             pending = ''
