@@ -17,8 +17,9 @@ siinfer 侧 runtime_fingerprint.sh 派生后 export）。**缺值＝null 桶，�
 考题：
   ① 两 env 设了值 → 成绩行两列齐全且值逐字节一致（落账后读回也对）；
   ② env 未设 → 两列为 null（缺值桶，不是编造值）；空串＝未设（同一口径）；
-  ③ 册子 [run].scorecard_fields 闭集含这两列、且在**末尾追加**（既有 30 列
-     一字不动——防以后有人改列名／动顺序把数据面打歪）；兜底闭集与册子一致；
+  ③ 册子 [run].scorecard_fields 闭集含这两列、且在**末尾追加**（既有 29 列
+     一字不动，29＋2＝31——防以后有人改列名／动顺序把数据面打歪）；
+     兜底闭集与册子一致；
   ④ 人工钉死优先：SIH_MODEL_RUNTIME_OVERRIDE ＞ SIH_MODEL_RUNTIME；
      只钉 runtime 不牵连 weights（两列各读各的 env，不交叉冒充）；
   ⑤ 时间线切片：同 engine_version×日期、两个 model_runtime → 分两组各带
@@ -52,7 +53,7 @@ RUNTIME = _wake.path('engine_runtime')
 RUNTIME_FP = 'llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0'
 WEIGHTS_SHA = '064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea'
 OTHER_FP = 'llamacpp-1.1.1-dev+13145+ple-cpu+c1048576+np4+q8_0'
-#: 既有 30 列（运行时指纹批之前的闭集）——钉子：一字不动、顺序不动，新列只许末尾追加。
+#: 既有 29 列（运行时指纹批之前的闭集；本批追加两列后册面 29＋2＝31）——钉子：一字不动、顺序不动，新列只许末尾追加。
 LEGACY_FIELDS = ('question', 'round', 'tokens', 'tokens_in', 'tokens_out', 'verdict', 'source', 'wall_seconds', 'session_id', 'diff', 'reason', 'abort_kind', 'image_digest', 'bank_sha256', 'gold_e2e', 'ts', 'engine_version', 'engine_deploy', 'provider', 'model', 'ts_start', 'ts_end', 'lineage', 'attempt', 'diff_bytes', 'coverage_class', 'failure_class', 'judged_nodes', 'network_route')
 RUNTIME_ENVS = ('SIH_MODEL_RUNTIME', 'SIH_MODEL_RUNTIME_OVERRIDE', 'SIH_MODEL_WEIGHTS_SHA256')
 
@@ -170,7 +171,7 @@ class ClosurePinTest(IsolatedRootBase):
         self.assertEqual(runnermod.SCORECARD_FIELDS, self._names())
 
     def test_12_new_columns_appended_after_intact_legacy(self):
-        """③c 既有 30 列一字不动、顺序不动；两新列只在末尾追加。"""
+        """③c 既有 29 列一字不动、顺序不动；两新列只在末尾追加（29＋2＝31）。"""
         fields = tuple(self._names())
         self.assertEqual(fields[:len(LEGACY_FIELDS)], LEGACY_FIELDS, fields)
         self.assertEqual(fields[len(LEGACY_FIELDS):], ('model_runtime', 'model_weights_sha256'), fields)
