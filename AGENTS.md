@@ -32,7 +32,7 @@
 - 裁定：89 件（core/law/rulings/）
 - 铭牌：18 张——被组件引用＋值守面之外无人盯即红；声明值守 11 张（gate 10／gateway 1）、封存 0（core/law/device-plates.toml）
 - 门：33 道（GATES 现数，名册在册的 gates 设备）
-- CLI：73 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
+- CLI：74 件仓内（被门引 33 件）＋3 行 runtime 指针（core/law/cli-registry.toml）
 
 ## 命令面（CLI 注册表现况）
 
@@ -73,7 +73,7 @@
 32. 方向受理 ← direction（toolkit/devices/direction/src/direction.py）
 33. 语句链接 ← formula-link（toolkit/devices/formula-link/src/formula_link.py）
 
-命令（73 件仓内＋3 行指针）：
+命令（74 件仓内＋3 行指针）：
 - tide-poc（门） 潮汐事务 PoC —— 法源件→注册→潮汐（息/消/闭合）→派生视图，走一遍是否可行。
 - ruling（门） 裁定归一化设备（ruling）——裁定正文只由设备渲，不手写迁入。
 - certificates（门） 证书门禁（certificates）——核「有证必绿」，只进 CI，不进运行时。
@@ -125,6 +125,7 @@
 - feedback 反哺通道（feedback）——码→法反哺五段：登记（三针齐备才准入）→泊界候裁→人裁候选（只产待签裁定件）→批次兑现（带批号）→对表闭账（复扫红转绿）。
 - queue-consume 排队与恰好一次消费（queue-consume）——序律与消费律的执法面：排队入队／队首转准入／取消定序／幂等消费。
 - model-coverage（门） 模型覆盖门（model-coverage）——代码机关的「法源通行证」四态闸。
+- model-check 小模型显式状态穷举检验器（model-check）——从初始状态按动作展开到界内全部可达状态，每状态判规则，发现违反即记最短路径。
 - runtime-tests（门） 真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。
 - gate-wiring（门） 接门核验（gate-wiring）——法条↔门表接线覆盖面机核＋留红纪律（门「接门」）。
 - page-ledger（门） 活页账命令行（v1 六件＋v2 init＋影子对表/退役；B 落 reindex／verify-pages 骨架，F 按 spec §12 补全）。
