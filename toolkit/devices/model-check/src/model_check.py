@@ -220,8 +220,13 @@ def render_mermaid(run: dict, cap: int = 80) -> str:
     """Mermaid 状态图：状态用读者能看懂的词标注，转移边写动作名。"""
     model = run["model"]
     lines = ["stateDiagram-v2"]
-    violating = [(name, slot["first"]) for name, slot in run["violations"].items()
-                 if slot["first"] is not None]
+    violating = []
+    for name, slot in run["violations"].items():
+        if slot["first"] is None:
+            continue
+        violating.append((name, slot["first"]))
+        for row in (slot.get("kinds") or {}).values():
+            violating.append((name, row["first"]))
     if len(run["states"]) <= cap:
         shown = sorted(run["states"], key=lambda k: run["order"][k])
         note = f"界内可达状态 {len(run['states'])} 个，全量画出。"
