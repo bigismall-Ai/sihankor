@@ -2,6 +2,7 @@
 from __future__ import annotations
 import desk_wake as _wake
 import json
+import os
 import struct
 import sys
 import tempfile
@@ -17,6 +18,21 @@ from governance_replica.exporter import EVENT_PACKAGE_SCHEMA_V2, ExportError, Le
 from governance_replica.page_v2 import EVENT_PAGE_V2_MAGIC, EVENT_PAGE_V2_SCHEMA, HEADER_KEYS, PROJECTED_EVENT_PAGE_V2_MAGIC, PROJECTED_EVENT_PAGE_V2_SCHEMA, EventPageV2Contract, decode_event_page_v2
 REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
+#: 产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``，与金标对账／零密码学闸同一口径）：
+#: 不按克隆深度猜、不向上找 workspace；缺或空即明拒（失败关闭，不 skip）。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——本件对表的产物目录须由调用方给'
+            '（例：SIH_CCR_ARTIFACTS=<…>/contract-rounds/artifacts/<候选根>）')
+    return Path(raw).resolve()
+
+
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'R14-hygiene' / 'test_step3b_core_exporter.py' / 'A-F2'
 
 @dataclass(frozen=True)
@@ -142,7 +158,7 @@ class Step3BCoreExporterTests(unittest.TestCase):
     def test_v2_page_bytes_pass_the_frozen_page_decoder(self) -> None:
         exporter, _freezer = self.exporter((v2_event(content=b'\x00\xffpage', content_type='bytes'),))
         package = exporter.export('decoder-package')
-        contract_root = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts'
+        contract_root = _artifacts_root()
         contract = EventPageV2Contract.load(contract_root)
         page = decode_event_page_v2(package.records[0].page_bytes, contract)
         self.assertEqual(page.event_type, 'test.event')

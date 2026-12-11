@@ -4,6 +4,7 @@ import desk_wake as _wake
 import ast
 import base64
 import json
+import os
 import shutil
 import struct
 import sys
@@ -15,7 +16,22 @@ from governance_replica.claims import DeviceEventRef
 from governance_replica.page_v2 import CHECKPOINT_REF_SCOPE, CONTENT_TYPES, EVENT_PAGE_V2_MAGIC, EVENT_PAGE_V2_SCHEMA, HEADER_KEYS, INVENTORY_REF_SCOPE, NATIVE_ONLY_EVIDENCE_SCOPE, PACKAGE_REF_SCOPE, PRODUCTION_EVIDENCE_SCOPE, ControlRef, EventPageV2Contract, PageV2ContractError, PageV2DecodeError, PageV2ReferenceError, ProjectedPageEvidence, assert_production_evidence, decode_control_refs, decode_event_page_v2, reference_scope, validate_page_set
 REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
-CONTRACT_ROOT = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts'
+#: 产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``，与金标对账／零密码学闸同一口径）：
+#: 不按克隆深度猜、不向上找 workspace；缺或空即明拒（失败关闭，不 skip）。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——本件对表的产物目录须由调用方给'
+            '（例：SIH_CCR_ARTIFACTS=<…>/contract-rounds/artifacts/<候选根>）')
+    return Path(raw).resolve()
+
+
+CONTRACT_ROOT = _artifacts_root()
 
 def canonical_json(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode('utf-8')

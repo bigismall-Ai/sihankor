@@ -13,6 +13,7 @@ import ast
 import base64
 import copy
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -23,7 +24,22 @@ REPO = _wake.project_dir(Path(__file__))
 CLAIMS_ROOT = _wake.path('governance_replica_src') / 'governance_replica'
 #: 本设备源码件（自测按这把钥匙读源码——不塞 sys.path、不跨家取件）。
 DECODER_SRC = _wake.path('decision_claim_golden_decode_src')
-ARTIFACTS = REPO.parent / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6'
+#: 产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``，与金标对账／零密码学闸同一口径）：
+#: 不按克隆深度猜、不向上找 workspace；缺或空即明拒（失败关闭，不 skip）。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——本设备对表的产物目录须由调用方给'
+            '（例：SIH_CCR_ARTIFACTS=<…>/contract-rounds/artifacts/<候选根>）')
+    return Path(raw).resolve()
+
+
+ARTIFACTS = _artifacts_root()
 import decision_claim_golden_decode as independent
 FAIL_CLOSED_ERRORS = (independent.ContractError, KeyError, StopIteration)
 
