@@ -42,6 +42,7 @@ TERMS = _wake.path_join('core_law', 'terms.toml')
 CLAIMS = _wake.path_join('core_mathematical_model', '_material', 'claims.toml')
 SIG = _wake.path_join('core_law', 'signature.toml')
 IDS = _wake.path_join('generated', 'model', 'identities.tsv')
+WITNESS_FIXTURES = _wake.path('witness_fixtures')
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import tide_poc as tp
 BOOK = {'ONT': 'layer-boundary.toml', 'NPL': 'nameplate-registry.toml', 'TID': 'tide-transaction.toml', 'THM': 'tide-transaction.toml', 'GRA': 'tide-transaction.toml', 'AUD': 'tide-transaction.toml', 'RT': 'roundtrip-closure.toml', 'INT': 'intent.toml', 'EVI': 'evidence.toml', 'CTX': 'context.toml', 'AGT': 'agent-runtime.toml', 'ANC': 'anchor-algebra.toml', 'LSE': 'lease.toml', 'MEM': 'memory.toml', 'CONV': 'session-convergence.toml', 'PGL': 'ledger.toml'}
@@ -267,7 +268,7 @@ def write_draft(draft: dict, info: dict) -> None:
             else:
                 witness.append('value = ' + _toml_scalar(value))
         witness.append('')
-    (PY / 'witness' / f'{fid}.toml').write_text('\n'.join(witness), encoding='utf-8')
+    (WITNESS_FIXTURES / f'{fid}.toml').write_text('\n'.join(witness), encoding='utf-8')
 
 def cmd_book() -> int:
     """读面：归属书表（前缀 → 书册文件）——调用方据此知道新条目该入哪本册。
