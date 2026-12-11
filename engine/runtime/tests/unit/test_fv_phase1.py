@@ -235,9 +235,9 @@ class R08TamperTFiveBooks(unittest.TestCase):
     ROWS = [('batch', {'k': 1}), ('dev.record', {'device': 'clock'}), ('gate', {'verdict': 'pass'})]
 
     def _tide_rows(self, tamper: bool):
-        """py/tide_poc 现算三行账（同式同哈希；篡 t＝末行 t 改 99）。"""
+        """tide-poc 设备现算三行账（同式同哈希；篡 t＝末行 t 改 99）。"""
         # 器件子进程一律经总台起（唤醒上下文由总台在子进程里现建；导入面由总台备好——本件不塞 sys.path）
-        code = f"import copy, json\nimport tide_poc as tp\nimport gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
+        code = f"import copy, json\nimport tide_poc as tp\nimport ironbird.gateway as gw\nrows = {self.ROWS!r}\nsaved = list(tp.LEDGER)\ntp.LEDGER.clear()\nfor ty, pl in rows:\n    tp.append_event(ty, pl)\nevs = list(tp.LEDGER)\nprint(json.dumps({{'tp_ok': tp.verify_chain(), 'gw_ok': gw.chain_verify(evs)}}))\ntam = copy.deepcopy(evs)\ntam[-1]['t'] = 99\ntp.LEDGER[:] = tam\nprint(json.dumps({{'tp_tam': tp.verify_chain(), 'gw_tam': gw.chain_verify(tam)}}))\ntp.LEDGER[:] = saved\n"
         res = _desk.spawn({'code': code, 'timeout': 120})
         stdout = (res.get('streams') or {}).get('stdout', '') or ''
         stderr = (res.get('streams') or {}).get('stderr', '') or ''
@@ -263,7 +263,16 @@ class R08TamperTFiveBooks(unittest.TestCase):
         cargo = shutil.which('cargo')
         if cargo is None:
             self.skipTest('cargo 不在 PATH（rust 本考题跳过，见报告偏差）')
-        proc = subprocess.run(['cargo', 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), capture_output=True, text=True, timeout=300)
+        # 隔离 HOME 里没有 rustup 的默认工具链目录；cargo 二进制所在的家（…/.cargo/bin/cargo）
+        # 的兄弟 .rustup 即工具链家——只补未设的两枚变量，不改调用方环境。
+        env = dict(os.environ)
+        cargo_bin = Path(cargo).resolve().parent
+        cargo_home = cargo_bin.parent
+        if (cargo_home / 'bin').is_dir() and (cargo_home.parent / '.rustup').is_dir():
+            env.setdefault('CARGO_HOME', str(cargo_home))
+            env.setdefault('RUSTUP_HOME', str(cargo_home.parent / '.rustup'))
+        env['CARGO_NET_OFFLINE'] = 'true'
+        proc = subprocess.run([cargo, 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), env=env, capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-500:])
 
 class TornLineRefused(unittest.TestCase):
