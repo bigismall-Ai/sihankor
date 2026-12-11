@@ -6,14 +6,20 @@
   三 预算册经 budget_pointer 真进正文（改数即换投影——依赖是真的，不只是挂在册上）。
 
 考法：投影与指纹用真 sihruntime.handbook 求值（夹具在临时目录现造，不碰仓内真件）。
-（原钉的「钩子面手册续鲜」四/五/六/七件随旧提交钩子退役——2026-12-09 用户令；
-钩子面（pre-commit）的两件连同「提交门」设备一并退役，见 REPORT-zc-b089-hooks-retire.md。）
+钩子面（pre-commit）手册续鲜（2026-12-11 R36-M 恢复批回填，钩子经总台起 `python3 sih <设备>`）：
+  四 钩子面手册续鲜步在位：门照跑在前，续鲜居尾；
+  五 手册过期时，钩子重算并只暂存 docs/HANDBOOK.md（不扫别的脏面），门照过、提交继续；
+  六 手册新鲜时，钩子对盘零动作（不重渲不暂存）；
+  七 重算本身红（输入坏册）＝失败关闭拦下；门红照旧拦（续鲜不代门放行）。
+原钉的「钩子先取页根（tools/ledger_page_root.sh）」两件**不成立**：该 sh 壳已随 36376f2a
+删除、不复活（页根注入改住提交门设备 hookgate），故本件不再恢复那两例——归报告。
 """
 from __future__ import annotations
 
 import desk_wake as _wake
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -21,6 +27,7 @@ from pathlib import Path, PurePosixPath
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
 from sihruntime import handbook
+HOOK = _wake.path('file_py_hooks_pre_commit')
 CAPABILITIES = '\n[capability.builder]\ncharter = "构建工（fixture）"\nprovider = "p"\nmodel = "m"\ntools = ["read_file"]\nbudget_pointer = "budget-policy:agent.builder"\nmax_turns = 3\n'
 BUDGETPOL = '\n[meta]\nruling_date = "2026-12-01"\nruling_quotes = ["fixture 拍数，非真裁定。"]\ncalibration = "fixture 未校准"\nzero_semantics = "0＝不设（fixture 同口径）"\n\n[[agent]]\nname = "builder"\nbudget = { calls = 7, tokens = 70, context_tokens = 700 }\n'
 PLAN = '\n[plan.p]\ndescription = "fixture 计划"\n\n[[plan.p.step]]\nid = "s"\ncapability = "builder"\nneeds = []\n'
@@ -53,11 +60,33 @@ if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进
     argv = argv[1:]
 _sys.exit(handbook.main(argv))
 '''
-GATE_STUBS = ((_wake.rel('py_face', 'signoff.py'), 'stub-signoff'), (_wake.rel('py_face', 'lean_sketch.py'), 'stub-lean'), (_wake.rel('py_face', 'tide_poc.py'), 'stub-tide'), (_wake.rel('py_face', 'platec.py'), 'stub-platec'), (_wake.rel('py_face', 'enforcement_registry.py'), 'stub-enforcement'))
+GATE_STUBS = (('signoff', 'stub-signoff'), ('lean-sketch', 'stub-lean'), ('tide-poc', 'stub-tide'), ('plate-map', 'stub-platec'), ('enforcement-registry', 'stub-enforcement'))
+MARKERS = dict(GATE_STUBS)
 
 def _stub_source(marker: str, code: int) -> str:
     return f"import sys\nopen('gate-log.txt', 'a', encoding='utf-8').write('{marker}\\n')\nprint('{marker}')\nsys.exit({code})\n"
-PAGE_ROOT_STUB = "#!/bin/sh\n# 夹具替身：页根注入件（旧路形态静默——stdout/stderr 空、退出码 0）。\nprintf '%s\\n' 'stub-page-root' >> gate-log.txt\nexit 0\n"
+
+# fixture 的 `sih`（仓根）：按设备名分派——handbook 走真投影，其余设备落 marker 并按
+# stub-exits.json 退码。钩子按当前树一律 `python3 sih <设备> …`，故替身必须站在总台位上。
+STUB_SIH = """#!/usr/bin/env python3
+import json, os, sys
+from pathlib import Path
+MARKERS = %(markers)r
+name = sys.argv[1] if len(sys.argv) > 1 else ""
+if name == "handbook":
+    root = Path.cwd()
+    sys.path.insert(0, str(root / "runtime" / "sihruntime"))
+    from sihruntime import handbook
+    argv = sys.argv[2:]
+    sys.exit(handbook.main(argv))
+sys.path.insert(0, str(Path.cwd()))
+marker = MARKERS.get(name, "stub-" + name)
+with open("gate-log.txt", "a", encoding="utf-8") as fh:
+    fh.write(marker + "\n")
+print(marker)
+exits = json.loads(os.environ.get("SIH_STUB_EXITS") or "{}")
+sys.exit(int(exits.get(name, 0)))
+""" % {"markers": MARKERS}
 
 def _write_inputs(root: Path) -> None:
     import _face
@@ -74,9 +103,9 @@ def _write_inputs(root: Path) -> None:
     for name in ('handbook.py', 'canon.py', 'budget_policy.py'):
         shutil.copyfile(RUNTIME / 'sihruntime' / name, dst / name)
     (dst / 'policy.py').write_text(POLICY_STUB, encoding='utf-8')
-    sih = root / 'runtime' / 'bin' / 'sih'
-    sih.parent.mkdir(parents=True, exist_ok=True)
-    sih.write_text(SIH_WRAPPER, encoding='utf-8')
+    sih = root / 'sih'
+    sih.write_text(STUB_SIH, encoding='utf-8')
+    sih.chmod(493)
 
 class BudgetPolicyFingerprintTest(unittest.TestCase):
     """预算册是手册真实输入：在册、进指纹、进正文。"""
@@ -103,6 +132,112 @@ class BudgetPolicyFingerprintTest(unittest.TestCase):
             pol = root / 'core' / 'law' / 'budget-policy.toml'
             pol.write_text(pol.read_text(encoding='utf-8').replace('calls = 7', 'calls = 8'), encoding='utf-8')
             self.assertIn('| builder | 1 | 8/70/700 |', handbook.render(root))
+
+
+def _git_env(root: Path) -> dict:
+    """干净环境：剥 GIT_*（防外仓劫持）；stub bin 排 PATH 最前（lean＋python3 钉死）。"""
+    stub_bin = root / 'stub-bin'
+    stub_bin.mkdir(exist_ok=True)
+    lean = stub_bin / 'lean'
+    lean.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
+    lean.chmod(493)
+    python3 = stub_bin / 'python3'
+    if not python3.exists():
+        python3.symlink_to(sys.executable)
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    env['PATH'] = os.pathsep.join([str(stub_bin), env.get('PATH', '')])
+    return env
+
+
+def _git(root: Path, *args: str) -> str:
+    proc = subprocess.run(['git', *args], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise AssertionError(f"git {' '.join(args)} 红：{proc.stderr}")
+    return proc.stdout
+
+
+def _build_fixture(case: unittest.TestCase) -> Path:
+    """fixture 仓：总台替身（handbook 真跑、其余设备落 marker）＋真投影，基线提交里手册新鲜。"""
+    td = tempfile.TemporaryDirectory()
+    case.addCleanup(td.cleanup)
+    root = Path(td.name)
+    _write_inputs(root)
+    _git(root, 'init')
+    _git(root, 'config', 'user.email', 'fixture@example.invalid')
+    _git(root, 'config', 'user.name', 'fixture')
+    _git(root, 'config', 'commit.gpgsign', 'false')
+    empty_hooks = root / 'stub-hooks'
+    empty_hooks.mkdir(exist_ok=True)
+    _git(root, 'config', 'core.hooksPath', str(empty_hooks))
+    proc = subprocess.run(['python3', 'sih', 'handbook'], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+    case.assertEqual(proc.returncode, 0, proc.stderr)
+    _git(root, 'add', '-A')
+    _git(root, 'commit', '-m', 'fixture baseline', '--no-verify')
+    return root
+
+
+def _porcelain(root: Path) -> list[str]:
+    out = _git(root, 'status', '--porcelain')
+    return [line for line in out.splitlines() if line.strip()]
+
+
+class HookAutoRefreshTest(unittest.TestCase):
+    """pre-commit 手册续鲜：过期自愈随本笔、新鲜零动作、重算红拦、门红照拦。"""
+
+    def test_hook_still_runs_gates_and_refresh_is_last(self):
+        src = HOOK.read_text(encoding='utf-8')
+        for needle in ('python3 sih signoff check', 'python3 sih lean-sketch --all --semantic', 'python3 sih tide-poc --hook', 'python3 sih plate-map --staged', 'python3 sih enforcement-registry --staged'):
+            self.assertIn(needle, src, f'续鲜批不得动既有门：{needle}')
+        self.assertIn('python3 sih handbook --check', src)
+        self.assertIn('git add docs/HANDBOOK.md', src)
+        self.assertLess(src.index('python3 sih enforcement-registry --staged'), src.index('python3 sih handbook --check'), '手册续鲜步必须居各门之后（不代门放行）')
+
+    def test_stale_handbook_regenerated_and_staged_only_itself(self):
+        root = _build_fixture(self)
+        pol = root / 'core' / 'law' / 'budget-policy.toml'
+        pol.write_text(pol.read_text(encoding='utf-8').replace('calls = 7', 'calls = 8'), encoding='utf-8')
+        proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('[handbook 续鲜]', proc.stdout)
+        self.assertEqual((root / 'docs' / 'HANDBOOK.md').read_text(encoding='utf-8'), handbook.render(root))
+        staged = _porcelain(root)
+        self.assertIn('M  docs/HANDBOOK.md', staged)
+        self.assertIn(' M core/law/budget-policy.toml', staged)
+        log = (root / 'gate-log.txt').read_text(encoding='utf-8')
+        for _name, marker in GATE_STUBS:
+            self.assertIn(marker, log, f'门没跑：{marker}')
+
+    def test_fresh_handbook_is_noop(self):
+        root = _build_fixture(self)
+        proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn('[handbook 续鲜]', proc.stdout)
+        self.assertEqual(_porcelain(root), [])
+        log = (root / 'gate-log.txt').read_text(encoding='utf-8')
+        for _name, marker in GATE_STUBS:
+            self.assertIn(marker, log)
+
+    def test_generation_failure_fails_closed(self):
+        root = _build_fixture(self)
+        (root / 'core' / 'law' / 'budget-policy.toml').write_text('budget = { calls = }\n', encoding='utf-8')
+        proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn('[handbook 续鲜拦]', proc.stdout)
+        staged = _porcelain(root)
+        self.assertNotIn('M  docs/HANDBOOK.md', staged)
+        self.assertIn(' M core/law/budget-policy.toml', staged)
+
+    def test_failing_gate_blocks_despite_fresh_handbook(self):
+        root = _build_fixture(self)
+        env = _git_env(root)
+        env['SIH_STUB_EXITS'] = '{"signoff": 1}'
+        proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=env, capture_output=True, text=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn('[GRA-14 拦]', proc.stdout)
+        self.assertEqual(_porcelain(root), [])
+        log = (root / 'gate-log.txt').read_text(encoding='utf-8')
+        self.assertIn('stub-signoff', log)
+        self.assertNotIn('stub-tide', log)
 
 if __name__ == '__main__':
     unittest.main()
