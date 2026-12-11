@@ -659,9 +659,76 @@ def cmd_lint(policy: dict, argv: list[str]) -> int:
     print(f'── 合计：{n} 条红（lint 只报告不拦截派工）')
     return emit('lint', 'reject' if n else 'ok', {'violations': result['violations'], 'manual': result['manual'], 'type': result['type'], 'how': result['how'], 'prediction_hints': result.get('prediction_hints', []), 'count': n}, 1 if n else 0, extra={'violations': result['violations'], 'manual': result['manual'], 'type': result['type'], 'how': result['how'], 'count': n, 'prediction_hints': result.get('prediction_hints', [])})
 
-def _run(cmd: list[str], cwd: Path, timeout: int=1800) -> tuple[int, str, str]:
+def _on_path(name: str) -> bool:
+    """``name`` 是不是 PATH 上找得到的可执行件（带路径分隔符的名字只按直给路径判）。
+
+    名字里带 ``os.sep``／``os.altsep`` ＝直给路径形，不由 PATH 解析：返回假，交给
+    ``subprocess`` 按直给路径跑（判法同 certificates 的 ``_on_path``）。
+    """
+    if not name or os.sep in name or (os.altsep and os.altsep in name):
+        return False
+    for d in os.environ.get('PATH', '').split(os.pathsep):
+        if not d:
+            continue
+        cand = Path(d) / name
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return True
+    return False
+
+def _registered_name(name: str, cwd: Path) -> bool:
+    """``name`` 是不是命令登记面里登过的名字（``boot.tool`` 取得到）；取不到＝否。"""
+    if not name:
+        return False
     try:
-        proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout)
+        import boot  # noqa: PLC0415 引导件同在家
+        boot.tool(name, root=cwd)
+    except (SystemExit, Exception):  # noqa: BLE001 未登记／册不合写法／件缺件——都不是登记命令
+        return False
+    return True
+
+def _last_line(text: str) -> str:
+    lines = (text or '').strip().splitlines()
+    return lines[-1] if lines else (text or '').strip()
+
+def _run_registered(cmd: list[str], cwd: Path, timeout: int, env: dict | None) -> tuple[int, str, str]:
+    """按「登记命令」经总台起（参数原样传；env 只并入子进程环境）。
+
+    信封 ``status == 'ok'`` 且 ``device_exit_code`` 是 int ⇒ 回（码，stdout，stderr）；
+    否则回 ``(127, '', '总台起 <名> 失败：<reason／detail 末行>')``。
+    """
+    try:
+        import desk_gateway  # noqa: PLC0415 同在家，延迟导入免环
+        limit = timeout
+        cap = getattr(desk_gateway, 'TIMEOUT_CAP', None)
+        if cap is not None and limit is not None and limit > cap:
+            limit = cap
+        spec = {
+            'tool': cmd[0],
+            'face': 'cli',
+            'payload': {'project_dir': str(cwd), 'return_streams': True},
+            'cli': {'argv': [str(a) for a in cmd[1:]], 'timeout': limit},
+        }
+        if env:
+            spec['cli']['env'] = {str(k): str(v) for k, v in env.items()}
+        envelope = desk_gateway.call(spec)
+    except Exception as exc:  # noqa: BLE001 总台自己抛了＝起不来
+        return (127, '', f'总台起 {cmd[0]!s} 失败：{_last_line(str(exc))}')
+    if not isinstance(envelope, dict) or envelope.get('status') != 'ok':
+        why = ''
+        if isinstance(envelope, dict):
+            why = str(envelope.get('reason') or envelope.get('detail') or '')
+        return (127, '', f'总台起 {cmd[0]!s} 失败：{_last_line(why) or "信封非 ok"}')
+    code = envelope.get('device_exit_code')
+    if not isinstance(code, int):
+        return (127, '', f'总台起 {cmd[0]!s} 失败：信封没有退出码')
+    streams = envelope.get('streams') or {}
+    return (code, str(streams.get('stdout') or ''), str(streams.get('stderr') or ''))
+
+def _run(cmd: list[str], cwd: Path, timeout: int=1800, env: dict | None=None) -> tuple[int, str, str]:
+    if cmd and (not _on_path(cmd[0])) and _registered_name(cmd[0], cwd):
+        return _run_registered(cmd, cwd, timeout, env)
+    try:
+        proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         return (124, '', f'超时（{timeout}s）')
     except OSError as exc:
@@ -788,7 +855,7 @@ def resolve_profile(policy: dict, repo: Path) -> tuple[dict | None, str, str]:
                 break
         else:
             markers = [str(x) for x in prof.get('repo_markers', [])]
-            if markers and all(((repo / mk).exists() for mk in markers)):
+            if markers and all(_registered_name(mk, repo) for mk in markers):
                 hits.append((pname, prof))
     if not hits:
         return (None, '', f'跨仓收稿需 profile：政策件 [collect.profile] 没有匹配 {abs_path}（basename {base}）的 profile——拒收，不静默回落')
@@ -814,11 +881,11 @@ def check_commits(policy: dict, worktree: Path, base: str, profile: dict | None=
         return {'ok': False, 'detail': f'diff 里没有考题件（找 {globs}）'}
     return {'ok': True, 'detail': f"{len(commits)} 笔提交；考题件：{'、'.join(hits[:3])}", 'commits': commits, 'exam_files': hits}
 
-def exam_root_for(cfg: dict, exam_path: str) -> tuple[str, list[str]] | None:
-    """考题分根：按考题路径前缀分派「跑哪个根、用什么命令形状」。
+def _match_exam_root(cfg: dict, exam_path: str) -> dict | None:
+    """考题分根：按考题路径前缀取命中根的声明表（未命中＝None）。
 
-    判据住政策件 [close.exam_roots]（前缀 → cwd 段＋命令词表）；代码只求值。
-    未命中任何前缀＝None＝走调用方给的默认形状（runtime 根＝旧行为逐字节不变）。
+    判据住政策件 [close.exam_roots]（前缀 → cwd 段＋命令词表＋可选的 PYTHONPATH 键表）；
+    代码只求值，不私设仓结构。
     """
     roots = cfg.get('exam_roots') or {}
     if not isinstance(roots, dict):
@@ -833,17 +900,34 @@ def exam_root_for(cfg: dict, exam_path: str) -> tuple[str, list[str]] | None:
         if not cmd:
             raise PolicyError(f'政策件 [close.exam_roots].{name} 缺 cmd')
         if str(exam_path).startswith(prefix):
-            return (str(spec.get('cwd', '.')), cmd)
+            return spec
     return None
+
+def exam_root_for(cfg: dict, exam_path: str) -> tuple[str, list[str]] | None:
+    """考题分根：按考题路径前缀分派「跑哪个根、用什么命令形状」。
+
+    判据住政策件 [close.exam_roots]（前缀 → cwd 段＋命令词表）；代码只求值。
+    未命中任何前缀＝None＝调用方按 fail-closed 处置（不回落硬编码旧根）。
+    """
+    spec = _match_exam_root(cfg, exam_path)
+    if spec is None:
+        return None
+    return (str(spec.get('cwd', '.')), [str(x) for x in spec.get('cmd') or []])
+
+def _pythonpath_env(keys) -> dict | None:
+    """按政策件声明的目录键取绝对位、用 ``os.pathsep`` 拼成 PYTHONPATH；未声明＝None。
+
+    位置一律按键名取（``_wake.path``），不写位置字面；键不在册即抛（fail-closed）。
+    """
+    if not keys:
+        return None
+    if isinstance(keys, str):
+        keys = [keys]
+    parts = [str(_wake.path(str(k))) for k in keys]
+    return {'PYTHONPATH': os.pathsep.join(parts)}
 
 def check_exam_run(policy: dict, worktree: Path, exam_files: list[str], profile: dict | None=None) -> dict:
     cfg = policy.get('close', {})
-    if profile:
-        root = worktree / str(profile.get('exam_cwd', '.'))
-        raw_cmd = [str(x) for x in profile.get('exam_run_cmd', [])]
-    else:
-        root = worktree / str(cfg.get('test_root', 'runtime'))
-        raw_cmd = [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-k', '{exam}']
     exam_pairs: list[tuple[str, str]] = []
     for f in exam_files:
         name = Path(f).name
@@ -854,15 +938,20 @@ def check_exam_run(policy: dict, worktree: Path, exam_files: list[str], profile:
         return {'ok': False, 'detail': '没有可跑的考题件名（test_*.py）'}
     outs = []
     for exam_file, stem in exam_pairs:
-        hit = exam_root_for(cfg, exam_file) if not profile else None
-        if hit is not None:
-            cwd_rel, root_cmd = hit
-            run_root = worktree / cwd_rel
-            cmd = expand_cmd(root_cmd, exam=stem, exam_path=exam_file)
-        else:
-            run_root = root
+        if profile:
+            run_root = worktree / str(profile.get('exam_cwd', '.'))
+            raw_cmd = [str(x) for x in profile.get('exam_run_cmd', [])]
             cmd = expand_cmd(raw_cmd, exam=stem, exam_path=exam_file)
-        code, out, err = _run(cmd, run_root, timeout=1800)
+            run_env = _pythonpath_env(profile.get('pythonpath_keys'))
+        else:
+            spec = _match_exam_root(cfg, exam_file)
+            if spec is None:
+                return {'ok': False, 'detail': f'政策件 [close.exam_roots] 没有这个考题件的前缀（不回落硬编码旧链）：{exam_file}'}
+            run_root = worktree / str(spec.get('cwd', '.'))
+            raw_cmd = [str(x) for x in spec.get('cmd') or []]
+            cmd = expand_cmd(raw_cmd, exam=stem, exam_path=exam_file)
+            run_env = _pythonpath_env(spec.get('pythonpath_keys'))
+        code, out, err = _run(cmd, run_root, timeout=1800, env=run_env)
         outs.append(f"{stem}:{('绿' if code == 0 else '红')}")
         if code != 0:
             tail = (out + err).strip().splitlines()[-3:]
