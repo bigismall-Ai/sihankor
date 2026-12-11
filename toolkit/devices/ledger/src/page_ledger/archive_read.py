@@ -295,7 +295,7 @@ def _parse_records(path: Path, body: bytes) -> list[dict]:
 def archive_rows_for_stream(root, stream: str, *, policy=None) -> list[dict]:
     """返回该流在最近 cutover 水位内的档案行；无 cutover＝影子期，返回空列表。"""
     policy = policy if policy is not None else load_policy()
-    from .read import OPS_FIELDS, normalize_stream  # noqa: PLC0415  运行时晚加载
+    from .read import OPS_FIELDS, RAW_TEXT_OPS, normalize_stream  # noqa: PLC0415  运行时晚加载
 
     name = normalize_stream(stream)
     if name not in STREAM_KINDS:
@@ -376,13 +376,16 @@ def archive_rows_for_stream(root, stream: str, *, policy=None) -> list[dict]:
 
     public_names = public_fields(policy, kind)
     _required, optional = OPS_FIELDS.get(name, ((), ()))
+    raw_text = RAW_TEXT_OPS.get(name, frozenset())
     rows: list[dict] = []
     for _seq, _lineno, record in selected:
         payload = record["payload"]
         row = {key: payload[key] for key in public_names if key in payload}
         row["ts"] = payload.get("ts", record.get("ts"))
+        # 档案＝旧库冻结史；原文 ops（note／steps）留在档案 payload 里，不入读投影
+        # ——合并读投影与旧读法逐行同形（R401）。
         for key in list(_required) + list(optional):
-            if key in payload:
+            if key in payload and key not in raw_text:
                 row[key] = payload[key]
         rows.append(row)
     return rows

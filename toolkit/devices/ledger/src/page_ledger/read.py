@@ -77,6 +77,14 @@ OPS_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     ),
 }
 
+# 原文 ops（note／steps）＝R108.2「只写页不丢字段」的落点：冻结前影子期读页仍逐键
+# 可对（与旧库原文面对表）；一旦有 cutover（冻结成档案，旧库只作只读史），合并读投影
+# 与旧读法逐行同形（R401）——档案行与冻结后活动页都不再带这两键。原文仍在页 ops 里。
+RAW_TEXT_OPS: dict[str, frozenset[str]] = {
+    "lease": frozenset(("note",)),
+    "taskbook-runs": frozenset(("note", "steps")),
+}
+
 
 def read_enabled(environ=None) -> bool:
     """读面切不切页账——判据走**唯一求值点** `policy.resolve_mode()`（R97.2）。
@@ -149,13 +157,18 @@ def _topo_order(pages: list[dict]) -> list[dict]:
 
 
 # ── 行投影 ────────────────────────────────────────────────────────────────
-def _page_rows(root, stream: str, policy: dict) -> list[dict]:
+def _page_rows(root, stream: str, policy: dict, *,
+               include_raw_text: bool = True,
+               pages: list[dict] | None = None) -> list[dict]:
+    name = normalize_stream(stream)
     kind = _stream_kind(stream, policy)
-    store = PageStore(root, policy=policy)
-    pages = [page for page in store.iter_pages() if page.get("kind") == kind]
+    if pages is None:
+        pages = list(PageStore(root, policy=policy).iter_pages())
+    pages = [page for page in pages if page.get("kind") == kind]
     ordered = _topo_order(pages)
-    required, optional = OPS_FIELDS.get(normalize_stream(stream), ((), ()))
+    required, optional = OPS_FIELDS.get(name, ((), ()))
     need_ops = bool(required) or bool(optional)
+    raw_text = RAW_TEXT_OPS.get(name, frozenset())
     index: PageIndex | None = None
     if need_ops and (Path(root) / "index.sqlite").is_file():
         index = PageIndex(Path(root) / "index.sqlite")
@@ -174,16 +187,18 @@ def _page_rows(root, stream: str, policy: dict) -> list[dict]:
                 missing = [key for key in required if key not in ops]
                 if missing:
                     raise PageLedgerError(
-                        f"页 {page_id}（{normalize_stream(stream)} 流）本机工作台缺操作字段 "
+                        f"页 {page_id}（{name} 流）本机工作台缺操作字段 "
                         f"{missing}（refs={page.get('refs')}）——按公开引用报红，不静默读旧库")
                 for key in list(required) + list(optional):
                     if key in ops:
+                        if not include_raw_text and key in raw_text:
+                            continue
                         row[key] = ops[key]
             rows.append(row)
     finally:
         if index is not None:
             index.close()
-    if normalize_stream(stream) == "gate":
+    if name == "gate":
         rows = _dedup_rows(rows)
     return rows
 
@@ -219,10 +234,22 @@ def stream_has_pages(root, stream: str, *, policy=None) -> bool:
 
 
 def read_rows_for_stream(root, stream: str, *, policy=None) -> list[dict]:
-    """页 public＋本机工作台 ops → 旧读法同形的行（spec v2 §4；ops 缺项即红）。"""
+    """页 public＋本机工作台 ops → 旧读法同形的行（spec v2 §4；ops 缺项即红）。
+
+    有 cutover（已冻结成档案）⇒ 原文 ops（note／steps）不入行，与旧读法逐行同形
+    （R401）；无 cutover（影子期）⇒ 照 R108.2 带原文 ops 逐键可对。
+    """
     policy = policy if policy is not None else load_policy()
     _stream_kind(stream, policy)  # 流越闭集先拒
-    return _page_rows(root, stream, policy)
+    pages: list[dict] = []
+    try:
+        pages = list(PageStore(Path(root), policy=policy).iter_pages())
+    except OSError:
+        pages = []
+    from .migrate import latest_cutover  # noqa: PLC0415  避免模块期循环
+    frozen = latest_cutover(pages, policy) is not None
+    return _page_rows(root, stream, policy,
+                      include_raw_text=not frozen, pages=pages)
 
 
 def rows_if_available(root, stream: str, *, policy=None) -> list[dict] | None:

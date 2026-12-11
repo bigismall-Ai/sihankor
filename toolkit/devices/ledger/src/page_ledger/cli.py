@@ -734,11 +734,19 @@ def _parse_streams(raw: str) -> list[str] | None:
     return names or None
 
 
-def _stream_face_keys(policy: dict, stream: str) -> list[str]:
-    """对表行面＝页 public ∪ {ts} ∪ 工作台 ops 键（read.OPS_FIELDS 同源）。"""
+def _stream_face_keys(policy: dict, stream: str, *,
+                      include_raw_text: bool = True) -> list[str]:
+    """对表行面＝页 public ∪ {ts} ∪ 工作台 ops 键（read.OPS_FIELDS 同源）。
+
+    有 cutover（冻结后）⇒ 原文 ops（note／steps）不入行面，与读投影同形（R401）；
+    影子期（无 cutover）⇒ 保留原文 ops，与旧库原文面对表。
+    """
     kind = writer.STREAM_KINDS[stream]
     keys = list(public_fields(policy, kind)) + ["ts"]
     required, optional = page_read.OPS_FIELDS.get(stream, ((), ()))
+    raw_text = page_read.RAW_TEXT_OPS.get(stream, frozenset())
+    if not include_raw_text:
+        optional = tuple(key for key in optional if key not in raw_text)
     return keys + list(required) + list(optional)
 
 
@@ -995,7 +1003,8 @@ def _streams_compare(root: Path, db_path: Path, streams: list[str],
     detail: dict[str, dict] = {}
     problems: list[str] = list(watermark_problems)
     for stream in streams:
-        face_keys = _stream_face_keys(policy, stream)
+        face_keys = _stream_face_keys(policy, stream,
+                                      include_raw_text=cutover is None)
         try:
             entity_field = str((old_policy.get("streams") or {})
                                .get(stream, {}).get("entity_key") or "")
