@@ -17,6 +17,7 @@ c = "c1"
 claim = "k1"
 db = "db1"
 e = "e1"
+Gdc = ["c1"]
 fail = "fail"
 p = "p1"
 pass = "pass"
@@ -242,3 +243,21 @@ value = []
 name = "count"
 args = [[]]
 value = 0
+
+# ---- EVI-10：金标逐字节（重压与金标字节同、字节重解同一决议） ----
+[[fn]]
+name = "gdc.decode"
+args = ["c1"]
+value = "d1"
+[[fn]]
+name = "gdc.canon"
+args = ["d1"]
+value = "b1"
+[[fn]]
+name = "gdc.bytes"
+args = ["c1"]
+value = "b1"
+[[fn]]
+name = "gdc.decode"
+args = ["b1"]
+value = "d1"

@@ -1981,3 +1981,10 @@ text = "闸绿即全空：判绿＝五层扫描在声明目标集上一例不剩
 terms = []
 disposition = "derived"
 derived_to = ["EVI-09"]
+
+[[claim]]
+id = "M-277"
+text = "金标逐字节：独立第二实现把每个金标案解出来再压回规范字节，必与金标申报逐字相同，且拿金标字节重解仍是同一决议。执法点＝toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py 的 decode_golden（canonical≠golden 即 ContractError，并复核回译相等）与 decode_claim（入参非规范字节即 DecodeError）；行为钉＝toolkit/devices/decision-claim-golden-decode/tests/unit/test_decision_claim_golden_decode.py 的 57 案全解全对、坏金标失败关闭、非规范 JSON 拒载、只用标准库、不 import 治理件用例（未接门，故落 pure_law）。"
+terms = []
+disposition = "derived"
+derived_to = ["EVI-10"]

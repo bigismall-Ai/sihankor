@@ -2909,3 +2909,29 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-09"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：EVI-10 工具行＋引擎面两行。
+[[unit]]
+name = "decision-claim-golden-decode"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-10"
+since = "2026-12-11"
+note = "CCR v0.4 金标解码器（cli-registry）：独立第二实现，只用标准库、不 import 治理件、不算摘要；逐案重压规范字节与金标对表。"
+
+[[unit]]
+name = "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_golden"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-10"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_claim"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-10"
+since = "2026-12-11"

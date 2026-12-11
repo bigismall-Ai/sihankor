@@ -1,0 +1,53 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-10-a"
+fact = "EVI-10"
+expected = true
+note = "正例：重压字节等于金标字节，字节重解仍是同一决议。"
+[case.assign]
+Gdc = ["c1"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "gdc.decode"
+args = ["c1"]
+value = "d1"
+[[case.fn]]
+name = "gdc.canon"
+args = ["d1"]
+value = "b1"
+[[case.fn]]
+name = "gdc.bytes"
+args = ["c1"]
+value = "b1"
+[[case.fn]]
+name = "gdc.decode"
+args = ["b1"]
+value = "d1"
+
+[[case]]
+id = "C-EVI-10-b"
+fact = "EVI-10"
+expected = false
+note = "负例：重压字节与金标字节不符。"
+[case.assign]
+Gdc = ["c1"]
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "gdc.decode"
+args = ["c1"]
+value = "d1"
+[[case.fn]]
+name = "gdc.canon"
+args = ["d1"]
+value = "b2"
+[[case.fn]]
+name = "gdc.bytes"
+args = ["c1"]
+value = "b1"
+[[case.fn]]
+name = "gdc.decode"
+args = ["b1"]
+value = "d1"

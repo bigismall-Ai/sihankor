@@ -2440,3 +2440,12 @@ note = "闸绿即全空：判绿＝五层扫描在声明目标集上一例不剩
 enforcers = ["toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py:run_layered_gate"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-10"
+book = "evidence.toml"
+status = "pure_law"
+note = "金标逐字节：独立第二实现把每个金标案解出来再压回规范字节，必与金标申报逐字相同，且拿金标字节重解仍是同一决议。执法点＝toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_golden（:948 canonical≠golden 即 ContractError，并复核回译 to_dict 相等）＋同件 decode_claim（:933 入参非规范字节即 DecodeError；规范形判据＝DecodedClaim.to_bytes:691）。行为钉＝toolkit/devices/decision-claim-golden-decode/tests/unit/test_decision_claim_golden_decode.py::test_all_57_golden_value_objects_decode_and_match（:66）／::test_bad_claim_golden_fails_closed（:137 canonical_mismatch）／::test_claim_rejects_noncanonical_json（:274）／::test_source_is_standard_library_only（:80 只用标准库）／::test_first_implementation_objects_are_not_imported_by_decoder（:297），跨实现对表钉＝toolkit/devices/governance-replica/tests/unit/test_decision_claim_golden_parity.py::test_independent_decoder_matches_first_implementation（:59）——本设备自测里不 import 治理件，对表由治理侧经总台取读数。转 enforced 缺口＝接门 pin：考题面不在任何门 pin 清单内。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_golden", "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_claim"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
