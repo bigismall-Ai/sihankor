@@ -671,12 +671,77 @@ def write_certificate(path: Path, axiom_id: str, cert: dict) -> str:
     lines[first:last + 1] = [f'{indent}provenance = {_toml_table(new)}{tail}']
     return ''.join(lines)
 
+def _on_path(name: str, env: dict) -> bool:
+    """``name`` 是不是 PATH 上找得到的可执行件（带路径分隔符的名字只按直给路径判）。"""
+    if not name or os.sep in name or (os.altsep and os.altsep in name):
+        return False
+    for d in env.get('PATH', '').split(os.pathsep):
+        if not d:
+            continue
+        cand = Path(d) / name
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return True
+    return False
+
+def _registered_name(name: str) -> bool:
+    """``name`` 是不是命令登记面里登过的名字（``cli_registry.locate`` 取得到）；取不到＝否。"""
+    if not name:
+        return False
+    import cli_registry  # noqa: PLC0415 按登记面已在导入天上
+    try:
+        cli_registry.locate(name, root=ROOT)
+    except (SystemExit, Exception):  # noqa: BLE001 未登记／册不合写法／件缺件——都不是「登记命令」
+        return False
+    return True
+
+def _last_line(text: str) -> str:
+    lines = (text or '').strip().splitlines()
+    return lines[-1] if lines else (text or '').strip()
+
+def _run_registered(name: str, argv: list, env: dict) -> tuple[str, str, str]:
+    """按「登记命令」经总台起：参数原样传，环境沿用 run_check 那套（含 lean 前置）。
+
+    三态映射同 :func:`run_check`：总台起不来／信封无退出码 ⇒ env_missing；
+    退出码 0 ⇒ ok；非 0 ⇒ check_failed。
+    """
+    try:
+        import desk_gateway  # noqa: PLC0415 与本件同在引导件的家
+        envelope = desk_gateway.call({
+            'tool': name,
+            'face': 'cli',
+            'payload': {'project_dir': str(ROOT), 'return_streams': True},
+            'cli': {'argv': [str(a) for a in argv],
+                    'env': {'PATH': env.get('PATH', '')},
+                    'timeout': TIMEOUT},
+        })
+    except Exception as exc:  # noqa: BLE001 总台自身抛了＝起不来
+        return (ENV_MISSING, f'总台起 {name} 失败：{_last_line(str(exc))}', '')
+    if not isinstance(envelope, dict) or envelope.get('status') != 'ok':
+        why = ''
+        if isinstance(envelope, dict):
+            why = str(envelope.get('reason') or envelope.get('detail') or '')
+        return (ENV_MISSING, f'总台起 {name} 失败：{_last_line(why) or "信封非 ok"}', '')
+    code = envelope.get('device_exit_code')
+    if not isinstance(code, int):
+        return (ENV_MISSING, f'总台起 {name} 失败：信封没有退出码', '')
+    streams = envelope.get('streams') or {}
+    stdout = str(streams.get('stdout') or '')
+    stderr = str(streams.get('stderr') or '')
+    output = stdout + stderr
+    if code == 0:
+        return (CHECK_OK, '', output)
+    tail = (stderr or stdout).strip().splitlines()
+    return (CHECK_FAILED, tail[-1] if tail else f'exit {code}', output)
+
 def run_check(command: str) -> tuple[str, str, str]:
     """跑一条 check 命令；PATH 里没有 lean 时把 ~/.elan/bin 前置。
 
     返回（status, detail, output）：status ∈ ok／env_missing／check_failed。
     env_missing＝工具链缺件或不可用（判卷器没给出结果——不是证明失败）；
     check_failed＝判卷器真跑而退出码非 0（证明真的错）。output＝判卷器全输出。
+
+    命令首词不是 PATH 上的可执行件、却是命令登记面里登过的名字 ⇒ 按「登记命令」
+    经总台起（参数原样传），不写工具位置——法源检查命令只写工具名（R363）。
     """
     parts = shlex.split(command)
     env = dict(os.environ)
@@ -684,6 +749,8 @@ def run_check(command: str) -> tuple[str, str, str]:
     if not any(((Path(d) / parts[0]).is_file() for d in env.get('PATH', '').split(os.pathsep) if d)):
         if (elan / parts[0]).is_file():
             env['PATH'] = f"{elan}{os.pathsep}{env.get('PATH', '')}"
+    if not _on_path(parts[0], env) and _registered_name(parts[0]):
+        return _run_registered(parts[0], parts[1:], env)
     try:
         proc = subprocess.run(parts, cwd=ROOT, capture_output=True, text=True, timeout=TIMEOUT, env=env)
     except FileNotFoundError:
