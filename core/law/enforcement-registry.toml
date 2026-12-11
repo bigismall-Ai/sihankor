@@ -2395,3 +2395,12 @@ enforcers = ["toolkit/devices/ledger/src/page_ledger/checkpoint.py:verify_monoto
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
 
+
+[[entry]]
+fact_id = "PGL-15"
+book = "ledger.toml"
+status = "pure_law"
+note = "覆盖凭票：会话级账本模式覆盖只在经正门且带票时生效——正门对 --ledger-mode／--ledger-page-root／--ledger-db 逐项要求 --ticket 非空（缺票＝用法错退 2，不起子程序），唯一求值点读到会话变量时缺票即红；继承环境里的旧四枚模式旗与位置旗（SIH_LEDGER_DB／SIH_LEDGER_HOME）一律在起子程序前拒（退 2，不洗掉、不按缺省跑）。执法点＝py/ledger_launch.py 的 main（206-219／228-243／264-273 行：拒继承旗、票必填、值域闭集、写唯一登记会话变量）与 _plan_page_root（138-147 行：继承位置旗拒；148-174 行：页根按有效形态注入），以及 toolkit/devices/ledger/src/page_ledger/policy.py 的 resolve_mode（155-157 行：会话覆盖缺 ticket 即红）；行为钉＝toolkit/devices/runtime-tests/tests/contracts/test_ledger_launch_door.py::test_old_mode_flag_inherited_is_rejected（85 行）／test_inherited_position_flag_is_rejected（95 行）／test_override_without_ticket_is_usage_error（123 行）／test_position_option_without_ticket_is_usage_error（130 行）／test_override_out_of_closed_set_is_usage_error（136 行）／test_ticket_override_runs_child_with_trace_and_receipt_field（189 行），加 toolkit/devices/runtime-tests/tests/contracts/test_ledger_mode_dispatch.py::test_session_override_requires_ticket（208 行）（在盘真跑绿；但 core/law/gate-wiring.toml [[gate]] name=真机运行时 的 pin 清单未收这两件考题，机械接门闸不可满足，故登 pure_law 不登 enforced——pin 落位后转人重定性）。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["py/ledger_launch.py:main", "py/ledger_launch.py:_plan_page_root", "toolkit/devices/ledger/src/page_ledger/policy.py:resolve_mode"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

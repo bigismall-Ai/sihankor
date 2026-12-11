@@ -3,7 +3,7 @@
 #   施工契约 experiments/rigs/spec-page-ledger-v2.md §6；详细方案 plan-page-ledger-v2-detailed.md W5）。
 # 前件：v1 已合入 master 500c912（323 例绿）；执法面＝py/page_ledger/（page/dag/conflict/
 #   manifest/checkpoint 六件真执法点）＋政策件 core/law/ledger-policy.toml [page] 段。
-# 编号 PGL-01..14（仓内三字母风格；号段按法条语义取自 v1 spec 章节序，缺号留候补）：
+# 编号 PGL-01..15（仓内三字母风格；号段按法条语义取自 v1 spec 章节序，缺号留候补）：
 #   01 内容寻址（page_id＝页体内容哈希，同号必同体）；
 #   03 因果闭合（页页有父、父都在册、无环）；
 #   04 并集幂等（按页号并集不增不删——本批挂 Lean 小定理，核心档零依赖）；
@@ -11,7 +11,8 @@
 #      登记态如实登 pure_law，转绿路径 upgrade_when=test-appears）；
 #   09 决定唯一（同义并发异决即冲突，裁决页只增；同书 derived_from=03）；
 #   13 批清单完整（实批恰一份清单、集合相等、批内页页被盖；derived_from=03）；
-#   14 检查点单调（不岔头、非控制页页页有锚；derived_from=03）。
+#   14 检查点单调（不岔头、非控制页页页有锚；derived_from=03）；
+#   15 覆盖凭票（R36-R 批补；会话级模式覆盖只在经正门且带票时生效，继承旧旗先拒）。
 # 承诺绑定／选择性披露／隐藏性**不在 v2 核心册**（用户定案：不锁、无抽屉、无钥匙——
 #   未来若要把原文托管进账本，照 AX-HASH 显式假设另立批，不装定理）。
 # 口径： Pg＝账的页集合（自由变量，见证夹具给有限域）；批内业务页集 batch(b) 不含清单页
@@ -125,3 +126,10 @@ proof = "core/law/axioms/PGL-14.lean"
 check = "formula-link --check PGL-14"
 link = "core/law/axioms/links/PGL-14.link.toml"
 hash = "sha256:f0d5503ff221ef5fb7e92ffc9fb586b9da2a942b03826356e85763f64117aaa2"
+
+[[formula]]
+fact_id = "PGL-15"
+semantic_label = "覆盖凭票"
+expression = "(∀ o . o ∈ Ov → (effective(o) ⟺ (by_door(o) ∧ has_ticket(o)))) ∧ (∀ f . f ∈ Inh → (inh_rejected(f) ∧ ¬spawned(f)))"
+gloss = "会话级覆盖只在经正门且带票时生效，继承来的旧旗先拒。"
+axiom_context = ["AX-CANON-SUBSET"]

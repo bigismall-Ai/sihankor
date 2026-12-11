@@ -1,0 +1,77 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-PGL-15-a"
+fact = "PGL-15"
+expected = true
+note = "正例：经正门带票者生效；继承旧旗被拒且不起子程序。"
+[case.assign]
+Ov = ["o1", "o2"]
+Inh = ["f1"]
+[case.domains]
+o = ["o1", "o2"]
+f = ["f1"]
+[[case.fn]]
+name = "effective"
+args = ["o1"]
+value = true
+[[case.fn]]
+name = "by_door"
+args = ["o1"]
+value = true
+[[case.fn]]
+name = "has_ticket"
+args = ["o1"]
+value = true
+[[case.fn]]
+name = "effective"
+args = ["o2"]
+value = false
+[[case.fn]]
+name = "by_door"
+args = ["o2"]
+value = false
+[[case.fn]]
+name = "has_ticket"
+args = ["o2"]
+value = false
+[[case.fn]]
+name = "inh_rejected"
+args = ["f1"]
+value = true
+[[case.fn]]
+name = "spawned"
+args = ["f1"]
+value = false
+
+[[case]]
+id = "C-PGL-15-b"
+fact = "PGL-15"
+expected = false
+note = "负例：会话覆盖没经正门（by_door 假）却判生效。"
+[case.assign]
+Ov = ["o1"]
+Inh = ["f1"]
+[case.domains]
+o = ["o1"]
+f = ["f1"]
+[[case.fn]]
+name = "effective"
+args = ["o1"]
+value = true
+[[case.fn]]
+name = "by_door"
+args = ["o1"]
+value = false
+[[case.fn]]
+name = "has_ticket"
+args = ["o1"]
+value = true
+[[case.fn]]
+name = "inh_rejected"
+args = ["f1"]
+value = true
+[[case.fn]]
+name = "spawned"
+args = ["f1"]
+value = false

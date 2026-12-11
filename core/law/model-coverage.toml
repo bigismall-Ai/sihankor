@@ -2747,3 +2747,37 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-12-04"
 reason = "先码后法候补数学模型：B1 单书端到端批新增的语句级链接闸（从与 lean_sketch 语义档同一棵 AST 重渲公式类型，定理类型必须定义等价；另查入线书一态覆盖 linked 或 assumed）。判据来自 C1 链接件 schema 与 py/lean_sketch.py 的类型层规格，尚无独立在册法条锚；候 B1 报告过裁定后换锚（可挂 NPL 公式身份面）"
+
+# 迁移线 R36-R 补法条批（2026-12-11，ZCode 裁 R428）：PGL-15 工具行＋引擎面三行。
+[[unit]]
+name = "ledger-launch"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-15"
+since = "2026-12-11"
+note = "账本模式正门（cli-registry：ledger-launch）：覆盖只在经正门且带票时生效；锚挂 PGL-15（覆盖凭票），执法点细面照登记册 PGL-15 三行。"
+
+[[unit]]
+name = "py/ledger_launch.py:main"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-15"
+since = "2026-12-11"
+
+[[unit]]
+name = "py/ledger_launch.py:_plan_page_root"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-15"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/ledger/src/page_ledger/policy.py:resolve_mode"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "PGL-15"
+since = "2026-12-11"

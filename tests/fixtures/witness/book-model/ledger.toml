@@ -1,7 +1,7 @@
 # 整册单一有限模型 —— ledger（整册模型·非单条场景）
 #
 # 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
-# 声明并逐条复算：本册 7 条公式在同一有限模型下同时为真。
+# 声明并逐条复算：本册 8 条公式在同一有限模型下同时为真。
 #
 # 世界观（人话）：一本五页的小账——创世页 g1，两笔观察 p1／p2（同批 b1、同语义、
 # 异决：并发冲突对，未裁决），清单 m1 盖住批 b1 的两页业务页（p1、p2 的后代），
@@ -16,6 +16,8 @@ note = "整册模型：五页小账（创世 g1＋两观察 p1/p2＋清单 m1＋
 
 [assign]
 Pg = ["g1", "p1", "p2", "m1", "c1"]
+Ov = ["o1"]
+Inh = ["f1"]
 "ledger.control" = "batch:control"
 
 [domains]
@@ -26,6 +28,8 @@ b = ["p1", "p2"]
 x = [["g1", "p1", "p2", "m1", "c1"]]
 bt = ["b1"]
 m = ["m1"]
+o = ["o1"]
+f = ["f1"]
 m2 = ["m1"]
 c = ["c1"]
 c1 = ["c1"]
@@ -395,4 +399,26 @@ value = true
 [[fn]]
 name = "ancestor"
 args = ["c1", "c1"]
+value = false
+
+# ---- PGL-15：覆盖凭票（正门带票生效；继承旧旗拒且不起子程序） ----
+[[fn]]
+name = "effective"
+args = ["o1"]
+value = true
+[[fn]]
+name = "by_door"
+args = ["o1"]
+value = true
+[[fn]]
+name = "has_ticket"
+args = ["o1"]
+value = true
+[[fn]]
+name = "inh_rejected"
+args = ["f1"]
+value = true
+[[fn]]
+name = "spawned"
+args = ["f1"]
 value = false

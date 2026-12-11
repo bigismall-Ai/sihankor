@@ -1946,3 +1946,10 @@ text = "检查点单调律（PGL-14）：检查点锚只进不退——账上不
 terms = []
 disposition = "derived"
 derived_to = ["PGL-14"]
+
+[[claim]]
+id = "M-272"
+text = "覆盖凭票：会话级账本模式覆盖只在经正门且带票时生效——正门对 --ledger-mode／--ledger-page-root／--ledger-db 逐项要求 --ticket 非空（缺票＝用法错退 2，不起子程序）；继承环境里的旧模式旗与位置旗（SIH_LEDGER_DB／SIH_LEDGER_HOME）在起子程序前一律拒（退 2，不洗掉、不按缺省跑）。执法点＝py/ledger_launch.py 的 main／_plan_page_root 与 toolkit/devices/ledger/src/page_ledger/policy.py 的 resolve_mode。"
+terms = []
+disposition = "derived"
+derived_to = ["PGL-15"]
