@@ -64,8 +64,10 @@ class TaskbookExperimentExamBase(unittest.TestCase):
         """
         root = tmp / 'repo'
         (root / 'runtime' / 'tests').mkdir(parents=True)
+        (root / 'tests' / 'runtime').mkdir(parents=True)
         (root / 'experiments' / 'rigs' / 'arm-x').mkdir(parents=True)
         (root / 'runtime' / 'tests' / 'test_probe_runtime.py').write_text(_EXAM_BODY.format(cls='ProbeRuntime'), encoding='utf-8')
+        (root / 'tests' / 'runtime' / 'test_probe_runtime.py').write_text(_EXAM_BODY.format(cls='ProbeRuntime'), encoding='utf-8')
         (root / 'experiments' / 'rigs' / 'arm-x' / 'test_probe_experiment.py').write_text(_EXAM_BODY.format(cls='ProbeExperiment'), encoding='utf-8')
         return root
 
@@ -110,21 +112,22 @@ class TestExamRunRootSplit(TaskbookExperimentExamBase):
             wrong = TB.check_exam_run(self.policy, root, ['runtime/tests/test_probe_experiment.py'])
             self.assertFalse(wrong['ok'], '误用 runtime 根居然也绿——分根没生效')
 
-    def test_05_runtime_exam_still_uses_old_root(self):
-        """② runtime 考卷仍走旧根：命令形状逐字节不变（旧路径不回红）。"""
+    def test_05_runtime_exam_root_dispatch_no_silent_fallback(self):
+        """② 考题根分派正确、没有静默回退：新根下跑绿；哪个根都不落即 fail-closed。"""
         with tempfile.TemporaryDirectory() as td:
             root = self._sandbox(Path(td))
-            res = TB.check_exam_run(self.policy, root, ['runtime/tests/test_probe_runtime.py'])
-            self.assertTrue(res['ok'], f"runtime 考卷没跑绿：{res.get('detail')}")
+            res = TB.check_exam_run(self.policy, root, ['tests/runtime/test_probe_runtime.py'])
+            self.assertTrue(res['ok'], f"tests/runtime 考卷没跑绿：{res.get('detail')}")
             self.assertIn('test_probe_runtime:绿', res['detail'])
-            self.assertEqual(self.policy['close']['test_root'], 'runtime')
-            self.assertEqual(TB.expand_cmd([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-k', '{exam}'], exam='test_probe_runtime'), [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-k', 'test_probe_runtime'])
+            miss = TB.check_exam_run(self.policy, root, ['runtime/tests/test_probe_runtime.py'])
+            self.assertFalse(miss['ok'], '哪个根都不落的考卷居然判绿——静默回退没删干净')
+            self.assertIn('[close.exam_roots]', miss['detail'])
 
     def test_06_mixed_exams_both_run(self):
         """③ 混合考卷两条都跑：runtime＋experiments 同批，各走各的根，都真跑绿。"""
         with tempfile.TemporaryDirectory() as td:
             root = self._sandbox(Path(td))
-            res = TB.check_exam_run(self.policy, root, ['runtime/tests/test_probe_runtime.py', 'experiments/rigs/arm-x/test_probe_experiment.py'])
+            res = TB.check_exam_run(self.policy, root, ['tests/runtime/test_probe_runtime.py', 'experiments/rigs/arm-x/test_probe_experiment.py'])
             self.assertTrue(res['ok'], f"混合考卷没跑绿：{res.get('detail')}")
             self.assertIn('test_probe_runtime:绿', res['detail'])
             self.assertIn('test_probe_experiment:绿', res['detail'])

@@ -28,13 +28,20 @@ def _load_taskbook():
     spec.loader.exec_module(mod)
     return mod
 TB = _load_taskbook()
-# 回归钉的现值＝法源 core/law/taskbook-policy.toml [collect.profile.sihankor] 的现值
-# （B-31 已把 py/ 老位改到 toolkit/devices/，这里跟着法源现值走，不抄老位）。
+# 回归钉的现值＝法源 core/law/taskbook-policy.toml close 一期声明现读（命令形状已改钉
+# 登记名、分发路径已按键取；这里跟着法源现值走，不抄旧硬编码）。原意不变：sihankor
+# profile 与 close 一期声明逐项等价。
 OLD_EXAM_GLOBS = [_wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py'), _wake.rel('runtime_proofs', '**')]
 OLD_EXAM_CWD = '.'
-OLD_EXAM_RUN_CMD = ['env', 'PYTHONPATH=engine/runtime:py', sys.executable, '-m', 'unittest', 'discover', '-s', _wake.rel('toolkit_devices', 'taskbook', 'tests', 'contracts'), '-p', 'test_taskbook_profile.py']
-OLD_GATES_CMD = ['python3', _wake.rel('gates_src')]
-OLD_SUPPLEMENT_CMD = [['python3', _wake.rel('file_py_guide_py'), '--agents'], ['git', 'diff', '--exit-code', '--', _wake.rel('file_repo_agents_md')], ['python3', _wake.rel('file_runtime_bin_sih'), 'handbook', '--check']]
+_POLICY_DOC = TB.load_policy(_POLICY)
+_CLOSE_CHECKS = _POLICY_DOC['close_checks']
+_GATES_CHECK = next((c for c in _CLOSE_CHECKS if c.get('kind') == 'gates_twice'), {})
+_SUPPLEMENT_CHECK = next((c for c in _CLOSE_CHECKS if c.get('kind') == 'supplement_check'), {})
+_EXAM_PROFILE_PATH = _wake.rel('toolkit_devices', 'taskbook', 'tests', 'contracts', 'test_taskbook_profile.py')
+_EXAM_RUN_ROOT = _POLICY_DOC['close']['exam_roots']['runtime']
+OLD_EXAM_RUN_CMD = TB.expand_cmd([str(x) for x in _EXAM_RUN_ROOT['cmd']], exam='test_taskbook_profile', exam_path=_EXAM_PROFILE_PATH)
+OLD_GATES_CMD = [str(x) for x in _GATES_CHECK['cmd']]
+OLD_SUPPLEMENT_CMD = [list(_SUPPLEMENT_CHECK['agents_cmd']), ['git', 'diff', '--exit-code', '--', _wake.rel('file_repo_agents_md')], list(_SUPPLEMENT_CHECK['handbook_cmd'])]
 
 class ProfileBase(unittest.TestCase):
 
@@ -109,8 +116,8 @@ class TestProfileFailClosed(ProfileBase):
     def test_04_skip_semantics_and_empty_cmd_rejected(self):
         """④ 防降级：profile 声明含 skip／空命令→拒载（不许跳过检查）。"""
 
-        gates_line = f'gates_cmd = ["python3", "{_wake.rel("gates_src")}"]\ngates_pass = "same_as_first"'
-        exam_line = f'exam_run_cmd = ["env", "PYTHONPATH=engine/runtime:py", "{{python}}", "-m", "unittest", "discover", "-s", "{{exam_dir}}", "-p", "{{exam_file}}"]'
+        gates_line = 'gates_cmd = ["gates"]\ngates_pass = "same_as_first"'
+        exam_line = 'exam_run_cmd = ["{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]'
 
         def mutate_skip(text):
             return text.replace(gates_line, 'gates_cmd = ["skip"]\ngates_pass = "same_as_first"', 1)
@@ -123,7 +130,7 @@ class TestProfileFailClosed(ProfileBase):
         self.assertIn('exam_run_cmd', msg2)
 
         def mutate_blank(text):
-            return text.replace(f'supplement_cmd = [\n  ["python3", "{_wake.rel("file_py_guide_py")}", "--agents"],', 'supplement_cmd = [\n  [""],', 1)
+            return text.replace('supplement_cmd = [\n  ["guide", "--agents"],', 'supplement_cmd = [\n  [""],', 1)
         msg3 = self._load_mutated(mutate_blank)
         self.assertIn('supplement_cmd', msg3)
 
