@@ -18,7 +18,7 @@
         "declared": 600000,
         "file_sha256": "a79e13b86670c7fcd13288a8438a9ee04ee4146b33c3a803d8c9f0c3294a01e9",
         "note": "单会话 token 上限兜底，不是通用默认",
-        "path": "runtime/agents/agents.go.toml",
+        "path": "engine/runtime/config/agents.go.toml",
         "pointer": "capability.writer.budget.tokens",
         "value": 600000
       },
@@ -32,7 +32,7 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:a62579584de8d75b",
+  "content_hash": "pp:9dabf0f557822632",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
@@ -50,10 +50,10 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:0aab2c28070db614",
+  "packet_hash": "ph:4097153012045e61",
   "policy": {
     "id": "signoff-policy",
-    "version": "sp:9971ee029eca4ec2"
+    "version": "sp:d7c3c4990eb4c8ed"
   },
   "rt_four_check": {
     "by_check": {},

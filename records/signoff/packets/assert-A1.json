@@ -18,7 +18,7 @@
         "declared": 32000,
         "file_sha256": "d7cbcbe50e1e0a1d82a9cd7352bac760f1cb6d4c5d981057c1ec8827a70a15aa",
         "note": "长程修 bug 类专用，不是全局默认",
-        "path": "runtime/agents/ctx-profiles.toml",
+        "path": "engine/runtime/config/ctx-profiles.toml",
         "pointer": "profile.long_horizon_bugfix.context_tokens",
         "value": 32000
       },
@@ -32,7 +32,7 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:96471ad25d42f247",
+  "content_hash": "pp:4fd0aa953066003b",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
@@ -50,10 +50,10 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:4def8da529d53872",
+  "packet_hash": "ph:d26d91593935b85e",
   "policy": {
     "id": "signoff-policy",
-    "version": "sp:9971ee029eca4ec2"
+    "version": "sp:d7c3c4990eb4c8ed"
   },
   "rt_four_check": {
     "by_check": {},

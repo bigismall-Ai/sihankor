@@ -18,7 +18,7 @@
         "declared": "low",
         "file_sha256": "ca9e2ed51da8f9e4f56668102ea2c2adc6742ac7d63d942742f7b10097d83c52",
         "note": "只绑 bugfix 主档；bugfix_nodes 同值另行适用，不并入本条",
-        "path": "runtime/agents/tasks.toml",
+        "path": "engine/runtime/config/tasks.toml",
         "pointer": "task.bugfix.reasoning_effort",
         "value": "low"
       },
@@ -32,7 +32,7 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:dba3d60854a9c2fe",
+  "content_hash": "pp:9fb49580a4aa5e73",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
@@ -50,10 +50,10 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:1f2db717dedf13a0",
+  "packet_hash": "ph:0f98de388e617a1b",
   "policy": {
     "id": "signoff-policy",
-    "version": "sp:9971ee029eca4ec2"
+    "version": "sp:d7c3c4990eb4c8ed"
   },
   "rt_four_check": {
     "by_check": {},

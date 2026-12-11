@@ -18,7 +18,7 @@
         "declared": 0.42,
         "file_sha256": "d7cbcbe50e1e0a1d82a9cd7352bac760f1cb6d4c5d981057c1ec8827a70a15aa",
         "note": "只在本档覆盖，全局默认份额仍为 .16；签核包与签名待人重产重签（b58 停在人签形）",
-        "path": "runtime/agents/ctx-profiles.toml",
+        "path": "engine/runtime/config/ctx-profiles.toml",
         "pointer": "profile.long_horizon_bugfix.shares.tool-result",
         "value": 0.42
       },
@@ -32,7 +32,7 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:dbb25c2bbc0ff389",
+  "content_hash": "pp:63abf8c1085070ae",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
@@ -50,10 +50,10 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:b9e9f502c0f1485a",
+  "packet_hash": "ph:c07374ad7a90b21e",
   "policy": {
     "id": "signoff-policy",
-    "version": "sp:9971ee029eca4ec2"
+    "version": "sp:d7c3c4990eb4c8ed"
   },
   "rt_four_check": {
     "by_check": {},
