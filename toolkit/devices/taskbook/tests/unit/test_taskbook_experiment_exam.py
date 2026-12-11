@@ -247,6 +247,22 @@ class TestNoRegression(TaskbookExperimentExamBase):
         self.assertEqual(len(result.skipped), 1, result.skipped)
         self.assertFalse(result.failures, result.failures)
         self.assertFalse(result.errors, result.errors)
+
+class TestRunRegisteredNameElsewhere(TaskbookExperimentExamBase):
+    """⑥ 登记名跑在别处：工具用我们的、目录用对方的（对方无自己的名册）。"""
+
+    def test_15_registered_name_in_place_without_roster_runs_our_tool_there(self):
+        """登记名在无名册的别处 ⇒ 经总台起本仓的件、cwd 放对方；名册外的名字不起。"""
+        with tempfile.TemporaryDirectory() as td:
+            elsewhere = Path(td)
+            code, out, err = TB._run(['runtime-tests', '--gen-manifest', 'm.json'], elsewhere, timeout=300)
+            self.assertEqual(code, 0, f'登记名在别处没起来：{err[-1000:]}')
+            self.assertTrue((elsewhere / 'm.json').is_file(), '清单没落在对方目录——cwd 没传给子进程')
+            self.assertIn('"tool": "runtime-tests"', out, '跑的不是我们的件')
+            before = sorted(p.name for p in elsewhere.iterdir())
+            code2, _out2, _err2 = TB._run(['no-such-tool-xyz'], elsewhere, timeout=60)
+            self.assertEqual(code2, 127, f'名册外的名字居然起来了：rc={code2}')
+            self.assertEqual(sorted(p.name for p in elsewhere.iterdir()), before, '名册外的名字留下了文件')
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
