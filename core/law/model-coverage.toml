@@ -2823,3 +2823,37 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-06"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：EVI-07 工具行＋引擎面三行。
+[[unit]]
+name = "governance-migrate-v3"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-07"
+since = "2026-12-11"
+note = "旧治理账本显式迁移：锚挂 EVI-07（交付据全）；执法点细面照登记册 EVI-07 三行。"
+
+[[unit]]
+name = "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:migrate_v3"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-07"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:_load_event_type_mapping"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-07"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:_validate_step_four"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-07"
+since = "2026-12-11"

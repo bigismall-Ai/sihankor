@@ -1960,3 +1960,10 @@ text = "就绪即真证（反假绿）：就绪＝真实现∧独立零写∧无
 terms = []
 disposition = "derived"
 derived_to = ["EVI-06"]
+
+[[claim]]
+id = "M-274"
+text = "交付据全（显式迁移）：交付成功必带三据——映射字节=签核登记件字节、授权引用=映射签核身份、源事件与映射条目一对一（缺／多／身份不符皆拒）；任一步失败即回滚，原库不动，step 9 只读对表从不自动还原。执法点＝toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py 的 migrate_v3／_load_event_type_mapping／_validate_step_four；行为钉＝toolkit/devices/governance-ledger/tests/unit/test_step3b_core_migrate_v3.py 的字节不符回滚、映射不全回滚、第五步／第八步失败回滚、第九步只读不还原用例（未接门，故落 pure_law）。"
+terms = []
+disposition = "derived"
+derived_to = ["EVI-07"]

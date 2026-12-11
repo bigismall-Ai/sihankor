@@ -2413,3 +2413,12 @@ note = "就绪即真证（反假绿）：就绪＝真实现∧独立零写∧无
 enforcers = ["toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:verify_readiness", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_run_command", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_independent_zero_write", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:evaluate_probe"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-07"
+book = "evidence.toml"
+status = "pure_law"
+note = "交付据全（显式迁移）：交付成功必带三据——映射字节=签核登记件字节、authorization_ref=映射 signoff_ref、源事件与映射条目一对一（缺／多／身份不符皆拒）；任一步失败即回滚，原库不动，step 9 只读对表从不自动还原。执法点＝toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py 的 migrate_v3:1474（九步＋回滚）／_load_event_type_mapping:746（字节登记＋授权绑定＋映射完整性）／_validate_step_four:977（装载即验接线）。行为钉＝toolkit/devices/governance-ledger/tests/unit/test_step3b_core_migrate_v3.py::test_mapping_registration_byte_mismatch_is_rejected_and_rolled_back:264／::test_incomplete_mapping_is_rejected_and_rolled_back:245／::test_step_five_failure_rolls_back_event_type_rebuild:286／::test_step_eight_integrity_failure_rolls_back_version_and_schema:320／::test_step_nine_verify_failure_does_not_rollback_or_restore:328（在盘真跑；未接门，故 pure_law）。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:migrate_v3", "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:_load_event_type_mapping", "toolkit/devices/governance-ledger/src/governance_ledger/migrate_v3.py:_validate_step_four"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

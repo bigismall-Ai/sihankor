@@ -15,6 +15,7 @@ note = "整册模型：e1 判过（三值内）、职责分离、引用闭合、
 [assign]
 c = "c1"
 claim = "k1"
+db = "db1"
 e = "e1"
 fail = "fail"
 pass = "pass"
@@ -25,6 +26,9 @@ z = "e1"
 
 [domains]
 c = ["c1", "c2"]
+e = ["e1"]
+m = ["m1"]
+m2 = ["m1"]
 
 # ---- EVI-01/02：三值判值与职责分离 ----
 [[fn]]
@@ -143,3 +147,45 @@ value = "ok"
 name = "declared"
 args = ["c2"]
 value = "ok"
+
+# ---- EVI-07：交付据全（字节、授权引用、源事件与映射条目一对一） ----
+[[fn]]
+name = "delivered"
+args = ["db1"]
+value = true
+[[fn]]
+name = "mapbytes"
+args = ["db1"]
+value = "mb1"
+[[fn]]
+name = "regbytes"
+args = ["db1"]
+value = "mb1"
+[[fn]]
+name = "authref"
+args = ["db1"]
+value = "a1"
+[[fn]]
+name = "map"
+args = ["db1"]
+value = "mp1"
+[[fn]]
+name = "signoff"
+args = ["mp1"]
+value = "a1"
+[[fn]]
+name = "src"
+args = ["db1"]
+value = ["e1"]
+[[fn]]
+name = "entries"
+args = ["mp1"]
+value = ["m1"]
+[[fn]]
+name = "key"
+args = ["m1"]
+value = "k1"
+[[fn]]
+name = "key"
+args = ["e1"]
+value = "k1"

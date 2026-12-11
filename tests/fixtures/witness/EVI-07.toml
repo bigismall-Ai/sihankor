@@ -1,0 +1,105 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-07-a"
+fact = "EVI-07"
+expected = true
+note = "正例：字节相等、授权引用对齐、源事件与映射条目一对一。"
+[case.assign]
+db = "db1"
+[case.domains]
+e = ["e1"]
+m = ["m1"]
+m2 = ["m1"]
+[[case.fn]]
+name = "delivered"
+args = ["db1"]
+value = true
+[[case.fn]]
+name = "mapbytes"
+args = ["db1"]
+value = "mb1"
+[[case.fn]]
+name = "regbytes"
+args = ["db1"]
+value = "mb1"
+[[case.fn]]
+name = "authref"
+args = ["db1"]
+value = "a1"
+[[case.fn]]
+name = "map"
+args = ["db1"]
+value = "mp1"
+[[case.fn]]
+name = "signoff"
+args = ["mp1"]
+value = "a1"
+[[case.fn]]
+name = "src"
+args = ["db1"]
+value = ["e1"]
+[[case.fn]]
+name = "entries"
+args = ["mp1"]
+value = ["m1"]
+[[case.fn]]
+name = "key"
+args = ["m1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["e1"]
+value = "k1"
+
+[[case]]
+id = "C-EVI-07-b"
+fact = "EVI-07"
+expected = false
+note = "负例：映射字节与签核登记件字节不等，却判交付成功。"
+[case.assign]
+db = "db1"
+[case.domains]
+e = ["e1"]
+m = ["m1"]
+m2 = ["m1"]
+[[case.fn]]
+name = "delivered"
+args = ["db1"]
+value = true
+[[case.fn]]
+name = "mapbytes"
+args = ["db1"]
+value = "mb2"
+[[case.fn]]
+name = "regbytes"
+args = ["db1"]
+value = "mb1"
+[[case.fn]]
+name = "authref"
+args = ["db1"]
+value = "a1"
+[[case.fn]]
+name = "map"
+args = ["db1"]
+value = "mp1"
+[[case.fn]]
+name = "signoff"
+args = ["mp1"]
+value = "a1"
+[[case.fn]]
+name = "src"
+args = ["db1"]
+value = ["e1"]
+[[case.fn]]
+name = "entries"
+args = ["mp1"]
+value = ["m1"]
+[[case.fn]]
+name = "key"
+args = ["m1"]
+value = "k1"
+[[case.fn]]
+name = "key"
+args = ["e1"]
+value = "k1"

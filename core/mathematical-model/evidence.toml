@@ -80,3 +80,10 @@ expression = "ready(r) → (impl(r) = real ∧ zero_write(r) ∧ ¬blocked(r) �
 gloss = "就绪只认真凭据：真实现、独立零写、无阻塞、逐项实测等于声明。"
 derived_from = ["EVI-05"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-07"
+semantic_label = "交付据全"
+expression = "delivered(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src(db) → (∃ m . m ∈ entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))"
+gloss = "交付成功即三据齐全；缺一即失败关闭回滚，原库不动。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
