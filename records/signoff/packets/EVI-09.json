@@ -1,7 +1,7 @@
 {
   "basis": {
     "closure_digest": "cl:4f53cda18c2baa0c",
-    "dedup_digest": "dd:6e5bdcb21e820823",
+    "dedup_digest": "dd:5d62c5bd1f73aef1",
     "facts": 267,
     "identities_digest": "idx:d30ae11fae8e64a7",
     "identities_stable": 266,
@@ -15,7 +15,7 @@
       "detail": {
         "added": [
           null,
-          "si:f45e206ef20cb9fb"
+          "si:3ddeac0df0b9d299"
         ]
       },
       "fact_id": "EVI-09",
@@ -26,20 +26,20 @@
   ],
   "changes": [
     {
-      "detail_digest": "dg:603a0d86f9e53790",
+      "detail_digest": "dg:691d2e3998185a67",
       "fact_id": "EVI-09",
       "kinds": [
         "added"
       ]
     }
   ],
-  "content_hash": "pp:fc92a5b3002c124e",
+  "content_hash": "pp:da990bf655511a0f",
   "dedup_scan": [
     {
-      "canon": "∀ q0 . z7.green(q0) ⟺ (∀ q1 . (q1 ∈ z7.layers) → (count(z7.findings(q0, q1)) = 0))",
+      "canon": "∀ q0 . z7.green(q0) ⟺ (∀ q1 . (q1 ∈ z7_layers) → (count(z7.findings(q0, q1)) = 0))",
       "canon_free": "∀ q0 . z7.green(q0) ⟺ (∀ q1 . (q1 ∈ qfv0) → (count(z7.findings(q0, q1)) = 0))",
       "fact_id": "EVI-09",
-      "identity": "si:f45e206ef20cb9fb",
+      "identity": "si:3ddeac0df0b9d299",
       "identity_twin": [],
       "rename_twin": [],
       "tier": "alpha_normalized",
@@ -1499,7 +1499,7 @@
     "sim": "sim:2e2bbd70a9239285",
     "topk": 8
   },
-  "packet_hash": "ph:1387a4095fcf4cf8",
+  "packet_hash": "ph:ddebd45247c1935a",
   "policy": {
     "id": "signoff-policy",
     "version": "sp:d7c3c4990eb4c8ed"

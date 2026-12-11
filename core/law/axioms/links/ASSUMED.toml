@@ -67,6 +67,13 @@ fact_id = "PGL-13"
 class = "b"
 reason = "批清单完整是运行时批账本不变式：实批恰一份清单、mset(m)=batch(bt)、批内页页被清单祖先覆盖——都是写入路径（manifest／batch 记账）的执法后果，不是 manifest／mset／batch 定义之间的数学后果。要证须建批写入状态机并证不变式，本册定义层未建。"
 revisit = "批写入路径实现若冻结并向 Lean 模型抽取（含清单唯一性与覆盖闭包不变式），再重估。"
+
+[[assumed]]
+fact_id = "PGL-15"
+class = "c"
+reason = "覆盖凭票是账本模式正门的制度选择：经正门且带票才生效、继承旧旗先拒，effective／by_door／has_ticket／inh_rejected／spawned 都是运行时门控状态，不是定义层能推出的数学恒等式。"
+revisit = "账本模式正门与环境旗清理建成可证件（refinement）后重估。"
+
 # ── 回溯闭合（roundtrip-closure）未证登记（C-roundtrip 批，2026-12-04）──────
 # 本册入线；RT-07 已 linked（定义式）；RT-05 于 S1 补条件批补 mat_of 后 linked；
 # RT-03 是 T0 侦察 §2.4 点名的陷阱条：两种读法都写在条目里，本批选 (b)。

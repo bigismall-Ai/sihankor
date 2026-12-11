@@ -98,7 +98,7 @@ axiom_context = ["AX-PAIRING", "AX-HASH"]
 [[formula]]
 fact_id = "EVI-09"
 semantic_label = "闸绿即全空"
-expression = "∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7.layers → count(z7.findings(r, l)) = 0)"
+expression = "∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7_layers → count(z7.findings(r, l)) = 0)"
 gloss = "零密码学闸判绿，当且仅当五层扫描一例违例都没有。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
 

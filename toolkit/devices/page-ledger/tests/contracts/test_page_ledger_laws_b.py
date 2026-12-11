@@ -1,14 +1,14 @@
-"""活页账 v2 规矩册考题面（test_page_ledger_laws_b）——PGL 七条入册的机器钉面。
+"""活页账 v2 规矩册考题面（test_page_ledger_laws_b）——PGL 八条入册的机器钉面。
 
-七组考题（判据住法源件，本件只求值）：
+八组考题（判据住法源件，本件只求值）：
   一、册面：ledger.toml 七条公式在册、号段/标签/公理挂靠合 spec-page-ledger-v2 §6，
      PGL-04 挂核心档公式级证书（零 import 证明件＋hash 对表＋无 sorry）；
-  二、登记面：执法登记册恰七行 PGL（一行不少一行不多），七条如实 pure_law
+  二、登记面：执法登记册恰八行 PGL（一行不少一行不多），八条如实 pure_law
      （机械接门闸：enforced 机核钉须落 runned_by 门 pin——钉面件归 F 批；
      upgrade_when 各在其钟，执法点 enforcers 在盘可解）；
   三、覆盖面：model-coverage 九个页账机关全绿 fact 锚（锚到 PGL 在册法条）；
   四、见证面：每条 PGL 至少一正一反夹具（真臂与假臂都承重）；
-  五、整册模型：book-model/ledger.toml 单一有限模型下七条同时为真（逐条复算，不靠声明）；
+  五、整册模型：book-model/ledger.toml 单一有限模型下八条同时为真（逐条复算，不靠声明）；
   六、脱敏边界事实面：A2 已落地（2026-12-03，五流 sensitive_fields 置空）——
      PGL-06 upgrade_when=test-appears 的钟已触发（登记行改定性归 B/F 批，A2 不代裁）；
   七、生成面：enforcement-candidates.tsv 与机械重渲逐字节同（生成物手改即红）。
@@ -212,7 +212,7 @@ class WitnessFace(unittest.TestCase):
                     self.assertNotEqual(got, not c['expected'], f"{fid}/{c['id']} 期望取反仍同值——不承重")
 
 class BookModelFace(unittest.TestCase):
-    """五、整册模型：单一有限模型下七条同时为真（逐条复算）。"""
+    """五、整册模型：单一有限模型下八条同时为真（逐条复算）。"""
 
     def test_whole_book_model_true(self):
         books = dev_cli('derive-check', 'books')

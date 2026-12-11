@@ -28,7 +28,7 @@ from pathlib import Path
 import enforcement_registry as er
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-FORMULA_TOTAL = 262
+FORMULA_TOTAL = 269
 PREFIX_SHA256 = {'core/mathematical-model/agent-runtime.toml': ('\n# ── AGT-40 ', 'dd57000a800587613c5e9950c6f432469e1376b1a87a05837bc624f7de2caa6b'), 'core/mathematical-model/intent.toml': ('\n# ── INT-27 ', '7ef775d307141a41dc306f54fea67fa170873414fa13cd2dd9acd0c0b9ea7e08')}
 AXIOM_CONTEXT = {'AGT-40': {'AX-CANON-SUBSET', 'AX-APPEND'}, 'INT-27': {'AX-HASH', 'AX-CANON-SUBSET'}}
 BOOK_OF = {'AGT-40': 'agent-runtime.toml', 'INT-27': 'intent.toml'}

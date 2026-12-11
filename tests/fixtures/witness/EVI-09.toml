@@ -6,7 +6,7 @@ fact = "EVI-09"
 expected = true
 note = "正例：两层均无违例，闸判绿。"
 [case.assign]
-"z7.layers" = ["l1", "l2"]
+"z7_layers" = ["l1", "l2"]
 [case.domains]
 r = ["r1"]
 l = ["l1", "l2"]
@@ -33,7 +33,7 @@ fact = "EVI-09"
 expected = false
 note = "负例：一层扫出违例，闸仍判绿。"
 [case.assign]
-"z7.layers" = ["l1", "l2"]
+"z7_layers" = ["l1", "l2"]
 [case.domains]
 r = ["r1"]
 l = ["l1", "l2"]
