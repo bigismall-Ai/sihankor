@@ -42,6 +42,48 @@ sys.path.insert(0, str(REPO / 'py'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
+
+
+def _sandbox_profile() -> dict:
+    """沙箱替身仓（basename ``repo``）自己的命令形状——内存政策副本用，不改法源件。
+
+    替身仓不冒充 sihankor：它声明自己的 profile（repo_match=repo）与替身件路径；
+    sihankor／agent-framework 两条 profile 一字不动（sihankor 的登记名形状只在
+    sihankor 仓里生效）。位置串一律经 ``_wake.rel(键)`` 取，不写位置字面。
+    """
+    guide = _wake.rel('file_py_guide_py')
+    sih = _wake.rel('file_runtime_bin_sih')
+    agents = _wake.rel('file_repo_agents_md')
+    return {
+        'repo_match': ['repo'],
+        'exam_glob': [_wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py')],
+        'exam_cwd': '.',
+        'exam_run_cmd': ['env', 'PYTHONPATH=py', '{python}', '-m', 'unittest', 'discover', '-s', '{exam_dir}', '-p', '{exam_file}'],
+        'gates_cmd': ['{python}', _wake.rel('gates_src')],
+        'gates_pass': 'same_as_first',
+        'supplement_cmd': [
+            ['{python}', guide, '--agents'],
+            ['git', 'diff', '--exit-code', '--', agents],
+            ['{python}', sih, 'handbook', '--check'],
+        ],
+        'supplement_restore_paths': [agents],
+        'supplement_restore_after': 2,
+    }
+
+
+def _policy() -> dict:
+    """读法源政策件后，在内存副本上给沙箱替身仓挂它自己的 profile 与替身命令形状。"""
+    policy = taskbook.load_policy(POLICY_PATH)
+    profile = _sandbox_profile()
+    policy['collect']['profile']['sandbox'] = profile
+    policy['collect']['gates_cmd'] = list(profile['gates_cmd'])
+    policy['collect']['rerender'] = [
+        {'path': _wake.rel('file_repo_agents_md'), 'cmd': [sys.executable, _wake.rel('file_py_guide_py'), '--agents']},
+        {'path': _wake.rel('docs', 'HANDBOOK.md'), 'cmd': [sys.executable, _wake.rel('file_runtime_bin_sih'), 'handbook']},
+    ]
+    return policy
+
+
 GOOD_SPEC = '# tb2 派单微批 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /tmp/tb2-sandbox/repo-wt-tb2（git worktree，基线 master，分支 law/tb2）干活。\n> 一句话目标：**把派单链的二期待遇补上，并留一行可查的账**。\n> 用户裁定（2026-11-16）：「这段流程必须机械。」\n> 先读：py/taskbook.py、core/law/taskbook-policy.toml。\n\n## 设计（定死，别另起）\n\n1. 派单面：lint 硬闸 → 建场 → 异步起会话 → 落账 dispatched。\n2. 收尾面：close 五项自动跑 → 机械合并收尾五步。\n\n## 执行受阻协议\n\n宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）\n\n先红：派单面与收尾面各自缺件时报红；修前实测红点＝lint 红不拒派。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 派单微批`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
 BAD_SPEC = '# tb2 坏书 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /tmp/tb2-sandbox/repo-wt-bad（git worktree，基线 master，分支 law/bad）干活。\n> 一句话目标：**造两处红**：缺受阻协议节，再加一个唠叨词**。用户裁定（2026-11-16）：「机械。」\n> 先读：py/taskbook.py。\n\n## 设计（定死，别另起）\n\n务必先对表 master 再动手。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_tb2_probe.py）\n\n先红：lint 两条红。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: tb2 坏书`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
 
@@ -52,7 +94,7 @@ BAD_SPEC = '# tb2 坏书 · 施工图（mcode 任务书，2026-11-16）\n\n> 你
 
 def _dispatch(repo: Path, spec_text: str, name: str='spec.md', with_commit: bool=True, branch: str | None=None, commit_msg: str | None=None) -> dict:
     """在沙箱仓里派一单（假后端）——回 dispatch 的结果字典。"""
-    policy = taskbook.load_policy(POLICY_PATH)
+    policy = _policy()
     spec = repo / name
     spec.write_text(spec_text, encoding='utf-8')
     runner = _fake_agent(with_commit, commit_msg) if commit_msg is not None else _fake_agent(with_commit)
@@ -94,7 +136,7 @@ class Taskbook2DispatchTest(unittest.TestCase):
             self.assertEqual(code, 0, '分支没建起来')
             self.assertTrue(Path(detail['output_file']).is_file(), '会话产物没落盘')
             ledger = repo / _wake.rel('taskbook_runs')
-            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            rows, problems = taskbook.load_runs(ledger, _policy())
             self.assertEqual(problems, [], '运行账装载即验没过')
             self.assertEqual(len(rows), 1)
             self.assertEqual(rows[0]['event'], 'dispatched')
@@ -133,7 +175,7 @@ class Taskbook2CollectTest(unittest.TestCase):
                 out_path.write_text('', encoding='utf-8')
                 err_path.write_text('mcode exec timeout: The run timed out.\n', encoding='utf-8')
                 return 0
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             spec = repo / 'spec.md'
             spec.write_text(GOOD_SPEC, encoding='utf-8')
             res = taskbook.dispatch(spec, policy=policy, backend='mcode-exec', seat='g', branch='law/tb2p227', repo_dir=repo, runner=silent_agent, prober=_fake_prober)
@@ -160,7 +202,7 @@ class Taskbook2CollectTest(unittest.TestCase):
                 out_path.write_text('', encoding='utf-8')
                 err_path.write_text('mcode exec timeout\n', encoding='utf-8')
                 return 0
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             spec = repo / 'spec.md'
             spec.write_text(GOOD_SPEC, encoding='utf-8')
             res = taskbook.dispatch(spec, policy=policy, backend='mcode-exec', seat='g', branch='law/tb2p225', repo_dir=repo, runner=silent_agent, prober=_fake_prober)
@@ -186,7 +228,7 @@ class Taskbook2CollectTest(unittest.TestCase):
             self.assertEqual(argv[argv.index('--output-format') + 1], 'stream-json')
             self.assertIn('--diagnostics-dir', argv)
             self.assertTrue(str(sess.get('diagnostics_dir', '')).endswith('/diagnostics'))
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             self.assertEqual(policy['dispatch']['timeout_seconds'], 1800)
             self.assertTrue(any(('检查点' in line for line in policy['dispatch']['discipline_lines'])), '派工纪律缺长测前提交检查点')
 
@@ -199,7 +241,7 @@ class Taskbook2CollectTest(unittest.TestCase):
                 out_path.write_text('', encoding='utf-8')
                 err_path.write_text('mcode exec timeout\n', encoding='utf-8')
                 return 0
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             spec = repo / 'spec.md'
             spec.write_text(GOOD_SPEC, encoding='utf-8')
             res = taskbook.dispatch(spec, policy=policy, backend='mcode-exec', seat='g', branch='law/tb2empty', repo_dir=repo, runner=empty_agent, prober=_fake_prober)
@@ -215,11 +257,11 @@ class Taskbook2CollectTest(unittest.TestCase):
             res = _dispatch(repo, GOOD_SPEC, with_commit=False)
             self.assertEqual(res['status'], 'ok', res.get('detail'))
             head_before = _git(repo, 'rev-parse', 'HEAD').stdout.strip()
-            cres = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            cres = taskbook.collect(res['detail']['run_id'], policy=_policy(), repo_dir=repo)
             self.assertEqual(cres['status'], 'reject', 'close 有红却进了合并')
             self.assertTrue(cres['detail'].get('failed'), '没点名哪些项红')
             ledger = repo / _wake.rel('taskbook_runs')
-            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            rows, problems = taskbook.load_runs(ledger, _policy())
             self.assertEqual(problems, [])
             events = [r['event'] for r in rows]
             self.assertIn('collected', events)
@@ -234,7 +276,7 @@ class Taskbook2CollectTest(unittest.TestCase):
             (repo / 'py' / 'engine.py').write_text('# 并行在途的改动\n', encoding='utf-8')
             res = _dispatch(repo, GOOD_SPEC)
             self.assertEqual(res['status'], 'ok', '主检出脏不应再阻塞派单（警告制）——口径变更 2026-11-16')
-            cres = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            cres = taskbook.collect(res['detail']['run_id'], policy=_policy(), repo_dir=repo)
             self.assertEqual(cres['status'], 'reject', '主检出脏却合进去了')
             self.assertTrue(cres['detail'].get('reason'))
 
@@ -244,18 +286,18 @@ class Taskbook2CollectTest(unittest.TestCase):
             repo = _sandbox(Path(td))
             res = _dispatch(repo, GOOD_SPEC)
             self.assertEqual(res['status'], 'ok', res.get('detail'))
-            cres = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            cres = taskbook.collect(res['detail']['run_id'], policy=_policy(), repo_dir=repo)
             self.assertEqual(cres['status'], 'ok', cres.get('detail'))
             step_names = [s['step'] for s in cres['detail']['steps']]
-            for want in taskbook.load_policy(POLICY_PATH)['collect']['steps']:
+            for want in _policy()['collect']['steps']:
                 self.assertIn(want, step_names, f'步 {want} 没落账')
             ledger = repo / _wake.rel('taskbook_runs')
-            rows, problems = taskbook.load_runs(ledger, taskbook.load_policy(POLICY_PATH))
+            rows, problems = taskbook.load_runs(ledger, _policy())
             self.assertEqual(problems, [])
             self.assertEqual([r['event'] for r in rows], ['dispatched', 'collected', 'merged'])
             self.assertIn('law/tb2', _git(repo, 'log', '--oneline', '-3').stdout)
             head_after = _git(repo, 'rev-parse', 'HEAD').stdout.strip()
-            again = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            again = taskbook.collect(res['detail']['run_id'], policy=_policy(), repo_dir=repo)
             self.assertEqual(again['status'], 'reject', '已合过的单子重收却报绿')
             self.assertIn('commits', again['detail'].get('failed', []), '重收没点名「分支相对 master 没提交」这条红')
             self.assertEqual(_git(repo, 'rev-parse', 'HEAD').stdout.strip(), head_after, '重收把 master 动了')
@@ -300,7 +342,7 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
             ledger.write_text(base_row + '\n' + _ledger_row('2026-11-16T00:05:00Z', '2' * 40) + '\n', encoding='utf-8')
             _git(repo, 'add', '-A')
             _git(repo, 'commit', '--no-verify', '-m', 'feat: master 侧加台账行')
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             res = taskbook.merge_finish(policy=policy, main_dir=repo, branch='law/conflict', base='master')
             self.assertTrue(res['ok'], res.get('detail'))
             text = ledger.read_text(encoding='utf-8')
@@ -316,7 +358,7 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             repo = self._conflicting_repo(tmp, 'AGENTS.md', ours='MASTER-SIDE\n', theirs='BRANCH-SIDE\n')
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             res = taskbook.merge_finish(policy=policy, main_dir=repo, branch='law/conflict', base='master')
             self.assertTrue(res['ok'], res.get('detail'))
             text = (repo / 'AGENTS.md').read_text(encoding='utf-8')
@@ -332,7 +374,7 @@ class Taskbook2MergeFinishTest(unittest.TestCase):
             tmp = Path(td)
             repo = self._conflicting_repo(tmp, 'py/engine.py', ours='MASTER-SIDE\n', theirs='BRANCH-SIDE\n')
             head_before = _git(repo, 'rev-parse', 'HEAD').stdout.strip()
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             res = taskbook.merge_finish(policy=policy, main_dir=repo, branch='law/conflict', base='master')
             self.assertFalse(res['ok'], '代码冲突竟自动合了')
             self.assertEqual(res['abort'], 'conflict_human_kind')
@@ -353,7 +395,7 @@ class Taskbook2RunsLedgerTest(unittest.TestCase):
     def test_09_runs_ledger_closure_and_summary(self):
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             path = tmp / 'runs.ndjson'
             row = {f: '' for f in policy['runs']['fields']}
             row.update({'run_id': 'tb-x', 'event': 'dispatched', 'ts': '2026-11-16T00:00:00Z', 'spec_path': 's.md', 'spec_sha256': 'a' * 64, 'branch': 'law/x', 'worktree': '/tmp/x', 'backend': 'mcode-exec', 'seat': 'g', 'session_pid': 1, 'output_file': '/tmp/x/out.txt', 'note': '', 'steps': []})
@@ -393,7 +435,7 @@ class Taskbook2RunsLedgerTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            policy = taskbook.load_policy(POLICY_PATH)
+            policy = _policy()
             path = tmp / 'runs.ndjson'
             row = {f: '' for f in policy['runs']['fields']}
             row.update({'run_id': 'tb-cancel', 'event': 'cancelled', 'ts': '2026-12-01T13:30:21Z', 'spec_path': 's.md', 'spec_sha256': 'b' * 64, 'branch': 'law/x', 'worktree': '/tmp/x', 'backend': 'mcode-exec', 'seat': 'g', 'session_pid': 1, 'output_file': '/tmp/x/out.txt', 'note': 'P-228 历史废弃工地', 'steps': []})
@@ -427,12 +469,12 @@ class Taskbook2CommitMsgLintTest(unittest.TestCase):
             repo = _sandbox(tmp)
             res = _dispatch(repo, GOOD_SPEC)
             self.assertEqual(res['status'], 'ok', res.get('detail'))
-            cres = taskbook.collect(res['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo)
+            cres = taskbook.collect(res['detail']['run_id'], policy=_policy(), repo_dir=repo)
             self.assertEqual(cres['status'], 'ok', cres.get('detail'))
             repo2 = _sandbox(tmp / 'r2')
             res2 = _dispatch(repo2, GOOD_SPEC, commit_msg='feat tb2 坏模板批（前缀在但缺冒号）')
             self.assertEqual(res2['status'], 'ok', res2.get('detail'))
-            cres2 = taskbook.collect(res2['detail']['run_id'], policy=taskbook.load_policy(POLICY_PATH), repo_dir=repo2)
+            cres2 = taskbook.collect(res2['detail']['run_id'], policy=_policy(), repo_dir=repo2)
             self.assertEqual(cres2['status'], 'reject', '模板不合竟收了')
             self.assertIn('commit_prefix', cres2['detail'].get('failed', []), '接进没点名 commit_prefix 这条红')
 
@@ -441,7 +483,7 @@ class Taskbook2SmokeTest(unittest.TestCase):
     """⑨ 冒烟：真 mcode-exec 后端走全链（真调实录见交付报告）。"""
 
     def test_10_smoke_real_backend_full_chain(self):
-        policy = taskbook.load_policy(POLICY_PATH)
+        policy = _policy()
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             repo = _sandbox(tmp)
