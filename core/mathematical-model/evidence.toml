@@ -72,3 +72,11 @@ expression = "cited_pass(e) → (exec_form(e) = real ∧ output_match(e))"
 gloss = "被引作通过凭据的证据必真跑真对上。"
 derived_from = ["EVI-04"]
 axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-06"
+semantic_label = "就绪即真证"
+expression = "ready(r) → (impl(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared(c)))"
+gloss = "就绪只认真凭据：真实现、独立零写、无阻塞、逐项实测等于声明。"
+derived_from = ["EVI-05"]
+axiom_context = ["AX-PAIRING", "AX-HASH"]

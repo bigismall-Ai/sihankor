@@ -2404,3 +2404,12 @@ note = "覆盖凭票：会话级账本模式覆盖只在经正门且带票时生
 enforcers = ["py/ledger_launch.py:main", "py/ledger_launch.py:_plan_page_root", "toolkit/devices/ledger/src/page_ledger/policy.py:resolve_mode"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "EVI-06"
+book = "evidence.toml"
+status = "pure_law"
+note = "就绪即真证（反假绿）：就绪＝真实现∧独立零写∧无阻塞∧每条探针实测=声明（状态／理由／写数／命令身份）。执法点＝toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py 的 verify_readiness:748（判词组装）／_run_command:604（真子进程＋结构对表）／_independent_zero_write:357（逐字节零写）／evaluate_probe:132（结构比较）。行为钉＝toolkit/devices/governance-integration/tests/unit/test_governance_integration_readiness.py::test_cli_fake_implementation_never_passes_after_positive_control:872／::test_cli_print_only_expected_json_is_not_real_command_evidence:890／::test_cli_structured_mismatch_fails_even_with_exit_zero:909／::test_cli_independent_zero_write_detects_protected_write:948／::test_cli_independent_zero_write_detects_same_size_same_mtime_change:968（在盘真跑；未接门，故 pure_law）。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:verify_readiness", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_run_command", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_independent_zero_write", "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:evaluate_probe"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

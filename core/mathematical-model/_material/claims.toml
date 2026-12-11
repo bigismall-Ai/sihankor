@@ -1953,3 +1953,10 @@ text = "覆盖凭票：会话级账本模式覆盖只在经正门且带票时生
 terms = []
 disposition = "derived"
 derived_to = ["PGL-15"]
+
+[[claim]]
+id = "M-273"
+text = "就绪即真证（反假绿）：就绪＝真实现∧独立零写∧无阻塞∧每条探针实测=声明（状态／理由／写数／命令身份）。执法点＝toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py 的 verify_readiness／_run_command／_independent_zero_write／evaluate_probe；行为钉＝toolkit/devices/governance-integration/tests/unit/test_governance_integration_readiness.py 的假实现、只打印期望 JSON、结构不符、零写两类守护用例（未接门，故落 pure_law）。"
+terms = []
+disposition = "derived"
+derived_to = ["EVI-06"]

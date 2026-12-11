@@ -2781,3 +2781,45 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "PGL-15"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：EVI-06 工具行＋引擎面四行。
+[[unit]]
+name = "governance-verify-readiness"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-06"
+since = "2026-12-11"
+note = "治理集成就绪验证（反假绿 CLI）：锚挂 EVI-06（就绪即真证）；执法点细面照登记册 EVI-06 四行。"
+
+[[unit]]
+name = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:verify_readiness"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-06"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_run_command"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-06"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:_independent_zero_write"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-06"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-integration/src/governance_integration/verify_readiness.py:evaluate_probe"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-06"
+since = "2026-12-11"

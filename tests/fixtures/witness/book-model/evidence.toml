@@ -18,9 +18,13 @@ claim = "k1"
 e = "e1"
 fail = "fail"
 pass = "pass"
+r = "r1"
 real = "real"
 unknown = "unknown"
 z = "e1"
+
+[domains]
+c = ["c1", "c2"]
 
 # ---- EVI-01/02：三值判值与职责分离 ----
 [[fn]]
@@ -101,3 +105,41 @@ value = true
 name = "verdict"
 args = ["g1"]
 value = "pass"
+
+# ---- EVI-06：就绪即真证（真实现、零写、无阻塞、探针实测=声明） ----
+[[fn]]
+name = "ready"
+args = ["r1"]
+value = true
+[[fn]]
+name = "impl"
+args = ["r1"]
+value = "real"
+[[fn]]
+name = "zero_write"
+args = ["r1"]
+value = true
+[[fn]]
+name = "blocked"
+args = ["r1"]
+value = false
+[[fn]]
+name = "probes"
+args = ["r1"]
+value = ["c1", "c2"]
+[[fn]]
+name = "measured"
+args = ["c1"]
+value = "ok"
+[[fn]]
+name = "declared"
+args = ["c1"]
+value = "ok"
+[[fn]]
+name = "measured"
+args = ["c2"]
+value = "ok"
+[[fn]]
+name = "declared"
+args = ["c2"]
+value = "ok"

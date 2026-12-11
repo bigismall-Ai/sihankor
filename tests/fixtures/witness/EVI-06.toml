@@ -1,0 +1,85 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-06-a"
+fact = "EVI-06"
+expected = true
+note = "正例：真实现、零写、无阻塞，两条探针实测与声明逐项相等。"
+[case.assign]
+r = "r1"
+[case.domains]
+c = ["c1", "c2"]
+[[case.fn]]
+name = "ready"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "impl"
+args = ["r1"]
+value = "real"
+[[case.fn]]
+name = "zero_write"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "blocked"
+args = ["r1"]
+value = false
+[[case.fn]]
+name = "probes"
+args = ["r1"]
+value = ["c1", "c2"]
+[[case.fn]]
+name = "measured"
+args = ["c1"]
+value = "ok"
+[[case.fn]]
+name = "declared"
+args = ["c1"]
+value = "ok"
+[[case.fn]]
+name = "measured"
+args = ["c2"]
+value = "ok"
+[[case.fn]]
+name = "declared"
+args = ["c2"]
+value = "ok"
+
+[[case]]
+id = "C-EVI-06-b"
+fact = "EVI-06"
+expected = false
+note = "负例：一条探针实测与声明不等，仍被当就绪。"
+[case.assign]
+r = "r1"
+[case.domains]
+c = ["c1"]
+[[case.fn]]
+name = "ready"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "impl"
+args = ["r1"]
+value = "real"
+[[case.fn]]
+name = "zero_write"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "blocked"
+args = ["r1"]
+value = false
+[[case.fn]]
+name = "probes"
+args = ["r1"]
+value = ["c1"]
+[[case.fn]]
+name = "measured"
+args = ["c1"]
+value = "mismatch"
+[[case.fn]]
+name = "declared"
+args = ["c1"]
+value = "ok"
