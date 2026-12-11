@@ -295,10 +295,20 @@ class CloseGateTest(unittest.TestCase):
             subprocess.run(['git', '-C', str(REPO_ROOT), 'branch', '-D', br], capture_output=True, text=True)
         subprocess.run(['git', '-C', str(REPO_ROOT), 'worktree', 'prune'], capture_output=True, text=True)
 
+    def _base_commit(self) -> str:
+        """收口被核对象的基点提交号：本地 base 分支取不到（detached 克隆）就用远端跟踪引用。"""
+        base = str(self.policy['close']['base_branch'])
+        for ref in (base, f'origin/{base}'):
+            proc = subprocess.run(['git', '-C', str(REPO_ROOT), 'rev-parse', '--verify', '--quiet', ref], capture_output=True, text=True)
+            sha = proc.stdout.strip()
+            if proc.returncode == 0 and sha:
+                return sha
+        raise AssertionError(f'收口基点解析不到：本地 {base} 与 origin/{base} 都不在（detached 克隆缺基线）')
+
     def _worktree(self, name: str) -> Path:
-        """自 master 起一个临时 worktree＋新分支（close 的被核对象）。"""
+        """自 base 的基点提交起一个临时 worktree＋新分支（close 的被核对象）。"""
         wt = self.td / name
-        subprocess.run(['git', '-C', str(REPO_ROOT), 'worktree', 'add', '--detach', str(wt), 'master'], check=True, capture_output=True, text=True)
+        subprocess.run(['git', '-C', str(REPO_ROOT), 'worktree', 'add', '--detach', str(wt), self._base_commit()], check=True, capture_output=True, text=True)
         branch = f'test/{name}-{os.getpid()}-{len(self._worktrees)}'
         subprocess.run(['git', '-C', str(wt), 'checkout', '-b', branch], check=True, capture_output=True, text=True)
         self._worktrees.append(str(wt))
