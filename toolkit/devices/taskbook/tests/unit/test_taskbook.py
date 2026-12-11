@@ -39,6 +39,7 @@ POSITIVE_BOOK = '# 预算零值批 · 施工图（mcode 任务书，2026-11-14�
 SURVEY_BOOK = '# 接入面调研批 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /Users/moc/workspaces/SiAgent/sihankor-wt-survey（git worktree，基线 abc1234，分支 law/survey）干活。\n> 一句话目标：**把各家的接入面形态摸清楚，出一份可抄的判读件**。用户裁定（2026-11-16）：「先摸清再动手」。\n> 先读：research/INDEX.md（调研册登记面）、docs/vendor-a.md:12。\n\n## 判读件\n\n逐条出处：docs/vendor-a.md:12 —— 取件级别＝README 级。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。\n\n## 执行受阻协议\n\n受阻就静态交付；绕行命令 `uv run --no-project --python-preference only-system python3`。\n\n## 边界\n\n不 push、不合并、不 sign；不下载不部署。commit（--no-verify）：`docs: 接入面调研批`\n\n## 报告格式\n\n①判读件 ②逐条出处 ③结论三态 ④偏差如实 ⑤遗留\n'
 PROBE_GREEN = '"""收口闸探针（close 正例夹具）：一行绿。"""\n\nimport unittest\n\n\nclass TaskbookCloseProbeTest(unittest.TestCase):\n    def test_probe_green(self):\n        self.assertTrue(True)\n'
 PROBE_RED = '"""收口闸探针（close 负例夹具）：一行红。"""\n\nimport unittest\n\n\nclass TaskbookCloseProbeTest(unittest.TestCase):\n    def test_probe_red(self):\n        self.fail("探针故意红：考题实跑必须点名红")\n'
+PROBE_REL = _wake.rel('toolkit_devices', 'taskbook', 'tests', 'unit', 'test_taskbook_close_probe.py')
 GATES_STUB = '#!/usr/bin/env python3\n"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""\nimport json\n\nprint("  [stub] gates 替身跑完")\nprint(json.dumps({"tool": "gates", "status": "ok",\n                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))\n'
 
 def _drop_section(text: str, heading: str) -> str:
@@ -339,7 +340,7 @@ class CloseGateTest(unittest.TestCase):
 
     def test_pos_five_checks_green(self):
         wt = self._worktree('close_pos')
-        self._commit(wt, 'runtime/tests/test_taskbook_close_probe.py', PROBE_GREEN, 'feat: taskbook 收口闸探针批（close 正例夹具）')
+        self._commit(wt, PROBE_REL, PROBE_GREEN, 'feat: taskbook 收口闸探针批（close 正例夹具）')
         data = self._close(wt)
         failed = [c for c in data['detail']['checks'] if not c['ok']]
         self.assertEqual(failed, [], f'正例五项该全绿：{failed}')
@@ -356,7 +357,7 @@ class CloseGateTest(unittest.TestCase):
 
     def test_neg_exam_red_named(self):
         wt = self._worktree('close_examred')
-        self._commit(wt, 'runtime/tests/test_taskbook_close_probe.py', PROBE_RED, 'feat: taskbook 收口闸探针批（故意红）')
+        self._commit(wt, PROBE_REL, PROBE_RED, 'feat: taskbook 收口闸探针批（故意红）')
         data = self._close(wt)
         chk = self._check(data, 'exam_run')
         self.assertFalse(chk['ok'], '考题红该被点名')
@@ -364,7 +365,7 @@ class CloseGateTest(unittest.TestCase):
 
     def test_neg_supplement_not_done_named(self):
         wt = self._worktree('close_nosup')
-        self._commit(wt, 'runtime/tests/test_taskbook_close_probe.py', PROBE_GREEN, 'feat: taskbook 收口闸探针批（补笔未做）')
+        self._commit(wt, PROBE_REL, PROBE_GREEN, 'feat: taskbook 收口闸探针批（补笔未做）')
         agents = wt / 'AGENTS.md'
         agents.write_text(agents.read_text(encoding='utf-8') + '\n<!-- 补笔没做：手工行 -->\n', encoding='utf-8')
         subprocess.run(['git', '-C', str(wt), 'add', 'AGENTS.md'], check=True, capture_output=True, text=True)
@@ -375,7 +376,7 @@ class CloseGateTest(unittest.TestCase):
 
     def test_neg_commit_prefix_named(self):
         wt = self._worktree('close_badprefix')
-        self._commit(wt, 'runtime/tests/test_taskbook_close_probe.py', PROBE_GREEN, '随手改点东西（没有规范前缀）')
+        self._commit(wt, PROBE_REL, PROBE_GREEN, '随手改点东西（没有规范前缀）')
         data = self._close(wt)
         chk = self._check(data, 'commit_prefix')
         self.assertFalse(chk['ok'], 'commit 前缀不合该被点名')
