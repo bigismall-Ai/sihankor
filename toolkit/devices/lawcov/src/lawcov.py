@@ -76,21 +76,69 @@ def _is_law_face(rel: str) -> bool:
         if fnmatch.fnmatch(rel, pat) or rel == pat or rel.startswith(pat.rstrip('/*') + '/'):
             return True
     return False
-_DRIVER = "import json,sys\nimport signoff\ns = signoff.repo_snapshot()\ns['terms'] = sorted(s['terms'])\njson.dump(s, sys.stdout, ensure_ascii=False, sort_keys=True)\n"
+#: 抽树面（现布局 R36-U）：快照要「用该提交自身代码」算，代码面＝py／core／toolkit
+#: （设备各归各的 src）、engine/runtime（引导件与设备都按它装配导入面）；records/ledger、
+#: records/signoff、generated 三个数据面不算快照内容，只喂该提交自己 core/paths.toml 的
+#: 键位读件（signoff 等模块在**导入期**取（on_missing=fail）账本／包仓位，缺件即红）——
+#: 抽进来只为让「缺件即红」照旧生效，快照本身一字不读它们。
+_SNAPSHOT_FACES = ('py', 'core', 'toolkit', 'engine/runtime',
+                   'records/ledger', 'records/signoff', 'generated')
+
+#: 现布局驱动：照总台同一套唤醒引导（py/boot.py 装配导入面＋desk_wake 唤醒）。
+_DRIVER = (
+    "import json, os, sys\n"
+    "from pathlib import Path\n"
+    "root = Path(os.environ['SIH_DESK_PROJECT_DIR']).resolve()\n"
+    "sys.path.insert(0, str(root / 'py'))\n"
+    "import boot\n"
+    "dirs = [str(root / 'py'), *boot.import_surface_dirs(root), str(root / 'engine' / 'runtime')]\n"
+    "for d in reversed(dirs):\n"
+    "    if d not in sys.path:\n"
+    "        sys.path.insert(0, d)\n"
+    "import pathreg, desk_wake\n"
+    "desk_wake.wake(project_dir=root, paths=pathreg.Registry(root),\n"
+    "               ledger=json.loads(os.environ.get('SIH_DESK_LEDGER') or '{}'),\n"
+    "               ticket=os.environ.get('SIH_DESK_TICKET') or None)\n"
+    "import signoff\n"
+    "s = signoff.repo_snapshot()\n"
+    "s['terms'] = sorted(s['terms'])\n"
+    "json.dump(s, sys.stdout, ensure_ascii=False, sort_keys=True)\n"
+)
+
+#: 老布局驱动（desk 唤醒面之前）：设备都在 py/ 面，直接按 PYTHONPATH 导入。
+_LEGACY_DRIVER = "import json,sys\nimport signoff\ns = signoff.repo_snapshot()\ns['terms'] = sorted(s['terms'])\njson.dump(s, sys.stdout, ensure_ascii=False, sort_keys=True)\n"
+
+def _has_path(rev: str, rel: str) -> bool:
+    """该提交里有没有这个面（只问在不在，不读内容）。"""
+    proc = subprocess.run(['git', 'cat-file', '-e', f'{rev}:{rel}'], cwd=str(ROOT), capture_output=True)
+    return proc.returncode == 0
 
 def _extract_tree(rev: str, dest: Path) -> None:
-    data = _git('archive', rev, 'py', 'core', binary=True)
+    faces = [p for p in _SNAPSHOT_FACES if _has_path(rev, p)]
+    if not faces:
+        raise LawcovError(f'{rev[:8]} 树里连代码面（py／core）都没有——不是本仓提交？')
+    data = _git('archive', rev, *faces, binary=True)
     with tarfile.open(fileobj=io.BytesIO(data)) as tf:
         tf.extractall(dest)
 
 def snapshot(rev: str) -> dict:
-    """取某提交的法源快照（facts／axioms／terms／term_table／symbols／sorts／policies）。"""
+    """取某提交的法源快照（facts／axioms／terms／term_table／symbols／sorts／policies）。
+
+    口径照旧：**用该提交自己的代码**在临时树里现算（不许拿新代码读旧法）；算不出仍
+    fail-closed 抛 :class:`LawcovError`。驱动按该提交的布局选：树里有 ``py/boot.py``
+    （现布局唯一引导件）⇒ 走总台同一套唤醒引导；没有（老布局）⇒ 直接按 ``py`` 面导入。
+    """
     with tempfile.TemporaryDirectory(prefix='lawcov-') as tmp:
         dest = Path(tmp)
         _extract_tree(rev, dest)
         env = dict(os.environ)
         env['PYTHONPATH'] = str(dest / 'py')
-        proc = subprocess.run([sys.executable, '-c', _DRIVER], cwd=str(dest), env=env, capture_output=True, text=True, timeout=300)
+        # 唤醒上下文一律现建：父进程的账本票／项目目录不许漏进临时树（否则读回真仓账册）。
+        env['SIH_DESK_PROJECT_DIR'] = str(dest)
+        for leaked in ('SIH_DESK_LEDGER', 'SIH_DESK_TICKET'):
+            env.pop(leaked, None)
+        driver = _DRIVER if (dest / 'py' / 'boot.py').is_file() else _LEGACY_DRIVER
+        proc = subprocess.run([sys.executable, '-c', driver], cwd=str(dest), env=env, capture_output=True, text=True, timeout=300)
         if proc.returncode != 0:
             raise LawcovError(f'{rev[:8]} 法源快照算不出（用该提交自身代码）：{(proc.stderr or proc.stdout).strip().splitlines()[-1][:300]}')
         snap = json.loads(proc.stdout)
