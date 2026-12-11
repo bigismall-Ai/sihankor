@@ -1,0 +1,83 @@
+#!/bin/sh
+# GRA-14 执法面：没有已签核包不许提交（RUL first-flight）
+# 2026-12-11 R36-M 恢复批：本钩子与设备本体按当前树恢复（旧件 2026-12-09 曾按用户令连根拆）。
+# 调的设备一律经总台起（`python3 sih <设备>`；位置由总台按键表取，本件不写死位置）。
+# 页根注入件：随附 sh 壳（tools/ledger_page_root.sh）已随 36376f2a 删除，不复活——
+#   页根由提交门（hookgate）按 py/ledger_page_root.py 唯一实现解出后放进本进程环境；
+#   本钩子只读 SIH_LEDGER_HOME，不自己找页根。
+# 快速面三道（任一红即拦）：
+#   一、核签红线（`signoff check`：未签包／越权签／包账不符）任一红即拦；
+#   二、Lean 语义档（`lean-sketch --all --semantic`：全册按语义档译成 Lean 真类型并逐本
+#      类型检查；跑门不改脏工作区）任一红即拦——找不到 lean 也拦（失败关闭，不开懒门）；
+#   三、潮汐事务（`tide-poc --hook`：自检＋全档大潮）任一红即拦。
+# 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
+#   （任一红即拦）；手册续鲜（docs/HANDBOOK.md 过期即 `sih handbook` 重算并随本笔提交，
+#   重算红＝拦）。全量面照旧走 `python3 sih gates`。
+cd "$(git rev-parse --show-toplevel)" || exit 1
+[ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
+export PATH
+
+out=$(python3 sih signoff check 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[GRA-14 拦] 没有签核包（或有未签包）的提交不许进仓。核签红线："
+  echo "$out" | tail -5
+  echo "处置：签包（python3 sih signoff sign <hash> --by 你 --reason 理由）或驳包，或卸下本批改动。"
+  exit 1
+fi
+
+if ! command -v lean >/dev/null 2>&1; then
+  echo "[Lean 语义拦] PATH 里没有 lean（失败关闭：没有判卷机就不放行）。装 elan 或把 ~/.elan/bin 加进 PATH。"
+  exit 1
+fi
+out=$(python3 sih lean-sketch --all --semantic 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[Lean 语义拦] 语义档类型检查红（公式翻不成真 Lean 类型或类型不过检，最早一道闸）："
+  echo "$out" | tail -8
+  echo "处置：改公式草稿或符号表／种类册后重跑 python3 sih lean-sketch --all --semantic 至绿。"
+  exit 1
+fi
+
+# 潮汐事务门：自检＋全档大潮（身份/账本/夹具/死边任一红即拦）。
+out=$(python3 sih tide-poc --hook 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[潮汐事务拦] 潮汐自检红（身份/账本/全档大潮/夹具任一红）："
+  echo "$out" | tail -8
+  echo "处置：照输出修法源；重渲 generated/ 后 git add；改既有公式须带 core/law/rebases/ 申报。"
+  exit 1
+fi
+
+# 铭牌门：只判暂存面——改铭牌卡或聚合面的那一笔，暂存集里必须有新增/修改且已签发的裁定，
+# 且索引与聚合面须新鲜。全量面由覆盖门（plate-map --check 内的 HEAD 判法）兜底。
+out=$(python3 sih plate-map --staged 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[铭牌门拦] 改铭牌卡必须同笔带已签发裁定，且索引/聚合面要一并重生成："
+  echo "$out" | tail -6
+  echo "处置：随改立裁定（core/law/rulings/<slug>.md，人签）并重跑 python3 sih plate-map --write。"
+  exit 1
+fi
+
+# 执法登记门快面：暂存面只判登记册 schema（形状）；authority（改登记必挂已签裁定）归
+# 第 25 道门对 HEAD 判——绕得过这里，绕不过那里。
+out=$(python3 sih enforcement-registry --staged 2>&1)
+if [ $? -ne 0 ]; then
+  echo "$out" | head -2
+  exit 1
+fi
+
+# 手册续鲜（handbook auto-refresh）：docs/HANDBOOK.md 是 `sih handbook` 的机械投影。
+# --check 红（盘上过期或缺文件）＝当场重算并 git add 随本笔提交（自愈，不拦）；
+# 重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
+# 本步居各门之后：门红仍先拦，续鲜不代门放行。
+out=$(python3 sih handbook --check 2>&1)
+if [ $? -ne 0 ]; then
+  if ! out=$(python3 sih handbook 2>&1); then
+    echo "[handbook 续鲜拦] docs/HANDBOOK.md 过期且重算失败（失败关闭）："
+    echo "$out" | tail -5
+    exit 1
+  fi
+  git add docs/HANDBOOK.md
+  echo "[handbook 续鲜] docs/HANDBOOK.md 已过期，重算并随本笔提交。过期 diff（截前 8 行）："
+  echo "$out" | head -8
+  git diff --cached --numstat -- docs/HANDBOOK.md
+fi
+exit 0
