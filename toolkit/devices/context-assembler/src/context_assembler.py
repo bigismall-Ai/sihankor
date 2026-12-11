@@ -1076,6 +1076,7 @@ def selftest() -> list[tuple[str, bool, str]]:
             rec('条数上限·不可丢类超限即拒装', False, '没抓住')
         except AssembleError as e:
             rec('条数上限·不可丢类超限即拒装', '超条数上限' in str(e), str(e))
+        # —— 六型负例 ——
         plan = _fixture_plan(extra=[{'id': 'mystery', 'kind': 'unknown-kind', 'tokens': 5, 'match': 'hit'}])
         try:
             _asm(plan, good, art)
