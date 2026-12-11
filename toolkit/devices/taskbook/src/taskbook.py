@@ -724,9 +724,52 @@ def _run_registered(cmd: list[str], cwd: Path, timeout: int, env: dict | None) -
     streams = envelope.get('streams') or {}
     return (code, str(streams.get('stdout') or ''), str(streams.get('stderr') or ''))
 
+def _our_name(name: str) -> bool:
+    """``name`` 是不是**本仓**名册里登过的名字（``boot.tool`` 不带 root＝本进程唤醒上下文的名册）。"""
+    if not name:
+        return False
+    try:
+        import boot  # noqa: PLC0415 引导件同在家
+        boot.tool(name)
+    except (SystemExit, Exception):  # noqa: BLE001 未登记／册不合写法／件缺件——都不是我们的名
+        return False
+    return True
+
+def _run_elsewhere(cmd: list[str], cwd: Path, timeout: int, env: dict | None) -> tuple[int, str, str]:
+    """登记名跑在别处：经总台 ``spawn`` 起**本仓的件**、工作目录放 ``cwd``（对方不必有自己的名册）。
+
+    信封 ``status == 'ok'`` 且 ``device_exit_code`` 是 int ⇒ 回（码，stdout，stderr）；
+    否则回 ``(127, '', '总台起 <名> 失败：<reason／detail 末行>')``。
+    """
+    try:
+        import desk_gateway  # noqa: PLC0415 同在家，延迟导入免环
+        limit = timeout
+        cap = getattr(desk_gateway, 'TIMEOUT_CAP', None)
+        if cap is not None and limit is not None and limit > cap:
+            limit = cap
+        spec = {'tool': cmd[0], 'argv': [str(a) for a in cmd[1:]], 'cwd': str(cwd), 'timeout': limit}
+        if env:
+            spec['env'] = {str(k): str(v) for k, v in env.items()}
+        envelope = desk_gateway.spawn(spec)
+    except Exception as exc:  # noqa: BLE001 总台自己抛了＝起不来
+        return (127, '', f'总台起 {cmd[0]!s} 失败：{_last_line(str(exc))}')
+    if not isinstance(envelope, dict) or envelope.get('status') != 'ok':
+        why = ''
+        if isinstance(envelope, dict):
+            why = str(envelope.get('reason') or envelope.get('detail') or '')
+        return (127, '', f'总台起 {cmd[0]!s} 失败：{_last_line(why) or "信封非 ok"}')
+    code = envelope.get('device_exit_code')
+    if not isinstance(code, int):
+        return (127, '', f'总台起 {cmd[0]!s} 失败：信封没有退出码')
+    streams = envelope.get('streams') or {}
+    return (code, str(streams.get('stdout') or ''), str(streams.get('stderr') or ''))
+
 def _run(cmd: list[str], cwd: Path, timeout: int=1800, env: dict | None=None) -> tuple[int, str, str]:
-    if cmd and (not _on_path(cmd[0])) and _registered_name(cmd[0], cwd):
-        return _run_registered(cmd, cwd, timeout, env)
+    if cmd and (not _on_path(cmd[0])):
+        if _registered_name(cmd[0], cwd):
+            return _run_registered(cmd, cwd, timeout, env)
+        if _our_name(cmd[0]):
+            return _run_elsewhere(cmd, cwd, timeout, env)
     # 传了 env＝叠加语义：先继承当前环境（PATH／HOME／TMPDIR 等），再并入传入键；
     # 没传 env＝与原先逐字相同（env=None，子进程继承当前环境）。整环境替换会丢 PATH
     # 之类的基础变量（W-11b 收尾）。
