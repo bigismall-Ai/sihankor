@@ -108,6 +108,13 @@ class EvidenceCommandTests(unittest.TestCase):
             self.assertEqual(1, len(lines1))
             self.assertEqual('evidence_signed', __import__('json').loads(lines1[0])['kind'])
             self.assertEqual(lines1, lines2, '同输入两次 ⇒ 事件体逐字节同形')
+            # 证据包体要带 packet_hash 且过四查（法源覆盖门按 packet_hash 取包内 changes）。
+            packet = dict(r1['packet'])
+            packet['packet_hash'] = r1['event']['packet_hash']
+            store = Path(td) / 'evidence-store'
+            path = so.write_evidence_packet(packet, 'E1-FIXTURE', self.pol, store=store)
+            problems = so.check_evidence_packet_file(json.loads(path.read_text(encoding='utf-8')), 'E1-FIXTURE', self.pol)
+            self.assertEqual([], problems, '证据包须过四查（含 packet_hash 与重算）')
 
     def test_non_evidence_disposition_refuses(self) -> None:
         """④ 处置非 evidence（改公理 ⇒ D1／packet）即拒，点名档位与处置，零落行。"""

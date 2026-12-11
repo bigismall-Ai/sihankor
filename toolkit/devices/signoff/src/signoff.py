@@ -4613,7 +4613,10 @@ def _cmd_evidence(argv: list[str]) -> int:
         return emit('refused', {'base': base_rev, 'after': after_rev, 'tier': r.get('tier'), 'tier_name': r.get('tier_name'), 'disposition': r.get('disposition'), 'reason': r['reason'], 'missing': missing, 'ledger': str(DEFAULT_LEDGER.relative_to(ROOT)), 'events_before': len(events)}, 1)
     ev = r['event']
     packet_name = (name or f"E1-{after_rev[:8]}").strip()
-    path = write_evidence_packet(r['packet'], packet_name)
+    # 证据包体内落 packet_hash（与事件同一把哈希；四查的字段闭集要求它在包内）。
+    packet = dict(r['packet'])
+    packet['packet_hash'] = ev['packet_hash']
+    path = write_evidence_packet(packet, packet_name)
     n_after = len(load_events(DEFAULT_LEDGER)[0])
     try:
         shown = path.relative_to(ROOT).as_posix()
