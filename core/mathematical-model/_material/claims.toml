@@ -1967,3 +1967,10 @@ text = "交付据全（显式迁移）：交付成功必带三据——映射字
 terms = []
 disposition = "derived"
 derived_to = ["EVI-07"]
+
+[[claim]]
+id = "M-275"
+text = "探针无错即对表（只读）：无错只在观测=期望（ACTIVE／标记头／状态／锁主／代数）且轮锁被活进程持有之时；独立进程能抢到锁、元数据不称 held、pid 不活皆记错；read_active 只读不修、单引用失败关闭，verify 全件零写调用。执法点＝toolkit/devices/governance-recovery/src/governance_recovery/verify.py 的 probe／read_active／verify_generation；行为钉＝toolkit/devices/governance-recovery/tests/unit/test_governance_recovery.py 的整状态机真子进程验证、独立进程失败止于提交前、持有锁不强开、read_active 缺代数失败关闭用例（未接门，故落 pure_law）。"
+terms = []
+disposition = "derived"
+derived_to = ["EVI-08"]

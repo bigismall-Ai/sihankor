@@ -1,0 +1,73 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-EVI-08-a"
+fact = "EVI-08"
+expected = true
+note = "正例：观测与期望逐项相等，锁被活进程持有。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "clean"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "obs"
+args = ["p1"]
+value = "active"
+[[case.fn]]
+name = "exp"
+args = ["p1"]
+value = "active"
+[[case.fn]]
+name = "lock"
+args = ["p1"]
+value = "l1"
+[[case.fn]]
+name = "held"
+args = ["l1"]
+value = true
+[[case.fn]]
+name = "owner"
+args = ["l1"]
+value = "own1"
+[[case.fn]]
+name = "live"
+args = ["own1"]
+value = true
+
+[[case]]
+id = "C-EVI-08-b"
+fact = "EVI-08"
+expected = false
+note = "负例：锁元数据不称 held，探针仍报无错。"
+[case.assign]
+p = "p1"
+[[case.fn]]
+name = "clean"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "obs"
+args = ["p1"]
+value = "active"
+[[case.fn]]
+name = "exp"
+args = ["p1"]
+value = "active"
+[[case.fn]]
+name = "lock"
+args = ["p1"]
+value = "l1"
+[[case.fn]]
+name = "held"
+args = ["l1"]
+value = false
+[[case.fn]]
+name = "owner"
+args = ["l1"]
+value = "own1"
+[[case.fn]]
+name = "live"
+args = ["own1"]
+value = true

@@ -87,3 +87,10 @@ semantic_label = "交付据全"
 expression = "delivered(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src(db) → (∃ m . m ∈ entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))"
 gloss = "交付成功即三据齐全；缺一即失败关闭回滚，原库不动。"
 axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+[[formula]]
+fact_id = "EVI-08"
+semantic_label = "探针无错即对表"
+expression = "clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ live(owner(lock(p))))"
+gloss = "无错只在观测等于期望、轮锁被活进程持有时成立。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]

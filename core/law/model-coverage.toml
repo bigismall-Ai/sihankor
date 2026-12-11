@@ -2857,3 +2857,37 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-07"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：EVI-08 工具行＋引擎面三行。
+[[unit]]
+name = "governance-recovery-verify"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-08"
+since = "2026-12-11"
+note = "恢复代只读验证与独立进程探针：锚挂 EVI-08（探针无错即对表）；执法点细面照登记册 EVI-08 三行。"
+
+[[unit]]
+name = "toolkit/devices/governance-recovery/src/governance_recovery/verify.py:probe"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-08"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-recovery/src/governance_recovery/verify.py:read_active"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-08"
+since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/governance-recovery/src/governance_recovery/verify.py:verify_generation"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "EVI-08"
+since = "2026-12-11"
