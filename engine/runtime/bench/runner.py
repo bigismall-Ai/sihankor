@@ -325,8 +325,9 @@ def model_runtime() -> str | None:
     """模型运行时指纹（成绩行 model_runtime 列源；2026-12-11 批）。
 
     读法：`SIH_MODEL_RUNTIME_OVERRIDE`（人工钉死）＞ `SIH_MODEL_RUNTIME`
-    （跑批驱动注入——值由 siinfer 侧 runtime_fingerprint.sh 派生后 export；
-    约定值形如 llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0）。
+    （跑批驱动注入——**权威值＝siinfer 侧 runtime_fingerprint.sh 每批现算
+    输出，不许手写不许跨批缓存**；现役实测派生参考
+    llamacpp-b13146-ade310008+ple-gpu+c262144+np4+q8_0）。
     两处都取不到／空串＝None——落缺值桶，**不编造**（不许拿席卡缺省值或
     上批值冒充；warmup20 实锤：漏注 env 落 5 行 engine_deploy=null，
     缺就如实缺）。同一份权重、不同运行时＝不同模型身份，指纹只如实记。

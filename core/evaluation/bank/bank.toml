@@ -162,7 +162,9 @@ writer_budget_pointer = "budget-policy:scene.bench.writer"
 #     engine_deploy=null——补跑驱动漏注 env；model_root_fingerprint=null——权重
 #     根没挂进成绩面）：再追加两列——model_runtime（模型运行时指纹：env
 #     SIH_MODEL_RUNTIME 现读，人工钉死用 SIH_MODEL_RUNTIME_OVERRIDE（优先）；
-#     约定值形如 llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0——同一份
+#     **权威值＝siinfer 侧 runtime_fingerprint.sh 每批现算输出，不许手写不许
+#     跨批缓存**（现役实测派生参考 llamacpp-b13146-ade310008+ple-gpu+
+#     c262144+np4+q8_0，c262144＝每槽 262144×4 槽）——同一份
 #     权重、不同运行时属于不同模型身份，成绩必须靠本列区分）、
 #     model_weights_sha256（权重根指纹：env SIH_MODEL_WEIGHTS_SHA256 现读，
 #     现役＝GGUF Qwen4-35B-A3B Q4_K_M 的 sha256）。两列都由跑批驱动注入，

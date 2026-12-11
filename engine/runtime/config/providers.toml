@@ -68,9 +68,9 @@ timeout_s = 900
 # 本键**不声明**＝请求体不带 max_tokens（providers.py 只在声明时才塞）。
 # note（2026-12-11 运行时换版批更新；model／alias 两键一字不动——席位映射靠它）。
 # 运行时身份（成绩数据集对账用）：同一份权重、不同运行时属于**不同模型身份**，
-# 成绩必须靠成绩账 model_runtime 列区分（约定值
-# llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0；该列由跑批驱动经 env
-# SIH_MODEL_RUNTIME 注入，缺值＝null 桶不编造）。
+# 成绩必须靠成绩账 model_runtime 列区分（**权威值＝siinfer 侧
+# runtime_fingerprint.sh 每批现算输出，不许手写不许跨批缓存**；该列由跑批驱动
+# 经 env SIH_MODEL_RUNTIME 注入，缺值＝null 桶不编造）。
 note = """Q 席本地 llama.cpp（SiInfer 服务器 inferor 名下单元 qwen4-35b-a3b-gguf）。
 运行时：llama.cpp **1.1.1-dev（build 13146，commit ade310008，tag b13146）**——2026-12-11 换版换参（此前 master 构建）。
 权重：GGUF Qwen4-35B-A3B **Q4_K_M**，sha256
@@ -80,7 +80,8 @@ note = """Q 席本地 llama.cpp（SiInfer 服务器 inferor 名下单元 qwen4-3
   （-ctk q8_0 -ctv q8_0）；flash attention（-fa on）；--jinja 工具调用；
   --cont-batching（4 路并发）；--metrics --no-ui。
 身份纪律：同一份权重＋不同运行时＝**不同模型身份**——成绩账 model_runtime 列
-  区分（约定值 llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0），两批成绩
+  区分（**权威值＝runtime_fingerprint.sh 每批现算输出**；现役实测派生参考
+  llamacpp-b13146-ade310008+ple-gpu+c262144+np4+q8_0），两批成绩
   运行时不同就不得并成一格比。
 沿革：2026-12-04 从 vLLM qwen3.8-27b 切换；旧单元 qwen27b-v21-mm 停用保留、
   旧权重 29G 不删＝回滚位，回滚＝stop 本单元后 enable --now 旧单元。
