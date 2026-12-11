@@ -58,7 +58,7 @@ fact_id = "CONV-07"
 theorem = "Analysis.dist_iterate_fixedPoint_le"
 prover = "lean4"
 proof = "core/law/axioms/analysis/Convergence.lean"
-check = "lake --dir lean/analysis env lean core/law/axioms/analysis/Convergence.lean"
+check = "lake --dir <formal_lean_workspace> env lean core/law/axioms/analysis/Convergence.lean"
 hash = "sha256:<证明文件内容哈希>"
 ```
 

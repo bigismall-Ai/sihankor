@@ -6450,6 +6450,30 @@ status = "draft"
 evidence = "path-map.csv:792"
 notes = "补登（只追加）：台账门钉面件键——法源 core/law/gate-wiring.toml 的钉面列表含它；位置随 path-map.csv:792（runtime/tests→tests/runtime）迁来，此前无键。"
 
+[[paths]]
+id = "formal_lean_workspace"
+current = "core/formal/lean"
+target = "core/formal/lean"
+layout = "both"
+base = "repo"
+env = "SIH_FORMAL_LEAN_WORKSPACE"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "core/formal"
+lifecycle = "authoritative"
+source_state = "present"
+action = "move"
+role = "leaf"
+status = "draft"
+evidence = "path-map.csv:281-283"
+notes = "补登（只追加）：Lean 分析档工作区目录键——lakefile／manifest／lean-toolchain 搬家时随 path-map 迁到 core/formal/lean（path-map.csv:281-283），此前无键；法源证书检查命令 lake --dir <formal_lean_workspace> … 据此取位，不再写死位置。"
+
+
 # ── 老名对照（[[legacy_name]]，R332／F-11）：旧位 → 现键（只追加；改由机械重算）──
 # 本段是什么：搬家前那版键表的旧 current → 现表同 id 键。老位解析别名；解析处不加
 # 存在性检查——写入目标键与退役封存键的老名也要认（封存键照旧走 blocked_key）。

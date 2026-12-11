@@ -2,4 +2,4 @@
 [[axiom]]
 axiom_id = "AX-LEX"
 statement = "∀ x . registered(x) → terms(x) ⊆ W"
-provenance = { ruling = "structure-and-rt", source = "core/law/rulings/structure-and-rt.md", scope = "字面读法经性质测试证伪：逐字读法 0/262 通过；本证书钉收窄后的口径——「词面函数」读法（terms(x)＝声明词／机械切词命中）；这是证据档不是证明，只证律、不证立法选择（照 CERTIFICATE-SCHEMA.md 的档位口径）。", certificate = { prover = "prop-tests", proof = "toolkit/devices/prop-tests/src/prop_tests.py", selector = "AX-LEX", check = "env PYTHONPATH=py python3 toolkit/devices/prop-tests/src/prop_tests.py", hash = "sha256:522244e6eb4bbcfd4613abfe09c167b91b490eca9b1ec336f496f30d40e8e903" } }
+provenance = { ruling = "structure-and-rt", source = "core/law/rulings/structure-and-rt.md", scope = "字面读法经性质测试证伪：逐字读法 0/262 通过；本证书钉收窄后的口径——「词面函数」读法（terms(x)＝声明词／机械切词命中）；这是证据档不是证明，只证律、不证立法选择（照 CERTIFICATE-SCHEMA.md 的档位口径）。", certificate = { prover = "prop-tests", proof = "toolkit/devices/prop-tests/src/prop_tests.py", selector = "AX-LEX", check = "prop-tests", hash = "sha256:522244e6eb4bbcfd4613abfe09c167b91b490eca9b1ec336f496f30d40e8e903" } }

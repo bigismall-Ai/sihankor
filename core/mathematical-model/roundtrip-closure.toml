@@ -103,7 +103,7 @@ gloss = "处置一挪就留账，账能重放。"
 axiom_context = ["AX-APPEND"]
 
 # ── 公式级证书（C-roundtrip 批，2026-12-04）─────────────────────────────────
-# 带链接件的证书才算公式级（定理类型经 py/formula_link.py 验过）；
+# 带链接件的证书才算公式级（定理类型经 formula-link 验过）；
 # 无链接件的旧证书只算模型级。本册 RT-03 登记 assumed（见 links/ASSUMED.toml）；
 # RT-05 于 S1 补条件批补 mat_of 并证成（旧版因 cur 常函数凑等式撤出公式级）。
 
