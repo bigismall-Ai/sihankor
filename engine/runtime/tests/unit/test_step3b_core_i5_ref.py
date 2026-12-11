@@ -19,9 +19,24 @@ from governance_recovery.markers import BACKUP_INTENT, MarkerError, append_marke
 from governance_replica.freeze import CHECKPOINT_SCOPE, ControlLedgerError, LedgerControlLedger
 REPO = _wake.project_dir(Path(__file__))
 PY_DIR = _wake.path('toolkit_devices')
+#: 产物根**由调用方给**（环境变量 ``SIH_CCR_ARTIFACTS``，与金标对账／零密码学闸同一口径）：
+#: 不按克隆深度猜、不向上找 workspace；缺或空即明拒（失败关闭，不 skip）。
+ARTIFACTS_ENV = 'SIH_CCR_ARTIFACTS'
+
+
+def _artifacts_root() -> Path:
+    """产物根只从调用方给的环境变量取；缺或空即明拒（失败关闭，不猜路径）。"""
+    raw = str(os.environ.get(ARTIFACTS_ENV) or '').strip()
+    if not raw:
+        raise AssertionError(
+            f'未给产物根：{ARTIFACTS_ENV} 未设——本件对表的产物目录须由调用方给'
+            '（例：SIH_CCR_ARTIFACTS=<…>/contract-rounds/artifacts/<候选根>）')
+    return Path(raw).resolve()
+
+
 FIX_TMP = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'fix-tmp' / 'A-R5'
 ISOLATED_ROOT = FIX_TMP / 'test_step3b_core_i5_ref'
-SCHEMA_PATH = WORKSPACE / 'experiments' / 'rigs' / 'redesign-2026-12-05' / 'contract-rounds' / 'artifacts' / 'v0.4-candidate-r6' / 'schemas' / 'i5-checkpoint-ref-v1.schema.json'
+SCHEMA_PATH = _artifacts_root() / 'schemas' / 'i5-checkpoint-ref-v1.schema.json'
 SCHEMA_VERSION = 'i5-checkpoint-ref/v1'
 REASON_CODE = 'checkpoint_authority_violation'
 
