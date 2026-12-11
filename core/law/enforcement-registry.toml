@@ -1575,11 +1575,10 @@ watchers = ["执法登记", "自检"]
 [[entry]]
 fact_id = "GRA-14"
 book = "tide-transaction.toml"
-status = "enforced"
-note = "进仓提交必须带已签签核包：钩子在位实跑（hookgate 三查）＋pre-commit 核签红线"
-enforcers = []
-tests = [{ type = "gate-selftest", ref = "提交门·GRA-14 执法面在位检查（三查实跑）", runned_by = "提交门" }]
-watchers = ["执法登记", "提交门"]
+status = "broken"
+note = "执法点不在场：2026-12-09 用户令连根拆除旧提交钩子两件与 hookgate「提交门」设备（法源／名册／登记面／门表／键表接线一并退），进仓提交已无在位执法点；新的提交闸口径待用户定——落补钉批"
+watchers = ["执法登记"]
+deadline = "补钉批"
 
 [[entry]]
 fact_id = "GRA-03"
