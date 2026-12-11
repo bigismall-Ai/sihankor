@@ -66,6 +66,7 @@ check；check 红则原样回滚文件。已有证书须 --force 才覆盖。
 纪律：默认模式不改 hash、不修证明、不摘证书；hash 落笔只走 --add 或 --print-hash。
 """
 from __future__ import annotations
+import boot
 import desk_wake as _wake
 import hashlib
 import json
@@ -684,15 +685,29 @@ def _on_path(name: str, env: dict) -> bool:
     return False
 
 def _registered_name(name: str) -> bool:
-    """``name`` 是不是命令登记面里登过的名字（``cli_registry.locate`` 取得到）；取不到＝否。"""
+    """``name`` 是不是命令登记面里登过的名字（``boot.tool`` 取得到句柄）；取不到＝否。"""
     if not name:
         return False
-    import cli_registry  # noqa: PLC0415 按登记面已在导入天上
     try:
-        cli_registry.locate(name, root=ROOT)
+        boot.tool(name, root=ROOT)
     except (SystemExit, Exception):  # noqa: BLE001 未登记／册不合写法／件缺件——都不是「登记命令」
         return False
     return True
+
+KEY_PLACEHOLDER = re.compile(r'<([a-z][a-z0-9_]*)>')
+
+def _expand_keys(command: str) -> str:
+    """把命令串里的 ``<键名>`` 占位换成键表取的位置串。
+
+    只换**键表里取得到**的键；取不到就原样留着（不猜、不报错、不当成功）。
+    本函数不存任何位置字面串——位置一律经 ``desk_wake.rel`` 取。
+    """
+    def swap(match: re.Match) -> str:
+        try:
+            return _wake.rel(match.group(1))
+        except (SystemExit, Exception):  # noqa: BLE001 未登键／缺件——原样留着
+            return match.group(0)
+    return KEY_PLACEHOLDER.sub(swap, command)
 
 def _last_line(text: str) -> str:
     lines = (text or '').strip().splitlines()
@@ -743,7 +758,7 @@ def run_check(command: str) -> tuple[str, str, str]:
     命令首词不是 PATH 上的可执行件、却是命令登记面里登过的名字 ⇒ 按「登记命令」
     经总台起（参数原样传），不写工具位置——法源检查命令只写工具名（R363）。
     """
-    parts = shlex.split(command)
+    parts = shlex.split(_expand_keys(command))
     env = dict(os.environ)
     elan = Path.home() / '.elan' / 'bin'
     if not any(((Path(d) / parts[0]).is_file() for d in env.get('PATH', '').split(os.pathsep) if d)):
@@ -786,7 +801,7 @@ def probe_lake_env(command: str) -> tuple[str, str] | None:
     否则（ENV_MISSING, detail）或（CHECK_OK, ""）。缺包只记环境缺件：不跑、不当绿。
     """
     try:
-        parts = shlex.split(command)
+        parts = shlex.split(_expand_keys(command))
     except ValueError:
         return None
     if not parts or Path(parts[0]).name != 'lake':
