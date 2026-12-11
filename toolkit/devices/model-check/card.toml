@@ -1,0 +1,62 @@
+# 设备卡：model-check（小模型显式状态穷举检验器）
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
+schema = "architecture-prep/device-card@1"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "model-check"
+owner_context = "toolkit"
+stage = "candidate"
+responsibility = "小模型显式状态穷举检验器：按模型声明的动作从初始状态展开到界内全部可达状态，每状态判规则，发现违反即记最短路径（状态序列＋每步动作名），出 Mermaid 状态图与文字报告。不认任何具体模型，不含被验代码的专用分支。"
+
+inputs = [
+  { name = "model", kind = "cli-flag", required = true, contract = "model-check-cli@1" },
+  { name = "out", kind = "cli-flag", required = true, contract = "model-check-cli@1" },
+  { name = "arm", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
+  { name = "max-depth", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
+  { name = "max-states", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "state-graph", kind = "file", contract = "model-check-mermaid@1" },
+  { name = "report", kind = "file", contract = "model-check-report@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok（界内无违反）" },
+  { code = 1, meaning = "violation（有违反，报告给最短路径）" },
+  { code = 2, meaning = "usage/tool error（用法／装载／形制错）" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/model-check/src:toolkit/devices/model-check/models python3 -m unittest discover -s toolkit/devices/model-check/tests -p test_model_check.py -v"
+
+sources = [
+  { path = "toolkit/devices/model-check/src/model_check.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/model-check/models/hardcoding_gate.py", kind = "file", role = "fixtures" },
+]
+
+entrypoints = [
+  { name = "model-check", kind = "cli", path = "toolkit/devices/model-check/src/model_check.py", invocation = "script" },
+]
+
+card = "toolkit/devices/model-check/card.toml"
+spec = "toolkit/devices/model-check/SPEC.md"
+src = "toolkit/devices/model-check/src"
+tests = "toolkit/devices/model-check/tests"
+
+depends_on = []
+
+spec_id = "SIH-SPEC-toolkit-model-check@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "模型形制见 SPEC.md 第 3 节：模型件暴露 MODEL（单臂）或 MODELS（臂名→模型），检验器不认任何具体模型。",
+  "穷举是有界的（max_depth／max_states）：界给多大，结论只覆盖多大；不做归纳证明。",
+  "两臂（有牙臂＝现行闸／保险臂＝改后闸）与四条坏变体都住 models/hardcoding_gate.py；摆不出反例＝检验器没牙，如实报。",
+  "只读被验代码：本设备不 import 硬编码闸本体、不改它；对照表（rule_refs）是人对表的结果，写进报告。",
+  "本设备不写仓内位置字面：仓根与件位一律由调用方给，自测件用临时目录。",
+]
