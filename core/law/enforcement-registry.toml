@@ -2449,3 +2449,12 @@ note = "金标逐字节：独立第二实现把每个金标案解出来再压回
 enforcers = ["toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_golden", "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py:decode_claim"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-46"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "手册投影：机制是「现算 vs 盘上逐字节对表」，不是人写的文档。执法点＝engine/runtime/sihruntime/handbook.py 的 render（同输入两次生成逐字节相同：稳定键排序、不含时间戳／绝对路径／随机）、check_document（盘上正文与现算不等即 exit 1，diff 取前 20 行）、inputs_sha（固定输入件全集内容摘要的规范拼接，改一字即换指纹）；行为钉＝engine/runtime/sihruntime/tests/unit/test_ctx_batch82_handbook.py::test_generate_twice_byte_identical／test_check_one_byte_change_returns_one_with_diff／test_check_matches_returns_zero／test_no_timestamp_or_absolute_path／test_fixed_sections_in_order，旁证＝engine/runtime/sihruntime/tests/contracts/test_handbook_freshness.py::test_docs_handbook_is_current_projection（盘上 generated/handbook/HANDBOOK.md 必须等于现算投影）。本单先落 pure_law：门表 pin 里尚无 AGT-46 真身，enforced 三查②不成立。升级钟借 test-appears 近似「等门表接线」：upgrade_predicates 闭集无 pin-appears，语义偏差如实记此。"
+enforcers = ["engine/runtime/sihruntime/handbook.py:render", "engine/runtime/sihruntime/handbook.py:check_document", "engine/runtime/sihruntime/handbook.py:inputs_sha"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

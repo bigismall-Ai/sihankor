@@ -624,6 +624,13 @@ fact_id = "AGT-45"
 class = "c"
 reason = "并发硬上限是调度制度；active／limit 是运行时槽位状态，阈值住政策件。"
 revisit = "槽位调度器与上限判据同一处收敛并可抽取后重估。"
+
+[[assumed]]
+fact_id = "AGT-46"
+class = "c"
+reason = "手册投影是「现算 vs 盘上逐字节对表」的完整性制度；idempotent／render／hash／handwritten 都是运行时实现面，不是本册定义层能推出的数学恒等式。"
+revisit = "投影渲染与输入指纹建成可证件（refinement）后重估。"
+
 # ── 上下文册（context）未证登记（U2 context 批，2026-12-04）──────────────────
 # 本册入线；CTX-06／07／23／28 已 linked（定义层 models/context.lean），其余 25 条
 # 逐条登记。分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需

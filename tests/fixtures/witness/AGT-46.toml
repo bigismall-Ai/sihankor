@@ -1,0 +1,77 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "C-AGT-46-a"
+fact = "AGT-46"
+expected = true
+note = "正例：重渲逐字节可复算，盘上那份非人手改。"
+[case.assign]
+r = "r1"
+[case.domains]
+r = ["r1"]
+[[case.fn]]
+name = "project"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "out"
+args = ["r1"]
+value = "doc1"
+[[case.fn]]
+name = "handwritten"
+args = ["doc1"]
+value = false
+[[case.fn]]
+name = "hash"
+args = ["doc1"]
+value = "h0"
+[[case.fn]]
+name = "render"
+args = ["r1"]
+value = "doc2"
+[[case.fn]]
+name = "hash"
+args = ["doc2"]
+value = "h1"
+
+[[case]]
+id = "C-AGT-46-b"
+fact = "AGT-46"
+expected = false
+note = "负例：盘上那份被人手改过，哈希却与现算相同（对表失效）。"
+[case.assign]
+r = "r1"
+[case.domains]
+r = ["r1"]
+[[case.fn]]
+name = "project"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "out"
+args = ["r1"]
+value = "doc1"
+[[case.fn]]
+name = "handwritten"
+args = ["doc1"]
+value = true
+[[case.fn]]
+name = "hash"
+args = ["doc1"]
+value = "hh"
+[[case.fn]]
+name = "render"
+args = ["r1"]
+value = "doc2"
+[[case.fn]]
+name = "hash"
+args = ["doc2"]
+value = "hh"

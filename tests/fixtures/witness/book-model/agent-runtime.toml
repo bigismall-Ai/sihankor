@@ -1,7 +1,7 @@
 # 整册单一有限模型 —— agent-runtime（整册模型·非单条场景）
 #
 # 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
-# 声明并逐条复算：本册 43 条公式（含 10 条跨书父公式）在同一有限模型下同时为真。
+# 声明并逐条复算：本册 44 条公式（含 10 条跨书父公式）在同一有限模型下同时为真。
 #
 # 世界观（人话）：一个运行中的代理 a1 在一轮 t1 里干活——开工、调工具、记账、走章程；
 # 另有若干「异常路径」谓词（取消、静默、超预算、陈旧）取正常值。数值都取了具体数，
@@ -927,3 +927,33 @@ value = "st1"
 name = "count"
 args = [[]]
 value = 0
+
+# ---- AGT-46：手册投影可复算（同输入重渲逐字节同；人手改则哈希对不上） ----
+[[fn]]
+name = "project"
+args = ["r0"]
+value = true
+[[fn]]
+name = "idempotent"
+args = ["r0"]
+value = true
+[[fn]]
+name = "out"
+args = ["r0"]
+value = "odoc0"
+[[fn]]
+name = "handwritten"
+args = ["odoc0"]
+value = false
+[[fn]]
+name = "hash"
+args = ["odoc0"]
+value = "hdoc0"
+[[fn]]
+name = "render"
+args = ["r0"]
+value = "rdoc0"
+[[fn]]
+name = "hash"
+args = ["rdoc0"]
+value = "hdoc1"

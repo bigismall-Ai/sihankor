@@ -2935,3 +2935,37 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "EVI-10"
 since = "2026-12-11"
+
+# 迁移线 R36-R 补法条批（2026-12-11）：AGT-46 工具行＋引擎面三行。
+[[unit]]
+name = "handbook"
+kind = "tool"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-46"
+since = "2026-12-11"
+note = "运行时手册投影（sih handbook：generate／--check／--out／--root）：只读输入件、只出文本、不进门；锚挂 AGT-46（投影可复算，逐字节对表）。"
+
+[[unit]]
+name = "engine/runtime/sihruntime/handbook.py:render"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-46"
+since = "2026-12-11"
+
+[[unit]]
+name = "engine/runtime/sihruntime/handbook.py:check_document"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-46"
+since = "2026-12-11"
+
+[[unit]]
+name = "engine/runtime/sihruntime/handbook.py:inputs_sha"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-46"
+since = "2026-12-11"
