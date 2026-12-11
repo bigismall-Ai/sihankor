@@ -266,7 +266,8 @@ class R08TamperTFiveBooks(unittest.TestCase):
         # 隔离 HOME 里没有 rustup 的默认工具链目录；cargo 二进制所在的家（…/.cargo/bin/cargo）
         # 的兄弟 .rustup 即工具链家——只补未设的两枚变量，不改调用方环境。
         env = dict(os.environ)
-        cargo_home = Path(cargo).resolve().parent.parent
+        cargo_bin = Path(cargo).resolve().parent
+        cargo_home = cargo_bin.parent
         if (cargo_home / 'bin').is_dir() and (cargo_home.parent / '.rustup').is_dir():
             env.setdefault('CARGO_HOME', str(cargo_home))
             env.setdefault('RUSTUP_HOME', str(cargo_home.parent / '.rustup'))
