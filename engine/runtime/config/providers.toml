@@ -66,7 +66,26 @@ timeout_s = 900
 # **过程**（这一步卡没卡、要不要重来）与**花费**（跑批 token 账 runtime/bench/bank.toml
 # [run].max_tokens 管整局总账，默认 0＝不限制，由用户主动配）。
 # 本键**不声明**＝请求体不带 max_tokens（providers.py 只在声明时才塞）。
-note = "Q 席本地 llama.cpp（SiInfer 服务器 inferor 名下单元 qwen4-35b-a3b-gguf；llama.cpp master 构建＋GGUF Qwen4-35B-A3B **Q4_K_M＋q8_0 KV**，--jinja 工具调用，cont-batching **4 路并发**，共享窗 **1048576＝每路 262144**——2026-12-04 从 vLLM qwen3.8-27b 切换；旧单元 qwen27b-v21-mm 停用保留、旧权重 29G 不删＝回滚位，回滚＝stop 本单元后 enable --now 旧单元）。服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上 sudo systemctl start qwen4-35b-a3b-gguf。"
+# note（2026-12-11 运行时换版批更新；model／alias 两键一字不动——席位映射靠它）。
+# 运行时身份（成绩数据集对账用）：同一份权重、不同运行时属于**不同模型身份**，
+# 成绩必须靠成绩账 model_runtime 列区分（约定值
+# llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0；该列由跑批驱动经 env
+# SIH_MODEL_RUNTIME 注入，缺值＝null 桶不编造）。
+note = """Q 席本地 llama.cpp（SiInfer 服务器 inferor 名下单元 qwen4-35b-a3b-gguf）。
+运行时：llama.cpp **1.1.1-dev（build 13146，commit ade310008，tag b13146）**——2026-12-11 换版换参（此前 master 构建）。
+权重：GGUF Qwen4-35B-A3B **Q4_K_M**，sha256
+  064e8f1ca0dd253ca8e6ee0120824aec43c005163654e69f7f770bf640197dea（换运行时不换权重）。
+定档参数：**PLE/engram 表 13.0GiB 搬上卡**（-lzm off -ot "(per_layer)?token_embd=CUDA0"）；
+  总上下文 **1048576＝4 槽 × 每槽 262144**（-c 1048576 -np 4）；KV 量化 **q8_0**
+  （-ctk q8_0 -ctv q8_0）；flash attention（-fa on）；--jinja 工具调用；
+  --cont-batching（4 路并发）；--metrics --no-ui。
+身份纪律：同一份权重＋不同运行时＝**不同模型身份**——成绩账 model_runtime 列
+  区分（约定值 llamacpp-1.1.1-dev+13146+ple-gpu+c1048576+np4+q8_0），两批成绩
+  运行时不同就不得并成一格比。
+沿革：2026-12-04 从 vLLM qwen3.8-27b 切换；旧单元 qwen27b-v21-mm 停用保留、
+  旧权重 29G 不删＝回滚位，回滚＝stop 本单元后 enable --now 旧单元。
+服务未起时 probe 会报连不上——那是正常的，不是配错；拉起＝siinfer-si 上
+  sudo systemctl start qwen4-35b-a3b-gguf。"""
 
 # 第四行（批 62）：opendesign-go 通道——**探针退役硬编码映射表**要一张新行撑着，
 # 顺带把「wire/stream 由 provider 行声明」这条新口径落到真通道上：

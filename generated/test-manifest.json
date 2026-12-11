@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "4d0c926405f916759b1e8602c1ea4d1bdd20b9359a646bea5783fab2a89d5dca",
-  "count": 418,
+  "owner_table_sha256": "c967d45960341827d413c6f79364fd3068ea58d3843ce5446ebccd7960966bbe",
+  "count": 419,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -422,7 +422,8 @@
     "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_only_wiring.py",
     "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_root_injector.py",
     "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py",
-    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py"
+    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py",
+    "engine/runtime/bench/tests/unit/test_bench_runtime_fingerprint.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -2942,6 +2943,12 @@
     },
     "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py": {
       "owner": "toolkit/devices/signoff/src/signoff.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "engine/runtime/bench/tests/unit/test_bench_runtime_fingerprint.py": {
+      "owner": "engine/runtime/bench",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
