@@ -22,6 +22,9 @@ from pathlib import Path
 TOOL = "model-check"
 VERSION = "model-check@2026-12-11"
 
+GRAPH_FILE_NAME = "state-graph.mmd"
+REPORT_FILE_NAME = "report.md"
+
 STATUS_OK = "ok"
 STATUS_VIOLATION = "violation"
 STATUS_ERROR = "reject"
@@ -377,8 +380,8 @@ def main(argv: list[str]) -> int:
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    graph_file = out / "state-graph.mmd"
-    report_file = out / "report.md"
+    graph_file = out / GRAPH_FILE_NAME
+    report_file = out / REPORT_FILE_NAME
     graph_file.write_text(mermaid_text, encoding="utf-8")
     report_file.write_text(report_text, encoding="utf-8")
 
