@@ -510,6 +510,15 @@ in_gates = true
 note = "门「模型覆盖」（四态闸：modeled 绿〔有法条锚〕／provisional 黄〔无数学模型但挂通行标记，过但报——输出待补法清单：机关名＋理由＋挂牌天数〕／未登记红〔未经允许的代码写入，拦〕；扫描面现算不手抄＝cli-registry 全部注册工具＋core/law 政策件判据段名＋执法登记册已声明的引擎机关，扫描面闭集住 core/law/model-coverage.toml 的 [scan] 段（新增机关源须先扩本门配置）；装载即验：闭集外值拒载／modeled 缺锚或挂假锚拒载／provisional 缺理由或挂牌日拒载；锚只认执法登记册在册法条——不造锚；黄不进红名单（不劣化现有基线红）；判据住 core/law/model-coverage.toml，RUL model-coverage-law）"
 
 [[cli]]
+name = "model-check"
+path = "toolkit/devices/model-check/src/model_check.py"
+import_name = "model_check"
+entry = "main"
+usage = "小模型显式状态穷举检验器（model-check）——从初始状态按动作展开到界内全部可达状态，每状态判规则，发现违反即记最短路径。"
+in_gates = false
+note = "小模型检验器批（ZCode 裁 R433：引擎层 TLC 不移植，小模型检验器层用 Python 自建）：吃任意按模型形制写的模型件，BFS 到界内全部可达状态、每状态判规则、违反即记最短路径（状态序列＋每步动作名），出 Mermaid 状态图与文字报告；首个被验模型＝硬编码闸判定逻辑两臂（有牙臂＝现行闸摆出同数替换与基线自更新两条反例；保险臂＝改后闸界内无反例），另带四条坏变体验牙；不 import 被验代码、不含闸专用分支；形制见 SPEC.md"
+
+[[cli]]
 name = "runtime-tests"
 path = "toolkit/devices/runtime-tests/src/runtime_tests.py"
 import_name = "runtime_tests"
