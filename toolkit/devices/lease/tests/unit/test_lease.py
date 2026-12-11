@@ -93,6 +93,49 @@ def _sandbox(tmp: Path) -> Path:
     _git(repo, 'commit', '--no-verify', '-m', 'chore: 沙箱基线')
     return repo
 
+def _sandbox_policy(tmp: Path) -> Path:
+    """以法源件为底造临时政策件：给沙箱替身仓（basename repo）声明自己的命令形状。
+
+    替身仓不冒充 sihankor：profile 与替身命令形状按本仓替身件现位写；位置串
+    一律 _wake.rel(键) 取，不写位置字面。临时件只落测试临时目录，不进 git。
+    """
+    text = _wake.path_join('core_law', 'taskbook-policy.toml').read_text(encoding='utf-8')
+    gates = _wake.rel('gates_src')
+    guide = _wake.rel('file_py_guide_py')
+    sih = _wake.rel('file_runtime_bin_sih')
+    han = _wake.rel('docs', 'HANDBOOK.md')
+    exam_glob = _wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py')
+    patches = (
+        ('gates_cmd = ["gates"]\n# 重渲落点',
+         'gates_cmd = ["python3", "' + gates + '"]\n# 重渲落点'),
+        ('  { path = "AGENTS.md", cmd = ["guide", "--agents"] },\n',
+         '  { path = "AGENTS.md", cmd = ["python3", "' + guide + '", "--agents"] },\n'),
+        ('  { path = "' + han + '", cmd = ["handbook"] },\n',
+         '  { path = "' + han + '", cmd = ["python3", "' + sih + '", "handbook"] },\n'),
+    )
+    for old, new in patches:
+        assert text.count(old) == 1, f'临时政策件补丁应恰好命中一次：{old!r}（实际 {text.count(old)}）'
+        text = text.replace(old, new)
+    text += (
+        '\n[collect.profile.sandbox]\n'
+        'repo_match = ["repo"]\n'
+        'exam_glob = ["' + exam_glob + '"]\n'
+        'exam_cwd = "."\n'
+        'exam_run_cmd = ["env", "PYTHONPATH=py", "{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]\n'
+        'gates_cmd = ["python3", "' + gates + '"]\n'
+        'gates_pass = "same_as_first"\n'
+        'supplement_cmd = [\n'
+        '  ["python3", "' + guide + '", "--agents"],\n'
+        '  ["git", "diff", "--exit-code", "--", "AGENTS.md"],\n'
+        '  ["python3", "' + sih + '", "handbook", "--check"],\n'
+        ']\n'
+        'supplement_restore_paths = ["AGENTS.md"]\n'
+        'supplement_restore_after = 2\n'
+    )
+    path = tmp / 'taskbook-policy-sandbox.toml'
+    path.write_text(text, encoding='utf-8')
+    return path
+
 def _policy() -> dict:
     return lease.load_policy(POLICY_PATH)
 
@@ -349,7 +392,8 @@ class LeaseWiringTest(unittest.TestCase):
             res = self._dispatch(repo)
             self.assertEqual(res['status'], 'ok', res.get('detail'))
             tb_policy = taskbook.load_policy(_wake.path('core_law') / 'taskbook-policy.toml')
-            cres = _tb_cli('collect', res['detail']['run_id'], '--repo', str(repo))
+            sandbox_policy = _sandbox_policy(Path(td))
+            cres = _tb_cli('collect', res['detail']['run_id'], '--repo', str(repo), '--policy', str(sandbox_policy))
             self.assertEqual(cres['status'], 'ok', cres.get('detail'))
             ledger = repo / policy['ledger']['path']
             rows, problems = lease.load_ledger(ledger, policy)
@@ -369,7 +413,8 @@ class LeaseWiringTest(unittest.TestCase):
             res = self._dispatch(repo, with_commit=False)
             self.assertEqual(res['status'], 'ok', res.get('detail'))
             tb_policy = taskbook.load_policy(_wake.path('core_law') / 'taskbook-policy.toml')
-            cres = _tb_cli('collect', res['detail']['run_id'], '--repo', str(repo))
+            sandbox_policy = _sandbox_policy(Path(td))
+            cres = _tb_cli('collect', res['detail']['run_id'], '--repo', str(repo), '--policy', str(sandbox_policy))
             self.assertEqual(cres['status'], 'reject', 'close 有红却收了稿')
             ledger = repo / policy['ledger']['path']
             rows, _ = lease.load_ledger(ledger, policy)

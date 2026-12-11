@@ -49,6 +49,50 @@ from _taskbook2 import _fake_agent, _fake_prober, _git, _sandbox
 POLICY_PATH = _wake.path('core_law') / 'taskbook-policy.toml'
 PAGE_POLICY = page_load_policy()
 
+
+def _sandbox_policy(tmp: Path) -> Path:
+    """以法源件为底造临时政策件：给沙箱替身仓（basename repo）声明自己的命令形状。
+
+    替身仓不冒充 sihankor：profile 与替身命令形状按本仓替身件现位写；位置串
+    一律 _wake.rel(键) 取，不写位置字面。临时件只落测试临时目录，不进 git。
+    """
+    text = _wake.path_join('core_law', 'taskbook-policy.toml').read_text(encoding='utf-8')
+    gates = _wake.rel('gates_src')
+    guide = _wake.rel('file_py_guide_py')
+    sih = _wake.rel('file_runtime_bin_sih')
+    han = _wake.rel('docs', 'HANDBOOK.md')
+    exam_glob = _wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py')
+    patches = (
+        ('gates_cmd = ["gates"]\n# 重渲落点',
+         'gates_cmd = ["python3", "' + gates + '"]\n# 重渲落点'),
+        ('  { path = "AGENTS.md", cmd = ["guide", "--agents"] },\n',
+         '  { path = "AGENTS.md", cmd = ["python3", "' + guide + '", "--agents"] },\n'),
+        ('  { path = "' + han + '", cmd = ["handbook"] },\n',
+         '  { path = "' + han + '", cmd = ["python3", "' + sih + '", "handbook"] },\n'),
+    )
+    for old, new in patches:
+        assert text.count(old) == 1, f'临时政策件补丁应恰好命中一次：{old!r}（实际 {text.count(old)}）'
+        text = text.replace(old, new)
+    text += (
+        '\n[collect.profile.sandbox]\n'
+        'repo_match = ["repo"]\n'
+        'exam_glob = ["' + exam_glob + '"]\n'
+        'exam_cwd = "."\n'
+        'exam_run_cmd = ["env", "PYTHONPATH=py", "{python}", "-m", "unittest", "discover", "-s", "{exam_dir}", "-p", "{exam_file}"]\n'
+        'gates_cmd = ["python3", "' + gates + '"]\n'
+        'gates_pass = "same_as_first"\n'
+        'supplement_cmd = [\n'
+        '  ["python3", "' + guide + '", "--agents"],\n'
+        '  ["git", "diff", "--exit-code", "--", "AGENTS.md"],\n'
+        '  ["python3", "' + sih + '", "handbook", "--check"],\n'
+        ']\n'
+        'supplement_restore_paths = ["AGENTS.md"]\n'
+        'supplement_restore_after = 2\n'
+    )
+    path = tmp / 'taskbook-policy-sandbox.toml'
+    path.write_text(text, encoding='utf-8')
+    return path
+
 def _tb_cli(*argv: str) -> dict:
     """经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。
 
@@ -86,6 +130,7 @@ class GateBase(unittest.TestCase):
             self.setenv(key, None)          # 清继承：模式只由沙箱政策件／用例显式钉
         self.setenv('SIH_LEDGER_DB', str(self.db))
         self.policy = taskbook.load_policy(POLICY_PATH)
+        self.sandbox_policy = _sandbox_policy(self.tmp)
         _genesis(self.page_root)
         self._mode_switch = ModeSwitch()
         self.addCleanup(self._mode_switch.close)
@@ -119,7 +164,7 @@ class GateBase(unittest.TestCase):
         return taskbook.dispatch(spec, policy=self.policy, backend='mcode-exec', seat='g', branch=branch, repo_dir=self.repo, runner=runner or _fake_agent(True), prober=_fake_prober, rerun_of=rerun_of)
 
     def collect(self, run_id: str) -> dict:
-        return _tb_cli('collect', run_id, '--repo', str(self.repo), '--main-checkout', str(self.repo), '--wait', '1')
+        return _tb_cli('collect', run_id, '--repo', str(self.repo), '--main-checkout', str(self.repo), '--wait', '1', '--policy', str(self.sandbox_policy))
 
     def cancel(self, run_id: str) -> dict:
         mode = self._mode_switch._current()
