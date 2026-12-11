@@ -1980,55 +1980,6 @@ fact_id = "EVC-06"
 site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：定时器段装载即验：delivery 必须 emit-event（投事件不启 run）（法条 EVC-06）。"
 
-[[unit]]
-name = "ledger-launch"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：账本线正门（起子程序前算模式、查继承环境、留痕；会话级覆盖须凭票，旧模式旗与继承位置旗一律先拒）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "governance-verify-readiness"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：治理集成就绪验证（只读验 V1 就绪与反假绿，不进门；册外 CLI 登记批 2026-12-08）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "governance-migrate-v3"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：旧治理账本显式迁移（写者授权＋回滚安全事务，不进门；册外 CLI 登记批 2026-12-08）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "governance-recovery-verify"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：恢复代公共只读验证与独立进程探针（不进门；册外 CLI 登记批 2026-12-08）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "zero-crypto-gate"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：Z7 零密码学闸设备（原 tools/ 两脚本＋三份冻结清单随设备走；只读扫目标包，不碰生产；H-01 收编第一批）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "decision-claim-golden-decode"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：CCR v0.4 金标解码器小设备（独立第二实现：只用标准库、不 import 治理件、不算摘要；H-01 收编第一批）在执法登记册无在册法条锚，判据待补"
-
-[[unit]]
-name = "handbook"
-kind = "tool"
-coverage = "provisional"
-since = "2026-12-11"
-reason = "先码后法候补数学模型：运行时手册投影（generate／--check／--out／--root，只读输入件、只出文本，不进门；册外 CLI 登记 2026-12-10）在执法登记册无在册法条锚，判据待补"
-
 # ===== 数模升级清单（机器维护段）· 起 =====
 # 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。
 # 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；
