@@ -125,7 +125,7 @@ GRA-08	tide-transaction.toml	3	0	tests/fixtures/witness/comp.toml:709
 GRA-10	tide-transaction.toml	4	0	tests/fixtures/witness/comp.toml:203
 GRA-12	tide-transaction.toml	3	0	tests/fixtures/witness/comp.toml:740
 GRA-13	tide-transaction.toml	4	0	tests/fixtures/witness/comp.toml:1200
-GRA-14	tide-transaction.toml	4	0	tests/fixtures/witness/GRA-14.toml:5
+GRA-14	tide-transaction.toml	6	0	tests/fixtures/witness/GRA-14.toml:5
 INT-01	intent.toml	4	0	tests/fixtures/witness/GRA-14.toml:1
 INT-02	intent.toml	9	0	tests/fixtures/witness/AGT-17.toml:2
 INT-03	intent.toml	3	0	tests/fixtures/witness/INT-03.toml:6
