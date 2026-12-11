@@ -167,14 +167,14 @@ class TestHealthDrift(unittest.TestCase):
         self.assertFalse(cand['landed'], '候选未确认前不许落账')
         self.assertEqual(cand['source'], 'human-report')
         self.assertTrue(cand['evidence_ref'].startswith('core/law/health-policy.toml#drift/'))
-        self.assertIn(f"{_wake.rel('lesion_src')} report human-report", cand['confirm_command'])
+        self.assertIn('sih lesion report human-report', cand['confirm_command'])
         before_rows = len(_ledger_rows(self.root))
         self.assertEqual(before_rows, 2, '夹具应有 1 行人报＋1 行劣化人报')
         self.assertEqual(_open_count(self.root), PRE['indicators']['lesion_open'] + 1, '报警不得自己落账（open 数不该被 health 改动）')
         cmd = cand['confirm_command']
         argv = shlex.split(cmd)
         # 人确认命令是设备命令面：经总台起（唤醒语境由总台现建，裸起必然 not_woken）。
-        res = _desk.spawn({'file': str(_wake.path('lesion_src')), 'argv': argv[2:]})
+        res = _desk.spawn({'tool': 'sih', 'argv': argv[2:]})
         self.assertEqual(res.get('device_exit_code'), 0, json.dumps(res.get('streams') or {}, ensure_ascii=False))
         self.assertEqual(_open_count(self.root), PRE['indicators']['lesion_open'] + 2, '人确认后台账 open 应＋1')
         _lesion_ledger(self.root).unlink()
