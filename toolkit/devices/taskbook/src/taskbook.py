@@ -727,8 +727,12 @@ def _run_registered(cmd: list[str], cwd: Path, timeout: int, env: dict | None) -
 def _run(cmd: list[str], cwd: Path, timeout: int=1800, env: dict | None=None) -> tuple[int, str, str]:
     if cmd and (not _on_path(cmd[0])) and _registered_name(cmd[0], cwd):
         return _run_registered(cmd, cwd, timeout, env)
+    # 传了 env＝叠加语义：先继承当前环境（PATH／HOME／TMPDIR 等），再并入传入键；
+    # 没传 env＝与原先逐字相同（env=None，子进程继承当前环境）。整环境替换会丢 PATH
+    # 之类的基础变量（W-11b 收尾）。
+    run_env = {**os.environ, **env} if env is not None else env
     try:
-        proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, env=env)
+        proc = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=timeout, env=run_env)
     except subprocess.TimeoutExpired:
         return (124, '', f'超时（{timeout}s）')
     except OSError as exc:
