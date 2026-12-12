@@ -78,7 +78,7 @@ with open("gate-log.txt", "a", encoding="utf-8") as fh:
     fh.write(marker + "\\n")
 print(marker)
 exits = json.loads(os.environ.get("SIH_STUB_EXITS") or "{}")
-sys.exit(int(exits.get(name, 0)))
+_sys.exit(int(exits.get(name, 0)))
 """ % {"markers": MARKERS}
 
 def _write_inputs(root: Path) -> None:
