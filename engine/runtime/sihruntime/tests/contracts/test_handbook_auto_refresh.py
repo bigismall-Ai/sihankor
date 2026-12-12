@@ -46,13 +46,21 @@ def _stub_source(marker: str, code: int) -> str:
     return f"import sys\nopen('gate-log.txt', 'a', encoding='utf-8').write('{marker}\\n')\nprint('{marker}')\nsys.exit({code})\n"
 
 # fixture 的 `sih`（仓根）：按设备名分派——handbook 走真投影，其余设备落 marker 并按
-# stub-exits.json 退码。钩子按当前树一律 `python3 sih <设备> …`，故替身必须站在总台位上。
+# stub-exits.json 退码。钩子按当前树一律 `python3 sih <设备> …`（核签那一步经账本正门
+# `python3 sih ledger-launch --ticket <票> -- signoff check`），故替身必须站在总台位上，
+# 并认得正门形：把 `--` 之后的设备名与参数原样转给分派。
 STUB_SIH = """#!/usr/bin/env python3
 import json, os
 import sys as _sys
 from pathlib import Path
 MARKERS = %(markers)r
-name = _sys.argv[1] if len(_sys.argv) > 1 else ""
+argv_all = _sys.argv[1:]
+if argv_all[:1] == ["ledger-launch"]:
+    # 钩子核签一步经账本正门起（2026-12-12 用户裁定「挂」后的形）：
+    # `sih ledger-launch --ticket <票> -- <设备> …`——替身照正门形把 `--` 之后的
+    # 设备名与参数原样转给下面的分派（票不参与分派）。
+    argv_all = argv_all[argv_all.index("--") + 1:] if "--" in argv_all else []
+name = argv_all[0] if argv_all else ""
 if name == "handbook":
     # 照真实入口取位（R143.1 树锚前言）：自本件位置上行找 py/boot.py（唯一名锚）喂搜索
     # 路径，找不到即停——不手写位置段。
@@ -68,7 +76,7 @@ if name == "handbook":
     desk_wake.wake(project_dir=_root, paths=boot.paths(_root))
     _sys.path.insert(0, str(_root / "runtime"))
     from sihruntime import handbook
-    argv = _sys.argv[2:]
+    argv = argv_all[1:]
     if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main
         argv = argv[1:]
     _sys.exit(handbook.main(argv))
@@ -181,7 +189,11 @@ class HookAutoRefreshTest(unittest.TestCase):
 
     def test_hook_still_runs_gates_and_refresh_is_last(self):
         src = HOOK.read_text(encoding='utf-8')
-        for needle in ('python3 sih signoff check', 'python3 sih lean-sketch --all --semantic', 'python3 sih tide-poc --hook', 'python3 sih plate-map --staged', 'python3 sih enforcement-registry --staged'):
+        # 核签门两种起法都算在位：直驱 `python3 sih signoff check`，或经账本正门
+        # `python3 sih ledger-launch --ticket <票> -- signoff check`（2026-12-12 用户裁定「挂」后
+        # 钩子取页根只认法源，核签这一步改走正门）。判据仍是「核签门必须在」，不是放宽。
+        self.assertTrue('python3 sih signoff check' in src or '-- signoff check' in src, '续鲜批不得动既有门：signoff check（直驱或经账本正门）')
+        for needle in ('python3 sih lean-sketch --all --semantic', 'python3 sih tide-poc --hook', 'python3 sih plate-map --staged', 'python3 sih enforcement-registry --staged'):
             self.assertIn(needle, src, f'续鲜批不得动既有门：{needle}')
         self.assertIn('python3 sih handbook --check', src)
         self.assertIn('git add generated/handbook/HANDBOOK.md', src)
