@@ -25,6 +25,84 @@ _spec = importlib.util.spec_from_file_location("hardcoding_guard", SRC)
 hg = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hg)
 
+#: 仓根与页账共享库位（签核判据自测用；本件整件在豁免表内，自带路径不算新债）。
+REPO = Path(__file__).resolve().parents[4]
+_PY = REPO / "py"
+_LEDGER_SRC = REPO / "toolkit" / "devices" / "ledger" / "src"
+POLICY_PATH = REPO / "core" / "law" / "ledger-policy.toml"
+for _p in (str(_LEDGER_SRC), str(_PY)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+
+def _wake_for_ledger() -> None:
+    """唤醒本进程给页账共享库（``page_ledger.policy`` import 期要 ``desk_wake`` 上下文）。
+
+    只读：paths provider 按仓内 ``core/paths.toml`` 键表现算，不写任何东西；
+    唤醒上下文只在本测试进程内，不落盘、不影响生产。
+    """
+    try:
+        import tomllib
+        import desk_wake as _wake
+    except Exception:
+        return
+    if _wake.is_awake():
+        return
+    rows = {}
+    try:
+        doc = tomllib.loads((REPO / "core" / "paths.toml").read_text(encoding="utf-8"))
+        rows = {str(r["id"]): r for r in doc.get("paths") or []
+                if isinstance(r, dict) and r.get("id")}
+    except Exception:
+        rows = {}
+
+    class _Provider:
+        def __init__(self, root, rows):
+            self.root = root
+            self.rows = rows
+
+        def _cur(self, key):
+            cur = str((self.rows.get(key) or {}).get("current") or "")
+            return self.root / cur if cur else self.root
+
+        def get(self, key):
+            return self._cur(key)
+
+        def path(self, key):
+            return self._cur(key)
+
+        def join(self, key, *parts):
+            return self._cur(key).joinpath(*parts)
+
+        def optional(self, key):
+            p = self._cur(key)
+            return p if p.exists() else None
+
+        def rel(self, key, *parts):
+            cur = str((self.rows.get(key) or {}).get("current") or "")
+            return "/".join([x for x in [cur, *parts] if x])
+
+        def resolve_rel(self, text):
+            return self.root / text
+
+        def resolve_declared(self, text):
+            return self.root / text
+
+        def exceptions(self):
+            return {}
+
+        def is_exception(self, text):
+            return False
+
+        @property
+        def registry_path(self):
+            return self.root / "core" / "paths.toml"
+
+    _wake.wake(project_dir=REPO, paths=_Provider(REPO, rows))
+
+
+_wake_for_ledger()
+
 
 # —— 夹具帮手（临时 git 仓；一次性，造完即删；不碰生产仓）——
 
@@ -73,8 +151,29 @@ def _seed_key_table(root: Path) -> None:
     _git(root, "commit", "-q", "-m", "夹具键表")
 
 
-def _run_main(root: Path, *args, block: bool = False):
-    """起一遍设备入口（进程环境里的模式旗按需给；stdout 只留末行 JSON）。"""
+def _run_main(root: Path, *args, block: bool = False, signoff="skip"):
+    """起一遍设备入口（进程环境里的模式旗按需给；stdout 只留末行 JSON）。
+
+    ``signoff`` 缺省＝``"skip"``（自测注入跳过签核判据——本组用例只测计数／字面语义）；
+    签核用例另给注入上下文（见 :class:`BaselineSignoffTest`）。
+    """
+    env = dict(os.environ)
+    if block:
+        env["SIH_HARDCODING_GUARD_MODE"] = "block"
+    else:
+        env.pop("SIH_HARDCODING_GUARD_MODE", None)
+    signoff_arg = False if signoff == "skip" else signoff
+    buf = io.StringIO()
+    with mock.patch.dict(os.environ, env, clear=True):
+        with contextlib.redirect_stdout(buf):
+            code = hg.main(["guard", *args], root=root, signoff=signoff_arg)
+    lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
+    out = json.loads(lines[-1])
+    return code, out
+
+
+def _run_text(root: Path, *args, block: bool = False, signoff=False) -> tuple[int, str]:
+    """起一遍设备入口并返回（退出码，完整 stdout 文本）——影子态明报断言用。"""
     env = dict(os.environ)
     if block:
         env["SIH_HARDCODING_GUARD_MODE"] = "block"
@@ -83,20 +182,34 @@ def _run_main(root: Path, *args, block: bool = False):
     buf = io.StringIO()
     with mock.patch.dict(os.environ, env, clear=True):
         with contextlib.redirect_stdout(buf):
-            code = hg.main(["guard", *args], root=root)
-    lines = [ln for ln in buf.getvalue().splitlines() if ln.strip()]
-    return code, json.loads(lines[-1])
+            code = hg.main(["guard", *args], root=root,
+                           signoff=(False if signoff is False else signoff))
+    return code, buf.getvalue()
 
 
 def _write_baseline_file(root: Path, rev: str, counts=None, files=None,
-                         tamper=None) -> Path:
-    """写基线件（键表派生落位：生成面键＋伴生相对名）。"""
+                         tamper=None, *, lits=None, schema=None) -> Path:
+    """写基线件（键表派生落位：生成面键＋伴生相对名）。
+
+    缺省按 ``rev`` 现算计数与字面并写 ``@2`` 版式；``schema`` 可强制（造旧版式 @1 用）。
+    """
+    ctx = hg.Ctx(root)
+    per_lits: dict = {}
     if counts is None or files is None:
-        ctx = hg.Ctx(root)
-        counts, files = hg.tree_counts(ctx, hg.tree_files(root, rev))
-    payload = {"schema": "sihankor/hardcode-baseline@1", "rev": rev,
+        try:
+            totals, per_file, _lines, _exempt, per_lits = hg.scan_tree(
+                ctx, hg.tree_files(root, rev))
+        except Exception:
+            totals, per_file, per_lits = {}, {}, {}
+        counts = totals if counts is None else counts
+        files = per_file if files is None else files
+        if lits is None:
+            lits = per_lits
+    if lits is None:
+        lits = {}
+    payload = {"schema": schema or hg.BASELINE_SCHEMA, "rev": rev,
                "counts": counts, "files": files, "classes": list(hg.CLASSES),
-               "reason": "夹具基线"}
+               "lits": lits, "reason": "夹具基线"}
     if tamper:
         tamper(payload)
     payload["digest"] = hg.baseline_digest(payload)
@@ -976,6 +1089,289 @@ class PathReadRequiredWakeTest(unittest.TestCase):
         """负例不误伤：唤醒面 path 取写入目标 → 不计入。"""
         src = "import desk_wake as _wake\nX = _wake.path('generated')\n"
         self.assertEqual(_counts(src, self.ctx).get("path_read_required", 0), 0)
+
+
+class SameCountSwapTest(unittest.TestCase):
+    """同数替换（洞一）：同件同类计数持平、字面换一条 → 红；对照三型不误伤。
+
+    命中源＝``position_literal``（布局段字面；夹具键表段＝``generated``）。
+    """
+
+    A = "X = 'generated/a.json'\n"
+    B = "X = 'generated/b.json'\n"
+    AB = "X = 'generated/a.json'\nY = 'generated/b.json'\n"
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-swap-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+
+    def _run(self, *args):
+        return _run_main(self.root, *args, block=True)
+
+    def test_same_count_swap_is_red(self):
+        """计数 1→1、字面 a→b（旧侧没有的字面冒出来）→ 红，红类含 same_count_swap。"""
+        rev = _commit(self.root, {"pkg/a.py": self.A}, "基线")
+        _write_baseline_file(self.root, rev)
+        _commit(self.root, {"pkg/a.py": self.B}, "换字面")
+        code, out = self._run("--rev", "HEAD")
+        self.assertEqual(code, 1, out)
+        swaps = out["detail"]["growth"].get("same_count_swap", [])
+        self.assertTrue(swaps, out["detail"])
+        item = swaps[0]
+        self.assertEqual(item["file"], "pkg/a.py")
+        self.assertEqual(item["class"], "position_literal")
+        self.assertTrue(any("generated/b.json" in x for x in item["added"]), item)
+
+    def test_delete_literal_only_is_green(self):
+        """对照：只删一条字面（计数降）→ 不红。"""
+        rev = _commit(self.root, {"pkg/a.py": self.AB}, "基线")
+        _write_baseline_file(self.root, rev)
+        _commit(self.root, {"pkg/a.py": self.A}, "删一条字面")
+        code, out = self._run("--rev", "HEAD")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["detail"]["growth"], {}, out["detail"])
+
+    def test_count_growth_still_file_growth(self):
+        """对照：计数涨仍走 file_growth（不重复记 same_count_swap）。"""
+        rev = _commit(self.root, {"pkg/a.py": self.A}, "基线")
+        _write_baseline_file(self.root, rev)
+        _commit(self.root, {"pkg/a.py": self.AB}, "涨一条")
+        code, out = self._run("--rev", "HEAD")
+        self.assertEqual(code, 1, out)
+        growth = out["detail"]["growth"]
+        self.assertTrue(growth.get("file_growth"), growth)
+        self.assertFalse(growth.get("same_count_swap"), growth)
+
+
+class LiteralBaselineTest(unittest.TestCase):
+    """字面集进基线（第四闸）与 ``--repin``（人签重钉）。"""
+
+    A = SameCountSwapTest.A
+    B = SameCountSwapTest.B
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-lit-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+
+    def _run(self, *args):
+        return _run_main(self.root, *args, block=True)
+
+    def _baseline_path(self) -> Path:
+        return self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+
+    def _seed_baseline_committed(self):
+        rev = _commit(self.root, {"pkg/a.py": self.A}, "基线")
+        _write_baseline_file(self.root, rev)
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "基线入册")
+
+    def test_new_literal_refused(self):
+        """字面进基线被拒：新基线出现旧基线没有的字面（同数）= 拒写。"""
+        self._seed_baseline_committed()
+        _commit(self.root, {"pkg/a.py": self.B}, "换字面")
+        code, out = self._run("--baseline-update", "--reason", "想换字面")
+        self.assertEqual(code, 1, out)
+        self.assertIn("字面集", out["detail"]["baseline_update"], out["detail"])
+
+    def test_repin_writes_and_marks(self):
+        """``--repin`` 可写且写出 ``repin: true``。"""
+        self._seed_baseline_committed()
+        _commit(self.root, {"pkg/a.py": self.B}, "换字面")
+        code, out = self._run("--baseline-update", "--repin", "--reason", "人签重钉")
+        self.assertEqual(code, 0, out)
+        payload = json.loads(self._baseline_path().read_text(encoding="utf-8"))
+        self.assertTrue(payload.get("repin"), payload)
+        self.assertEqual(payload.get("schema"), hg.BASELINE_SCHEMA, payload)
+
+
+class LegacyBaselineV1Test(unittest.TestCase):
+    """旧版式（@1 无 lits）：影子态只报、真拦态非零、无 repin 拒写。"""
+
+    A = SameCountSwapTest.A
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-v1-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+        rev = _commit(self.root, {"pkg/a.py": self.A}, "基线")
+        ctx = hg.Ctx(self.root)
+        totals, per_file, _l, _e, _lits = hg.scan_tree(ctx, hg.tree_files(self.root, rev))
+        payload = {"schema": hg.LEGACY_BASELINE_SCHEMA, "rev": rev, "counts": totals,
+                   "files": per_file, "classes": list(hg.CLASSES), "reason": "旧版式夹具"}
+        payload["digest"] = hg.baseline_digest(payload)
+        path = self.root / "generated" / "enforcement" / "hardcode-baseline.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
+                        encoding="utf-8")
+        _git(self.root, "add", "generated/enforcement/hardcode-baseline.json")
+        _git(self.root, "commit", "-q", "-m", "旧版式基线入册")
+
+    def test_shadow_reports_but_exits_zero(self):
+        code, text = _run_text(self.root, "--rev", "HEAD", block=False, signoff=False)
+        self.assertEqual(code, 0, text)
+        self.assertIn("基线旧版式：判不了同数替换", text)
+
+    def test_block_is_fail_closed_nonzero(self):
+        code, out = _run_main(self.root, "--rev", "HEAD", block=True)
+        self.assertEqual(code, 1, out)
+        self.assertIn("旧版式", out["detail"]["baseline_version"], out["detail"])
+
+    def test_update_without_repin_refused(self):
+        code, out = _run_main(self.root, "--baseline-update", "--reason", "无重钉")
+        self.assertEqual(code, 1, out)
+        self.assertIn("旧版式", out["detail"]["baseline_update"], out["detail"])
+
+
+class BaselineSignoffTest(unittest.TestCase):
+    """基线件须有人签（只读判据）：未签红／已签绿／被撤红／声明不符红。
+
+    造页用共享库纯函数 ``build_page``（不写页根、不碰生产）；包仓与声明件住临时目录。
+    """
+
+    PH = "ph:" + "f" * 16
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="guard-signoff-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        _init_repo(self.root)
+        _seed_key_table(self.root)
+        rev = _commit(self.root, {"pkg/a.py": "X = 1\n"}, "基线树")
+        self.bpath = _write_baseline_file(self.root, rev)
+        self.sha = __import__("hashlib").sha256(self.bpath.read_bytes()).hexdigest()
+        self.tmp = Path(tempfile.mkdtemp(prefix="guard-signoff-aux-"))
+        self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
+        self.assets = self.tmp / "assets.toml"
+        self.pdir = self.tmp / "packets"
+        self.pdir.mkdir()
+        self._write_assets("sha256:" + self.sha)
+        self._write_packet()
+
+    def _write_assets(self, value: str, aid: str = "A9"):
+        self.assets.write_text(
+            "[[asset]]\n"
+            f'id = "{aid}"\n'
+            'path = "generated/enforcement/hardcode-baseline.json"\n'
+            'pointer = "<whole-file>"\n'
+            f'value = "{value}"\n'
+            'basis = "夹具：签核判据自测"\n',
+            encoding="utf-8")
+
+    def _write_packet(self, aid: str = "A9"):
+        doc = {"packet_hash": self.PH, "tier": "D1", "disposition": "packet",
+               "changes": [{"fact_id": "assert:" + aid, "kinds": []}],
+               "change_detail": [{"fact_id": "assert:" + aid, "kinds": [],
+                                  "detail": {"file_sha256": self.sha,
+                                             "value": "sha256:" + self.sha,
+                                             "path": "generated/enforcement/hardcode-baseline.json",
+                                             "pointer": "<whole-file>"}}]}
+        (self.pdir / ("assert-%s.json" % aid)).write_text(
+            json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+
+    def _policy(self):
+        try:
+            from page_ledger.policy import load_policy
+        except Exception as exc:                     # 共享库不可导入 → 跳过（不假绿）
+            self.skipTest(f"page_ledger 不可导入：{exc}")
+        return load_policy(str(POLICY_PATH))
+
+    def _genesis_page(self, pol):
+        """种一张 genesis 页（签收页要求账非空——其余页不得空父）。"""
+        from page_ledger.page import build_page
+        ar = "ar:" + "0" * 64
+        return build_page(kind="genesis", entity_key=ar,
+                          semantic_key={"archive_root": ar},
+                          decision={"archive_root": ar, "archive_page_count": 0},
+                          public={"archive_root": ar, "archive_page_count": 0,
+                                  "ledger_version": "page-v1",
+                                  "created_at": "2026-12-12T00:00:00Z"},
+                          commitment=None, content_ref=None, refs=[f"archive:{ar}"],
+                          parents=(), by="moc", via="signoff-pages-test",
+                          batch_id="batch:control", ts="2026-12-12T00:00:00Z",
+                          policy=pol, origin="live")
+
+    def _human_page(self, pol, parent_pid):
+        from page_ledger.page import build_page
+        from page_ledger import signoff_pages as SP
+        row = {"kind": "human_signed", "packet_hash": self.PH,
+               "signer": "moc", "reason": "夹具人签", "prev": "0" * 16}
+        draft = SP.event_to_page_draft(
+            row=row, source=SP.legacy_line_digest(row), by="moc", via=SP.VIA_SIGNOFF,
+            ts="2026-12-12T00:00:00Z", batch_id="batch:test")
+        return build_page(kind=draft["kind"], entity_key=draft["entity_key"],
+                          semantic_key=draft["semantic_key"], decision=draft["decision"],
+                          public=draft["payload"], commitment=None, content_ref=None,
+                          refs=draft.get("refs", ()), parents=(parent_pid,),
+                          by=draft["by"], via=draft["via"], batch_id=draft["batch_id"],
+                          ts=draft["ts"], policy=pol, origin="live")
+
+    def _retract_page(self, pol, target_pid):
+        from page_ledger.page import build_page
+        from page_ledger import signoff_pages as SP
+        row = {"kind": "signoff_retracted", "packet_hash": self.PH,
+               "signer": "moc", "reason": "误签撤单", "prev": "0" * 16}
+        draft = SP.event_to_page_draft(
+            row=row, source=SP.legacy_line_digest(row), by="moc", via=SP.VIA_SIGNOFF,
+            ts="2026-12-12T00:00:00Z", batch_id="batch:test", target_page_id=target_pid)
+        return build_page(kind=draft["kind"], entity_key=draft["entity_key"],
+                          semantic_key=draft["semantic_key"], decision=draft["decision"],
+                          public=draft["payload"], commitment=None, content_ref=None,
+                          refs=draft.get("refs", ()), parents=(target_pid,),
+                          attests=draft.get("attests"),
+                          by=draft["by"], via=draft["via"], batch_id=draft["batch_id"],
+                          ts=draft["ts"], policy=pol, origin="live")
+
+    def _signed_chain(self, pol):
+        g = self._genesis_page(pol)
+        h = self._human_page(pol, g["page_id"])
+        return g, h
+
+    def _run(self, pages, *, assets=None, pdir=None):
+        ctx = {"assets_path": str(assets if assets is not None else self.assets),
+               "packets_dir": str(pdir if pdir is not None else self.pdir),
+               "pages": pages}
+        return _run_main(self.root, "--rev", "HEAD", block=True, signoff=ctx)
+
+    def test_unsigned_is_red(self):
+        code, out = self._run([])
+        self.assertEqual(code, 1, out)
+        self.assertFalse(out["detail"]["baseline_signoff"]["signed"], out["detail"])
+        self.assertIn("未签", out["detail"]["baseline_signoff"]["reason"], out["detail"])
+
+    def test_signed_is_green(self):
+        pol = self._policy()
+        g, human = self._signed_chain(pol)
+        code, out = self._run([g, human])
+        self.assertEqual(code, 0, out)
+        self.assertTrue(out["detail"]["baseline_signoff"]["signed"], out["detail"])
+
+    def test_retracted_is_red(self):
+        pol = self._policy()
+        g, human = self._signed_chain(pol)
+        retract = self._retract_page(pol, human["page_id"])
+        code, out = self._run([g, human, retract])
+        self.assertEqual(code, 1, out)
+        self.assertFalse(out["detail"]["baseline_signoff"]["signed"], out["detail"])
+
+    def test_declaration_value_mismatch_is_red(self):
+        pol = self._policy()
+        g, human = self._signed_chain(pol)
+        self._write_assets("sha256:" + "0" * 64)
+        code, out = self._run([g, human])
+        self.assertEqual(code, 1, out)
+        self.assertIn("不符", out["detail"]["baseline_signoff"]["reason"], out["detail"])
+
+    def test_missing_packet_store_is_red(self):
+        pol = self._policy()
+        g, human = self._signed_chain(pol)
+        missing = self.tmp / "nope"
+        code, out = self._run([g, human], pdir=missing)
+        self.assertEqual(code, 1, out)
+        self.assertIn("包仓", out["detail"]["baseline_signoff"]["reason"], out["detail"])
 
 
 if __name__ == "__main__":
