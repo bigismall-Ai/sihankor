@@ -1,0 +1,61 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-06-a"
+fact = "RBL-06"
+expected = true
+note = "正例：探到但调用失败，落调用失败一路。"
+[case.assign]
+"rb_Rows" = ["x1"]
+"rb_rc_timeout" = "124"
+"rb_absent_backend" = "absent_backend"
+"rb_absent_timeout" = "absent_timeout"
+"rb_absent_credential" = "absent_credential"
+"rb_absent_failed" = "absent_failed"
+"rb_AbsenceKinds" = ["absent_backend", "absent_timeout", "absent_credential", "absent_failed"]
+[[case.fn]]
+name = "rb.probe_dead"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "rb.rc"
+args = ["x1"]
+value = "0"
+[[case.fn]]
+name = "rb.marked"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "rb.absent_kind"
+args = ["x1"]
+value = "absent_failed"
+
+[[case]]
+id = "C-RBL-06-b"
+fact = "RBL-06"
+expected = false
+note = "反例：后端没探到却记成超时。"
+[case.assign]
+"rb_Rows" = ["x1"]
+"rb_rc_timeout" = "124"
+"rb_absent_backend" = "absent_backend"
+"rb_absent_timeout" = "absent_timeout"
+"rb_absent_credential" = "absent_credential"
+"rb_absent_failed" = "absent_failed"
+"rb_AbsenceKinds" = ["absent_backend", "absent_timeout", "absent_credential", "absent_failed"]
+[[case.fn]]
+name = "rb.probe_dead"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "rb.rc"
+args = ["x1"]
+value = "0"
+[[case.fn]]
+name = "rb.marked"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "rb.absent_kind"
+args = ["x1"]
+value = "absent_timeout"

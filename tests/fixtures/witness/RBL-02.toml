@@ -1,0 +1,51 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-02-a"
+fact = "RBL-02"
+expected = true
+note = "正例：一次调用、会话独立、无对方标记。"
+[case.assign]
+"rb_Seats" = ["s1"]
+"rb_Marks" = ["m1"]
+[[case.fn]]
+name = "rb.one_call"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "rb.session_distinct"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "rb.appears_in"
+args = ["m1", "bk1"]
+value = false
+[[case.fn]]
+name = "rb.book_of"
+args = ["s1"]
+value = "bk1"
+
+[[case]]
+id = "C-RBL-02-b"
+fact = "RBL-02"
+expected = false
+note = "反例：本席书里出现对方标记。"
+[case.assign]
+"rb_Seats" = ["s1"]
+"rb_Marks" = ["m1"]
+[[case.fn]]
+name = "rb.one_call"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "rb.session_distinct"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "rb.appears_in"
+args = ["m1", "bk1"]
+value = true
+[[case.fn]]
+name = "rb.book_of"
+args = ["s1"]
+value = "bk1"

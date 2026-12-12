@@ -827,51 +827,58 @@ reason = "先码后法候补数学模型：政策件〈plate-policy〉判据段�
 [[unit]]
 name = "redblue-tool/absence"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-06"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈absence〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/backend"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-01"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈backend〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/diff"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-04"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈diff〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/independence"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-02"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈independence〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/ledger"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-05"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈ledger〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/outputs"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-07"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈outputs〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/prompt"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-03"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈redblue-tool〉判据段〈prompt〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "redblue-tool/task_template"
@@ -3087,4 +3094,132 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "FBP-07"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:load_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:run"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:run_seat"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:peer_book_visible"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:build_prompt"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:extract_items"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:diff_tables"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:cross_reference_problems"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:row_hash"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:check_ledger"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:append_ledger_row"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:absence_reason_for"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:_row_problems"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:_write_absent_row"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:render_diff_table"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-07"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/redblue/src/redblue.py:write_recording"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RBL-07"
 since = "2026-12-12"

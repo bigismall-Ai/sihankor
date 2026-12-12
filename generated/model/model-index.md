@@ -1,4 +1,4 @@
-<!-- source: ledger@fc5860567ac087da -->
+<!-- source: ledger@7c072f8b496470fd -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -248,6 +248,13 @@
 - PGL-13｜批清单完整｜alpha_normalized｜`∀ bt . (count(batch(bt)) > 0 ∧ bt ≠ ledger.control → (∃ m . manifest(m, bt) ∧ mset(m) = batch(bt) ∧ (∀ m2 . manifest(m2, bt) → m2 = m) ∧ (∀ p . p ∈ batch(bt) → ancestor(p, m))))`｜人话：实批恰一份清单，批内页页被盖。｜公理：AX-HASH、AX-CANON-SUBSET｜回指：←M-270
 - PGL-14｜检查点单调｜alpha_normalized｜`(checkpoint_red(Pg) ⟺ ((∃ c1 . ∃ c2 . ckhead(c1) ∧ ckhead(c2) ∧ c1 ≠ c2) ∨ (∃ p . p ∈ Pg ∧ ¬control_page(p) ∧ ¬(∃ c . ckpt(c) ∧ ckhead(c) ∧ ancestor(p, c)))))`｜人话：检查点只进不退：岔头或漏盖即红。｜公理：AX-APPEND、AX-HASH｜回指：←M-271
 - PGL-15｜覆盖凭票｜alpha_normalized｜`(∀ o . o ∈ Ov → (effective(o) ⟺ (by_door(o) ∧ has_ticket(o)))) ∧ (∀ f . f ∈ Inh → (inh_rejected(f) ∧ ¬spawned(f)))`｜人话：会话级覆盖只在经正门且带票时生效，继承来的旧旗先拒。｜公理：AX-CANON-SUBSET｜回指：←M-272
+- RBL-01｜后端闭集｜alpha_normalized｜`(∀ r ∈ rb_Runs . rb.backend(r) ∈ rb_Backends) ∧ (∀ b ∈ rb_Backends . (rb.spec_ok(b) ∧ rb.probe_ok(b)))`｜人话：后端只取政策闭集，越集即拒；每个后端都带调用形状与探活。｜公理：｜回指：←M-286
+- RBL-02｜席位独立｜alpha_normalized｜`∀ s ∈ rb_Seats . (rb.one_call(s) ∧ rb.session_distinct(s) ∧ (∀ m ∈ rb_Marks . ¬ rb.appears_in(m, rb.book_of(s))))`｜人话：每席恰一次独立会话，本席书里不出现对方席位的标记。｜公理：｜回指：←M-287
+- RBL-03｜喂书构成｜alpha_normalized｜`∀ s ∈ rb_Seats . rb.prompt_of(s) = rb.compose(rb.preamble_of(s), rb.book_of(s))`｜人话：一席收到的提示只是本席抬头加本席任务书。｜公理：｜回指：←M-288
+- RBL-04｜差异四桶恰分｜alpha_normalized｜`∀ i ∈ rb_Items . (((i ∈ rb_red_ids ∧ i ∉ rb_blue_ids) → rb.bucket(i) = rb_red_only) ∧ ((i ∉ rb_red_ids ∧ i ∈ rb_blue_ids) → rb.bucket(i) = rb_blue_only) ∧ ((i ∈ rb_red_ids ∧ i ∈ rb_blue_ids) → ((rb.same_text(i) → rb.bucket(i) = rb_same_agree) ∧ (¬ rb.same_text(i) → rb.bucket(i) = rb_same_divergent))))`｜人话：红有蓝无、蓝有红无、同号同文、同号异文，四桶互斥盖全。｜公理：｜回指：←M-289
+- RBL-05｜运行账哈希链｜alpha_normalized｜`∀ e ∈ rb_Rows . rb.digest(e) = rb.row_hash(rb.prev_of(e), rb.task_of(e), rb.body_of(e))`｜人话：每行哈希由前指针、任务号与行体重算，改一行即对不上。｜公理：AX-HASH｜回指：←M-290
+- RBL-06｜缺席分流｜alpha_normalized｜`∀ x ∈ rb_Rows . ((rb.probe_dead(x) → rb.absent_kind(x) = rb_absent_backend) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) = rb_rc_timeout → rb.absent_kind(x) = rb_absent_timeout) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ rb.marked(x) → rb.absent_kind(x) = rb_absent_credential) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ ¬ rb.marked(x) → rb.absent_kind(x) = rb_absent_failed) ∧ rb.absent_kind(x) ∈ rb_AbsenceKinds)`｜人话：后端没探到、超时、撞凭证墙、调用失败，四种缺席各有判据。｜公理：｜回指：←M-291
+- RBL-07｜产物三件与录音｜alpha_normalized｜`∀ e ∈ rb_Rows . ((rb.ok_row(e) → (rb.written_red(e) ∧ rb.written_blue(e) ∧ rb.written_diff(e) ∧ rb.recorded_both(e))) ∧ (rb.absent_row(e) → (¬ rb.written_red(e) ∧ ¬ rb.written_blue(e))))`｜人话：跑成了三件产物加两席录音一件不少，没跑成不留空稿。｜公理：｜回指：←M-292
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086

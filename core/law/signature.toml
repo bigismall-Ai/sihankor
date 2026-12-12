@@ -7821,3 +7821,407 @@ name = "fb_Events"
 type = "set id"
 facts = ["FBP-03"]
 note = "事件账行集合（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[symbol]]
+name = "rb.backend"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该单所用后端（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.spec_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "后端带调用形状（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.probe_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "后端带零 token 探活（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.one_call"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该席恰一次调用（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.session_distinct"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该席会话与对方不同（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.appears_in"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "标记在本席书里出现（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.book_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "本席任务书全文（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.prompt_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "喂给后端的提示全文（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.compose"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content -> content"
+term = ""
+note = "两段文本相接（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.preamble_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "本席抬头全文（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.bucket"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该击号所落桶（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.same_text"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "两稿该号正文逐字相同（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.digest"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "该行哈希（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.row_hash"
+kind = "function"
+arity = 3
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content -> content -> content"
+term = ""
+note = "前指针＋任务＋行体算哈希（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.prev_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "该行前指针（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.task_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "该行任务号（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.body_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "该行规范行体（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.probe_dead"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "探活失败（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.absent_kind"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "缺席理由（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.rc"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该行返回码（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.marked"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "输出含凭证标记（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.ok_row"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该行成功（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.absent_row"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该行缺席（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.written_red"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "红稿已落盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.written_blue"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "蓝稿已落盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.written_diff"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "差异表已落盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "rb.recorded_both"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "两席原始输出各一份录音（R36-Y 清黄批）"
+[[freevar]]
+name = "rb_Runs"
+type = "set id"
+facts = ["RBL-01"]
+note = "运行记录集合（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_Backends"
+type = "set id"
+facts = ["RBL-01"]
+note = "后端闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_Seats"
+type = "set id"
+facts = ["RBL-02", "RBL-03"]
+note = "席位集合（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_Marks"
+type = "set id"
+facts = ["RBL-02"]
+note = "对方席位标记集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_Items"
+type = "set id"
+facts = ["RBL-04"]
+note = "两稿击号并集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_red_ids"
+type = "set id"
+facts = ["RBL-04"]
+note = "红稿击号集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_blue_ids"
+type = "set id"
+facts = ["RBL-04"]
+note = "蓝稿击号集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_red_only"
+type = "id"
+facts = ["RBL-04"]
+note = "桶名·红独有（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_blue_only"
+type = "id"
+facts = ["RBL-04"]
+note = "桶名·蓝独有（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_same_agree"
+type = "id"
+facts = ["RBL-04"]
+note = "桶名·同题同判（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_same_divergent"
+type = "id"
+facts = ["RBL-04"]
+note = "桶名·同题分歧（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_Rows"
+type = "set id"
+facts = ["RBL-05", "RBL-06", "RBL-07"]
+note = "运行账行集合（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_absent_backend"
+type = "id"
+facts = ["RBL-06"]
+note = "缺席值·后端不在场（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_absent_timeout"
+type = "id"
+facts = ["RBL-06"]
+note = "缺席值·超时（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_absent_credential"
+type = "id"
+facts = ["RBL-06"]
+note = "缺席值·凭证不可用（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_absent_failed"
+type = "id"
+facts = ["RBL-06"]
+note = "缺席值·调用失败（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_rc_timeout"
+type = "id"
+facts = ["RBL-06"]
+note = "超时返回码 124（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "rb_AbsenceKinds"
+type = "set id"
+facts = ["RBL-06"]
+note = "缺席理由闭集（R36-Y 清黄批；按 fact 限定）"

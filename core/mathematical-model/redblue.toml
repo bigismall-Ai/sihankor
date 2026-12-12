@@ -1,0 +1,63 @@
+# 红蓝对抗工具（同一模型两席独立会话、机械对表）——判据住 core/law/redblue-tool.toml。
+# 来历：清黄批（R36-Y）把 redblue-tool 的七段从黄牌转成法条锚；执法点住
+#   toolkit/devices/redblue/src/redblue.py，行为钉住同设备 tests/unit/test_redblue.py。
+# 政策件 task_template 段只透传样例正文、无拒绝路径，本批不立条，仍留黄牌。
+
+[model]
+name = "redblue"
+
+# ── RBL-01 后端闭集（对应 redblue-tool/backend）──────────────────────────────
+[[formula]]
+fact_id = "RBL-01"
+semantic_label = "后端闭集"
+expression = "(∀ r ∈ rb_Runs . rb.backend(r) ∈ rb_Backends) ∧ (∀ b ∈ rb_Backends . (rb.spec_ok(b) ∧ rb.probe_ok(b)))"
+gloss = "后端只取政策闭集，越集即拒；每个后端都带调用形状与探活。"
+axiom_context = []
+
+# ── RBL-02 席位独立（对应 redblue-tool/independence）─────────────────────────
+[[formula]]
+fact_id = "RBL-02"
+semantic_label = "席位独立"
+expression = "∀ s ∈ rb_Seats . (rb.one_call(s) ∧ rb.session_distinct(s) ∧ (∀ m ∈ rb_Marks . ¬ rb.appears_in(m, rb.book_of(s))))"
+gloss = "每席恰一次独立会话，本席书里不出现对方席位的标记。"
+axiom_context = []
+
+# ── RBL-03 喂书构成（对应 redblue-tool/prompt）───────────────────────────────
+[[formula]]
+fact_id = "RBL-03"
+semantic_label = "喂书构成"
+expression = "∀ s ∈ rb_Seats . rb.prompt_of(s) = rb.compose(rb.preamble_of(s), rb.book_of(s))"
+gloss = "一席收到的提示只是本席抬头加本席任务书。"
+axiom_context = []
+
+# ── RBL-04 差异四桶（对应 redblue-tool/diff）─────────────────────────────────
+[[formula]]
+fact_id = "RBL-04"
+semantic_label = "差异四桶恰分"
+expression = "∀ i ∈ rb_Items . (((i ∈ rb_red_ids ∧ i ∉ rb_blue_ids) → rb.bucket(i) = rb_red_only) ∧ ((i ∉ rb_red_ids ∧ i ∈ rb_blue_ids) → rb.bucket(i) = rb_blue_only) ∧ ((i ∈ rb_red_ids ∧ i ∈ rb_blue_ids) → ((rb.same_text(i) → rb.bucket(i) = rb_same_agree) ∧ (¬ rb.same_text(i) → rb.bucket(i) = rb_same_divergent))))"
+gloss = "红有蓝无、蓝有红无、同号同文、同号异文，四桶互斥盖全。"
+axiom_context = []
+
+# ── RBL-05 运行账哈希链（对应 redblue-tool/ledger）───────────────────────────
+[[formula]]
+fact_id = "RBL-05"
+semantic_label = "运行账哈希链"
+expression = "∀ e ∈ rb_Rows . rb.digest(e) = rb.row_hash(rb.prev_of(e), rb.task_of(e), rb.body_of(e))"
+gloss = "每行哈希由前指针、任务号与行体重算，改一行即对不上。"
+axiom_context = ["AX-HASH"]
+
+# ── RBL-06 缺席分流（对应 redblue-tool/absence）──────────────────────────────
+[[formula]]
+fact_id = "RBL-06"
+semantic_label = "缺席分流"
+expression = "∀ x ∈ rb_Rows . ((rb.probe_dead(x) → rb.absent_kind(x) = rb_absent_backend) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) = rb_rc_timeout → rb.absent_kind(x) = rb_absent_timeout) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ rb.marked(x) → rb.absent_kind(x) = rb_absent_credential) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ ¬ rb.marked(x) → rb.absent_kind(x) = rb_absent_failed) ∧ rb.absent_kind(x) ∈ rb_AbsenceKinds)"
+gloss = "后端没探到、超时、撞凭证墙、调用失败，四种缺席各有判据。"
+axiom_context = []
+
+# ── RBL-07 产物三件与录音（对应 redblue-tool/outputs）────────────────────────
+[[formula]]
+fact_id = "RBL-07"
+semantic_label = "产物三件与录音"
+expression = "∀ e ∈ rb_Rows . ((rb.ok_row(e) → (rb.written_red(e) ∧ rb.written_blue(e) ∧ rb.written_diff(e) ∧ rb.recorded_both(e))) ∧ (rb.absent_row(e) → (¬ rb.written_red(e) ∧ ¬ rb.written_blue(e))))"
+gloss = "跑成了三件产物加两席录音一件不少，没跑成不留空稿。"
+axiom_context = []

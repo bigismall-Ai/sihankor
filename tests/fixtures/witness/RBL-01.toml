@@ -1,0 +1,43 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-01-a"
+fact = "RBL-01"
+expected = true
+note = "正例：后端在闭集内且两件都在。"
+[case.assign]
+"rb_Runs" = ["r1"]
+"rb_Backends" = ["b1"]
+[[case.fn]]
+name = "rb.backend"
+args = ["r1"]
+value = "b1"
+[[case.fn]]
+name = "rb.spec_ok"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "rb.probe_ok"
+args = ["b1"]
+value = true
+
+[[case]]
+id = "C-RBL-01-b"
+fact = "RBL-01"
+expected = false
+note = "反例：闭集里那个后端没带调用形状。"
+[case.assign]
+"rb_Runs" = ["r1"]
+"rb_Backends" = ["b1"]
+[[case.fn]]
+name = "rb.backend"
+args = ["r1"]
+value = "b1"
+[[case.fn]]
+name = "rb.spec_ok"
+args = ["b1"]
+value = false
+[[case.fn]]
+name = "rb.probe_ok"
+args = ["b1"]
+value = true

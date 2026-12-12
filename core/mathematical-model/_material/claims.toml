@@ -2046,3 +2046,54 @@ text = "政策件准入：禁用键／三针必齐／上限为正三条机械面
 terms = []
 disposition = "derived"
 derived_to = ["FBP-07"]
+
+# 清黄批（R36-Y）：材料断言（Y2）。
+
+[[claim]]
+id = "M-286"
+text = "后端闭集：政策件后端名闭集与工厂表对表，越集即拒；每个后端要素描调用形状与零 token 探活。执法点＝redblue.py 的 load_policy／run；行为钉＝test_redblue_tool.py::test_neg_backend_out_of_closed_set_rejected。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-01"]
+
+[[claim]]
+id = "M-287"
+text = "席位独立：每席恰一次独立会话、会话身份不同，本席书里不出现对方标记。执法点＝redblue.py 的 run／run_seat／peer_book_visible；行为钉＝test_redblue_tool.py::test_independence_two_isolated_calls／test_independence_static_no_cross_injection。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-02"]
+
+[[claim]]
+id = "M-288"
+text = "喂书构成：一席的提示只由本席抬头与本席任务书相接。执法点＝redblue.py 的 build_prompt；行为钉＝test_redblue_tool.py::test_independence_static_no_cross_injection。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-03"]
+
+[[claim]]
+id = "M-289"
+text = "差异四桶：红独有、蓝独有、同题同判、同题分歧互斥盖全，击号取两稿并集。执法点＝redblue.py 的 extract_items／diff_tables／cross_reference_problems；行为钉＝test_redblue_tool.py::test_diff_table_counts_exact。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-04"]
+
+[[claim]]
+id = "M-290"
+text = "运行账哈希链：每行哈希由前指针、任务号与行体重算，改一行即断链；账只追加、重放字节相同。执法点＝redblue.py 的 row_hash／check_ledger／append_ledger_row；行为钉＝test_redblue_tool.py::test_ledger_append_only_chain_detects_tamper／test_replay_byte_identical。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-05"]
+
+[[claim]]
+id = "M-291"
+text = "缺席分流：后端不在场、超时、凭证不可用、调用失败四值各有判据，缺席行也进账且理由在闭集。执法点＝redblue.py 的 absence_reason_for／_row_problems／_write_absent_row；行为钉＝test_redblue_tool.py::test_backend_absent_records_absence_row／test_credential_failure_recorded_as_absence。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-06"]
+
+[[claim]]
+id = "M-292"
+text = "产物三件与录音：跑成即红稿、蓝稿、差异表加两席录音齐全；没跑成不落空稿。执法点＝redblue.py 的 render_diff_table／write_recording／run；行为钉＝test_redblue_tool.py::test_pos_run_writes_three_artifacts_and_ledger_row。"
+terms = []
+disposition = "derived"
+derived_to = ["RBL-07"]

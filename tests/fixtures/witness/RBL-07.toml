@@ -1,0 +1,65 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-07-a"
+fact = "RBL-07"
+expected = true
+note = "正例：三件产物与两席录音齐。"
+[case.assign]
+"rb_Rows" = ["e1"]
+[[case.fn]]
+name = "rb.ok_row"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_red"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_blue"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_diff"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.recorded_both"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.absent_row"
+args = ["e1"]
+value = false
+
+[[case]]
+id = "C-RBL-07-b"
+fact = "RBL-07"
+expected = false
+note = "反例：差异表没落盘。"
+[case.assign]
+"rb_Rows" = ["e1"]
+[[case.fn]]
+name = "rb.ok_row"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_red"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_blue"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.written_diff"
+args = ["e1"]
+value = false
+[[case.fn]]
+name = "rb.recorded_both"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "rb.absent_row"
+args = ["e1"]
+value = false

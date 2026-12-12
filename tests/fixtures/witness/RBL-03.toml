@@ -1,0 +1,49 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-03-a"
+fact = "RBL-03"
+expected = true
+note = "正例：提示恰是抬头与本席书相接。"
+[case.assign]
+"rb_Seats" = ["s1"]
+[[case.fn]]
+name = "rb.prompt_of"
+args = ["s1"]
+value = "P"
+[[case.fn]]
+name = "rb.preamble_of"
+args = ["s1"]
+value = "A"
+[[case.fn]]
+name = "rb.book_of"
+args = ["s1"]
+value = "B"
+[[case.fn]]
+name = "rb.compose"
+args = ["A", "B"]
+value = "P"
+
+[[case]]
+id = "C-RBL-03-b"
+fact = "RBL-03"
+expected = false
+note = "反例：实际提示掺了别的段落。"
+[case.assign]
+"rb_Seats" = ["s1"]
+[[case.fn]]
+name = "rb.prompt_of"
+args = ["s1"]
+value = "P"
+[[case.fn]]
+name = "rb.preamble_of"
+args = ["s1"]
+value = "A"
+[[case.fn]]
+name = "rb.book_of"
+args = ["s1"]
+value = "B"
+[[case.fn]]
+name = "rb.compose"
+args = ["A", "B"]
+value = "X"

@@ -1,0 +1,45 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-04-a"
+fact = "RBL-04"
+expected = true
+note = "正例：红独有那号落红桶。"
+[case.assign]
+"rb_Items" = ["i1"]
+"rb_red_ids" = ["i1"]
+"rb_blue_ids" = []
+"rb_red_only" = "red_only"
+"rb_blue_only" = "blue_only"
+"rb_same_agree" = "same_agree"
+"rb_same_divergent" = "same_divergent"
+[[case.fn]]
+name = "rb.bucket"
+args = ["i1"]
+value = "red_only"
+[[case.fn]]
+name = "rb.same_text"
+args = ["i1"]
+value = false
+
+[[case]]
+id = "C-RBL-04-b"
+fact = "RBL-04"
+expected = false
+note = "反例：红独有那号被塞进蓝桶。"
+[case.assign]
+"rb_Items" = ["i1"]
+"rb_red_ids" = ["i1"]
+"rb_blue_ids" = []
+"rb_red_only" = "red_only"
+"rb_blue_only" = "blue_only"
+"rb_same_agree" = "same_agree"
+"rb_same_divergent" = "same_divergent"
+[[case.fn]]
+name = "rb.bucket"
+args = ["i1"]
+value = "blue_only"
+[[case.fn]]
+name = "rb.same_text"
+args = ["i1"]
+value = false

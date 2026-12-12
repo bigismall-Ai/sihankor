@@ -1,4 +1,4 @@
-<!-- source: identities@a7dc704687a4bf42 template@vt:38adb09820f40e06 -->
+<!-- source: identities@fe9856a6357c82ea template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@a7dc704687a4bf42 template@vt:38adb09820f40e06 · 公式 276 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@fe9856a6357c82ea template@vt:38adb09820f40e06 · 公式 283 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>276</div><div class=k>公式</div></div>
+<div class=card><div class='n '>283</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>276</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>283</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>276</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>283</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -564,6 +564,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-283'><td><code>M-283</code></td><td>现势投影：现势由事件账折叠现算，list 只按闭集分桶、不回写清单。执法点＝feedback.py 的 fold_states／next_state／cmd_list；行为钉＝NeedlesTest::test_list_via_cli_reports_item、ParkingOrderTest::test_discard_is_the_other_half_of_the_parking_pair。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-05"><code>FBP-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-284'><td><code>M-284</code></td><td>对表闭账：闭账＝执法面显式且锚面引文逐字在块内，隐式承载永不转绿。执法点＝feedback.py 的 cmd_recheck／enforcement_reading／anchor_reading；行为钉＝AnchorSliceTest::test_real_anchors_are_green／test_tampered_anchor_quote_is_red_then_restored。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-06"><code>FBP-06</code></a></td><td class=muted></td></tr>
 <tr id='m-M-285'><td><code>M-285</code></td><td>政策件准入：禁用键／三针必齐／上限为正三条机械面齐备才装政策件，缺一整份拒载。执法点＝feedback.py 的 load_policy；行为钉＝PolicyLoadTest::test_missing_section_is_rejected／test_out_of_closed_set_is_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-07"><code>FBP-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-286'><td><code>M-286</code></td><td>后端闭集：政策件后端名闭集与工厂表对表，越集即拒；每个后端要素描调用形状与零 token 探活。执法点＝redblue.py 的 load_policy／run；行为钉＝test_redblue_tool.py::test_neg_backend_out_of_closed_set_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-01"><code>RBL-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-287'><td><code>M-287</code></td><td>席位独立：每席恰一次独立会话、会话身份不同，本席书里不出现对方标记。执法点＝redblue.py 的 run／run_seat／peer_book_visible；行为钉＝test_redblue_tool.py::test_independence_two_isolated_calls／test_independence_static_no_cross_injection。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-02"><code>RBL-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-288'><td><code>M-288</code></td><td>喂书构成：一席的提示只由本席抬头与本席任务书相接。执法点＝redblue.py 的 build_prompt；行为钉＝test_redblue_tool.py::test_independence_static_no_cross_injection。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-03"><code>RBL-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-289'><td><code>M-289</code></td><td>差异四桶：红独有、蓝独有、同题同判、同题分歧互斥盖全，击号取两稿并集。执法点＝redblue.py 的 extract_items／diff_tables／cross_reference_problems；行为钉＝test_redblue_tool.py::test_diff_table_counts_exact。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-04"><code>RBL-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-290'><td><code>M-290</code></td><td>运行账哈希链：每行哈希由前指针、任务号与行体重算，改一行即断链；账只追加、重放字节相同。执法点＝redblue.py 的 row_hash／check_ledger／append_ledger_row；行为钉＝test_redblue_tool.py::test_ledger_append_only_chain_detects_tamper／test_replay_byte_identical。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-05"><code>RBL-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-291'><td><code>M-291</code></td><td>缺席分流：后端不在场、超时、凭证不可用、调用失败四值各有判据，缺席行也进账且理由在闭集。执法点＝redblue.py 的 absence_reason_for／_row_problems／_write_absent_row；行为钉＝test_redblue_tool.py::test_backend_absent_records_absence_row／test_credential_failure_recorded_as_absence。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-06"><code>RBL-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-292'><td><code>M-292</code></td><td>产物三件与录音：跑成即红稿、蓝稿、差异表加两席录音齐全；没跑成不落空稿。执法点＝redblue.py 的 render_diff_table／write_recording／run；行为钉＝test_redblue_tool.py::test_pos_run_writes_three_artifacts_and_ledger_row。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-07"><code>RBL-07</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

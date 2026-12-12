@@ -2523,3 +2523,68 @@ note = "政策件准入：禁用键／三针必齐／上限为正三条机械面
 enforcers = ["toolkit/devices/feedback/src/feedback.py:load_policy"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批（R36-Y）：执法登记册追加条目（Y2 红蓝对抗）。
+
+[[entry]]
+fact_id = "RBL-01"
+book = "redblue.toml"
+status = "pure_law"
+note = "后端闭集：政策件 [backends] 闭集与后端工厂表对表，越集即拒；每个后端都要带调用形状与零 token 探活。执法点＝toolkit/devices/redblue/src/redblue.py 的 load_policy（闭集装载判拒）／run（按后端名取工厂、缺席即停止）；行为钉＝toolkit/devices/redblue/tests/unit/test_redblue_tool.py 的 RedblueToolTest::test_neg_backend_out_of_closed_set_rejected。未接门（红蓝未进门表），故落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:load_policy", "toolkit/devices/redblue/src/redblue.py:run"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-02"
+book = "redblue.toml"
+status = "pure_law"
+note = "席位独立：每席恰一次独立会话、会话身份两席不同，本席书里不出现对方席位的标记（静态扫＋行为对表）。执法点＝redblue.py 的 run（每席一次调用）／run_seat（会话身份独立）；行为钉＝test_redblue_tool.py 的 test_independence_two_isolated_calls／test_independence_static_no_cross_injection／test_cross_referenced_book_rejected。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:run", "toolkit/devices/redblue/src/redblue.py:run_seat", "toolkit/devices/redblue/src/redblue.py:peer_book_visible"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-03"
+book = "redblue.toml"
+status = "pure_law"
+note = "喂书构成：一席拿到的提示只由本席抬头与本席任务书相接，不掺对方书。执法点＝redblue.py 的 build_prompt；行为钉＝test_redblue_tool.py 的 test_independence_static_no_cross_injection（断言提示只含本席代号）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:build_prompt"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-04"
+book = "redblue.toml"
+status = "pure_law"
+note = "差异四桶：红有蓝无、蓝有红无、同号同文、同号异文四桶互斥盖全，击号取两稿并集。执法点＝redblue.py 的 extract_items（抽击号）／diff_tables（比对分桶）／cross_reference_problems；行为钉＝test_redblue_tool.py 的 test_diff_table_counts_exact／test_bold_heading_form_is_extracted。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:extract_items", "toolkit/devices/redblue/src/redblue.py:diff_tables", "toolkit/devices/redblue/src/redblue.py:cross_reference_problems"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-05"
+book = "redblue.toml"
+status = "pure_law"
+note = "运行账哈希链：每行哈希由前指针、任务号与规范行体重算，改一行即对不上；账只追加、重放字节相同。执法点＝redblue.py 的 row_hash（算哈希）／check_ledger（逐行重算点名断链）／append_ledger_row（接续指针落盘）；行为钉＝test_redblue_tool.py 的 test_ledger_append_only_chain_detects_tamper／test_replay_byte_identical。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:row_hash", "toolkit/devices/redblue/src/redblue.py:check_ledger", "toolkit/devices/redblue/src/redblue.py:append_ledger_row"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-06"
+book = "redblue.toml"
+status = "pure_law"
+note = "缺席分流：后端没探到、超时、撞凭证墙、调用失败四值各走一路，缺席行也进账、理由必在闭集。执法点＝redblue.py 的 absence_reason_for（四值分流）／_row_problems（缺席行形状）／_write_absent_row；行为钉＝test_redblue_tool.py 的 test_backend_absent_records_absence_row／test_credential_failure_recorded_as_absence／test_neg_ledger_row_absent_reason_out_of_closed_set。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:absence_reason_for", "toolkit/devices/redblue/src/redblue.py:_row_problems", "toolkit/devices/redblue/src/redblue.py:_write_absent_row"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RBL-07"
+book = "redblue.toml"
+status = "pure_law"
+note = "产物三件与录音：跑成了红稿、蓝稿、差异表三件加两席原始输出各一份录音；没跑成不落空稿、只落缺席行。执法点＝redblue.py 的 render_diff_table／write_recording／run（落盘三件）；行为钉＝test_redblue_tool.py 的 test_pos_run_writes_three_artifacts_and_ledger_row。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/redblue/src/redblue.py:render_diff_table", "toolkit/devices/redblue/src/redblue.py:write_recording", "toolkit/devices/redblue/src/redblue.py:run"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

@@ -246,6 +246,13 @@ PGL-09	ledger.toml	6	0	tests/fixtures/witness/PGL-09.toml:1
 PGL-13	ledger.toml	7	0	tests/fixtures/witness/PGL-13.toml:1
 PGL-14	ledger.toml	6	0	tests/fixtures/witness/PGL-14.toml:1
 PGL-15	ledger.toml	2	0	tests/fixtures/witness/PGL-15.toml:5
+RBL-01	redblue.toml	2	0	tests/fixtures/witness/RBL-01.toml:5
+RBL-02	redblue.toml	2	0	tests/fixtures/witness/RBL-02.toml:5
+RBL-03	redblue.toml	2	0	tests/fixtures/witness/RBL-03.toml:5
+RBL-04	redblue.toml	2	0	tests/fixtures/witness/RBL-04.toml:5
+RBL-05	redblue.toml	2	0	tests/fixtures/witness/RBL-05.toml:5
+RBL-06	redblue.toml	2	0	tests/fixtures/witness/RBL-06.toml:5
+RBL-07	redblue.toml	2	0	tests/fixtures/witness/RBL-07.toml:5
 RT-01	roundtrip-closure.toml	4	0	tests/fixtures/witness/roundtrip-closure.toml:6
 RT-02	roundtrip-closure.toml	17	0	tests/fixtures/witness/roundtrip-closure.toml:86
 RT-03	roundtrip-closure.toml	9	0	tests/fixtures/witness/roundtrip-closure.toml:4

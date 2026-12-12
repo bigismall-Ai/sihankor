@@ -1,0 +1,57 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-RBL-05-a"
+fact = "RBL-05"
+expected = true
+note = "正例：行哈希与三件重算相同。"
+[case.assign]
+"rb_Rows" = ["e1"]
+[[case.fn]]
+name = "rb.digest"
+args = ["e1"]
+value = "h1"
+[[case.fn]]
+name = "rb.prev_of"
+args = ["e1"]
+value = "p1"
+[[case.fn]]
+name = "rb.task_of"
+args = ["e1"]
+value = "t1"
+[[case.fn]]
+name = "rb.body_of"
+args = ["e1"]
+value = "b1"
+[[case.fn]]
+name = "rb.row_hash"
+args = ["p1", "t1", "b1"]
+value = "h1"
+
+[[case]]
+id = "C-RBL-05-b"
+fact = "RBL-05"
+expected = false
+note = "反例：改过行体，哈希对不上。"
+[case.assign]
+"rb_Rows" = ["e1"]
+[[case.fn]]
+name = "rb.digest"
+args = ["e1"]
+value = "h2"
+[[case.fn]]
+name = "rb.prev_of"
+args = ["e1"]
+value = "p1"
+[[case.fn]]
+name = "rb.task_of"
+args = ["e1"]
+value = "t1"
+[[case.fn]]
+name = "rb.body_of"
+args = ["e1"]
+value = "b1"
+[[case.fn]]
+name = "rb.row_hash"
+args = ["p1", "t1", "b1"]
+value = "h1"
