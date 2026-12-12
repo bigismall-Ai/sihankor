@@ -1995,3 +1995,54 @@ text = "手册投影：机制是「现算 vs 盘上逐字节对表」，不是�
 terms = []
 disposition = "derived"
 derived_to = ["AGT-46"]
+
+# 清黄批（R36-Y）：材料断言（terms 留空，本批不动词册）。
+
+[[claim]]
+id = "M-279"
+text = "三针准入：登记前逐根点名法条锚、器械、审阅档，缺一即拒载；针一还要求引文逐字在 fact 块内。执法点＝feedback.py 的 needle_problems／cmd_register；行为钉＝test_feedback.py 的 NeedlesTest 三例。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-01"]
+
+[[claim]]
+id = "M-280"
+text = "只追加有界：清单逐行落链哈希，改中间字段即断链；项键不出闭集，每批上限现读政策件。执法点＝feedback.py 的 append_row／read_chain／cmd_register；行为钉＝AppendOnlyTest::test_tampered_middle_field_breaks_chain、BatchCapTest::test_eleventh_item_in_batch_is_rejected。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-02"]
+
+[[claim]]
+id = "M-281"
+text = "事件序迁移：事件型只能从迁移表允许的前驱来，首事件只 registered，跳步即红。执法点＝feedback.py 的 ledger_problems；行为钉＝ParkingOrderTest::test_full_chain_legal／test_skip_step_is_red／test_promote_only_from_parked。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-03"]
+
+[[claim]]
+id = "M-282"
+text = "人签面：采纳／废弃只产待签件、数学册零改动；兑现必挂已签发件。执法点＝feedback.py 的 cmd_candidate／cmd_execute／ruling_signed；行为钉＝HumanSignTest::test_promote_only_drafts_ruling_and_leaves_books_untouched／test_execute_requires_signed_ruling。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-04"]
+
+[[claim]]
+id = "M-283"
+text = "现势投影：现势由事件账折叠现算，list 只按闭集分桶、不回写清单。执法点＝feedback.py 的 fold_states／next_state／cmd_list；行为钉＝NeedlesTest::test_list_via_cli_reports_item、ParkingOrderTest::test_discard_is_the_other_half_of_the_parking_pair。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-05"]
+
+[[claim]]
+id = "M-284"
+text = "对表闭账：闭账＝执法面显式且锚面引文逐字在块内，隐式承载永不转绿。执法点＝feedback.py 的 cmd_recheck／enforcement_reading／anchor_reading；行为钉＝AnchorSliceTest::test_real_anchors_are_green／test_tampered_anchor_quote_is_red_then_restored。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-06"]
+
+[[claim]]
+id = "M-285"
+text = "政策件准入：禁用键／三针必齐／上限为正三条机械面齐备才装政策件，缺一整份拒载。执法点＝feedback.py 的 load_policy；行为钉＝PolicyLoadTest::test_missing_section_is_rejected／test_out_of_closed_set_is_rejected。"
+terms = []
+disposition = "derived"
+derived_to = ["FBP-07"]

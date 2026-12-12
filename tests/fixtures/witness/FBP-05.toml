@@ -1,0 +1,49 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-FBP-05-a"
+fact = "FBP-05"
+expected = true
+note = "正例：现势等于折叠结果，分桶在闭集内。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.phase"
+args = ["i1"]
+value = "s1"
+[[case.fn]]
+name = "fb.events_of"
+args = ["i1"]
+value = ["e1"]
+[[case.fn]]
+name = "fb.fold_states"
+args = [["e1"]]
+value = "s1"
+[[case.fn]]
+name = "fb.bucket_ok"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "C-FBP-05-b"
+fact = "FBP-05"
+expected = false
+note = "反例：现势与折叠结果不一致。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.phase"
+args = ["i1"]
+value = "s2"
+[[case.fn]]
+name = "fb.events_of"
+args = ["i1"]
+value = ["e1"]
+[[case.fn]]
+name = "fb.fold_states"
+args = [["e1"]]
+value = "s1"
+[[case.fn]]
+name = "fb.bucket_ok"
+args = ["i1"]
+value = true

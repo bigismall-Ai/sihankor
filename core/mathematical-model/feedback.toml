@@ -1,0 +1,63 @@
+# 反哺通道（反馈项从发现到闭账的事务面）——判据住 core/law/feedback-policy.toml。
+# 来历：清黄批（R36-Y）把 feedback-policy 的七个判据段从黄牌转成法条锚；每段在
+#   toolkit/devices/feedback/src/feedback.py 有执法点、在 tests/unit/test_feedback.py 有行为钉。
+# 本册只写「代码已在执行」的性质；政策件 sddg 段无求值点，本批不立条，仍留黄牌。
+
+[model]
+name = "feedback"
+
+# ── FBP-01 三针准入（对应 feedback-policy/needles）──────────────────────────
+[[formula]]
+fact_id = "FBP-01"
+semantic_label = "三针准入律"
+expression = "∀ x ∈ fb_Items . fb.admit(x) ⟺ (fb.law_anchor(x) ∧ fb.instrument_ok(x) ∧ fb.review_ok(x))"
+gloss = "三针齐备才准入，缺一根即退回补针。"
+axiom_context = ["AX-HASH"]
+
+# ── FBP-02 清单只追加（对应 feedback-policy/queue）──────────────────────────
+[[formula]]
+fact_id = "FBP-02"
+semantic_label = "只追加有界律"
+expression = "fb.enqueue_allowed ⟺ ((∀ x ∈ fb_Items . fb.enqueued(x) → fb.keys_closed(x)) ∧ fb.cap_positive)"
+gloss = "入清单只追加、项键不出闭集、每批有界。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# ── FBP-03 事件序迁移（对应 feedback-policy/events）──────────────────────────
+[[formula]]
+fact_id = "FBP-03"
+semantic_label = "事件序迁移律"
+expression = "∀ e ∈ fb_Events . fb.legal_event(e) ⟺ (fb.prev_kind_of(e) ∈ fb.predecessors_of(e))"
+gloss = "事件型只能从迁移表允许的前驱来，跳步即红。"
+axiom_context = ["AX-PAIRING"]
+
+# ── FBP-04 人签面（对应 feedback-policy/human_sign）──────────────────────────
+[[formula]]
+fact_id = "FBP-04"
+semantic_label = "人签面律"
+expression = "∀ x ∈ fb_Items . fb.human_sign_ok(x) ⟺ (((fb.promoted(x) ∨ fb.discarded(x)) → fb.candidate_only(x)) ∧ (fb.executed(x) → fb.ruling_signed(x)))"
+gloss = "泊出两路只产待签件，兑现必挂已签发件。"
+axiom_context = ["AX-PAIRING"]
+
+# ── FBP-05 现势投影（对应 feedback-policy/list）──────────────────────────────
+[[formula]]
+fact_id = "FBP-05"
+semantic_label = "现势投影律"
+expression = "∀ x ∈ fb_Items . (fb.phase(x) = fb.fold_states(fb.events_of(x)) ∧ fb.bucket_ok(x))"
+gloss = "现势由事件账折叠现算，分桶只投影不回写。"
+axiom_context = ["AX-HASH"]
+
+# ── FBP-06 对表闭账（对应 feedback-policy/recheck）───────────────────────────
+[[formula]]
+fact_id = "FBP-06"
+semantic_label = "对表闭账律"
+expression = "∀ x ∈ fb_Items . fb.closed(x) ⟺ (fb.explicit(fb.fact_of(x)) ∧ fb.quote_present(fb.anchor_of(x)))"
+gloss = "闭账要执法面显式且引文仍在册，隐式永不转绿。"
+axiom_context = ["AX-HASH"]
+
+# ── FBP-07 政策件准入（对应 feedback-policy/discipline）──────────────────────
+[[formula]]
+fact_id = "FBP-07"
+semantic_label = "政策件准入律"
+expression = "fb.admissible ⟺ (fb.no_verdict_keys ∧ fb.three_needles ∧ fb.cap_positive)"
+gloss = "政策件缺纪律面即整份拒载，不给半份判据。"
+axiom_context = []

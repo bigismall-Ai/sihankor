@@ -2458,3 +2458,68 @@ note = "手册投影：机制是「现算 vs 盘上逐字节对表」，不是�
 enforcers = ["engine/runtime/sihruntime/handbook.py:render", "engine/runtime/sihruntime/handbook.py:check_document", "engine/runtime/sihruntime/handbook.py:inputs_sha"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批（R36-Y）：执法登记册追加条目（原草稿照落地）。
+
+[[entry]]
+fact_id = "FBP-01"
+book = "feedback.toml"
+status = "pure_law"
+note = "三针准入：三针齐备才登记，针一还要求引文逐字在 fact 块内。执法点＝toolkit/devices/feedback/src/feedback.py 的 needle_problems（三针逐根点名）／cmd_register（缺针即拒载、拒载项不进清单）；行为钉＝toolkit/devices/feedback/tests/unit/test_feedback.py 的 NeedlesTest 三例（缺针点名／缺针拒载／非逐字引文拒载）。未接门（反哺通道未进门表、无 runned_by 门名），故落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:needle_problems", "toolkit/devices/feedback/src/feedback.py:cmd_register"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-02"
+book = "feedback.toml"
+status = "pure_law"
+note = "只追加有界：清单逐行落链哈希，改中间字段即断链；项键不出闭集，每批上限现读政策件。执法点＝feedback.py 的 append_row（接续链哈希落盘）／read_chain（逐行重算点名断链行）／cmd_register（禁用键＋每批上限）；行为钉＝test_feedback.py 的 AppendOnlyTest::test_tampered_middle_field_breaks_chain、BatchCapTest::test_eleventh_item_in_batch_is_rejected。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:append_row", "toolkit/devices/feedback/src/feedback.py:read_chain", "toolkit/devices/feedback/src/feedback.py:cmd_register"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-03"
+book = "feedback.toml"
+status = "pure_law"
+note = "事件序迁移：事件型只能从迁移表允许的前驱来，首事件只 registered，跳步即红。执法点＝feedback.py 的 ledger_problems（比上一个事件型＋必带键＋键闭集）；行为钉＝test_feedback.py 的 ParkingOrderTest::test_full_chain_legal／test_skip_step_is_red／test_promote_only_from_parked。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:ledger_problems"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-04"
+book = "feedback.toml"
+status = "pure_law"
+note = "人签面：采纳／废弃只产待签件、数学册零改动；兑现必挂已签发件（首行不带待签后缀）。执法点＝feedback.py 的 cmd_candidate（只渲待签件）／cmd_execute（在场＋已签发双查）／ruling_signed；行为钉＝test_feedback.py 的 HumanSignTest::test_promote_only_drafts_ruling_and_leaves_books_untouched／test_execute_requires_signed_ruling、ParkingOrderTest::test_discard_is_the_other_half_of_the_parking_pair。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:cmd_candidate", "toolkit/devices/feedback/src/feedback.py:cmd_execute", "toolkit/devices/feedback/src/feedback.py:ruling_signed"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-05"
+book = "feedback.toml"
+status = "pure_law"
+note = "现势投影：现势由事件账折叠现算，list 只按政策件闭集分桶、不回写清单。执法点＝feedback.py 的 fold_states／next_state（recheck 按判定分流）／cmd_list（按桶过滤输出）；行为钉＝test_feedback.py 的 NeedlesTest::test_list_via_cli_reports_item、ParkingOrderTest::test_discard_is_the_other_half_of_the_parking_pair（断言折叠后态）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:fold_states", "toolkit/devices/feedback/src/feedback.py:cmd_list"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-06"
+book = "feedback.toml"
+status = "pure_law"
+note = "对表闭账：闭账＝执法面显式承载且锚面引文逐字在块内；隐式承载永不转绿，任一读数红即留红并点名哪面红。执法点＝feedback.py 的 cmd_recheck（两读数合取判绿）／enforcement_reading／anchor_reading；行为钉＝test_feedback.py 的 AnchorSliceTest::test_real_anchors_are_green／test_tampered_anchor_quote_is_red_then_restored。绿红判别负例钉缺（只有真跑复扫），故不拔高，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:cmd_recheck", "toolkit/devices/feedback/src/feedback.py:enforcement_reading", "toolkit/devices/feedback/src/feedback.py:anchor_reading"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "FBP-07"
+book = "feedback.toml"
+status = "pure_law"
+note = "政策件准入：禁用键／三针必齐／上限为正三条机械面齐备才装政策件，缺一即整份拒载、不给半份判据。执法点＝feedback.py 的 load_policy（逐段闭集与正上限检查）；行为钉＝test_feedback.py 的 PolicyLoadTest::test_missing_section_is_rejected／test_out_of_closed_set_is_rejected。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/feedback/src/feedback.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

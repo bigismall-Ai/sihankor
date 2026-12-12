@@ -1,0 +1,57 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-FBP-06-a"
+fact = "FBP-06"
+expected = true
+note = "正例：显式承载且引文在册，闭账成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.closed"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.fact_of"
+args = ["i1"]
+value = "FBP-01"
+[[case.fn]]
+name = "fb.explicit"
+args = ["FBP-01"]
+value = true
+[[case.fn]]
+name = "fb.anchor_of"
+args = ["i1"]
+value = "q1"
+[[case.fn]]
+name = "fb.quote_present"
+args = ["q1"]
+value = true
+
+[[case]]
+id = "C-FBP-06-b"
+fact = "FBP-06"
+expected = false
+note = "反例：只有隐式承载，闭账不成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.closed"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.fact_of"
+args = ["i1"]
+value = "FBP-01"
+[[case.fn]]
+name = "fb.explicit"
+args = ["FBP-01"]
+value = false
+[[case.fn]]
+name = "fb.anchor_of"
+args = ["i1"]
+value = "q1"
+[[case.fn]]
+name = "fb.quote_present"
+args = ["q1"]
+value = true

@@ -121,6 +121,13 @@ EVI-07	evidence.toml	2	0	tests/fixtures/witness/EVI-07.toml:5
 EVI-08	evidence.toml	2	0	tests/fixtures/witness/EVI-08.toml:5
 EVI-09	evidence.toml	2	0	tests/fixtures/witness/EVI-09.toml:5
 EVI-10	evidence.toml	2	0	tests/fixtures/witness/EVI-10.toml:5
+FBP-01	feedback.toml	6	0	tests/fixtures/witness/FBP-01.toml:5
+FBP-02	feedback.toml	2	0	tests/fixtures/witness/FBP-02.toml:5
+FBP-03	feedback.toml	2	0	tests/fixtures/witness/FBP-03.toml:5
+FBP-04	feedback.toml	2	0	tests/fixtures/witness/FBP-04.toml:5
+FBP-05	feedback.toml	2	0	tests/fixtures/witness/FBP-05.toml:5
+FBP-06	feedback.toml	2	0	tests/fixtures/witness/FBP-06.toml:5
+FBP-07	feedback.toml	2	0	tests/fixtures/witness/FBP-07.toml:5
 GRA-01	tide-transaction.toml	3	0	tests/fixtures/witness/tide-transaction.toml:968
 GRA-02	tide-transaction.toml	32	0	tests/fixtures/witness/tide-transaction.toml:4
 GRA-03	tide-transaction.toml	5	0	tests/fixtures/witness/tide-transaction.toml:36

@@ -1,0 +1,37 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-FBP-02-a"
+fact = "FBP-02"
+expected = true
+note = "正例：项键闭集内、上限为正，许可成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+"fb.cap_positive" = true
+"fb.enqueue_allowed" = true
+[[case.fn]]
+name = "fb.enqueued"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.keys_closed"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "C-FBP-02-b"
+fact = "FBP-02"
+expected = false
+note = "反例：项键越闭集，许可不成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+"fb.cap_positive" = true
+"fb.enqueue_allowed" = true
+[[case.fn]]
+name = "fb.enqueued"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.keys_closed"
+args = ["i1"]
+value = false

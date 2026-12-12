@@ -7491,3 +7491,333 @@ role = "primitive"
 type = "content"
 term = ""
 note = "EVI-08 的持锁进程存活谓词（内容位，吃锁）。与 set claim 面 live 及 claim→id 的 owner 分工不同。"
+
+[[symbol]]
+name = "fb.admit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "三针齐备即准入（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.law_anchor"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "针一·法条锚（在册＋引文逐字）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.instrument_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "针二·器械（路径:节号在盘）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.review_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "针三·审阅档在盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.enqueue_allowed"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "入清单许可（只追加＋有界）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.enqueued"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该项已入清单（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.keys_closed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "项键不出闭集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.cap_positive"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "每批上限为正整数（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.legal_event"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "事件型合法（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.prev_kind_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "上一事件的型（registered/parked/…）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.predecessors_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "上一事件型允许的前驱集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.human_sign_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "人签面成立（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.promoted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "出泊·采纳（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.discarded"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "出泊·废弃（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.candidate_only"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "只产待签候选件（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.executed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "兑现事件（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.ruling_signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "挂已签发裁定件（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.phase"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "项现势（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.fold_states"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id -> id"
+term = ""
+note = "事件账折叠现算（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.events_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "该项事件集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.bucket_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "分桶落在四桶闭集内（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.closed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "对表闭账（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.explicit"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "执法面显式承载（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.fact_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "反哺项所指法条（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.quote_present"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content"
+term = ""
+note = "引文逐字仍在块内（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.anchor_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "反哺项的锚面引文（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.no_verdict_keys"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "项内无裁决文键（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.three_needles"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "三针在册且必齐（R36-Y 清黄批）"
+
+[[symbol]]
+name = "fb.admissible"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "政策件准入（R36-Y 清黄批）"
+[[freevar]]
+name = "fb_Items"
+type = "set id"
+facts = ["FBP-01", "FBP-02", "FBP-04", "FBP-05", "FBP-06"]
+note = "反哺项集合（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "fb_Events"
+type = "set id"
+facts = ["FBP-03"]
+note = "事件账行集合（量词域）（R36-Y 清黄批；按 fact 限定）"

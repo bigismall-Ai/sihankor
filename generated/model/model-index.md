@@ -1,4 +1,4 @@
-<!-- source: ledger@d0dcda7bd152a932 -->
+<!-- source: ledger@fc5860567ac087da -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -123,6 +123,13 @@
 - EVI-08｜探针无错即对表｜alpha_normalized｜`clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ owner_live(lock(p)))`｜人话：无错只在观测等于期望、轮锁被活进程持有时成立。｜公理：AX-PAIRING、AX-HASH｜回指：←M-275
 - EVI-09｜闸绿即全空｜alpha_normalized｜`∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7_layers → count(z7.findings(r, l)) = 0)`｜人话：零密码学闸判绿，当且仅当五层扫描一例违例都没有。｜公理：AX-PAIRING、AX-HASH｜回指：←M-276
 - EVI-10｜金标逐字节｜alpha_normalized｜`∀ c . c ∈ Gdc → (gdc.canon(gdc.decode(c)) = gdc.bytes(c) ∧ gdc.decode(gdc.bytes(c)) = gdc.decode(c))`｜人话：金标每案独立解码再压回，必与金标字节逐字相同。｜公理：AX-PAIRING、AX-HASH｜回指：←M-277
+- FBP-01｜三针准入律｜alpha_normalized｜`∀ x ∈ fb_Items . fb.admit(x) ⟺ (fb.law_anchor(x) ∧ fb.instrument_ok(x) ∧ fb.review_ok(x))`｜人话：三针齐备才准入，缺一根即退回补针。｜公理：AX-HASH｜回指：←M-279
+- FBP-02｜只追加有界律｜alpha_normalized｜`fb.enqueue_allowed ⟺ ((∀ x ∈ fb_Items . fb.enqueued(x) → fb.keys_closed(x)) ∧ fb.cap_positive)`｜人话：入清单只追加、项键不出闭集、每批有界。｜公理：AX-APPEND、AX-HASH｜回指：←M-280
+- FBP-03｜事件序迁移律｜alpha_normalized｜`∀ e ∈ fb_Events . fb.legal_event(e) ⟺ (fb.prev_kind_of(e) ∈ fb.predecessors_of(e))`｜人话：事件型只能从迁移表允许的前驱来，跳步即红。｜公理：AX-PAIRING｜回指：←M-281
+- FBP-04｜人签面律｜alpha_normalized｜`∀ x ∈ fb_Items . fb.human_sign_ok(x) ⟺ (((fb.promoted(x) ∨ fb.discarded(x)) → fb.candidate_only(x)) ∧ (fb.executed(x) → fb.ruling_signed(x)))`｜人话：泊出两路只产待签件，兑现必挂已签发件。｜公理：AX-PAIRING｜回指：←M-282
+- FBP-05｜现势投影律｜alpha_normalized｜`∀ x ∈ fb_Items . (fb.phase(x) = fb.fold_states(fb.events_of(x)) ∧ fb.bucket_ok(x))`｜人话：现势由事件账折叠现算，分桶只投影不回写。｜公理：AX-HASH｜回指：←M-283
+- FBP-06｜对表闭账律｜alpha_normalized｜`∀ x ∈ fb_Items . fb.closed(x) ⟺ (fb.explicit(fb.fact_of(x)) ∧ fb.quote_present(fb.anchor_of(x)))`｜人话：闭账要执法面显式且引文仍在册，隐式永不转绿。｜公理：AX-HASH｜回指：←M-284
+- FBP-07｜政策件准入律｜alpha_normalized｜`fb.admissible ⟺ (fb.no_verdict_keys ∧ fb.three_needles ∧ fb.cap_positive)`｜人话：政策件缺纪律面即整份拒载，不给半份判据。｜公理：｜回指：←M-285
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057
 - GRA-02｜血缘出自账本｜alpha_normalized｜`G_prov = fold(L, invocation)`｜人话：谁产出过什么，账本说了算。｜公理：AX-APPEND、AX-HASH｜回指：←M-058
 - GRA-03｜不存倒表｜alpha_normalized｜`¬∃ r . stored(r) ∧ reverse(r, G)`｜人话：反查现算，不存倒着的表。｜公理：AX-APPEND、AX-HASH｜回指：←M-059

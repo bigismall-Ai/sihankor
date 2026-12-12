@@ -1,0 +1,23 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-FBP-07-a"
+fact = "FBP-07"
+expected = true
+note = "正例：三条机械面齐备，政策件准入。"
+[case.assign]
+"fb.no_verdict_keys" = true
+"fb.three_needles" = true
+"fb.cap_positive" = true
+"fb.admissible" = true
+
+[[case]]
+id = "C-FBP-07-b"
+fact = "FBP-07"
+expected = false
+note = "反例：三针不齐，政策件整份拒载。"
+[case.assign]
+"fb.no_verdict_keys" = true
+"fb.three_needles" = false
+"fb.cap_positive" = true
+"fb.admissible" = true

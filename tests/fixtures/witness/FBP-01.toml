@@ -1,0 +1,49 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-FBP-01-a"
+fact = "FBP-01"
+expected = true
+note = "正例：三针齐备，准入成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.admit"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.law_anchor"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.instrument_ok"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.review_ok"
+args = ["i1"]
+value = true
+
+[[case]]
+id = "C-FBP-01-b"
+fact = "FBP-01"
+expected = false
+note = "反例：法器锚缺，准入不成立。"
+[case.assign]
+"fb_Items" = ["i1"]
+[[case.fn]]
+name = "fb.admit"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.law_anchor"
+args = ["i1"]
+value = false
+[[case.fn]]
+name = "fb.instrument_ok"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "fb.review_ok"
+args = ["i1"]
+value = true

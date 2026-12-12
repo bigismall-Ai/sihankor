@@ -1,4 +1,4 @@
-<!-- source: identities@e25ae3afc9e9171b template@vt:38adb09820f40e06 -->
+<!-- source: identities@a7dc704687a4bf42 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@e25ae3afc9e9171b template@vt:38adb09820f40e06 · 公式 269 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@a7dc704687a4bf42 template@vt:38adb09820f40e06 · 公式 276 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>269</div><div class=k>公式</div></div>
+<div class=card><div class='n '>276</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>269</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>276</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>269</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>276</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -557,6 +557,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-276'><td><code>M-276</code></td><td>闸绿即全空：判绿＝五层扫描在声明目标集上一例不剩。执法点＝zero_crypto_gate.py 的 run_layered_gate（逐层 ok=not findings 组层）与 LayeredGateResult.ok（五层合取）；跑批入口 run_zero_crypto_gate.py 的 main 错误路径同样只出 finding、不出摘要。行为钉＝test_zero_crypto_gate.py 的五层序全绿、禁入 import 机械红、单命令机读 JSON 与 digest_mode=forbidden 用例（未接门，故落 pure_law）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-EVI-09"><code>EVI-09</code></a></td><td class=muted></td></tr>
 <tr id='m-M-277'><td><code>M-277</code></td><td>金标逐字节：独立第二实现把每个金标案解出来再压回规范字节，必与金标申报逐字相同，且拿金标字节重解仍是同一决议。执法点＝decision_claim_golden_decode.py 的 decode_golden（canonical≠golden 即 ContractError，并复核回译相等）与 decode_claim（入参非规范字节即 DecodeError）；行为钉＝test_decision_claim_golden_decode.py 的 57 案全解全对、坏金标失败关闭、非规范 JSON 拒载、只用标准库、不 import 治理件用例（未接门，故落 pure_law）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-EVI-10"><code>EVI-10</code></a></td><td class=muted></td></tr>
 <tr id='m-M-278'><td><code>M-278</code></td><td>手册投影：机制是「现算 vs 盘上逐字节对表」，不是人写的文档。执法点＝engine/runtime/sihruntime/handbook.py 的 render（同输入两次生成逐字节相同：稳定键排序、不含时间戳／绝对路径／随机）、check_document（盘上正文与现算不等即 exit 1，diff 取前 20 行）、inputs_sha（固定输入件全集内容摘要的规范拼接，改一字即换指纹）；行为钉＝engine/runtime/sihruntime/tests/unit/test_ctx_batch82_handbook.py 的两次生成字节同、改一字返回一并出 diff、匹配返回零、无时间戳绝对路径、固定节序用例；旁证＝engine/runtime/sihruntime/tests/contracts/test_handbook_freshness.py 的盘上手册必须等于现算投影。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-46"><code>AGT-46</code></a></td><td class=muted></td></tr>
+<tr id='m-M-279'><td><code>M-279</code></td><td>三针准入：登记前逐根点名法条锚、器械、审阅档，缺一即拒载；针一还要求引文逐字在 fact 块内。执法点＝feedback.py 的 needle_problems／cmd_register；行为钉＝test_feedback.py 的 NeedlesTest 三例。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-01"><code>FBP-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-280'><td><code>M-280</code></td><td>只追加有界：清单逐行落链哈希，改中间字段即断链；项键不出闭集，每批上限现读政策件。执法点＝feedback.py 的 append_row／read_chain／cmd_register；行为钉＝AppendOnlyTest::test_tampered_middle_field_breaks_chain、BatchCapTest::test_eleventh_item_in_batch_is_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-02"><code>FBP-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-281'><td><code>M-281</code></td><td>事件序迁移：事件型只能从迁移表允许的前驱来，首事件只 registered，跳步即红。执法点＝feedback.py 的 ledger_problems；行为钉＝ParkingOrderTest::test_full_chain_legal／test_skip_step_is_red／test_promote_only_from_parked。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-03"><code>FBP-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-282'><td><code>M-282</code></td><td>人签面：采纳／废弃只产待签件、数学册零改动；兑现必挂已签发件。执法点＝feedback.py 的 cmd_candidate／cmd_execute／ruling_signed；行为钉＝HumanSignTest::test_promote_only_drafts_ruling_and_leaves_books_untouched／test_execute_requires_signed_ruling。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-04"><code>FBP-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-283'><td><code>M-283</code></td><td>现势投影：现势由事件账折叠现算，list 只按闭集分桶、不回写清单。执法点＝feedback.py 的 fold_states／next_state／cmd_list；行为钉＝NeedlesTest::test_list_via_cli_reports_item、ParkingOrderTest::test_discard_is_the_other_half_of_the_parking_pair。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-05"><code>FBP-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-284'><td><code>M-284</code></td><td>对表闭账：闭账＝执法面显式且锚面引文逐字在块内，隐式承载永不转绿。执法点＝feedback.py 的 cmd_recheck／enforcement_reading／anchor_reading；行为钉＝AnchorSliceTest::test_real_anchors_are_green／test_tampered_anchor_quote_is_red_then_restored。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-06"><code>FBP-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-285'><td><code>M-285</code></td><td>政策件准入：禁用键／三针必齐／上限为正三条机械面齐备才装政策件，缺一整份拒载。执法点＝feedback.py 的 load_policy；行为钉＝PolicyLoadTest::test_missing_section_is_rejected／test_out_of_closed_set_is_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-FBP-07"><code>FBP-07</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -502,51 +502,58 @@ reason = "先码后法候补数学模型：政策件〈eye-policy〉判据段〈
 [[unit]]
 name = "feedback-policy/discipline"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-07"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈discipline〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/events"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-03"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈events〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/human_sign"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-04"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈human_sign〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/list"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-05"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈list〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/needles"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-01"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈needles〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/queue"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-02"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈queue〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/recheck"
 kind = "policy"
-coverage = "provisional"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-06"
 since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈feedback-policy〉判据段〈recheck〉在执法登记册无在册数学模型锚"
 
 [[unit]]
 name = "feedback-policy/sddg"
@@ -2969,3 +2976,115 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-46"
 since = "2026-12-11"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:needle_problems"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:cmd_register"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:append_row"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:read_chain"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:ledger_problems"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:cmd_candidate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:cmd_execute"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:ruling_signed"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:fold_states"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:cmd_list"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:cmd_recheck"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:enforcement_reading"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:anchor_reading"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/feedback/src/feedback.py:load_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "FBP-07"
+since = "2026-12-12"
