@@ -1,4 +1,4 @@
-"""铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重
+"""铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重；`--draft`／`--draft-all` 从代码起草设备卡
 
 用法：
     python3 sih plate-map --write             # 重生成 generated/model/plate-map.tsv
@@ -7,7 +7,9 @@
     python3 sih plate-map --cards             # 设备判重门：设备卡必在、必读、必不重（全量）
     python3 sih plate-map --cards --staged    # 设备判重门只判本笔索引树（pre-commit 第八道用）
     python3 sih plate-map --cards --family <设备名>  # 列同口家族（造件前查重；只列不判）
-    python3 sih plate-map --selftest          # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧＋设备判重十二型）
+    python3 sih plate-map --cards --draft <设备名>   # 从代码＋登记册起草该设备的设备卡草稿（stdout）
+    python3 sih plate-map --cards --draft-all <输出目录>  # 给基线 [cardless] 每台各出一份草稿（输出目录在仓外）
+    python3 sih plate-map --selftest          # 负例自检（坏 impl／未签裁定／缺字段／锚点空／改牌无裁定／陈旧＋设备判重十二型＋起草器四型）
 退出码：0＝绿/已写；1＝有红；2＝用法错。
 
 判据：
@@ -242,6 +244,9 @@ def check(path: Path | None=None, map_path: Path | None=None, root: Path=ROOT, r
 
 def main(argv: list[str]) -> int:
     args = set(argv)
+    if '--draft' in args or '--draft-all' in args:
+        import card_draft
+        return card_draft.main(argv)
     if '--cards' in args or '--family' in args:
         import device_cards
         return device_cards.main(argv)
@@ -283,8 +288,8 @@ def main(argv: list[str]) -> int:
             return emit('reject', problems, 1)
         print('  暂存面铭牌门绿（改牌则须同笔已签裁定＋索引新鲜）')
         return emit('ok', {'staged': 'plate-authority'}, 0)
-    print('用法：platec.py --write | --check | --staged | --cards [--staged] [--family <设备名>] | --selftest')
-    return emit('usage', 'platec.py --write | --check | --staged | --cards [--staged] [--family <设备名>] | --selftest', 2)
+    print('用法：platec.py --write | --check | --staged | --cards [--staged] [--family <设备名>] [--draft <设备名>] [--draft-all <输出目录>] | --selftest')
+    return emit('usage', 'platec.py --write | --check | --staged | --cards [--staged] [--family <设备名>] [--draft <设备名>] [--draft-all <输出目录>] | --selftest', 2)
 
 def selftest() -> int:
     ok = True
@@ -359,8 +364,10 @@ def selftest() -> int:
         rec('负例·聚合面被手改即红', parts(root=repo)[2] is False)
         write_plate('规格四')
         rec('正例·重渲后聚合面回绿', parts(root=repo)[2] is True)
+    import card_draft
     import device_cards
     ok = device_cards.selftest() and ok
+    ok = card_draft.selftest() and ok
     print(f"  {('全绿' if ok else '有红')}｜platec 自检")
     return 0 if ok else 1
 if __name__ == '__main__':

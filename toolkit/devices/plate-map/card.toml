@@ -19,6 +19,8 @@ inputs = [
   { name = "staged", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "cards", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "family", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "draft", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "draft-all", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
   { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
@@ -62,4 +64,5 @@ notes = [
   "代码旗标面按五条机械规则从入口源码 AST 取（add_argument／取位函数实参／字典键／== 比较／arg 容器 in）；帮助旗不计契约输入。",
   "盲区：同口但另写一套验收判不出（按法是合法共存）；类型标法不一致会判成不同口——靠补卡统一标法。",
   "pre-commit 第八道走 python3 sih plate-map --cards --staged，只判本笔索引树。",
+  "R39-DUP3b：起草器 --draft <设备名>（stdout）／--draft-all <输出目录>（仓外）随本卡登记；起草规则见 src/card_draft.py 头注。",
 ]

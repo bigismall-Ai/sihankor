@@ -266,7 +266,7 @@ name = "plate-map"
 path = "toolkit/devices/plate-map/src/platec.py"
 import_name = "platec"
 entry = "main"
-usage = "铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重"
+usage = "铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重；`--draft`／`--draft-all` 从代码起草设备卡"
 in_gates = false
 note = "被覆盖门实跑（--check：新鲜度＋impl 解析＋裁定已签＋锚点＋改牌必挂裁定；负例自检）；pre-commit 走 --staged 判暂存面"
 

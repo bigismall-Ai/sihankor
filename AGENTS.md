@@ -101,7 +101,7 @@
 - header-claims（门） 防漂门（header-claims）——头注声明与代码检查逐条对表，缺检查即红。
 - enforcement-registry（门） 执法登记册（enforcement-registry）——给每条法条立执法牌：扫描器出候选、三态登记、三查对表、门禁台账判读。
 - four-numbers 四数报账（four-numbers）——一条命令现算法源的四层读数：形状、双向见证、推导边、机器证明。
-- plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重
+- plate-map 铭牌索引（platec）——把 device-plates.toml 映射成只读索引，机器维护；`--cards` 设备判重门：新设备必有卡、卡对得上代码、身份不重；`--draft`／`--draft-all` 从代码起草设备卡
 - gates 总门禁（gates）——一条命令跑完三十三道门；任一红即红。
 - kernel-vectors 判卷机核心对照向量（kernel_vectors）——Python 法源侧实跑产出，喂 Rust 对表。
 - prop-tests 公理性质测试（axiom property tests）——独立脚本，不改 tide_poc 一字。
