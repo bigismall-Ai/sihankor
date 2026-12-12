@@ -1,0 +1,65 @@
+# 设备卡：plate-map（铭牌索引＋设备判重门；R39-DUP3 批立卡）
+# 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@2）。
+# 本设备今天守两条链：①铭牌链（core/law/plates/<id>.toml → 聚合面 → 裁定 → impl 符号 → 锚点）；
+# ②设备卡链（toolkit/devices/<设备>/card.toml → 契约类型表 → 代码旗标 → 身份判重 → 棘轮基线）。
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+
+device_id = "plate-map"
+owner_context = "toolkit"
+stage = "candidate"
+responsibility = "铭牌索引：把 device-plates.toml 映射成只读索引并守改牌必挂裁定；设备判重门：设备卡必在、必读（对得上代码）、必不重，存量无卡设备只许减不许增。不判法、不写账、不改法源。"
+
+inputs = [
+  { name = "write", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "check", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "staged", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "cards", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "family", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（铭牌链或设备卡链有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/plate-map/src python3 -m unittest discover -s toolkit/devices/plate-map/tests -p test_device_cards.py -v"
+
+sources = [
+  { path = "toolkit/devices/plate-map/src/platec.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/plate-map/src/device_cards.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "plate-map", kind = "cli", path = "toolkit/devices/plate-map/src/platec.py", invocation = "script", module = "platec", pythonpath_root = "toolkit/devices/plate-map/src" },
+]
+
+card = "toolkit/devices/plate-map/card.toml"
+spec = "toolkit/devices/plate-map/SPEC.md"
+src = "toolkit/devices/plate-map/src"
+tests = "toolkit/devices/plate-map/tests"
+
+depends_on = [
+  { device = "root", kind = "shared" },
+]
+
+spec_id = "SIH-SPEC-toolkit-plate-map@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = [
+  "铭牌链判据住 core/law/plate-policy.toml；设备卡链判据住本卡＋core/law/contract-types.toml＋data/card-baseline.toml（RUL device-tide-and-identity §三/§四/§七）。",
+  "设备判重门口径：In＝required=true 输入的 contract 名；Out＝kind≠exit-code 的 (kind, contract)；Acc＝tests 目录全部文件（名, 内容哈希）多重集经 α-归一；三格全同即 same_identity。",
+  "代码旗标面按五条机械规则从入口源码 AST 取（add_argument／取位函数实参／字典键／== 比较／arg 容器 in）；帮助旗不计契约输入。",
+  "盲区：同口但另写一套验收判不出（按法是合法共存）；类型标法不一致会判成不同口——靠补卡统一标法。",
+  "pre-commit 第八道走 python3 sih plate-map --cards --staged，只判本笔索引树。",
+]

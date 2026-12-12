@@ -1,5 +1,5 @@
 # 硬编码拦截器设备卡（hardcoding-guard，P3-B11 路甲；先影子态）
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -11,11 +11,14 @@ stage = "pilot"
 responsibility = "查新增硬编码位置串：按类逐件比基线计数，涨即红（先影子态只报不拦，用户点头后转真拦）。不判政策、不写账、不改法源。"
 
 inputs = [
-  { name = "rev", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
-  { name = "staged", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
-  { name = "baseline-update", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
-  { name = "repin", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
-  { name = "reason", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+  { name = "rev", kind = "cli-flag", required = false, contract = "cli-git-rev@1" },
+  { name = "staged", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "baseline-update", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "repin", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "reason", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "against", kind = "cli-flag", required = false, contract = "cli-git-rev@1" },
+  { name = "worktree", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "repo-root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
 ]
 
 outputs = [

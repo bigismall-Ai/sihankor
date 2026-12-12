@@ -1,7 +1,7 @@
 # ARCH-PREP P4-B12 设备卡：derive-check（推导边反例搜索（derive-check））
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-09（P4-B12 乙路·K-P2 开口）：本卡登记 derive-check 的开口面（books／edges／book／case 四面——只读，逐条有名字有契约）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -13,8 +13,13 @@ stage = "candidate"
 responsibility = "推导边反例搜索：拿见证夹具的有限模型搜「父真∧子假」，另核同书能否同时满足；**P4-B12 新增四张只读面（册清单／边清单／整册一致性／种子 case）**。"
 
 inputs = [
-  { name = "book-name", kind = "cli-flag", required = false, contract = "derive-check-book@1" },
-  { name = "fact-id", kind = "cli-flag", required = false, contract = "derive-check-fact@1" },
+  { name = "book", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "edge", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "fact", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "list", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "loose", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "model", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -28,21 +33,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_derive_check_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/derive-check/src python3 -m unittest discover -s toolkit/devices/derive-check/tests/contracts -p test_derive_check_openings.py -v"
 
 sources = [
-  { path = "py/derive_check.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_derive_check_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/derive-check/src/derive_check.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "derive-check", kind = "cli", path = "py/derive_check.py", invocation = "script", module = "derive_check", pythonpath_root = "py" },
+  { name = "derive-check", kind = "cli", path = "toolkit/devices/derive-check/src/derive_check.py", invocation = "script", module = "derive_check", pythonpath_root = "toolkit/devices/derive-check/src" },
 ]
 
 card = "toolkit/devices/derive-check/card.toml"
 spec = "toolkit/devices/derive-check/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/derive-check/src"
+tests = "toolkit/devices/derive-check/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

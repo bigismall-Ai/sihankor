@@ -1,7 +1,7 @@
 # ARCH-PREP P3-B11-OPENINGS 设备卡：lease（租约工具（工地签还执法面））
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 lease 的开口面（read／append／derive／policy 四面（可指定账路／仓根））。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -13,9 +13,13 @@ stage = "candidate"
 responsibility = "租约签还执法面：现势／续约／正规取消／扫场；**P3-B11-OPENINGS 新增可指定账路的读面／写面与现势推导面**。"
 
 inputs = [
-  { name = "ledger-path", kind = "cli-flag", required = false, contract = "lease-policy@1" },
-  { name = "repo-root", kind = "cli-flag", required = false, contract = "lease-policy@1" },
-  { name = "row-json", kind = "cli-flag", required = false, contract = "lease-policy@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "repo", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "row", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "lease-id", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "reason", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "fix", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -29,21 +33,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_lease_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/lease/src python3 -m unittest discover -s toolkit/devices/lease/tests/contracts -p test_lease_openings.py -v"
 
 sources = [
-  { path = "py/lease.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_lease_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/lease/src/lease.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "lease", kind = "cli", path = "py/lease.py", invocation = "script", module = "lease", pythonpath_root = "py" },
+  { name = "lease", kind = "cli", path = "toolkit/devices/lease/src/lease.py", invocation = "script", module = "lease", pythonpath_root = "toolkit/devices/lease/src" },
 ]
 
 card = "toolkit/devices/lease/card.toml"
 spec = "toolkit/devices/lease/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/lease/src"
+tests = "toolkit/devices/lease/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

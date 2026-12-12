@@ -1,7 +1,7 @@
 # ARCH-PREP P3-B11-OPENINGS 设备卡：enforcement-registry（执法登记册（给每条法条立执法牌））
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 enforcement-registry 的开口面（verify-at（可传仓根与账路的判读面）＋ledger-read／ledger-append 两面）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -13,10 +13,12 @@ stage = "candidate"
 responsibility = "执法登记册：扫描器出候选、三态登记、三查对表、门禁台账判读；**P3-B11-OPENINGS 新增可传仓根与账路的判读面与门禁账读写面**。"
 
 inputs = [
-  { name = "registry-path", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
-  { name = "model-dir", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
-  { name = "ledger-path", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
-  { name = "results-json", kind = "cli-flag", required = false, contract = "enforcement-registry@1" },
+  { name = "registry", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "model-dir", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "results", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "candidates", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "staged", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -30,21 +32,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_enforcement_registry_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/enforcement-registry/src python3 -m unittest discover -s toolkit/devices/enforcement-registry/tests/contracts -p test_enforcement_registry_openings.py -v"
 
 sources = [
-  { path = "py/enforcement_registry.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_enforcement-registry_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/enforcement-registry/src/enforcement_registry.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "enforcement-registry", kind = "cli", path = "py/enforcement_registry.py", invocation = "script", module = "enforcement_registry", pythonpath_root = "py" },
+  { name = "enforcement-registry", kind = "cli", path = "toolkit/devices/enforcement-registry/src/enforcement_registry.py", invocation = "script", module = "enforcement_registry", pythonpath_root = "toolkit/devices/enforcement-registry/src" },
 ]
 
 card = "toolkit/devices/enforcement-registry/card.toml"
 spec = "toolkit/devices/enforcement-registry/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/enforcement-registry/src"
+tests = "toolkit/devices/enforcement-registry/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

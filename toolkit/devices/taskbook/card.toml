@@ -1,7 +1,7 @@
 # ARCH-PREP P3-B11-OPENINGS 设备卡：taskbook（任务书闸（派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链））
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-08（P3-B11-OPENINGS 第一批）：本卡登记 taskbook 的开口面（dispatch 增替身后端注入＋runs 增可指定账路＋runs-summary／runs-append 两面）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -13,9 +13,25 @@ stage = "candidate"
 responsibility = "任务书闸：派工前 lint 闸＋收口 close 闸＋派单 dispatch／收稿 collect 全链；**P3-B11-OPENINGS 新增替身后端注入（进程级）与可指定账路的运行账读写面**。"
 
 inputs = [
-  { name = "backend-policy", kind = "cli-flag", required = false, contract = "redblue-tool@1" },
-  { name = "ledger-path", kind = "cli-flag", required = false, contract = "taskbook-policy@1" },
-  { name = "row-json", kind = "cli-flag", required = false, contract = "taskbook-policy@1" },
+  { name = "backend-policy", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "row", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "backend", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "base", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "base-commit", kind = "cli-flag", required = false, contract = "cli-git-rev@1" },
+  { name = "baseline", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "branch", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "gates-cmd", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "main-checkout", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "model", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "policy", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "reason", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "repo", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "rerun-of", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "seat", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "type", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "wait", kind = "cli-flag", required = false, contract = "cli-int@1" },
+  { name = "worktree", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
 ]
 
 outputs = [
@@ -29,21 +45,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_taskbook_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/taskbook/src python3 -m unittest discover -s toolkit/devices/taskbook/tests/unit -p test_taskbook*.py -v"
 
 sources = [
-  { path = "py/taskbook.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_taskbook_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/taskbook/src/taskbook.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "taskbook", kind = "cli", path = "py/taskbook.py", invocation = "script", module = "taskbook", pythonpath_root = "py" },
+  { name = "taskbook", kind = "cli", path = "toolkit/devices/taskbook/src/taskbook.py", invocation = "script", module = "taskbook", pythonpath_root = "toolkit/devices/taskbook/src" },
 ]
 
 card = "toolkit/devices/taskbook/card.toml"
 spec = "toolkit/devices/taskbook/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/taskbook/src"
+tests = "toolkit/devices/taskbook/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

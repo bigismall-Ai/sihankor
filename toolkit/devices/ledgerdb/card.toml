@@ -2,7 +2,7 @@
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-08（P3-B11-OPENINGS 第一批·台账底座开口）：本卡登记 ledgerdb 的
 # 「事件级读面／写面＋可指定账路」开口（events／append／policy 三面）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -14,9 +14,13 @@ stage = "candidate"
 responsibility = "台账 SQLite 事务底座：只追加＋哈希链＋旧账导入对表＋事件级读面／写面（可指定账路）；不判法、不定政策、不切任何读者。"
 
 inputs = [
-  { name = "db-path", kind = "cli-flag", required = false, contract = "ledger-policy@1" },
-  { name = "stream", kind = "cli-flag", required = false, contract = "ledger-policy@1" },
-  { name = "policy", kind = "env", required = false, contract = "ledger-policy@1" },
+  { name = "db", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "stream", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "policy", kind = "env", required = false, contract = "cli-text@1" },
+  { name = "kind", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "entity", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "payload", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "ts", kind = "cli-flag", required = false, contract = "cli-text@1" },
 ]
 
 outputs = [
@@ -30,21 +34,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_ledgerdb_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/ledger/src python3 -m unittest discover -s toolkit/devices/ledgerdb/tests/unit -p test_ledgerdb_*.py -v"
 
 sources = [
-  { path = "py/ledgerdb.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_ledgerdb_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/ledger/src/ledgerdb.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "ledgerdb", kind = "cli", path = "py/ledgerdb.py", invocation = "script", module = "ledgerdb", pythonpath_root = "py" },
+  { name = "ledgerdb", kind = "cli", path = "toolkit/devices/ledger/src/ledgerdb.py", invocation = "script", module = "ledgerdb", pythonpath_root = "toolkit/devices/ledger/src" },
 ]
 
 card = "toolkit/devices/ledgerdb/card.toml"
 spec = "toolkit/devices/ledgerdb/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/ledgerdb/src"
+tests = "toolkit/devices/ledgerdb/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

@@ -1,7 +1,7 @@
 # ARCH-PREP P2-04 root device card（draft@78005f88 起草；R71.3 毕业迁入 toolkit/devices）。
 # production_consumer=true（P3 通道定型起生产代码经引导件消费本设备）；graduated root resolver.
 # 补记 2026-12-08：本设备另承担共享库 pathreg 落位唯一告知与 resolve_paths 转发（超出 R71.3 毕业面）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = true
@@ -13,8 +13,11 @@ stage = "graduated"
 responsibility = "统一仓根发现与布局判定（explicit > env > cwd/module marker > fail-closed）＋共享库 pathreg 落位唯一告知＋resolve_paths 转发；不接管 CLI 路由、不写账、不建软链。"
 
 inputs = [
-  { name = "repo-root-flag", kind = "cli-flag", required = false, contract = "pilot-root-cli@1" },
+  { name = "repo-root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
   { name = "sih-repo-root", kind = "env", required = false },
+  { name = "layout", kind = "cli-flag", required = false, contract = "cli-enum-layout@1" },
+  { name = "out", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "json", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -28,14 +31,14 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/root/src python3 -m unittest discover -s toolkit/devices/root/tests -p test_root_resolver.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/root/src python3 -m unittest discover -s toolkit/devices/root/tests -p test_root_resolver.py -v"
 
 sources = [
   { path = "toolkit/devices/root/src/root_resolver.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "root", kind = "cli", path = "toolkit/devices/root/src/root_resolver.py", invocation = "script" },
+  { name = "root", kind = "cli", path = "toolkit/devices/root/src/root_resolver.py", invocation = "script", module = "root_resolver", pythonpath_root = "toolkit/devices/root/src" },
 ]
 
 card = "toolkit/devices/root/card.toml"

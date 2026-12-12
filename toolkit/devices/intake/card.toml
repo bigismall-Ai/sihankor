@@ -1,7 +1,7 @@
 # ARCH-PREP P4-B12 设备卡：intake（入库通道（intake））
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
 # 补记 2026-12-09（P4-B12 乙路·K-P2 开口）：本卡登记 intake 的开口面（book／check 两面——只读，逐条有名字有契约）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -13,7 +13,9 @@ stage = "candidate"
 responsibility = "入库通道：把一条新公式从草稿送到「能不能入册」的判定；**P4-B12 新增归属书表读面与草稿干跑读面（只读·不落盘）**。"
 
 inputs = [
-  { name = "draft-path", kind = "cli-flag", required = false, contract = "intake-draft@1" },
+  { name = "draft", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "replay-all", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "write", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -27,21 +29,20 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=runtime:py python3 -m unittest discover -s runtime/tests -p test_intake_openings.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/intake/src python3 -m unittest discover -s toolkit/devices/intake/tests/contracts -p test_intake_openings.py -v"
 
 sources = [
-  { path = "py/intake.py", kind = "file", role = "implementation" },
-  { path = "runtime/tests/test_intake_openings.py", kind = "file", role = "fixtures" },
+  { path = "toolkit/devices/intake/src/intake.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
-  { name = "intake", kind = "cli", path = "py/intake.py", invocation = "script", module = "intake", pythonpath_root = "py" },
+  { name = "intake", kind = "cli", path = "toolkit/devices/intake/src/intake.py", invocation = "script", module = "intake", pythonpath_root = "toolkit/devices/intake/src" },
 ]
 
 card = "toolkit/devices/intake/card.toml"
 spec = "toolkit/devices/intake/SPEC.md"
-src = "py"
-tests = "runtime/tests"
+src = "toolkit/devices/intake/src"
+tests = "toolkit/devices/intake/tests"
 
 depends_on = [
   { device = "root", kind = "shared" },

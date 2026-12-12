@@ -1,6 +1,6 @@
 # 设备卡：model-check（小模型显式状态穷举检验器）
 # 格式照 toolkit/devices/root/card.toml（设备卡 schema：architecture-prep/device-card@1）。
-schema = "architecture-prep/device-card@1"
+schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
 production_consumer = false
@@ -12,17 +12,17 @@ stage = "candidate"
 responsibility = "小模型显式状态穷举检验器：按模型声明的动作从初始状态展开到界内全部可达状态，每状态判规则，发现违反即记最短路径（状态序列＋每步动作名），出 Mermaid 状态图与文字报告。不认任何具体模型，不含被验代码的专用分支。"
 
 inputs = [
-  { name = "model", kind = "cli-flag", required = true, contract = "model-check-cli@1" },
-  { name = "out", kind = "cli-flag", required = true, contract = "model-check-cli@1" },
-  { name = "arm", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
-  { name = "max-depth", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
-  { name = "max-states", kind = "cli-flag", required = false, contract = "model-check-cli@1" },
+  { name = "model", kind = "cli-flag", required = true, contract = "cli-path-in@1" },
+  { name = "out", kind = "cli-flag", required = true, contract = "cli-path-out@1" },
+  { name = "arm", kind = "cli-flag", required = false, contract = "cli-text@1" },
+  { name = "max-depth", kind = "cli-flag", required = false, contract = "cli-int@1" },
+  { name = "max-states", kind = "cli-flag", required = false, contract = "cli-int@1" },
 ]
 
 outputs = [
   { name = "result", kind = "stdout", contract = "tool-result-json@1" },
-  { name = "state-graph", kind = "file", contract = "model-check-mermaid@1" },
-  { name = "report", kind = "file", contract = "model-check-report@1" },
+  { name = "state-graph", kind = "file", contract = "file-mermaid@1" },
+  { name = "report", kind = "file", contract = "file-report@1" },
   { name = "exit-code", kind = "exit-code" },
 ]
 
@@ -32,7 +32,7 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error（用法／装载／形制错）" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/model-check/src:toolkit/devices/model-check/models python3 -m unittest discover -s toolkit/devices/model-check/tests -p test_model_check.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/model-check/src:toolkit/devices/model-check/models python3 -m unittest discover -s toolkit/devices/model-check/tests -p test_model_check.py -v"
 
 sources = [
   { path = "toolkit/devices/model-check/src/model_check.py", kind = "file", role = "implementation" },

@@ -1,0 +1,96 @@
+# core/law/contract-types.toml —— 设备卡契约类型表（RUL device-tide-and-identity §四；ZCode 裁 R541）。
+# 设备卡 card.toml 上出现的每个 contract 名，必须在本表里有一行；卡以外不再有私名。
+# 行形固定六栏：id／cn／side（input｜output｜both）／payload（一句人读的载荷说明）／
+# check（机器判据名，闭集）／negative（一个必须被拒的样例值）。enum 另带 values。
+# 表装载即验：id 重名、check 不在闭集、enum 无 values、negative 空或竟然通过 check——任一即整表拒载。
+# 后续补卡要新类型时只许追加行，不许改既有行的语义。
+schema = "sih/contract-types@1"
+
+[[type]]
+id = "cli-switch@1"
+cn = "无值开关旗"
+side = "input"
+payload = "出现即真的布尔开关；不带值，也不吃下一个位置参数当值。"
+check = "flag"
+negative = "--staged=1"
+
+[[type]]
+id = "cli-text@1"
+cn = "单值自由串"
+side = "input"
+payload = "一个非空自由文本（名字、id、JSON 行、理由等），空串即拒。"
+check = "str-nonempty"
+negative = ""
+
+[[type]]
+id = "cli-path-in@1"
+cn = "只读路径"
+side = "input"
+payload = "指向一个必须已在盘的件或目录；缺件即拒。"
+check = "path-existing"
+negative = ""
+
+[[type]]
+id = "cli-path-out@1"
+cn = "可写路径"
+side = "input"
+payload = "指向将要写出或追加的件；父目录可不在盘，空路径即拒。"
+check = "path-new"
+negative = ""
+
+[[type]]
+id = "cli-path-key@1"
+cn = "路径键名"
+side = "input"
+payload = "core/paths.toml 的键 id；只认登记过的键名，位置字面一律拒。"
+check = "path-key"
+negative = ""
+
+[[type]]
+id = "cli-git-rev@1"
+cn = "git 修订"
+side = "input"
+payload = "提交号、短号、引用名或 rev 表达式；空串即拒。"
+check = "git-rev"
+negative = ""
+
+[[type]]
+id = "cli-int@1"
+cn = "整数"
+side = "input"
+payload = "十进制整数（深度、条数、秒数等界值）。"
+check = "int"
+negative = "abc"
+
+[[type]]
+id = "cli-enum-layout@1"
+cn = "布局枚举"
+side = "input"
+payload = "布局选择：current（当前布局）或 target（目标布局）。"
+check = "enum"
+values = ["current", "target"]
+negative = "both"
+
+[[type]]
+id = "tool-result-json@1"
+cn = "工具结果信封"
+side = "output"
+payload = "stdout 末行单行 JSON：tool／status／detail／forms_pending 四键。"
+check = "json-envelope"
+negative = "not json"
+
+[[type]]
+id = "file-mermaid@1"
+cn = "Mermaid 图件"
+side = "output"
+payload = "写出的 Mermaid 状态图文件路径。"
+check = "path-new"
+negative = ""
+
+[[type]]
+id = "file-report@1"
+cn = "文本报告件"
+side = "output"
+payload = "写出的文字报告文件路径。"
+check = "path-new"
+negative = ""
