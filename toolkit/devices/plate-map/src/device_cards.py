@@ -27,6 +27,10 @@ ZCode 裁 R541；卡 schema 升 architecture-prep/device-card@2）：
     两张单 cardless／defects 只许减不许增；出现既无卡又不在 cardless 的目录、有卡却进不了册
     又不在 defects、或单里已经好了没划掉——都红。
   · 判重范围与时机：凡进得了册的卡两两比；同身份即红（same_identity）。同口不同验收不红，只进 families。
+  · 同口家族（R39-DUP3c 甲）：族键＝(In, Out, touches)——touches 是该设备**源码里碰到的仓内
+    位置集合**（见 touches 函数：AST 字符串常量里的位置串 ∪ 等于键表键名的常量，记作 key:<键名>）。
+    只读源码，不读卡、不读散文。族只是读数面（不判红），但族界因此从「只在 Out」细化到
+    「进出口同且碰到的位置面一致」。身份判据（In／Out／Acc 与 duplicates 判法）一字未改。
 
 α-归一：每台设备的「自身标识集」＝卡上 device_id、entrypoints 的 name、sources 里实现件的文件名
 去扩展名，各取连字符／下划线两种写法。比较 i、j 两台设备的验收内容时，把 i 的标识集与 j 的标识集
@@ -44,7 +48,8 @@ option／take_option／opt／arg 的取位函数的 '--x' 实参；③ 字典字
 
 盲区（照实写）：同口但 tests 内容确实不同的「另写一套」判不出——按法是合法共存，不是重复；
 类型名在两张卡上标得不一致（一个标 str 一个标 path-new）会判成不同口——这是类型表的纪律问题，
-靠补卡时统一标法。
+靠补卡时统一标法。同口家族靠 touches 细化后仍认不出「位置面相同、语义不同」的两件
+（touches 只认位置串与键名，不认语义）。
 """
 from __future__ import annotations
 
@@ -450,6 +455,81 @@ def code_match_problems(tree, devices_rel: str, dev: str, card: dict) -> list[st
     return problems
 
 
+# ---------------------------------------------------------------- 碰到的位置（同口家族的第三格）
+
+#: 位置串样式：仓根第一段是 8 个规划根之一，后面是路径字符。
+TOUCH_POS_RE = re.compile(
+    r"^(core|toolkit|records|generated|tests|engine|py|docs|rust)/[A-Za-z0-9_./\-]+")
+#: 键表里算「键名」的字段（core/paths.toml 的 id／legacy_name 的 key／其它 name）。
+KEY_FIELDS = ("key", "name", "id")
+
+
+def registry_rel() -> str:
+    """键表（core/paths.toml）的仓根相对位：由 core_law 键的父目录加文件名取，不写位置字面。"""
+    law = _wake.rel("core_law")
+    parent = law.rsplit(SEP, 1)[0] if SEP in law else ""
+    return _p(parent, "paths.toml")
+
+
+def key_names(tree, registry: str) -> frozenset[str]:
+    """键表键名集：core/paths.toml 里 key／name／id 三种字段的字符串值（递归扫整件）。"""
+    if not tree.exists(registry):
+        return frozenset()
+    try:
+        doc = tomllib.loads(tree.read(registry))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError):
+        return frozenset()
+    out: set[str] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in KEY_FIELDS and isinstance(v, str) and v:
+                    out.add(v)
+                walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(doc)
+    return frozenset(out)
+
+
+def _keys_for(tree) -> frozenset[str]:
+    """按键表现算键名集；键表位置只有在被唤醒时才拿得到（自检用内存树时回空集）。"""
+    try:
+        registry = registry_rel()
+    except Exception:  # 未唤醒：自检树里本来也没有键表，回空集即可（位置串面照算）
+        return frozenset()
+    return key_names(tree, registry)
+
+
+def touches(tree, devices_rel: str, dev: str, keys: frozenset[str] | None = None) -> frozenset[str]:
+    """一台设备「源码里碰到的仓内位置」集合（只读 src/**/*.py，不读卡、不读散文）。
+
+    两个来源：① AST 字符串常量里形如 <规划根>/… 的位置串；② 等于键表键名的常量（记 key:<键名>，
+    键表路径经 registry_rel 取）。AST 解析失败的文件跳过（不猜它的意图）。
+    """
+    if keys is None:
+        keys = key_names(tree, registry_rel())
+    got: set[str] = set()
+    for path in tree.paths_under(_p(devices_rel, dev, "src")):
+        if not path.endswith(".py"):
+            continue
+        try:
+            module = ast.parse(tree.read(path))
+        except (SyntaxError, ValueError, UnicodeDecodeError):
+            continue
+        for node in ast.walk(module):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                text = node.value
+                if TOUCH_POS_RE.match(text):
+                    got.add(text)
+                elif text in keys:
+                    got.add("key:" + text)
+    return frozenset(got)
+
+
 # ---------------------------------------------------------------- 身份
 
 def identity_grid(card: dict) -> tuple[tuple[str, ...], tuple[tuple[str, str], ...]]:
@@ -537,7 +617,8 @@ def load_baseline(tree, devices_rel: str, rel: str | None = None) -> tuple[set[s
 
 def analyse(tree, devices_rel: str, types_rel: str, registry_rel: str,
             card_docs: dict[str, dict | None] | None = None,
-            head_tree=None, staged: bool = False, baseline_path: str | None = None) -> dict:
+            head_tree=None, staged: bool = False, baseline_path: str | None = None,
+            keys_rel: str | None = None) -> dict:
     problems: list[str] = []
     types, type_problems = load_types(tree, types_rel)
     problems += [f"契约类型表：{p}" for p in type_problems]
@@ -571,9 +652,11 @@ def analyse(tree, devices_rel: str, types_rel: str, registry_rel: str,
             admitted.append(dev)
 
     duplicates: list[dict] = []
-    families: list[list[str]] = []
+    families: list[dict] = []
     grid = {d: identity_grid(cards[d] or {}) for d in admitted}
     tokens = {d: ident_tokens(d, cards[d] or {}) for d in admitted}
+    keys = key_names(tree, keys_rel) if keys_rel is not None else _keys_for(tree)
+    touch = {d: touches(tree, devices_rel, d, keys) for d in admitted}
     for i, left in enumerate(admitted):
         for right in admitted[i + 1:]:
             if grid[left][0] != grid[right][0] or grid[left][1] != grid[right][1]:
@@ -586,14 +669,19 @@ def analyse(tree, devices_rel: str, types_rel: str, registry_rel: str,
                     "in": list(grid[left][0]), "out": [list(x) for x in grid[left][1]],
                     "acc": len(acc_left),
                 })
-    seen_family: set[tuple] = set()
     by_port: dict[tuple, list[str]] = {}
     for dev in admitted:
-        by_port.setdefault(grid[dev], []).append(dev)
-    for port, members in sorted(by_port.items(), key=lambda kv: kv[1][0]):
+        by_port.setdefault((grid[dev], touch[dev]), []).append(dev)
+    for _port, members in sorted(by_port.items(), key=lambda kv: kv[1][0]):
         if len(members) > 1:
-            families.append(list(members))
-            seen_family.add(port)
+            common = None
+            for dev in members:
+                common = touch[dev] if common is None else (common & touch[dev])
+            families.append({
+                "members": list(members),
+                "size": len(members),
+                "common_touches": sorted(common or ())[:6],
+            })
 
     cardless_set, defects_map, base_problems = load_baseline(tree, devices_rel, baseline_path)
     problems += base_problems
@@ -639,6 +727,7 @@ def analyse(tree, devices_rel: str, types_rel: str, registry_rel: str,
         "rejected": rejected,
         "admitted_names": admitted,
         "grid": {d: grid[d] for d in admitted},
+        "touches": {d: sorted(touch[d]) for d in admitted},
     }
 
 
@@ -696,7 +785,9 @@ def report(result: dict) -> int:
               f"（进 {dup['in']}／出 {dup['out']}／验收 {dup['acc']} 件）——"
               f"重复发明：改为复用其一，或先下架旧的")
     for fam in result["families"]:
-        print(f"  [同口族] {'、'.join(fam)}（进出口同、验收不同；不红，只报）")
+        common = "、".join(fam["common_touches"]) or "（无共同位置）"
+        print(f"  [同口族] {'、'.join(fam['members'])}（{fam['size']} 台；进出口同、验收不同；"
+              f"共同碰到：{common}；不红，只报）")
     for problem in result["problems"]:
         print(f"  [RED] {problem}")
     detail = {k: result[k] for k in ("devices", "with_card", "admitted",
@@ -728,9 +819,18 @@ def main(argv: list[str]) -> int:
             if own is None:
                 print(f"  {name} 不在册（没有可算的同口面）")
                 return emit("ok", {"family": name, "members": [], "admitted": False}, 0)
-            members = [d for d, port in result["grid"].items() if port == own]
-            print(f"  {name} 的同口家族：{'、'.join(members)}（只列不判）")
-            return emit("ok", {"family": name, "members": members, "admitted": True}, 0)
+            own_key = (own, tuple(result["touches"].get(name) or ()))
+            members = [d for d in result["admitted_names"]
+                       if (result["grid"][d], tuple(result["touches"].get(d) or ())) == own_key]
+            common = None
+            for dev in members:
+                got = set(result["touches"].get(dev) or ())
+                common = got if common is None else (common & got)
+            common_list = sorted(common or ())[:6]
+            print(f"  {name} 的同口家族：{'、'.join(members)}（{len(members)} 台；"
+                  f"共同碰到：{'、'.join(common_list) or '（无共同位置）'}；只列不判）")
+            return emit("ok", {"family": name, "members": members, "admitted": True,
+                               "size": len(members), "common_touches": common_list}, 0)
         if "--staged" in args:
             head = GitTree(root, "HEAD")
             tree = GitTree(root, None, fallback=head)
@@ -878,12 +978,28 @@ FIX_DEVICES = _j("devs")
 FIX_TYPES = _j("core", "law", "contract-types.toml")
 FIX_REGISTRY = _j("core", "law", "cli-registry.toml")
 BASELINE_FIXTURE = _j("baseline", "card-baseline.toml")
+FIX_KEYS = _j("core", "paths.toml")
+
+
+def _keys_text():
+    """自检用的键表：三行（id／key／name 三种字段各一），供 touches 的 key:<键名> 面。
+
+    这里不写位置串（键表夹具只用到键名面），免得把仓内位置字面搬进本件。
+    """
+    return "\n".join([
+        'schema = "architecture-prep/paths@2"',
+        "[[paths]]", 'id = "core_law"', 'current = "law"',
+        "[[legacy_name]]", 'old = "legacy"', 'key = "legacy_law"',
+        "[[paths]]", 'id = "fixture_src"', 'name = "fixture"', 'current = "alpha"',
+        "",
+    ])
 
 
 def _scenario(cards, extra_files=None, cardless=(), defects=None, entries=(),
               without_tests=()):
     files = {BASELINE_FIXTURE: _baseline_text(cardless, defects),
              FIX_TYPES: _types_text(),
+             FIX_KEYS: _keys_text(),
              FIX_REGISTRY: _registry_text(entries)}
     for dev, card in cards.items():
         flags = [str(i["name"]) for i in card["inputs"] if i.get("kind") == "cli-flag"]
@@ -912,7 +1028,7 @@ def selftest(verbose: bool = True) -> bool:
         tree = DictTree(files)
         head = DictTree(head_files) if head_files is not None else None
         return analyse(tree, devices_rel, types_rel, registry_rel, head_tree=head,
-                       staged=staged, baseline_path=BASELINE_FIXTURE)
+                       staged=staged, baseline_path=BASELINE_FIXTURE, keys_rel=FIX_KEYS)
 
     def codes(res):
         return [p.split(":", 1)[0] for p in res["problems"]]
@@ -1010,6 +1126,39 @@ def selftest(verbose: bool = True) -> bool:
     other = _mk_card("gamma", [("m", "cli-int@1")], required=("m",))
     res = run(_scenario({OWNER: owner, "gamma": other}))
     rec("正例 B·两张无关设备 → 不红", not res["duplicates"] and not res["problems"], res["problems"])
+
+    # 甲·同口家族第三格（touches）
+    # 甲-a：In／Out 相同、验收不同，但源码碰的位置不同 → 不同族（位置串用 _p 现拼，不搬位置字面进本件）
+    pos_a = _p("core", "law", "plans.toml")
+    pos_b = _p("toolkit", "devices", "root", "src", "x.py")
+    files_a = _scenario({OWNER: owner, COPY: _mk_card(COPY, base_flags, device_id=COPY)})
+    files_a[_j("devs", "alpha", "src", "alpha.py")] = _impl(["x"]) + "\nA = " + repr(pos_a) + "\n"
+    files_a[_j("devs", "beta", "src", "beta.py")] = _impl(["x"]) + "\nB = " + repr(pos_b) + "\n"
+    files_a[_j("devs", "beta", "tests", "test_beta.py")] = "import unittest\n\n# 另写一套\n"
+    res = run(files_a)
+    rec("甲-a·同口但 touches 不同 → 不同族（各成单家，无同口族）",
+        not res["duplicates"] and not res["problems"] and res["families"] == [], res["families"])
+
+    # 甲-b：In／Out 相同、验收不同、touches 也相同 → 同族且不红
+    files_b = _scenario({OWNER: owner, COPY: _mk_card(COPY, base_flags, device_id=COPY)})
+    files_b[_j("devs", "alpha", "src", "alpha.py")] = _impl(["x"]) + "\nA = " + repr(pos_a) + "\n"
+    files_b[_j("devs", "beta", "src", "beta.py")] = _impl(["x"]) + "\nB = " + repr(pos_a) + "\n"
+    files_b[_j("devs", "beta", "tests", "test_beta.py")] = "import unittest\n\n# 另写一套\n"
+    res = run(files_b)
+    rec("甲-b·touches 也相同 → 同族（2 台）且不红",
+        not res["duplicates"] and not res["problems"]
+        and len(res["families"]) == 1 and res["families"][0]["size"] == 2
+        and res["families"][0]["common_touches"] == [pos_a], res["families"])
+
+    # 甲-c：键表键名常量算作 key:<键名>（不是位置字面也认得出）
+    files_c = _scenario({OWNER: owner, COPY: _mk_card(COPY, base_flags, device_id=COPY)})
+    files_c[_j("devs", "alpha", "src", "alpha.py")] = _impl(["x"]) + "\nA = 'core_law'\n"
+    files_c[_j("devs", "beta", "src", "beta.py")] = _impl(["x"]) + "\nB = 'core_law'\n"
+    files_c[_j("devs", "beta", "tests", "test_beta.py")] = "import unittest\n\n# 另写一套\n"
+    res = run(files_c)
+    rec("甲-c·键表键名常量 → key:<键名>（同族）",
+        len(res["families"]) == 1
+        and res["families"][0]["common_touches"] == ["key:core_law"], res["families"])
 
     # 正例 C：修好一张基线缺陷卡并同笔划掉条目
     res = run(_scenario({OWNER: owner, COPY: _mk_card(COPY, base_flags, device_id=COPY)},

@@ -35,7 +35,7 @@ exit_codes = [
   { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/plate-map/src python3 -m unittest discover -s toolkit/devices/plate-map/tests -p test_device_cards.py -v"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=py:toolkit/devices/plate-map/src python3 -m unittest discover -s toolkit/devices/plate-map/tests -v"
 
 sources = [
   { path = "toolkit/devices/plate-map/src/platec.py", kind = "file", role = "implementation" },
@@ -61,6 +61,8 @@ compat_until = "P6"
 notes = [
   "铭牌链判据住 core/law/plate-policy.toml；设备卡链判据住本卡＋core/law/contract-types.toml＋data/card-baseline.toml（RUL device-tide-and-identity §三/§四/§七）。",
   "设备判重门口径：In＝required=true 输入的 contract 名；Out＝kind≠exit-code 的 (kind, contract)；Acc＝tests 目录全部文件（名, 内容哈希）多重集经 α-归一；三格全同即 same_identity。",
+  "同口家族族键＝(In, Out, touches)；touches＝该设备源码里碰到的仓内位置集合（AST 字符串常量里的位置串 ∪ 等于键表键名的常量，记 key:<键名>），只读源码；族只作读数，不判红。",
+  "验收面覆盖整个 tests 目录（不带 -p），含 test_device_cards 与 test_card_draft 两件。",
   "代码旗标面按五条机械规则从入口源码 AST 取（add_argument／取位函数实参／字典键／== 比较／arg 容器 in）；帮助旗不计契约输入。",
   "盲区：同口但另写一套验收判不出（按法是合法共存）；类型标法不一致会判成不同口——靠补卡统一标法。",
   "pre-commit 第八道走 python3 sih plate-map --cards --staged，只判本笔索引树。",
