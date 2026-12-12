@@ -21,6 +21,7 @@
 """
 from __future__ import annotations
 
+import ctypes
 import os
 import platform
 import resource
@@ -442,15 +443,31 @@ def _rss_bytes(max_rss: int) -> int:
 
 
 def group_stats(pgid: int) -> tuple[int, int]:
-    """进程组实况：(活进程数, 合计 RSS 字节)——公开口（后台作业面用）。"""
-    count = 0
+    """进程组实况：(活进程数, 合计占用字节)——公开口（后台作业面用）。
+
+    占用数与模型面主循环**同一把尺子**：macOS 走内核记账的 ``ri_phys_footprint``
+    （压缩页不算丢）；读不到（Linux／libproc 不可用）回退 ``ps`` RSS——降级，
+    但不许因此变成不执法。进程数口径不变（ps 名单）。
+    """
+    pids = _group_member_pids(pgid)
+    if _libproc() is not None:
+        total = 0
+        reads = 0
+        for pid in pids:
+            value = footprint_bytes(pid)
+            if value is None:
+                continue
+            reads += 1
+            total += value
+        if reads or not pids:
+            return len(pids), total
+        # 一个都读不到（全都已退／不可读）→ 回退 RSS，不把占用当 0。
+    wanted = set(pids)
     rss = 0
-    for _pid, pgid_row, rss_kb in _proc_table():
-        if pgid_row != pgid:
-            continue
-        count += 1
-        rss += int(rss_kb) * 1024
-    return count, rss
+    for pid, _pgid_row, rss_kb in _proc_table():
+        if pid in wanted:
+            rss += int(rss_kb) * 1024
+    return len(pids), rss
 
 
 def _proc_table() -> list[tuple[int, int, int]]:
@@ -475,6 +492,185 @@ def _proc_table() -> list[tuple[int, int, int]]:
         except ValueError:
             continue
     return rows
+
+
+# ---------------------------------------------------------------------------
+# 三之二、内存判据的尺子：内核记账的 phys_footprint
+#
+# **为什么换尺子**：``ps -o rss`` 与 ``ru_maxrss`` 都是**常驻集**——被压缩器收走
+# 的页不在常驻集里，于是内存压力下同一份占用会被低估（实测 300MB hog：ps 峰值
+# 286MB、内核 phys_footprint 305MB）。``proc_pid_rusage`` 的 ``ri_phys_footprint``
+# 是内核对「这个进程实际占了多少」的记账（含压缩页／账本开销）——判据要的是这
+# 一把尺子。**读不到就回退 ps RSS**（降级，但不许因此变成不执法）。
+#
+# 成本：单次 syscall 微秒级（不 fork）——故占用数每 30ms 采一次；「谁在组里」
+# 仍每 200ms 用一次 ``ps`` 刷（ps 一次约 11ms，不能每轮都 fork）。
+# ---------------------------------------------------------------------------
+class _RUsageV2(ctypes.Structure):
+    """``rusage_info_v2`` 前段（字段序照 ``sys/resource.h``；uuid 后 18 个 u64）。"""
+
+    _fields_ = [("ri_uuid", ctypes.c_uint8 * 16)] + [
+        (name, ctypes.c_uint64) for name in (
+            "ri_user_time", "ri_system_time", "ri_pkg_idle_wkups",
+            "ri_interrupt_wkups", "ri_pageins", "ri_wired_size",
+            "ri_resident_size", "ri_phys_footprint",
+            "ri_proc_start_abstime", "ri_proc_exit_abstime",
+            "ri_child_user_time", "ri_child_system_time",
+            "ri_child_pkg_idle_wkups", "ri_child_interrupt_wkups",
+            "ri_child_pageins", "ri_child_elapsed_abstime",
+            "ri_diskio_bytesread", "ri_diskio_byteswritten")]
+
+
+#: phys_footprint 在 rusage_info 里的字节偏移（16 字节 uuid ＋ 7 个 u64）。
+_FP_OFFSET = 16 + 8 * 7
+
+_LIBPROC: dict = {"lib": None, "flavor": None, "err": None}
+
+
+def _libproc():
+    """libproc 句柄（flavor 探测一次即记）——本机不可用则返回 None（回退旧尺子）。"""
+    if _LIBPROC["lib"] is not None or _LIBPROC["err"] is not None:
+        return _LIBPROC["lib"]
+    if platform.system().lower() != "darwin":
+        _LIBPROC["err"] = f"非 macOS（{platform.system()}）无 proc_pid_rusage"
+        return None
+    lib = None
+    for name in ("/usr/lib/libproc.dylib", "libproc.dylib"):
+        try:
+            lib = ctypes.CDLL(name, use_errno=True)
+            break
+        except OSError:
+            continue
+    if lib is None:
+        _LIBPROC["err"] = "libproc 加载不了"
+        return None
+    for flavor in (2, 4):
+        try:
+            if flavor == 2:
+                probe = _RUsageV2()
+                rc = lib.proc_pid_rusage(int(os.getpid()), 2, ctypes.byref(probe))
+            else:
+                probe4 = ctypes.create_string_buffer(1024)
+                rc = lib.proc_pid_rusage(int(os.getpid()), 4, probe4)
+        except Exception:  # noqa: BLE001 —— 探测失败即换下一个 flavor
+            rc = -1
+        if rc == 0:
+            _LIBPROC["flavor"] = flavor
+            _LIBPROC["lib"] = lib
+            return lib
+    _LIBPROC["err"] = "proc_pid_rusage 两种 flavor 都不可用"
+    return None
+
+
+def footprint_bytes(pid: int) -> int | None:
+    """内核记账的占用数（字节）——pid 已退／不可读返回 None（跳过，不当 0 用）。"""
+    lib = _libproc()
+    if lib is None:
+        return None
+    try:
+        if _LIBPROC["flavor"] == 2:
+            info = _RUsageV2()
+            if lib.proc_pid_rusage(int(pid), 2, ctypes.byref(info)) != 0:
+                return None
+            return int(info.ri_phys_footprint)
+        buf = ctypes.create_string_buffer(1024)
+        if lib.proc_pid_rusage(int(pid), 4, buf) != 0:
+            return None
+        return int.from_bytes(buf.raw[_FP_OFFSET:_FP_OFFSET + 8], "little")
+    except Exception:  # noqa: BLE001 —— 读不到就当查不到，不编数字
+        return None
+
+
+def _group_member_pids(pgid: int) -> list[int]:
+    """组内活 pid（只取 pid／pgid，不取 rss）——名单面，一次 ps 约 11ms。"""
+    try:
+        out = subprocess.run(["ps", "-A", "-o", "pid=", "-o", "pgid="],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                             timeout=10, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    pids: list[int] = []
+    for line in out.stdout.decode("utf-8", "replace").splitlines():
+        parts = line.split()
+        if len(parts) < 2:
+            continue
+        try:
+            pid, row_pgid = int(parts[0]), int(parts[1])
+        except ValueError:
+            continue
+        if row_pgid == pgid:
+            pids.append(pid)
+    return pids
+
+
+#: 占用数采样周期（30ms）——触发器要在一个 0.3 秒的 hog 里抓住它。
+_POLL_S = 0.03
+#: 组名单刷新周期（200ms）——ps 贵，只刷「谁在组里」，不刷占用数。
+_GROUP_REFRESH_S = 0.2
+
+
+class _GroupFootprint:
+    """进程组占用数采样器：名单 200ms 刷一次，占用数每 tick 逐 pid 读内核记账。
+
+    读不到内核记账（Linux／libproc 不可用）即整程回退 ``ps`` RSS——降级，但不许
+    因此变成不执法（调用面此时把采样周期拨回 0.2s，免得每 tick fork 一次 ps）。
+    """
+
+    def __init__(self, pgid: int) -> None:
+        self.pgid = int(pgid)
+        self.pids: list[int] = []
+        self.refreshed_at = 0.0
+        self.samples = 0
+        self.max_bytes = 0
+        self.kernel = _libproc() is not None
+        # 直接子进程 pid 永远留在采样面上：名单是排在前面的快照，会漏掉「刚 fork
+        # 出来的孙进程」；直接子进程（sh 常直接 exec 成命令本体）不能漏。
+        self.pinned = int(pgid)
+
+    def refresh(self) -> None:
+        self.pids = _group_member_pids(self.pgid)
+        self.refreshed_at = time.monotonic()
+
+    def _targets(self) -> list[int]:
+        out = list(self.pids)
+        if self.pinned not in out:
+            out.append(self.pinned)
+        return out
+
+    def _rss_sum(self, targets: list[int]) -> int:
+        wanted = set(targets)
+        total = 0
+        for pid, _pgid_row, rss_kb in _proc_table():
+            if pid in wanted:
+                total += int(rss_kb) * 1024
+        return total
+
+    def sample(self) -> tuple[int, int]:
+        """(活进程数, 合计占用字节)——读不到的 pid 跳过；整轮读不到即退回 RSS。"""
+        now = time.monotonic()
+        window = _GROUP_REFRESH_S if self.pids else 0.05
+        if now - self.refreshed_at >= window:
+            self.refresh()
+        targets = self._targets()
+        total = 0
+        if self.kernel:
+            reads = 0
+            for pid in targets:
+                value = footprint_bytes(pid)
+                if value is None:
+                    continue
+                reads += 1
+                total += value
+            if not reads and targets:
+                total = self._rss_sum(targets)
+        else:
+            total = self._rss_sum(targets)
+        self.samples += 1
+        if total > self.max_bytes:
+            self.max_bytes = total
+        # 活进程数只认 ps 名单（与旧件同语义）：僵尸也被 ps 列出来，故收尾仍以
+        # 「组里没人」为准；pinned 只兜住「名单快照里还没有的新进程」，不参与计数。
+        return len(self.pids), total
 
 
 def _kill_group(proc: subprocess.Popen) -> None:
@@ -562,21 +758,28 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
     timed_out = False
     resource_error: str | None = None
     child_max_rss = 0
+    reap_unknown = False
+    child_done = False
     deadline = time.monotonic() + wall
     pgid = proc.pid  # start_new_session ⇒ 子进程自成组长，pgid == pid
-
-    def _group_stats() -> tuple[int, int]:
-        """进程组实况：(活进程数, 合计 RSS 字节)。"""
-        return group_stats(pgid)
+    sampler = _GroupFootprint(pgid)
+    # 内核记账读不到（Linux／libproc 不可用）时退回 ps RSS，采样周期也退回 0.2s
+    # ——否则每圈 fork 一次 ps（约 11ms）会把 30ms 的采样窗吃满。
+    poll_s = _POLL_S if sampler.kernel else 0.2
 
     while True:
-        child_done = False
         # wait4 收尸：既拿退出码，又拿**它及后代的最大 RSS**（ru_maxrss）——
         # 轮询监控会漏掉「分配完就跑」的快内存hog，rusage 是硬证据（不漏）。
         try:
             waited, status, usage = os.wait4(proc.pid, os.WNOHANG)
         except ChildProcessError:
-            waited, status, usage = proc.pid, 0, None
+            # 查不到**不等于**成功。但要分两种「查不到」：
+            #   ① 我们已经收过它（child_done 已置）——再问必然 ECHILD，正常；
+            #   ② 从没收到过、也没被我们收走——真的查不到，记 reap_unknown 如实
+            #      留痕（退出码交给收尾的 ``proc.wait()``，不再手写 0）。
+            if not child_done:
+                reap_unknown = True
+            waited, status, usage = 0, None, None
         if waited == proc.pid:
             child_done = True
             proc.returncode = os.waitstatus_to_exitcode(status)
@@ -585,25 +788,25 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
         if overflow.is_set():
             resource_error = "output_bytes"
             break
-        procs, rss_bytes = _group_stats()
+        procs, footprint = sampler.sample()
         if procs > limits["max_processes"]:
             resource_error = "max_processes"
             break
-        if rss_bytes > limits["memory_bytes"]:
+        if footprint > limits["memory_bytes"]:
             resource_error = "memory_bytes"
             break
         # 直接子进程退了**不等于**活干完了——孙进程（孤儿）还在组里就继续盯：
-        # 进程数与内存按**组**算，组没清空就不许提前收工。
-        if child_done and procs == 0:
+        # 进程数与内存按**组**算，组没清空就不许提前收工。收尸查不到
+        # （reap_unknown）时也照这条收工：组清空即完事，不靠伪造的「exit 0」。
+        if procs == 0 and (child_done or reap_unknown):
             break
         if time.monotonic() >= deadline:
             timed_out = True
             break
-        # 节流：wait4(WNOHANG) 是非阻塞的——不睡的话本圈会空转成
-        # 「每圈 fork 一次 ps」的忙轮询（实测：CPU 空烧、采样率虚高）。
-        # 每轮末尾睡 0.2s＝采样周期 200ms，与法面与报告口径一致；
-        # 墙钟超限最多迟 0.2s 判（超限仍由墙钟钳收口）。
-        time.sleep(0.2)
+        # 节流：wait4(WNOHANG) 是非阻塞的——不睡的话本圈会空转成忙轮询。
+        # 采样周期 30ms（原 200ms）：触发器要在 0.3 秒的 hog 里抓到峰值；占用数
+        # 走 syscall（微秒级），组名单另按 200ms 刷期（ps 一次 11ms）。
+        time.sleep(poll_s)
     # 收尾硬证据：直接子进程（含它等过的后代）的最大 RSS 超上限＝资源错。
     if resource_error is None and child_max_rss > limits["memory_bytes"]:
         resource_error = "memory_bytes"
@@ -643,6 +846,10 @@ def run_sandboxed(root: Path, cmd: str, cwd: str, timeout_s: float,
         "limits": limits,
         "resource_error": resource_error,
         "output_bytes": total_bytes,
+        # 收尸查不到时留痕（True＝本次退出码不是我们亲手收的，别当真）；
+        # 组内占用峰值（同一把尺子：内核记账，读不到即 ps RSS）。
+        "reap_unknown": reap_unknown,
+        "memory_peak_bytes": sampler.max_bytes,
     }
 
 
