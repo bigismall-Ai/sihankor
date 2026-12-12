@@ -22,7 +22,7 @@ face = "model-shell"
 
 # —— 资源上限（五项，缺一即拒载）——
 [limits]
-# 内存上限（MB）——RLIMIT_AS 执法。
+# 内存上限（MB）——总台父面看门狗掐（macOS 软保证；Linux 另有 RLIMIT_AS 硬顶）。
 memory_mb = 2048
 # CPU 时间上限（秒）——RLIMIT_CPU 执法。
 cpu_seconds = 300
