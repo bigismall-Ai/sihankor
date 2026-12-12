@@ -1149,9 +1149,10 @@ since = "2026-12-11"
 [[unit]]
 name = "taskbook-policy/close"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈close〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
 
 [[unit]]
 name = "taskbook-policy/collect"
@@ -1164,39 +1165,42 @@ since = "2026-11-19"
 [[unit]]
 name = "taskbook-policy/dispatch"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-04"
+since = "2026-12-12"
 
 [[unit]]
 name = "taskbook-policy/runs"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈runs〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-05"
+since = "2026-12-12"
 
 [[unit]]
 name = "taskbook-policy/skeleton"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈skeleton〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
 
 [[unit]]
 name = "taskbook-policy/types"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈taskbook-policy〉判据段〈types〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-02"
+since = "2026-12-12"
 
-# 回炉补笔（F1 台账门批，2026-12-03）：D 精确判重批新增 [work] 判据段漏挂单位——
-# test_memory_law 实跑点名（out.red 非空），照 taskbook-policy/* 同形补 provisional。
 [[unit]]
 name = "taskbook-policy/work"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-03"
-reason = "taskbook-policy [work] 判据段尚无在册数学模型锚（D 精确判重批，2026-12-03）"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-06"
+since = "2026-12-12"
 
 [[unit]]
 name = "workorder-policy/events"
@@ -3528,4 +3532,180 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "SHP-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:lint"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:detect_slot"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_wordlist"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_redblue_cross"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:load_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:resolve_type"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:run_close_checks"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_commits"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_exam_run"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_leak_screen"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_gates_twice"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_supplement"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:check_commit_prefix"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:cmd_close"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:plan_local_copies"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:child_env"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:load_runs"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:append_run_event"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:summarize_runs"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:work_gate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:_work_sources"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/taskbook/src/taskbook.py:_work_emit_dispatch"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "TB-06"
 since = "2026-12-12"

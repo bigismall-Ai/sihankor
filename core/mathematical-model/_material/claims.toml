@@ -2283,3 +2283,45 @@ text = "两面分离：模型面进 OS 级沙箱；验收面不套模型沙箱�
 terms = []
 disposition = "derived"
 derived_to = ["SHP-06"]
+
+[[claim]]
+id = "M-319"
+text = "骨架槽位闭集：该型的必查节一个不缺、每节必含要素一个不少；缺节缺件即红，代报件不重复计红。执法点＝taskbook.py 的 lint／detect_slot／check_wordlist／check_redblue_cross／load_policy；行为钉＝test_taskbook.py 的 test_neg_missing_section_named／test_neg_nagging_wordlist_named／test_neg_missing_blocked_protocol_named／test_positive_book_zero_violations。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-01"]
+
+[[claim]]
+id = "M-320"
+text = "分型认型：认型结果必在册内分型，声明压信号、信号压缺省，三档不越序。执法点＝taskbook.py 的 resolve_type／load_policy（types 段）；行为钉＝test_taskbook.py 的 test_survey_type_detected／test_type_override_flag／test_neg_type_pointing_unknown_slot_rejected。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-02"]
+
+[[claim]]
+id = "M-321"
+text = "收口只核不并：七项检查项逐项皆绿才算过；close 只核验不动盘不合并（合并归 collect）。执法点＝taskbook.py 的 run_close_checks 与七件检查函数、cmd_close；行为钉＝test_taskbook.py 的 test_pos_five_checks_green／test_neg_exam_red_named／test_neg_supplement_not_done_named。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-03"]
+
+[[claim]]
+id = "M-322"
+text = "派单前闸全过：lint 硬闸、失败熔断、后端闭集、探活、判重、场位、租约七闸全过才建场；一闸不过即拒且不留半行账。执法点＝taskbook.py 的 dispatch／failure_circuit／plan_local_copies／child_env／load_policy（dispatch 段）；行为钉＝test_taskbook2.py 的 test_01_lint_red_refuses_dispatch／test_taskbook_openings.py 的 test_10_backend_kind_outside_closed_set_refuses。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-04"]
+
+[[claim]]
+id = "M-323"
+text = "运行账行闭集：必填字段一个不少、多余键一个不许（只认闭集与可选字段）、事件不出闭集；只追加不改旧行。执法点＝taskbook.py 的 load_runs／append_run_event／summarize_runs／load_policy（runs 段）；行为钉＝test_taskbook_openings.py 的 test_20_runs_append_then_read_back／test_22_runs_append_rejects_field_outside_closed_set／test_23_runs_append_rejects_broken_json。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-05"]
+
+[[claim]]
+id = "M-324"
+text = "判重闸只派一次：没派过放行，在跑／并发／读不清一律拒，已收者显式指到本键旧派单页才许重派，闸关则整闸旁路。执法点＝taskbook.py 的 work_gate／_work_sources／_work_emit_dispatch／load_policy（work 段）；行为钉＝test_page_ledger_work_gate.py 的 test_02_reworded_same_work_blocked_active／test_04_done_requires_rerun_of／test_06_corrupt_page_returns_to_human／test_12_flag_off_bypasses_gate。"
+terms = []
+disposition = "derived"
+derived_to = ["TB-06"]

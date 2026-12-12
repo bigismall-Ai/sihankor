@@ -291,6 +291,12 @@ SHP-03	shell-isolation.toml	2	0	tests/fixtures/witness/SHP-03.toml:5
 SHP-04	shell-isolation.toml	2	0	tests/fixtures/witness/SHP-04.toml:5
 SHP-05	shell-isolation.toml	2	0	tests/fixtures/witness/SHP-05.toml:5
 SHP-06	shell-isolation.toml	2	0	tests/fixtures/witness/SHP-06.toml:5
+TB-01	taskbook.toml	2	0	tests/fixtures/witness/TB-01.toml:5
+TB-02	taskbook.toml	2	0	tests/fixtures/witness/TB-02.toml:5
+TB-03	taskbook.toml	2	0	tests/fixtures/witness/TB-03.toml:5
+TB-04	taskbook.toml	2	0	tests/fixtures/witness/TB-04.toml:5
+TB-05	taskbook.toml	2	0	tests/fixtures/witness/TB-05.toml:5
+TB-06	taskbook.toml	2	0	tests/fixtures/witness/TB-06.toml:5
 THM-01	tide-transaction.toml	5	0	tests/fixtures/witness/tide-transaction.toml:968
 THM-02	tide-transaction.toml	9	0	tests/fixtures/witness/tide-transaction.toml:482
 THM-03	tide-transaction.toml	7	0	tests/fixtures/witness/tide-transaction.toml:532

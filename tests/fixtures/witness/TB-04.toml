@@ -1,0 +1,81 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-04-a"
+fact = "TB-04"
+expected = true
+note = "正例：七闸全过，派单成立。"
+[case.assign]
+Tb_Dispatches = ["d1"]
+[[case.fn]]
+name = "tb.dispatched"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.lint_pass"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.circuit_tripped"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "tb.backend_in_set"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.probe_green"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.work_pass"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.site_free"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.lease_ok"
+args = ["d1"]
+value = true
+
+[[case]]
+id = "C-TB-04-b"
+fact = "TB-04"
+expected = false
+note = "反例：探活红着还派了单——闸未全过。"
+[case.assign]
+Tb_Dispatches = ["d1"]
+[[case.fn]]
+name = "tb.dispatched"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.lint_pass"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.circuit_tripped"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "tb.backend_in_set"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.probe_green"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "tb.work_pass"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.site_free"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "tb.lease_ok"
+args = ["d1"]
+value = true

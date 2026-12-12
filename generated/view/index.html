@@ -1,4 +1,4 @@
-<!-- source: identities@40a2b7ed17937640 template@vt:38adb09820f40e06 -->
+<!-- source: identities@bd80733c788883e0 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@40a2b7ed17937640 template@vt:38adb09820f40e06 · 公式 309 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@bd80733c788883e0 template@vt:38adb09820f40e06 · 公式 315 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>309</div><div class=k>公式</div></div>
+<div class=card><div class='n '>315</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>309</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>315</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>309</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>315</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -604,6 +604,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-316'><td><code>M-316</code></td><td>路径面四清单非空且绝对：禁读根／临时可写根／字面量可写白名单非空且逐个绝对路径；法源根写禁正则非空——缺一即整册拒载。执法点＝shell_sandbox.py 的 _validate／_subpath_clause／_literal_clause／_law_deny_clauses；行为钉＝test_shell_isolation.py 的 test_broken_policy_fails_closed／test_dev_null_write_allowed／test_law_policy_write_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SHP-04"><code>SHP-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-317'><td><code>M-317</code></td><td>bwrap 按册装配：命名空间全断、系统面只读绑定、工作区与临时目录可写绑定、法源根只读绑定排在可写绑定之后。执法点＝shell_sandbox.py 的 _bwrap_argv／build_plan；诚实项＝Linux 侧 argv 零行为钉（现有考题只在 macOS 真跑）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SHP-05"><code>SHP-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-318'><td><code>M-318</code></td><td>两面分离：模型面进 OS 级沙箱；验收面不套模型沙箱但仍走验收白名单环境与墙钟钳。执法点＝devices.py 的 shell／shell_sandbox.py 的 run_sandboxed／rlimit_preexec；行为钉＝test_shell_isolation.py 的 test_accept_face_still_runs／test_accept_face_not_blocked_by_sandbox_unavailable／test_shell_jail.py 的 test_accept_face_exempt。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SHP-06"><code>SHP-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-319'><td><code>M-319</code></td><td>骨架槽位闭集：该型的必查节一个不缺、每节必含要素一个不少；缺节缺件即红，代报件不重复计红。执法点＝taskbook.py 的 lint／detect_slot／check_wordlist／check_redblue_cross／load_policy；行为钉＝test_taskbook.py 的 test_neg_missing_section_named／test_neg_nagging_wordlist_named／test_neg_missing_blocked_protocol_named／test_positive_book_zero_violations。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-01"><code>TB-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-320'><td><code>M-320</code></td><td>分型认型：认型结果必在册内分型，声明压信号、信号压缺省，三档不越序。执法点＝taskbook.py 的 resolve_type／load_policy（types 段）；行为钉＝test_taskbook.py 的 test_survey_type_detected／test_type_override_flag／test_neg_type_pointing_unknown_slot_rejected。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-02"><code>TB-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-321'><td><code>M-321</code></td><td>收口只核不并：七项检查项逐项皆绿才算过；close 只核验不动盘不合并（合并归 collect）。执法点＝taskbook.py 的 run_close_checks 与七件检查函数、cmd_close；行为钉＝test_taskbook.py 的 test_pos_five_checks_green／test_neg_exam_red_named／test_neg_supplement_not_done_named。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-03"><code>TB-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-322'><td><code>M-322</code></td><td>派单前闸全过：lint 硬闸、失败熔断、后端闭集、探活、判重、场位、租约七闸全过才建场；一闸不过即拒且不留半行账。执法点＝taskbook.py 的 dispatch／failure_circuit／plan_local_copies／child_env／load_policy（dispatch 段）；行为钉＝test_taskbook2.py 的 test_01_lint_red_refuses_dispatch／test_taskbook_openings.py 的 test_10_backend_kind_outside_closed_set_refuses。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-04"><code>TB-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-323'><td><code>M-323</code></td><td>运行账行闭集：必填字段一个不少、多余键一个不许（只认闭集与可选字段）、事件不出闭集；只追加不改旧行。执法点＝taskbook.py 的 load_runs／append_run_event／summarize_runs／load_policy（runs 段）；行为钉＝test_taskbook_openings.py 的 test_20_runs_append_then_read_back／test_22_runs_append_rejects_field_outside_closed_set／test_23_runs_append_rejects_broken_json。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-05"><code>TB-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-324'><td><code>M-324</code></td><td>判重闸只派一次：没派过放行，在跑／并发／读不清一律拒，已收者显式指到本键旧派单页才许重派，闸关则整闸旁路。执法点＝taskbook.py 的 work_gate／_work_sources／_work_emit_dispatch／load_policy（work 段）；行为钉＝test_page_ledger_work_gate.py 的 test_02_reworded_same_work_blocked_active／test_04_done_requires_rerun_of／test_06_corrupt_page_returns_to_human／test_12_flag_off_bypasses_gate。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-06"><code>TB-06</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

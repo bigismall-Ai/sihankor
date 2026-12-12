@@ -1,0 +1,55 @@
+# 任务书闸（派工前 lint、派单七闸、收口七核、运行账、判重闸）——判据住 core/law/taskbook-policy.toml。
+# 来历：清黄批第二批（R36-Y2）把 taskbook-policy 的六个黄牌判据段转成法条锚；六段在
+#   toolkit/devices/taskbook/src/taskbook.py 有顶层执法函数、在盘上有行为钉（见登记册 note）。
+# collect 段已有法条锚（LSE-05），本册不重复立法。
+
+[model]
+name = "taskbook"
+
+# ── TB-01 骨架槽位闭集律（对应 taskbook-policy/skeleton）─────────────────────
+[[formula]]
+fact_id = "TB-01"
+semantic_label = "骨架槽位闭集律"
+expression = "∀ s ∈ Tb_Specs . tb.skeleton_ok(s) ⟺ (∀ k ∈ tb.required_slots(tb.type_of(s)) . tb.slot_present(s, k) ∧ tb.slot_ok(s, k))"
+gloss = "骨架核：该型的必查节一个不缺，每节的必含要素一个不少；缺节缺件即红，代报件不重复计红。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── TB-02 分型认型律（对应 taskbook-policy/types）────────────────────────────
+[[formula]]
+fact_id = "TB-02"
+semantic_label = "分型认型律"
+expression = "∀ s ∈ Tb_Specs . tb.type_of(s) ∈ Tb_Types ∧ (tb.declared(s) ≠ Tb_None → tb.type_of(s) = tb.declared(s)) ∧ ((tb.declared(s) = Tb_None ∧ tb.signal(s) ≠ Tb_None) → tb.type_of(s) = tb.signal(s)) ∧ ((tb.declared(s) = Tb_None ∧ tb.signal(s) = Tb_None) → tb.type_of(s) = Tb_Default)"
+gloss = "认型：结果必是册内分型；书里声明压自动信号，自动信号压缺省——三档不越序，认不出按缺省查且如实报跳过项。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── TB-03 收口只核不并律（对应 taskbook-policy/close）───────────────────────
+[[formula]]
+fact_id = "TB-03"
+semantic_label = "收口只核不并律"
+expression = "∀ w ∈ Tb_Sites . tb.close_ok(w) ⟺ ((∀ c ∈ Tb_Checks . tb.check_ok(w, c)) ∧ ¬ tb.close_merges(w))"
+gloss = "收口闸：七项检查项逐项都过才算过；close 只核验、只报告，不动盘不合并——合并归 collect。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── TB-04 派单前闸全过律（对应 taskbook-policy/dispatch）─────────────────────
+[[formula]]
+fact_id = "TB-04"
+semantic_label = "派单前闸全过律"
+expression = "∀ d ∈ Tb_Dispatches . tb.dispatched(d) ⟺ (tb.lint_pass(d) ∧ ¬ tb.circuit_tripped(d) ∧ tb.backend_in_set(d) ∧ tb.probe_green(d) ∧ tb.work_pass(d) ∧ tb.site_free(d) ∧ tb.lease_ok(d))"
+gloss = "派单：lint 硬闸、失败熔断、后端闭集、探活、判重、场位、租约七闸全过才建场起会话；一闸不过即拒且不留半行账。"
+axiom_context = ["AX-PAIRING", "AX-HASH"]
+
+# ── TB-05 运行账行闭集律（对应 taskbook-policy/runs）────────────────────────
+[[formula]]
+fact_id = "TB-05"
+semantic_label = "运行账行闭集律"
+expression = "∀ r ∈ Tb_Runs . tb.row_closed(r) ⟺ (Tb_Fields ⊆ tb.fields_of(r) ∧ tb.fields_of(r) ⊆ (Tb_Fields ∪ Tb_Optional) ∧ tb.event_of(r) ∈ Tb_Events)"
+gloss = "运行账：必填字段一个不少、多余键一个不许（只认闭集与声明的可选字段）、事件不出闭集；只追加不改旧行。"
+axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]
+
+# ── TB-06 判重闸只派一次律（对应 taskbook-policy/work）──────────────────────
+[[formula]]
+fact_id = "TB-06"
+semantic_label = "判重闸只派一次律"
+expression = "∀ s ∈ Tb_Specs . tb.work_pass(s) ⟺ (tb.gate_off(s) ∨ tb.status_none(s) ∨ (tb.status_done(s) ∧ tb.rerun_target_ok(s)))"
+gloss = "判重：同一件活只派一次——没派过放行，在跑／并发／读不清一律拒；已收的默认拒，显式指到本键旧派单页才许重派；闸关则整闸旁路。"
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]

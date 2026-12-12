@@ -1,0 +1,73 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-01-a"
+fact = "TB-01"
+expected = true
+note = "正例：该型必查两节皆在且要素齐，骨架合形。"
+[case.assign]
+Tb_Specs = ["s1"]
+[[case.fn]]
+name = "tb.skeleton_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tb.type_of"
+args = ["s1"]
+value = "bugfix"
+[[case.fn]]
+name = "tb.required_slots"
+args = ["bugfix"]
+value = ["sec", "test"]
+[[case.fn]]
+name = "tb.slot_present"
+args = ["s1", "sec"]
+value = true
+[[case.fn]]
+name = "tb.slot_ok"
+args = ["s1", "sec"]
+value = true
+[[case.fn]]
+name = "tb.slot_present"
+args = ["s1", "test"]
+value = true
+[[case.fn]]
+name = "tb.slot_ok"
+args = ["s1", "test"]
+value = true
+
+[[case]]
+id = "C-TB-01-b"
+fact = "TB-01"
+expected = false
+note = "反例：必查节要素不齐却仍标合形。"
+[case.assign]
+Tb_Specs = ["s1"]
+[[case.fn]]
+name = "tb.skeleton_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tb.type_of"
+args = ["s1"]
+value = "bugfix"
+[[case.fn]]
+name = "tb.required_slots"
+args = ["bugfix"]
+value = ["sec", "test"]
+[[case.fn]]
+name = "tb.slot_present"
+args = ["s1", "sec"]
+value = true
+[[case.fn]]
+name = "tb.slot_ok"
+args = ["s1", "sec"]
+value = true
+[[case.fn]]
+name = "tb.slot_present"
+args = ["s1", "test"]
+value = true
+[[case.fn]]
+name = "tb.slot_ok"
+args = ["s1", "test"]
+value = false

@@ -1,0 +1,47 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-02-a"
+fact = "TB-02"
+expected = true
+note = "正例：声明与认型一致（声明压信号），三档不越序。"
+[case.assign]
+Tb_Specs = ["s1"]
+Tb_Types = ["bugfix", "survey"]
+Tb_None = "none"
+Tb_Default = "bugfix"
+[[case.fn]]
+name = "tb.type_of"
+args = ["s1"]
+value = "survey"
+[[case.fn]]
+name = "tb.declared"
+args = ["s1"]
+value = "survey"
+[[case.fn]]
+name = "tb.signal"
+args = ["s1"]
+value = "bugfix"
+
+[[case]]
+id = "C-TB-02-b"
+fact = "TB-02"
+expected = false
+note = "反例：书里声明 survey 却认成 bugfix——越序认型。"
+[case.assign]
+Tb_Specs = ["s1"]
+Tb_Types = ["bugfix", "survey"]
+Tb_None = "none"
+Tb_Default = "bugfix"
+[[case.fn]]
+name = "tb.type_of"
+args = ["s1"]
+value = "bugfix"
+[[case.fn]]
+name = "tb.declared"
+args = ["s1"]
+value = "survey"
+[[case.fn]]
+name = "tb.signal"
+args = ["s1"]
+value = "bugfix"

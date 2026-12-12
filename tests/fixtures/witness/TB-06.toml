@@ -1,0 +1,57 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-06-a"
+fact = "TB-06"
+expected = true
+note = "正例：没派过（状态无）放行。"
+[case.assign]
+Tb_Specs = ["s1"]
+[[case.fn]]
+name = "tb.work_pass"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tb.gate_off"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tb.status_none"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tb.status_done"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tb.rerun_target_ok"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-TB-06-b"
+fact = "TB-06"
+expected = false
+note = "反例：同一件活在跑却放行——判重失效。"
+[case.assign]
+Tb_Specs = ["s1"]
+[[case.fn]]
+name = "tb.work_pass"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "tb.gate_off"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tb.status_none"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tb.status_done"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "tb.rerun_target_ok"
+args = ["s1"]
+value = false

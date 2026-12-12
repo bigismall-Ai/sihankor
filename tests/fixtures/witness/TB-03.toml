@@ -1,0 +1,51 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-03-a"
+fact = "TB-03"
+expected = true
+note = "正例：七项检查项全过且只核不并，收口合形。"
+[case.assign]
+Tb_Sites = ["w1"]
+Tb_Checks = ["c1", "c2"]
+[[case.fn]]
+name = "tb.close_ok"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "tb.check_ok"
+args = ["w1", "c1"]
+value = true
+[[case.fn]]
+name = "tb.check_ok"
+args = ["w1", "c2"]
+value = true
+[[case.fn]]
+name = "tb.close_merges"
+args = ["w1"]
+value = false
+
+[[case]]
+id = "C-TB-03-b"
+fact = "TB-03"
+expected = false
+note = "反例：close 动了盘（合并）却仍标收口过。"
+[case.assign]
+Tb_Sites = ["w1"]
+Tb_Checks = ["c1", "c2"]
+[[case.fn]]
+name = "tb.close_ok"
+args = ["w1"]
+value = true
+[[case.fn]]
+name = "tb.check_ok"
+args = ["w1", "c1"]
+value = true
+[[case.fn]]
+name = "tb.check_ok"
+args = ["w1", "c2"]
+value = true
+[[case.fn]]
+name = "tb.close_merges"
+args = ["w1"]
+value = true

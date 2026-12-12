@@ -2830,3 +2830,59 @@ note = "两面分离：模型面（inherit_env=False）进 OS 级沙箱；验收
 enforcers = ["engine/runtime/sihruntime/devices.py:shell", "engine/runtime/sihruntime/shell_sandbox.py:run_sandboxed", "engine/runtime/sihruntime/shell_sandbox.py:rlimit_preexec"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批第二批（R36-Y2）：taskbook-policy 执法登记条目（原草稿照落地）。
+
+[[entry]]
+fact_id = "TB-01"
+book = "taskbook.toml"
+status = "pure_law"
+note = "骨架槽位闭集：该型必查节全在场、各节必含要素齐，缺节缺件即红（covered_by 与反模式代报件不重复计红）。执法点＝taskbook.py:lint（L525，逐槽认场与要素核 L551-575）＋taskbook.py:detect_slot（L417）＋taskbook.py:check_wordlist（L491，词表自陈豁免）＋taskbook.py:check_redblue_cross（L503）＋taskbook.py:load_policy（L102，槽位／反模式装载校验 L114-190）；行为钉＝test_taskbook.py::LintNegativeTest::test_neg_missing_section_named（L114）／test_neg_missing_ruling_quote_named（L120）／test_neg_nagging_wordlist_named（L126）／test_neg_exam_without_red_marker_named（L138）／test_neg_missing_blocked_protocol_named（L144）／LintPositiveTest::test_positive_book_zero_violations（L83）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:lint", "toolkit/devices/taskbook/src/taskbook.py:detect_slot", "toolkit/devices/taskbook/src/taskbook.py:check_wordlist", "toolkit/devices/taskbook/src/taskbook.py:check_redblue_cross", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "TB-02"
+book = "taskbook.toml"
+status = "pure_law"
+note = "分型认型：结果必落册内分型集，声明压信号、信号压缺省，三档不越序。执法点＝taskbook.py:resolve_type（L442，声明正则 L452-456、在场信号 L457-467、缺省 L468）＋taskbook.py:load_policy（L102，types 段校验 L142-160：default 在册、各型必查节点名在册、信号点未登记者拒）；行为钉＝test_taskbook.py::TypePartitionTest::test_survey_type_detected（L168）／test_survey_book_not_flagged_missing_construction_slots（L172）／test_survey_book_still_checked_on_its_own_slots（L178）／test_type_override_flag（L184）／PolicyLoadTest::test_neg_type_pointing_unknown_slot_rejected（L225）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:resolve_type", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "TB-03"
+book = "taskbook.toml"
+status = "pure_law"
+note = "收口只核不并：检查项逐项皆绿才算过，close 只核验报告、不改盘不合并（合并归 collect）。执法点＝taskbook.py:run_close_checks（L2617，按 kind 逐项派发、不识别的 kind 直接红）＋check_commits（L913）＋check_exam_run（L976）＋check_leak_screen（L1082）＋check_gates_twice（L1240）＋check_supplement（L1303）＋check_commit_prefix（L1354）＋check_prediction_reconcile（L2754）＋taskbook.py:cmd_close（L1379，逐项打印＋合计红数、只出回执）；行为钉＝test_taskbook.py::CloseGateTest::test_pos_five_checks_green（L341）／test_neg_no_exam_file_in_diff_named（L350）／test_neg_exam_red_named（L358）／test_neg_supplement_not_done_named（L366）／test_neg_commit_prefix_named（L377）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:run_close_checks", "toolkit/devices/taskbook/src/taskbook.py:check_commits", "toolkit/devices/taskbook/src/taskbook.py:check_exam_run", "toolkit/devices/taskbook/src/taskbook.py:check_leak_screen", "toolkit/devices/taskbook/src/taskbook.py:check_gates_twice", "toolkit/devices/taskbook/src/taskbook.py:check_supplement", "toolkit/devices/taskbook/src/taskbook.py:check_commit_prefix", "toolkit/devices/taskbook/src/taskbook.py:cmd_close"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "TB-04"
+book = "taskbook.toml"
+status = "pure_law"
+note = "派单前闸全过：lint 硬闸、失败熔断、后端闭集、探活、work 判重、场位空闲、租约预核七闸全过才建场起会话，任一不过即拒且不建场不落账。执法点＝taskbook.py:dispatch（L2446，熔断 L2462、lint 硬闸 L2469-2473、后端闭集与探活 L2475-2488、work 闸 L2489、场位与租约 L2531-2551）＋taskbook.py:failure_circuit（L2281，只数 expired、merged 豁免）＋taskbook.py:plan_local_copies（L2359，拷贝闭集与禁拷件）＋taskbook.py:child_env（L2410，子进程环境清洗）＋taskbook.py:load_policy（L102，二阶三段装载即验 L231-350）；行为钉＝test_taskbook2.py::Taskbook2DispatchTest::test_01_lint_red_refuses_dispatch（L111）／test_02_good_spec_builds_site_and_ledger（L125）＋test_taskbook_openings.py::DispatchBackendPolicyTest::test_10_backend_kind_outside_closed_set_refuses（L78）／test_11_missing_backend_policy_refuses（L88）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:dispatch", "toolkit/devices/taskbook/src/taskbook.py:failure_circuit", "toolkit/devices/taskbook/src/taskbook.py:plan_local_copies", "toolkit/devices/taskbook/src/taskbook.py:child_env", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "TB-05"
+book = "taskbook.toml"
+status = "pure_law"
+note = "运行账行闭集：必填字段一个不少、多键一个不多（只认闭集与声明的可选字段）、事件不出闭集，只追加不改史行。执法点＝taskbook.py:load_runs（L2204，逐行验多键／缺键／事件越集）＋taskbook.py:append_run_event（L2240，写前先验字段闭集与事件闭集、只追加）＋taskbook.py:summarize_runs（L2309，按事件型计数现算）＋taskbook.py:load_policy（L102，[runs] 段校验 L337-349：events／fields 非空且无重复字段）；行为钉＝test_taskbook_openings.py::RunsLedgerFaceTest::test_20_runs_append_then_read_back（L100）／test_21_runs_summary_reports_by_event_and_runs（L110）／test_22_runs_append_rejects_field_outside_closed_set（L121）／test_23_runs_append_rejects_broken_json（L129）／test_24_runs_reads_missing_ledger_as_empty（L135）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:load_runs", "toolkit/devices/taskbook/src/taskbook.py:append_run_event", "toolkit/devices/taskbook/src/taskbook.py:summarize_runs", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "TB-06"
+book = "taskbook.toml"
+status = "pure_law"
+note = "判重闸只派一次：闸关旁路，或 none 放行，或 done 且显式 rerun_of 指到本键既有派单页；active／conflict 拒并点对方，unknown 退人（fail-closed）；goal／action 两槽只许复用骨架在册槽位。执法点＝taskbook.py:work_gate（L1796，三源缺项 L1836、none／active／conflict／done／unknown 五态 L1855-1867）＋taskbook.py:_work_sources（L1745，目标行窄提取＋意图哈希＋验收槽取正文）＋taskbook.py:_work_emit_dispatch（L1973）＋taskbook.py:load_policy（L102，[work] 段校验 L351-390：闸形闭集、槽位在册、哈希长、outcomes ⊆ 事件闭集）；行为钉＝test_page_ledger_work_gate.py::DispatchPageTest::test_01_dispatch_emits_work_dispatch_page（L201）／ActiveGateTest::test_02_reworded_same_work_blocked_active（L230）／DoneGateTest::test_04_done_requires_rerun_of（L256）／ConflictGateTest::test_05_conflict_names_both_sides（L298）／UnknownGateTest::test_06_corrupt_page_returns_to_human（L318）／FailClosedSourceTest::test_07_missing_goal_line_rejected（L336）／GateOffTest::test_12_flag_off_bypasses_gate（L438）"
+enforcers = ["toolkit/devices/taskbook/src/taskbook.py:work_gate", "toolkit/devices/taskbook/src/taskbook.py:_work_sources", "toolkit/devices/taskbook/src/taskbook.py:_work_emit_dispatch", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

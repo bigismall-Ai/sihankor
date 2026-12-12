@@ -1,0 +1,47 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-TB-05-a"
+fact = "TB-05"
+expected = true
+note = "正例：必填齐、只多一个声明可选键、事件在闭集，行合形。"
+[case.assign]
+Tb_Runs = ["r1"]
+Tb_Fields = ["id", "event"]
+Tb_Optional = ["note"]
+Tb_Events = ["start", "end"]
+[[case.fn]]
+name = "tb.row_closed"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "tb.fields_of"
+args = ["r1"]
+value = ["id", "event", "note"]
+[[case.fn]]
+name = "tb.event_of"
+args = ["r1"]
+value = "start"
+
+[[case]]
+id = "C-TB-05-b"
+fact = "TB-05"
+expected = false
+note = "反例：缺必填字段却仍标行合形。"
+[case.assign]
+Tb_Runs = ["r1"]
+Tb_Fields = ["id", "event"]
+Tb_Optional = ["note"]
+Tb_Events = ["start", "end"]
+[[case.fn]]
+name = "tb.row_closed"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "tb.fields_of"
+args = ["r1"]
+value = ["id"]
+[[case.fn]]
+name = "tb.event_of"
+args = ["r1"]
+value = "start"

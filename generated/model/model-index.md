@@ -1,4 +1,4 @@
-<!-- source: ledger@c9c68ddfb887507c -->
+<!-- source: ledger@c4422962977b000a -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -293,6 +293,12 @@
 - SHP-04｜路径面四清单非空且绝对｜alpha_normalized｜`∀ p ∈ shp_Policies . shp.paths_ok(p) ⟺ (shp.nonempty(shp.denied_read_roots(p)) ∧ shp.nonempty(shp.temp_roots(p)) ∧ shp.all_absolute(shp.temp_roots(p)) ∧ shp.all_absolute(shp.write_allow_literals(p)) ∧ shp.nonempty(shp.immutable_law_regexes(p)))`｜人话：〔缺〕｜公理：｜回指：←M-316
 - SHP-05｜bwrap按册装配｜alpha_normalized｜`∀ p ∈ shp_Policies . ∀ w ∈ shp_Workspaces . shp.bwrap_ok(p, w) ⟺ (shp.unshared(shp.argv(p, w)) ∧ shp.rw_bound(shp.argv(p, w), w) ∧ shp.ro_bound(shp.argv(p, w)) ∧ shp.law_readonly(shp.argv(p, w)))`｜人话：〔缺〕｜公理：｜回指：←M-317
 - SHP-06｜两面分离｜alpha_normalized｜`∀ p ∈ shp_Policies . ∀ f ∈ shp_Faces . shp.face_ok(p, f) ⟺ ((f = shp_model → shp.in_sandbox(p, f)) ∧ (f = shp_accept → (¬ shp.in_sandbox(p, f) ∧ shp.wall_clamped(p, f))))`｜人话：〔缺〕｜公理：｜回指：←M-318
+- TB-01｜骨架槽位闭集律｜alpha_normalized｜`∀ s ∈ Tb_Specs . tb.skeleton_ok(s) ⟺ (∀ k ∈ tb.required_slots(tb.type_of(s)) . tb.slot_present(s, k) ∧ tb.slot_ok(s, k))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-319
+- TB-02｜分型认型律｜alpha_normalized｜`∀ s ∈ Tb_Specs . tb.type_of(s) ∈ Tb_Types ∧ (tb.declared(s) ≠ Tb_None → tb.type_of(s) = tb.declared(s)) ∧ ((tb.declared(s) = Tb_None ∧ tb.signal(s) ≠ Tb_None) → tb.type_of(s) = tb.signal(s)) ∧ ((tb.declared(s) = Tb_None ∧ tb.signal(s) = Tb_None) → tb.type_of(s) = Tb_Default)`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-320
+- TB-03｜收口只核不并律｜alpha_normalized｜`∀ w ∈ Tb_Sites . tb.close_ok(w) ⟺ ((∀ c ∈ Tb_Checks . tb.check_ok(w, c)) ∧ ¬ tb.close_merges(w))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-321
+- TB-04｜派单前闸全过律｜alpha_normalized｜`∀ d ∈ Tb_Dispatches . tb.dispatched(d) ⟺ (tb.lint_pass(d) ∧ ¬ tb.circuit_tripped(d) ∧ tb.backend_in_set(d) ∧ tb.probe_green(d) ∧ tb.work_pass(d) ∧ tb.site_free(d) ∧ tb.lease_ok(d))`｜人话：〔缺〕｜公理：AX-PAIRING、AX-HASH｜回指：←M-322
+- TB-05｜运行账行闭集律｜alpha_normalized｜`∀ r ∈ Tb_Runs . tb.row_closed(r) ⟺ (Tb_Fields ⊆ tb.fields_of(r) ∧ tb.fields_of(r) ⊆ (Tb_Fields ∪ Tb_Optional) ∧ tb.event_of(r) ∈ Tb_Events)`｜人话：〔缺〕｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-323
+- TB-06｜判重闸只派一次律｜alpha_normalized｜`∀ s ∈ Tb_Specs . tb.work_pass(s) ⟺ (tb.gate_off(s) ∨ tb.status_none(s) ∨ (tb.status_done(s) ∧ tb.rerun_target_ok(s)))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-324
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
 - THM-03｜失败的潮无痕｜alpha_normalized｜`(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071
