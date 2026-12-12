@@ -1,11 +1,15 @@
 # 整册单一有限模型 —— agent-runtime（整册模型·非单条场景）
 #
 # 一件模型＝一套有限域（[domains]）＋一套自由变量赋值（[assign]）＋一套解释表（[[fn]]）。
-# 声明并逐条复算：本册 44 条公式（含 10 条跨书父公式）在同一有限模型下同时为真。
+# 声明并逐条复算：本册 51 条公式（含 10 条跨书父公式、7 条语义闸段 AGT-47..53）在同一有限模型下同时为真。
 #
 # 世界观（人话）：一个运行中的代理 a1 在一轮 t1 里干活——开工、调工具、记账、走章程；
 # 另有若干「异常路径」谓词（取消、静默、超预算、陈旧）取正常值。数值都取了具体数，
 # 布尔/集合谓词逐项解释。这是「存在一个模型」的证据，不是「全部情形都如此」的证明。
+#
+# 语义闸七段（AGT-47..53）另起一个有限小世界：两个闸（一装载一缺席）、两个查询
+# （一个完备一个缺件被拦）、两座桥（一在盘一起不来）、一个影子档意图、一行闸账——
+# 七个域都非空，全称量词逐元素落地复算，不靠空域白真。
 #
 # 已知法源缺陷（本模型能成立的前提，报告里点名）：符号 effect 在 AGT-10 当布尔谓词
 # （有副作用），在 AGT-42/44 当效果集合（⊆/≠）。本模型靠把 AGT-10 的 d 赋成与
@@ -57,6 +61,27 @@ impl_max = 4
 nil = "nil"
 none = "none"
 pass = "pass"
+
+# ---- AGT-47..53（语义闸七段）：闭集与整域以「有限表」给值 ----
+sg_Gates = ["g1", "g2"]
+sg_Queries = ["q1", "q2"]
+sg_Fields = ["f1", "f2"]
+sg_Modes = ["read", "observe"]
+sg_mode = "read"
+sg_ObserveSet = ["observe"]
+"sg.bench_calibrated" = false
+sg_Readings = ["rd1"]
+sg_ReadingSet = ["rd1"]
+sg_Actions = ["pass", "hold"]
+sg_Roles = ["pass", "hold"]
+sg_Bridges = ["br1", "br2"]
+sg_AbsentKinds = ["no_python"]
+sg_ChatActions = ["shadow", "act"]
+sg_absent_value = "absent"
+sg_Intents = ["it1"]
+sg_Rows = ["rw1"]
+sg_LedgerFields = ["k1", "k2", "k3"]
+sg_RequiredKeys = ["k1"]
 
 [domains]
 a = ["a0"]
@@ -957,3 +982,191 @@ value = "rdoc0"
 name = "hash"
 args = ["rdoc0"]
 value = "hdoc1"
+
+# ---- AGT-47..53：语义闸七段（段名/缺席口径、缺件、读数闭集、动作闭集、桥在盘、影子席、闸账键集）
+# 世界观：两个闸——g1 装载（段名与两条口径齐），g2 未装载（只留一行缺席）；
+# 两个查询——q1 该查的项一个没要求即完备，q2 缺 f1 被拦、只点名真缺的 f1；
+# 两座桥——br1 脚本与解释器都在盘（起得来），br2 解释器缺席（理由落在闭集）；
+# 一个影子档意图 it1（前后同席、判定落在 chat 动作闭集）；一行闸账 rw1（键集落字段闭集、只追加）。
+[[fn]]
+name = "sg.loaded"
+args = ["g1"]
+value = true
+[[fn]]
+name = "sg.chat_section"
+args = ["g1"]
+value = true
+[[fn]]
+name = "sg.tower_note"
+args = ["g1"]
+value = true
+[[fn]]
+name = "sg.policy_note"
+args = ["g1"]
+value = true
+[[fn]]
+name = "sg.absent_only"
+args = ["g1"]
+value = false
+[[fn]]
+name = "sg.loaded"
+args = ["g2"]
+value = false
+[[fn]]
+name = "sg.chat_section"
+args = ["g2"]
+value = false
+[[fn]]
+name = "sg.tower_note"
+args = ["g2"]
+value = false
+[[fn]]
+name = "sg.policy_note"
+args = ["g2"]
+value = false
+[[fn]]
+name = "sg.absent_only"
+args = ["g2"]
+value = true
+
+[[fn]]
+name = "sg.complete"
+args = ["q1"]
+value = true
+[[fn]]
+name = "sg.holds"
+args = ["q1"]
+value = false
+[[fn]]
+name = "sg.required"
+args = ["q1", "f1"]
+value = false
+[[fn]]
+name = "sg.required"
+args = ["q1", "f2"]
+value = false
+[[fn]]
+name = "sg.present"
+args = ["q1", "f1"]
+value = false
+[[fn]]
+name = "sg.present"
+args = ["q1", "f2"]
+value = false
+[[fn]]
+name = "sg.absent"
+args = ["q1", "f1"]
+value = false
+[[fn]]
+name = "sg.absent"
+args = ["q1", "f2"]
+value = false
+[[fn]]
+name = "sg.complete"
+args = ["q2"]
+value = false
+[[fn]]
+name = "sg.holds"
+args = ["q2"]
+value = true
+[[fn]]
+name = "sg.required"
+args = ["q2", "f1"]
+value = true
+[[fn]]
+name = "sg.required"
+args = ["q2", "f2"]
+value = false
+[[fn]]
+name = "sg.present"
+args = ["q2", "f1"]
+value = false
+[[fn]]
+name = "sg.present"
+args = ["q2", "f2"]
+value = false
+[[fn]]
+name = "sg.absent"
+args = ["q2", "f1"]
+value = true
+[[fn]]
+name = "sg.absent"
+args = ["q2", "f2"]
+value = false
+
+[[fn]]
+name = "sg.reported"
+args = ["rd1"]
+value = true
+
+[[fn]]
+name = "sg.action_of"
+args = ["q1"]
+value = "pass"
+[[fn]]
+name = "sg.action_of"
+args = ["q2"]
+value = "hold"
+
+[[fn]]
+name = "sg.started"
+args = ["br1"]
+value = true
+[[fn]]
+name = "sg.on_disk"
+args = ["br1"]
+value = true
+[[fn]]
+name = "sg.python_present"
+args = ["br1"]
+value = true
+[[fn]]
+name = "sg.absent_kind"
+args = ["br1"]
+value = "no_python"
+[[fn]]
+name = "sg.started"
+args = ["br2"]
+value = false
+[[fn]]
+name = "sg.on_disk"
+args = ["br2"]
+value = true
+[[fn]]
+name = "sg.python_present"
+args = ["br2"]
+value = false
+[[fn]]
+name = "sg.absent_kind"
+args = ["br2"]
+value = "no_python"
+
+[[fn]]
+name = "sg.shadow"
+args = ["it1"]
+value = true
+[[fn]]
+name = "sg.seat_after"
+args = ["it1"]
+value = "s1"
+[[fn]]
+name = "sg.seat_before"
+args = ["it1"]
+value = "s1"
+[[fn]]
+name = "sg.decision"
+args = ["it1"]
+value = "shadow"
+[[fn]]
+name = "sg.reads_max"
+args = ["it1"]
+value = false
+
+[[fn]]
+name = "sg.row_keys"
+args = ["rw1"]
+value = ["k1", "k2"]
+[[fn]]
+name = "sg.append_only"
+args = ["rw1"]
+value = true
