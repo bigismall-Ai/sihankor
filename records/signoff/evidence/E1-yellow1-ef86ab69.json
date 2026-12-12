@@ -1,0 +1,1691 @@
+{
+  "basis": {
+    "evidence_digest": "ed:04906797c95e6b55",
+    "facts": 297,
+    "identities_stable": 269
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:e546876d73a2ff80",
+      "fact_id": "AGT-47",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:9b4ebfb98806d8fa",
+      "fact_id": "AGT-48",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:cd04f57d62f0062c",
+      "fact_id": "AGT-49",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2ddbb53a772df023",
+      "fact_id": "AGT-50",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:87967ddd31342796",
+      "fact_id": "AGT-51",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:b120ddcbfe954679",
+      "fact_id": "AGT-52",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:fc0d48ae2d9ecd30",
+      "fact_id": "AGT-53",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:ca99fc72d0ee0333",
+      "fact_id": "FBP-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2d4bac258abb1154",
+      "fact_id": "FBP-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff64884c6e520dff",
+      "fact_id": "FBP-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:51e69727eef0512e",
+      "fact_id": "FBP-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:ab175d9f3fea870d",
+      "fact_id": "FBP-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:3c015607e74e2d70",
+      "fact_id": "FBP-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:6cb11a62aaa1082d",
+      "fact_id": "FBP-07",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:74da4230eb86b96a",
+      "fact_id": "RBL-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:fecc909e368205fa",
+      "fact_id": "RBL-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:d376fc3f4ae4d0c9",
+      "fact_id": "RBL-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:49ed22b545ade6a1",
+      "fact_id": "RBL-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:6732c8d996f32b69",
+      "fact_id": "RBL-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:26f92c10c855351d",
+      "fact_id": "RBL-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:601a7855144f1f1a",
+      "fact_id": "RBL-07",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:28dd9a409331a654",
+      "fact_id": "SGN-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:6b82059edb1d354b",
+      "fact_id": "SGN-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:70d285c0d0691c1d",
+      "fact_id": "SGN-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:b6cc99f517d86ee6",
+      "fact_id": "SGN-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:57cadab36a03b4cd",
+      "fact_id": "SGN-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:b983aab54b90a5a4",
+      "fact_id": "SGN-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:03b00675003e385d",
+      "fact_id": "SGN-07",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:bfa561d1ac9b2b06",
+      "fact_id": "symbols:fb.admissible",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c20a3675f21963bf",
+      "fact_id": "symbols:fb.admit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:186dfe481c530f8e",
+      "fact_id": "symbols:fb.anchor_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a9359f40216f2e96",
+      "fact_id": "symbols:fb.bucket_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6313556469396064",
+      "fact_id": "symbols:fb.candidate_only",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:876b27b3211db68e",
+      "fact_id": "symbols:fb.cap_positive",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f99bd14d25f3942a",
+      "fact_id": "symbols:fb.closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:72fa64f7eb7d075f",
+      "fact_id": "symbols:fb.discarded",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a9291b181ccc01c1",
+      "fact_id": "symbols:fb.enqueue_allowed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e221cf08c3b4ab6e",
+      "fact_id": "symbols:fb.enqueued",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5e7243d5dc7dd32e",
+      "fact_id": "symbols:fb.events_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fb410b8c584e1de9",
+      "fact_id": "symbols:fb.executed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff5c1477d22e4934",
+      "fact_id": "symbols:fb.explicit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1697dcdb8e54ae05",
+      "fact_id": "symbols:fb.fact_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:809b31614e778313",
+      "fact_id": "symbols:fb.fold_states",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d0b4833bbfc389e3",
+      "fact_id": "symbols:fb.human_sign_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:11c0c644914ed662",
+      "fact_id": "symbols:fb.instrument_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:bc2e1fc3e9aa7548",
+      "fact_id": "symbols:fb.keys_closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:82bf8766f02e58c4",
+      "fact_id": "symbols:fb.law_anchor",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2f9f88c7b00f2d93",
+      "fact_id": "symbols:fb.legal_event",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1f71f1033108d22c",
+      "fact_id": "symbols:fb.no_verdict_keys",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ee068c921707099d",
+      "fact_id": "symbols:fb.phase",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f3931d2a97ae23ba",
+      "fact_id": "symbols:fb.predecessors_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a69bdd0ed4e75078",
+      "fact_id": "symbols:fb.prev_kind_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d3447f5efab149c0",
+      "fact_id": "symbols:fb.promoted",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6783686e187eeb78",
+      "fact_id": "symbols:fb.quote_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:25e85afaa6c99cc3",
+      "fact_id": "symbols:fb.review_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b6873aab472a9610",
+      "fact_id": "symbols:fb.ruling_signed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e0868308891f3bd2",
+      "fact_id": "symbols:fb.three_needles",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:de7270abeca7d817",
+      "fact_id": "symbols:rb.absent_kind",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a6f6c2ee2bdd0395",
+      "fact_id": "symbols:rb.absent_row",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:18f0af874f8e89d6",
+      "fact_id": "symbols:rb.appears_in",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:03168ece0b541da2",
+      "fact_id": "symbols:rb.backend",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7a6d1a2305e6e327",
+      "fact_id": "symbols:rb.body_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d10601b7acf56a20",
+      "fact_id": "symbols:rb.book_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fa69efb7744b31e4",
+      "fact_id": "symbols:rb.bucket",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d21e4b9e3bf68235",
+      "fact_id": "symbols:rb.compose",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:66a9aa65564af299",
+      "fact_id": "symbols:rb.digest",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:159949dbc2a0f015",
+      "fact_id": "symbols:rb.marked",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b7f6d0a5712f8239",
+      "fact_id": "symbols:rb.ok_row",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:9efd1ef05d4e7e5f",
+      "fact_id": "symbols:rb.one_call",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:527122f6c4d08f0d",
+      "fact_id": "symbols:rb.preamble_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:66d9bf4716cb0a2c",
+      "fact_id": "symbols:rb.prev_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff9f388d78abc770",
+      "fact_id": "symbols:rb.probe_dead",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:36d52a8c2ac96b87",
+      "fact_id": "symbols:rb.probe_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1c7400d40a7c5a91",
+      "fact_id": "symbols:rb.prompt_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5264672774f800e2",
+      "fact_id": "symbols:rb.rc",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:436195e76e8b851c",
+      "fact_id": "symbols:rb.recorded_both",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4471171f5693fae7",
+      "fact_id": "symbols:rb.row_hash",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:cb5dc55881c6ca4a",
+      "fact_id": "symbols:rb.same_text",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f757face1bed5ba6",
+      "fact_id": "symbols:rb.session_distinct",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:788f6ceee43cdf94",
+      "fact_id": "symbols:rb.spec_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6ce0ae79a7049072",
+      "fact_id": "symbols:rb.task_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a140e5026928e500",
+      "fact_id": "symbols:rb.written_blue",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fa15c5f3a8240a9a",
+      "fact_id": "symbols:rb.written_diff",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:926005de4edc318b",
+      "fact_id": "symbols:rb.written_red",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:66811035ba5d1421",
+      "fact_id": "symbols:sg.absent",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b5b1d2f3b6392119",
+      "fact_id": "symbols:sg.absent_kind",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:156baa8889242b5c",
+      "fact_id": "symbols:sg.absent_only",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8ef42bf6c79d49cf",
+      "fact_id": "symbols:sg.action_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:20f034e4cc2cb901",
+      "fact_id": "symbols:sg.append_only",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:20e7d8cf0aeab9c3",
+      "fact_id": "symbols:sg.bench_calibrated",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d5a24694697501cb",
+      "fact_id": "symbols:sg.chat_section",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7db8f789963d69c9",
+      "fact_id": "symbols:sg.complete",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0c28e6d0d94748db",
+      "fact_id": "symbols:sg.decision",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d62c7cdce96c8cf2",
+      "fact_id": "symbols:sg.holds",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3d5a323794b2484b",
+      "fact_id": "symbols:sg.loaded",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1b4a09e251ec4228",
+      "fact_id": "symbols:sg.on_disk",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:90ffda7e6bac09df",
+      "fact_id": "symbols:sg.policy_note",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:741db2b10eb232ff",
+      "fact_id": "symbols:sg.present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:577bb5dd08d1f8d0",
+      "fact_id": "symbols:sg.python_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:cae1444703c8b182",
+      "fact_id": "symbols:sg.reads_max",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d42bcabc03f7e845",
+      "fact_id": "symbols:sg.reported",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1d5e17100adf128b",
+      "fact_id": "symbols:sg.required",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e386b76a85c21e29",
+      "fact_id": "symbols:sg.row_keys",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b80b68166239ea97",
+      "fact_id": "symbols:sg.seat_after",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:941a0376e236676e",
+      "fact_id": "symbols:sg.seat_before",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3b952778616687b7",
+      "fact_id": "symbols:sg.shadow",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:45ff231f7888967d",
+      "fact_id": "symbols:sg.started",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:bf4f312ea1410014",
+      "fact_id": "symbols:sg.tower_note",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ebe2ac124c1fad8a",
+      "fact_id": "symbols:sgn.allowed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:75cd594521b7f420",
+      "fact_id": "symbols:sgn.delegated",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:668670a95b4dda56",
+      "fact_id": "symbols:sgn.digest",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:816a20b089411e3a",
+      "fact_id": "symbols:sgn.disp",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ca07efa9cf7ce77a",
+      "fact_id": "symbols:sgn.hash_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:87cd9a7ccd0ac123",
+      "fact_id": "symbols:sgn.kinds",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:108d1e2f923bfbdf",
+      "fact_id": "symbols:sgn.ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7c33552c3ada51e1",
+      "fact_id": "symbols:sgn.section_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a5ec5fe47ac82960",
+      "fact_id": "symbols:sgn.signed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2c6503e8edabe927",
+      "fact_id": "symbols:sgn.tier",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:04906797c95e6b55",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-47",
+          "AGT-48",
+          "AGT-49",
+          "AGT-50",
+          "AGT-51",
+          "AGT-52",
+          "AGT-53",
+          "FBP-01",
+          "FBP-02",
+          "FBP-03",
+          "FBP-04",
+          "FBP-05",
+          "FBP-06",
+          "FBP-07",
+          "RBL-01",
+          "RBL-02",
+          "RBL-03",
+          "RBL-04",
+          "RBL-05",
+          "RBL-06",
+          "RBL-07",
+          "SGN-01",
+          "SGN-02",
+          "SGN-03",
+          "SGN-04",
+          "SGN-05",
+          "SGN-06",
+          "SGN-07"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-47 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-48 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-49 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-50 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-51 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-52 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-53 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "FBP-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RBL-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SGN-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 28,
+        "total_edges": 199
+      },
+      "expected_false": {
+        "count": 28,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-47",
+            "id": "C-AGT-47-b",
+            "note": "反例：装上了却缺塔缺席口径。"
+          },
+          {
+            "fact": "AGT-48",
+            "id": "C-AGT-48-b",
+            "note": "反例：缺项却报完备。"
+          },
+          {
+            "fact": "AGT-49",
+            "id": "C-AGT-49-b",
+            "note": "反例：宣称已校准却仍停只出读数那一档。"
+          },
+          {
+            "fact": "AGT-50",
+            "id": "C-AGT-50-b",
+            "note": "反例：判定取了闭集外的动作名。"
+          },
+          {
+            "fact": "AGT-51",
+            "id": "C-AGT-51-b",
+            "note": "反例：解释器不在盘却报桥已起。"
+          },
+          {
+            "fact": "AGT-52",
+            "id": "C-AGT-52-b",
+            "note": "反例：缺席行里落了最大分。"
+          },
+          {
+            "fact": "AGT-53",
+            "id": "C-AGT-53-b",
+            "note": "反例：行里带了闭集外的键。"
+          },
+          {
+            "fact": "FBP-01",
+            "id": "C-FBP-01-b",
+            "note": "反例：法器锚缺，准入不成立。"
+          },
+          {
+            "fact": "FBP-02",
+            "id": "C-FBP-02-b",
+            "note": "反例：项键越闭集，许可不成立。"
+          },
+          {
+            "fact": "FBP-03",
+            "id": "C-FBP-03-b",
+            "note": "反例：注册后直跳兑现，判红。"
+          },
+          {
+            "fact": "FBP-04",
+            "id": "C-FBP-04-b",
+            "note": "反例：采纳却直接改册，人签面不成立。"
+          },
+          {
+            "fact": "FBP-05",
+            "id": "C-FBP-05-b",
+            "note": "反例：现势与折叠结果不一致。"
+          },
+          {
+            "fact": "FBP-06",
+            "id": "C-FBP-06-b",
+            "note": "反例：只有隐式承载，闭账不成立。"
+          },
+          {
+            "fact": "FBP-07",
+            "id": "C-FBP-07-b",
+            "note": "反例：三针不齐，政策件整份拒载。"
+          },
+          {
+            "fact": "RBL-01",
+            "id": "C-RBL-01-b",
+            "note": "反例：闭集里那个后端没带调用形状。"
+          },
+          {
+            "fact": "RBL-02",
+            "id": "C-RBL-02-b",
+            "note": "反例：本席书里出现对方标记。"
+          },
+          {
+            "fact": "RBL-03",
+            "id": "C-RBL-03-b",
+            "note": "反例：实际提示掺了别的段落。"
+          },
+          {
+            "fact": "RBL-04",
+            "id": "C-RBL-04-b",
+            "note": "反例：红独有那号被塞进蓝桶。"
+          },
+          {
+            "fact": "RBL-05",
+            "id": "C-RBL-05-b",
+            "note": "反例：改过行体，哈希对不上。"
+          },
+          {
+            "fact": "RBL-06",
+            "id": "C-RBL-06-b",
+            "note": "反例：后端没探到却记成超时。"
+          },
+          {
+            "fact": "RBL-07",
+            "id": "C-RBL-07-b",
+            "note": "反例：差异表没落盘。"
+          },
+          {
+            "fact": "SGN-01",
+            "id": "C-SGN-01-b",
+            "note": "反例：处置落在闭集外。"
+          },
+          {
+            "fact": "SGN-02",
+            "id": "C-SGN-02-b",
+            "note": "反例：判读面多出一个不在闭集的信号。"
+          },
+          {
+            "fact": "SGN-03",
+            "id": "C-SGN-03-b",
+            "note": "反例：种类越出该档容许集。"
+          },
+          {
+            "fact": "SGN-04",
+            "id": "C-SGN-04-b",
+            "note": "反例：正文改了一字，摘要对不上。"
+          },
+          {
+            "fact": "SGN-05",
+            "id": "C-SGN-05-b",
+            "note": "反例：七件里有一件没过。"
+          },
+          {
+            "fact": "SGN-06",
+            "id": "C-SGN-06-b",
+            "note": "反例：热集处置落在三值外。"
+          },
+          {
+            "fact": "SGN-07",
+            "id": "C-SGN-07-b",
+            "note": "反例：禁区对象被范围授权越权代签。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-47：added 从 None 改成 'si:355e7d29e1286715'",
+          "AGT-48：added 从 None 改成 'si:5c4e817d7393d08f'",
+          "AGT-49：added 从 None 改成 'si:74a5c62b43c17efe'",
+          "AGT-50：added 从 None 改成 'si:09374f6bf238db45'",
+          "AGT-51：added 从 None 改成 'si:3c29aad834a1a6fa'",
+          "AGT-52：added 从 None 改成 'si:20a1431f0fec3af6'",
+          "AGT-53：added 从 None 改成 'si:95fdb0da06926222'",
+          "FBP-01：added 从 None 改成 'si:cb0ae814ed439a7e'",
+          "FBP-02：added 从 None 改成 'si:d729ee023fa0372a'",
+          "FBP-03：added 从 None 改成 'si:c0bd0070c9ea67a5'",
+          "FBP-04：added 从 None 改成 'si:2883bc9e5906a79c'",
+          "FBP-05：added 从 None 改成 'si:211d2f719d3efb45'",
+          "FBP-06：added 从 None 改成 'si:4e147d4b57b8f03a'",
+          "FBP-07：added 从 None 改成 'si:5c922b6a41caaaee'",
+          "RBL-01：added 从 None 改成 'si:7b773ea571b6a588'",
+          "RBL-02：added 从 None 改成 'si:abc1956e95135074'",
+          "RBL-03：added 从 None 改成 'si:5e129825871a1b6a'",
+          "RBL-04：added 从 None 改成 'si:39b1e5d8c260d875'",
+          "RBL-05：added 从 None 改成 'si:d0022bb8ce5c7650'",
+          "RBL-06：added 从 None 改成 'si:00d638f3d5df89d9'",
+          "RBL-07：added 从 None 改成 'si:1536550b80615540'",
+          "SGN-01：added 从 None 改成 'si:b7f425dd7ee89702'",
+          "SGN-02：added 从 None 改成 'si:0f55efa77c7a79d7'",
+          "SGN-03：added 从 None 改成 'si:e9ce4bf747614a8b'",
+          "SGN-04：added 从 None 改成 'si:f6b6f5298cb31bfd'",
+          "SGN-05：added 从 None 改成 'si:12d8459472071932'",
+          "SGN-06：added 从 None 改成 'si:4f27c7fb349249f2'",
+          "SGN-07：added 从 None 改成 'si:b2c03ea1adb887fb'",
+          "符号 fb.admissible：新增",
+          "符号 fb.admissible：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.admissible', 'note': '政策件准入（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 fb.admit：新增",
+          "符号 fb.admit：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.admit', 'note': '三针齐备即准入（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.anchor_of：新增",
+          "符号 fb.anchor_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.anchor_of', 'note': '反哺项的锚面引文（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 fb.bucket_ok：新增",
+          "符号 fb.bucket_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.bucket_ok', 'note': '分桶落在四桶闭集内（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.candidate_only：新增",
+          "符号 fb.candidate_only：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.candidate_only', 'note': '只产待签候选件（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.cap_positive：新增",
+          "符号 fb.cap_positive：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.cap_positive', 'note': '每批上限为正整数（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 fb.closed：新增",
+          "符号 fb.closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.closed', 'note': '对表闭账（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.discarded：新增",
+          "符号 fb.discarded：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.discarded', 'note': '出泊·废弃（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.enqueue_allowed：新增",
+          "符号 fb.enqueue_allowed：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.enqueue_allowed', 'note': '入清单许可（只追加＋有界）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 fb.enqueued：新增",
+          "符号 fb.enqueued：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.enqueued', 'note': '该项已入清单（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.events_of：新增",
+          "符号 fb.events_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.events_of', 'note': '该项事件集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 fb.executed：新增",
+          "符号 fb.executed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.executed', 'note': '兑现事件（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.explicit：新增",
+          "符号 fb.explicit：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.explicit', 'note': '执法面显式承载（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.fact_of：新增",
+          "符号 fb.fact_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.fact_of', 'note': '反哺项所指法条（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 fb.fold_states：新增",
+          "符号 fb.fold_states：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.fold_states', 'note': '事件账折叠现算（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id -> id'}",
+          "符号 fb.human_sign_ok：新增",
+          "符号 fb.human_sign_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.human_sign_ok', 'note': '人签面成立（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.instrument_ok：新增",
+          "符号 fb.instrument_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.instrument_ok', 'note': '针二·器械（路径:节号在盘）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.keys_closed：新增",
+          "符号 fb.keys_closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.keys_closed', 'note': '项键不出闭集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.law_anchor：新增",
+          "符号 fb.law_anchor：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.law_anchor', 'note': '针一·法条锚（在册＋引文逐字）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.legal_event：新增",
+          "符号 fb.legal_event：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.legal_event', 'note': '事件型合法（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.no_verdict_keys：新增",
+          "符号 fb.no_verdict_keys：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.no_verdict_keys', 'note': '项内无裁决文键（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 fb.phase：新增",
+          "符号 fb.phase：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.phase', 'note': '项现势（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 fb.predecessors_of：新增",
+          "符号 fb.predecessors_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.predecessors_of', 'note': '上一事件型允许的前驱集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 fb.prev_kind_of：新增",
+          "符号 fb.prev_kind_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fb.prev_kind_of', 'note': '上一事件的型（registered/parked/…）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 fb.promoted：新增",
+          "符号 fb.promoted：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.promoted', 'note': '出泊·采纳（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.quote_present：新增",
+          "符号 fb.quote_present：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.quote_present', 'note': '引文逐字仍在块内（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content'}",
+          "符号 fb.review_ok：新增",
+          "符号 fb.review_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.review_ok', 'note': '针三·审阅档在盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.ruling_signed：新增",
+          "符号 fb.ruling_signed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.ruling_signed', 'note': '挂已签发裁定件（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 fb.three_needles：新增",
+          "符号 fb.three_needles：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'fb.three_needles', 'note': '三针在册且必齐（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 rb.absent_kind：新增",
+          "符号 rb.absent_kind：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.absent_kind', 'note': '缺席理由（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 rb.absent_row：新增",
+          "符号 rb.absent_row：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.absent_row', 'note': '该行缺席（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.appears_in：新增",
+          "符号 rb.appears_in：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.appears_in', 'note': '标记在本席书里出现（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.backend：新增",
+          "符号 rb.backend：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.backend', 'note': '该单所用后端（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 rb.body_of：新增",
+          "符号 rb.body_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.body_of', 'note': '该行规范行体（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.book_of：新增",
+          "符号 rb.book_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.book_of', 'note': '本席任务书全文（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.bucket：新增",
+          "符号 rb.bucket：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.bucket', 'note': '该击号所落桶（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 rb.compose：新增",
+          "符号 rb.compose：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'function', 'name': 'rb.compose', 'note': '两段文本相接（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content -> content'}",
+          "符号 rb.digest：新增",
+          "符号 rb.digest：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.digest', 'note': '该行哈希（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.marked：新增",
+          "符号 rb.marked：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.marked', 'note': '输出含凭证标记（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.ok_row：新增",
+          "符号 rb.ok_row：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.ok_row', 'note': '该行成功（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.one_call：新增",
+          "符号 rb.one_call：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.one_call', 'note': '该席恰一次调用（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.preamble_of：新增",
+          "符号 rb.preamble_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.preamble_of', 'note': '本席抬头全文（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.prev_of：新增",
+          "符号 rb.prev_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.prev_of', 'note': '该行前指针（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.probe_dead：新增",
+          "符号 rb.probe_dead：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.probe_dead', 'note': '探活失败（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.probe_ok：新增",
+          "符号 rb.probe_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.probe_ok', 'note': '后端带零 token 探活（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.prompt_of：新增",
+          "符号 rb.prompt_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.prompt_of', 'note': '喂给后端的提示全文（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.rc：新增",
+          "符号 rb.rc：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.rc', 'note': '该行返回码（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 rb.recorded_both：新增",
+          "符号 rb.recorded_both：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.recorded_both', 'note': '两席原始输出各一份录音（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.row_hash：新增",
+          "符号 rb.row_hash：<row> 从 None 改成 {'arity': 3, 'defined_in': '', 'kind': 'function', 'name': 'rb.row_hash', 'note': '前指针＋任务＋行体算哈希（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content -> content -> content'}",
+          "符号 rb.same_text：新增",
+          "符号 rb.same_text：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.same_text', 'note': '两稿该号正文逐字相同（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.session_distinct：新增",
+          "符号 rb.session_distinct：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.session_distinct', 'note': '该席会话与对方不同（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.spec_ok：新增",
+          "符号 rb.spec_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.spec_ok', 'note': '后端带调用形状（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.task_of：新增",
+          "符号 rb.task_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rb.task_of', 'note': '该行任务号（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 rb.written_blue：新增",
+          "符号 rb.written_blue：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.written_blue', 'note': '蓝稿已落盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.written_diff：新增",
+          "符号 rb.written_diff：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.written_diff', 'note': '差异表已落盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 rb.written_red：新增",
+          "符号 rb.written_red：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'rb.written_red', 'note': '红稿已落盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.absent：新增",
+          "符号 sg.absent：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.absent', 'note': '拦截时点名该项缺（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.absent_kind：新增",
+          "符号 sg.absent_kind：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.absent_kind', 'note': '桥缺席理由（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.absent_only：新增",
+          "符号 sg.absent_only：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.absent_only', 'note': '只留一行如实记（不冒充读数）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.action_of：新增",
+          "符号 sg.action_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.action_of', 'note': '该卷面判定所取动作名（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.append_only：新增",
+          "符号 sg.append_only：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.append_only', 'note': '该行只追加（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.bench_calibrated：新增",
+          "符号 sg.bench_calibrated：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.bench_calibrated', 'note': '宣称已校准（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 sg.chat_section：新增",
+          "符号 sg.chat_section：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.chat_section', 'note': '判据段名在场（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.complete：新增",
+          "符号 sg.complete：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.complete', 'note': '卷面完备（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.decision：新增",
+          "符号 sg.decision：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.decision', 'note': 'chat 腿判定值（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.holds：新增",
+          "符号 sg.holds：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.holds', 'note': '闸拦（hold）（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.loaded：新增",
+          "符号 sg.loaded：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.loaded', 'note': '闸装载得了（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.on_disk：新增",
+          "符号 sg.on_disk：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.on_disk', 'note': 'runner 脚本在盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.policy_note：新增",
+          "符号 sg.policy_note：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.policy_note', 'note': '政策缺席口径在场（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.present：新增",
+          "符号 sg.present：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.present', 'note': '该项在场（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.python_present：新增",
+          "符号 sg.python_present：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.python_present', 'note': '解释器在盘（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.reads_max：新增",
+          "符号 sg.reads_max：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.reads_max', 'note': '该行落了最大分（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.reported：新增",
+          "符号 sg.reported：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.reported', 'note': '该项被报告（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.required：新增",
+          "符号 sg.required：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.required', 'note': '该项在该卷面必查（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.row_keys：新增",
+          "符号 sg.row_keys：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.row_keys', 'note': '该行键集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 sg.seat_after：新增",
+          "符号 sg.seat_after：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.seat_after', 'note': '闸后拆解席（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.seat_before：新增",
+          "符号 sg.seat_before：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sg.seat_before', 'note': '闸前拆解席（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sg.shadow：新增",
+          "符号 sg.shadow：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.shadow', 'note': '影子档（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.started：新增",
+          "符号 sg.started：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.started', 'note': '桥已起（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sg.tower_note：新增",
+          "符号 sg.tower_note：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sg.tower_note', 'note': '塔缺席口径在场（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sgn.allowed：新增",
+          "符号 sgn.allowed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sgn.allowed', 'note': '该档容许的种类集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 sgn.delegated：新增",
+          "符号 sgn.delegated：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sgn.delegated', 'note': '该对象被代签（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sgn.digest：新增",
+          "符号 sgn.digest：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'function', 'name': 'sgn.digest', 'note': '包 p 第 k 件摘要（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content -> content'}",
+          "符号 sgn.disp：新增",
+          "符号 sgn.disp：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sgn.disp', 'note': '该变更集所得处置（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sgn.hash_of：新增",
+          "符号 sgn.hash_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sgn.hash_of', 'note': '内容哈希（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content'}",
+          "符号 sgn.kinds：新增",
+          "符号 sgn.kinds：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sgn.kinds', 'note': '该事件的变更种类集（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 sgn.ok：新增",
+          "符号 sgn.ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'sgn.ok', 'note': '第 i 件判过（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 sgn.section_of：新增",
+          "符号 sgn.section_of：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'function', 'name': 'sgn.section_of', 'note': '包 p 第 k 件正文（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content -> content'}",
+          "符号 sgn.signed：新增",
+          "符号 sgn.signed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sgn.signed', 'note': '该事件已落账（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 sgn.tier：新增",
+          "符号 sgn.tier：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'sgn.tier', 'note': '该事件的档位（R36-Y 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-47",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-48",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-49",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-50",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-51",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-52",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "AGT-53",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "FBP-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RBL-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SGN-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:938403910cf828c6",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

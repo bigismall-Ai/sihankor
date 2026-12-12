@@ -1,0 +1,1650 @@
+{
+  "basis": {
+    "evidence_digest": "ed:2226b405f566598d",
+    "facts": 320,
+    "identities_stable": 297
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:c90e7419061a9e96",
+      "fact_id": "MRV-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:bd81fc6f6d9f9892",
+      "fact_id": "MRV-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:d3073d27013784da",
+      "fact_id": "MRV-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:47f26630fbc261b1",
+      "fact_id": "MRV-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:e9fa3ed060a9bac6",
+      "fact_id": "MRV-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2bec03097b5ec5a0",
+      "fact_id": "MRV-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:573421e7f008ae02",
+      "fact_id": "SEAT-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:e78820c20abbf914",
+      "fact_id": "SEAT-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:51257828698e6d04",
+      "fact_id": "SEAT-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:9fcb402fe7234c25",
+      "fact_id": "SEAT-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:105e378c5ab2ebd7",
+      "fact_id": "SEAT-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:3637135c1747a115",
+      "fact_id": "SHP-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:b0b439b25de08c82",
+      "fact_id": "SHP-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:78f17e69231544d1",
+      "fact_id": "SHP-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2fde44b402cc83f4",
+      "fact_id": "SHP-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:fd1d007d6e3a417a",
+      "fact_id": "SHP-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff55ac499f8480fd",
+      "fact_id": "SHP-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:a2248896d27c8b15",
+      "fact_id": "TB-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2717fb9d857fbd93",
+      "fact_id": "TB-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:f671822eea1cf869",
+      "fact_id": "TB-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:d5ae1589891269d8",
+      "fact_id": "TB-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:15d10982bf9f0be6",
+      "fact_id": "TB-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:c7ea93dfc9479d4e",
+      "fact_id": "TB-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:1e8ed74264faeb75",
+      "fact_id": "symbols:Mr_LowOn",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3e8b6819a82674cd",
+      "fact_id": "symbols:mr.all_reasons_cited",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b16871fb8376c1a6",
+      "fact_id": "symbols:mr.conf",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0be0296c5b6ed548",
+      "fact_id": "symbols:mr.conf_low",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:69d8c1bc8bc76522",
+      "fact_id": "symbols:mr.escalate",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0b65e48ddb57ef48",
+      "fact_id": "symbols:mr.exit_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8b3c1eca60bb0e76",
+      "fact_id": "symbols:mr.hash16_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8bf089ae47366279",
+      "fact_id": "symbols:mr.head_fixed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:39179b54f4a9cd37",
+      "fact_id": "symbols:mr.head_type",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3e49ef1b776734b4",
+      "fact_id": "symbols:mr.human_verdict_blank",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:80f6d7615e977cba",
+      "fact_id": "symbols:mr.ledger_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a9568db7b7af0e09",
+      "fact_id": "symbols:mr.lines_over",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:facd2947ce531781",
+      "fact_id": "symbols:mr.material_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f8fa6829c8a82b68",
+      "fact_id": "symbols:mr.msg_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:97425b9486687680",
+      "fact_id": "symbols:mr.one_row",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:042998e1d4bab888",
+      "fact_id": "symbols:mr.provider_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a27611877ecd2b44",
+      "fact_id": "symbols:mr.sample_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b652ab9181291bbe",
+      "fact_id": "symbols:mr.seat_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3f9f386f0ef06c05",
+      "fact_id": "symbols:mr.seat_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5af61fe6836c58c6",
+      "fact_id": "symbols:mr.section_order_kept",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3bbe9fe29a21ae46",
+      "fact_id": "symbols:mr.shape_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:de9787ebc407b755",
+      "fact_id": "symbols:mr.six_sections",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:37f1a90ba0948558",
+      "fact_id": "symbols:mr.touches_prefix",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c9df1b8959732f31",
+      "fact_id": "symbols:mr.verdict",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4ccb5318fcc3c48c",
+      "fact_id": "symbols:seat.absent_named",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7f8dd68f26acb092",
+      "fact_id": "symbols:seat.access_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:db1277ce4bb12ff9",
+      "fact_id": "symbols:seat.auth_failed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:10d05290a4cfac74",
+      "fact_id": "symbols:seat.dispatch_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b09a5400431f2754",
+      "fact_id": "symbols:seat.forbidden_clear",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:148b0fb040470b42",
+      "fact_id": "symbols:seat.key_expired",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:275b54dcf94b4296",
+      "fact_id": "symbols:seat.key_invalid",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:df53a43f3aab9313",
+      "fact_id": "symbols:seat.models_typed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:9190190f11578e0a",
+      "fact_id": "symbols:seat.probe_result",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:86fd948c32733e21",
+      "fact_id": "symbols:seat.protocol_closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3db11c298e29ab21",
+      "fact_id": "symbols:seat.reason_named",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:bbb222e4dd6f1016",
+      "fact_id": "symbols:seat.refs_registered",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f52b2462640948cc",
+      "fact_id": "symbols:seat.rejected",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3688d85049d17070",
+      "fact_id": "symbols:seat.required_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:092ebf211fd81e50",
+      "fact_id": "symbols:seat.resolved",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d6c67e19fbaf0052",
+      "fact_id": "symbols:seat.retired_absent",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4d5720f47ea6448f",
+      "fact_id": "symbols:seat.roles_closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:325bd606bc30f539",
+      "fact_id": "symbols:seat.seat_count",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d1be06bff2b620bc",
+      "fact_id": "symbols:seat.segment_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6e3959a452d9009b",
+      "fact_id": "symbols:seat.single_table",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b5f0b3634da86a40",
+      "fact_id": "symbols:seat.source_closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:be9856f0b65fdd55",
+      "fact_id": "symbols:seat.table_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5e6ec6da538b8ea1",
+      "fact_id": "symbols:seat.zero",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e6b536efcc812ed9",
+      "fact_id": "symbols:shp.all_absolute",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:83da917d8d384d98",
+      "fact_id": "symbols:shp.all_positive",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e4ad4de834542009",
+      "fact_id": "symbols:shp.argv",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:24c89f1b21cc6a9a",
+      "fact_id": "symbols:shp.available",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fbd9621cf25f93cb",
+      "fact_id": "symbols:shp.backend_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8c7b0dfcc83e960b",
+      "fact_id": "symbols:shp.bwrap_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fbd014e8925fc3d7",
+      "fact_id": "symbols:shp.denied_read_roots",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b315555597606a7b",
+      "fact_id": "symbols:shp.exceeds",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f011c9cbcd4862c0",
+      "fact_id": "symbols:shp.expanded",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5607df44c515258e",
+      "fact_id": "symbols:shp.face_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff4144d95f9a23bc",
+      "fact_id": "symbols:shp.five_keys",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:86235a45797f6b7c",
+      "fact_id": "symbols:shp.home_read_denied",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e3a4f105116287d6",
+      "fact_id": "symbols:shp.immutable_law_regexes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:43151695d9800490",
+      "fact_id": "symbols:shp.in_sandbox",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:09da420dca8c9ccf",
+      "fact_id": "symbols:shp.killed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4766b2516c0d213b",
+      "fact_id": "symbols:shp.law_readonly",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f196e6521a9950e4",
+      "fact_id": "symbols:shp.law_write_denied",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a09c7e69a05b03d2",
+      "fact_id": "symbols:shp.limits_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:daabe150eb6ba741",
+      "fact_id": "symbols:shp.network_denied",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8a61eb2f4e934208",
+      "fact_id": "symbols:shp.nonempty",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:cb898a2e8f07a3b0",
+      "fact_id": "symbols:shp.paths_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0a45a6d8872374e4",
+      "fact_id": "symbols:shp.platform_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f642aa791d41ac7e",
+      "fact_id": "symbols:shp.profile_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:990ba7868bb588ec",
+      "fact_id": "symbols:shp.ro_bound",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c2d907c89d20749e",
+      "fact_id": "symbols:shp.rw_bound",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2005e0a360535986",
+      "fact_id": "symbols:shp.temp_roots",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:35180245dd2f8c4c",
+      "fact_id": "symbols:shp.unshared",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c43922450f524700",
+      "fact_id": "symbols:shp.wall_clamped",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2e91eafefe943ebe",
+      "fact_id": "symbols:shp.write_allow_literals",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3a0416d434ed1471",
+      "fact_id": "symbols:tb.backend_in_set",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6d8fb911de3ec8f9",
+      "fact_id": "symbols:tb.check_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fbaf114800b8b426",
+      "fact_id": "symbols:tb.circuit_tripped",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0da324790712b531",
+      "fact_id": "symbols:tb.close_merges",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3d3d5e224997c0e9",
+      "fact_id": "symbols:tb.close_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c0185004d5b9df3e",
+      "fact_id": "symbols:tb.declared",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e7e098796736f063",
+      "fact_id": "symbols:tb.dispatched",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6f862409ac163ba2",
+      "fact_id": "symbols:tb.event_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:22763b58d78f9cd4",
+      "fact_id": "symbols:tb.fields_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4fe69ee01b0fc623",
+      "fact_id": "symbols:tb.gate_off",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c91c8dcfdf34eeff",
+      "fact_id": "symbols:tb.lease_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d1754d2b69a3d0da",
+      "fact_id": "symbols:tb.lint_pass",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2bb47fd06f1aaab1",
+      "fact_id": "symbols:tb.probe_green",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e48ffc0265753a0b",
+      "fact_id": "symbols:tb.required_slots",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4cd7008e9d0a91e3",
+      "fact_id": "symbols:tb.rerun_target_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:57330efdee80589f",
+      "fact_id": "symbols:tb.row_closed",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c64c6ddb0e7f2c29",
+      "fact_id": "symbols:tb.signal",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f332b3fd63a6130c",
+      "fact_id": "symbols:tb.site_free",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:659cf4e8688cfbe6",
+      "fact_id": "symbols:tb.skeleton_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7920203e87af0410",
+      "fact_id": "symbols:tb.slot_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:cf0ef35410899255",
+      "fact_id": "symbols:tb.slot_present",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:74fcf38dd5e9249a",
+      "fact_id": "symbols:tb.status_done",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:96c35af3e3f13860",
+      "fact_id": "symbols:tb.status_none",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:33988169b14ffb49",
+      "fact_id": "symbols:tb.type_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:db3d44761a7d36c2",
+      "fact_id": "symbols:tb.work_pass",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:2226b405f566598d",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "MRV-01",
+          "MRV-02",
+          "MRV-03",
+          "MRV-04",
+          "MRV-05",
+          "MRV-06",
+          "SEAT-01",
+          "SEAT-02",
+          "SEAT-03",
+          "SEAT-04",
+          "SEAT-05",
+          "SHP-01",
+          "SHP-02",
+          "SHP-03",
+          "SHP-04",
+          "SHP-05",
+          "SHP-06",
+          "TB-01",
+          "TB-02",
+          "TB-03",
+          "TB-04",
+          "TB-05",
+          "TB-06"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "MRV-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SEAT-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SEAT-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SEAT-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SEAT-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SEAT-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "SHP-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "TB-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 23,
+        "total_edges": 199
+      },
+      "expected_false": {
+        "count": 23,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "MRV-01",
+            "id": "C-MRV-01-b",
+            "note": "反例：判值越出三值闭集却仍标出口合形——不合形。"
+          },
+          {
+            "fact": "MRV-02",
+            "id": "C-MRV-02-b",
+            "note": "反例：缺一节却仍标合形——不合形。"
+          },
+          {
+            "fact": "MRV-03",
+            "id": "C-MRV-03-b",
+            "note": "反例：首行不合形被拒，回样自身也不过模板——拒得不干净。"
+          },
+          {
+            "fact": "MRV-04",
+            "id": "C-MRV-04-b",
+            "note": "反例：另选了别家席位却仍标合形——不合形。"
+          },
+          {
+            "fact": "MRV-05",
+            "id": "C-MRV-05-b",
+            "note": "反例：人签实判列被代填、哈希缺位——影子期代判，不合形。"
+          },
+          {
+            "fact": "MRV-06",
+            "id": "C-MRV-06-b",
+            "note": "反例：三触发皆不成立却标升级——标记越权。"
+          },
+          {
+            "fact": "SEAT-01",
+            "id": "C-SEAT-01-b",
+            "note": "反例：带了协议禁带字段却仍标合形。"
+          },
+          {
+            "fact": "SEAT-02",
+            "id": "C-SEAT-02-b",
+            "note": "反例：还带着旧 [[seat]] 数组形却仍标合形。"
+          },
+          {
+            "fact": "SEAT-03",
+            "id": "C-SEAT-03-b",
+            "note": "反例：解析成却来源混源（不在闭集）——静默放行。"
+          },
+          {
+            "fact": "SEAT-04",
+            "id": "C-SEAT-04-b",
+            "note": "反例：鉴权失败却报了第四值，不归两值。"
+          },
+          {
+            "fact": "SEAT-05",
+            "id": "C-SEAT-05-b",
+            "note": "反例：派席表不在场却报了非零席位——克隆态教义破。"
+          },
+          {
+            "fact": "SHP-01",
+            "id": "C-SHP-01-b",
+            "note": "反例：缺一键却仍标可装——不合形。"
+          },
+          {
+            "fact": "SHP-02",
+            "id": "C-SHP-02-b",
+            "note": "反例：后端名不在矩阵却仍标放行——伪装支持。"
+          },
+          {
+            "fact": "SHP-03",
+            "id": "C-SHP-03-b",
+            "note": "反例：禁网条款缺位却仍标合形。"
+          },
+          {
+            "fact": "SHP-04",
+            "id": "C-SHP-04-b",
+            "note": "反例：临时可写根为空却仍标合形——面变形不许静默。"
+          },
+          {
+            "fact": "SHP-05",
+            "id": "C-SHP-05-b",
+            "note": "反例：法源根只读绑定缺位（册在箱内可改）却仍标合形。"
+          },
+          {
+            "fact": "SHP-06",
+            "id": "C-SHP-06-b",
+            "note": "反例：验收面被塞进模型沙箱却仍标合形——两面互串。"
+          },
+          {
+            "fact": "TB-01",
+            "id": "C-TB-01-b",
+            "note": "反例：必查节要素不齐却仍标合形。"
+          },
+          {
+            "fact": "TB-02",
+            "id": "C-TB-02-b",
+            "note": "反例：书里声明 survey 却认成 bugfix——越序认型。"
+          },
+          {
+            "fact": "TB-03",
+            "id": "C-TB-03-b",
+            "note": "反例：close 动了盘（合并）却仍标收口过。"
+          },
+          {
+            "fact": "TB-04",
+            "id": "C-TB-04-b",
+            "note": "反例：探活红着还派了单——闸未全过。"
+          },
+          {
+            "fact": "TB-05",
+            "id": "C-TB-05-b",
+            "note": "反例：缺必填字段却仍标行合形。"
+          },
+          {
+            "fact": "TB-06",
+            "id": "C-TB-06-b",
+            "note": "反例：同一件活在跑却放行——判重失效。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "MRV-01：added 从 None 改成 'si:bcc9b555bc249cbf'",
+          "MRV-02：added 从 None 改成 'si:408b81af892054e3'",
+          "MRV-03：added 从 None 改成 'si:9a90948a53a526dd'",
+          "MRV-04：added 从 None 改成 'si:c5e79bf42b57130a'",
+          "MRV-05：added 从 None 改成 'si:2d4dcce96df347a8'",
+          "MRV-06：added 从 None 改成 'si:e9d9841d85a95dc8'",
+          "SEAT-01：added 从 None 改成 'si:498732fd5286a2c0'",
+          "SEAT-02：added 从 None 改成 'si:feda630129305bbf'",
+          "SEAT-03：added 从 None 改成 'si:cad940a86e9fcfb7'",
+          "SEAT-04：added 从 None 改成 'si:89ac360082569350'",
+          "SEAT-05：added 从 None 改成 'si:5f865108be479491'",
+          "SHP-01：added 从 None 改成 'si:93ae475b350465e5'",
+          "SHP-02：added 从 None 改成 'si:317ded7d96a51447'",
+          "SHP-03：added 从 None 改成 'si:5100d8060c419ff3'",
+          "SHP-04：added 从 None 改成 'si:76bef57b66382a96'",
+          "SHP-05：added 从 None 改成 'si:e8ff2e9b5ea4a7d1'",
+          "SHP-06：added 从 None 改成 'si:c40dce36c837fc80'",
+          "TB-01：added 从 None 改成 'si:39322a71d7c55f8e'",
+          "TB-02：added 从 None 改成 'si:643e3c30eedb9fec'",
+          "TB-03：added 从 None 改成 'si:2d11287fe62f9da0'",
+          "TB-04：added 从 None 改成 'si:99ab1980623c2859'",
+          "TB-05：added 从 None 改成 'si:c9b23fb22e6f6d40'",
+          "TB-06：added 从 None 改成 'si:72162a9d0fb2e46a'",
+          "符号 Mr_LowOn：新增",
+          "符号 Mr_LowOn：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'predicate', 'name': 'Mr_LowOn', 'note': '低置信升级开关（政策件 escalate_triggers 的 confidence_low；开＝命题成立）。0 元命题，type 显式填 prop（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'prop'}",
+          "符号 mr.all_reasons_cited：新增",
+          "符号 mr.all_reasons_cited：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.all_reasons_cited', 'note': '每条依据皆带 diff 行引用（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.conf：新增",
+          "符号 mr.conf：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'mr.conf', 'note': '出口置信度（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 mr.conf_low：新增",
+          "符号 mr.conf_low：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.conf_low', 'note': '出口置信度为低档（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.escalate：新增",
+          "符号 mr.escalate：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.escalate', 'note': '升级线标记（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.exit_ok：新增",
+          "符号 mr.exit_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.exit_ok', 'note': '出口合形（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.hash16_ok：新增",
+          "符号 mr.hash16_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.hash16_ok', 'note': '行带模型原文缩写哈希（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.head_fixed：新增",
+          "符号 mr.head_fixed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.head_fixed', 'note': '固定句逐字在材料头（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.head_type：新增",
+          "符号 mr.head_type：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'mr.head_type', 'note': '首行类型词（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 mr.human_verdict_blank：新增",
+          "符号 mr.human_verdict_blank：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.human_verdict_blank', 'note': '人签实判列留空（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.ledger_ok：新增",
+          "符号 mr.ledger_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.ledger_ok', 'note': '影子账行合形（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.lines_over：新增",
+          "符号 mr.lines_over：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.lines_over', 'note': '材料行数超阈值（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.material_ok：新增",
+          "符号 mr.material_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.material_ok', 'note': '材料包合形（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.msg_ok：新增",
+          "符号 mr.msg_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.msg_ok', 'note': '提交说明首行合形（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.one_row：新增",
+          "符号 mr.one_row：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.one_row', 'note': '一次审阅恰一行（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.provider_present：新增",
+          "符号 mr.provider_present：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.provider_present', 'note': '现役席位已注入（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.sample_ok：新增",
+          "符号 mr.sample_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.sample_ok', 'note': '回样自身过同一模板（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.seat_of：新增",
+          "符号 mr.seat_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'mr.seat_of', 'note': '本单所用席位名（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 mr.seat_ok：新增",
+          "符号 mr.seat_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.seat_ok', 'note': '审阅席合形（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.section_order_kept：新增",
+          "符号 mr.section_order_kept：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.section_order_kept', 'note': '节序照政策件（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.shape_ok：新增",
+          "符号 mr.shape_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.shape_ok', 'note': '首行形过模板正则（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.six_sections：新增",
+          "符号 mr.six_sections：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.six_sections', 'note': '六节齐备（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.touches_prefix：新增",
+          "符号 mr.touches_prefix：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'mr.touches_prefix', 'note': '材料触碰法源路径前缀（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 mr.verdict：新增",
+          "符号 mr.verdict：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'mr.verdict', 'note': '出口判值（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 seat.absent_named：新增",
+          "符号 seat.absent_named：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.absent_named', 'note': '缺席如实点名（SEAT-05）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.access_present：新增",
+          "符号 seat.access_present：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.access_present', 'note': '接入件在场（SEAT-05）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.auth_failed：新增",
+          "符号 seat.auth_failed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.auth_failed', 'note': '探活落 401／403 鉴权失败面（SEAT-04）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.dispatch_ok：新增",
+          "符号 seat.dispatch_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': 'SEAT-02', 'kind': 'predicate', 'name': 'seat.dispatch_ok', 'note': '派席表准入（SEAT-02 左式；dispatch 段）。（R36-Y2 清黄批）', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.forbidden_clear：新增",
+          "符号 seat.forbidden_clear：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.forbidden_clear', 'note': '禁带字段不出现（SEAT-01；protocol_forbidden_fields）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.key_expired：新增",
+          "符号 seat.key_expired：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'function', 'name': 'seat.key_expired', 'note': '零元常量：探活结果「钥匙过期」（0 元函数位，type 取自 sorts 的 id；R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.key_invalid：新增",
+          "符号 seat.key_invalid：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'function', 'name': 'seat.key_invalid', 'note': '零元常量：探活结果「钥匙无效」（0 元函数位，type 取自 sorts 的 id；R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.models_typed：新增",
+          "符号 seat.models_typed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.models_typed', 'note': '模型子表值类型合规（SEAT-01；model_value_kinds）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.probe_result：新增",
+          "符号 seat.probe_result：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'seat.probe_result', 'note': '探活记录的结果值（SEAT-04）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 seat.protocol_closed：新增",
+          "符号 seat.protocol_closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.protocol_closed', 'note': '协议在 protocols 闭集内（SEAT-01）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.reason_named：新增",
+          "符号 seat.reason_named：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.reason_named', 'note': '缺席原因在闭集里被点名（SEAT-03；reason_of）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.refs_registered：新增",
+          "符号 seat.refs_registered：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.refs_registered', 'note': '引用落到接入件在册的段与模型（SEAT-02）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.rejected：新增",
+          "符号 seat.rejected：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.rejected', 'note': '装载拒（失败关闭）（SEAT-05）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.required_ok：新增",
+          "符号 seat.required_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.required_ok', 'note': '该协议必键齐（SEAT-01；required_by_protocol）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.resolved：新增",
+          "符号 seat.resolved：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.resolved', 'note': '接入段解析成（SEAT-03）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.retired_absent：新增",
+          "符号 seat.retired_absent：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.retired_absent', 'note': '旧 [[seat]] 数组形不在场（SEAT-02；retired_shape_field）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.roles_closed：新增",
+          "符号 seat.roles_closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.roles_closed', 'note': '角色不出 roles 闭集（SEAT-02）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.seat_count：新增",
+          "符号 seat.seat_count：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'seat.seat_count', 'note': '派席表席位条数（SEAT-05）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> count'}",
+          "符号 seat.segment_ok：新增",
+          "符号 seat.segment_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': 'SEAT-01', 'kind': 'predicate', 'name': 'seat.segment_ok', 'note': '接入段准入（SEAT-01 左式；segment 段）。（R36-Y2 清黄批）', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.single_table：新增",
+          "符号 seat.single_table：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.single_table', 'note': '只有一张 [seats] 映射表（SEAT-02）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.source_closed：新增",
+          "符号 seat.source_closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.source_closed', 'note': '端点来源与钥匙来源各落闭集（SEAT-03；sources／key_sources）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.table_present：新增",
+          "符号 seat.table_present：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'seat.table_present', 'note': '派席表在场（SEAT-05）。（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 seat.zero：新增",
+          "符号 seat.zero：<row> 从 None 改成 {'arity': 0, 'defined_in': '', 'kind': 'function', 'name': 'seat.zero', 'note': '零元常量：零席位（0 元函数位，type 取自 sorts 的 count；R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'count'}",
+          "符号 shp.all_absolute：新增",
+          "符号 shp.all_absolute：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.all_absolute', 'note': '清单内逐项为绝对路径（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 shp.all_positive：新增",
+          "符号 shp.all_positive：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.all_positive', 'note': '五上限值全为正整数（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.argv：新增",
+          "符号 shp.argv：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'function', 'name': 'shp.argv', 'note': '按册装配出的后端 argv（册、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id -> set id'}",
+          "符号 shp.available：新增",
+          "符号 shp.available：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.available', 'note': '后端可执行在盘可用（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.backend_of：新增",
+          "符号 shp.backend_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shp.backend_of', 'note': '册内某平台字面量对应的后端名（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.bwrap_ok：新增",
+          "符号 shp.bwrap_ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.bwrap_ok', 'note': 'bwrap argv 装配合格（册、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.denied_read_roots：新增",
+          "符号 shp.denied_read_roots：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shp.denied_read_roots', 'note': '册内禁读根清单（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 shp.exceeds：新增",
+          "符号 shp.exceeds：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.exceeds', 'note': '某次运行越过某册的上限（运行、册）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.expanded：新增",
+          "符号 shp.expanded：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.expanded', 'note': '模板占位符全替换（册、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.face_ok：新增",
+          "符号 shp.face_ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.face_ok', 'note': '两面边界合格（册、面）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.five_keys：新增",
+          "符号 shp.five_keys：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.five_keys', 'note': '五上限键齐备（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.home_read_denied：新增",
+          "符号 shp.home_read_denied：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.home_read_denied', 'note': '家目录树禁读（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.immutable_law_regexes：新增",
+          "符号 shp.immutable_law_regexes：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shp.immutable_law_regexes', 'note': '册内法源根写禁正则清单（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 shp.in_sandbox：新增",
+          "符号 shp.in_sandbox：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.in_sandbox', 'note': '某面进 OS 级沙箱（册、面）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.killed：新增",
+          "符号 shp.killed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.killed', 'note': '超限运行被杀组并报资源错（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.law_readonly：新增",
+          "符号 shp.law_readonly：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.law_readonly', 'note': '法源根只读绑定且在可写绑定之后（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 shp.law_write_denied：新增",
+          "符号 shp.law_write_denied：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.law_write_denied', 'note': '法源根写禁子句在后（册、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.limits_ok：新增",
+          "符号 shp.limits_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.limits_ok', 'note': '上限段可装载（五键齐且全为正）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.network_denied：新增",
+          "符号 shp.network_denied：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.network_denied', 'note': '默认禁网条款在册（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.nonempty：新增",
+          "符号 shp.nonempty：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.nonempty', 'note': '清单非空（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 shp.paths_ok：新增",
+          "符号 shp.paths_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.paths_ok', 'note': '路径面四清单合格（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.platform_ok：新增",
+          "符号 shp.platform_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.platform_ok', 'note': '平台矩阵放行模型 shell（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 shp.profile_ok：新增",
+          "符号 shp.profile_ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.profile_ok', 'note': 'profile 展开合格（册、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.ro_bound：新增",
+          "符号 shp.ro_bound：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.ro_bound', 'note': '系统面只读绑定（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 shp.rw_bound：新增",
+          "符号 shp.rw_bound：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.rw_bound', 'note': '工作区与临时目录可写绑定（argv、工作区）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id -> id'}",
+          "符号 shp.temp_roots：新增",
+          "符号 shp.temp_roots：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shp.temp_roots', 'note': '册内临时可写根清单（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 shp.unshared：新增",
+          "符号 shp.unshared：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.unshared', 'note': 'argv 带命名空间全断（蕴涵断网）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 shp.wall_clamped：新增",
+          "符号 shp.wall_clamped：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'shp.wall_clamped', 'note': '某面受墙钟钳（册、面）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 shp.write_allow_literals：新增",
+          "符号 shp.write_allow_literals：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shp.write_allow_literals', 'note': '册内字面量可写白名单（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 tb.backend_in_set：新增",
+          "符号 tb.backend_in_set：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.backend_in_set', 'note': '后端落红蓝政策件闭集（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.check_ok：新增",
+          "符号 tb.check_ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.check_ok', 'note': '某检查项在某场位为绿（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.circuit_tripped：新增",
+          "符号 tb.circuit_tripped：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.circuit_tripped', 'note': '同 spec 失败熔断触发（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.close_merges：新增",
+          "符号 tb.close_merges：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.close_merges', 'note': 'close 动了合并（应为假）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.close_ok：新增",
+          "符号 tb.close_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.close_ok', 'note': '收口闸全绿（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.declared：新增",
+          "符号 tb.declared：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.declared', 'note': '书内声明的类型（无声明取 Tb_None）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.dispatched：新增",
+          "符号 tb.dispatched：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.dispatched', 'note': '一单被派出（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.event_of：新增",
+          "符号 tb.event_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.event_of', 'note': '行内事件名（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.fields_of：新增",
+          "符号 tb.fields_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.fields_of', 'note': '行内键名集（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 tb.gate_off：新增",
+          "符号 tb.gate_off：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.gate_off', 'note': '判重闸关（整闸旁路）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.lease_ok：新增",
+          "符号 tb.lease_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.lease_ok', 'note': '租约预核过（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.lint_pass：新增",
+          "符号 tb.lint_pass：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.lint_pass', 'note': 'lint 硬闸过（红条不超上限）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.probe_green：新增",
+          "符号 tb.probe_green：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.probe_green', 'note': '后端探活绿（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.required_slots：新增",
+          "符号 tb.required_slots：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.required_slots', 'note': '该型必查节清单（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set id'}",
+          "符号 tb.rerun_target_ok：新增",
+          "符号 tb.rerun_target_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.rerun_target_ok', 'note': 'rerun_of 指到本键既有派单页（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.row_closed：新增",
+          "符号 tb.row_closed：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.row_closed', 'note': '运行账行合形（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.signal：新增",
+          "符号 tb.signal：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.signal', 'note': '在场信号自动认出的类型（无信号取 Tb_None）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.site_free：新增",
+          "符号 tb.site_free：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.site_free', 'note': '分支与场位皆空闲（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.skeleton_ok：新增",
+          "符号 tb.skeleton_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.skeleton_ok', 'note': '任务书过骨架核（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.slot_ok：新增",
+          "符号 tb.slot_ok：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.slot_ok', 'note': '某槽位必含要素齐（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.slot_present：新增",
+          "符号 tb.slot_present：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.slot_present', 'note': '某槽位在场（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.status_done：新增",
+          "符号 tb.status_done：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.status_done', 'note': '该件活已收（work_status=done）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.status_none：新增",
+          "符号 tb.status_none：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'tb.status_none', 'note': '该件活没派过（work_status=none）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 tb.type_of：新增",
+          "符号 tb.type_of：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'tb.type_of', 'note': '认型结果（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 tb.work_pass：新增",
+          "符号 tb.work_pass：<row> 从 None 改成 {'arity': 1, 'defined_in': 'TB-06', 'kind': 'predicate', 'name': 'tb.work_pass', 'note': '判重闸放行（TB-06 定义，TB-04 引用）（R36-Y2 清黄批）（R36-Y2 清黄批）', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id'}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "MRV-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MRV-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MRV-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MRV-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MRV-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "MRV-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SEAT-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SEAT-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SEAT-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SEAT-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SEAT-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "SHP-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "TB-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:3e2277359446d538",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

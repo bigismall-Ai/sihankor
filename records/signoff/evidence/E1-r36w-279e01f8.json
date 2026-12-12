@@ -1,0 +1,559 @@
+{
+  "basis": {
+    "evidence_digest": "ed:2dd7c51423536e25",
+    "facts": 269,
+    "identities_stable": 265
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:214a55b703613bec",
+      "fact_id": "AGT-46",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:2e92b8b1dd7652c1",
+      "fact_id": "EVI-06",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:dfbbadc370382af9",
+      "fact_id": "EVI-07",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:cc5839ce39c6f02b",
+      "fact_id": "EVI-08",
+      "kinds": [
+        "expression",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:ff76f36d1bd31e19",
+      "fact_id": "symbols:authref",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c521de5c49117b8f",
+      "fact_id": "symbols:blocked",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:3324370dd81a5c9d",
+      "fact_id": "symbols:by_door",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:36394e09bed6f37e",
+      "fact_id": "symbols:declared.val",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f534c317268aaacc",
+      "fact_id": "symbols:delivered_ok",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4cc2a05802e1eab4",
+      "fact_id": "symbols:effective",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:45a58e2e07eb55b5",
+      "fact_id": "symbols:exp",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e0650bd56b48e7b0",
+      "fact_id": "symbols:gdc.bytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2b80d2cc907dae3e",
+      "fact_id": "symbols:gdc.canon",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d7fefcea92ab58bd",
+      "fact_id": "symbols:gdc.decode",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d814ecca9c529b4c",
+      "fact_id": "symbols:hand_edited",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:15175feb5f407d19",
+      "fact_id": "symbols:has_ticket",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4b9779ced2f76ad5",
+      "fact_id": "symbols:held",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f5cfd677fba0198a",
+      "fact_id": "symbols:impl.form",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:80e13b08c96c3320",
+      "fact_id": "symbols:inh_rejected",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:734bb22640c1e5f8",
+      "fact_id": "symbols:map",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8f285a82a0b12f0b",
+      "fact_id": "symbols:map.entries",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f6a0783a25c24d98",
+      "fact_id": "symbols:mapbytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8263f35a99751b38",
+      "fact_id": "symbols:measured",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0519f80025ce151f",
+      "fact_id": "symbols:obs",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:867d1766698fb406",
+      "fact_id": "symbols:owner_live",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:361507f7f74f9679",
+      "fact_id": "symbols:probes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:a9496796781796b0",
+      "fact_id": "symbols:ready",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d916e1e15b760897",
+      "fact_id": "symbols:regbytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:28f48653fbce0f64",
+      "fact_id": "symbols:signoff",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4d7aacc73acd92cd",
+      "fact_id": "symbols:spawned",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7da67ec9c72cb0c2",
+      "fact_id": "symbols:src.events",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:da93908513e50a87",
+      "fact_id": "symbols:z7.findings",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:32f53565947f1cd7",
+      "fact_id": "symbols:z7.green",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:87bea8b4c3e8ba69",
+      "fact_id": "symbols:zero_write",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:2dd7c51423536e25",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "AGT-46",
+          "EVI-06",
+          "EVI-07",
+          "EVI-08",
+          "EVI-09",
+          "EVI-10",
+          "PGL-15"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "AGT-46 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "EVI-06 ← EVI-05",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-08 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-09 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-10 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "PGL-15 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 7,
+        "total_edges": 199
+      },
+      "expected_false": {
+        "count": 7,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-46",
+            "id": "C-AGT-46-b",
+            "note": "负例：盘上那份被人手改过，哈希却与现算相同（对表失效）。"
+          },
+          {
+            "fact": "EVI-06",
+            "id": "C-EVI-06-b",
+            "note": "负例：一条探针实测与声明不等，仍被当就绪。"
+          },
+          {
+            "fact": "EVI-07",
+            "id": "C-EVI-07-b",
+            "note": "负例：映射字节与签核登记件字节不等，却判交付成功。"
+          },
+          {
+            "fact": "EVI-08",
+            "id": "C-EVI-08-b",
+            "note": "负例：锁元数据不称 held，探针仍报无错。"
+          },
+          {
+            "fact": "EVI-09",
+            "id": "C-EVI-09-b",
+            "note": "负例：一层扫出违例，闸仍判绿。"
+          },
+          {
+            "fact": "EVI-10",
+            "id": "C-EVI-10-b",
+            "note": "负例：重压字节与金标字节不符。"
+          },
+          {
+            "fact": "PGL-15",
+            "id": "C-PGL-15-b",
+            "note": "负例：会话覆盖没经正门（by_door 假）却判生效。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "AGT-46",
+          "EVI-06",
+          "EVI-07",
+          "EVI-08"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "AGT-46",
+            "new": "si:2b3e3116ffb3e02f",
+            "old": "si:edc6921456b4e2f2",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "EVI-06",
+            "new": "si:31ef9ec303bc4725",
+            "old": "si:d814e6d17d3a66d8",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "EVI-07",
+            "new": "si:6e82add99317e9c4",
+            "old": "si:8e961469c313ec48",
+            "ruling": null
+          },
+          {
+            "declared": true,
+            "fact": "EVI-08",
+            "new": "si:d7b435f9eb32839f",
+            "old": "si:f5c8b5ac85ca64ba",
+            "ruling": null
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "AGT-46：expression 从 '∀ r . project(r) → (idempotent(r) ∧ (handwritten(out(r)) → hash(out(r)) ≠ hash(render(r))))' 改成 '∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))'",
+          "AGT-46：identity 从 'si:edc6921456b4e2f2' 改成 'si:2b3e3116ffb3e02f'",
+          "EVI-06：expression 从 'ready(r) → (impl(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared(c)))' 改成 'ready(r) → (impl.form(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared.val(c)))'",
+          "EVI-06：identity 从 'si:d814e6d17d3a66d8' 改成 'si:31ef9ec303bc4725'",
+          "EVI-07：expression 从 'delivered(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src(db) → (∃ m . m ∈ entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))' 改成 'delivered_ok(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src.events(db) → (∃ m . m ∈ map.entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ map.entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))'",
+          "EVI-07：identity 从 'si:8e961469c313ec48' 改成 'si:6e82add99317e9c4'",
+          "EVI-08：expression 从 'clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ live(owner(lock(p))))' 改成 'clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ owner_live(lock(p)))'",
+          "EVI-08：identity 从 'si:f5c8b5ac85ca64ba' 改成 'si:d7b435f9eb32839f'",
+          "符号 authref：type 从 '' 改成 'id -> content'",
+          "符号 blocked：type 从 '' 改成 'id'",
+          "符号 by_door：type 从 '' 改成 'id'",
+          "符号 declared.val：新增",
+          "符号 declared.val：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'declared.val', 'note': 'EVI-06 的声明值：探针声明的那一侧值。与多项式谓词 declared 分工不同（此处取值为内容）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content'}",
+          "符号 delivered_ok：新增",
+          "符号 delivered_ok：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'delivered_ok', 'note': 'EVI-07 的交付成功谓词（命题位）。与返回 set claim 的 delivered（交付项集合）分工不同。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 effective：type 从 '' 改成 'id'",
+          "符号 exp：type 从 '' 改成 'content -> content'",
+          "符号 gdc.bytes：type 从 '' 改成 'content -> content'",
+          "符号 gdc.canon：type 从 '' 改成 'content -> content'",
+          "符号 gdc.decode：type 从 '' 改成 'content -> content'",
+          "符号 hand_edited：新增",
+          "符号 hand_edited：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'hand_edited', 'note': '内容侧谓词：盘上那份内容被人手改过（AGT-46 用）。与 id 上的 handwritten（身份为人工命名）分工不同，handwritten 的类型不动。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content'}",
+          "符号 has_ticket：type 从 '' 改成 'id'",
+          "符号 held：type 从 '' 改成 'content'",
+          "符号 impl.form：新增",
+          "符号 impl.form：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'impl.form', 'note': 'EVI-06 的实现形态：把就绪对象映到形态（real／fake）。与 id 上的谓词 impl（实现者）分工不同。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> form'}",
+          "符号 inh_rejected：type 从 '' 改成 'id'",
+          "符号 map：type 从 '' 改成 'id -> id'",
+          "符号 map.entries：新增",
+          "符号 map.entries：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'map.entries', 'note': 'EVI-07 的映射条目集（内容）。与 context 的 set evidence 面 entries 分工不同。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set content'}",
+          "符号 mapbytes：type 从 '' 改成 'id -> content'",
+          "符号 measured：type 从 '' 改成 'content -> content'",
+          "符号 obs：type 从 '' 改成 'content -> content'",
+          "符号 owner_live：新增",
+          "符号 owner_live：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'owner_live', 'note': 'EVI-08 的持锁进程存活谓词（内容位，吃锁）。与 set claim 面 live 及 claim→id 的 owner 分工不同。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content'}",
+          "符号 probes：type 从 '' 改成 'id -> set content'",
+          "符号 ready：type 从 '' 改成 'id'",
+          "符号 regbytes：type 从 '' 改成 'id -> content'",
+          "符号 signoff：type 从 '' 改成 'id -> content'",
+          "符号 spawned：type 从 '' 改成 'id'",
+          "符号 src.events：新增",
+          "符号 src.events：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'src.events', 'note': 'EVI-07 的源事件集：迁移对象映到源事件（内容）。与 roundtrip-closure／layer-boundary 的 set claim 面 src 分工不同。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> set content'}",
+          "符号 z7.findings：type 从 '' 改成 'id -> id -> set content'",
+          "符号 z7.green：type 从 '' 改成 'id'",
+          "符号 zero_write：type 从 '' 改成 'id'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "AGT-46",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-08",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-09",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "EVI-10",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "PGL-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:a177ad1e0b5f21e8",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
