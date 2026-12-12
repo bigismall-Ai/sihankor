@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比基线计数，涨即红（先影子态只报不拦）。
+"""硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比计数与字面集，涨／新件命中／同数替换即红；基线件须有人签。
 
 用法：
     python3 toolkit/devices/hardcoding-guard/src/hardcoding_guard.py --rev <rev>
