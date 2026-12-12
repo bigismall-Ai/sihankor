@@ -32,6 +32,7 @@ pub mod ledger;
 pub mod lex;
 pub mod parse;
 pub mod pcm;
+pub mod tla;
 
 use std::fmt;
 
