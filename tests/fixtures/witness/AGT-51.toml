@@ -1,0 +1,51 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-AGT-51-a"
+fact = "AGT-51"
+expected = true
+note = "正例：脚本与解释器都在盘，桥起。"
+[case.assign]
+"sg_Bridges" = ["b1"]
+"sg_AbsentKinds" = ["absent_script", "absent_python"]
+[[case.fn]]
+name = "sg.started"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "sg.on_disk"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "sg.python_present"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "sg.absent_kind"
+args = ["b1"]
+value = "absent_script"
+
+[[case]]
+id = "C-AGT-51-b"
+fact = "AGT-51"
+expected = false
+note = "反例：解释器不在盘却报桥已起。"
+[case.assign]
+"sg_Bridges" = ["b1"]
+"sg_AbsentKinds" = ["absent_script", "absent_python"]
+[[case.fn]]
+name = "sg.started"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "sg.on_disk"
+args = ["b1"]
+value = true
+[[case.fn]]
+name = "sg.python_present"
+args = ["b1"]
+value = false
+[[case.fn]]
+name = "sg.absent_kind"
+args = ["b1"]
+value = "absent_python"

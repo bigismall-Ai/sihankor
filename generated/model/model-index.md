@@ -1,4 +1,4 @@
-<!-- source: ledger@7c072f8b496470fd -->
+<!-- source: ledger@64a9f0edc63a6d75 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -45,6 +45,13 @@
 - AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
 - AGT-45｜并发硬上限｜alpha_normalized｜`active(l) ≤ limit(l)`｜人话：施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。｜公理：AX-CANON-SUBSET｜回指：←M-263
 - AGT-46｜手册投影可复算｜alpha_normalized｜`∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))`｜人话：手册投影同输入重渲必同字节，人改则哈希对不上。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-278
+- AGT-47｜闸段名与缺席口径现读｜alpha_normalized｜`(∀ g ∈ sg_Gates . sg.loaded(g) → (sg.chat_section(g) ∧ sg.tower_note(g) ∧ sg.policy_note(g))) ∧ (∀ g ∈ sg_Gates . ¬ sg.loaded(g) → sg.absent_only(g))`｜人话：闸装得上就在册齐段名与口径，读不到只留一行如实记。｜公理：AX-CANON-SUBSET｜回指：←M-293
+- AGT-48｜结构完备即过缺件即拦｜alpha_normalized｜`(∀ q ∈ sg_Queries . sg.complete(q) ⟺ (∀ f ∈ sg_Fields . sg.required(q, f) → sg.present(q, f))) ∧ (∀ q ∈ sg_Queries . sg.holds(q) ⟺ ¬ sg.complete(q)) ∧ (∀ q ∈ sg_Queries . ∀ f ∈ sg_Fields . sg.absent(q, f) → (sg.required(q, f) ∧ ¬ sg.present(q, f)))`｜人话：该查的项全在场才算完备，不完备即拦并只点名真缺的项。｜公理：AX-CANON-SUBSET｜回指：←M-294
+- AGT-49｜读数闭集翻旗未接线即拒载｜alpha_normalized｜`(sg_mode ∈ sg_Modes) ∧ (∀ r ∈ sg_Readings . sg.reported(r) → r ∈ sg_ReadingSet) ∧ ¬ (sg.bench_calibrated ∧ sg_mode ∈ sg_ObserveSet)`｜人话：模式与读数只取闭集，宣称已校准却仍只读数就拒载。｜公理：AX-CANON-SUBSET｜回指：←M-295
+- AGT-50｜动作闭集双出口｜alpha_normalized｜`(∀ q ∈ sg_Queries . sg.action_of(q) ∈ sg_Actions) ∧ (∀ r ∈ sg_Roles . r ∈ sg_Actions)`｜人话：判定只取政策点的动作名，过与拦两个出口缺一个闸不开。｜公理：AX-CANON-SUBSET｜回指：←M-296
+- AGT-51｜桥在盘才起缺席如实｜alpha_normalized｜`(∀ b ∈ sg_Bridges . sg.started(b) → (sg.on_disk(b) ∧ sg.python_present(b))) ∧ (∀ b ∈ sg_Bridges . ¬ sg.python_present(b) → sg.absent_kind(b) ∈ sg_AbsentKinds)`｜人话：桥要脚本与解释器都在盘才起，缺一样就是缺席如实记。｜公理：AX-CANON-SUBSET｜回指：←M-297
+- AGT-52｜chat 腿影子读数不改席｜alpha_normalized｜`∀ i ∈ sg_Intents . ((sg.shadow(i) → sg.seat_after(i) = sg.seat_before(i)) ∧ (sg.decision(i) ∈ sg_ChatActions) ∧ (sg.decision(i) = sg_absent_value → ¬ sg.reads_max(i)))`｜人话：影子档只记账不动手，缺席行里不许出现最大分。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-298
+- AGT-53｜闸账键集即字段闭集｜alpha_normalized｜`(∀ r ∈ sg_Rows . (sg.row_keys(r) ⊆ sg_LedgerFields ∧ sg.append_only(r))) ∧ (∀ k ∈ sg_RequiredKeys . k ∈ sg_LedgerFields)`｜人话：闸账每行只带声明过的键，只追加不改写。｜公理：AX-APPEND、AX-CANON-SUBSET｜回指：←M-299
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147

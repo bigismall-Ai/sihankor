@@ -1,0 +1,29 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-AGT-50-a"
+fact = "AGT-50"
+expected = true
+note = "正例：动作名与两端角色都在闭集内。"
+[case.assign]
+"sg_Queries" = ["q1"]
+"sg_Actions" = ["pass", "hold"]
+"sg_Roles" = ["pass", "hold"]
+[[case.fn]]
+name = "sg.action_of"
+args = ["q1"]
+value = "pass"
+
+[[case]]
+id = "C-AGT-50-b"
+fact = "AGT-50"
+expected = false
+note = "反例：判定取了闭集外的动作名。"
+[case.assign]
+"sg_Queries" = ["q1"]
+"sg_Actions" = ["pass", "hold"]
+"sg_Roles" = ["pass", "hold"]
+[[case.fn]]
+name = "sg.action_of"
+args = ["q1"]
+value = "skip"

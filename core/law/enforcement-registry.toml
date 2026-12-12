@@ -2588,3 +2588,68 @@ note = "产物三件与录音：跑成了红稿、蓝稿、差异表三件加两
 enforcers = ["toolkit/devices/redblue/src/redblue.py:render_diff_table", "toolkit/devices/redblue/src/redblue.py:write_recording", "toolkit/devices/redblue/src/redblue.py:run"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批（R36-Y）：执法登记册追加条目（Y3 语义闸，并入 agent-runtime）。
+
+[[entry]]
+fact_id = "AGT-47"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "闸段名与缺席口径：闸装得上就把判据段名、塔缺席口径、政策缺席口径三样都读出来；读不到只留一行如实记、不冒充读数。执法点＝toolkit/devices/chat/src/chat_entry.py 的 ChatSemanticGate（装载判据段名与缺席行）；行为钉＝engine/runtime/bench/tests/contracts/test_semantic_gate.py 的 test_real_law_loads_with_expected_closed_sets／test_missing_items_are_named_from_law／test_hold_row_records_reading_absence_not_fake_numbers。原草稿点名 ChatSemanticGate._load_policy 等类方法，执法登记册只收顶层符号，故按类名登记。未接门（语义闸未进 GATES 表），落 pure_law。"
+enforcers = ["toolkit/devices/chat/src/chat_entry.py:ChatSemanticGate"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-48"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "结构完备即过·缺件即拦：该查的项全在场才算完备，不完备即拦，拦截行只点名真缺的项。执法点＝engine/runtime/bench/semantic_gate.py 的 structure_face；行为钉＝test_semantic_gate.py 的 test_complete_passes_with_both_readings／test_missing_items_are_named_from_law／test_command_without_accept_cmds_holds。未接门，落 pure_law。"
+enforcers = ["engine/runtime/bench/semantic_gate.py:structure_face"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-49"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "读数闭集·翻旗未接线即拒载：模式与报告读数只取闭集；宣称已校准却仍停在只出读数那一档就拒载。执法点＝semantic_gate.py 的 load_policy（闭集与未校准标记装载）；行为钉＝test_semantic_gate.py 的 test_real_law_has_uncalibrated_marker_and_runner_paths／test_real_law_loads_with_expected_closed_sets。未接门，落 pure_law。"
+enforcers = ["engine/runtime/bench/semantic_gate.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-50"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "动作闭集双出口：判定所取动作名只取闭集，过与拦两个出口缺一个闸不开。执法点＝semantic_gate.py 的 _hold_name／_pass_name（两出口动作名现取）；行为钉＝test_semantic_gate.py 的 test_unknown_form_holds／test_command_form_does_not_check_fail_to_pass。未接门，落 pure_law。"
+enforcers = ["engine/runtime/bench/semantic_gate.py:_hold_name", "engine/runtime/bench/semantic_gate.py:_pass_name"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-51"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "桥在盘才起·缺席如实：本地桥要 runner 脚本与解释器都在盘才起，缺一样就是缺席如实记。执法点＝engine/runtime/bench/local_bridges.py 的 TowerLinkBridge／FillCardBridge（在盘探测与缺席标记）；行为钉＝test_semantic_gate.py 的 test_command_form_tower_reading_is_absent_not_crash、engine/runtime/bench/tests/unit/test_bench_split.py 的 test_14_semantic_gate_absent_accumulates。未接门，落 pure_law。"
+enforcers = ["engine/runtime/bench/local_bridges.py:TowerLinkBridge", "engine/runtime/bench/local_bridges.py:FillCardBridge"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-52"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "chat 腿影子读数不改席：影子档只记账不动手，闸前后拆解席同名；判定只取 chat 动作闭集，缺席行里不许出现最大分。执法点＝chat_entry.py 的 ChatSemanticGate（影子档记账、缺席判定）；行为钉＝test_bench_split.py 的 test_12_semantic_card_pass_accumulates／test_13_semantic_card_fail_rejects_unit。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/chat/src/chat_entry.py:ChatSemanticGate"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "AGT-53"
+book = "agent-runtime.toml"
+status = "pure_law"
+note = "闸账键集即字段闭集：闸账每行只带声明过的键、只追加不改写，必需键必在字段闭集内。执法点＝semantic_gate.py 的 append_gate_row（按字段闭集落行、只追加）；行为钉＝test_semantic_gate.py 的 test_gate_ledger_row_has_standdown_marker／test_hold_row_records_reading_absence_not_fake_numbers。未接门，落 pure_law。"
+enforcers = ["engine/runtime/bench/semantic_gate.py:append_gate_row"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

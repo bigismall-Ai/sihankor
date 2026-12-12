@@ -43,6 +43,13 @@ AGT-43	agent-runtime.toml	6	0	tests/fixtures/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	tests/fixtures/witness/AGT-44.toml:1
 AGT-45	agent-runtime.toml	5	0	engine/runtime/sihruntime/tools.py:190
 AGT-46	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-46.toml:5
+AGT-47	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-47.toml:5
+AGT-48	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-48.toml:5
+AGT-49	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-49.toml:5
+AGT-50	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-50.toml:5
+AGT-51	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-51.toml:5
+AGT-52	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-52.toml:5
+AGT-53	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-53.toml:5
 ANC-01	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-01.toml:5
 ANC-02	anchor-algebra.toml	10	0	tests/fixtures/witness/ANC-02.toml:5
 ANC-03	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-03.toml:5

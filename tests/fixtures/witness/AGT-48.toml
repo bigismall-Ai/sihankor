@@ -1,0 +1,59 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-AGT-48-a"
+fact = "AGT-48"
+expected = true
+note = "正例：该查的项全在场，完备即放行。"
+[case.assign]
+"sg_Queries" = ["q1"]
+"sg_Fields" = ["f1"]
+[[case.fn]]
+name = "sg.complete"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "sg.holds"
+args = ["q1"]
+value = false
+[[case.fn]]
+name = "sg.required"
+args = ["q1", "f1"]
+value = true
+[[case.fn]]
+name = "sg.present"
+args = ["q1", "f1"]
+value = true
+[[case.fn]]
+name = "sg.absent"
+args = ["q1", "f1"]
+value = false
+
+[[case]]
+id = "C-AGT-48-b"
+fact = "AGT-48"
+expected = false
+note = "反例：缺项却报完备。"
+[case.assign]
+"sg_Queries" = ["q1"]
+"sg_Fields" = ["f1"]
+[[case.fn]]
+name = "sg.complete"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "sg.holds"
+args = ["q1"]
+value = false
+[[case.fn]]
+name = "sg.required"
+args = ["q1", "f1"]
+value = true
+[[case.fn]]
+name = "sg.present"
+args = ["q1", "f1"]
+value = false
+[[case.fn]]
+name = "sg.absent"
+args = ["q1", "f1"]
+value = false

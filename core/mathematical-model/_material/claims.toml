@@ -2097,3 +2097,54 @@ text = "产物三件与录音：跑成即红稿、蓝稿、差异表加两席录
 terms = []
 disposition = "derived"
 derived_to = ["RBL-07"]
+
+# 清黄批（R36-Y）：材料断言（Y3，并入 agent-runtime）。
+
+[[claim]]
+id = "M-293"
+text = "闸段名与缺席口径：闸装得上就把判据段名、塔口径、政策口径三样读出；读不到只留一行如实记。执法点＝chat_entry.py 的 ChatSemanticGate；行为钉＝test_semantic_gate.py::test_real_law_loads_with_expected_closed_sets／test_missing_items_are_named_from_law。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-47"]
+
+[[claim]]
+id = "M-294"
+text = "结构完备即过·缺件即拦：该查的项全在场才算完备，不完备即拦并点名真缺的项。执法点＝semantic_gate.py 的 structure_face；行为钉＝test_semantic_gate.py::test_complete_passes_with_both_readings／test_missing_items_are_named_from_law。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-48"]
+
+[[claim]]
+id = "M-295"
+text = "读数闭集：模式与报告读数只取闭集，宣称已校准却仍只出读数即拒载。执法点＝semantic_gate.py 的 load_policy；行为钉＝test_semantic_gate.py::test_real_law_has_uncalibrated_marker_and_runner_paths。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-49"]
+
+[[claim]]
+id = "M-296"
+text = "动作闭集双出口：判定只取闭集里的动作名，过与拦两出口缺一不开闸。执法点＝semantic_gate.py 的 _hold_name／_pass_name；行为钉＝test_semantic_gate.py::test_unknown_form_holds。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-50"]
+
+[[claim]]
+id = "M-297"
+text = "桥在盘才起：本地桥要 runner 脚本与解释器都在盘才起，缺一样按缺席如实记。执法点＝local_bridges.py 的 TowerLinkBridge／FillCardBridge；行为钉＝test_semantic_gate.py::test_command_form_tower_reading_is_absent_not_crash。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-51"]
+
+[[claim]]
+id = "M-298"
+text = "chat 腿影子读数不改席：影子档只记账不动手，缺席行里不许出现最大分。执法点＝chat_entry.py 的 ChatSemanticGate；行为钉＝test_bench_split.py::test_12_semantic_card_pass_accumulates／test_13_semantic_card_fail_rejects_unit。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-52"]
+
+[[claim]]
+id = "M-299"
+text = "闸账键集即字段闭集：每行只带声明过的键、只追加不改写。执法点＝semantic_gate.py 的 append_gate_row；行为钉＝test_semantic_gate.py::test_gate_ledger_row_has_standdown_marker。"
+terms = []
+disposition = "derived"
+derived_to = ["AGT-53"]

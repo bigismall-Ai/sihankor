@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 44 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：agent-runtime｜公式 51 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）——符号按种类词表映射成真 Lean 类型。
@@ -138,6 +138,30 @@ axiom same_scope : SId → SId → Prop
 axiom score : SId → Nat
 axiom sealed : SContent → Prop
 axiom sess : SContent → SId
+axiom sg.absent : SId → SId → Prop
+axiom sg.absent_kind : SId → SId
+axiom sg.absent_only : SId → Prop
+axiom sg.action_of : SId → SId
+axiom sg.append_only : SId → Prop
+axiom sg.bench_calibrated : Prop
+axiom sg.chat_section : SId → Prop
+axiom sg.complete : SId → Prop
+axiom sg.decision : SId → SId
+axiom sg.holds : SId → Prop
+axiom sg.loaded : SId → Prop
+axiom sg.on_disk : SId → Prop
+axiom sg.policy_note : SId → Prop
+axiom sg.present : SId → SId → Prop
+axiom sg.python_present : SId → Prop
+axiom sg.reads_max : SId → Prop
+axiom sg.reported : SId → Prop
+axiom sg.required : SId → SId → Prop
+axiom sg.row_keys : SId → List SId
+axiom sg.seat_after : SId → SId
+axiom sg.seat_before : SId → SId
+axiom sg.shadow : SId → Prop
+axiom sg.started : SId → Prop
+axiom sg.tower_note : SId → Prop
 axiom sign_policy : SId → SId
 axiom sign_policy_set : List SId
 axiom signed : SId → SContent → Prop
@@ -345,3 +369,31 @@ axiom F_AGT_45 (l : SId) : ((active l) ≤ (limit l))
 -- [AGT-46] 手册投影可复算
 --   原文：∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))
 axiom F_AGT_46 : (∀ r : SId, ((project r) → (And (idempotent r) ((hand_edited (out r)) → (Ne (hash (out r)) (hash (render r)))))))
+
+-- [AGT-47] 闸段名与缺席口径现读
+--   原文：(∀ g ∈ sg_Gates . sg.loaded(g) → (sg.chat_section(g) ∧ sg.tower_note(g) ∧ sg.policy_note(g))) ∧ (∀ g ∈ sg_Gates . ¬ sg.loaded(g) → sg.absent_only(g))
+axiom F_AGT_47 (sg_Gates : List SId) : (And (∀ g : SId, (g ∈ sg_Gates → ((sg.loaded g) → (And (And (sg.chat_section g) (sg.tower_note g)) (sg.policy_note g))))) (∀ g : SId, (g ∈ sg_Gates → ((Not (sg.loaded g)) → (sg.absent_only g)))))
+
+-- [AGT-48] 结构完备即过缺件即拦
+--   原文：(∀ q ∈ sg_Queries . sg.complete(q) ⟺ (∀ f ∈ sg_Fields . sg.required(q, f) → sg.present(q, f))) ∧ (∀ q ∈ sg_Queries . sg.holds(q) ⟺ ¬ sg.complete(q)) ∧ (∀ q ∈ sg_Queries . ∀ f ∈ sg_Fields . sg.absent(q, f) → (sg.required(q, f) ∧ ¬ sg.present(q, f)))
+axiom F_AGT_48 (sg_Queries sg_Fields : List SId) : (And (And (∀ q : SId, (q ∈ sg_Queries → (Iff (sg.complete q) (∀ f : SId, (f ∈ sg_Fields → ((sg.required q f) → (sg.present q f))))))) (∀ q : SId, (q ∈ sg_Queries → (Iff (sg.holds q) (Not (sg.complete q)))))) (∀ q : SId, (q ∈ sg_Queries → (∀ f : SId, (f ∈ sg_Fields → ((sg.absent q f) → (And (sg.required q f) (Not (sg.present q f)))))))))
+
+-- [AGT-49] 读数闭集翻旗未接线即拒载
+--   原文：(sg_mode ∈ sg_Modes) ∧ (∀ r ∈ sg_Readings . sg.reported(r) → r ∈ sg_ReadingSet) ∧ ¬ (sg.bench_calibrated ∧ sg_mode ∈ sg_ObserveSet)
+axiom F_AGT_49 (sg_mode : SId) (sg_Modes sg_Readings sg_ReadingSet sg_ObserveSet : List SId) : (And (And (sg_mode ∈ sg_Modes) (∀ r : SId, (r ∈ sg_Readings → ((sg.reported r) → (r ∈ sg_ReadingSet))))) (Not (And sg.bench_calibrated (sg_mode ∈ sg_ObserveSet))))
+
+-- [AGT-50] 动作闭集双出口
+--   原文：(∀ q ∈ sg_Queries . sg.action_of(q) ∈ sg_Actions) ∧ (∀ r ∈ sg_Roles . r ∈ sg_Actions)
+axiom F_AGT_50 (sg_Queries sg_Actions sg_Roles : List SId) : (And (∀ q : SId, (q ∈ sg_Queries → ((sg.action_of q) ∈ sg_Actions))) (∀ r : SId, (r ∈ sg_Roles → (r ∈ sg_Actions))))
+
+-- [AGT-51] 桥在盘才起缺席如实
+--   原文：(∀ b ∈ sg_Bridges . sg.started(b) → (sg.on_disk(b) ∧ sg.python_present(b))) ∧ (∀ b ∈ sg_Bridges . ¬ sg.python_present(b) → sg.absent_kind(b) ∈ sg_AbsentKinds)
+axiom F_AGT_51 (sg_Bridges sg_AbsentKinds : List SId) : (And (∀ b : SId, (b ∈ sg_Bridges → ((sg.started b) → (And (sg.on_disk b) (sg.python_present b))))) (∀ b : SId, (b ∈ sg_Bridges → ((Not (sg.python_present b)) → ((sg.absent_kind b) ∈ sg_AbsentKinds)))))
+
+-- [AGT-52] chat 腿影子读数不改席
+--   原文：∀ i ∈ sg_Intents . ((sg.shadow(i) → sg.seat_after(i) = sg.seat_before(i)) ∧ (sg.decision(i) ∈ sg_ChatActions) ∧ (sg.decision(i) = sg_absent_value → ¬ sg.reads_max(i)))
+axiom F_AGT_52 (sg_Intents sg_ChatActions : List SId) (sg_absent_value : SId) : (∀ i : SId, (i ∈ sg_Intents → (And (And ((sg.shadow i) → (Eq (sg.seat_after i) (sg.seat_before i))) ((sg.decision i) ∈ sg_ChatActions)) ((Eq (sg.decision i) sg_absent_value) → (Not (sg.reads_max i))))))
+
+-- [AGT-53] 闸账键集即字段闭集
+--   原文：(∀ r ∈ sg_Rows . (sg.row_keys(r) ⊆ sg_LedgerFields ∧ sg.append_only(r))) ∧ (∀ k ∈ sg_RequiredKeys . k ∈ sg_LedgerFields)
+axiom F_AGT_53 (sg_Rows sg_LedgerFields sg_RequiredKeys : List SId) : (And (∀ r : SId, (r ∈ sg_Rows → (And (∀ sub1 : SId, (sub1 ∈ (sg.row_keys r) → sub1 ∈ sg_LedgerFields)) (sg.append_only r)))) (∀ k : SId, (k ∈ sg_RequiredKeys → (k ∈ sg_LedgerFields))))

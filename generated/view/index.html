@@ -1,4 +1,4 @@
-<!-- source: identities@fe9856a6357c82ea template@vt:38adb09820f40e06 -->
+<!-- source: identities@2a5f456321899fc0 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@fe9856a6357c82ea template@vt:38adb09820f40e06 · 公式 283 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@2a5f456321899fc0 template@vt:38adb09820f40e06 · 公式 290 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>283</div><div class=k>公式</div></div>
+<div class=card><div class='n '>290</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>283</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>290</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>283</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>290</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -267,6 +267,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-44' class=bad><td><code>AGT-44</code></td><td>决策收纳</td><td><code>decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)</code><details><summary>人话</summary>同一作用域里，前决更窄、效果更小的决策被另一条收纳。</details></td><td><code>si:2a9bee67e</code></td><td>✓ M-259</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-259">M-259</a></td></tr>
 <tr id='f-AGT-45' class=bad><td><code>AGT-45</code></td><td>并发硬上限</td><td><code>active(l) ≤ limit(l)</code><details><summary>人话</summary>施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。</details></td><td><code>si:f1075a9e7</code></td><td>✓ M-263</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-263">M-263</a></td></tr>
 <tr id='f-AGT-46' class=bad><td><code>AGT-46</code></td><td>手册投影可复算</td><td><code>∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))</code><details><summary>人话</summary>手册投影同输入重渲必同字节，人改则哈希对不上。</details></td><td><code>si:2b3e3116f</code></td><td>✓ M-278</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-278">M-278</a></td></tr>
+<tr id='f-AGT-47' class=bad><td><code>AGT-47</code></td><td>闸段名与缺席口径现读</td><td><code>(∀ g ∈ sg_Gates . sg.loaded(g) → (sg.chat_section(g) ∧ sg.tower_note(g) ∧ sg.policy_note(g))) ∧ (∀ g ∈ sg_Gates . ¬ sg.loaded(g) → sg.absent_only(g))</code><details><summary>人话</summary>闸装得上就在册齐段名与口径，读不到只留一行如实记。</details></td><td><code>si:355e7d29e</code></td><td>✓ M-293</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-293">M-293</a></td></tr>
+<tr id='f-AGT-48' class=bad><td><code>AGT-48</code></td><td>结构完备即过缺件即拦</td><td><code>(∀ q ∈ sg_Queries . sg.complete(q) ⟺ (∀ f ∈ sg_Fields . sg.required(q, f) → sg.present(q, f))) ∧ (∀ q ∈ sg_Queries . sg.holds(q) ⟺ ¬ sg.complete(q)) ∧ (∀ q ∈ sg_Queries . ∀ f ∈ sg_Fields . sg.absent(q, f) → (sg.required(q, f) ∧ ¬ sg.present(q, f)))</code><details><summary>人话</summary>该查的项全在场才算完备，不完备即拦并只点名真缺的项。</details></td><td><code>si:5c4e817d7</code></td><td>✓ M-294</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-294">M-294</a></td></tr>
+<tr id='f-AGT-49' class=bad><td><code>AGT-49</code></td><td>读数闭集翻旗未接线即拒载</td><td><code>(sg_mode ∈ sg_Modes) ∧ (∀ r ∈ sg_Readings . sg.reported(r) → r ∈ sg_ReadingSet) ∧ ¬ (sg.bench_calibrated ∧ sg_mode ∈ sg_ObserveSet)</code><details><summary>人话</summary>模式与读数只取闭集，宣称已校准却仍只读数就拒载。</details></td><td><code>si:74a5c62b4</code></td><td>✓ M-295</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-295">M-295</a></td></tr>
+<tr id='f-AGT-50' class=bad><td><code>AGT-50</code></td><td>动作闭集双出口</td><td><code>(∀ q ∈ sg_Queries . sg.action_of(q) ∈ sg_Actions) ∧ (∀ r ∈ sg_Roles . r ∈ sg_Actions)</code><details><summary>人话</summary>判定只取政策点的动作名，过与拦两个出口缺一个闸不开。</details></td><td><code>si:09374f6bf</code></td><td>✓ M-296</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-296">M-296</a></td></tr>
+<tr id='f-AGT-51' class=bad><td><code>AGT-51</code></td><td>桥在盘才起缺席如实</td><td><code>(∀ b ∈ sg_Bridges . sg.started(b) → (sg.on_disk(b) ∧ sg.python_present(b))) ∧ (∀ b ∈ sg_Bridges . ¬ sg.python_present(b) → sg.absent_kind(b) ∈ sg_AbsentKinds)</code><details><summary>人话</summary>桥要脚本与解释器都在盘才起，缺一样就是缺席如实记。</details></td><td><code>si:3c29aad83</code></td><td>✓ M-297</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-297">M-297</a></td></tr>
+<tr id='f-AGT-52' class=bad><td><code>AGT-52</code></td><td>chat 腿影子读数不改席</td><td><code>∀ i ∈ sg_Intents . ((sg.shadow(i) → sg.seat_after(i) = sg.seat_before(i)) ∧ (sg.decision(i) ∈ sg_ChatActions) ∧ (sg.decision(i) = sg_absent_value → ¬ sg.reads_max(i)))</code><details><summary>人话</summary>影子档只记账不动手，缺席行里不许出现最大分。</details></td><td><code>si:20a1431f0</code></td><td>✓ M-298</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-298">M-298</a></td></tr>
+<tr id='f-AGT-53' class=bad><td><code>AGT-53</code></td><td>闸账键集即字段闭集</td><td><code>(∀ r ∈ sg_Rows . (sg.row_keys(r) ⊆ sg_LedgerFields ∧ sg.append_only(r))) ∧ (∀ k ∈ sg_RequiredKeys . k ∈ sg_LedgerFields)</code><details><summary>人话</summary>闸账每行只带声明过的键，只追加不改写。</details></td><td><code>si:95fdb0da0</code></td><td>✓ M-299</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-299">M-299</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -571,6 +578,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-290'><td><code>M-290</code></td><td>运行账哈希链：每行哈希由前指针、任务号与行体重算，改一行即断链；账只追加、重放字节相同。执法点＝redblue.py 的 row_hash／check_ledger／append_ledger_row；行为钉＝test_redblue_tool.py::test_ledger_append_only_chain_detects_tamper／test_replay_byte_identical。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-05"><code>RBL-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-291'><td><code>M-291</code></td><td>缺席分流：后端不在场、超时、凭证不可用、调用失败四值各有判据，缺席行也进账且理由在闭集。执法点＝redblue.py 的 absence_reason_for／_row_problems／_write_absent_row；行为钉＝test_redblue_tool.py::test_backend_absent_records_absence_row／test_credential_failure_recorded_as_absence。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-06"><code>RBL-06</code></a></td><td class=muted></td></tr>
 <tr id='m-M-292'><td><code>M-292</code></td><td>产物三件与录音：跑成即红稿、蓝稿、差异表加两席录音齐全；没跑成不落空稿。执法点＝redblue.py 的 render_diff_table／write_recording／run；行为钉＝test_redblue_tool.py::test_pos_run_writes_three_artifacts_and_ledger_row。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RBL-07"><code>RBL-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-293'><td><code>M-293</code></td><td>闸段名与缺席口径：闸装得上就把判据段名、塔口径、政策口径三样读出；读不到只留一行如实记。执法点＝chat_entry.py 的 ChatSemanticGate；行为钉＝test_semantic_gate.py::test_real_law_loads_with_expected_closed_sets／test_missing_items_are_named_from_law。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-47"><code>AGT-47</code></a></td><td class=muted></td></tr>
+<tr id='m-M-294'><td><code>M-294</code></td><td>结构完备即过·缺件即拦：该查的项全在场才算完备，不完备即拦并点名真缺的项。执法点＝semantic_gate.py 的 structure_face；行为钉＝test_semantic_gate.py::test_complete_passes_with_both_readings／test_missing_items_are_named_from_law。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-48"><code>AGT-48</code></a></td><td class=muted></td></tr>
+<tr id='m-M-295'><td><code>M-295</code></td><td>读数闭集：模式与报告读数只取闭集，宣称已校准却仍只出读数即拒载。执法点＝semantic_gate.py 的 load_policy；行为钉＝test_semantic_gate.py::test_real_law_has_uncalibrated_marker_and_runner_paths。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-49"><code>AGT-49</code></a></td><td class=muted></td></tr>
+<tr id='m-M-296'><td><code>M-296</code></td><td>动作闭集双出口：判定只取闭集里的动作名，过与拦两出口缺一不开闸。执法点＝semantic_gate.py 的 _hold_name／_pass_name；行为钉＝test_semantic_gate.py::test_unknown_form_holds。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-50"><code>AGT-50</code></a></td><td class=muted></td></tr>
+<tr id='m-M-297'><td><code>M-297</code></td><td>桥在盘才起：本地桥要 runner 脚本与解释器都在盘才起，缺一样按缺席如实记。执法点＝local_bridges.py 的 TowerLinkBridge／FillCardBridge；行为钉＝test_semantic_gate.py::test_command_form_tower_reading_is_absent_not_crash。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-51"><code>AGT-51</code></a></td><td class=muted></td></tr>
+<tr id='m-M-298'><td><code>M-298</code></td><td>chat 腿影子读数不改席：影子档只记账不动手，缺席行里不许出现最大分。执法点＝chat_entry.py 的 ChatSemanticGate；行为钉＝test_bench_split.py::test_12_semantic_card_pass_accumulates／test_13_semantic_card_fail_rejects_unit。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-52"><code>AGT-52</code></a></td><td class=muted></td></tr>
+<tr id='m-M-299'><td><code>M-299</code></td><td>闸账键集即字段闭集：每行只带声明过的键、只追加不改写。执法点＝semantic_gate.py 的 append_gate_row；行为钉＝test_semantic_gate.py::test_gate_ledger_row_has_standdown_marker。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-53"><code>AGT-53</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -1,0 +1,61 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-AGT-52-a"
+fact = "AGT-52"
+expected = true
+note = "正例：影子档不动席，判定在闭集内。"
+[case.assign]
+"sg_Intents" = ["i1"]
+"sg_ChatActions" = ["task", "question", "absent"]
+"sg_absent_value" = "absent"
+[[case.fn]]
+name = "sg.shadow"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "sg.seat_after"
+args = ["i1"]
+value = "c7"
+[[case.fn]]
+name = "sg.seat_before"
+args = ["i1"]
+value = "c7"
+[[case.fn]]
+name = "sg.decision"
+args = ["i1"]
+value = "task"
+[[case.fn]]
+name = "sg.reads_max"
+args = ["i1"]
+value = false
+
+[[case]]
+id = "C-AGT-52-b"
+fact = "AGT-52"
+expected = false
+note = "反例：缺席行里落了最大分。"
+[case.assign]
+"sg_Intents" = ["i1"]
+"sg_ChatActions" = ["task", "question", "absent"]
+"sg_absent_value" = "absent"
+[[case.fn]]
+name = "sg.shadow"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "sg.seat_after"
+args = ["i1"]
+value = "c7"
+[[case.fn]]
+name = "sg.seat_before"
+args = ["i1"]
+value = "c7"
+[[case.fn]]
+name = "sg.decision"
+args = ["i1"]
+value = "absent"
+[[case.fn]]
+name = "sg.reads_max"
+args = ["i1"]
+value = true

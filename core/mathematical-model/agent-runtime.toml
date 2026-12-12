@@ -462,3 +462,57 @@ semantic_label = "手册投影可复算"
 expression = "∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))"
 gloss = "手册投影同输入重渲必同字节，人改则哈希对不上。"
 axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+# ── 语义闸七段（core/law/semantic-gate.toml；清黄批 R36-Y 落条，AGT-47..53）────
+# 来历：semantic-gate 的七段原为黄牌；执法点住 engine/runtime/bench/semantic_gate.py、
+#   engine/runtime/bench/local_bridges.py、toolkit/devices/chat/src/chat_entry.py。
+# 取号后移：本册 AGT-46 已由 R36-R 占用，故七段落 AGT-47..AGT-53。
+
+[[formula]]
+fact_id = "AGT-47"
+semantic_label = "闸段名与缺席口径现读"
+expression = "(∀ g ∈ sg_Gates . sg.loaded(g) → (sg.chat_section(g) ∧ sg.tower_note(g) ∧ sg.policy_note(g))) ∧ (∀ g ∈ sg_Gates . ¬ sg.loaded(g) → sg.absent_only(g))"
+gloss = "闸装得上就在册齐段名与口径，读不到只留一行如实记。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-48"
+semantic_label = "结构完备即过缺件即拦"
+expression = "(∀ q ∈ sg_Queries . sg.complete(q) ⟺ (∀ f ∈ sg_Fields . sg.required(q, f) → sg.present(q, f))) ∧ (∀ q ∈ sg_Queries . sg.holds(q) ⟺ ¬ sg.complete(q)) ∧ (∀ q ∈ sg_Queries . ∀ f ∈ sg_Fields . sg.absent(q, f) → (sg.required(q, f) ∧ ¬ sg.present(q, f)))"
+gloss = "该查的项全在场才算完备，不完备即拦并只点名真缺的项。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-49"
+semantic_label = "读数闭集翻旗未接线即拒载"
+expression = "(sg_mode ∈ sg_Modes) ∧ (∀ r ∈ sg_Readings . sg.reported(r) → r ∈ sg_ReadingSet) ∧ ¬ (sg.bench_calibrated ∧ sg_mode ∈ sg_ObserveSet)"
+gloss = "模式与读数只取闭集，宣称已校准却仍只读数就拒载。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-50"
+semantic_label = "动作闭集双出口"
+expression = "(∀ q ∈ sg_Queries . sg.action_of(q) ∈ sg_Actions) ∧ (∀ r ∈ sg_Roles . r ∈ sg_Actions)"
+gloss = "判定只取政策点的动作名，过与拦两个出口缺一个闸不开。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-51"
+semantic_label = "桥在盘才起缺席如实"
+expression = "(∀ b ∈ sg_Bridges . sg.started(b) → (sg.on_disk(b) ∧ sg.python_present(b))) ∧ (∀ b ∈ sg_Bridges . ¬ sg.python_present(b) → sg.absent_kind(b) ∈ sg_AbsentKinds)"
+gloss = "桥要脚本与解释器都在盘才起，缺一样就是缺席如实记。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "AGT-52"
+semantic_label = "chat 腿影子读数不改席"
+expression = "∀ i ∈ sg_Intents . ((sg.shadow(i) → sg.seat_after(i) = sg.seat_before(i)) ∧ (sg.decision(i) ∈ sg_ChatActions) ∧ (sg.decision(i) = sg_absent_value → ¬ sg.reads_max(i)))"
+gloss = "影子档只记账不动手，缺席行里不许出现最大分。"
+axiom_context = ["AX-CANON-SUBSET", "AX-APPEND"]
+
+[[formula]]
+fact_id = "AGT-53"
+semantic_label = "闸账键集即字段闭集"
+expression = "(∀ r ∈ sg_Rows . (sg.row_keys(r) ⊆ sg_LedgerFields ∧ sg.append_only(r))) ∧ (∀ k ∈ sg_RequiredKeys . k ∈ sg_LedgerFields)"
+gloss = "闸账每行只带声明过的键，只追加不改写。"
+axiom_context = ["AX-APPEND", "AX-CANON-SUBSET"]

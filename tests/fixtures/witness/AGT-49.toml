@@ -1,0 +1,35 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-AGT-49-a"
+fact = "AGT-49"
+expected = true
+note = "正例：模式与读数在闭集内，未翻旗。"
+[case.assign]
+"sg_mode" = "live"
+"sg_Modes" = ["live", "observe"]
+"sg_Readings" = ["r1"]
+"sg_ReadingSet" = ["r1"]
+"sg_ObserveSet" = ["observe"]
+"sg.bench_calibrated" = false
+[[case.fn]]
+name = "sg.reported"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-AGT-49-b"
+fact = "AGT-49"
+expected = false
+note = "反例：宣称已校准却仍停只出读数那一档。"
+[case.assign]
+"sg_mode" = "observe"
+"sg_Modes" = ["live", "observe"]
+"sg_Readings" = ["r1"]
+"sg_ReadingSet" = ["r1"]
+"sg_ObserveSet" = ["observe"]
+"sg.bench_calibrated" = true
+[[case.fn]]
+name = "sg.reported"
+args = ["r1"]
+value = true

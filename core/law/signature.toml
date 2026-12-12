@@ -8225,3 +8225,374 @@ name = "rb_AbsenceKinds"
 type = "set id"
 facts = ["RBL-06"]
 note = "缺席理由闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[symbol]]
+name = "sg.loaded"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "闸装载得了（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.chat_section"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "判据段名在场（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.tower_note"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "塔缺席口径在场（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.policy_note"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "政策缺席口径在场（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.absent_only"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "只留一行如实记（不冒充读数）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.complete"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "卷面完备（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.holds"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "闸拦（hold）（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.required"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该项在该卷面必查（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.present"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该项在场（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.absent"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "拦截时点名该项缺（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.reported"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该项被报告（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.bench_calibrated"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "宣称已校准（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.action_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该卷面判定所取动作名（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.started"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "桥已起（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.on_disk"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "runner 脚本在盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.python_present"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "解释器在盘（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.absent_kind"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "桥缺席理由（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.shadow"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "影子档（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.seat_after"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "闸后拆解席（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.seat_before"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "闸前拆解席（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.decision"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "chat 腿判定值（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.reads_max"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该行落了最大分（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.row_keys"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "该行键集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sg.append_only"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该行只追加（R36-Y 清黄批）"
+[[freevar]]
+name = "sg_Gates"
+type = "set id"
+facts = ["AGT-47"]
+note = "闸装载实例集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Queries"
+type = "set id"
+facts = ["AGT-48", "AGT-50"]
+note = "受判卷面集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Fields"
+type = "set id"
+facts = ["AGT-48"]
+note = "该类目项集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_mode"
+type = "id"
+facts = ["AGT-49"]
+note = "闸模式（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Modes"
+type = "set id"
+facts = ["AGT-49"]
+note = "模式闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Readings"
+type = "set id"
+facts = ["AGT-49"]
+note = "报告读数项集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_ReadingSet"
+type = "set id"
+facts = ["AGT-49"]
+note = "读数闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_ObserveSet"
+type = "set id"
+facts = ["AGT-49"]
+note = "只出读数那一档（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Actions"
+type = "set id"
+facts = ["AGT-50"]
+note = "动作闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Roles"
+type = "set id"
+facts = ["AGT-50"]
+note = "出口角色集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Bridges"
+type = "set id"
+facts = ["AGT-51"]
+note = "本地桥集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_AbsentKinds"
+type = "set id"
+facts = ["AGT-51"]
+note = "桥缺席理由闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Intents"
+type = "set id"
+facts = ["AGT-52"]
+note = "chat 腿意图集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_ChatActions"
+type = "set id"
+facts = ["AGT-52"]
+note = "chat 动作值闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_absent_value"
+type = "id"
+facts = ["AGT-52"]
+note = "缺席动作值（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_Rows"
+type = "set id"
+facts = ["AGT-53"]
+note = "闸账行集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_LedgerFields"
+type = "set id"
+facts = ["AGT-53"]
+note = "闸账字段闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sg_RequiredKeys"
+type = "set id"
+facts = ["AGT-53"]
+note = "必需键集（R36-Y 清黄批；按 fact 限定）"

@@ -961,51 +961,58 @@ reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段�
 [[unit]]
 name = "semantic-gate/action"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈action〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-50"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/bridge"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈bridge〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-51"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/chat"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈chat〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-52"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/gate"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈gate〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-47"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/ledger"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈ledger〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-53"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/semantic"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈semantic〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-49"
+since = "2026-12-11"
 
 [[unit]]
 name = "semantic-gate/structure"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈semantic-gate〉判据段〈structure〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-48"
+since = "2026-12-11"
 
 [[unit]]
 name = "severe-testing/policy"
@@ -3222,4 +3229,68 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "RBL-07"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/chat/src/chat_entry.py:ChatSemanticGate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-47"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/semantic_gate.py:structure_face"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-48"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/semantic_gate.py:load_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-49"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/semantic_gate.py:_hold_name"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-50"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/semantic_gate.py:_pass_name"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-50"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/local_bridges.py:TowerLinkBridge"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-51"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/local_bridges.py:FillCardBridge"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-51"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/bench/semantic_gate.py:append_gate_row"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "AGT-53"
 since = "2026-12-12"
