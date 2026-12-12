@@ -138,7 +138,7 @@ session_env = "SIH_LEDGER_MODE_SESSION"
 #   任何页落盘之前**拒绝。事故根因见 2026-12-07T10:22Z（26 页写进生产页根、库毫无异常）：
 #   双写把「行写进副本库」和「页落进生产页根」拆成了两半，账面看不出任何异常。
 home      = "/Users/moc"
-page_root = "/Users/moc/workspaces/SiAgent/sihankor/ledger"
+page_root = "/Users/moc/workspaces/SiAgent/sihankor/records/ledger"
 db_path   = "~/.sih/sihankor/ledger.sqlite"
 
 [page.drawer]
