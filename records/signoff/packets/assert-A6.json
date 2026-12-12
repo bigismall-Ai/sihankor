@@ -1,0 +1,66 @@
+{
+  "basis": {
+    "closure_digest": "cl:4f53cda18c2baa0c",
+    "dedup_digest": "dd:4f53cda18c2baa0c",
+    "facts": 0,
+    "identities_digest": "idx:c346a76f6244e3a0",
+    "identities_stable": 1,
+    "lint_digest": "gl:4f53cda18c2baa0c",
+    "neighbors_digest": "nb:448343e84030adf0",
+    "rt_digest": "rt:df643f228247034a"
+  },
+  "blast_closure": [],
+  "change_detail": [
+    {
+      "detail": {
+        "asset_id": "A6",
+        "basis": "搬家（B-040，7758f4df）前 @1 基线读数：position_literal 477／root_var_concat 59／segment_rebuild 732／level_count 483／law_command 38／law_position 9；搬家后按当前树 ec33995a 实算：position_literal 693／root_var_concat 67／segment_rebuild 605／level_count 126／law_command 0／law_position 1（差异为搬家效应，按当前树 --repin 重钉，版式 @2，repin=true）",
+        "declared": "sha256:266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8",
+        "file_sha256": "266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8",
+        "note": "硬编码闸基线整件签：基线更新须先签后用；hardcoding-guard 的『基线件须有人签』判据读本条",
+        "path": "generated/enforcement/hardcode-baseline.json",
+        "pointer": "<whole-file>",
+        "value": "sha256:266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8"
+      },
+      "fact_id": "assert:A6",
+      "kinds": []
+    }
+  ],
+  "changes": [
+    {
+      "fact_id": "assert:A6",
+      "kinds": []
+    }
+  ],
+  "content_hash": "pp:75e6c519e7d5ef5e",
+  "dedup_scan": [],
+  "disposition": "packet",
+  "gloss_lint": [],
+  "identity_table": [
+    [
+      "assert:A6",
+      "266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8",
+      "266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8"
+    ]
+  ],
+  "neighbors": {
+    "by_fact": [],
+    "eye_policy": null,
+    "eyes": [],
+    "sim": null,
+    "topk": 8
+  },
+  "packet_hash": "ph:7ab5d2c1d7460e16",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "rt_four_check": {
+    "by_check": {},
+    "problems": [],
+    "stats": {}
+  },
+  "signals": {},
+  "tier": "D1",
+  "tier_name": "资产声明（assert:A6）"
+}

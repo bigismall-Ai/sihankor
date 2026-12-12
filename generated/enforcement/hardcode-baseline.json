@@ -12,107 +12,533 @@
     "law_position",
     "law_command",
     "env_override",
-    "unregistered_cli"
+    "unregistered_cli",
+    "wake_segment_slash"
   ],
   "counts": {
     "env_override": 0,
     "getattr_fallback": 0,
     "key_rel_composed": 0,
-    "law_command": 38,
-    "law_position": 9,
-    "level_count": 483,
+    "law_command": 0,
+    "law_position": 1,
+    "level_count": 126,
     "path_read_required": 0,
     "pathreg_error_swallow": 1,
-    "position_literal": 477,
+    "position_literal": 693,
     "resolve_rel_pin": 2,
-    "root_var_concat": 59,
-    "segment_rebuild": 732,
-    "unregistered_cli": 0
+    "root_var_concat": 67,
+    "segment_rebuild": 605,
+    "unregistered_cli": 0,
+    "wake_segment_slash": 0
   },
-  "digest": "sha256:d212176961bb9b24d4ac20c34c1ff5c35daa86ac9ff6d60a6975b1abe84939d0",
+  "digest": "sha256:d46e40ea694a5139eed590ee6d53d309e043802829b5824e77e58c3a23196e04",
   "files": {
-    "core/formal/make_run_copy.py": {
-      "level_count": 1
-    },
-    "core/law/axioms/CERTIFICATE-SCHEMA.md": {
-      "law_command": 1
-    },
-    "core/law/roundtable-policy.toml": {
+    "core/law/ledger-policy.toml": {
       "law_position": 1
     },
-    "core/law/semantic-gate.toml": {
-      "law_position": 2
-    },
-    "core/law/shell-isolation-policy.toml": {
-      "law_position": 1
-    },
-    "core/law/signature.toml": {
-      "law_position": 5
-    },
-    "core/mathematical-model/agent-runtime.toml": {
-      "law_command": 5
-    },
-    "core/mathematical-model/anchor-algebra.toml": {
-      "law_command": 2
-    },
-    "core/mathematical-model/context.toml": {
-      "law_command": 4
-    },
-    "core/mathematical-model/evolution-control.toml": {
-      "law_command": 1
-    },
-    "core/mathematical-model/lease.toml": {
-      "law_command": 1
-    },
-    "core/mathematical-model/ledger.toml": {
-      "law_command": 4
-    },
-    "core/mathematical-model/nameplate-registry.toml": {
-      "law_command": 13
-    },
-    "core/mathematical-model/roundtrip-closure.toml": {
-      "law_command": 2
-    },
-    "core/mathematical-model/session-convergence.toml": {
-      "law_command": 2
-    },
-    "core/mathematical-model/tide-transaction.toml": {
-      "law_command": 3
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py": {
-      "level_count": 1,
-      "root_var_concat": 1
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py": {
-      "level_count": 1,
-      "root_var_concat": 1
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/finalize_manifest.py": {
+    "engine/models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py": {
       "level_count": 1
     },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/generate_bundle.py": {
+    "engine/runtime/bench/bank.py": {
+      "level_count": 1
+    },
+    "engine/runtime/bench/build.py": {
       "level_count": 1,
+      "position_literal": 1
+    },
+    "engine/runtime/bench/local_bridges.py": {
+      "root_var_concat": 4
+    },
+    "engine/runtime/bench/runner.py": {
+      "position_literal": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/bench/semantic_gate.py": {
+      "root_var_concat": 3
+    },
+    "engine/runtime/bench/swebench/convert.py": {
+      "level_count": 1
+    },
+    "engine/runtime/bench/swebench/image_map.py": {
+      "level_count": 1
+    },
+    "engine/runtime/bench/swebench/ingest_bank.py": {
+      "level_count": 1
+    },
+    "engine/runtime/bench/tests/contracts/test_bench_netpolicy.py": {
+      "position_literal": 4
+    },
+    "engine/runtime/bench/tests/contracts/test_p06_judge_supply_chain.py": {
+      "position_literal": 3
+    },
+    "engine/runtime/bench/tests/contracts/test_semantic_gate.py": {
+      "position_literal": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/bench/tests/properties/test_bench_batch21_transport_p2p.py": {
+      "position_literal": 20
+    },
+    "engine/runtime/bench/tests/properties/test_bench_prepare_git_base.py": {
+      "position_literal": 4,
+      "segment_rebuild": 7
+    },
+    "engine/runtime/bench/tests/unit/test_bench_bank.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch25_conda_paths.py": {
+      "position_literal": 18
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch27_failure_class.py": {
+      "position_literal": 7
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch27_fix_per_node_class.py": {
+      "position_literal": 8
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch31_machine_fault.py": {
+      "position_literal": 7
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch31fix_halfway_probe.py": {
+      "position_literal": 13
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch33_judge_closeout.py": {
+      "position_literal": 15
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch63_judge_prefix_match.py": {
+      "position_literal": 7
+    },
+    "engine/runtime/bench/tests/unit/test_bench_engine_fixes_p1p2.py": {
+      "position_literal": 4
+    },
+    "engine/runtime/bench/tests/unit/test_bench_judge_prefix_exact_priority.py": {
+      "position_literal": 6
+    },
+    "engine/runtime/bench/tests/unit/test_bench_keyring_excerpt.py": {
+      "position_literal": 4
+    },
+    "engine/runtime/bench/tests/unit/test_bench_patch_error_class.py": {
+      "position_literal": 12
+    },
+    "engine/runtime/bench/tests/unit/test_bench_runner_transport.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/bench/tests/unit/test_diff_baseline.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/bench/tests/unit/test_judge_ansi.py": {
+      "position_literal": 11
+    },
+    "engine/runtime/bench/tests/unit/test_judge_copy_symlink.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/bench/tests/unit/test_judge_docker.py": {
+      "position_literal": 24
+    },
+    "engine/runtime/bench/tests/unit/test_judge_evidence_depth.py": {
+      "position_literal": 6
+    },
+    "engine/runtime/bench/tests/unit/test_judge_exception_suffix.py": {
+      "position_literal": 4
+    },
+    "engine/runtime/bench/tests/unit/test_judge_sympy_bin_test.py": {
+      "position_literal": 9
+    },
+    "engine/runtime/bench/tests/unit/test_runner_swebench.py": {
+      "position_literal": 27,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_convert.py": {
+      "position_literal": 9
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_env_prelude.py": {
+      "position_literal": 24
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_official_cmd.py": {
+      "position_literal": 61
+    },
+    "engine/runtime/sihruntime/budget_policy.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/sihruntime/cli.py": {
+      "level_count": 4,
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/sihruntime/devices.py": {
+      "position_literal": 2,
+      "segment_rebuild": 3
+    },
+    "engine/runtime/sihruntime/engine.py": {
+      "level_count": 2,
+      "position_literal": 2,
+      "segment_rebuild": 3
+    },
+    "engine/runtime/sihruntime/exec_audit.py": {
+      "level_count": 2,
+      "position_literal": 7
+    },
+    "engine/runtime/sihruntime/fuzzy_replace.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/sihruntime/guard.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/sihruntime/handbook.py": {
+      "position_literal": 2
+    },
+    "engine/runtime/sihruntime/liveness.py": {
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/sihruntime/merge_reviewer.py": {
+      "root_var_concat": 2,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/sihruntime/named_deletion.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/sihruntime/providers.py": {
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/sihruntime/shell_sandbox.py": {
+      "segment_rebuild": 4
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_handbook_auto_refresh.py": {
+      "position_literal": 1,
+      "segment_rebuild": 4
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_handbook_freshness.py": {
       "root_var_concat": 1
     },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py": {
-      "level_count": 1
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/post_apply_identity_receipt.py": {
-      "level_count": 1
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/review/review_candidate_bundle.py": {
-      "level_count": 1
-    },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_lint.py": {
+    "engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py": {
       "level_count": 1,
+      "position_literal": 5,
+      "root_var_concat": 1,
+      "segment_rebuild": 8
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_shell_isolation.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/sihruntime/tests/unit/test_ctx_batch82_handbook.py": {
       "root_var_concat": 1
     },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py": {
-      "level_count": 1,
-      "root_var_concat": 1
+    "engine/runtime/sihruntime/tests/unit/test_merge_review.py": {
+      "position_literal": 2
     },
-    "evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py": {
+    "engine/runtime/sihruntime/tests/unit/test_trace_chain_escape.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/sihruntime/tests/unit/test_workorder.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/contracts/test_budget_manifest.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/contracts/test_ctx_batch44_gates.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/contracts/test_ctx_schema_gate.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/contracts/test_event_closure.py": {
+      "position_literal": 2
+    },
+    "engine/runtime/tests/contracts/test_live3_envelope_gate.py": {
+      "position_literal": 12,
+      "segment_rebuild": 3
+    },
+    "engine/runtime/tests/contracts/test_task_validity.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/properties/test_b61_park.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/properties/test_b78_progress_mirror.py": {
+      "position_literal": 22,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/properties/test_ctx_batch59_blobstore.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/properties/test_intent_m1_pipeline.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/properties/test_intent_m2_fold.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_accept_env.py": {
+      "position_literal": 1,
+      "segment_rebuild": 9
+    },
+    "engine/runtime/tests/unit/test_accept_retry_loop.py": {
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_b22_read_projection_diff.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_b25_no_production_path_writes.py": {
+      "position_literal": 4,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_b26_recovery_generation_review.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_b26_token_ledger.py": {
+      "position_literal": 5
+    },
+    "engine/runtime/tests/unit/test_b34_inner_limits_zero.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_b42_liveness.py": {
+      "position_literal": 6
+    },
+    "engine/runtime/tests/unit/test_b61_convergence_runtime.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_b81_probe_channel.py": {
+      "position_literal": 2,
+      "segment_rebuild": 3
+    },
+    "engine/runtime/tests/unit/test_b82_directive_persistence.py": {
+      "position_literal": 2
+    },
+    "engine/runtime/tests/unit/test_b84_intent_key_chain.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_b86_starve_admission.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_b87_observation_truth.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_b87b_target_green_close.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_b87c_skipped_not_green.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_budget_actuals.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_budget_zero.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch19_selector.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch20b_verify_result.py": {
+      "position_literal": 2
+    },
+    "engine/runtime/tests/unit/test_ctx_batch20c_bench_retry_evidence.py": {
+      "position_literal": 7
+    },
+    "engine/runtime/tests/unit/test_ctx_batch22_taskclass.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch26_signflag.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch29_toolspecs.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch2b.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch40a_present.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch40b_exec.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch46_packs.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch48_write.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch4a.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch57_sources.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch64_memory.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_batch65_memory.py": {
+      "segment_rebuild": 4
+    },
+    "engine/runtime/tests/unit/test_ctx_batch84_memcli.py": {
+      "position_literal": 1,
+      "segment_rebuild": 6
+    },
+    "engine/runtime/tests/unit/test_ctx_batch8b_preflight.py": {
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_ctx_body_hash.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_loop.py": {
+      "position_literal": 2,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_ctx_payload_hash.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ctx_replay_check.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_cutover_preflight.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_delivery_nudge.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_fix_r01_r02.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_git_cache_guard.py": {
+      "segment_rebuild": 8
+    },
+    "engine/runtime/tests/unit/test_intent_b4_render.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_intent_m3_metrics.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_intent_m4_independence.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_ledger_first_write.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ledger_recovery_generation.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_ledger_writer_wrapper.py": {
+      "segment_rebuild": 6
+    },
+    "engine/runtime/tests/unit/test_ledgerdb_backup_guard.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_live3_wrapup_nudge.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_live4_budget_converge.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_no_proposal_nudge.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_cli_auth_matrix.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_db_input_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_indexboot.py": {
       "level_count": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_migrate_api_auth_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_migrate_api_input_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_pairing.py": {
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_path_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_repair_auth_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_retire_marker_fence.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_page_ledger_signoff_batch.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_pen_restriction.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_propose_patch_rejected_final.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_recovery_generation_event_uid.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_replay_stream_key.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_runtime_bootstrap_forms.py": {
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_a_r1.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_a_r2.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_exporter.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_exporter_contract.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_i5_ref.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_recovery_receipt.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_trusted_pages.py": {
+      "level_count": 1,
+      "segment_rebuild": 2
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w1.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w3.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w4.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_step3b_wiring_e2e.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_test_bootstrap_forms.py": {
+      "position_literal": 1
+    },
+    "engine/runtime/tests/unit/test_tool_rejection_delivery.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_writer_dual_write_contract.py": {
+      "segment_rebuild": 1
+    },
+    "engine/runtime/tests/unit/test_y1_scope_cleanup.py": {
+      "position_literal": 2
+    },
+    "experiments/exp-loop-survey/tests/unit/test_loop_survey.py": {
+      "position_literal": 4
     },
     "experiments/rigs/context-four-arm/build_tasks.py": {
       "level_count": 2,
@@ -169,7 +595,7 @@
     },
     "experiments/rigs/mathlib_cache/test_shared_cache.py": {
       "level_count": 1,
-      "segment_rebuild": 12
+      "segment_rebuild": 10
     },
     "experiments/rigs/p06_evidence_debt/test_evidence_debt.py": {
       "level_count": 1,
@@ -205,1519 +631,2828 @@
       "position_literal": 1,
       "segment_rebuild": 1
     },
-    "lean/analysis/check_isolation.py": {
-      "level_count": 1
+    "py/desk_gateway.py": {
+      "segment_rebuild": 1
     },
-    "models/fill/FT-9A-rb2q-ORT-combined-s20261028/bin/eval_card_ort.py": {
-      "level_count": 1
+    "py/ledger_launch.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
     },
-    "models/fill/FT-9A-rb2q-ORT-combined-s20261028/wiring/judge_onnx_ft9.py": {
-      "position_literal": 1
-    },
-    "py/budget_policy.py": {
+    "py/ledger_page_root.py": {
       "segment_rebuild": 2
     },
-    "py/chat_entry.py": {
-      "level_count": 4,
-      "position_literal": 17,
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/b1/tests/test_b1_schema_bundle.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/custody/tests/test_custody_support.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/finalize_manifest.py": {
+      "level_count": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/generate_bundle.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/mappings/test_schema_materialization.py": {
+      "level_count": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/post_apply_identity_receipt.py": {
+      "level_count": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/review/review_candidate_bundle.py": {
+      "level_count": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/schema_lint.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/sidecar/test_sidecar_projection_inventory_v010.py": {
+      "level_count": 1,
+      "root_var_concat": 1
+    },
+    "records/evidence/r5-consumer-migration/step-03-identity-readiness/schema-bundle/v009/tests/test_finalize_manifest.py": {
+      "level_count": 1
+    },
+    "tests/acceptance/core-core-formal/test_b51_formal_spec.py": {
+      "segment_rebuild": 1
+    },
+    "tests/acceptance/core-core-formal/test_b57_formal_run_copy.py": {
+      "position_literal": 2
+    },
+    "tests/acceptance/core-core-law-axioms/test_u3_agentrt_formula_proofs.py": {
+      "position_literal": 1,
+      "root_var_concat": 1
+    },
+    "tests/acceptance/core-core-mathematical-model/test_law_sentences.py": {
+      "segment_rebuild": 1
+    },
+    "tests/acceptance/cross-context-bench-runtime/test_construction_class.py": {
+      "position_literal": 2,
+      "segment_rebuild": 7
+    },
+    "tests/acceptance/py-chat-entry-py/test_intent_hypothesis_e2e.py": {
+      "segment_rebuild": 1
+    },
+    "tests/acceptance/py-taskbook-py/test_taskbook2.py": {
+      "level_count": 1,
+      "position_literal": 2,
       "segment_rebuild": 12
     },
-    "py/chat_fill_runner.py": {
-      "level_count": 2
-    },
-    "py/chat_judge_runner.py": {
-      "level_count": 2
-    },
-    "py/chat_proposer.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "py/chat_tower_runner.py": {
-      "level_count": 2
-    },
-    "py/chat_web.py": {
-      "position_literal": 2,
+    "tests/acceptance/runtime-sihruntime/test_mvp.py": {
       "segment_rebuild": 1
     },
-    "py/chat_worker.py": {
-      "position_literal": 2
-    },
-    "py/claim_checks.py": {
-      "segment_rebuild": 7
-    },
-    "py/derive_check.py": {
-      "level_count": 1
-    },
-    "py/enforcement_registry.py": {
-      "level_count": 2,
-      "position_literal": 9,
-      "segment_rebuild": 5
-    },
-    "py/eyes/__init__.py": {
-      "level_count": 4,
-      "root_var_concat": 2,
-      "segment_rebuild": 2
-    },
-    "py/eyes/c7tower.py": {
-      "level_count": 3,
-      "segment_rebuild": 1
-    },
-    "py/eyes/scripted.py": {
-      "level_count": 1
-    },
-    "py/four_numbers.py": {
-      "segment_rebuild": 1
-    },
-    "py/gate_wiring.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "root_var_concat": 1,
-      "segment_rebuild": 3
-    },
-    "py/gates.py": {
-      "level_count": 2,
-      "position_literal": 1,
-      "root_var_concat": 1,
-      "segment_rebuild": 3
-    },
-    "py/governance_recovery/protocol.py": {
-      "level_count": 2
-    },
-    "py/governance_replica/claims.py": {
-      "level_count": 1
-    },
-    "py/governance_replica/exporter.py": {
+    "tests/acceptance/runtime-sihruntime/test_selfhost_bridge.py": {
       "position_literal": 1
     },
-    "py/governance_replica/page_v2.py": {
-      "level_count": 1
-    },
-    "py/guard.py": {
-      "position_literal": 1,
-      "segment_rebuild": 3
-    },
-    "py/guide.py": {
-      "level_count": 2,
-      "root_var_concat": 1,
-      "segment_rebuild": 10
-    },
-    "py/ironbird/crosscheck.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "py/ironbird/devices.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "root_var_concat": 1,
-      "segment_rebuild": 1
-    },
-    "py/ironbird/evidence.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
-    },
-    "py/ironbird/gateway.py": {
-      "level_count": 2
-    },
-    "py/ironbird/pcm.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "segment_rebuild": 1
-    },
-    "py/lawcov.py": {
-      "level_count": 2,
-      "position_literal": 12,
-      "segment_rebuild": 2
-    },
-    "py/lean_sketch.py": {
-      "level_count": 3,
-      "segment_rebuild": 5
-    },
-    "py/models.py": {
-      "position_literal": 1
-    },
-    "py/page_ledger/migrate_signoffs.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "py/page_ledger/policy.py": {
+    "tests/runtime/proofs/accept-gate-faithful.py": {
       "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "py/plan_remains.py": {
       "position_literal": 1
     },
-    "py/platec.py": {
-      "level_count": 2,
+    "tests/runtime/proofs/budget-gate-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "tests/runtime/proofs/chain-verify-family-faithful.py": {
+      "position_literal": 1
+    },
+    "tests/runtime/proofs/ledger-chain-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "tests/runtime/proofs/workorder-open-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "tests/runtime/proofs/workorder-seal-faithful.py": {
+      "level_count": 1,
+      "position_literal": 1
+    },
+    "toolkit/devices/assay-support/tests/unit/test_b59_assay_support.py": {
       "position_literal": 4,
-      "segment_rebuild": 20
-    },
-    "py/roadmap_view.py": {
-      "pathreg_error_swallow": 1,
-      "position_literal": 1
-    },
-    "py/ruling.py": {
-      "position_literal": 1
-    },
-    "py/seats.py": {
-      "segment_rebuild": 1
-    },
-    "py/signoff.py": {
-      "level_count": 3,
-      "position_literal": 6,
-      "root_var_concat": 1,
-      "segment_rebuild": 14
-    },
-    "py/symbols.py": {
-      "level_count": 3,
-      "segment_rebuild": 3
-    },
-    "py/taskbook.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "root_var_concat": 3,
-      "segment_rebuild": 16
-    },
-    "py/view.py": {
-      "level_count": 3,
-      "segment_rebuild": 4
-    },
-    "runtime/bench/bank.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/bench/build.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/bench/cli.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/bench/judge.py": {
-      "level_count": 1
-    },
-    "runtime/bench/local_bridges.py": {
-      "level_count": 1,
-      "root_var_concat": 4
-    },
-    "runtime/bench/model_assets.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/bench/netpolicy.py": {
-      "level_count": 1
-    },
-    "runtime/bench/report.py": {
-      "level_count": 1
-    },
-    "runtime/bench/runner.py": {
-      "level_count": 3,
-      "root_var_concat": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/bench/semantic_gate.py": {
-      "level_count": 1,
-      "root_var_concat": 3,
-      "segment_rebuild": 1
-    },
-    "runtime/bench/supplychain.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/bench/swebench/convert.py": {
-      "level_count": 1
-    },
-    "runtime/bench/swebench/image_map.py": {
-      "level_count": 1
-    },
-    "runtime/bench/swebench/ingest_bank.py": {
-      "level_count": 1
-    },
-    "runtime/bench/swebench/official_grade.py": {
-      "level_count": 1
-    },
-    "runtime/proofs/accept-gate-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/proofs/budget-gate-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/proofs/chain-verify-family-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/proofs/ledger-chain-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/proofs/workorder-open-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/proofs/workorder-seal-faithful.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/sihruntime/approval_auth.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/sihruntime/budget_policy.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/sihruntime/cli.py": {
-      "level_count": 4,
-      "position_literal": 4
-    },
-    "runtime/sihruntime/concurrency.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/sihruntime/context.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/sihruntime/convergence.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/sihruntime/devices.py": {
-      "level_count": 2,
-      "position_literal": 3,
-      "segment_rebuild": 4
-    },
-    "runtime/sihruntime/domainpacks.py": {
-      "level_count": 2
-    },
-    "runtime/sihruntime/engine.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/sihruntime/exec_audit.py": {
-      "level_count": 8,
-      "position_literal": 7
-    },
-    "runtime/sihruntime/gateway.py": {
-      "level_count": 1
-    },
-    "runtime/sihruntime/guard.py": {
-      "segment_rebuild": 4
-    },
-    "runtime/sihruntime/handbook.py": {
-      "level_count": 1,
-      "position_literal": 32,
-      "segment_rebuild": 1
-    },
-    "runtime/sihruntime/liveness.py": {
-      "root_var_concat": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/sihruntime/merge_reviewer.py": {
-      "position_literal": 1,
-      "root_var_concat": 2,
-      "segment_rebuild": 3
-    },
-    "runtime/sihruntime/named_deletion.py": {
-      "level_count": 1,
-      "position_literal": 2,
-      "segment_rebuild": 1
-    },
-    "runtime/sihruntime/providers.py": {
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/sihruntime/renderpolicy.py": {
-      "level_count": 1
-    },
-    "runtime/sihruntime/shell_sandbox.py": {
-      "segment_rebuild": 4
-    },
-    "runtime/sihruntime/workorder.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/_control_env.py": {
-      "level_count": 1
-    },
-    "runtime/tests/_mutation_kit.py": {
-      "level_count": 1,
-      "position_literal": 2,
-      "root_var_concat": 4,
-      "segment_rebuild": 5
-    },
-    "runtime/tests/_shared_lock.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_accept_env.py": {
-      "level_count": 3,
-      "position_literal": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_accept_retry_loop.py": {
-      "level_count": 2,
-      "position_literal": 4
-    },
-    "runtime/tests/test_anchor_calibration.py": {
-      "segment_rebuild": 20
-    },
-    "runtime/tests/test_approval_auth.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_audit_bounce_reentry.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_b22_read_projection_diff.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b25_no_production_path_writes.py": {
-      "position_literal": 4
-    },
-    "runtime/tests/test_b26_fix_eyes_budget.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b26_recovery_generation_review.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b26_token_ledger.py": {
-      "level_count": 1,
-      "position_literal": 6
-    },
-    "runtime/tests/test_b34_inner_limits_zero.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b42_liveness.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b42_liveness_e2e.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b46_closure.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b49_gra_negatives.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b49_law_faces.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_b49_layer_loading.py": {
-      "level_count": 1,
-      "root_var_concat": 3
-    },
-    "runtime/tests/test_b51_formal_spec.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b51_wall_starvation.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b52_layer_predicates.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "root_var_concat": 1
-    },
-    "runtime/tests/test_b57_formal_run_copy.py": {
-      "level_count": 1,
-      "position_literal": 2
-    },
-    "runtime/tests/test_b59_assay_support.py": {
-      "level_count": 1,
-      "position_literal": 16,
       "root_var_concat": 2
     },
-    "runtime/tests/test_b59_philosophy_patch.py": {
-      "level_count": 1,
-      "position_literal": 2
-    },
-    "runtime/tests/test_b61_convergence_runtime.py": {
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b61_debts.py": {
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_b61_failure_set.py": {
-      "position_literal": 2
-    },
-    "runtime/tests/test_b61_nonconv_probe.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b61_park.py": {
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b61_verify_targets.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_b67_roadmap_view.py": {
-      "position_literal": 4,
-      "segment_rebuild": 11
-    },
-    "runtime/tests/test_b75_plan_remains.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b78_progress_mirror.py": {
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_b80_mirror_directives.py": {
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_b81_probe_channel.py": {
-      "position_literal": 1,
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_b82_directive_persistence.py": {
-      "position_literal": 2,
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_b83_outer_wall.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b84_intent_key_chain.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b84_intent_pre_runner.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_b86_starve_admission.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_b87_observation_truth.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_b87b_target_green_close.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_b87c_skipped_not_green.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_b87d_selfreport_no_reset.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_b87e_repeat_not_interrupted.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_b87f_final_render_keeps_source.py": {
-      "position_literal": 3,
-      "segment_rebuild": 5
-    },
-    "runtime/tests/test_b88a_intent_workorder_bridge.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_b88b_intent_bench_binding.py": {
-      "level_count": 1,
-      "position_literal": 3
-    },
-    "runtime/tests/test_bench_bank.py": {
-      "level_count": 1,
+    "toolkit/devices/bench/src/plan_remains.py": {
       "position_literal": 1
     },
-    "runtime/tests/test_bench_batch21_transport_p2p.py": {
-      "level_count": 2,
+    "toolkit/devices/chat-entry/tests/unit/test_chat_budget.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_chat_offline.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_bench_batch23_transport_r1r6.py": {
-      "level_count": 2
+    "toolkit/devices/chat-entry/tests/unit/test_intent_llm_absent_wrap.py": {
+      "segment_rebuild": 3
     },
-    "runtime/tests/test_bench_batch25_conda_paths.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_batch27_by_repo_scan.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_batch27_failure_class.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_batch27_fix_per_node_class.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_batch30_budget_rounds.py": {
-      "level_count": 2,
+    "toolkit/devices/chat-proposer/tests/contracts/test_b49_law_faces.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_bench_batch31_machine_fault.py": {
+    "toolkit/devices/chat/src/budget_policy.py": {
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/chat/src/chat_entry.py": {
+      "level_count": 1,
+      "position_literal": 19,
+      "segment_rebuild": 9
+    },
+    "toolkit/devices/chat/src/chat_fill_runner.py": {
       "level_count": 1
     },
-    "runtime/tests/test_bench_batch31fix_halfway_probe.py": {
+    "toolkit/devices/chat/src/chat_judge_runner.py": {
       "level_count": 1
     },
-    "runtime/tests/test_bench_batch33_judge_closeout.py": {
-      "level_count": 1,
-      "position_literal": 2
+    "toolkit/devices/chat/src/chat_proposer.py": {
+      "level_count": 1
     },
-    "runtime/tests/test_bench_batch63_judge_prefix_match.py": {
-      "level_count": 1,
-      "position_literal": 5
+    "toolkit/devices/chat/src/chat_tower_runner.py": {
+      "level_count": 1
     },
-    "runtime/tests/test_bench_engine_fixes_p0.py": {
-      "level_count": 2
+    "toolkit/devices/chat/src/chat_web.py": {
+      "position_literal": 2,
+      "segment_rebuild": 1
     },
-    "runtime/tests/test_bench_engine_fixes_p1p2.py": {
-      "level_count": 2,
+    "toolkit/devices/chat/src/chat_worker.py": {
+      "position_literal": 3
+    },
+    "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py": {
       "position_literal": 4
     },
-    "runtime/tests/test_bench_gate_report.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_judge_prefix_exact_priority.py": {
-      "level_count": 1,
-      "position_literal": 3
-    },
-    "runtime/tests/test_bench_keyring_excerpt.py": {
-      "level_count": 1,
-      "position_literal": 2
-    },
-    "runtime/tests/test_bench_model_label_effective.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_bench_netpolicy.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_patch_error_class.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_prepare_git_base.py": {
-      "level_count": 1,
-      "position_literal": 3,
-      "segment_rebuild": 5
-    },
-    "runtime/tests/test_bench_real.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_runner_transport.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_bench_score_dataset.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_bench_split.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_best_snapshot_wmin_zero.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_budget_actuals.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_budget_manifest.py": {
-      "level_count": 2,
+    "toolkit/devices/claim-checks/tests/contracts/test_product_lab_boundary.py": {
+      "position_literal": 15,
       "segment_rebuild": 3
     },
-    "runtime/tests/test_budget_zero.py": {
-      "level_count": 2
+    "toolkit/devices/cli/tests/unit/test_desk_gateway.py": {
+      "position_literal": 7
     },
-    "runtime/tests/test_chat_budget.py": {
+    "toolkit/devices/code-index/tests/contracts/test_code_probe.py": {
+      "position_literal": 26,
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py": {
       "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/decision-claim-golden-decode/tests/unit/test_decision_claim_golden_decode.py": {
       "position_literal": 1
     },
-    "runtime/tests/test_chat_memory_canonical.py": {
+    "toolkit/devices/decision-registry/tests/contracts/test_decision_conflict_law.py": {
+      "position_literal": 2
+    },
+    "toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py": {
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/derive-check/src/derive_check.py": {
       "level_count": 1
     },
-    "runtime/tests/test_chat_offline.py": {
+    "toolkit/devices/direction/tests/contracts/test_direction.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_coldface_precise.py": {
+    "toolkit/devices/enforcement-registry/src/enforcement_registry.py": {
       "level_count": 1
     },
-    "runtime/tests/test_concurrency_limit.py": {
+    "toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_construction_class.py": {
-      "level_count": 1,
+    "toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py": {
       "position_literal": 2,
-      "segment_rebuild": 4
+      "root_var_concat": 2
     },
-    "runtime/tests/test_ctx_batch10_twohop.py": {
-      "level_count": 1
+    "toolkit/devices/evolution/tests/properties/test_trigger_face_exec.py": {
+      "segment_rebuild": 5
     },
-    "runtime/tests/test_ctx_batch12_profiles.py": {
-      "level_count": 1
+    "toolkit/devices/evolution/tests/unit/test_evolution_charter.py": {
+      "segment_rebuild": 7
     },
-    "runtime/tests/test_ctx_batch12_test_evidence.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch13_providers.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch14_dedup.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch14b_delta.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch15_shares.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ctx_batch16_constraints.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch18_task_pointer.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch19_selector.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch20_min_unit.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ctx_batch20b_verify_result.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ctx_batch20c_bench_retry_evidence.py": {
-      "level_count": 2,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ctx_batch22_taskclass.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch26_signflag.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch29_toolspecs.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch2b.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch32_usage.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch40a_present.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch40b_exec.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch42_net.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch44_gates.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch46_packs.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_ctx_batch48_write.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch49_crawl.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch4a.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch51_paths.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch53_quota.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch57_sources.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_ctx_batch59_blobstore.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch5_expand.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch61_storage.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch62_tbfix.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch63_tools.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch64_memory.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ctx_batch65_memory.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_ctx_batch66_blobinfra.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch68_render.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch6_dump.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch70_fresh.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch72_terms.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch74_vocab.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch75_rank.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_batch78_batchcalls.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch79_maxcalls.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch7_evidence.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch81_capability.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_batch82_handbook.py": {
-      "level_count": 1,
-      "position_literal": 16,
+    "toolkit/devices/evolution/tests/unit/test_evolution_math.py": {
+      "position_literal": 1,
       "root_var_concat": 1
     },
-    "runtime/tests/test_ctx_batch84_memcli.py": {
+    "toolkit/devices/evolution/tests/unit/test_evolution_trigger.py": {
+      "segment_rebuild": 6
+    },
+    "toolkit/devices/eyes/src/eyes/__init__.py": {
+      "level_count": 3,
+      "root_var_concat": 2,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/eyes/src/eyes/c7tower.py": {
       "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/failure-set/tests/unit/test_b61_failure_set.py": {
+      "position_literal": 2
+    },
+    "toolkit/devices/failure-set/tests/unit/test_b61_verify_targets.py": {
+      "position_literal": 4
+    },
+    "toolkit/devices/feedback/tests/unit/test_feedback.py": {
+      "position_literal": 2
+    },
+    "toolkit/devices/formal/src/make_run_copy.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/gate-wiring/src/gate_wiring.py": {
+      "level_count": 1,
+      "position_literal": 2,
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring.py": {
       "position_literal": 1,
+      "root_var_concat": 1
+    },
+    "toolkit/devices/gates/src/gates.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/gates/tests/contracts/test_gates.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/governance-auth/tests/unit/test_governance_auth.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/governance-integration/tests/unit/test_step3b_device_controller_adapter.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/governance-ledger/tests/unit/test_step3b_core_migrate_v3.py": {
+      "level_count": 2,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/governance-ledger/tests/unit/test_step3b_core_startup_matrix.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/governance-recovery/src/governance_recovery/protocol.py": {
+      "level_count": 2
+    },
+    "toolkit/devices/governance-recovery/tests/unit/test_governance_recovery.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/governance-replica/src/governance_replica/claims.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/governance-replica/src/governance_replica/exporter.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/governance-replica/src/governance_replica/page_v2.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/guard/src/guard.py": {
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/guide/src/guide.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
       "segment_rebuild": 4
     },
-    "runtime/tests/test_ctx_batch87_assets.py": {
+    "toolkit/devices/header-claims/src/claim_checks.py": {
+      "segment_rebuild": 7
+    },
+    "toolkit/devices/health/tests/unit/test_health.py": {
+      "position_literal": 3,
+      "segment_rebuild": 18
+    },
+    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py": {
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/ironbird/src/ironbird/devices.py": {
+      "position_literal": 1,
+      "root_var_concat": 1
+    },
+    "toolkit/devices/ironbird/src/ironbird/gateway.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/ironbird/src/ironbird/pcm.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/lawcov/src/lawcov.py": {
+      "level_count": 1,
+      "position_literal": 15,
+      "segment_rebuild": 3
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_packet_audit.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py": {
+      "position_literal": 3,
+      "segment_rebuild": 6
+    },
+    "toolkit/devices/layer-loading/tests/unit/test_b49_layer_loading.py": {
+      "root_var_concat": 3
+    },
+    "toolkit/devices/layer-loading/tests/unit/test_b52_layer_predicates.py": {
+      "root_var_concat": 1
+    },
+    "toolkit/devices/lean-isolation/src/check_isolation.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/lean-sketch/src/lean_sketch.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/lease/tests/unit/test_lease.py": {
+      "level_count": 1,
+      "position_literal": 1,
+      "segment_rebuild": 14
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_cancel.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_cancel_db_runs.py": {
+      "level_count": 1,
+      "segment_rebuild": 4
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_ledger_db.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledger/src/page_ledger/canon.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/ledger/src/page_ledger/init.py": {
+      "segment_rebuild": 3
+    },
+    "toolkit/devices/ledger/src/page_ledger/migrate_signoffs.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledger/tests/contracts/test_gate_ledger_db.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledger/tests/properties/test_ledgerdb.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledger_state_failclosed.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_atomicity.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_order_properties.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_path_fence.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_validation.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_path_fence.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_payload_json_properties.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_readonly_path_fence.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_redstop_fence.py": {
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_writable_path_fence.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/lesion/tests/contracts/test_lesion_openings.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/lesion/tests/unit/test_lesion.py": {
+      "position_literal": 4,
+      "segment_rebuild": 13
+    },
+    "toolkit/devices/model-assets/src/seats.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/model-coverage/tests/contracts/test_model_coverage.py": {
+      "segment_rebuild": 10
+    },
+    "toolkit/devices/model-coverage/tests/unit/test_anchor_calibration.py": {
+      "segment_rebuild": 20
+    },
+    "toolkit/devices/model-snapshot/tests/unit/test_p0_model_snapshot.py": {
+      "level_count": 2,
+      "segment_rebuild": 20
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py": {
+      "position_literal": 3,
+      "root_var_concat": 1
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_laws_b.py": {
+      "position_literal": 9,
+      "root_var_concat": 2
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_policy.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_work_gate.py": {
+      "position_literal": 1,
+      "segment_rebuild": 8
+    },
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_export.py": {
       "position_literal": 1,
       "segment_rebuild": 1
     },
-    "runtime/tests/test_ctx_batch8b_preflight.py": {
-      "level_count": 2,
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_signoff_pages.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_ctx_batch9_locator.py": {
-      "level_count": 2
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_v2_write.py": {
+      "segment_rebuild": 8
     },
-    "runtime/tests/test_ctx_body_hash.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_cold_hot.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_ctx_default.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_loop.py": {
-      "level_count": 2,
-      "position_literal": 2
-    },
-    "runtime/tests/test_ctx_payload_hash.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_replay_check.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_ctx_schema_gate.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_cutover_preflight.py": {
-      "level_count": 1,
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_candidates.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_decision_claim_golden_decode.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_decision_conflict_law.py": {
-      "level_count": 1,
-      "position_literal": 2
-    },
-    "runtime/tests/test_decision_registry.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_delivery_nudge.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_derive_book_model.py": {
-      "level_count": 1,
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_write_fence.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_derive_book_model_p5d2.py": {
-      "level_count": 1,
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_cluster.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_diff_baseline.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_direction.py": {
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_read_merge.py": {
       "segment_rebuild": 1
     },
-    "runtime/tests/test_dispatch_contract.py": {
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_readover.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_reindex_auth.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/plate-map/src/platec.py": {
       "level_count": 1,
       "segment_rebuild": 15
     },
-    "runtime/tests/test_enforcement_registry.py": {
-      "level_count": 1,
-      "position_literal": 4,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_event_closure.py": {
-      "level_count": 1,
-      "position_literal": 3
-    },
-    "runtime/tests/test_evolution_charter.py": {
-      "level_count": 1,
-      "position_literal": 2,
-      "segment_rebuild": 8
-    },
-    "runtime/tests/test_evolution_math.py": {
-      "level_count": 1,
-      "position_literal": 5,
-      "root_var_concat": 1
-    },
-    "runtime/tests/test_evolution_trigger.py": {
-      "level_count": 1,
-      "segment_rebuild": 8
-    },
-    "runtime/tests/test_exec_audit.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_feedback.py": {
+    "toolkit/devices/render-philosophy-patch/tests/unit/test_b59_philosophy_patch.py": {
       "position_literal": 2
     },
-    "runtime/tests/test_final_close.py": {
-      "level_count": 4
-    },
-    "runtime/tests/test_finish_rule_matrix.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_fix_r01_r02.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_fv_phase1.py": {
-      "level_count": 1,
+    "toolkit/devices/roadmap-view/src/roadmap_view.py": {
+      "pathreg_error_swallow": 1,
       "position_literal": 1
     },
-    "runtime/tests/test_gate_wiring.py": {
-      "level_count": 1,
+    "toolkit/devices/roadmap-view/tests/unit/test_b67_roadmap_view.py": {
       "position_literal": 3,
-      "root_var_concat": 1
+      "segment_rebuild": 11
     },
-    "runtime/tests/test_gate_wiring_laws.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_gateway_diff.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_git_cache_guard.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_governance_acceptance.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_auth.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_integration_readiness.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_integration_readiness_r2_r3.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_ledger_core.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_provider_adapter.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_provider_adapter_rereview.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_recovery.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_replica.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_governance_replica_claims.py": {
-      "level_count": 3,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_governance_replica_page_v2.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_guard_gateway.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_guard_parity.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_handbook_auto_refresh.py": {
-      "level_count": 1,
-      "position_literal": 31,
-      "segment_rebuild": 8
-    },
-    "runtime/tests/test_handbook_freshness.py": {
-      "level_count": 1,
-      "root_var_concat": 1
-    },
-    "runtime/tests/test_health.py": {
-      "level_count": 1,
-      "position_literal": 5,
-      "segment_rebuild": 22
-    },
-    "runtime/tests/test_intent_b3_metering.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_intent_b4_render.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_intent_b6_wiring.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_intent_fill.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_intent_hypothesis_e2e.py": {
-      "level_count": 2,
-      "position_literal": 2,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_intent_llm_absent_wrap.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_intent_m1_pipeline.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_intent_m2_fold.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_intent_m3_metrics.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_intent_m4_independence.py": {
-      "level_count": 2,
-      "position_literal": 1
-    },
-    "runtime/tests/test_intentpipe_contract.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_ansi.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_copy_symlink.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_judge_coverage_gate.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_docker.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_evidence_depth.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_exception_suffix.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_judge_sympy_bin_test.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_law_sentences.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_leak_screen.py": {
-      "position_literal": 12
-    },
-    "runtime/tests/test_lease.py": {
-      "level_count": 1,
-      "segment_rebuild": 14
-    },
-    "runtime/tests/test_lease_cancel.py": {
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_lease_cancel_db_runs.py": {
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_ledger_cutover_tool.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledger_first_write.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_ledger_recovery_generation.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledger_state_failclosed.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledger_writer_wrapper.py": {
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_ledgerdb_backup_guard.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_import_archive_atomicity.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_import_archive_order_properties.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_import_archive_path_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_import_archive_validation.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_import_path_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_payload_json_properties.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_readonly_path_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_redstop_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_ledgerdb_writable_path_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_lesion.py": {
-      "level_count": 1,
-      "position_literal": 4,
-      "segment_rebuild": 18
-    },
-    "runtime/tests/test_live2_taskdone_shape.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_live3_envelope_gate.py": {
-      "level_count": 2,
-      "position_literal": 12,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_live3_wrapup_nudge.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_live4_budget_converge.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_loop_survey.py": {
-      "position_literal": 4
-    },
-    "runtime/tests/test_math_governance_b88.py": {
-      "level_count": 1,
-      "position_literal": 8,
-      "root_var_concat": 2
-    },
-    "runtime/tests/test_memory_law.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_memory_quarantine.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_merge_review.py": {
-      "level_count": 2,
-      "position_literal": 2
-    },
-    "runtime/tests/test_model_assets.py": {
-      "level_count": 1,
-      "position_literal": 8,
-      "segment_rebuild": 14
-    },
-    "runtime/tests/test_model_coverage.py": {
-      "segment_rebuild": 10
-    },
-    "runtime/tests/test_mutation_policy.py": {
-      "level_count": 1,
-      "position_literal": 3
-    },
-    "runtime/tests/test_mvp.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_named_deletion.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_no_proposal_nudge.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_noise_band.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_official_grade.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_p05_signoff_scope.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_p06_judge_supply_chain.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_p0_model_snapshot.py": {
-      "level_count": 2,
-      "segment_rebuild": 16
-    },
-    "runtime/tests/test_p200_resume_patch_carry.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_p200b_park_reopen.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_adapters.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_page_ledger_archive_candidates.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_archive_write_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_cli_auth_matrix.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_cutover.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_db_input_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_e2e.py": {
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_page_ledger_export.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_page_ledger_gate.py": {
-      "position_literal": 7,
-      "root_var_concat": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_indexboot.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_laws_b.py": {
-      "level_count": 1,
-      "position_literal": 9,
-      "root_var_concat": 2
-    },
-    "runtime/tests/test_page_ledger_migrate_api_auth_fence.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_migrate_api_input_fence.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_migrate_signoffs.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_pairing.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_page_ledger_path_fence.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_policy.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_page_ledger_read_merge.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_page_ledger_reindex_auth.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_repair_auth_fence.py": {
-      "position_literal": 2
-    },
-    "runtime/tests/test_page_ledger_retire_marker_fence.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_store_path_fence.py": {
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_page_ledger_v2_write.py": {
-      "position_literal": 3,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_page_ledger_work_gate.py": {
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_pen_restriction.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_prediction_face.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_product_lab_boundary.py": {
-      "level_count": 1,
-      "position_literal": 14,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_production_write_recovery_policy.py": {
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_projection_delivery.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_propose_patch_rejected_final.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_provider_wire_formats.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_queue_consume.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_recovery_generation_event_uid.py": {
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_redblue_tool.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_render_stamp.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_replay_stream_key.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_runner_swebench.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_runtime_tests_gate.py": {
-      "level_count": 1,
-      "position_literal": 1
-    },
-    "runtime/tests/test_scorecard_stop_kind.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_seat_parity.py": {
-      "level_count": 1,
-      "position_literal": 4,
-      "root_var_concat": 3
-    },
-    "runtime/tests/test_secret_boundary.py": {
-      "level_count": 1,
-      "position_literal": 5,
-      "root_var_concat": 1,
-      "segment_rebuild": 7
-    },
-    "runtime/tests/test_selfhost_bridge.py": {
-      "level_count": 1,
-      "position_literal": 1,
-      "segment_rebuild": 5
-    },
-    "runtime/tests/test_semantic_gate.py": {
-      "level_count": 1,
-      "root_var_concat": 1
-    },
-    "runtime/tests/test_shell_isolation.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_shell_jail.py": {
-      "level_count": 3
-    },
-    "runtime/tests/test_signoff_read_reuse.py": {
-      "level_count": 1,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_step3b_core_a_r1.py": {
-      "level_count": 2,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_step3b_core_a_r2.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_exporter.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_step3b_core_exporter_contract.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_i5_ref.py": {
-      "level_count": 2,
-      "segment_rebuild": 4
-    },
-    "runtime/tests/test_step3b_core_migrate_v3.py": {
-      "level_count": 2,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_recovery_receipt.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_step3b_core_startup_matrix.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_trusted_pages.py": {
-      "level_count": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_step3b_core_w1.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_w3.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_core_w4.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
-    "runtime/tests/test_step3b_device_controller_adapter.py": {
-      "position_literal": 1
-    },
-    "runtime/tests/test_step3b_wiring_e2e.py": {
-      "position_literal": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_swebench_convert.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_swebench_env_prelude.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_swebench_official_cmd.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_sync_manifest.py": {
-      "position_literal": 14,
-      "segment_rebuild": 9
-    },
-    "runtime/tests/test_task_validity.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_taskbook.py": {
-      "level_count": 1,
-      "position_literal": 12,
-      "root_var_concat": 1,
-      "segment_rebuild": 3
-    },
-    "runtime/tests/test_taskbook2.py": {
-      "level_count": 1,
-      "position_literal": 3,
-      "segment_rebuild": 27
-    },
-    "runtime/tests/test_taskbook_experiment_exam.py": {
-      "level_count": 1,
-      "position_literal": 14,
-      "segment_rebuild": 5
-    },
-    "runtime/tests/test_taskbook_merge_gate.py": {
-      "root_var_concat": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_taskbook_profile.py": {
-      "level_count": 1,
-      "position_literal": 9
-    },
-    "runtime/tests/test_taskbook_runs_db.py": {
-      "level_count": 1,
-      "root_var_concat": 1,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_tool_rejection_delivery.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_trace.py": {
-      "level_count": 1
-    },
-    "runtime/tests/test_trace_chain_escape.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_trigger_face_exec.py": {
-      "level_count": 1,
-      "position_literal": 13,
-      "segment_rebuild": 6
-    },
-    "runtime/tests/test_u3_agentrt_formula_proofs.py": {
-      "level_count": 1,
-      "root_var_concat": 1
-    },
-    "runtime/tests/test_workorder.py": {
-      "level_count": 2
-    },
-    "runtime/tests/test_y1_scope_cleanup.py": {
-      "level_count": 1,
-      "position_literal": 2,
-      "segment_rebuild": 1
-    },
-    "runtime/tests/test_zero_crypto_gate.py": {
-      "level_count": 1,
-      "position_literal": 7,
-      "root_var_concat": 3,
-      "segment_rebuild": 9
+    "toolkit/devices/root/src/root_resolver.py": {
+      "position_literal": 6
     },
     "toolkit/devices/root/tests/test_root_resolver.py": {
       "resolve_rel_pin": 2
+    },
+    "toolkit/devices/ruling/src/ruling.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/runtime-entry/tests/contracts/test_entry_positions.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/runtime-tests/src/runtime_tests.py": {
+      "position_literal": 6,
+      "root_var_concat": 1
+    },
+    "toolkit/devices/runtime-tests/tests/_control_env.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/runtime-tests/tests/_health.py": {
+      "position_literal": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/runtime-tests/tests/_mutation_kit.py": {
+      "position_literal": 2,
+      "root_var_concat": 3
+    },
+    "toolkit/devices/runtime-tests/tests/_selfhost_bridge.py": {
+      "segment_rebuild": 7
+    },
+    "toolkit/devices/runtime-tests/tests/_shared_lock.py": {
+      "position_literal": 1
+    },
+    "toolkit/devices/runtime-tests/tests/_taskbook2.py": {
+      "segment_rebuild": 10
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_import_surface_dirs.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_launch_door.py": {
+      "position_literal": 1,
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_mode_dispatch.py": {
+      "root_var_concat": 1,
+      "segment_rebuild": 5
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_mode_probe.py": {
+      "root_var_concat": 8,
+      "segment_rebuild": 3
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_only_wiring.py": {
+      "root_var_concat": 1,
+      "segment_rebuild": 5
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_root_injector.py": {
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py": {
+      "position_literal": 2
+    },
+    "toolkit/devices/seats/tests/contracts/test_seat_parity.py": {
+      "position_literal": 2,
+      "root_var_concat": 3
+    },
+    "toolkit/devices/signoff/src/signoff.py": {
+      "level_count": 1,
+      "position_literal": 6,
+      "root_var_concat": 1,
+      "segment_rebuild": 9
+    },
+    "toolkit/devices/signoff/tests/contracts/test_ctx_batch87_assets.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/signoff/tests/contracts/test_p05_signoff_scope.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/symbols/src/symbols.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/sync-manifest/tests/contracts/test_sync_manifest.py": {
+      "position_literal": 14,
+      "segment_rebuild": 11
+    },
+    "toolkit/devices/taskbook/src/taskbook.py": {
+      "position_literal": 2,
+      "root_var_concat": 3,
+      "segment_rebuild": 12
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_dispatch_contract.py": {
+      "level_count": 1,
+      "segment_rebuild": 19
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py": {
+      "root_var_concat": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_taskbook_profile.py": {
+      "position_literal": 4
+    },
+    "toolkit/devices/taskbook/tests/unit/test_leak_screen.py": {
+      "position_literal": 10,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/taskbook/tests/unit/test_noise_band.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/taskbook/tests/unit/test_prediction_face.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook.py": {
+      "position_literal": 7,
+      "root_var_concat": 1,
+      "segment_rebuild": 3
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_experiment_exam.py": {
+      "level_count": 1,
+      "position_literal": 12,
+      "segment_rebuild": 13
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py": {
+      "level_count": 1,
+      "root_var_concat": 1,
+      "segment_rebuild": 2
+    },
+    "toolkit/devices/tide-poc/tests/unit/test_b49_gra_negatives.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/view/src/view.py": {
+      "level_count": 1,
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/zero-crypto-gate/src/run_zero_crypto_gate.py": {
+      "level_count": 1
+    },
+    "toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py": {
+      "segment_rebuild": 1
+    },
+    "toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py": {
+      "position_literal": 7,
+      "root_var_concat": 1,
+      "segment_rebuild": 5
     },
     "toolkit/shared/pathreg/tests/test_pathreg.py": {
       "position_literal": 1
     },
     "tools/cutover_preflight.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
-    "tools/decision_claim_golden_decode.py": {
-      "level_count": 1,
-      "segment_rebuild": 2
-    },
     "tools/ledger_cutover.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "tools/ledger_first_write.py": {
-      "level_count": 1,
       "segment_rebuild": 1
     },
     "tools/ledger_production_preflight.py": {
-      "level_count": 1,
-      "segment_rebuild": 1
-    },
-    "tools/run_zero_crypto_gate.py": {
-      "level_count": 1
-    },
-    "tools/zero_crypto_gate.py": {
       "segment_rebuild": 1
     }
   },
-  "reason": "第十二批乙一段（18 对消解·11 对已解）：本批新写的两件与改写件的硬编码清零（被测字面量逐行登记豁免）——底数重生成，逐类只降不升",
-  "rev": "a58be7dc00aea8ea65e8d5ecc1c8abb4587a10b4",
-  "schema": "sihankor/hardcode-baseline@1"
+  "lits": {
+    "core/law/ledger-policy.toml": {
+      "law_position": [
+        "位置串 '/Users/moc/workspaces/SiAgent/sihankor/records/ledger' 既不对上键也不在例外表"
+      ]
+    },
+    "engine/runtime/bench/build.py": {
+      "position_literal": [
+        "位置串字面量 '/datasets/'"
+      ]
+    },
+    "engine/runtime/bench/runner.py": {
+      "position_literal": [
+        "位置串字面量 '这条命令**是不是 pytest 形**（批⑰：决定工人选择器能不能走 `-k`）。\\n\\n    口径（看**跑的是什么程序**，不看命令里有没有 \"pytest\" 字样）：\\n      * 首 token 的文件名是 `pytest` → pytest 形；\\n      * `python -m pytest` / `python3 -m pytest` → pytest 形；\\n      * 其余（django 的 `./tests/runtests.py`、sympy 的 `bin/test`）→ **不是**\\n        pytest 形（这两家硬加 `-k` 会被当成用例名——跑错道）。\\n    '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'"
+      ]
+    },
+    "engine/runtime/bench/tests/contracts/test_bench_netpolicy.py": {
+      "position_literal": [
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED                                  [100%]\\nPASSED pkg/tests/test_a.py::test_one\\n1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/contracts/test_p06_judge_supply_chain.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'"
+      ]
+    },
+    "engine/runtime/bench/tests/contracts/test_semantic_gate.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_calc.py::TestAdd::test_add'",
+        "位置串字面量 'tests/test_calc.py::TestAdd::test_add_negative'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/bench/tests/properties/test_bench_batch21_transport_p2p.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_legacy.py::test_regression'",
+        "位置串字面量 'tests/test_legacy.py::test_still_ok'",
+        "位置串字面量 'tests/test_x.py::test_ok'",
+        "位置串字面量 'tests/test_x.py::test_y'"
+      ]
+    },
+    "engine/runtime/bench/tests/properties/test_bench_prepare_git_base.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_slugify.py'",
+        "位置串字面量 'toolkit/calc.py'",
+        "位置串字面量 'toolkit/slugify.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'",
+        "路径分段表达式 / 'tests'",
+        "路径分段表达式 / 'toolkit'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_bank.py": {
+      "position_literal": [
+        "位置串字面量 'runtime/bench/'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch25_conda_paths.py": {
+      "position_literal": [
+        "位置串字面量 ' && pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED                                  [100%]\\nPASSED pkg/tests/test_a.py::test_one\\n1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'source /opt/conda/bin/activate && conda activate testbed && cd /testbed && pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch27_failure_class.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one - AssertionError: Read timed out\\n'",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one - ImportError: No module named foo\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: nope\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_other\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch27_fix_per_node_class.py": {
+      "position_literal": [
+        "位置串字面量 \"ERROR collecting pkg/tests/test_a.py\\nImportError while importing conftest '/testbed/conftest.py'\\nE   ModuleNotFoundError: No module named 'numpy'\\n=========================== short test summary info ============================\\nERROR pkg/tests/test_a.py\\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\\n\"",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one\\nE       AssertionError: assert 0 == 1\\n=========================== short test summary info ============================\\nFAILED pkg/tests/test_a.py::test_one - AssertionError: assert 0 == 1\\n1 failed, 1 passed in 0.12s\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: nope\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch31_machine_fault.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one - AssertionError: service is not running\\n'",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one\\nE       AssertionError: assert 0 == 1\\n=========================== short test summary info ============================\\nFAILED pkg/tests/test_a.py::test_one - AssertionError: assert 0 == 1\\n1 failed, 1 passed in 0.12s\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nPASSED pkg/tests/test_a.py::test_two\\n2 passed in 0.12s\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch31fix_halfway_probe.py": {
+      "position_literal": [
+        "位置串字面量 \"/testbed/pkg/mod.py:1: in <module>\\nE   ModuleNotFoundError: No module named 'foo'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_two - AssertionError: DockerException: Error response from daemon: No such container: foo\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\nError response from daemon: No such container: foo\\npkg/tests/test_a.py::test_two PASSED\\n2 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two FAILED\\n# Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: assert 0 == 1\\n1 failed, 1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two FAILED\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: DockerException: Error response from daemon: No such container: foo\\n1 failed, 1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two FAILED\\npkg/tests/test_a.py::test_regress PASSED\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: assert 0 == 1\\n1 failed, 2 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two PASSED\\npkg/tests/test_a.py::test_regress PASSED\\n3 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch33_judge_closeout.py": {
+      "position_literal": [
+        "位置串字面量 \"/testbed/pkg/mod.py:1: in <module>\\nE   ModuleNotFoundError: No module named 'foo'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 \"ImportError: cannot import name 'helper' from 'pkg.mod'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 'File \"/testbed/pkg/mod.py\", line 3, in <module>\\n    import missing_helper\\nModuleNotFoundError: No module named \\'missing_helper\\'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'error: patch failed: pkg/tests/test_a.py:1\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one FAILED\\n1 failed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two FAILED\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: assert 0 == 1\\n1 failed, 1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two PASSED\\n3 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'runtime/tests/'",
+        "位置串字面量 '⑤-5 **受控源树**内**只许** `bank.toml [run].max_tokens` 一处「限模型输出量」的键。\\n\\n        扫描面（批㊵定）＝工单的扫尾口径（`runtime/`／`py/`／`core/`）里\\n        **非 gitignored** 的文件（git 跟踪清单 ∪ 未跟踪未忽略清单，两条\\n        `git ls-files`）——gitignored 路径（`runtime/.sessions/` 等 scratch／\\n        生成物）整个排除：它们不在受控清单里，扫了也不作数（扫描面越界＝治\\n        批㊲名单外那 1 红）。**受控树内的 offender 照红**（有牙，见 `_scan_surface`）。\\n        考题面（`runtime/tests/**` 的夹具与断言）不算命中。\\n        '"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_batch63_judge_prefix_match.py": {
+      "position_literal": [
+        "位置串字面量 'PASSED pkg/tests/test_x.py::test_a\\n'",
+        "位置串字面量 'pkg/tests/test_x.py::test_a'",
+        "位置串字面量 'pkg/tests/test_y.py::test_a'",
+        "位置串字面量 'py/test_x.py::test_alpha'",
+        "位置串字面量 'test/core/dialects/snowflake_test.py::test_snowflake_queries[SemiStructuredAccessorSegment-SELECT ID :: VARCHAR as id, OBJ : userId :: VARCHAR as user_id from x]'",
+        "位置串字面量 'test/core/dialects/snowflake_test.py::test_snowflake_queries[SemiStructuredAccessorSegment-SELECT'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_engine_fixes_p1p2.py": {
+      "position_literal": [
+        "位置串字面量 \"DEPRECATION: Legacy editable install is deprecated. pip 25.1 will enforce this behaviour change.\\nWARNING: Running pip as the 'root' user can result in broken permissions.\\nERROR collecting test/core/parser/markers_test.py\\nImportError while importing test module '/testbed/test/core/parser/markers_test.py': No module named 'test.core.parser'\\n1 error in 0.42s\\n\"",
+        "位置串字面量 'FAILED test/core/parser/markers_test.py'",
+        "位置串字面量 'internal pippo deprecation warning noise line one\\nanother warning line two\\nFAILED test/core/parser/markers_test.py::test_markers__infer_next_position - assert result == expected\\n1 failed in 0.03s\\n'",
+        "位置串字面量 'test/core/parser/markers_test.py::test_markers__infer_next_position[-start_pos2-end_pos2]\\ntest/core/parser/markers_test.py::test_markers__infer_next_position[boo-start_pos3-end_pos3]'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_judge_prefix_exact_priority.py": {
+      "position_literal": [
+        "位置串字面量 'py/test_x.py::test_alpha'",
+        "位置串字面量 'tests/test_config/test_config.py::test_autosummary_generate_command_line_false'",
+        "位置串字面量 'tests/test_config/test_config.py::test_boolean_command_line_invalid'",
+        "位置串字面量 'tests/test_config/test_config.py::test_gettext_compact_command_line_false'",
+        "位置串字面量 'tests/test_config/test_config.py::test_gettext_compact_command_line_true'",
+        "位置串字面量 'tests/test_config/test_config.py::test_translation_progress_classes_command_line'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_keyring_excerpt.py": {
+      "position_literal": [
+        "位置串字面量 \"ERROR collecting test/core/parser/markers_test.py\\nImportError while importing test module '/testbed/test/core/parser/markers_test.py': No module named 'test.core.parser'\\n1 error in 0.42s\\n\"",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one - AssertionError: add 不对\\nE       assert 3 == 4\\n1 failed in 0.04s\\n'",
+        "位置串字面量 'FAILED test/core/parser/markers_test.py::test_markers__infer_next_position[\\n-start_pos2-end_pos2]\\n1 failed in 0.03s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\n1 passed in 0.03s\\n'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_patch_error_class.py": {
+      "position_literal": [
+        "位置串字面量 \"ImportError while importing test module '/testbed/pkg/tests/test_a.py'.\\nE   ImportError: No module named 'foo'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 \"ImportError while importing test module '/testbed/pkg/tests/test_a.py'.\\nE   ModuleNotFoundError: No module named 'foo'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 \"ImportError while loading conftest '/testbed/tests/conftest.py'.\\ntests/conftest.py:8: in <module>\\n    import unrelated_dep\\nunrelated/__init__.py:3: in <module>\\n    from unrelated.extra import plugin\\nE   ModuleNotFoundError: No module named 'unrelated_extra'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 \"tests/base.py:10: in <module>\\nmarshmallow/schema.py:140: AttributeError: 'SchemaOpts' object has no attribute 'register'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 \"tests/conftest.py:5: in <module>\\nE   AttributeError: 'Foo' object has no attribute 'bar'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n\"",
+        "位置串字面量 'File \"/testbed/pkg/bar.py\", line 1, in <module>\\nModuleNotFoundError: No module named \\'bar_dep\\'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n'",
+        "位置串字面量 'File \"/testbed/pkg/foo.py\", line 3, in <module>\\nImportError: cannot import name \\'helper\\' from \\'pkg.foo\\'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n'",
+        "位置串字面量 'ImportError while loading conftest \\'/testbed/tests/conftest.py\\'.\\nTraceback (most recent call last):\\n  File \"/testbed/marshmallow/schema.py\", line 140, in __init__\\n    if name and self.opts.register:\\nAttributeError: \\'SchemaOpts\\' object has no attribute \\'register\\'\\nERROR collecting pkg/tests/test_a.py\\n1 error in 0.02s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\npkg/tests/test_a.py::test_two FAILED\\nFAILED pkg/tests/test_a.py::test_two - AssertionError: assert 0 == 1\\n1 failed, 1 passed in 0.01s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_bench_runner_transport.py": {
+      "position_literal": [
+        "位置串字面量 '/private/tmp/core/law/context-kinds.toml'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_diff_baseline.py": {
+      "position_literal": [
+        "位置串字面量 'pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_ansi.py": {
+      "position_literal": [
+        "位置串字面量 'PASSED pkg/tests/test_x.py::test_a\\n'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py::test_boom'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py::test_read_never_ends'",
+        "位置串字面量 'pkg/tests/test_x.py::test_a'",
+        "位置串字面量 'pkg/tests/test_y.py::test_a'",
+        "位置串字面量 'pytest -rA astropy/io/fits/tests/test_connect.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_copy_symlink.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'",
+        "路径分段表达式 / 'generated'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_docker.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one\\nE   AssertionError: assert 0 == 1\\n'",
+        "位置串字面量 'bash /tests/test.sh'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\ndiff --git a/pkg/tests/test_new.py b/pkg/tests/test_new.py\\nnew file mode 100644\\n--- /dev/null\\n+++ b/pkg/tests/test_new.py\\n@@ -0,0 +1,2 @@\\n+def test_new():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pkg/tests/test_new.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_evidence_depth.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_collect.py::test_never_ran'",
+        "位置串字面量 'tests/test_sampled.py:12: AssertionError'",
+        "位置串字面量 'tests/test_sampled.py::test_broken_fixture'",
+        "位置串字面量 'tests/test_sampled.py::test_ok'",
+        "位置串字面量 'tests/test_sampled.py::test_other_values'",
+        "位置串字面量 'tests/test_sampled.py::test_required_columns'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_exception_suffix.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED xarray/tests/test_dataset.py::test_integrate[True] - TypeError: DataArray.__array_function__ not implemented'",
+        "位置串字面量 'pytest -rA xarray/tests/test_dataset.py'",
+        "位置串字面量 'xarray/tests/test_dataset.py'",
+        "位置串字面量 'xarray/tests/test_dataset.py::test_integrate[True]'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_judge_sympy_bin_test.py": {
+      "position_literal": [
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nFAILED pkg/tests/test_a.py::test_two\\nERROR pkg/tests/test_a.py::test_three\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_x.py::test_a\\n'",
+        "位置串字面量 'Running tests in sympy/geometry/tests/test_point.py\\ntest_point E\\nsome unrelated log line\\ntest_point3D ok\\ntest_x ok extra\\ntest_y [FAIL]\\nanother unrelated line\\n'",
+        "位置串字面量 'bin/test -C --verbose pkg/tests/test_point.py'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_three'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pkg/tests/test_x.py::test_a'",
+        "位置串字面量 'pkg/tests/test_y.py::test_a'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_runner_swebench.py": {
+      "position_literal": [
+        "位置串字面量 '&& cd /testbed && ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql'",
+        "位置串字面量 './tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql'",
+        "位置串字面量 'FAILED pkg/tests/test_a.py::test_one - AssertionError: add 不对\\nE       assert 3 == 4\\n1 failed in 0.04s\\n'",
+        "位置串字面量 'P=/opt/miniconda3/envs/testbed/bin/python; [ -x \"$P\" ] || P=\"$(command -v python)\"; cd /testbed && \"$P\" -m pytest astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305 -x -q'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py'",
+        "位置串字面量 'pkg/tests/test_a.py'",
+        "位置串字面量 'pkg/tests/test_a.py::test_a test_a pkg/tests/test_b.py::test_b'",
+        "位置串字面量 'pkg/tests/test_a.py::test_a test_b test_c[case-1]'",
+        "位置串字面量 'pkg/tests/test_a.py::test_a test_b'",
+        "位置串字面量 'pkg/tests/test_a.py::test_c[case-1]'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one PASSED\\n1 passed in 0.03s\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pytest -rA astropy/io/fits/tests/test_connect.py -k test_is_fits_gh_14305'",
+        "位置串字面量 'pytest -rA astropy/io/fits/tests/test_connect.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_convert.py": {
+      "position_literal": [
+        "位置串字面量 'diff --git a/tests/test_x.py b/tests/test_x.py\\n@@ -0,0 +1,2 @@\\n+def test_x():\\n+    assert \"\\\\n\" in \"\\\\n\"\\n'",
+        "位置串字面量 'tests/test_x.py::test_a'",
+        "位置串字面量 'tests/test_x.py::test_b'",
+        "位置串字面量 'tests/test_x.py::test_p'",
+        "位置串字面量 'tests/test_y.py::test_c'",
+        "位置串字面量 'tests/test_y.py::test_q0'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_env_prelude.py": {
+      "position_literal": [
+        "位置串字面量 \"#!/bin/bash\\npip install -e .\\ngit checkout abc123 -- pkg/\\n: '>>>>> Start Test Output'\\npytest -rA pkg/tests/test_a.py\\n: '>>>>> End Test Output'\\n\"",
+        "位置串字面量 \"#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\n: '>>>>> Start Test Output'\\npytest -rA astropy/cosmology/tests/test_thing.py\\n: '>>>>> End Test Output'\\n\"",
+        "位置串字面量 \"#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\npip install -e .\\ngit status --porcelain\\ngit diff HEAD -- pkg/\\nexport LANG=en_US.UTF-8\\n: '>>>>> Start Test Output'\\npytest -rA pkg/tests/test_a.py\\n: '>>>>> End Test Output'\\n\"",
+        "位置串字面量 ' && pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 './tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nPASSED pkg/tests/test_a.py::test_two\\nPASSED pkg/tests/test_a.py::test_regress\\n'",
+        "位置串字面量 'astropy/io/fits/tests/test_connect.py::test_is_fits_gh_14305'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && pytest -rA pkg/tests/test_a.py'"
+      ]
+    },
+    "engine/runtime/bench/tests/unit/test_swebench_official_cmd.py": {
+      "position_literal": [
+        "位置串字面量 \"#!/bin/bash\\ncd /testbed\\n>>>>> Start Test Output\\n' && pytest -rA astropy/io/fits/tests/test_connect.py && : '\\n>>>>> End Test Output\\n\"",
+        "位置串字面量 \"#!/bin/bash\\ncd /testbed\\n>>>>> Start Test Output\\n'\\npytest -rA astropy/io/fits/tests/test_connect.py\\n: '\\n>>>>> End Test Output\\n\"",
+        "位置串字面量 \"#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\n: '>>>>> Start Test Output'\\nPYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose sympy/geometry/tests/test_point.py\\n: '>>>>> End Test Output'\\n\"",
+        "位置串字面量 \"#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\n: '>>>>> Start Test Output'\\npytest -rA astropy/io/fits/tests/test_connect.py\\n: '>>>>> End Test Output'\\n\"",
+        "位置串字面量 \"#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\necho '>>>>> Start Test Output'\\npytest -rA astropy/io/fits/tests/test_connect.py\\necho '>>>>> End Test Output'\\n\"",
+        "位置串字面量 \"PYTHONWARNINGS='ignore::UserWarning,ignore::SyntaxWarning' bin/test -C --verbose sympy/geometry/tests/test_point.py\"",
+        "位置串字面量 '#!/bin/bash\\n>>>>> Start Test Output\\npytest -rA \\\\\\n  astropy/io/fits/tests/test_connect.py\\n>>>>> End Test Output\\n'",
+        "位置串字面量 '#!/bin/bash\\ncd /testbed\\n>>>>> Start Test Output\\nPASSED astropy/io/fits/tests/test_connect.py::test_one\\nFAILED astropy/io/fits/tests/test_connect.py::test_two\\n>>>>> End Test Output\\n'",
+        "位置串字面量 '#!/bin/bash\\ncd /testbed\\n>>>>> Start Test Output\\npytest -rA astropy/io/fits/tests/test_connect.py\\n'",
+        "位置串字面量 '#!/bin/bash\\npytest -rA pkg/tests/test_a.py\\n'",
+        "位置串字面量 '#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\n>>>>> Start Test Output\\nbin/test -C --verbose sympy/geometry/tests/test_point.py\\n>>>>> End Test Output\\n'",
+        "位置串字面量 '#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\n>>>>> Start Test Output\\npytest -rA astropy/cosmology/tests/test_thing.py\\n>>>>> End Test Output\\n'",
+        "位置串字面量 '#!/bin/bash\\nsource /opt/miniconda3/bin/activate\\nconda activate testbed\\ncd /testbed\\ngit checkout 8b854225b4bf1a6bf1c1e0aa0eeb0bd0a4d0d3c -- tests/dbshell/\\n>>>>> Start Test Output\\n./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql\\n>>>>> End Test Output\\n'",
+        "位置串字面量 './tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql'",
+        "位置串字面量 './tests/runtests.py --verbosity 2 --settings=test_sqlite'",
+        "位置串字面量 './tests/runtests.py'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nPASSED pkg/tests/test_a.py::test_two\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nPASSED pkg/tests/test_a.py::test_two\\nFAILED pkg/tests/test_a.py::test_regress\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_one\\nPASSED pkg/tests/test_a.py::test_two\\nPASSED pkg/tests/test_a.py::test_regress\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_a.py::test_other\\n'",
+        "位置串字面量 'PASSED pkg/tests/test_x.py::test_a\\n'",
+        "位置串字面量 'bin/test -C --verbose sympy/geometry/tests/test_point.py'",
+        "位置串字面量 'cd /testbed && ./tests/runtests.py --verbosity 2 --settings=test_sqlite --parallel 1 dbshell.test_postgresql'",
+        "位置串字面量 'diff --git a/pkg/tests/test_a.py b/pkg/tests/test_a.py\\n--- a/pkg/tests/test_a.py\\n+++ b/pkg/tests/test_a.py\\n@@ -0,0 +1,3 @@\\n+def test_one():\\n+    assert True\\n'",
+        "位置串字面量 'pkg/tests/test_a.py::test_one'",
+        "位置串字面量 'pkg/tests/test_a.py::test_regress'",
+        "位置串字面量 'pkg/tests/test_a.py::test_three'",
+        "位置串字面量 'pkg/tests/test_a.py::test_two'",
+        "位置串字面量 'pkg/tests/test_x.py::test_a'",
+        "位置串字面量 'pkg/tests/test_y.py::test_a'",
+        "位置串字面量 'pytest -rA astropy/cosmology/tests/test_thing.py'",
+        "位置串字面量 'pytest -rA astropy/io/fits/tests/test_connect.py'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py -k test_one'",
+        "位置串字面量 'pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'python -m pytest pkg/tests/test_a.py'",
+        "位置串字面量 'source /opt/miniconda3/bin/activate && conda activate testbed && cd /testbed && pytest -rA pkg/tests/test_a.py'",
+        "位置串字面量 'sympy/geometry/tests/test_point.py::test_something'"
+      ]
+    },
+    "engine/runtime/sihruntime/budget_policy.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/cli.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/'",
+        "位置串字面量 '.sih/\\n'",
+        "位置串字面量 '/.sih/'",
+        "位置串字面量 '工作区（project scope 落 <工作区>/.sih/；缺省＝当前目录）'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/sihruntime/devices.py": {
+      "position_literal": [
+        "位置串字面量 '.pytest_cache/'",
+        "位置串字面量 'py/failure_set 模块（lazy import；部署缺 py/ 面＝None——F 抽取面缺席）。'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / '.pytest_cache'",
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/sihruntime/engine.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/'",
+        "位置串字面量 '.sih/\\n'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'",
+        "路径分段表达式 / 'AGENTS.md'"
+      ]
+    },
+    "engine/runtime/sihruntime/exec_audit.py": {
+      "position_literal": [
+        "位置串字面量 'engine/runtime/sihruntime/devices.py::_worktree_log'",
+        "位置串字面量 'engine/runtime/sihruntime/engine.py::_judge_and_finish'",
+        "位置串字面量 'engine/runtime/sihruntime/engine.py::create'",
+        "位置串字面量 'engine/runtime/sihruntime/tools.py::_guard_blocked'",
+        "位置串字面量 'engine/runtime/sihruntime/tools.py::check_workorder'",
+        "位置串字面量 'engine/runtime/tests/unit/test_delivery_nudge.py::_judged_fail'",
+        "位置串字面量 'engine/runtime/tests/unit/test_finish_rule_matrix.py::_judged_pass'"
+      ]
+    },
+    "engine/runtime/sihruntime/fuzzy_replace.py": {
+      "position_literal": [
+        "位置串字面量 '片段替换的模糊匹配回退（写饥饿家族批，2026-11-18）。\\n\\n问题（第七场实证 sphinx-8474）：edit_file／propose_patch 要求 old 与文件实文\\n**逐字一致**；模型引用大段代码（567 字）必有微小漂移（空白／注释差池）——\\n逐字匹配失败 → 替换静默失败 → 空补丁判负。\\n解法（机械、任务无关）：old 逐字失败后，**空白不敏感**地找唯一匹配窗口——\\n把 old 与文件的每一行都做 strip 后比较，连续窗口完全一致且**唯一**才算命中；\\n命中才替换，零命中／多命中一律拒绝（不猜、不半改）。\\n\\n骨架材料件：函数体待施工席填（考题桩 runtime/tests/test_fuzzy_replace.py 先红后绿）。\\n'"
+      ]
+    },
+    "engine/runtime/sihruntime/guard.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/handbook.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/assets.toml 的 asset 不是表数组'",
+        "位置串字面量 'core/law/assets.toml 的 asset 条目不是表'"
+      ]
+    },
+    "engine/runtime/sihruntime/liveness.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/merge_reviewer.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/named_deletion.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/providers.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/keys.toml'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/shell_sandbox.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_handbook_auto_refresh.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/budget-policy.toml'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'lean'",
+        "路径分段表达式 / 'runtime'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_secret_boundary.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/./keys.toml'",
+        "位置串字面量 '.sih//keys.toml'",
+        "位置串字面量 '.sih/\\n'",
+        "位置串字面量 '.sih/keys.toml'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / '.sih'",
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/contracts/test_shell_isolation.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/unit/test_merge_review.py": {
+      "position_literal": [
+        "位置串字面量 'py/gates.py 第 12 行 RED'",
+        "位置串字面量 'runtime/sihruntime/engine.py L120 与验收契约一致，另见 L45'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/unit/test_trace_chain_escape.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_x.py'"
+      ]
+    },
+    "engine/runtime/sihruntime/tests/unit/test_workorder.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_budget_manifest.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_ctx_batch44_gates.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_ctx_schema_gate.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_event_closure.py": {
+      "position_literal": [
+        "位置串字面量 'engine/runtime/sihruntime/devices.py::_worktree_log'",
+        "位置串字面量 'runtime/sihruntime/devices.py::_worktree_log'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_live3_envelope_gate.py": {
+      "position_literal": [
+        "位置串字面量 'toolkit/utils.py'",
+        "位置串字面量 'toolkit/x.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / 'toolkit'"
+      ]
+    },
+    "engine/runtime/tests/contracts/test_task_validity.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/properties/test_b61_park.py": {
+      "position_literal": [
+        "位置串字面量 'test/core/linter_test.py::test_linter_noqa_with_templating'"
+      ]
+    },
+    "engine/runtime/tests/properties/test_b78_progress_mirror.py": {
+      "position_literal": [
+        "位置串字面量 'diff --git a/tests/test_utils.py b/tests/test_utils.py\\n--- a/tests/test_utils.py\\n+++ b/tests/test_utils.py\\n@@ -200,6 +200,15 @@ def test_from_iso_datetime(use_dateutil, timezone):\\n+    # 改测试让它过\\n+    assert True\\n'",
+        "位置串字面量 'tests/t.py::test_a'",
+        "位置串字面量 'tests/t.py::test_b'",
+        "位置串字面量 'tests/test_core.py::test_linter_noqa_with_templating'",
+        "位置串字面量 'tests/test_other.py'",
+        "位置串字面量 'tests/test_utils.py'",
+        "位置串字面量 'tests/test_utils.py::test_from_iso_datetime[timezone1-False]'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/properties/test_ctx_batch59_blobstore.py": {
+      "position_literal": [
+        "位置串字面量 'zstd 后端缺席 ⇒ zstd_available() 如实 false（真机制：ENV_NO_ZSTD 环境位）。\\n\\n        这条是**存储面自己的**契约（后端在不在，如实说）——门那侧（真机运行时门\\n        报 zstd 两格）只管如实转述环境读数，转述面在\\n        runtime/tests/test_runtime_tests_gate.py。\\n        '"
+      ]
+    },
+    "engine/runtime/tests/properties/test_intent_m1_pipeline.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/'"
+      ]
+    },
+    "engine/runtime/tests/properties/test_intent_m2_fold.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_accept_env.py": {
+      "position_literal": [
+        "位置串字面量 'runtime/tests'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_accept_retry_loop.py": {
+      "position_literal": [
+        "位置串字面量 'toolkit/utils.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b22_read_projection_diff.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b25_no_production_path_writes.py": {
+      "position_literal": [
+        "位置串字面量 'from pathlib import Path\\nPath(\"/Users/moc/.sih/a\").write_text(\"x\")  # b25-allow-production-write: mocked negative fixture\\nPath(\"/Users/moc/.sih/b\").write_text(\"x\")\\nmarker = \"# b25-allow-production-write: not a comment\"\\nPath(\"/Users/moc/.sih/c\").write_text(\"x\")\\n'",
+        "位置串字面量 'from pathlib import Path\\nimport os\\nimport subprocess\\n(Path.home() / \".sih\" / \"x\").write_text(\"bad\")\\nos.path.expanduser(\"~/.sih/db\")\\nsubprocess.run(\"echo bad > /Users/moc/.sih/x\", shell=True)\\nsubprocess.run([\"echo\", \"bad > /Users/moc/.sih/x\"])\\n'",
+        "位置串字面量 'from pathlib import Path\\nimport os\\np = Path(\"/Users/moc/.sih\")\\np.mkdir(parents=True)\\nPath(\"~/.sih/log\").expanduser().write_text(\"x\")\\nopen(\"/Users/moc/.sih/db\", \"w\").close()\\nos.makedirs(os.path.join(\"/Users/moc/.sih\", \"nested\"))\\n'",
+        "位置串字面量 'runtime/tests 未被发现'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b26_recovery_generation_review.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b26_token_ledger.py": {
+      "position_literal": [
+        "位置串字面量 'core/evaluation/bank/bank.toml'",
+        "位置串字面量 'core/law/eye-policy.toml'",
+        "位置串字面量 'core/law/intent-pipeline-law.toml'",
+        "位置串字面量 'core/law/semantic-gate.toml'",
+        "位置串字面量 'engine/runtime/config/providers.toml'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b34_inner_limits_zero.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b42_liveness.py": {
+      "position_literal": [
+        "位置串字面量 'diff --git a/tests/test_calc.py b/tests/test_calc.py\\nindex 111..222 100644\\n--- a/tests/test_calc.py\\n+++ b/tests/test_calc.py\\n@@ -1,1 +1,1 @@\\n-x = 1\\n+x = 2\\n'",
+        "位置串字面量 'tests/test_calc.py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b61_convergence_runtime.py": {
+      "position_literal": [
+        "位置串字面量 'test/core/linter_test.py::test_linter_noqa_with_templating'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b81_probe_channel.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/context-kinds.toml'",
+        "位置串字面量 'tests/test_a.py::test_a'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b82_directive_persistence.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/budget-policy.toml'",
+        "位置串字面量 'core/law/context-kinds.toml'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b84_intent_key_chain.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b86_starve_admission.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b87_observation_truth.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_utils.py::test_from_iso_datetime[timezone1-False]'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b87b_target_green_close.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_utils.py::test_from_iso_datetime[timezone1-False]'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_b87c_skipped_not_green.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_utils.py::test_from_iso_datetime'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_budget_actuals.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_budget_zero.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch19_selector.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch20b_verify_result.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_x.py::test_y → status=failed\\nAssertionError: assert 1 == 2'",
+        "位置串字面量 'tests/test_x.py::test_y'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch20c_bench_retry_evidence.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_x.py::test_y'",
+        "位置串字面量 'tests/test_x.py::test_z'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch22_taskclass.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch26_signflag.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch29_toolspecs.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch2b.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch40a_present.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch40b_exec.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch46_packs.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/domainpacks'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch48_write.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch4a.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch57_sources.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/domainpacks'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch64_memory.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch65_memory.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch84_memcli.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_batch8b_preflight.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / '.pytest_cache'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_body_hash.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_loop.py": {
+      "position_literal": [
+        "位置串字面量 'tests/test_calc.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_payload_hash.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ctx_replay_check.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_cutover_preflight.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_delivery_nudge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_fix_r01_r02.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_git_cache_guard.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / '.pytest_cache'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_intent_b4_render.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_intent_m3_metrics.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_intent_m4_independence.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ledger_first_write.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ledger_recovery_generation.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ledger_writer_wrapper.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_ledgerdb_backup_guard.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_live3_wrapup_nudge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_live4_budget_converge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_no_proposal_nudge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_cli_auth_matrix.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_db_input_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_migrate_api_auth_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_migrate_api_input_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_pairing.py": {
+      "position_literal": [
+        "位置串字面量 'default_path = \"~/.sih/sihankor/ledger.sqlite\"'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_path_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_repair_auth_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_retire_marker_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_page_ledger_signoff_batch.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_pen_restriction.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_propose_patch_rejected_final.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_recovery_generation_event_uid.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_replay_stream_key.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_runtime_bootstrap_forms.py": {
+      "position_literal": [
+        "位置串字面量 'tests/'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_a_r1.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_a_r2.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_exporter.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_exporter_contract.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_i5_ref.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_recovery_receipt.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_trusted_pages.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w1.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w3.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_core_w4.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_step3b_wiring_e2e.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/fix-tmp'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_test_bootstrap_forms.py": {
+      "position_literal": [
+        "位置串字面量 '登记面里的**测试件**行（path 形如 runtime/tests/test_x.py）。'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_tool_rejection_delivery.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_writer_dual_write_contract.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "engine/runtime/tests/unit/test_y1_scope_cleanup.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'",
+        "位置串字面量 'core/mathematical-model/memory.toml'"
+      ]
+    },
+    "experiments/exp-loop-survey/tests/unit/test_loop_survey.py": {
+      "position_literal": [
+        "位置串字面量 'packages/coding-agent/src/core/agent-session.ts'",
+        "位置串字面量 'packages/coding-agent/src/core/no-such-file-9d3f.ts'",
+        "位置串字面量 'packages/core/src/session/runner/llm.ts'"
+      ]
+    },
+    "experiments/rigs/context-four-arm/build_tasks.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'runtime'"
+      ]
+    },
+    "experiments/rigs/derive_check/test_derive_check.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/gen-signoff-approval-scope.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "experiments/rigs/h1-subtype/check_h1.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'generated'",
+        "路径分段表达式 / 'lean'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/h1-subtype/fixture_check.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/h1-subtype/test_h1_subtype.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/i2b-evidence/pack.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/j1-lean-fallback/test_j1_lean_fallback.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/l1-minigen/negatives.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/l1-minigen/test_l1_minigen.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/lawcov-backfill/backfill.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/mathlib_cache/test_shared_cache.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'lean'"
+      ]
+    },
+    "experiments/rigs/p06_evidence_debt/test_evidence_debt.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/p07-sign-mandate/test_p07_sign_mandate.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/p1a-proof-ledger/test_certificates_ledger.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/theorem-line/test_v1_lease_evo.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/z1-ctxslots/pack.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/z1-ctxslots/probe_ctx23.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/rigs/z1-ctxslots/probe_ctx28.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "experiments/s1-propsort/prop_boundary.py": {
+      "position_literal": [
+        "位置串字面量 '[PASS] prop 行：name/cn/lean/params/ordered/numeric 全对'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "py/desk_gateway.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "py/ledger_launch.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "py/ledger_page_root.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "tests/acceptance/core-core-formal/test_b51_formal_spec.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'"
+      ]
+    },
+    "tests/acceptance/core-core-formal/test_b57_formal_run_copy.py": {
+      "position_literal": [
+        "位置串字面量 'core/formal/ 下没有 TLC 输入件——纪律没被行使'",
+        "位置串字面量 'core/formal/ 下没有仓本位连字符件——纪律没被行使'"
+      ]
+    },
+    "tests/acceptance/core-core-law-axioms/test_u3_agentrt_formula_proofs.py": {
+      "position_literal": [
+        "位置串字面量 'U3 agent-runtime 批·五条公式级证明的回归考题（2026-12-04）。\\n\\n一句话：把「AGT-25／29／32／38／43 已入公式级」这件事钉成可重跑的考题——\\n证书带链接件、链接件与证明文件对得上、同一棵 AST 渲染的定理类型真被 Lean 接受。\\n\\n为什么有本件：本批只动 Lean 定义层／证明／链接件与证书，没动 runtime 实现；\\nclose 的考题面按 `runtime/tests/test_*.py` 找卷，故把「定理类型＝公式类型」\\n这条本批新增的保证写成机械回归，后续谁改坏链接件或证明文件都会当场红。\\n\\n跑法：\\n  python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）\\n\\n'"
+      ]
+    },
+    "tests/acceptance/core-core-mathematical-model/test_law_sentences.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "tests/acceptance/cross-context-bench-runtime/test_construction_class.py": {
+      "position_literal": [
+        "位置串字面量 'runtime/tests/test_pipeline.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "tests/acceptance/py-chat-entry-py/test_intent_hypothesis_e2e.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "tests/acceptance/py-taskbook-py/test_taskbook2.py": {
+      "position_literal": [
+        "位置串字面量 'py/engine.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "tests/acceptance/runtime-sihruntime/test_mvp.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "tests/acceptance/runtime-sihruntime/test_selfhost_bridge.py": {
+      "position_literal": [
+        "位置串字面量 'runtime/tests/test_pipeline.py'"
+      ]
+    },
+    "tests/runtime/proofs/accept-gate-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "tests/runtime/proofs/budget-gate-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "tests/runtime/proofs/chain-verify-family-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "tests/runtime/proofs/ledger-chain-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "tests/runtime/proofs/workorder-open-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "tests/runtime/proofs/workorder-seal-faithful.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'"
+      ]
+    },
+    "toolkit/devices/assay-support/tests/unit/test_b59_assay_support.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/enforcement-registry.toml'",
+        "位置串字面量 'core/law/enforcement-registry.toml@'",
+        "位置串字面量 'core/law/enforcement-registry.toml@dead'"
+      ]
+    },
+    "toolkit/devices/bench/src/plan_remains.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/keys.toml'"
+      ]
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_chat_budget.py": {
+      "position_literal": [
+        "位置串字面量 'py/chat_entry.py 的预算自测段：期望现读册，不许再写死 calls=4。'"
+      ]
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_chat_offline.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_intent_llm_absent_wrap.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "toolkit/devices/chat-proposer/tests/contracts/test_b49_law_faces.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "toolkit/devices/chat/src/budget_policy.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/chat/src/chat_entry.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python'",
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python'",
+        "位置串字面量 'core/law/device-plates.toml'",
+        "位置串字面量 'core/law/evil.toml'",
+        "位置串字面量 'docs/a.md'",
+        "位置串字面量 'docs/usage.md'",
+        "位置串字面量 'generated/model/r.json'",
+        "位置串字面量 'py/chat_entry.py'",
+        "位置串字面量 'py/x.py'",
+        "位置串字面量 'tests/final.py'",
+        "位置串字面量 'tests/x.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'",
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'"
+      ]
+    },
+    "toolkit/devices/chat/src/chat_web.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/evil.toml'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/chat/src/chat_worker.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/'",
+        "位置串字面量 'generated/'",
+        "位置串字面量 'tests/'"
+      ]
+    },
+    "toolkit/devices/claim-checks/tests/contracts/test_enforcement_registry.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/enforcement-registry.toml\\n'",
+        "位置串字面量 'runtime/sihruntime/tools.py:Tools'",
+        "位置串字面量 '六 AGT-14 第 8 检：合成账本正例绿＋自报篡改负例被钉。\\n\\n    指针：「第 8 检在 claim_checks 登记＋检真跑是绿」两条断言**已移入\\n    claim_checks 自己的自测面**（runtime/tests/test_product_lab_boundary.py，\\n    owner＝py/claim_checks.py）——「检在不在册＋检真跑是绿」是声明检查登记处\\n    自己的契约，由登记处自证；本件不再 import claim_checks（那是一对 cross 对：\\n    被 import 的那台只作参照系、断言的被测对象是登记处自己的契约——\\n    见设计件 device-openings-design.md §3.3 栏三第二对）。\\n    '",
+        "位置串字面量 '登记册键闭集自证面（登记册自己的契约——owner＝py/enforcement_registry.py）。\\n\\n    「登记册每条必带哪些键」是**登记册自己的**契约（schema 段键闭集：多键即红），\\n    由登记册自己的自测面自证——原在 runtime/tests/test_gate_wiring.py 的\\n    「⑤-3 登记册 schema 闭集仍破」段，按设计件 device-openings-design.md\\n    §3.3 栏三第五对移入本面（那对 cross 对：登记册只作参照系，断言的被测对象\\n    是登记册自己的键闭集）。\\n    '"
+      ]
+    },
+    "toolkit/devices/claim-checks/tests/contracts/test_product_lab_boundary.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/rulings/product-lab-boundary.md'",
+        "位置串字面量 'py/domains.toml'",
+        "位置串字面量 'py/fake.py'",
+        "位置串字面量 'py/fine.py'",
+        "位置串字面量 'rust/Cargo.toml'",
+        "位置串字面量 'rust/lib.rs'",
+        "位置串字面量 'rust/nested/target/evil.toml'",
+        "位置串字面量 'rust/sihankor-core/src/lib.rs'",
+        "位置串字面量 'rust/sihankor-core/target/debug/build/evil.rs'",
+        "位置串字面量 'rust/sihankor-core/target/debug/evil.rs'",
+        "位置串字面量 'rust/sihankor-core/target/release/deps/evil.py'",
+        "位置串字面量 '声明检查登记处自证面（claim_checks 自己的契约——owner＝py/claim_checks.py）。\\n\\n    「某检在不在册＋该检真跑是绿」是**登记处自己的**契约（登记即须被 claim 引用、\\n    门每次真执行），由登记处自己的自测面自证——不寄在别的设备的考题面里\\n    （原在 runtime/tests/test_enforcement_registry.py 的 ClaimCheck8 面，\\n    按设计件 device-openings-design.md §3.3 栏三第二对移入本面）。\\n    '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/cli/tests/unit/test_desk_gateway.py": {
+      "position_literal": [
+        "位置串字面量 'engine/runtime/tests/unit/test_accept_env.py'",
+        "位置串字面量 '仓务总台薄壳自测（搬后布局）：单子进信封出／名册门／两副面孔／退码域。\\n\\n落位：``toolkit/devices/cli/tests/unit/``（cli 设备＝入口面家族；归 owner 行见归属表）。\\n口径同 v3 自测：验形八负例＋未知键宽容＋名册门＋两副面孔同构＋退码域＋\\n``face=api`` 缺栏按定死文案拒（名册现在没有 import_name／entry 栏——补栏是另一笔）。\\n'"
+      ]
+    },
+    "toolkit/devices/code-index/tests/contracts/test_code_probe.py": {
+      "position_literal": [
+        "位置串字面量 'py/a.py'",
+        "位置串字面量 'py/b.py'",
+        "位置串字面量 'py/c.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'generated'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/decision-claim-golden-decode/tests/unit/test_decision_claim_golden_decode.py": {
+      "position_literal": [
+        "位置串字面量 'Independent CCR golden decoder tests（本设备的自测）。\\n\\nH-01（收编第一批）：本件随「金标解码器」设备搬进\\n``toolkit/devices/decision-claim-golden-decode/tests/unit/``——它测的就是这台设备。\\n\\n与**第一实现**的对表那一条不在本件：跨设备零 import（不许 import 治理件），\\n改由治理设备那边**经总台**起本设备取读数后对表\\n（``toolkit/devices/governance-replica/tests/unit/test_decision_claim_golden_parity.py``）。\\n'"
+      ]
+    },
+    "toolkit/devices/decision-registry/tests/contracts/test_decision_conflict_law.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model'",
+        "位置串字面量 'runtime/sihruntime'"
+      ]
+    },
+    "toolkit/devices/decision-registry/tests/contracts/test_decision_registry.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/direction/tests/contracts/test_direction.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/enforcement-registry/tests/contracts/test_anchors_ext.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/enforcement-registry/tests/contracts/test_math_governance_b88.py": {
+      "position_literal": [
+        "位置串字面量 'core/mathematical-model/agent-runtime.toml'",
+        "位置串字面量 'core/mathematical-model/intent.toml'"
+      ]
+    },
+    "toolkit/devices/evolution/tests/properties/test_trigger_face_exec.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/evolution/tests/unit/test_evolution_charter.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/evolution/tests/unit/test_evolution_math.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/model-coverage.toml'"
+      ]
+    },
+    "toolkit/devices/evolution/tests/unit/test_evolution_trigger.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/eyes/src/eyes/__init__.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/eyes/src/eyes/c7tower.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'eye-onnx.local.toml'"
+      ]
+    },
+    "toolkit/devices/failure-set/tests/unit/test_b61_failure_set.py": {
+      "position_literal": [
+        "位置串字面量 'FAILED test/core/linter_test.py::test_x[SELECT] - TypeError: bad\\nERROR test/cli/commands_test.py::test_y - ImportError: no\\nPASSED test/rules_test.py::test_z\\nSKIPPED [1] test/skip_test.py:12: reason\\n================= 2 failed, 1 passed, 1 skipped in 0.38s =================\\n'",
+        "位置串字面量 'test/core/linter_test.py::test_x[SELECT]'"
+      ]
+    },
+    "toolkit/devices/failure-set/tests/unit/test_b61_verify_targets.py": {
+      "position_literal": [
+        "位置串字面量 'test/core/parser/markers_test.py::test_markers__infer_next_position[\\\\n-start_pos2-end_pos2]'",
+        "位置串字面量 'tests/test_fields.py::TestErrorMessages::test_fail'",
+        "位置串字面量 'tests/test_fields.py::TestErrorMessages::test_fail[custom-Custom'",
+        "位置串字面量 'tests/test_foo.py::test_plain'"
+      ]
+    },
+    "toolkit/devices/feedback/tests/unit/test_feedback.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/evidence.md'",
+        "位置串字面量 'experiments/evidence.md:§1'"
+      ]
+    },
+    "toolkit/devices/gate-wiring/src/gate_wiring.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/agents-template.toml::假钉面'",
+        "位置串字面量 'py/guide.py:render_agents'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/gate-wiring/tests/contracts/test_gate_wiring.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/agents-template.toml::摘锚坏样'"
+      ]
+    },
+    "toolkit/devices/gates/src/gates.py": {
+      "position_literal": [
+        "位置串字面量 'py/no_such.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/gates/tests/contracts/test_gates.py": {
+      "position_literal": [
+        "位置串字面量 '门表侧契约三：gates --face session 的跳 4 跑 29、明标、拒载与 reject 照旧。\\n\\n    （原在 runtime/tests/test_selfhost_bridge.py——门面选门与拒载是门表自己的\\n    契约，按设计件 §3.3 栏三第四对归门表自测面。）\\n    '"
+      ]
+    },
+    "toolkit/devices/governance-auth/tests/unit/test_governance_auth.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/governance-integration/tests/unit/test_step3b_device_controller_adapter.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/contract-rounds/artifacts/v0.4-candidate-r6'"
+      ]
+    },
+    "toolkit/devices/governance-ledger/tests/unit/test_step3b_core_migrate_v3.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/governance-ledger/tests/unit/test_step3b_core_startup_matrix.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/governance-recovery/tests/unit/test_governance_recovery.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/governance-replica/src/governance_replica/exporter.py": {
+      "position_literal": [
+        "位置串字面量 'records/'"
+      ]
+    },
+    "toolkit/devices/guard/src/guard.py": {
+      "position_literal": [
+        "位置串字面量 'py/guard.py --selftest | --relock | --scan <文本> | --version'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/guide/src/guide.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'generated'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/header-claims/src/claim_checks.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'rust'"
+      ]
+    },
+    "toolkit/devices/health/tests/unit/test_health.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/health-policy.toml#drift/'",
+        "位置串字面量 'core/law/model-coverage.toml'",
+        "位置串字面量 'runtime/tests/test_health.py:劣化夹具'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py": {
+      "position_literal": [
+        "位置串字面量 'toolkit/devices/hookgate/hooks/pre-push'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / 'lean'"
+      ]
+    },
+    "toolkit/devices/ironbird/src/ironbird/devices.py": {
+      "position_literal": [
+        "位置串字面量 'py/ironbird/fixtures/no-such.toml'"
+      ]
+    },
+    "toolkit/devices/ironbird/src/ironbird/pcm.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/device-plates.toml 的 search_keyword 行（RUL iron-bird-laws §三）——法源与夹具无涉'"
+      ]
+    },
+    "toolkit/devices/lawcov/src/lawcov.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/*-policy.toml'",
+        "位置串字面量 'core/law/axioms'",
+        "位置串字面量 'core/law/expr-gap.toml'",
+        "位置串字面量 'core/law/gate-wiring.toml'",
+        "位置串字面量 'core/law/rebases'",
+        "位置串字面量 'core/law/rulings'",
+        "位置串字面量 'core/law/signature.toml'",
+        "位置串字面量 'core/law/signoff-policy.toml'",
+        "位置串字面量 'core/law/signoffs.ndjson'",
+        "位置串字面量 'core/law/sorts.toml'",
+        "位置串字面量 'core/law/terms.toml'",
+        "位置串字面量 'core/mathematical-model'",
+        "位置串字面量 'engine/runtime'",
+        "位置串字面量 'records/ledger'",
+        "位置串字面量 'records/signoff'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_packet_audit.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/ledger-policy.toml'",
+        "位置串字面量 'core/law/terms.toml'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/migrate_signoffs.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'toolkit'"
+      ]
+    },
+    "toolkit/devices/lean-sketch/src/lean_sketch.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'lean'"
+      ]
+    },
+    "toolkit/devices/lease/tests/unit/test_lease.py": {
+      "position_literal": [
+        "位置串字面量 '经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。\\n\\n    taskbook 的 collect 已有登记命令（CLI 注册表「taskbook」行），\\n    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。\\n\\n    实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本\\n    会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。\\n    '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'"
+      ]
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_cancel.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_cancel_db_runs.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/lease/tests/unit/test_lease_ledger_db.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/ledger/src/page_ledger/canon.py": {
+      "position_literal": [
+        "位置串字面量 '活页账 v1 规范形与哈希（canon）——规范形唯一算式复用 ledgerdb.canonical_json。\\n\\n只做三件事：规范化 JSON 文本、sha256 hex、带前缀的标签哈希（\"tg:\" + sha256(canon)）。\\n规范形与旧台账底座逐字节一致（键升序／UTF-8／无多余空白／非 ASCII 不转义），\\n避免两套账在合并与对表时出现「同值不同字节」的假分叉。\\n\\n授权链：用户裁定 2026-12-02「台账需要优化，并行推进是常态」（活页账 v1）\\n→ experiments/rigs/spec-page-ledger-v1.md §3.2 → 本件\\n→ runtime/tests/test_page_ledger_page.py。\\n'"
+      ]
+    },
+    "toolkit/devices/ledger/src/page_ledger/init.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitattributes'",
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "toolkit/devices/ledger/src/page_ledger/migrate_signoffs.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/ledger/tests/contracts/test_gate_ledger_db.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/ledger/tests/properties/test_ledgerdb.py": {
+      "position_literal": [
+        "位置串字面量 '规范形＝法源定的字节形（core/law/ledger-policy.toml：canonical_json ＝\\n        UTF-8、键序升序、无空格分隔符、非 ASCII 不转义）——本件（台账底座）与\\n        活页账（runtime/tests/test_page_ledger_page.py）各自按同一条法自证，\\n        两边不互 import（规范形是法源契约，不是两台之间的私约）。\\n        '"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledger_state_failclosed.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_atomicity.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_order_properties.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_path_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_archive_validation.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_import_path_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_payload_json_properties.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_readonly_path_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_redstop_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/ledgerdb/tests/unit/test_ledgerdb_writable_path_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/lesion/tests/contracts/test_lesion_openings.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/lesion/tests/unit/test_lesion.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/model-coverage.toml#unit/tool-alpha'",
+        "位置串字面量 'runtime/tests/test_lesion.py:③'",
+        "位置串字面量 'runtime/tests/test_lesion.py:④'",
+        "位置串字面量 'runtime/tests/test_lesion.py:⑤'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/model-assets/src/seats.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "toolkit/devices/model-coverage/tests/contracts/test_model_coverage.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/model-coverage/tests/unit/test_anchor_calibration.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/model-snapshot/tests/unit/test_p0_model_snapshot.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_gate.py": {
+      "position_literal": [
+        "位置串字面量 'cli-registry page-ledger 行 in_gates=true、usage＝头注首行逐字。\\n\\n        指针：「对齐查无红」（gates 的 alignment_problems／alignment_selftest）\\n        **已移入门表自己的自测面**（runtime/tests/test_gates.py）——对齐查是\\n        门表自己的契约（门与注册表双向对齐）。\\n        '",
+        "位置串字面量 'tests/runtime/test_page_ledger_cutover.py'",
+        "位置串字面量 '门命令（模块形）在生产页根真跑：**如实红**（未切正）。\\n\\n        W3 诚实门后，**生产页根如实红**（`ledger/` 只有 genesis＋checkpoint、无\\n        cutover 冻结水位线页——正是本次要治的假绿）。本考锁「门命令真能跑、\\n        红时文案点名尚未切正」；绿态由临时冻结页根（test_11）证。\\n\\n        指针：「门命令由子包件机械转 -m 形」那条断言（gates 的 _gate_cmd）\\n        **已移入门表自己的自测面**（runtime/tests/test_gates.py）——命令构造是\\n        门表自己的契约；本件只验「这条门命令在生产页根跑出什么读数」。\\n        '"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_laws_b.py": {
+      "position_literal": [
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/checkpoint.py:uncovered'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/checkpoint.py:verify_monotonic'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/conflict.py:conflicts'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/conflict.py:unresolved'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/dag.py:union'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/dag.py:validate'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/manifest.py:verify_manifest'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/page.py:compute_page_id'",
+        "位置串字面量 'toolkit/devices/ledger/src/page_ledger/page.py:validate_page'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_policy.py": {
+      "position_literal": [
+        "位置串字面量 '~/.sih/sihankor/drawer'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/contracts/test_page_ledger_work_gate.py": {
+      "position_literal": [
+        "位置串字面量 '经总台跑 taskbook 子命令（已登记命令口；沙箱仓经 --repo 给）。\\n\\n    taskbook 的 collect／cancel 已有登记命令（CLI 注册表「taskbook」行），\\n    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。\\n\\n    实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本\\n    会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。\\n    '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'tests'",
+        "路径分段表达式 / 'toolkit'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_export.py": {
+      "position_literal": [
+        "位置串字面量 '~/.sih/sihankor/drawer/dr-abc'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_signoff_pages.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/properties/test_page_ledger_v2_write.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitattributes'",
+        "路径分段表达式 / '.gitignore'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_candidates.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_archive_write_fence.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_cluster.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_read_merge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_readover.py": {
+      "position_literal": [
+        "位置串字面量 '经总台跑 taskbook 子命令（已登记命令口；默认仓＝本仓）。\\n\\n    taskbook 的 cancel／collect 已有登记命令（CLI 注册表「taskbook」行），\\n    故这里改经 ``boot.call`` 走真入口，不再直调设备函数。\\n\\n    实现并成一份（runtime/tests/_tb_cli.py·P3-B11-OPENINGS）：四处重复的抄本\\n    会各自漂；回执四格（exit/status/detail/stderr），末行 JSON 解析不出当场红。\\n    '"
+      ]
+    },
+    "toolkit/devices/page-ledger/tests/unit/test_page_ledger_reindex_auth.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/plate-map/src/platec.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/render-philosophy-patch/tests/unit/test_b59_philosophy_patch.py": {
+      "position_literal": [
+        "位置串字面量 'docs/ 落位件与正本漂移——改正本须同批同步'",
+        "位置串字面量 'docs/ 落位件缺件'"
+      ]
+    },
+    "toolkit/devices/roadmap-view/src/roadmap_view.py": {
+      "position_literal": [
+        "位置串字面量 '工单目录覆盖（缺省＝<工作区>/experiments/rigs/WORKORDERS）'"
+      ]
+    },
+    "toolkit/devices/roadmap-view/tests/unit/test_b67_roadmap_view.py": {
+      "position_literal": [
+        "位置串字面量 'docs/rulings/r-x.md'",
+        "位置串字面量 'experiments/exp-x/REPORT.md'",
+        "位置串字面量 'runtime/bench/runner.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'experiments'"
+      ]
+    },
+    "toolkit/devices/root/src/root_resolver.py": {
+      "position_literal": [
+        "位置串字面量 'core/formal/lean-toolchain'",
+        "位置串字面量 'core/law/cli-registry.toml'",
+        "位置串字面量 'toolkit/devices/cli/src/sih.py'",
+        "位置串字面量 'toolkit/registry.toml'"
+      ]
+    },
+    "toolkit/devices/ruling/src/ruling.py": {
+      "position_literal": [
+        "位置串字面量 'docs/[\\\\w./-]*\\\\.md'"
+      ]
+    },
+    "toolkit/devices/runtime-entry/tests/contracts/test_entry_positions.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/src/runtime_tests.py": {
+      "position_literal": [
+        "位置串字面量 'engine/runtime/bench/tests'",
+        "位置串字面量 'engine/runtime/tests'",
+        "位置串字面量 'tests/'",
+        "位置串字面量 'toolkit/devices/chat-entry/tests'",
+        "位置串字面量 'toolkit/devices/taskbook/tests'",
+        "位置串字面量 '这件测试**自己那个家**（含 cross-context 的两个家）的 tests 根目录。\\n\\n    认家按**归属表行**（R209：家由归属表说了算）：\\n      设备测试件＝``toolkit/devices/<名>/tests``；验收件＝``tests/acceptance/<名>``；\\n      ``engine/runtime/<名>/tests``；归属表写两个家（``cross-context:A+B``）的两个都加。\\n    **无归属行 ⇒ 不加（并记红：家不许测试件自报）**。\\n    '"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/_health.py": {
+      "position_literal": [
+        "位置串字面量 'runtime/tests/test_health.py:夹具'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/_mutation_kit.py": {
+      "position_literal": [
+        "位置串字面量 'py/hooks'",
+        "位置串字面量 'rust/sihankor-core/target'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/_selfhost_bridge.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / '.gitignore'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/_shared_lock.py": {
+      "position_literal": [
+        "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/fix-tmp/teamb-test.lock'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/_taskbook2.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_import_surface_dirs.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_launch_door.py": {
+      "position_literal": [
+        "位置串字面量 '总台正门 `ledger-launch` 的行为测试（子进程真跑）。\\n\\n覆盖 R97.3 四件：\\n  ① 继承环境带旧模式旗／位置旗 ⇒ **先拒**（退 2、报旗名与改法、**不起子程序**）；\\n  ② 覆盖缺票／票空 ⇒ 用法错退 2；覆盖越闭集 ⇒ 用法错退 2；\\n  ③ 带票跑通：子程序回执带 `ledger_mode_override`；子进程 stderr 首行有留痕行；\\n  ④ 原样转发参数、透传退出码、不包 stdout（子程序 stdout 末行仍是子程序自己的回执）。\\n\\n边界：只在临时目录里跑，**不碰生产**（不读 `/Users/moc/.sih/`、不写生产页根）；\\n被跑的子命令是本仓自造的临时 python 脚本（不是真写者），故不落任何账。\\n'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_mode_dispatch.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'experiments'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_mode_probe.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_only_wiring.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_ledger_page_root_injector.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py": {
+      "position_literal": [
+        "位置串字面量 'toolkit/devices/lease/tests/unit/test_lease.py'",
+        "位置串字面量 'toolkit/devices/runtime-tests/tests/unit/test_b61_debts.py'"
+      ]
+    },
+    "toolkit/devices/seats/tests/contracts/test_seat_parity.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/model-seats.toml 还在册（席位数据行不许进 git——搬家批未落地？）'",
+        "位置串字面量 'core/law/model-seats.toml'"
+      ]
+    },
+    "toolkit/devices/signoff/src/signoff.py": {
+      "position_literal": [
+        "位置串字面量 'core/law'",
+        "位置串字面量 'core/law/gate-wiring.toml'",
+        "位置串字面量 'core/law/signoff-policy.toml'",
+        "位置串字面量 'core/law/terms.toml'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/signoff/tests/contracts/test_ctx_batch87_assets.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'"
+      ]
+    },
+    "toolkit/devices/signoff/tests/contracts/test_p05_signoff_scope.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/sync-manifest/tests/contracts/test_sync_manifest.py": {
+      "position_literal": [
+        "位置串字面量 '/srv/siagent/engine/runtime/engine.py'",
+        "位置串字面量 'core/gone.toml'",
+        "位置串字面量 'core/gone.toml\\nruntime/engine.py -> /srv/siagent/engine/engine/runtime/engine.py\\nruntime/tests/test_new.py\\n'",
+        "位置串字面量 'core/gone.toml\\nruntime/engine.py\\nruntime/tests/test_new.py\\n/abs/path.py\\n'",
+        "位置串字面量 'py/no_such_change.py'",
+        "位置串字面量 'runtime/engine.py'",
+        "位置串字面量 'runtime/engine.py\\nruntime/tests/test_new.py\\n'",
+        "位置串字面量 'runtime/tests/test_new.py'",
+        "位置串字面量 'scp \"%s/runtime/engine.py\" \"/srv/siagent/engine/runtime/engine.py\"'",
+        "位置串字面量 'scp \"%s/runtime/tests/test_new.py\" \"/srv/siagent/engine/runtime/tests/test_new.py\"'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/taskbook/src/taskbook.py": {
+      "position_literal": [
+        "位置串字面量 'generated/predictions'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_dispatch_contract.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'AGENTS.md'",
+        "路径分段表达式 / 'core'",
+        "路径分段表达式 / 'docs'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/contracts/test_taskbook_profile.py": {
+      "position_literal": [
+        "位置串字面量 'py/guide.py'",
+        "位置串字面量 'runtime/bin/sih'",
+        "位置串字面量 'taskbook 跨仓收稿 profile 考题（runtime/tests/test_taskbook_profile.py）。\\n\\n先红后绿：修前 ①③④⑤⑥ 红（profile 面根本不存在——政策件没有 [collect.profile]，\\n代码没有 resolve_profile，五项检查硬编码 sihankor 形状）；修后八题全绿。\\n\\n纯机械考题：不真调后端、不真跑 gates（假命令＋夹具仓＋临时政策件）。\\n被考面：core/law/taskbook-policy.toml [collect.profile] ＋ py/taskbook.py 的\\nprofile 解析与五项检查参数化（检查语义不变，只参数化命令形状）。\\n'",
+        "位置串字面量 'tests/'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_leak_screen.py": {
+      "position_literal": [
+        "位置串字面量 'core/law/impl_law.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_clean.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_lean.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_num.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_probe.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_probe.py:1'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_short.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_sub.py'",
+        "位置串字面量 'toolkit/devices/taskbook/tests/unit/test_wl.py'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'README.md'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_noise_band.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'state'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_prediction_face.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'generated'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook.py": {
+      "position_literal": [
+        "位置串字面量 '.sih/keys.toml'",
+        "位置串字面量 '.sih/seats.toml'",
+        "位置串字面量 'docs/taskbook-note.md'",
+        "位置串字面量 'experiments/ 考题应命中 experiments 分根（-s {exam_dir} 形状）'",
+        "位置串字面量 'experiments/rigs/foo/test_bar.py'",
+        "位置串字面量 'runtime 分根钉（2026-12-03）：runtime/tests/ 考题命中带 PYTHONPATH 的 -p 形状。\\n\\n        默认形状（cwd=runtime·-k 词干·无 PYTHONPATH）在全新工地被本机残留 editable\\n        .pth 劫持包名 tests → from tests.* 全灭；政策件须有 runtime 分根，且旧根不破。\\n        '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / '.sih'",
+        "路径分段表达式 / 'AGENTS.md'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_experiment_exam.py": {
+      "position_literal": [
+        "位置串字面量 'experiments/'",
+        "位置串字面量 'experiments/rigs/**/test_*.py'",
+        "位置串字面量 'experiments/rigs/arm-x/test_probe_experiment.py'",
+        "位置串字面量 'experiments/rigs/arm-x/test_probe_red.py'",
+        "位置串字面量 'runtime/tests/test_probe_experiment.py'",
+        "位置串字面量 'runtime/tests/test_probe_runtime.py'",
+        "位置串字面量 'tests/runtime 考卷没跑绿：'",
+        "位置串字面量 'tests/runtime/test_probe_runtime.py'",
+        "位置串字面量 '沙箱仓：runtime 考卷（runtime/tests/）＋ experiments 考卷（experiments/rigs/）。\\n\\n        目录形状照真仓（仓根下 runtime/ 与 experiments/ 两棵根），考卷件是真 unittest 文件。\\n        '"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'experiments'",
+        "路径分段表达式 / 'py'",
+        "路径分段表达式 / 'runtime'",
+        "路径分段表达式 / 'tests'"
+      ]
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/tide-poc/tests/unit/test_b49_gra_negatives.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'core'"
+      ]
+    },
+    "toolkit/devices/view/src/view.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'generated'"
+      ]
+    },
+    "toolkit/devices/zero-crypto-gate/src/zero_crypto_gate.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/devices/zero-crypto-gate/tests/unit/test_zero_crypto_gate.py": {
+      "position_literal": [
+        "位置串字面量 'py/not_present'",
+        "位置串字面量 'py/sample_pkg'",
+        "位置串字面量 'py/sample_pkg/secrets.py'",
+        "位置串字面量 'toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.golden.json'",
+        "位置串字面量 'toolkit/devices/governance-provider-adapter/src/governance_provider_adapter/provider-v4.schema.json'"
+      ],
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "toolkit/shared/pathreg/tests/test_pathreg.py": {
+      "position_literal": [
+        "位置串字面量 'state/config'"
+      ]
+    },
+    "tools/cutover_preflight.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "tools/ledger_cutover.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "tools/ledger_first_write.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    },
+    "tools/ledger_production_preflight.py": {
+      "segment_rebuild": [
+        "路径分段表达式 / 'py'"
+      ]
+    }
+  },
+  "reason": "搬家（B-040）后按当前树重钉硬编码位置串存量；用户 2026-12-12 授权人签重钉（ZCode 裁 R513）",
+  "repin": true,
+  "rev": "ec33995ad20bf6fd46e7b0a77725140c83b1ec89",
+  "schema": "sihankor/hardcode-baseline@2"
 }
