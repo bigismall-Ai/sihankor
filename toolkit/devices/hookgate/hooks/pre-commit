@@ -2,9 +2,11 @@
 # GRA-14 执法面：没有已签核包不许提交（RUL first-flight）
 # 2026-12-11 R36-M 恢复批：本钩子与设备本体按当前树恢复（旧件 2026-12-09 曾按用户令连根拆）。
 # 调的设备一律经总台起（`python3 sih <设备>`；位置由总台按键表取，本件不写死位置）。
-# 页根注入件：随附 sh 壳（tools/ledger_page_root.sh）已随 36376f2a 删除，不复活——
-#   页根由提交门（hookgate）按 py/ledger_page_root.py 唯一实现解出后放进本进程环境；
-#   本钩子只读 SIH_LEDGER_HOME，不自己找页根。
+# 页根：随附 sh 壳（tools/ledger_page_root.sh）已随 36376f2a 删除，不复活——
+#   页账形态下核签面要页根，而 git 直驱本钩子时没有提交门设备替它注入（ZCode 2026-12-12 探针：
+#   直驱提交在第一道就红「页账形态下体检面无页根可审」）。故核签这一步改经账本正门
+#   `ledger-launch` 起：页根仍只由法源给（正门按 py/ledger_page_root.py 唯一实现解出并递进子进程），
+#   环境里碰巧有的 SIH_LEDGER_HOME／SIH_LEDGER_DB 不作数（R126.1），先摘掉——正门也会拒继承来的位置旗。
 # 快速面三道（任一红即拦）：
 #   一、核签红线（`signoff check`：未签包／越权签／包账不符）任一红即拦；
 #   二、Lean 语义档（`lean-sketch --all --semantic`：全册按语义档译成 Lean 真类型并逐本
@@ -17,7 +19,8 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
 
-out=$(python3 sih signoff check 2>&1)
+unset SIH_LEDGER_HOME SIH_LEDGER_DB
+out=$(python3 sih ledger-launch --ticket pre-commit -- signoff check 2>&1)
 if [ $? -ne 0 ]; then
   echo "[GRA-14 拦] 没有签核包（或有未签包）的提交不许进仓。核签红线："
   echo "$out" | tail -5
