@@ -1,0 +1,47 @@
+# 席面（接入段结构、派席表结构、解析序与缺席、探活判据、克隆态教义）——判据住 core/law/seat-policy.toml。
+# 来历：清黄批第二批（R36-Y2）把 seat-policy 的五个黄牌判据段转成法条锚；五段在
+#   toolkit/devices/model-assets/src/seats.py 有顶层执法点、在 selftest 与 test_seat_parity.py 有行为钉。
+# 本册只写「代码已在执行」的性质；接入件与派席表本身的值（钥匙、端点）不进册。
+
+[model]
+name = "seat"
+
+# ── SEAT-01 接入段结构律（对应 seat-policy/segment）──────────────────────────
+[[formula]]
+fact_id = "SEAT-01"
+semantic_label = "接入段结构律"
+expression = "∀ s ∈ seat_Segments . seat.segment_ok(s) ⟺ (seat.protocol_closed(s) ∧ seat.required_ok(s) ∧ seat.forbidden_clear(s) ∧ seat.models_typed(s))"
+gloss = "接入段四件齐才准入：协议在闭集、该协议必键齐、禁带字段不在、模型子表值类型合规；缺一即整段拒载。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── SEAT-02 派席表结构律（对应 seat-policy/dispatch）─────────────────────────
+[[formula]]
+fact_id = "SEAT-02"
+semantic_label = "派席表结构律"
+expression = "∀ d ∈ seat_Dispatches . seat.dispatch_ok(d) ⟺ (seat.single_table(d) ∧ seat.roles_closed(d) ∧ seat.refs_registered(d) ∧ seat.retired_absent(d))"
+gloss = "派席表四件齐才准入：只一张映射表、角色在闭集、引用都落到在册接入段与模型、旧数组形不出现。"
+axiom_context = ["AX-CANON-SUBSET", "AX-PAIRING"]
+
+# ── SEAT-03 解析序与缺席律（对应 seat-policy/resolution）─────────────────────
+[[formula]]
+fact_id = "SEAT-03"
+semantic_label = "解析序与缺席律"
+expression = "∀ s ∈ seat_Segments . (seat.resolved(s) → seat.source_closed(s)) ∧ (¬ seat.resolved(s) → seat.reason_named(s))"
+gloss = "解析成则端点／钥匙来源各落闭集且分开记；解析不成则缺席原因必被点名（端点未配置／钥匙未配置／模型未配置／模型件不在场／角色未派）。"
+axiom_context = ["AX-PAIRING"]
+
+# ── SEAT-04 探活判据律（对应 seat-policy/probe）──────────────────────────────
+[[formula]]
+fact_id = "SEAT-04"
+semantic_label = "探活判据律"
+expression = "∀ p ∈ seat_Probes . (seat.probe_result(p) ∈ seat_Results ∧ (seat.auth_failed(p) → (seat.probe_result(p) = seat.key_expired ∨ seat.probe_result(p) = seat.key_invalid)))"
+gloss = "探活结果只在闭集里取；401／403 只归钥匙过期或钥匙无效（过期优先），认不出按无效记，不留第四值。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── SEAT-05 克隆态教义律（对应 seat-policy/clone）────────────────────────────
+[[formula]]
+fact_id = "SEAT-05"
+semantic_label = "克隆态教义律"
+expression = "∀ d ∈ seat_Dispatches . (¬ seat.table_present(d) → (seat.seat_count(d) = seat.zero ∧ seat.absent_named(d))) ∧ (seat.table_present(d) ∧ ¬ seat.access_present(d) → seat.rejected(d))"
+gloss = "派席表不在场＝零席位且缺席如实点名（工具照跑）；派席表在场而接入件不在场＝引用落空＝拒载。"
+axiom_context = ["AX-PAIRING"]

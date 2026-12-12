@@ -1,0 +1,59 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SEAT-05-a"
+fact = "SEAT-05"
+expected = true
+note = "正例：派席表不在场，零席位且缺席点名（工具照跑）。"
+[case.assign]
+seat_Dispatches = ["d1"]
+"seat.zero" = 0
+[[case.fn]]
+name = "seat.table_present"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "seat.seat_count"
+args = ["d1"]
+value = 0
+[[case.fn]]
+name = "seat.absent_named"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.access_present"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "seat.rejected"
+args = ["d1"]
+value = false
+
+[[case]]
+id = "C-SEAT-05-b"
+fact = "SEAT-05"
+expected = false
+note = "反例：派席表不在场却报了非零席位——克隆态教义破。"
+[case.assign]
+seat_Dispatches = ["d1"]
+"seat.zero" = 0
+[[case.fn]]
+name = "seat.table_present"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "seat.seat_count"
+args = ["d1"]
+value = 1
+[[case.fn]]
+name = "seat.absent_named"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.access_present"
+args = ["d1"]
+value = false
+[[case.fn]]
+name = "seat.rejected"
+args = ["d1"]
+value = false

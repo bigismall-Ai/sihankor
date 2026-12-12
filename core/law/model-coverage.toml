@@ -932,37 +932,42 @@ reason = "先码后法候补数学模型：政策件〈roundtable-policy〉判�
 [[unit]]
 name = "seat-policy/clone"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈clone〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-05"
+since = "2026-12-12"
 
 [[unit]]
 name = "seat-policy/dispatch"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈dispatch〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-02"
+since = "2026-12-12"
 
 [[unit]]
 name = "seat-policy/probe"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈probe〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-04"
+since = "2026-12-12"
 
 [[unit]]
 name = "seat-policy/resolution"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈resolution〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-03"
+since = "2026-12-12"
 
 [[unit]]
 name = "seat-policy/segment"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈seat-policy〉判据段〈segment〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-01"
+since = "2026-12-12"
 
 [[unit]]
 name = "semantic-gate/action"
@@ -3708,4 +3713,68 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "TB-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:validate_access"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:validate_dispatch"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:resolve"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:resolve_role"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:resolve_access"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:probe"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:load_registry"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/model-assets/src/seats.py:cmd_list"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SEAT-05"
 since = "2026-12-12"

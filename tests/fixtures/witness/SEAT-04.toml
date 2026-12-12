@@ -1,0 +1,39 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SEAT-04-a"
+fact = "SEAT-04"
+expected = true
+note = "正例：结果在闭集、非鉴权失败，探活判据合形。"
+[case.assign]
+seat_Probes = ["p1"]
+seat_Results = ["alive", "key-expired", "key-invalid"]
+"seat.key_expired" = "key-expired"
+"seat.key_invalid" = "key-invalid"
+[[case.fn]]
+name = "seat.probe_result"
+args = ["p1"]
+value = "alive"
+[[case.fn]]
+name = "seat.auth_failed"
+args = ["p1"]
+value = false
+
+[[case]]
+id = "C-SEAT-04-b"
+fact = "SEAT-04"
+expected = false
+note = "反例：鉴权失败却报了第四值，不归两值。"
+[case.assign]
+seat_Probes = ["p1"]
+seat_Results = ["alive", "key-expired", "key-invalid"]
+"seat.key_expired" = "key-expired"
+"seat.key_invalid" = "key-invalid"
+[[case.fn]]
+name = "seat.probe_result"
+args = ["p1"]
+value = "alive"
+[[case.fn]]
+name = "seat.auth_failed"
+args = ["p1"]
+value = true

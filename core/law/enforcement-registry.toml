@@ -2886,3 +2886,50 @@ note = "判重闸只派一次：闸关旁路，或 none 放行，或 done 且显
 enforcers = ["toolkit/devices/taskbook/src/taskbook.py:work_gate", "toolkit/devices/taskbook/src/taskbook.py:_work_sources", "toolkit/devices/taskbook/src/taskbook.py:_work_emit_dispatch", "toolkit/devices/taskbook/src/taskbook.py:load_policy"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批第二批（R36-Y2）：seat-policy 执法登记条目（原草稿照落地）。
+
+[[entry]]
+fact_id = "SEAT-01"
+book = "seat.toml"
+status = "pure_law"
+note = "接入段结构：协议在闭集、该协议必键齐、禁带字段不在、模型子表值类型合规，四件缺一即整段拒载。执法点＝seats.py 的 validate_access（L289，逐段必键／禁带／键形与模型子表值类型）；装配面＝_normalize_models（L243）／_normalize_files（L263）；行为钉＝test_seat_parity.py::SeatParityTest::test_seat_policy_declares_segment_and_dispatch_structure（L103）＋seats.py --selftest 负例①（L871 接入段缺必键装载必拒）／负例⑦（L1190 段名不合写法／键越形／模型子表值非字符串）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/model-assets/src/seats.py:validate_access"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SEAT-02"
+book = "seat.toml"
+status = "pure_law"
+note = "派席表结构：只一张 [seats] 映射、角色在闭集、引用落到在册接入段与模型、旧数组形不出现。执法点＝seats.py 的 validate_dispatch（L378，单段守卫／角色闭集／引用与缺省模型在册／retired 形拒载）；行为钉＝test_seat_parity.py::SeatParityTest::test_fixture_dispatch_is_pure_map（L129）／test_kills_dispatch_referencing_unknown_segment（L182）＋seats.py --selftest 负例②（L895 引用不存在的接入名／模型名）／负例③（L908 裸引用无缺省模型）／负例④（L919 旧 [[seat]] 数组形）／负例⑤（L930 角色越闭集）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/model-assets/src/seats.py:validate_dispatch"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SEAT-03"
+book = "seat.toml"
+status = "pure_law"
+note = "解析序与缺席：解析成则端点来源与钥匙来源各落闭集且分开记（不混源）；解析不成则缺席原因必被点名。执法点＝seats.py 的 resolve（L614）／resolve_role（L627）／resolve_access（L638），共用 _resolve_segment（L544，两级 env→接入件、一级内 base+model 齐才成、缺席原因按 reason_of）；行为钉＝seats.py --selftest 解析·env 压过接入件（L989）／auth_env 与 legacy_env 照旧认（L1000）／端点面整级回落不混源（L1014）／空钥匙非回环报钥匙未配置（L1025）／回环空钥匙 alive（L1036）／端点空串报端点未配置（L1047）／本地件不在场（L1057）／隔离开关整席拔线（L1088）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/model-assets/src/seats.py:resolve", "toolkit/devices/model-assets/src/seats.py:resolve_role", "toolkit/devices/model-assets/src/seats.py:resolve_access"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SEAT-04"
+book = "seat.toml"
+status = "pure_law"
+note = "探活判据：结果只在 probe_results 闭集里取；401／403 只归钥匙过期或钥匙无效（过期标记优先、认不出按无效）。执法点＝seats.py 的 probe（L726，缺席先报未配置／本地件不在场／出网前过守卫／200 alive／401-403 分类／其余端点报错）；分类助手＝_auth_error_text（L689，按 auth_error_fields 扫 type、code、message 三字段）；行为钉＝seats.py --selftest 探活四例（L1219 mock 401 expired／L1226 invalid／L1232 真体形态 code=api_key_expired／L1236 mock 500 端点报错／L1241 传输起不来不可达）＋卫生例（L1245 摘要不带钥匙）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/model-assets/src/seats.py:probe"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SEAT-05"
+book = "seat.toml"
+status = "pure_law"
+note = "克隆态教义：派席表不在场＝零席位且缺席如实点名（工具照跑）；派席表在场而接入件不在场＝引用落空＝拒载。执法点＝seats.py 的 load_registry（L422，两件同载；派席表缺席返回克隆态、在场即验引用）；读数面＝cmd_list（L787，克隆态打印零席位与缺席原因并退出 0）；行为钉＝seats.py --selftest 克隆态例（L1153 无 .sih＝零席位、引用仍拒、list 退出 0）＋派席表对表例（L953 单段映射装载即验）＋test_seat_parity.py::SeatParityTest::test_live_access_matches_providers（L137，克隆态如实跳过不自称绿）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/model-assets/src/seats.py:load_registry", "toolkit/devices/model-assets/src/seats.py:cmd_list"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

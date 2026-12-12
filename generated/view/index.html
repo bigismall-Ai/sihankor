@@ -1,4 +1,4 @@
-<!-- source: identities@bd80733c788883e0 template@vt:38adb09820f40e06 -->
+<!-- source: identities@0cc8da70b25e6c4f template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@bd80733c788883e0 template@vt:38adb09820f40e06 · 公式 315 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@0cc8da70b25e6c4f template@vt:38adb09820f40e06 · 公式 320 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>315</div><div class=k>公式</div></div>
+<div class=card><div class='n '>320</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>315</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>320</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>315</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>320</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -610,6 +610,11 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-322'><td><code>M-322</code></td><td>派单前闸全过：lint 硬闸、失败熔断、后端闭集、探活、判重、场位、租约七闸全过才建场；一闸不过即拒且不留半行账。执法点＝taskbook.py 的 dispatch／failure_circuit／plan_local_copies／child_env／load_policy（dispatch 段）；行为钉＝test_taskbook2.py 的 test_01_lint_red_refuses_dispatch／test_taskbook_openings.py 的 test_10_backend_kind_outside_closed_set_refuses。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-04"><code>TB-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-323'><td><code>M-323</code></td><td>运行账行闭集：必填字段一个不少、多余键一个不许（只认闭集与可选字段）、事件不出闭集；只追加不改旧行。执法点＝taskbook.py 的 load_runs／append_run_event／summarize_runs／load_policy（runs 段）；行为钉＝test_taskbook_openings.py 的 test_20_runs_append_then_read_back／test_22_runs_append_rejects_field_outside_closed_set／test_23_runs_append_rejects_broken_json。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-05"><code>TB-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-324'><td><code>M-324</code></td><td>判重闸只派一次：没派过放行，在跑／并发／读不清一律拒，已收者显式指到本键旧派单页才许重派，闸关则整闸旁路。执法点＝taskbook.py 的 work_gate／_work_sources／_work_emit_dispatch／load_policy（work 段）；行为钉＝test_page_ledger_work_gate.py 的 test_02_reworded_same_work_blocked_active／test_04_done_requires_rerun_of／test_06_corrupt_page_returns_to_human／test_12_flag_off_bypasses_gate。</td><td>—</td><td class=ok>derived</td><td><a href="#f-TB-06"><code>TB-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-325'><td><code>M-325</code></td><td>接入段结构：协议在闭集、该协议必键齐、禁带字段不在、模型子表值类型合规，四件缺一即整段拒载。执法点＝seats.py 的 validate_access（装配面 _normalize_models／_normalize_files）；行为钉＝test_seat_parity.py::SeatParityTest::test_seat_policy_declares_segment_and_dispatch_structure＋seats.py --selftest 接入段缺必键负例／段名与键形负例。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-01"><code>SEAT-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-326'><td><code>M-326</code></td><td>派席表结构：只一张 seats 映射、角色在闭集、引用落到在册接入段与模型、旧数组形不出现。执法点＝seats.py 的 validate_dispatch；行为钉＝test_seat_parity.py::SeatParityTest::test_fixture_dispatch_is_pure_map／test_kills_dispatch_referencing_unknown_segment＋seats.py --selftest 引用不存在／裸引用无缺省／旧数组形／角色越闭集四负例。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-02"><code>SEAT-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-327'><td><code>M-327</code></td><td>解析序与缺席：解析成则端点来源与钥匙来源各落闭集且分开记（不混源）；解析不成则缺席原因必被点名。执法点＝seats.py 的 resolve／resolve_role／resolve_access（共用 _resolve_segment）；行为钉＝seats.py --selftest 解析八例（env 压接入件、端点面整级回落不混源、空钥匙报钥匙未配置、端点空串报端点未配置、隔离开关拔线等）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-03"><code>SEAT-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-328'><td><code>M-328</code></td><td>探活判据：结果只在 probe_results 闭集里取；401／403 只归钥匙过期或钥匙无效（过期优先、认不出按无效）。执法点＝seats.py 的 probe（分类助手 _auth_error_text 按 auth_error_fields 扫三字段）；行为钉＝seats.py --selftest 探活五例（401 expired／invalid／真体 api_key_expired／500 端点报错／传输不可达）＋摘要不带钥匙卫生例。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-04"><code>SEAT-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-329'><td><code>M-329</code></td><td>克隆态教义：派席表不在场＝零席位且缺席如实点名（工具照跑）；派席表在场而接入件不在场＝引用落空＝拒载。执法点＝seats.py 的 load_registry／cmd_list；行为钉＝seats.py --selftest 克隆态例（无 .sih＝零席位、引用仍拒、list 退出 0）＋test_seat_parity.py::SeatParityTest::test_live_access_matches_providers（克隆态如实跳过）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-05"><code>SEAT-05</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

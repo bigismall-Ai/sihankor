@@ -9809,3 +9809,282 @@ name = "Tb_Events"
 type = "set id"
 facts = ["TB-05"]
 note = "事件型闭集（政策件 runs.events）（R36-Y2 清黄批）"
+
+# ── seat 新符号与自由变量（清黄批第二批 R36-Y2；一元谓词 type 归 "id"——返回命题由渲染器统一补 Prop）────────────────
+
+[[symbol]]
+name = "seat.segment_ok"
+kind = "predicate"
+arity = 1
+defined_in = "SEAT-01"
+status = "proposed"
+role = "defined"
+type = "id"
+term = ""
+note = "接入段准入（SEAT-01 左式；segment 段）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.protocol_closed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "协议在 protocols 闭集内（SEAT-01）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.required_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该协议必键齐（SEAT-01；required_by_protocol）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.forbidden_clear"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "禁带字段不出现（SEAT-01；protocol_forbidden_fields）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.models_typed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "模型子表值类型合规（SEAT-01；model_value_kinds）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.dispatch_ok"
+kind = "predicate"
+arity = 1
+defined_in = "SEAT-02"
+status = "proposed"
+role = "defined"
+type = "id"
+term = ""
+note = "派席表准入（SEAT-02 左式；dispatch 段）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.single_table"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "只有一张 [seats] 映射表（SEAT-02）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.roles_closed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "角色不出 roles 闭集（SEAT-02）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.refs_registered"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "引用落到接入件在册的段与模型（SEAT-02）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.retired_absent"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "旧 [[seat]] 数组形不在场（SEAT-02；retired_shape_field）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.resolved"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "接入段解析成（SEAT-03）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.source_closed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "端点来源与钥匙来源各落闭集（SEAT-03；sources／key_sources）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.reason_named"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "缺席原因在闭集里被点名（SEAT-03；reason_of）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.probe_result"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "探活记录的结果值（SEAT-04）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.auth_failed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "探活落 401／403 鉴权失败面（SEAT-04）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.table_present"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "派席表在场（SEAT-05）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.access_present"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "接入件在场（SEAT-05）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.seat_count"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> count"
+term = ""
+note = "派席表席位条数（SEAT-05）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.absent_named"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "缺席如实点名（SEAT-05）。（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.rejected"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "装载拒（失败关闭）（SEAT-05）。（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "seat_Segments"
+type = "set id"
+facts = ["SEAT-01", "SEAT-03"]
+note = "接入段集合（量词域；元素＝接入段名）。"
+
+[[freevar]]
+name = "seat_Dispatches"
+type = "set id"
+facts = ["SEAT-02", "SEAT-05"]
+note = "派席表集合（量词域；元素＝派席表实例名）。"
+
+[[freevar]]
+name = "seat_Probes"
+type = "set id"
+facts = ["SEAT-04"]
+note = "探活记录集合（量词域）。"
+
+[[freevar]]
+name = "seat_Results"
+type = "set id"
+facts = ["SEAT-04"]
+note = "探活结果词表（成员域；取自 [schema].probe_results 闭集）。"
+
+[[symbol]]
+name = "seat.key_expired"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "零元常量：探活结果「钥匙过期」（0 元函数位，type 取自 sorts 的 id；R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.key_invalid"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "零元常量：探活结果「钥匙无效」（0 元函数位，type 取自 sorts 的 id；R36-Y2 清黄批）"
+
+[[symbol]]
+name = "seat.zero"
+kind = "function"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "count"
+term = ""
+note = "零元常量：零席位（0 元函数位，type 取自 sorts 的 count；R36-Y2 清黄批）"

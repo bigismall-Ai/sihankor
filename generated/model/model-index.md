@@ -1,4 +1,4 @@
-<!-- source: ledger@c4422962977b000a -->
+<!-- source: ledger@55662b41b0ea7706 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -280,6 +280,11 @@
 - RT-10｜走私词｜alpha_normalized｜`smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))`｜人话：人话里冒出矿和公式都没有的词。｜公理：AX-LEX｜回指：←M-027
 - RT-11｜未签不得炼｜alpha_normalized｜`disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)`｜人话：没人点头的待定话，不许当已炼成。｜公理：AX-PAIRING｜回指：←M-090
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
+- SEAT-01｜接入段结构律｜alpha_normalized｜`∀ s ∈ seat_Segments . seat.segment_ok(s) ⟺ (seat.protocol_closed(s) ∧ seat.required_ok(s) ∧ seat.forbidden_clear(s) ∧ seat.models_typed(s))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-325
+- SEAT-02｜派席表结构律｜alpha_normalized｜`∀ d ∈ seat_Dispatches . seat.dispatch_ok(d) ⟺ (seat.single_table(d) ∧ seat.roles_closed(d) ∧ seat.refs_registered(d) ∧ seat.retired_absent(d))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET、AX-PAIRING｜回指：←M-326
+- SEAT-03｜解析序与缺席律｜alpha_normalized｜`∀ s ∈ seat_Segments . (seat.resolved(s) → seat.source_closed(s)) ∧ (¬ seat.resolved(s) → seat.reason_named(s))`｜人话：〔缺〕｜公理：AX-PAIRING｜回指：←M-327
+- SEAT-04｜探活判据律｜alpha_normalized｜`∀ p ∈ seat_Probes . (seat.probe_result(p) ∈ seat_Results ∧ (seat.auth_failed(p) → (seat.probe_result(p) = seat.key_expired ∨ seat.probe_result(p) = seat.key_invalid)))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-328
+- SEAT-05｜克隆态教义律｜alpha_normalized｜`∀ d ∈ seat_Dispatches . (¬ seat.table_present(d) → (seat.seat_count(d) = seat.zero ∧ seat.absent_named(d))) ∧ (seat.table_present(d) ∧ ¬ seat.access_present(d) → seat.rejected(d))`｜人话：〔缺〕｜公理：AX-PAIRING｜回指：←M-329
 - SGN-01｜处置闭集与全函数｜alpha_normalized｜`∀ v ∈ sgn_Changes . sgn.disp(v) ∈ sgn_Dispositions`｜人话：每一笔变更集都得到处置，处置必在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-300
 - SGN-02｜信号闭集双面绑｜alpha_normalized｜`sgn_Signals ⊆ sgn_SignalSet ∧ sgn_SignalSet ⊆ sgn_Signals`｜人话：判读面信号恰为政策闭集那一套，不多也不少。｜公理：AX-LEX｜回指：←M-301
 - SGN-03｜变更种类不越档｜alpha_normalized｜`∀ e ∈ sgn_Events . sgn.signed(e) → sgn.kinds(e) ⊆ sgn.allowed(sgn.tier(e))`｜人话：已签事件的变更种类必落该档容许的种类里。｜公理：AX-LEX｜回指：←M-302

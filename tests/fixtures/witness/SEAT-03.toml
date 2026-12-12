@@ -1,0 +1,41 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SEAT-03-a"
+fact = "SEAT-03"
+expected = true
+note = "正例：解析成且端点／钥匙来源落闭集，解析序合形。"
+[case.assign]
+seat_Segments = ["s1"]
+[[case.fn]]
+name = "seat.resolved"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.source_closed"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.reason_named"
+args = ["s1"]
+value = false
+
+[[case]]
+id = "C-SEAT-03-b"
+fact = "SEAT-03"
+expected = false
+note = "反例：解析成却来源混源（不在闭集）——静默放行。"
+[case.assign]
+seat_Segments = ["s1"]
+[[case.fn]]
+name = "seat.resolved"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.source_closed"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "seat.reason_named"
+args = ["s1"]
+value = true

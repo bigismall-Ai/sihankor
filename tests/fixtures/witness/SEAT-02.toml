@@ -1,0 +1,57 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SEAT-02-a"
+fact = "SEAT-02"
+expected = true
+note = "正例：单表、角色闭集、引用在册、旧数组形不在场，派席表合形。"
+[case.assign]
+seat_Dispatches = ["d1"]
+[[case.fn]]
+name = "seat.dispatch_ok"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.single_table"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.roles_closed"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.refs_registered"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.retired_absent"
+args = ["d1"]
+value = true
+
+[[case]]
+id = "C-SEAT-02-b"
+fact = "SEAT-02"
+expected = false
+note = "反例：还带着旧 [[seat]] 数组形却仍标合形。"
+[case.assign]
+seat_Dispatches = ["d1"]
+[[case.fn]]
+name = "seat.dispatch_ok"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.single_table"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.roles_closed"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.refs_registered"
+args = ["d1"]
+value = true
+[[case.fn]]
+name = "seat.retired_absent"
+args = ["d1"]
+value = false

@@ -571,6 +571,26 @@ score	function	1	1
 scratch	function	1	3	
 sealed	predicate	1	2	AGT-15
 sealed_at	function	1	1	
+seat.absent_named	predicate	1	1	
+seat.access_present	predicate	1	1	
+seat.auth_failed	predicate	1	1	
+seat.dispatch_ok	predicate	1	1	
+seat.forbidden_clear	predicate	1	1	
+seat.models_typed	predicate	1	1	
+seat.probe_result	function	1	3	
+seat.protocol_closed	predicate	1	1	
+seat.reason_named	predicate	1	1	
+seat.refs_registered	predicate	1	1	
+seat.rejected	predicate	1	1	
+seat.required_ok	predicate	1	1	
+seat.resolved	predicate	1	2	
+seat.retired_absent	predicate	1	1	
+seat.roles_closed	predicate	1	1	
+seat.seat_count	function	1	1	
+seat.segment_ok	predicate	1	1	
+seat.single_table	predicate	1	1	
+seat.source_closed	predicate	1	1	
+seat.table_present	predicate	1	2	
 section	predicate	2	1	
 sections	function	2	2	
 selected	predicate	2	4	

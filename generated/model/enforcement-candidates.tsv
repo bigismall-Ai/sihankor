@@ -278,6 +278,11 @@ RT-09	roundtrip-closure.toml	2	0	tests/fixtures/witness/comp.toml:856
 RT-10	roundtrip-closure.toml	3	0	tests/fixtures/witness/comp.toml:896
 RT-11	roundtrip-closure.toml	7	0	tests/fixtures/witness/RT-11.toml:5
 RT-12	roundtrip-closure.toml	7	0	tests/fixtures/witness/RT-12.toml:5
+SEAT-01	seat.toml	2	0	tests/fixtures/witness/SEAT-01.toml:5
+SEAT-02	seat.toml	2	0	tests/fixtures/witness/SEAT-02.toml:5
+SEAT-03	seat.toml	2	0	tests/fixtures/witness/SEAT-03.toml:5
+SEAT-04	seat.toml	2	0	tests/fixtures/witness/SEAT-04.toml:5
+SEAT-05	seat.toml	2	0	tests/fixtures/witness/SEAT-05.toml:5
 SGN-01	signoff.toml	2	0	tests/fixtures/witness/SGN-01.toml:5
 SGN-02	signoff.toml	2	0	tests/fixtures/witness/SGN-02.toml:5
 SGN-03	signoff.toml	2	0	tests/fixtures/witness/SGN-03.toml:5

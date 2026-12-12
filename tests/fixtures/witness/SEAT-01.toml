@@ -1,0 +1,57 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SEAT-01-a"
+fact = "SEAT-01"
+expected = true
+note = "正例：协议在闭集、必键齐、禁带字段不在、模型子表值类型合规，接入段合形。"
+[case.assign]
+seat_Segments = ["s1"]
+[[case.fn]]
+name = "seat.segment_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.protocol_closed"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.required_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.forbidden_clear"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.models_typed"
+args = ["s1"]
+value = true
+
+[[case]]
+id = "C-SEAT-01-b"
+fact = "SEAT-01"
+expected = false
+note = "反例：带了协议禁带字段却仍标合形。"
+[case.assign]
+seat_Segments = ["s1"]
+[[case.fn]]
+name = "seat.segment_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.protocol_closed"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.required_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "seat.forbidden_clear"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "seat.models_typed"
+args = ["s1"]
+value = true
