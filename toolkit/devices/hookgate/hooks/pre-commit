@@ -18,7 +18,11 @@
 # 第七道（2026-12-12 R36-HG3 批，用户裁定「硬编码要阻塞」）：硬编码门（`hardcoding-guard --staged`，
 #   真拦态 SIH_HARDCODING_GUARD_MODE=block）——暂存面对 HEAD 判：本笔新增硬编码位置串／新件命中／
 #   同数替换任一即拦；基线件须有人签（读不到页账即红，失败关闭）。
-# 回执（2026-12-12 R476 批）：七道全绿后、exit 0 之前，本钩子把「树哈希＋读数摘要」写进
+# 第八道（2026-12-13 R39-DUP3 批，RUL device-tide-and-identity／ZCode 裁 R541）：设备判重门
+#   （`plate-map --cards --staged`）——只判本笔索引树：toolkit/devices/ 下新设备必须有能进册的卡、
+#   卡必须读得懂且对得上代码、身份（进类型序／出类型序／验收内容）不得与在册设备相同；
+#   存量无卡设备只许减不许增（基线两单只减不增）。失败关闭。
+# 回执（2026-12-12 R476 批）：八道全绿后、exit 0 之前，本钩子把「树哈希＋读数摘要」写进
 #   $GDIR/gate-receipt（两行：tree=<git write-tree>／checks=<摘要前 16 位十六进制>）。
 #   写者＝本件；贴者＝prepare-commit-msg（把树与摘要贴进提交信息末行
 #   `Gate-Receipt: tree=… checks=…`，贴前用 git write-tree 复算一遍，树不一致就不贴）；
@@ -105,14 +109,25 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
-# 七道全绿：写回执（tree＝当前索引的树；checks＝七道读数摘要前 16 位）。只用 git，不依赖 shasum／sha256sum。
+# 设备判重门：只判这一笔要提交的树——toolkit/devices/ 下新设备必有卡、卡必读得懂且对得上代码、
+# 身份（进的类型序，出的类型序，验收内容）不得与在册设备相同；存量无卡设备只许减不许增。失败关闭。
+out8=$(python3 sih plate-map --cards --staged 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[设备判重拦] 新设备没有设备卡／卡读不懂或对不上代码／与在册设备身份相同（重复发明）／存量基线只许减不许增："
+  echo "$out8" | tail -12
+  echo "处置：新设备补 card.toml（schema architecture-prep/device-card@2，类型名取自 core/law/contract-types.toml）；重复的改为复用或先下架旧的；修卡后重跑。"
+  exit 1
+fi
+
+# 八道全绿：写回执（tree＝当前索引的树；checks＝八道读数摘要前 16 位）。只用 git，不依赖 shasum／sha256sum。
 ALL="$out1
 $out2
 $out3
 $out4
 $out5
 $out6
-$out7"
+$out7
+$out8"
 TREE=$(git write-tree) || exit 1
 DIGEST=$(printf '%s' "$ALL" | git hash-object --stdin | cut -c1-16)
 printf 'tree=%s\nchecks=%s\n' "$TREE" "$DIGEST" > "$GDIR/gate-receipt"
