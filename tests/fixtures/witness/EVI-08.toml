@@ -28,12 +28,8 @@ name = "held"
 args = ["l1"]
 value = true
 [[case.fn]]
-name = "owner"
+name = "owner_live"
 args = ["l1"]
-value = "own1"
-[[case.fn]]
-name = "live"
-args = ["own1"]
 value = true
 
 [[case]]
@@ -64,10 +60,6 @@ name = "held"
 args = ["l1"]
 value = false
 [[case.fn]]
-name = "owner"
+name = "owner_live"
 args = ["l1"]
-value = "own1"
-[[case.fn]]
-name = "live"
-args = ["own1"]
 value = true

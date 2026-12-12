@@ -12,7 +12,7 @@ e = ["e1"]
 m = ["m1"]
 m2 = ["m1"]
 [[case.fn]]
-name = "delivered"
+name = "delivered_ok"
 args = ["db1"]
 value = true
 [[case.fn]]
@@ -36,11 +36,11 @@ name = "signoff"
 args = ["mp1"]
 value = "a1"
 [[case.fn]]
-name = "src"
+name = "src.events"
 args = ["db1"]
 value = ["e1"]
 [[case.fn]]
-name = "entries"
+name = "map.entries"
 args = ["mp1"]
 value = ["m1"]
 [[case.fn]]
@@ -64,7 +64,7 @@ e = ["e1"]
 m = ["m1"]
 m2 = ["m1"]
 [[case.fn]]
-name = "delivered"
+name = "delivered_ok"
 args = ["db1"]
 value = true
 [[case.fn]]
@@ -88,11 +88,11 @@ name = "signoff"
 args = ["mp1"]
 value = "a1"
 [[case.fn]]
-name = "src"
+name = "src.events"
 args = ["db1"]
 value = ["e1"]
 [[case.fn]]
-name = "entries"
+name = "map.entries"
 args = ["mp1"]
 value = ["m1"]
 [[case.fn]]

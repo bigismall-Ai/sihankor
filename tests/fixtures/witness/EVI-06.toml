@@ -14,7 +14,7 @@ name = "ready"
 args = ["r1"]
 value = true
 [[case.fn]]
-name = "impl"
+name = "impl.form"
 args = ["r1"]
 value = "real"
 [[case.fn]]
@@ -34,7 +34,7 @@ name = "measured"
 args = ["c1"]
 value = "ok"
 [[case.fn]]
-name = "declared"
+name = "declared.val"
 args = ["c1"]
 value = "ok"
 [[case.fn]]
@@ -42,7 +42,7 @@ name = "measured"
 args = ["c2"]
 value = "ok"
 [[case.fn]]
-name = "declared"
+name = "declared.val"
 args = ["c2"]
 value = "ok"
 
@@ -60,7 +60,7 @@ name = "ready"
 args = ["r1"]
 value = true
 [[case.fn]]
-name = "impl"
+name = "impl.form"
 args = ["r1"]
 value = "real"
 [[case.fn]]
@@ -80,6 +80,6 @@ name = "measured"
 args = ["c1"]
 value = "mismatch"
 [[case.fn]]
-name = "declared"
+name = "declared.val"
 args = ["c1"]
 value = "ok"
