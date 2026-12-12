@@ -8777,3 +8777,323 @@ name = "sgn_Forbidden"
 type = "set id"
 facts = ["SGN-07"]
 note = "四类禁区闭集（R36-Y 清黄批；按 fact 限定）"
+
+# ── merge-review 新符号与自由变量（清黄批第二批 R36-Y2）────────────────
+[[symbol]]
+name = "mr.exit_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "出口合形（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.verdict"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "出口判值（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.conf"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "出口置信度（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.all_reasons_cited"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "每条依据皆带 diff 行引用（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.material_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "材料包合形（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.head_fixed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "固定句逐字在材料头（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.section_order_kept"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "节序照政策件（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.six_sections"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "六节齐备（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.msg_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "提交说明首行合形（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.head_type"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "首行类型词（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.shape_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "首行形过模板正则（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.sample_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "回样自身过同一模板（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.seat_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "审阅席合形（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.seat_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "本单所用席位名（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.provider_present"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "现役席位已注入（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.ledger_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "影子账行合形（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.one_row"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "一次审阅恰一行（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.hash16_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "行带模型原文缩写哈希（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.human_verdict_blank"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "人签实判列留空（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.escalate"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "升级线标记（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.touches_prefix"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "材料触碰法源路径前缀（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.conf_low"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "出口置信度为低档（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "mr.lines_over"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "材料行数超阈值（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "Mr_LowOn"
+kind = "predicate"
+arity = 0
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "prop"
+term = ""
+note = "低置信升级开关（政策件 escalate_triggers 的 confidence_low；开＝命题成立）。0 元命题，type 显式填 prop（R36-Y2 清黄批）"
+
+# ── 自由变量（量词域／政策参数；按 fact 限定）────────────────────────────────
+[[freevar]]
+name = "Mr_Outputs"
+type = "set id"
+facts = ["MRV-01"]
+note = "审阅出口集合（量词域）（R36-Y2 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "Mr_Exits"
+type = "set id"
+facts = ["MRV-01"]
+note = "出口三值闭集（政策件 [exit].values 的值集）（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "Mr_Confs"
+type = "set id"
+facts = ["MRV-01"]
+note = "置信度闭集（政策件 [exit].confidence_values）（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "Mr_Materials"
+type = "set id"
+facts = ["MRV-02"]
+note = "审阅材料包集合（量词域）（R36-Y2 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "Mr_Msgs"
+type = "set id"
+facts = ["MRV-03"]
+note = "提交说明集合（量词域）（R36-Y2 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "Mr_Types"
+type = "set id"
+facts = ["MRV-03"]
+note = "提交说明类型闭集（政策件 [commit_msg].types）（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "Mr_Reviews"
+type = "set id"
+facts = ["MRV-04", "MRV-05", "MRV-06"]
+note = "一次审阅记录集合（量词域）（R36-Y2 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "Mr_Seat"
+type = "id"
+facts = ["MRV-04"]
+note = "政策件指定席位名（政策参数，不是量词域）（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "Mr_OverLine"
+type = "count"
+facts = ["MRV-06"]
+note = "行数阈值（政策件 [escalate_triggers].diff_over_line；留空＝不启用，此处取 0 表未设）（R36-Y2 清黄批）"

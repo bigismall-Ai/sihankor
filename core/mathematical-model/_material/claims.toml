@@ -2199,3 +2199,45 @@ text = "四类禁区不代签：四类禁区永远不许代签。执法点＝sig
 terms = []
 disposition = "derived"
 derived_to = ["SGN-07"]
+
+[[claim]]
+id = "M-307"
+text = "出口闭集：判值不出三值闭集、置信度不出闭集、每条依据带 diff 行引用，缺一即拒收重审。执法点＝merge_reviewer.py 的 load_policy（exit 段）／parse_review_output；行为钉＝test_merge_review.py::TestMergeReview::test_2_parse_close_set／test_3_parse_needs_citation。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-01"]
+
+[[claim]]
+id = "M-308"
+text = "材料整装：固定句逐字在材料头，六节齐备且节序照政策件。执法点＝merge_reviewer.py 的 build_material／load_policy（material 段）；行为钉＝test_merge_review.py::TestMergeReview::test_8_material_assembly。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-02"]
+
+[[claim]]
+id = "M-309"
+text = "提交说明模板：首行类型不出闭集、形照模板即过；不合形即拒并回一个自身也过同一模板的样例。执法点＝merge_reviewer.py 的 lint_commit_msg；行为钉＝test_merge_review.py::TestMergeReview::test_1_lint_commit_msg。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-03"]
+
+[[claim]]
+id = "M-310"
+text = "审阅席现役：席位名读政策件、由注入的现役席位承载，席位缺即拒（不自选不外借）。执法点＝merge_reviewer.py 的 review_merge／load_policy（reviewer 段）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row／test_6_policy_load_validation。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-04"]
+
+[[claim]]
+id = "M-311"
+text = "影子账只落不判：一次审阅恰落一行、行内留模型原文缩写哈希、人签实判列恒空。执法点＝merge_reviewer.py 的 review_merge／load_policy（shadow_ledger 段）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-05"]
+
+[[claim]]
+id = "M-312"
+text = "升级线三触发取或：材料触碰法源路径前缀、低置信且开关开、行数超阈值且阈值已设；影子期只标记不拦截。执法点＝merge_reviewer.py 的 check_escalate／load_policy（escalate_triggers 段）；行为钉＝test_merge_review.py::TestMergeReview::test_4_escalate_marker。"
+terms = []
+disposition = "derived"
+derived_to = ["MRV-06"]

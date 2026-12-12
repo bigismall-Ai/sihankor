@@ -1,0 +1,49 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-02-a"
+fact = "MRV-02"
+expected = true
+note = "正例：固定句在头、六节齐、节序照政策件，材料合形。"
+[case.assign]
+Mr_Materials = ["m1"]
+[[case.fn]]
+name = "mr.material_ok"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.head_fixed"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.section_order_kept"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.six_sections"
+args = ["m1"]
+value = true
+
+[[case]]
+id = "C-MRV-02-b"
+fact = "MRV-02"
+expected = false
+note = "反例：缺一节却仍标合形——不合形。"
+[case.assign]
+Mr_Materials = ["m1"]
+[[case.fn]]
+name = "mr.material_ok"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.head_fixed"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.section_order_kept"
+args = ["m1"]
+value = true
+[[case.fn]]
+name = "mr.six_sections"
+args = ["m1"]
+value = false

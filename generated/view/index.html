@@ -1,4 +1,4 @@
-<!-- source: identities@43fa6cc60aad5c67 template@vt:38adb09820f40e06 -->
+<!-- source: identities@60c736aa620ca8b5 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@43fa6cc60aad5c67 template@vt:38adb09820f40e06 · 公式 297 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@60c736aa620ca8b5 template@vt:38adb09820f40e06 · 公式 303 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>297</div><div class=k>公式</div></div>
+<div class=card><div class='n '>303</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>297</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>303</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>297</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>303</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -592,6 +592,12 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-304'><td><code>M-304</code></td><td>证据七件合取门：证据签要落账，七件逐件都过。执法点＝signoff.py 的 check_evidence_packet_file；行为钉＝test_signoff_evidence_command.py。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-05"><code>SGN-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-305'><td><code>M-305</code></td><td>热集必有处置：包内热集每条都要有三值之一的处置。执法点＝signoff.py 的 _hot_entries／check_packet_file；行为钉＝test_signoff_window_packet.py。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-06"><code>SGN-06</code></a></td><td class=muted></td></tr>
 <tr id='m-M-306'><td><code>M-306</code></td><td>四类禁区不代签：四类禁区永远不许代签。执法点＝signoff.py 的 delegated_sign；行为钉＝_fixtures_inner 自证夹具。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-07"><code>SGN-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-307'><td><code>M-307</code></td><td>出口闭集：判值不出三值闭集、置信度不出闭集、每条依据带 diff 行引用，缺一即拒收重审。执法点＝merge_reviewer.py 的 load_policy（exit 段）／parse_review_output；行为钉＝test_merge_review.py::TestMergeReview::test_2_parse_close_set／test_3_parse_needs_citation。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-01"><code>MRV-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-308'><td><code>M-308</code></td><td>材料整装：固定句逐字在材料头，六节齐备且节序照政策件。执法点＝merge_reviewer.py 的 build_material／load_policy（material 段）；行为钉＝test_merge_review.py::TestMergeReview::test_8_material_assembly。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-02"><code>MRV-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-309'><td><code>M-309</code></td><td>提交说明模板：首行类型不出闭集、形照模板即过；不合形即拒并回一个自身也过同一模板的样例。执法点＝merge_reviewer.py 的 lint_commit_msg；行为钉＝test_merge_review.py::TestMergeReview::test_1_lint_commit_msg。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-03"><code>MRV-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-310'><td><code>M-310</code></td><td>审阅席现役：席位名读政策件、由注入的现役席位承载，席位缺即拒（不自选不外借）。执法点＝merge_reviewer.py 的 review_merge／load_policy（reviewer 段）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row／test_6_policy_load_validation。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-04"><code>MRV-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-311'><td><code>M-311</code></td><td>影子账只落不判：一次审阅恰落一行、行内留模型原文缩写哈希、人签实判列恒空。执法点＝merge_reviewer.py 的 review_merge／load_policy（shadow_ledger 段）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-05"><code>MRV-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-312'><td><code>M-312</code></td><td>升级线三触发取或：材料触碰法源路径前缀、低置信且开关开、行数超阈值且阈值已设；影子期只标记不拦截。执法点＝merge_reviewer.py 的 check_escalate／load_policy（escalate_triggers 段）；行为钉＝test_merge_review.py::TestMergeReview::test_4_escalate_marker。</td><td>—</td><td class=ok>derived</td><td><a href="#f-MRV-06"><code>MRV-06</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

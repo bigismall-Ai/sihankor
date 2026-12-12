@@ -202,6 +202,12 @@ MEM-12	memory.toml	3	0	tests/fixtures/witness/MEM-12.toml:5
 MEM-13	memory.toml	4	0	tests/fixtures/witness/MEM-13.toml:1
 MEM-14	memory.toml	4	0	tests/fixtures/witness/MEM-14.toml:1
 MEM-15	memory.toml	3	0	tests/fixtures/witness/MEM-15.toml:1
+MRV-01	merge-review.toml	2	0	tests/fixtures/witness/MRV-01.toml:5
+MRV-02	merge-review.toml	2	0	tests/fixtures/witness/MRV-02.toml:5
+MRV-03	merge-review.toml	2	0	tests/fixtures/witness/MRV-03.toml:5
+MRV-04	merge-review.toml	2	0	tests/fixtures/witness/MRV-04.toml:5
+MRV-05	merge-review.toml	2	0	tests/fixtures/witness/MRV-05.toml:5
+MRV-06	merge-review.toml	2	0	tests/fixtures/witness/MRV-06.toml:5
 NPL-01	nameplate-registry.toml	21	0	engine/runtime/sihruntime/devices.py:3
 NPL-02	nameplate-registry.toml	18	0	tests/fixtures/witness/nameplate-registry.toml:5
 NPL-03	nameplate-registry.toml	6	0	tests/fixtures/witness/nameplate-registry.toml:81

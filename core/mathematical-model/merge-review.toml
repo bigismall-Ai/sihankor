@@ -1,0 +1,55 @@
+# 合并审阅席（审阅出口到影子账的事务面）——判据住 core/law/merge-review-policy.toml。
+# 来历：清黄批第二批（R36-Y2）把 merge-review-policy 的六个黄牌判据段转成法条锚；每段在
+#   engine/runtime/sihruntime/merge_reviewer.py 有顶层执法函数、在本册见证夹具内有正反例。
+# 本册只写「代码已在执行」的性质；影子期只落账不执行，册内不写任何人签义务。
+
+[model]
+name = "merge-review"
+
+# ── MRV-01 出口闭集律（对应 merge-review-policy/exit）────────────────────────
+[[formula]]
+fact_id = "MRV-01"
+semantic_label = "出口闭集律"
+expression = "∀ r ∈ Mr_Outputs . mr.exit_ok(r) ⟺ (mr.verdict(r) ∈ Mr_Exits ∧ mr.conf(r) ∈ Mr_Confs ∧ mr.all_reasons_cited(r))"
+gloss = "审阅出口合形：判值只许三值、置信度只许三档、每条依据必须带 diff 行引用；三者缺一即拒收重审。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── MRV-02 材料整装律（对应 merge-review-policy/material）────────────────────
+[[formula]]
+fact_id = "MRV-02"
+semantic_label = "材料整装律"
+expression = "∀ m ∈ Mr_Materials . mr.material_ok(m) ⟺ (mr.head_fixed(m) ∧ mr.section_order_kept(m) ∧ mr.six_sections(m))"
+gloss = "材料包：固定句逐字在最前，六节齐备且节序照政策件，缺节或换序即不合形。"
+axiom_context = ["AX-HASH", "AX-PAIRING"]
+
+# ── MRV-03 提交说明模板律（对应 merge-review-policy/commit_msg）──────────────
+[[formula]]
+fact_id = "MRV-03"
+semantic_label = "提交说明模板律"
+expression = "∀ s ∈ Mr_Msgs . (mr.msg_ok(s) ⟺ (mr.head_type(s) ∈ Mr_Types ∧ mr.shape_ok(s))) ∧ (¬ mr.msg_ok(s) → mr.sample_ok(s))"
+gloss = "提交说明首行：类型不出闭集、形照模板；不合形即拒，并回一个自身也过同一模板的样例。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── MRV-04 审阅席现役律（对应 merge-review-policy/reviewer）──────────────────
+[[formula]]
+fact_id = "MRV-04"
+semantic_label = "审阅席现役律"
+expression = "∀ x ∈ Mr_Reviews . mr.seat_ok(x) ⟺ (mr.seat_of(x) = Mr_Seat ∧ mr.provider_present(x))"
+gloss = "审阅席：席位名读政策件、由注入的现役席位承载；席位缺即拒，不自选不外借。"
+axiom_context = ["AX-PAIRING"]
+
+# ── MRV-05 影子账只落不判律（对应 merge-review-policy/shadow_ledger）────────
+[[formula]]
+fact_id = "MRV-05"
+semantic_label = "影子账只落不判律"
+expression = "∀ x ∈ Mr_Reviews . mr.ledger_ok(x) ⟺ (mr.one_row(x) ∧ mr.hash16_ok(x) ∧ mr.human_verdict_blank(x))"
+gloss = "影子账：一次审阅恰一行、行内留模型原文哈希、人签实判列恒空——只落账不代判。"
+axiom_context = ["AX-APPEND", "AX-HASH"]
+
+# ── MRV-06 升级线触发律（对应 merge-review-policy/escalate_triggers）─────────
+[[formula]]
+fact_id = "MRV-06"
+semantic_label = "升级线触发律"
+expression = "∀ x ∈ Mr_Reviews . mr.escalate(x) ⟺ (mr.touches_prefix(x) ∨ (Mr_LowOn ∧ mr.conf_low(x)) ∨ (Mr_OverLine > 0 ∧ mr.lines_over(x)))"
+gloss = "升级线：触碰法源路径前缀、低置信且开关开、超行数且阈值非零，任一成立即标记；影子期只标记不拦截。"
+axiom_context = ["AX-PAIRING"]

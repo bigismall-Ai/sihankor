@@ -1,4 +1,4 @@
-<!-- source: ledger@5c408d4b73da00d3 -->
+<!-- source: ledger@fd8ee5fe17554f22 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -204,6 +204,12 @@
 - MEM-13｜写入隔离｜alpha_normalized｜`write(m) → (trusted(writer(m)) ∨ status(m) = memory.quarantined)`｜人话：模型或外部来源写入的记忆先隔离，只有可信来源才能直接进活跃面。｜公理：AX-CANON-SUBSET、AX-APPEND｜回指：←M-260
 - MEM-14｜可信转正｜alpha_normalized｜`promote(m) → (status_before(m) = memory.quarantined ∧ count(provenance(m)) > 0 ∧ trusted(promoter(m)))`｜人话：隔离记忆必须有出处，并且只能由可信方转正；模型不能自己批准自己。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-261
 - MEM-15｜注入只认活跃态｜alpha_normalized｜`inject(m) → status(m) = memory.active`｜人话：只有已转正的活跃记忆才能注入上下文；隔离件永不自动上桌。｜公理：AX-CANON-SUBSET｜回指：←M-262
+- MRV-01｜出口闭集律｜alpha_normalized｜`∀ r ∈ Mr_Outputs . mr.exit_ok(r) ⟺ (mr.verdict(r) ∈ Mr_Exits ∧ mr.conf(r) ∈ Mr_Confs ∧ mr.all_reasons_cited(r))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-307
+- MRV-02｜材料整装律｜alpha_normalized｜`∀ m ∈ Mr_Materials . mr.material_ok(m) ⟺ (mr.head_fixed(m) ∧ mr.section_order_kept(m) ∧ mr.six_sections(m))`｜人话：材料包：固定句逐字在最前，六节齐备且节序照政策件，缺节或换序即不合形。｜公理：AX-HASH、AX-PAIRING｜回指：←M-308
+- MRV-03｜提交说明模板律｜alpha_normalized｜`∀ s ∈ Mr_Msgs . (mr.msg_ok(s) ⟺ (mr.head_type(s) ∈ Mr_Types ∧ mr.shape_ok(s))) ∧ (¬ mr.msg_ok(s) → mr.sample_ok(s))`｜人话：〔缺〕｜公理：AX-CANON-SUBSET｜回指：←M-309
+- MRV-04｜审阅席现役律｜alpha_normalized｜`∀ x ∈ Mr_Reviews . mr.seat_ok(x) ⟺ (mr.seat_of(x) = Mr_Seat ∧ mr.provider_present(x))`｜人话：审阅席：席位名读政策件、由注入的现役席位承载；席位缺即拒，不自选不外借。｜公理：AX-PAIRING｜回指：←M-310
+- MRV-05｜影子账只落不判律｜alpha_normalized｜`∀ x ∈ Mr_Reviews . mr.ledger_ok(x) ⟺ (mr.one_row(x) ∧ mr.hash16_ok(x) ∧ mr.human_verdict_blank(x))`｜人话：影子账：一次审阅恰一行、行内留模型原文哈希、人签实判列恒空——只落账不代判。｜公理：AX-APPEND、AX-HASH｜回指：←M-311
+- MRV-06｜升级线触发律｜alpha_normalized｜`∀ x ∈ Mr_Reviews . mr.escalate(x) ⟺ (mr.touches_prefix(x) ∨ (Mr_LowOn ∧ mr.conf_low(x)) ∨ (Mr_OverLine > 0 ∧ mr.lines_over(x)))`｜人话：〔缺〕｜公理：AX-PAIRING｜回指：←M-312
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate_of(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))`｜人话：同口同规格，登记即拒。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
 - NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080

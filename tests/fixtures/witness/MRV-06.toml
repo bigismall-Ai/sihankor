@@ -1,0 +1,53 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-06-a"
+fact = "MRV-06"
+expected = true
+note = "正例：材料触碰法源路径前缀，升级标记成立。"
+[case.assign]
+Mr_Reviews = ["x1"]
+Mr_LowOn = false
+Mr_OverLine = 0
+[[case.fn]]
+name = "mr.escalate"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.touches_prefix"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.conf_low"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "mr.lines_over"
+args = ["x1"]
+value = false
+
+[[case]]
+id = "C-MRV-06-b"
+fact = "MRV-06"
+expected = false
+note = "反例：三触发皆不成立却标升级——标记越权。"
+[case.assign]
+Mr_Reviews = ["x1"]
+Mr_LowOn = false
+Mr_OverLine = 0
+[[case.fn]]
+name = "mr.escalate"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.touches_prefix"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "mr.conf_low"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.lines_over"
+args = ["x1"]
+value = true

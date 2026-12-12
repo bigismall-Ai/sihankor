@@ -1,0 +1,51 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-03-a"
+fact = "MRV-03"
+expected = true
+note = "正例：类型在闭集、形照模板，首行过模板（回样一条件不触发）。"
+[case.assign]
+Mr_Msgs = ["s1"]
+Mr_Types = ["feat", "fix", "docs"]
+[[case.fn]]
+name = "mr.msg_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "mr.head_type"
+args = ["s1"]
+value = "feat"
+[[case.fn]]
+name = "mr.shape_ok"
+args = ["s1"]
+value = true
+[[case.fn]]
+name = "mr.sample_ok"
+args = ["s1"]
+value = true
+
+[[case]]
+id = "C-MRV-03-b"
+fact = "MRV-03"
+expected = false
+note = "反例：首行不合形被拒，回样自身也不过模板——拒得不干净。"
+[case.assign]
+Mr_Msgs = ["s1"]
+Mr_Types = ["feat", "fix", "docs"]
+[[case.fn]]
+name = "mr.msg_ok"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "mr.head_type"
+args = ["s1"]
+value = "feat"
+[[case.fn]]
+name = "mr.shape_ok"
+args = ["s1"]
+value = false
+[[case.fn]]
+name = "mr.sample_ok"
+args = ["s1"]
+value = false

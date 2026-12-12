@@ -2718,3 +2718,59 @@ note = "四类禁区不代签：四类禁区永远不许代签，范围授权也
 enforcers = ["toolkit/devices/signoff/src/signoff.py:delegated_sign"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批第二批（R36-Y2）：merge-review-policy 执法登记条目（原草稿照落地）。
+
+[[entry]]
+fact_id = "MRV-01"
+book = "merge-review.toml"
+status = "pure_law"
+note = "出口闭集：判值不出三值闭集、置信度不出闭集、每条依据带 diff 行引用，三者缺一即拒收重审。执法点＝merge_reviewer.py:load_policy（L45，[exit] 段逐字验三值／闭集／正则可编译 L68-78）＋merge_reviewer.py:parse_review_output（L176，越集与缺引用即抛拒收）；行为钉＝test_merge_review.py::TestMergeReview::test_2_parse_close_set（L41）／test_3_parse_needs_citation（L48）／test_6_policy_load_validation（L72）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:load_policy", "engine/runtime/sihruntime/merge_reviewer.py:parse_review_output"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MRV-02"
+book = "merge-review.toml"
+status = "pure_law"
+note = "材料整装：固定句逐字在材料头，六节齐备且节序照政策件，门禁读数取台账现算。执法点＝merge_reviewer.py:build_material（L161，固定句首行＋按 sections 顺序逐节）＋merge_reviewer.py:load_policy（L79-84，fixed_sentence 非空、sections 恰六节逐字点名）；行为钉＝test_merge_review.py::TestMergeReview::test_8_material_assembly（L88，断言首行即固定句、六节位置非负且升序）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:build_material", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MRV-03"
+book = "merge-review.toml"
+status = "pure_law"
+note = "提交说明模板：首行类型不出闭集、形照模板即过；不合形即拒并回一个自身也过同一模板的样例（样例不另立规则，无一类型能过即报自相矛盾）。执法点＝merge_reviewer.py:lint_commit_msg（L106，只看首行；回样后用同一 lint 再验 L119-123）＋merge_reviewer.py:load_policy（L85-94，types 非空闭集、pattern 可编译）；行为钉＝test_merge_review.py::TestMergeReview::test_1_lint_commit_msg（L34）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:lint_commit_msg", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MRV-04"
+book = "merge-review.toml"
+status = "pure_law"
+note = "审阅席现役：席位名读政策件、由注入的现役席位承载，席位缺即拒（不自选不外借）。执法点＝merge_reviewer.py:review_merge（L256，席位取用 L271 入请求、provider 缺即抛 L269）＋merge_reviewer.py:load_policy（L95-97，seat 非空）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row（L60，断言行内 model 即所注席位名）／test_6_policy_load_validation（L72）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:review_merge", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MRV-05"
+book = "merge-review.toml"
+status = "pure_law"
+note = "影子账只落不判：一次审阅恰落一行、行内留模型原文缩写哈希、人签实判列恒空（影子期不代判、回溯目录先建）。执法点＝merge_reviewer.py:review_merge（L256，行体七字段组装 L275、追加落行 L276-279）＋merge_reviewer.py:load_policy（L98-100，账路径非空）；行为钉＝test_merge_review.py::TestMergeReview::test_5_shadow_ledger_row（L60，断言恰一行、review_hash 十六位、human_verdict 为空串）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:review_merge", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "MRV-06"
+book = "merge-review.toml"
+status = "pure_law"
+note = "升级线三触发取或：材料触碰法源路径前缀、低置信且开关开、行数超阈值且阈值已设（阈值留空即不启用）；影子期只标记不拦截。执法点＝merge_reviewer.py:check_escalate（L233，前缀命中 L241-243、低置信开关 L244-245、阈值非空才比行数 L246-253）＋merge_reviewer.py:load_policy（L101-103，path_prefixes 字符串列表）；行为钉＝test_merge_review.py::TestMergeReview::test_4_escalate_marker（L53，前缀命中真／冷材料假／低置信真）"
+enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:check_escalate", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

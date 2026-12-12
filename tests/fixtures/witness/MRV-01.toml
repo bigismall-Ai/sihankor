@@ -1,0 +1,53 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-01-a"
+fact = "MRV-01"
+expected = true
+note = "正例：判值在三值闭集、置信度在三档闭集、每条依据带引用，出口合形。"
+[case.assign]
+Mr_Outputs = ["r1"]
+Mr_Exits = ["approve", "reject", "escalate"]
+Mr_Confs = ["high", "mid", "low"]
+[[case.fn]]
+name = "mr.exit_ok"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "mr.verdict"
+args = ["r1"]
+value = "approve"
+[[case.fn]]
+name = "mr.conf"
+args = ["r1"]
+value = "high"
+[[case.fn]]
+name = "mr.all_reasons_cited"
+args = ["r1"]
+value = true
+
+[[case]]
+id = "C-MRV-01-b"
+fact = "MRV-01"
+expected = false
+note = "反例：判值越出三值闭集却仍标出口合形——不合形。"
+[case.assign]
+Mr_Outputs = ["r1"]
+Mr_Exits = ["approve", "reject", "escalate"]
+Mr_Confs = ["high", "mid", "low"]
+[[case.fn]]
+name = "mr.exit_ok"
+args = ["r1"]
+value = true
+[[case.fn]]
+name = "mr.verdict"
+args = ["r1"]
+value = "maybe"
+[[case.fn]]
+name = "mr.conf"
+args = ["r1"]
+value = "high"
+[[case.fn]]
+name = "mr.all_reasons_cited"
+args = ["r1"]
+value = true

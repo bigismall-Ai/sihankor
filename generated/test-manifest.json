@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "0b7500546967c9b5f19958cb0af191029525fad3451459821fa66cba1781fba5",
-  "count": 420,
+  "owner_table_sha256": "2d3639e1a9a495de4d747b1fa19a8840b7d2d5e2acf876839dd8ebf3f721eaf4",
+  "count": 421,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -424,7 +424,8 @@
     "toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py",
     "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py",
     "engine/runtime/bench/tests/unit/test_bench_runtime_fingerprint.py",
-    "toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py"
+    "toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py",
+    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -2959,6 +2960,12 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
+    },
+    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py": {
+      "owner": "toolkit/devices/hookgate/src/hookgate.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "integration"
     }
   },
   "fixtures": [

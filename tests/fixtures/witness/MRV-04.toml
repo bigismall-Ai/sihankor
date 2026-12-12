@@ -1,0 +1,43 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-04-a"
+fact = "MRV-04"
+expected = true
+note = "正例：席位名即政策件指定席位、现役席位已注入，席位合形。"
+[case.assign]
+Mr_Reviews = ["x1"]
+Mr_Seat = "seat-review"
+[[case.fn]]
+name = "mr.seat_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.seat_of"
+args = ["x1"]
+value = "seat-review"
+[[case.fn]]
+name = "mr.provider_present"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "C-MRV-04-b"
+fact = "MRV-04"
+expected = false
+note = "反例：另选了别家席位却仍标合形——不合形。"
+[case.assign]
+Mr_Reviews = ["x1"]
+Mr_Seat = "seat-review"
+[[case.fn]]
+name = "mr.seat_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.seat_of"
+args = ["x1"]
+value = "seat-borrowed"
+[[case.fn]]
+name = "mr.provider_present"
+args = ["x1"]
+value = true

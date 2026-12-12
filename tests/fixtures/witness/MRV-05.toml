@@ -1,0 +1,49 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-MRV-05-a"
+fact = "MRV-05"
+expected = true
+note = "正例：恰一行、带原文缩写哈希、人签实判列空——只落不判。"
+[case.assign]
+Mr_Reviews = ["x1"]
+[[case.fn]]
+name = "mr.ledger_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.one_row"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.hash16_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.human_verdict_blank"
+args = ["x1"]
+value = true
+
+[[case]]
+id = "C-MRV-05-b"
+fact = "MRV-05"
+expected = false
+note = "反例：人签实判列被代填、哈希缺位——影子期代判，不合形。"
+[case.assign]
+Mr_Reviews = ["x1"]
+[[case.fn]]
+name = "mr.ledger_ok"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.one_row"
+args = ["x1"]
+value = true
+[[case.fn]]
+name = "mr.hash16_ok"
+args = ["x1"]
+value = false
+[[case.fn]]
+name = "mr.human_verdict_blank"
+args = ["x1"]
+value = false
