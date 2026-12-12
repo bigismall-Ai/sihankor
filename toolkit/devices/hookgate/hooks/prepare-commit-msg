@@ -1,0 +1,22 @@
+#!/bin/sh
+# 回执贴附钩子（prepare-commit-msg，2026-12-12 R476 批）：把 pre-commit 过闸后写的
+#   $GDIR/gate-receipt（tree=…／checks=…）贴进提交信息末行 `Gate-Receipt: tree=… checks=…`。
+# 读不到回执＝exit 0（不贴、不拦——没走提交闸的提交由 pre-push 在推送面拦）。
+# 读完即 rm 回执（不许留给下一笔复用）；贴前用 git write-tree 复算一遍，索引在 pre-commit
+# 之后又变了（树不一致）就不贴。任何一步失败都 exit 0（本钩子只贴不算账，拦归 pre-push）。
+GDIR=$(git rev-parse --git-dir 2>/dev/null) || exit 0
+receipt="$GDIR/gate-receipt"
+[ -f "$receipt" ] || exit 0
+tree=$(sed -n 's/^tree=//p' "$receipt" | head -1)
+checks=$(sed -n 's/^checks=//p' "$receipt" | head -1)
+rm -f "$receipt"
+[ -n "$tree" ] && [ -n "$checks" ] || exit 0
+nowtree=$(git write-tree 2>/dev/null) || exit 0
+[ "$nowtree" = "$tree" ] || exit 0
+msg="$1"
+[ -n "$msg" ] && [ -f "$msg" ] || exit 0
+# 去掉既有的 Gate-Receipt 行（amend 场景，避免叠行）。
+sed -i.bak '/^Gate-Receipt: /d' "$msg" 2>/dev/null
+rm -f "$msg.bak"
+git interpret-trailers --in-place --trailer "Gate-Receipt: tree=$tree checks=$checks" "$msg" 2>/dev/null || exit 0
+exit 0

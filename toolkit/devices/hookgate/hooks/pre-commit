@@ -15,15 +15,23 @@
 # 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
 #   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即 `sih handbook` 重算并随本笔提交，
 #   重算红＝拦）。全量面照旧走 `python3 sih gates`。
+# 回执（2026-12-12 R476 批）：六道全绿后、exit 0 之前，本钩子把「树哈希＋读数摘要」写进
+#   $GDIR/gate-receipt（两行：tree=<git write-tree>／checks=<摘要前 16 位十六进制>）。
+#   写者＝本件；贴者＝prepare-commit-msg（把树与摘要贴进提交信息末行
+#   `Gate-Receipt: tree=… checks=…`，贴前用 git write-tree 复算一遍，树不一致就不贴）；
+#   验者＝pre-push（推送时逐笔取该提交的树与回执值对表，不等即拦）。
+#   任何一道红都不写回执；开头先清旧回执，回执不许跨笔复用。
 cd "$(git rev-parse --show-toplevel)" || exit 1
+GDIR=$(git rev-parse --git-dir)
+rm -f "$GDIR/gate-receipt"
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
 
 unset SIH_LEDGER_HOME SIH_LEDGER_DB
-out=$(python3 sih ledger-launch --ticket pre-commit -- signoff check 2>&1)
+out1=$(python3 sih ledger-launch --ticket pre-commit -- signoff check 2>&1)
 if [ $? -ne 0 ]; then
   echo "[GRA-14 拦] 没有签核包（或有未签包）的提交不许进仓。核签红线："
-  echo "$out" | tail -5
+  echo "$out1" | tail -5
   echo "处置：签包（python3 sih signoff sign <hash> --by 你 --reason 理由）或驳包，或卸下本批改动。"
   exit 1
 fi
@@ -32,38 +40,38 @@ if ! command -v lean >/dev/null 2>&1; then
   echo "[Lean 语义拦] PATH 里没有 lean（失败关闭：没有判卷机就不放行）。装 elan 或把 ~/.elan/bin 加进 PATH。"
   exit 1
 fi
-out=$(python3 sih lean-sketch --all --semantic 2>&1)
+out2=$(python3 sih lean-sketch --all --semantic 2>&1)
 if [ $? -ne 0 ]; then
   echo "[Lean 语义拦] 语义档类型检查红（公式翻不成真 Lean 类型或类型不过检，最早一道闸）："
-  echo "$out" | tail -8
+  echo "$out2" | tail -8
   echo "处置：改公式草稿或符号表／种类册后重跑 python3 sih lean-sketch --all --semantic 至绿。"
   exit 1
 fi
 
 # 潮汐事务门：自检＋全档大潮（身份/账本/夹具/死边任一红即拦）。
-out=$(python3 sih tide-poc --hook 2>&1)
+out3=$(python3 sih tide-poc --hook 2>&1)
 if [ $? -ne 0 ]; then
   echo "[潮汐事务拦] 潮汐自检红（身份/账本/全档大潮/夹具任一红）："
-  echo "$out" | tail -8
+  echo "$out3" | tail -8
   echo "处置：照输出修法源；重渲 generated/ 后 git add；改既有公式须带 core/law/rebases/ 申报。"
   exit 1
 fi
 
 # 铭牌门：只判暂存面——改铭牌卡或聚合面的那一笔，暂存集里必须有新增/修改且已签发的裁定，
 # 且索引与聚合面须新鲜。全量面由覆盖门（plate-map --check 内的 HEAD 判法）兜底。
-out=$(python3 sih plate-map --staged 2>&1)
+out4=$(python3 sih plate-map --staged 2>&1)
 if [ $? -ne 0 ]; then
   echo "[铭牌门拦] 改铭牌卡必须同笔带已签发裁定，且索引/聚合面要一并重生成："
-  echo "$out" | tail -6
+  echo "$out4" | tail -6
   echo "处置：随改立裁定（core/law/rulings/<slug>.md，人签）并重跑 python3 sih plate-map --write。"
   exit 1
 fi
 
 # 执法登记门快面：暂存面只判登记册 schema（形状）；authority（改登记必挂已签裁定）归
 # 第 25 道门对 HEAD 判——绕得过这里，绕不过那里。
-out=$(python3 sih enforcement-registry --staged 2>&1)
+out5=$(python3 sih enforcement-registry --staged 2>&1)
 if [ $? -ne 0 ]; then
-  echo "$out" | head -2
+  echo "$out5" | head -2
   exit 1
 fi
 
@@ -71,16 +79,27 @@ fi
 # --check 红（盘上过期或缺文件）＝当场重算并 git add 随本笔提交（自愈，不拦）；
 # 重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
 # 本步居各门之后：门红仍先拦，续鲜不代门放行。
-out=$(python3 sih handbook --check 2>&1)
+out6=$(python3 sih handbook --check 2>&1)
 if [ $? -ne 0 ]; then
-  if ! out=$(python3 sih handbook 2>&1); then
+  if ! refresh=$(python3 sih handbook 2>&1); then
     echo "[handbook 续鲜拦] generated/handbook/HANDBOOK.md 过期且重算失败（失败关闭）："
-    echo "$out" | tail -5
+    echo "$refresh" | tail -5
     exit 1
   fi
   git add generated/handbook/HANDBOOK.md
   echo "[handbook 续鲜] generated/handbook/HANDBOOK.md 已过期，重算并随本笔提交。过期 diff（截前 8 行）："
-  echo "$out" | head -8
+  echo "$refresh" | head -8
   git diff --cached --numstat -- generated/handbook/HANDBOOK.md
 fi
+
+# 六道全绿：写回执（tree＝当前索引的树；checks＝六道读数摘要前 16 位）。只用 git，不依赖 shasum／sha256sum。
+ALL="$out1
+$out2
+$out3
+$out4
+$out5
+$out6"
+TREE=$(git write-tree) || exit 1
+DIGEST=$(printf '%s' "$ALL" | git hash-object --stdin | cut -c1-16)
+printf 'tree=%s\nchecks=%s\n' "$TREE" "$DIGEST" > "$GDIR/gate-receipt"
 exit 0

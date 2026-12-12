@@ -21,7 +21,7 @@
 
 - **判据住法源侧数据件，代码只求值** → core/law/（模板 view-template.toml、政策 signoff-policy.toml、注册表 cli-registry.toml、铭牌 device-plates.toml）；RUL view-template、signoff-d0、cli-registry
 - **零指纹漂移——公式、公理、生成物事实面不手改** → generated/model/identities.tsv 与 generated/ 全目录（随渲重产）；RUL structure-and-rt、rust-core-v1
-- **每笔提交门禁（提交门已恢复并挂上——2026-12-12 用户裁定「挂」；2026-12-09 曾按用户令连根拆，2026-12-11 R36-M 按当前树恢复）** → core.hooksPath 指 toolkit/devices/hookgate/hooks（提交门设备三查＋pre-commit 快速面：核签红线／Lean 语义档／潮汐事务／铭牌快面／执法登记快面／手册续鲜）；核签一步经账本正门 `python3 sih ledger-launch --ticket pre-commit -- signoff check` 取法源页根（2026-12-12：git 直驱提交原先因缺页根被拦）；RUL first-flight（历史）
+- **每笔提交门禁（提交门已恢复并挂上——2026-12-12 用户裁定「挂」；2026-12-09 曾按用户令连根拆，2026-12-11 R36-M 按当前树恢复）** → core.hooksPath 指 toolkit/devices/hookgate/hooks（提交门设备三查＋pre-commit 快速面：核签红线／Lean 语义档／潮汐事务／铭牌快面／执法登记快面／手册续鲜）；核签一步经账本正门 `python3 sih ledger-launch --ticket pre-commit -- signoff check` 取法源页根（2026-12-12：git 直驱提交原先因缺页根被拦）。提交门只拦普通提交；合并／变基／拣选／撤销／打补丁／--no-verify 出来的提交不过门，推送时由 pre-push 逐笔验回执（提交信息末行 `Gate-Receipt: tree=… checks=…` 的树哈希须等于该提交的树），缺回执即拦；RUL first-flight（历史）
 - **每法有消费者、每检查有反例（闸可杀，不自证）** → 各门自带负例夹具（名册在册的 rt-check／view／gates 设备，位置按键表取）；RUL structure-and-rt、iron-bird-env
 - **人签立法与政策、机器签实例、证明只进 CI；散文不承重但留痕** → core/law/rulings/（裁定正文只由设备渲，RUL ruling-normalizer）与 core/law/axioms/*.lean（证明，RUL lean-auto）
 
@@ -153,4 +153,4 @@
 
 ## 克隆者须知
 
-克隆后先看现势：提交门已恢复并挂上（2026-12-12 用户裁定「挂」；2026-12-09 曾按用户令连根拆，2026-12-11 R36-M 按当前树恢复），本仓要求 git config core.hooksPath toolkit/devices/hookgate/hooks；核签不绿（未签包／越权签／包账不符）即拦提交，本件不替你绕过它。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。
+克隆后先看现势：提交门已恢复并挂上（2026-12-12 用户裁定「挂」；2026-12-09 曾按用户令连根拆，2026-12-11 R36-M 按当前树恢复），本仓要求 git config core.hooksPath toolkit/devices/hookgate/hooks；核签不绿（未签包／越权签／包账不符）即拦提交，本件不替你绕过它。提交门只拦普通提交；合并／变基／拣选／撤销／打补丁／--no-verify 出来的提交不过门，推送时由 pre-push 逐笔验回执（提交信息末行 `Gate-Receipt: tree=… checks=…` 的树哈希须等于该提交的树），缺回执即拦。自验：统一入口 python3 sih 无参即列全部命令；跑测器形如 python3 sih runtime-tests --gen-manifest <件>。调设备的规矩：**一切经仓务总台**（同进程 create/唤醒→单子进、信封出；命令行面 python3 sih <名>）；工具不许自己找仓根——项目目录与导入面由总台在唤醒时给，没被唤醒就自己起来＝失败关闭；设备之间零 import、零直呼。位置一律按键取（core/paths.toml 键表＋pathreg），不写死、不按兄弟推。本件（AGENTS.md）是生成物：改叙述走 core/law/agents-template.toml（随裁定），手改本件即自报门红；本件里的数字是渲染时现抽的，重渲即随盘换血。

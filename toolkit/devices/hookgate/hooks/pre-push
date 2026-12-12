@@ -1,0 +1,40 @@
+#!/bin/sh
+# 推送面回执验收（pre-push，2026-12-12 R476 批）：合并／变基／拣选／撤销／打补丁／--no-verify／
+#   底层 commit-tree 造出来的提交不过提交闸、没有回执——推送时在这里逐笔验：
+#   该提交的树（git rev-parse <c>^{tree}）必须等于提交信息末行 `Gate-Receipt: tree=` 的值。
+# 豁免边界：引入本钩子件的那一笔（git log --diff-filter=A -1 … -- pre-push）及其祖先不要求回执
+#   （闸改之前的存量提交本就没有回执）。
+# 只防「不小心绕过与事后说不清」，不防故意伪造（--no-verify 推也仍可绕）。
+fail=0
+zero=0000000000000000000000000000000000000000
+while read local_ref local_sha remote_ref remote_sha; do
+  [ -n "$local_sha" ] || continue
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    range=$(git rev-list "$local_sha" --not --remotes 2>/dev/null)
+  else
+    range=$(git rev-list "$remote_sha..$local_sha" 2>/dev/null)
+  fi
+  boundary=$(git log --diff-filter=A --format=%H -1 "$local_sha" -- toolkit/devices/hookgate/hooks/pre-push 2>/dev/null)
+  for c in $range; do
+    if [ -n "$boundary" ] && git merge-base --is-ancestor "$c" "$boundary" 2>/dev/null; then
+      continue
+    fi
+    tree=$(git rev-parse "$c^{tree}" 2>/dev/null)
+    rec=$(git log -1 --format=%B "$c" 2>/dev/null | LC_ALL=C grep -m1 '^Gate-Receipt: tree=' | sed 's/^Gate-Receipt: tree=//; s/[^0-9a-f].*$//')
+    if [ "$tree" != "$rec" ]; then
+      title=$(git log -1 --format=%s "$c" 2>/dev/null)
+      echo "[pre-push 拦] 提交 $c 无有效回执：$title"
+      echo "  树实际值：$tree"
+      echo "  回执值：${rec:-（无）}"
+      fail=1
+    fi
+  done
+done
+if [ "$fail" -ne 0 ]; then
+  echo "处置：单笔 git commit --amend --no-edit（重跑提交闸并补回执）；"
+  echo "  一串用 git rebase -i --exec 'git commit --amend --no-edit' <基点>；"
+  echo "  合并提交用 git merge --no-commit 后再 git commit。"
+  exit 1
+fi
+exit 0

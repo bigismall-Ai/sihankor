@@ -1,6 +1,7 @@
 """提交门（第十八道）：GRA-14 执法面的在位检查。
 
-查三件：core.hooksPath 已配指钩子目录；pre-commit 钩子在位且可执行；钩子对当前状态实跑通过。
+查四件：core.hooksPath 已配指钩子目录；pre-commit 钩子在位且可执行；钩子对当前状态实跑通过；
+回执钩子（prepare-commit-msg 与 pre-push）同目录在位且可执行（2026-12-12 R476 批）。
 位置一律经路径源取（`import desk_wake as _wake`、`_wake.path(...)`），不写死位置。
 页根注入（R126.1 口径）住本件：页账形态下把法源页根放进钩子进程环境（唯一实现
 py/ledger_page_root.py；随附 sh 壳已删，不复活）；环境里已有 SIH_LEDGER_HOME 即照用
@@ -45,6 +46,12 @@ def main() -> int:
         problems.append(f'core.hooksPath 未配（现值 {hooks!r}，期望 {expected!r}）——迁移工序统一重指（现布局：git config core.hooksPath {expected}）')
     if not (hook.exists() and os.access(hook, os.X_OK)):
         problems.append(f'{HOOK_KEY} 指向的钩子件不在位或不可执行（{hook}）')
+    # 回执面（2026-12-12 R476 批）：贴回执的 prepare-commit-msg 与验回执的 pre-push
+    # 必须与 pre-commit 同目录在位且可执行（Git 按 core.hooksPath 目录找，不需新键）。
+    for name in ('prepare-commit-msg', 'pre-push'):
+        mate = hook.parent / name
+        if not (mate.exists() and os.access(mate, os.X_OK)):
+            problems.append(f'回执钩子件 {name} 不在位或不可执行（{mate}）')
     if not problems:
         extra, page_problems = _page_root_env()
         problems.extend(page_problems)
