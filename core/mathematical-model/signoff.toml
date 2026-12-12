@@ -1,0 +1,63 @@
+# 核签（签核事务：处置、信号、种类、包、证据、热集、授权）——判据住 core/law/signoff-policy.toml。
+# 来历：清黄批（R36-Y）把 signoff-policy 的七段从黄牌转成法条锚；执法点住
+#   toolkit/devices/signoff/src/signoff.py，行为钉住同设备 tests（见执法登记册条目）。
+# 本册符号一律 0 元集合名或 1/2 元项函数；见证夹具给有限域。
+
+[model]
+name = "signoff"
+
+# ── SGN-01 处置闭集与全函数（对应 signoff-policy/[policy]）───────────────────
+[[formula]]
+fact_id = "SGN-01"
+semantic_label = "处置闭集与全函数"
+expression = "∀ v ∈ sgn_Changes . sgn.disp(v) ∈ sgn_Dispositions"
+gloss = "每一笔变更集都得到处置，处置必在闭集内。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+# ── SGN-02 信号闭集双面绑（对应 signoff-policy/[signals]）────────────────────
+[[formula]]
+fact_id = "SGN-02"
+semantic_label = "信号闭集双面绑"
+expression = "sgn_Signals ⊆ sgn_SignalSet ∧ sgn_SignalSet ⊆ sgn_Signals"
+gloss = "判读面信号恰为政策闭集那一套，不多也不少。"
+axiom_context = ["AX-LEX"]
+
+# ── SGN-03 变更种类不越档（对应 signoff-policy/[change_kinds]）───────────────
+[[formula]]
+fact_id = "SGN-03"
+semantic_label = "变更种类不越档"
+expression = "∀ e ∈ sgn_Events . sgn.signed(e) → sgn.kinds(e) ⊆ sgn.allowed(sgn.tier(e))"
+gloss = "已签事件的变更种类必落该档容许的种类里。"
+axiom_context = ["AX-LEX"]
+
+# ── SGN-04 包摘要逐件重算（对应 signoff-policy/[packet]）────────────────────
+[[formula]]
+fact_id = "SGN-04"
+semantic_label = "包摘要逐件重算"
+expression = "∀ p ∈ sgn_Packets . ∀ k ∈ sgn_DigestKeys . sgn.digest(p, k) = sgn.hash_of(sgn.section_of(p, k))"
+gloss = "包里每件摘要等于该件现算，改一字即不符。"
+axiom_context = ["AX-HASH"]
+
+# ── SGN-05 证据七件合取门（对应 signoff-policy/[evidence]）──────────────────
+[[formula]]
+fact_id = "SGN-05"
+semantic_label = "证据七件合取门"
+expression = "∀ e ∈ sgn_EvidenceEvents . sgn.signed(e) → (∀ i ∈ sgn_EvidenceItems . sgn.ok(e, i))"
+gloss = "证据签要落账，七件必须逐件都过。"
+axiom_context = ["AX-PAIRING"]
+
+# ── SGN-06 热集必有处置（对应 signoff-policy/[neighbors]）────────────────────
+[[formula]]
+fact_id = "SGN-06"
+semantic_label = "热集必有处置"
+expression = "∀ h ∈ sgn_Hot . sgn.disp(h) ∈ sgn_Actions"
+gloss = "包内热集每条都要有处置，处置必为三值之一。"
+axiom_context = ["AX-LEX"]
+
+# ── SGN-07 四类禁区不代签（对应 signoff-policy/[mandate]）────────────────────
+[[formula]]
+fact_id = "SGN-07"
+semantic_label = "四类禁区不代签"
+expression = "∀ x ∈ sgn_Forbidden . ¬ sgn.delegated(x)"
+gloss = "四类禁区永远不许代签，范围授权也越不过。"
+axiom_context = ["AX-LEX"]

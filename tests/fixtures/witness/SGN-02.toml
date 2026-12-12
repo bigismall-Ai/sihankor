@@ -1,0 +1,19 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-02-a"
+fact = "SGN-02"
+expected = true
+note = "正例：两面键集相同。"
+[case.assign]
+"sgn_Signals" = ["a", "b"]
+"sgn_SignalSet" = ["b", "a"]
+
+[[case]]
+id = "C-SGN-02-b"
+fact = "SGN-02"
+expected = false
+note = "反例：判读面多出一个不在闭集的信号。"
+[case.assign]
+"sgn_Signals" = ["a", "c"]
+"sgn_SignalSet" = ["a", "b"]

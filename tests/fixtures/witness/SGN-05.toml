@@ -1,0 +1,43 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-05-a"
+fact = "SGN-05"
+expected = true
+note = "正例：七件逐件都过。"
+[case.assign]
+"sgn_EvidenceEvents" = ["e1"]
+"sgn_EvidenceItems" = ["i1", "i2"]
+[[case.fn]]
+name = "sgn.signed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "sgn.ok"
+args = ["e1", "i1"]
+value = true
+[[case.fn]]
+name = "sgn.ok"
+args = ["e1", "i2"]
+value = true
+
+[[case]]
+id = "C-SGN-05-b"
+fact = "SGN-05"
+expected = false
+note = "反例：七件里有一件没过。"
+[case.assign]
+"sgn_EvidenceEvents" = ["e1"]
+"sgn_EvidenceItems" = ["i1", "i2"]
+[[case.fn]]
+name = "sgn.signed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "sgn.ok"
+args = ["e1", "i1"]
+value = true
+[[case.fn]]
+name = "sgn.ok"
+args = ["e1", "i2"]
+value = false

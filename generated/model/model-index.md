@@ -1,4 +1,4 @@
-<!-- source: ledger@64a9f0edc63a6d75 -->
+<!-- source: ledger@5c408d4b73da00d3 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -274,6 +274,13 @@
 - RT-10｜走私词｜alpha_normalized｜`smuggle(v) ⟺ ∃ t . t ∈ terms(v) ∧ t ∉ syms(v) ∧ t ∉ terms(src(v))`｜人话：人话里冒出矿和公式都没有的词。｜公理：AX-LEX｜回指：←M-027
 - RT-11｜未签不得炼｜alpha_normalized｜`disp.pending(m) ∧ ¬disp.signed(m) → ¬disp.derived(m)`｜人话：没人点头的待定话，不许当已炼成。｜公理：AX-PAIRING｜回指：←M-090
 - RT-12｜转移留痕｜alpha_normalized｜`disp.move(m, p, d) → logged(disp.record(m, p, d))`｜人话：处置一挪就留账，账能重放。｜公理：AX-APPEND｜回指：←M-091
+- SGN-01｜处置闭集与全函数｜alpha_normalized｜`∀ v ∈ sgn_Changes . sgn.disp(v) ∈ sgn_Dispositions`｜人话：每一笔变更集都得到处置，处置必在闭集内。｜公理：AX-CANON-SUBSET｜回指：←M-300
+- SGN-02｜信号闭集双面绑｜alpha_normalized｜`sgn_Signals ⊆ sgn_SignalSet ∧ sgn_SignalSet ⊆ sgn_Signals`｜人话：判读面信号恰为政策闭集那一套，不多也不少。｜公理：AX-LEX｜回指：←M-301
+- SGN-03｜变更种类不越档｜alpha_normalized｜`∀ e ∈ sgn_Events . sgn.signed(e) → sgn.kinds(e) ⊆ sgn.allowed(sgn.tier(e))`｜人话：已签事件的变更种类必落该档容许的种类里。｜公理：AX-LEX｜回指：←M-302
+- SGN-04｜包摘要逐件重算｜alpha_normalized｜`∀ p ∈ sgn_Packets . ∀ k ∈ sgn_DigestKeys . sgn.digest(p, k) = sgn.hash_of(sgn.section_of(p, k))`｜人话：包里每件摘要等于该件现算，改一字即不符。｜公理：AX-HASH｜回指：←M-303
+- SGN-05｜证据七件合取门｜alpha_normalized｜`∀ e ∈ sgn_EvidenceEvents . sgn.signed(e) → (∀ i ∈ sgn_EvidenceItems . sgn.ok(e, i))`｜人话：证据签要落账，七件必须逐件都过。｜公理：AX-PAIRING｜回指：←M-304
+- SGN-06｜热集必有处置｜alpha_normalized｜`∀ h ∈ sgn_Hot . sgn.disp(h) ∈ sgn_Actions`｜人话：包内热集每条都要有处置，处置必为三值之一。｜公理：AX-LEX｜回指：←M-305
+- SGN-07｜四类禁区不代签｜alpha_normalized｜`∀ x ∈ sgn_Forbidden . ¬ sgn.delegated(x)`｜人话：四类禁区永远不许代签，范围授权也越不过。｜公理：AX-LEX｜回指：←M-306
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
 - THM-03｜失败的潮无痕｜alpha_normalized｜`(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071

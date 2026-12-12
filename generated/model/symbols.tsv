@@ -579,6 +579,16 @@ sg.seat_before	function	1	1
 sg.shadow	predicate	1	1	
 sg.started	predicate	1	1	
 sg.tower_note	predicate	1	1	
+sgn.allowed	function	1	1	
+sgn.delegated	predicate	1	1	
+sgn.digest	function	2	1	
+sgn.disp	function	1	2	
+sgn.hash_of	function	1	1	
+sgn.kinds	function	1	1	
+sgn.ok	predicate	2	1	
+sgn.section_of	function	2	1	
+sgn.signed	predicate	1	2	
+sgn.tier	function	1	1	
 share	function	1	1	
 shared	function	2	2	
 shrink_logged	predicate	1	1	

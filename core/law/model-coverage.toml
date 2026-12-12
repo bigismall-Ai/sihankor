@@ -1073,9 +1073,10 @@ reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉
 [[unit]]
 name = "signoff-policy/change_kinds"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈change_kinds〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-03"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/drift"
@@ -1088,44 +1089,50 @@ since = "2026-12-03"
 [[unit]]
 name = "signoff-policy/evidence"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-02"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈evidence〉在执法登记册无在册数学模型锚（RUL signoff-scope-v2 新立证据包七件）"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-05"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/mandate"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-02"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈mandate〉在执法登记册无在册数学模型锚（RUL sign-mandate 新立代签授权状）"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-07"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/neighbors"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈neighbors〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-06"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/packet"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈packet〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-04"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/policy"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈policy〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-01"
+since = "2026-12-11"
 
 [[unit]]
 name = "signoff-policy/signals"
 kind = "policy"
-coverage = "provisional"
-since = "2026-11-19"
-reason = "先码后法候补数学模型：政策件〈signoff-policy〉判据段〈signals〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-02"
+since = "2026-12-11"
 
 [[unit]]
 name = "taskbook-policy/close"
@@ -3293,4 +3300,68 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "AGT-53"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:classify"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:_validate_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:compute_signals"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:check"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:check_packet_file"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:check_evidence_packet_file"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:_hot_entries"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "toolkit/devices/signoff/src/signoff.py:delegated_sign"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SGN-07"
 since = "2026-12-12"

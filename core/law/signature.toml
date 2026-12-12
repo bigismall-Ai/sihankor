@@ -8596,3 +8596,184 @@ name = "sg_RequiredKeys"
 type = "set id"
 facts = ["AGT-53"]
 note = "必需键集（R36-Y 清黄批；按 fact 限定）"
+
+[[symbol]]
+name = "sgn.disp"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该变更集所得处置（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.signed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该事件已落账（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.kinds"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "该事件的变更种类集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.allowed"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "该档容许的种类集（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.tier"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "该事件的档位（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.digest"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content -> content"
+term = ""
+note = "包 p 第 k 件摘要（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.hash_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content"
+term = ""
+note = "内容哈希（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.section_of"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content -> content"
+term = ""
+note = "包 p 第 k 件正文（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.ok"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "第 i 件判过（R36-Y 清黄批）"
+
+[[symbol]]
+name = "sgn.delegated"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "该对象被代签（R36-Y 清黄批）"
+[[freevar]]
+name = "sgn_Changes"
+type = "set id"
+facts = ["SGN-01"]
+note = "变更集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Dispositions"
+type = "set id"
+facts = ["SGN-01"]
+note = "处置闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Signals"
+type = "set id"
+facts = ["SGN-02"]
+note = "判读面实际产出的信号键集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_SignalSet"
+type = "set id"
+facts = ["SGN-02"]
+note = "政策信号闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Events"
+type = "set id"
+facts = ["SGN-03"]
+note = "已落账签核事件集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Packets"
+type = "set id"
+facts = ["SGN-04"]
+note = "签核包集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_DigestKeys"
+type = "set id"
+facts = ["SGN-04"]
+note = "basis 摘要键闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_EvidenceEvents"
+type = "set id"
+facts = ["SGN-05"]
+note = "证据签事件集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_EvidenceItems"
+type = "set id"
+facts = ["SGN-05"]
+note = "证据七件闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Hot"
+type = "set id"
+facts = ["SGN-06"]
+note = "包内热集（量词域）（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Actions"
+type = "set id"
+facts = ["SGN-06"]
+note = "处置三值闭集（R36-Y 清黄批；按 fact 限定）"
+
+[[freevar]]
+name = "sgn_Forbidden"
+type = "set id"
+facts = ["SGN-07"]
+note = "四类禁区闭集（R36-Y 清黄批；按 fact 限定）"

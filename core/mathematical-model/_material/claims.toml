@@ -2148,3 +2148,54 @@ text = "闸账键集即字段闭集：每行只带声明过的键、只追加不
 terms = []
 disposition = "derived"
 derived_to = ["AGT-53"]
+
+# 清黄批（R36-Y）：材料断言（Y4 核签）。
+
+[[claim]]
+id = "M-300"
+text = "处置闭集与全函数：每笔变更集都得到处置，处置只在政策闭集里取。执法点＝signoff.py 的 classify／_validate_policy；行为钉＝_fixtures_inner 自证夹具、test_p05_signoff_scope.py::test_signoff_check_green。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-01"]
+
+[[claim]]
+id = "M-301"
+text = "信号闭集双面绑：判读面信号集与政策闭集互为子集。执法点＝signoff.py 的 compute_signals／_validate_policy；行为钉＝_fixtures_inner 自证夹具。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-02"]
+
+[[claim]]
+id = "M-302"
+text = "变更种类不越档：已落账事件的变更种类必落该档容许种类内。执法点＝signoff.py 的 check／check_packet_file；行为钉＝test_p05_signoff_scope.py::test_deletion_is_content_not_packet。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-03"]
+
+[[claim]]
+id = "M-303"
+text = "包摘要逐件重算：每件摘要等于该件正文现算，改一字即不符。执法点＝signoff.py 的 check_packet_file；行为钉＝test_signoff_packet_hash_binding.py。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-04"]
+
+[[claim]]
+id = "M-304"
+text = "证据七件合取门：证据签要落账，七件逐件都过。执法点＝signoff.py 的 check_evidence_packet_file；行为钉＝test_signoff_evidence_command.py。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-05"]
+
+[[claim]]
+id = "M-305"
+text = "热集必有处置：包内热集每条都要有三值之一的处置。执法点＝signoff.py 的 _hot_entries／check_packet_file；行为钉＝test_signoff_window_packet.py。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-06"]
+
+[[claim]]
+id = "M-306"
+text = "四类禁区不代签：四类禁区永远不许代签。执法点＝signoff.py 的 delegated_sign；行为钉＝_fixtures_inner 自证夹具。"
+terms = []
+disposition = "derived"
+derived_to = ["SGN-07"]

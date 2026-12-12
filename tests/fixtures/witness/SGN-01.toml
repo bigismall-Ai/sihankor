@@ -1,0 +1,27 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-01-a"
+fact = "SGN-01"
+expected = true
+note = "正例：处置落在闭集内。"
+[case.assign]
+"sgn_Changes" = ["v1"]
+"sgn_Dispositions" = ["D0", "D1", "D2"]
+[[case.fn]]
+name = "sgn.disp"
+args = ["v1"]
+value = "D0"
+
+[[case]]
+id = "C-SGN-01-b"
+fact = "SGN-01"
+expected = false
+note = "反例：处置落在闭集外。"
+[case.assign]
+"sgn_Changes" = ["v1"]
+"sgn_Dispositions" = ["D0", "D1", "D2"]
+[[case.fn]]
+name = "sgn.disp"
+args = ["v1"]
+value = "D9"

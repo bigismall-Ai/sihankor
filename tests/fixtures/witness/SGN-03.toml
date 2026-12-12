@@ -1,0 +1,49 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-03-a"
+fact = "SGN-03"
+expected = true
+note = "正例：种类全落该档容许集内。"
+[case.assign]
+"sgn_Events" = ["e1"]
+[[case.fn]]
+name = "sgn.signed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "sgn.kinds"
+args = ["e1"]
+value = ["k1"]
+[[case.fn]]
+name = "sgn.tier"
+args = ["e1"]
+value = "t1"
+[[case.fn]]
+name = "sgn.allowed"
+args = ["t1"]
+value = ["k1", "k2"]
+
+[[case]]
+id = "C-SGN-03-b"
+fact = "SGN-03"
+expected = false
+note = "反例：种类越出该档容许集。"
+[case.assign]
+"sgn_Events" = ["e1"]
+[[case.fn]]
+name = "sgn.signed"
+args = ["e1"]
+value = true
+[[case.fn]]
+name = "sgn.kinds"
+args = ["e1"]
+value = ["k9"]
+[[case.fn]]
+name = "sgn.tier"
+args = ["e1"]
+value = "t1"
+[[case.fn]]
+name = "sgn.allowed"
+args = ["t1"]
+value = ["k1", "k2"]

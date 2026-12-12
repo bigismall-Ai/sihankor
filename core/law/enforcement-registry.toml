@@ -2653,3 +2653,68 @@ note = "闸账键集即字段闭集：闸账每行只带声明过的键、只追
 enforcers = ["engine/runtime/bench/semantic_gate.py:append_gate_row"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批（R36-Y）：执法登记册追加条目（Y4 核签）。
+
+[[entry]]
+fact_id = "SGN-01"
+book = "signoff.toml"
+status = "pure_law"
+note = "处置闭集与全函数：每一笔变更集都得到处置，处置只在政策件闭集里取。执法点＝toolkit/devices/signoff/src/signoff.py 的 classify（按针面定档与处置）／_validate_policy（处置闭集装载）；行为钉＝signoff.py 内 _fixtures_inner 自证夹具（现行政策件 8 个处置名恰为闭集）与 toolkit/devices/signoff/tests/contracts/test_p05_signoff_scope.py::test_signoff_check_green。未接门（核签面自身即 hook 第一道，但无 GATES 表名），落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:classify", "toolkit/devices/signoff/src/signoff.py:_validate_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-02"
+book = "signoff.toml"
+status = "pure_law"
+note = "信号闭集双面绑：判读面产出的信号键集与政策件闭集互为子集，不多也不少。执法点＝signoff.py 的 compute_signals（现算信号集）／_validate_policy；行为钉＝signoff.py 内 _fixtures_inner 自证夹具；未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:compute_signals", "toolkit/devices/signoff/src/signoff.py:_validate_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-03"
+book = "signoff.toml"
+status = "pure_law"
+note = "变更种类不越档：已落账事件的变更种类必落该档容许的种类内，越档即拒。执法点＝signoff.py 的 check（档位与种类对表）／check_packet_file（包内种类复算）；行为钉＝test_p05_signoff_scope.py::test_deletion_is_content_not_packet。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:check", "toolkit/devices/signoff/src/signoff.py:check_packet_file"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-04"
+book = "signoff.toml"
+status = "pure_law"
+note = "包摘要逐件重算：包里每件摘要等于该件正文现算，改一字即不符（整包拒）。执法点＝signoff.py 的 check_packet_file；行为钉＝toolkit/devices/signoff/tests/contracts/test_signoff_packet_hash_binding.py。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:check_packet_file"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-05"
+book = "signoff.toml"
+status = "pure_law"
+note = "证据七件合取门：证据签要落账，七件必须逐件都过；缺一件即不得判绿。执法点＝signoff.py 的 check_evidence_packet_file；行为钉＝toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:check_evidence_packet_file"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-06"
+book = "signoff.toml"
+status = "pure_law"
+note = "热集必有处置：包内热集每条都要有处置，处置必为三值之一。执法点＝signoff.py 的 _hot_entries（热集抽取）／check_packet_file；行为钉＝toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:_hot_entries", "toolkit/devices/signoff/src/signoff.py:check_packet_file"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SGN-07"
+book = "signoff.toml"
+status = "pure_law"
+note = "四类禁区不代签：四类禁区永远不许代签，范围授权也越不过。执法点＝signoff.py 的 delegated_sign（代签范围判定）；行为钉＝signoff.py 内 _fixtures_inner 自证夹具（禁区越权即拒）。未接门，落 pure_law。"
+enforcers = ["toolkit/devices/signoff/src/signoff.py:delegated_sign"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

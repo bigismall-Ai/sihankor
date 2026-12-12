@@ -1,4 +1,4 @@
-<!-- source: identities@2a5f456321899fc0 template@vt:38adb09820f40e06 -->
+<!-- source: identities@43fa6cc60aad5c67 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@2a5f456321899fc0 template@vt:38adb09820f40e06 · 公式 290 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@43fa6cc60aad5c67 template@vt:38adb09820f40e06 · 公式 297 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>290</div><div class=k>公式</div></div>
+<div class=card><div class='n '>297</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>290</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>297</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>290</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>297</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -585,6 +585,13 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-297'><td><code>M-297</code></td><td>桥在盘才起：本地桥要 runner 脚本与解释器都在盘才起，缺一样按缺席如实记。执法点＝local_bridges.py 的 TowerLinkBridge／FillCardBridge；行为钉＝test_semantic_gate.py::test_command_form_tower_reading_is_absent_not_crash。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-51"><code>AGT-51</code></a></td><td class=muted></td></tr>
 <tr id='m-M-298'><td><code>M-298</code></td><td>chat 腿影子读数不改席：影子档只记账不动手，缺席行里不许出现最大分。执法点＝chat_entry.py 的 ChatSemanticGate；行为钉＝test_bench_split.py::test_12_semantic_card_pass_accumulates／test_13_semantic_card_fail_rejects_unit。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-52"><code>AGT-52</code></a></td><td class=muted></td></tr>
 <tr id='m-M-299'><td><code>M-299</code></td><td>闸账键集即字段闭集：每行只带声明过的键、只追加不改写。执法点＝semantic_gate.py 的 append_gate_row；行为钉＝test_semantic_gate.py::test_gate_ledger_row_has_standdown_marker。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AGT-53"><code>AGT-53</code></a></td><td class=muted></td></tr>
+<tr id='m-M-300'><td><code>M-300</code></td><td>处置闭集与全函数：每笔变更集都得到处置，处置只在政策闭集里取。执法点＝signoff.py 的 classify／_validate_policy；行为钉＝_fixtures_inner 自证夹具、test_p05_signoff_scope.py::test_signoff_check_green。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-01"><code>SGN-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-301'><td><code>M-301</code></td><td>信号闭集双面绑：判读面信号集与政策闭集互为子集。执法点＝signoff.py 的 compute_signals／_validate_policy；行为钉＝_fixtures_inner 自证夹具。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-02"><code>SGN-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-302'><td><code>M-302</code></td><td>变更种类不越档：已落账事件的变更种类必落该档容许种类内。执法点＝signoff.py 的 check／check_packet_file；行为钉＝test_p05_signoff_scope.py::test_deletion_is_content_not_packet。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-03"><code>SGN-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-303'><td><code>M-303</code></td><td>包摘要逐件重算：每件摘要等于该件正文现算，改一字即不符。执法点＝signoff.py 的 check_packet_file；行为钉＝test_signoff_packet_hash_binding.py。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-04"><code>SGN-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-304'><td><code>M-304</code></td><td>证据七件合取门：证据签要落账，七件逐件都过。执法点＝signoff.py 的 check_evidence_packet_file；行为钉＝test_signoff_evidence_command.py。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-05"><code>SGN-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-305'><td><code>M-305</code></td><td>热集必有处置：包内热集每条都要有三值之一的处置。执法点＝signoff.py 的 _hot_entries／check_packet_file；行为钉＝test_signoff_window_packet.py。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-06"><code>SGN-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-306'><td><code>M-306</code></td><td>四类禁区不代签：四类禁区永远不许代签。执法点＝signoff.py 的 delegated_sign；行为钉＝_fixtures_inner 自证夹具。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SGN-07"><code>SGN-07</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

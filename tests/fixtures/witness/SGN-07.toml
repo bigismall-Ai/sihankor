@@ -1,0 +1,25 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-07-a"
+fact = "SGN-07"
+expected = true
+note = "正例：禁区对象没有被代签。"
+[case.assign]
+"sgn_Forbidden" = ["f1"]
+[[case.fn]]
+name = "sgn.delegated"
+args = ["f1"]
+value = false
+
+[[case]]
+id = "C-SGN-07-b"
+fact = "SGN-07"
+expected = false
+note = "反例：禁区对象被范围授权越权代签。"
+[case.assign]
+"sgn_Forbidden" = ["f1"]
+[[case.fn]]
+name = "sgn.delegated"
+args = ["f1"]
+value = true

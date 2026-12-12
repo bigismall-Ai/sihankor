@@ -45,7 +45,7 @@ IDS = _wake.path_join('generated', 'model', 'identities.tsv')
 WITNESS_FIXTURES = _wake.path('witness_fixtures')
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import tide_poc as tp
-BOOK = {'ONT': 'layer-boundary.toml', 'NPL': 'nameplate-registry.toml', 'TID': 'tide-transaction.toml', 'THM': 'tide-transaction.toml', 'GRA': 'tide-transaction.toml', 'AUD': 'tide-transaction.toml', 'RT': 'roundtrip-closure.toml', 'INT': 'intent.toml', 'EVI': 'evidence.toml', 'CTX': 'context.toml', 'AGT': 'agent-runtime.toml', 'ANC': 'anchor-algebra.toml', 'LSE': 'lease.toml', 'MEM': 'memory.toml', 'CONV': 'session-convergence.toml', 'PGL': 'ledger.toml', 'FBP': 'feedback.toml', 'RBL': 'redblue.toml'}
+BOOK = {'ONT': 'layer-boundary.toml', 'NPL': 'nameplate-registry.toml', 'TID': 'tide-transaction.toml', 'THM': 'tide-transaction.toml', 'GRA': 'tide-transaction.toml', 'AUD': 'tide-transaction.toml', 'RT': 'roundtrip-closure.toml', 'INT': 'intent.toml', 'EVI': 'evidence.toml', 'CTX': 'context.toml', 'AGT': 'agent-runtime.toml', 'ANC': 'anchor-algebra.toml', 'LSE': 'lease.toml', 'MEM': 'memory.toml', 'CONV': 'session-convergence.toml', 'PGL': 'ledger.toml', 'FBP': 'feedback.toml', 'RBL': 'redblue.toml', 'SGN': 'signoff.toml'}
 
 def emit(status: str, detail, code: int) -> int:
     print(json.dumps({'tool': 'intake', 'status': status, 'detail': detail, 'forms_pending': []}, ensure_ascii=False))

@@ -1,0 +1,43 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-04-a"
+fact = "SGN-04"
+expected = true
+note = "正例：每件摘要与现算相同。"
+[case.assign]
+"sgn_Packets" = ["p1"]
+"sgn_DigestKeys" = ["k1"]
+[[case.fn]]
+name = "sgn.digest"
+args = ["p1", "k1"]
+value = "h1"
+[[case.fn]]
+name = "sgn.section_of"
+args = ["p1", "k1"]
+value = "c1"
+[[case.fn]]
+name = "sgn.hash_of"
+args = ["c1"]
+value = "h1"
+
+[[case]]
+id = "C-SGN-04-b"
+fact = "SGN-04"
+expected = false
+note = "反例：正文改了一字，摘要对不上。"
+[case.assign]
+"sgn_Packets" = ["p1"]
+"sgn_DigestKeys" = ["k1"]
+[[case.fn]]
+name = "sgn.digest"
+args = ["p1", "k1"]
+value = "h2"
+[[case.fn]]
+name = "sgn.section_of"
+args = ["p1", "k1"]
+value = "c1"
+[[case.fn]]
+name = "sgn.hash_of"
+args = ["c1"]
+value = "h1"

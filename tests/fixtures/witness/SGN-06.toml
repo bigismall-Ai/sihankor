@@ -1,0 +1,27 @@
+# 清黄批（R36-Y）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SGN-06-a"
+fact = "SGN-06"
+expected = true
+note = "正例：热集每条都有三值处置。"
+[case.assign]
+"sgn_Hot" = ["h1"]
+"sgn_Actions" = ["keep", "drop", "escalate"]
+[[case.fn]]
+name = "sgn.disp"
+args = ["h1"]
+value = "keep"
+
+[[case]]
+id = "C-SGN-06-b"
+fact = "SGN-06"
+expected = false
+note = "反例：热集处置落在三值外。"
+[case.assign]
+"sgn_Hot" = ["h1"]
+"sgn_Actions" = ["keep", "drop", "escalate"]
+[[case.fn]]
+name = "sgn.disp"
+args = ["h1"]
+value = "ignore"
