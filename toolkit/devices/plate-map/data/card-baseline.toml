@@ -2,6 +2,7 @@
 # 两张单只许减不许增：cardless＝起点上无卡的设备目录；defects＝有卡却进不了册的设备→原因。
 # 本件由人随批手写＋门机械判读（门不自动改基线）；已补卡/修好的必须同笔划掉，否则 baseline_stale。
 # R39-DUP3b：72 台存量已全部补卡，[cardless] 清空；进不了册的按门给的原因原句进 [defects]。
+# R39-DUP3c：ironbird 补上验收面（tests/test_gateway_identity.py）后进册，同笔从 [defects] 划掉（只减不增）。
 schema = "sih/device-card-baseline@1"
 baseline_ref = "2e505467"
 
@@ -28,7 +29,6 @@ cardless = []
 "guard" = "本设备 tests 目录为空或不在树里：toolkit/devices/guard/tests"
 "header-claims" = "本设备 tests 目录为空或不在树里：toolkit/devices/header-claims/tests"
 "intent-chain" = "本设备 tests 目录为空或不在树里：toolkit/devices/intent-chain/tests"
-"ironbird" = "本设备 tests 目录为空或不在树里：toolkit/devices/ironbird/tests"
 "judge" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/judge/tests"
 "kernel-check" = "本设备 tests 目录为空或不在树里：toolkit/devices/kernel-check/tests"
 "lean-isolation" = "本设备 tests 目录为空或不在树里：toolkit/devices/lean-isolation/tests"

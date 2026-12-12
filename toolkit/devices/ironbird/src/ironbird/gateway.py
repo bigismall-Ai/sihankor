@@ -2,7 +2,8 @@
 
 执法面（行为全部对得上法源编号，零私设规则——网关不立规矩，只执法源已立的）：
   · ONT-03 总台独拼：组合只在本件 exec_component 发生；设备件（devices.py）不认兄弟、零互相调用；
-  · ONT-10 组件三件齐：plan／param／accepts 缺一即拒（加载时验）；
+  · ONT-10 组件三件齐：plan／param／accepts 缺一即拒（加载时验）；同册两件组件身份相同
+    也拒（R39-DUP3c 乙：身份＝进侧 (槽名, 类型) 排序 ＋ 出侧类型 ＋ accepts 规范形；装载即验，不静默去重）；
   · ONT-15 计划排的都是设备：步骤设备必须在铭牌册（device-plates.toml）；
   · ONT-16 参数即规格非空：param 表非空且每参带型带值；
   · ONT-17 验收即挂门：accepts 门非空；
@@ -20,6 +21,7 @@
 """
 from __future__ import annotations
 import desk_wake as _wake
+import json
 import sys
 import tomllib
 from pathlib import Path
@@ -41,7 +43,8 @@ class GateReject(Exception):
         super().__init__(f'[{rule}] {detail}')
 
 def load_plans(path: Path=PLANS_PATH) -> dict[str, dict]:
-    """读组件册：ONT-10 三件齐＋ONT-15 设备在册＋ONT-16 参数非空＋ONT-17 挂门＋ONT-04 接线合法。"""
+    """读组件册：ONT-10 三件齐＋ONT-15 设备在册＋ONT-16 参数非空＋ONT-17 挂门＋ONT-04 接线合法，
+    再判组件身份重复（R39-DUP3c 乙：装载即验，两件身份相同即拒）。"""
     doc = tomllib.loads(path.read_text(encoding='utf-8'))
     plates = dev.load_plates()
     out: dict[str, dict] = {}
@@ -51,7 +54,37 @@ def load_plans(path: Path=PLANS_PATH) -> dict[str, dict]:
         out[name] = comp
     if not out:
         raise GateReject('ONT-10', '组件册为空')
+    check_identities(out)
     return out
+
+
+def component_identity(comp: dict) -> tuple:
+    """组件身份＝(进侧 (槽名, 类型) 排序, 出侧类型, accepts 的规范形)。
+
+    进侧＝被**参数**喂的槽（组件从外面拿到的口就是这些）；出侧类型＝末步出口类型；
+    accepts 取键排序后的 JSON 文本作规范形。名字、世界夹具、predict 口径不进身份。
+    """
+    steps = comp.get('plan') or []
+    inn = set()
+    for st in steps:
+        for b in st.get('bind') or []:
+            src = b.get('from') or {}
+            if 'param' in src:
+                inn.add((str(b.get('slot')), str(b.get('type'))))
+    out_type = str(((steps[-1].get('out') or {}) if steps else {}).get('type') or '')
+    accepts = json.dumps(comp.get('accepts') or {}, ensure_ascii=False, sort_keys=True)
+    return (tuple(sorted(inn)), out_type, accepts)
+
+
+def check_identities(comps: dict[str, dict]) -> None:
+    """装载即验：两件组件身份相同即拒（点出是哪两件，不许静默去重）。"""
+    seen: dict[tuple, str] = {}
+    for name in sorted(comps):
+        ident = component_identity(comps[name])
+        other = seen.get(ident)
+        if other is not None:
+            raise GateReject('ONT-10', f'组件身份重复：{other} 与 {name} 的（进侧, 出侧类型, 验收）完全相同——合并或改名，不许静默去重')
+        seen[ident] = name
 
 def _source_type(src: dict, steps: list, params: dict) -> str:
     """边源头的型：步主出口型／步字段型／参数型——全来自装配声明。"""

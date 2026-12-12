@@ -4,7 +4,8 @@
 （条款号对应 runtime/law/agent-runtime.toml 草案）：
 
   AGT-01 代理必有章程：没有在册代理身份，一律拒。
-  AGT-02 工具必在铭牌：未登记／越权的工具，一律拒。
+  AGT-02 工具必在铭牌：未登记／越权的工具，一律拒。装载时另判工具身份重复
+         （参数规格规范形＋结果规格规范形全同即拒，不许静默去重——R39-DUP3c 乙）。
   AGT-03 每步必入账：调用前后各一条事件；设备报错也留 rejected 行。
   AGT-06 预算不可越：调用次数与 token 双预算，事前拦。
   AGT-10 副作用须人签：risk=packet 的动作绑定「动作哈希」审批，批一次只放行这一件。
@@ -24,7 +25,7 @@ from pathlib import Path
 from .canon import canonical_json, sha16
 _REPO_ROOT = _wake.project_dir(Path(__file__))
 from .devices import IMPL, PLATES, risk_hits
-from .providers import ProviderError, provider_accepts_events
+from .providers import ProviderError, provider_accepts_events, TOOL_SCHEMAS
 from . import guard as guardmod
 from . import concurrency
 from . import workorder as womod
@@ -190,6 +191,56 @@ def invoke_device_limited(func, workroot: Path, args: dict, **extra) -> dict:
     """AGT-45：网关设备执行统一占施工位；槽满即拒，不排队不静默超限。"""
     with concurrency.slot('gateway', _REPO_ROOT):
         return func(workroot, **args, **extra)
+
+
+# ---------------------------------------------------------------- 模型可见工具的身份判重（装载即验）
+#
+# R39-DUP3c 乙：网关原只判「名字在册」（AGT-02 :_plate），零查重——同一张菜单里两件
+# 工具规格一字不差也照发。这里在**装载时**给每件模型可见工具定身份，两件身份相同即拒
+# （失败关闭，不静默去重）；「参数同、结果不同」只记读数（不新造日志，读数面由自测断言）。
+
+def tool_param_spec(schema: dict) -> str:
+    """参数规格的规范形：schema 里 parameters 的键排序 JSON 文本。"""
+    return canonical_json(schema.get('parameters') or {})
+
+
+def tool_result_spec(plate: dict) -> str:
+    """结果规格：铭牌 sig 里箭头右边的形状（sig 没有箭头就整条当结果规格）。"""
+    sig = str((plate or {}).get('sig') or '')
+    for arrow in ('→', '->'):
+        if arrow in sig:
+            return sig.split(arrow, 1)[1].strip()
+    return sig.strip()
+
+
+def audit_tool_identities(schemas: dict | None=None, plates: dict | None=None) -> dict:
+    """装载即验：模型可见工具两件身份相同即拒（Reject/AGT-02，点出是哪两件）。
+
+    身份＝(参数规格规范形, 结果规格规范形)。读数面（不落账）：pairs／same_identity／
+    same_params_diff_result。
+    """
+    schemas = TOOL_SCHEMAS if schemas is None else schemas
+    plates = PLATES if plates is None else plates
+    seen: dict[tuple[str, str], str] = {}
+    reading = {'pairs': 0, 'same_identity': [], 'same_params_diff_result': []}
+    for name in sorted(schemas):
+        ident = (tool_param_spec(schemas[name]), tool_result_spec(plates.get(name, {})))
+        reading['pairs'] += 1
+        other = seen.get(ident)
+        if other is not None:
+            reading['same_identity'].append([other, name])
+            raise Reject('AGT-02',
+                         f'工具身份重复：{other} 与 {name} 的参数规格与结果规格完全相同'
+                         f'（参数 {ident[0]}；结果 {ident[1]}）——不许静默去重，合并或改名')
+        for prev_ident, prev_name in seen.items():
+            if prev_ident[0] == ident[0] and prev_ident[1] != ident[1]:
+                reading['same_params_diff_result'].append([prev_name, name])
+        seen[ident] = name
+    return reading
+
+
+#: 装载读数（现树应为 0 对同身份）。
+TOOL_IDENTITY_READING = audit_tool_identities()
 
 class Tools:
 
