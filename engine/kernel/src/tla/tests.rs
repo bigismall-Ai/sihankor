@@ -246,9 +246,102 @@ Ok == TRUE
 ====
 ";
     let mut opts2 = Options::default();
-    opts2.deadlock = true;
+    opts2.check_deadlock = true;
     let r = check(term, cfg, &opts2).expect("应跑完");
     assert!(r.deadlock_trace.is_some());
+}
+
+// ---------- 有环／无界（带环状态图必须终止） ----------
+
+const CYCLIC: &str = "\
+---- MODULE Cyc ----
+EXTENDS Naturals
+CONSTANTS Cap
+VARIABLES n
+vars == <<n>>
+Init == n = 0
+Step == /\\ n < Cap
+        /\\ n' = n + 1
+Stay == n' = n
+Next == Step \\/ Stay
+Spec == Init /\\ [][Next]_vars
+Ok == TRUE
+NeverTwo == [] (n /= 2)
+====
+";
+
+#[test]
+fn cyclic_graph_terminates_with_correct_distinct() {
+    // 计数器 Cap=2 ＋自环 Stay：ZCode 亲核过的探针，旧引擎在此永不终止
+    let cfg = "SPECIFICATION Spec\nCONSTANTS\n    Cap = 2\nINVARIANTS\n    Ok\n";
+    let r = check(CYCLIC, cfg, &Options::default()).expect("带环模型应终止");
+    assert!(r.violated.is_empty());
+    assert!(!r.bound_hit);
+    assert!(r.deadlock_trace.is_none());
+    assert_eq!((r.states_generated, r.distinct, r.left_on_queue), (6, 3, 0));
+    assert_eq!(r.distinct, 3); // n ∈ {0, 1, 2}
+    assert_eq!(r.states_generated, 6); // 初始 1 ＋ 每个唯一状态各 2 个后继
+    assert_eq!(r.depth, 3);
+}
+
+#[test]
+fn cyclic_violation_reports_shortest_trace() {
+    // 有环且违例：最短反例不得绕自环（Init → Step → Step）
+    let cfg = "SPECIFICATION Spec\nCONSTANTS\n    Cap = 2\nINVARIANTS\n    NeverTwo\n";
+    let r = check(CYCLIC, cfg, &Options::default()).expect("应报出反例");
+    assert_eq!(r.violated, vec!["NeverTwo".to_string()]);
+    assert_eq!((r.states_generated, r.distinct), (4, 3));
+    assert_eq!(r.trace.len(), 3);
+    assert_eq!(r.trace[0].action, "Init");
+    assert_eq!(r.trace[1].action, "Step");
+    assert_eq!(r.trace[2].action, "Step");
+    assert_eq!(r.trace[1].state.get("n"), Some(&Val::Int(1)));
+    assert_eq!(r.trace[2].state.get("n"), Some(&Val::Int(2)));
+}
+
+#[test]
+fn unbounded_model_hits_bound_instead_of_hanging() {
+    // 无界计数器（无 Cap）：小 --max-states 下撞界，bound_hit＝true，不得挂死
+    let spec = "\
+---- MODULE Unb ----
+VARIABLES n
+vars == <<n>>
+Init == n = 0
+Next == n' = n + 1
+Spec == Init /\\ [][Next]_vars
+Ok == TRUE
+====
+";
+    let cfg = "SPECIFICATION Spec\nINVARIANTS\n    Ok\n";
+    let mut opts = Options::default();
+    opts.max_states = Some(20);
+    let r = check(spec, cfg, &opts).expect("撞界应正常返回");
+    assert!(r.bound_hit);
+    assert!(r.violated.is_empty());
+    assert_eq!(r.distinct, 20);
+    assert_eq!(r.states_generated, 20);
+}
+
+#[test]
+fn self_loop_only_state_is_not_deadlock() {
+    // 后继只有自己的状态：不是死锁（该状态有后继，只是已见）
+    let spec = "\
+---- MODULE SelfLoop ----
+VARIABLES n
+vars == <<n>>
+Init == n = 0
+Next == n' = n
+Spec == Init /\\ [][Next]_vars
+Ok == TRUE
+====
+";
+    let cfg = "SPECIFICATION Spec\nINVARIANTS\n    Ok\n";
+    let mut opts = Options::default();
+    opts.check_deadlock = true;
+    let r = check(spec, cfg, &opts).expect("应跑完并终止");
+    assert!(!r.bound_hit);
+    assert!(r.deadlock_trace.is_none(), "只有自环后继不算死锁");
+    assert_eq!((r.states_generated, r.distinct, r.left_on_queue), (2, 1, 0));
 }
 
 // ---------- 失败关闭 ----------

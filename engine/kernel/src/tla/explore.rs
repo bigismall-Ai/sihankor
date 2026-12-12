@@ -9,10 +9,17 @@
 //!   `IF` 按条件选臂（两臂都进拆分，不是忽略 ELSE），`UNCHANGED` 取旧值，
 //!   带撇号的 `v' = e` 取新值。同一变量被赋两个不同值＝该候选不可满足（丢弃）。
 //! - **去重**：规范化序列化串进哈希表；**指纹只用于去重，不作身份**。
-//! - **不变式**：每个新生成状态逐条求值（含初始状态）；发现假即停，回溯完整步骤
-//!   序列（每步标动作名与全部变量赋值）。
-//! - **死锁**：无后继状态缺省不报（本模型终态无后继是有意设计）；`--deadlock`
-//!   打开才当反例。
+//! - **入队只认首次发现**：`seen.insert(key)` 为真（该状态第一次出现）才入队展开；
+//!   已见状态只计 `states_generated`／不重入队。这是终止的根据——可达图有环（自环
+//!   或长环）时也只展开每个唯一状态一次。`states_generated` 仍数**每个生成的后继**
+//!   （与 TLC 口径一致），`distinct` 数唯一状态，`left_on_queue` 照旧。
+//! - **不变式**：每个首次发现的状态逐条求值（含初始状态）；发现假即停，回溯完整
+//!   步骤序列（每步标动作名与全部变量赋值）。BFS 首次发现即最短，故反例序列是
+//!   **最短**的。
+//! - **死锁**：＝该状态**没有任何后继**（只有自环／见到的后继不算死锁）。缺省不报
+//!   （本模型终态无后继是有意设计）；`--check-deadlock` 打开才当反例。
+//! - **状态上限**：缺省 1,000,000 个 distinct 状态（`--max-states N` 可覆盖）；撞顶
+//!   即 `bound_hit＝true`——**界内未穷尽，不是「无反例」**（命令面退出码 13）。
 
 use std::collections::{BTreeMap, HashSet, VecDeque};
 
@@ -21,13 +28,25 @@ use super::eval::{eval, has_prime, mentions_var, Env, Val};
 use super::parse::{CmpOp, Expr, Module};
 use super::TlaError;
 
+/// 缺省状态上限：1,000,000 个 distinct 状态（防无界模型挂死；`--max-states` 可覆盖）。
+pub const DEFAULT_MAX_STATES: usize = 1_000_000;
+
 /// 探索开关。
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct Options {
     /// 把「无后继状态」当死锁反例报（缺省关：本模型终态无后继是有意设计）。
-    pub deadlock: bool,
-    /// 状态数上限（distinct 到顶即停，`bound_hit＝true`；不是错误）。
+    pub check_deadlock: bool,
+    /// 状态数上限（distinct 到顶即停，`bound_hit＝true`；不是错误，是「界内未穷尽」）。
     pub max_states: Option<usize>,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            check_deadlock: false,
+            max_states: Some(DEFAULT_MAX_STATES),
+        }
+    }
 }
 
 /// 反例序列的一步：动作名＋该步落到的状态。
@@ -54,7 +73,7 @@ pub struct Report {
     pub violated: Vec<String>,
     /// 反例步骤序列（无违例则空）。
     pub trace: Vec<Step>,
-    /// 死锁反例（仅 `--deadlock` 打开且命中时非空）。
+    /// 死锁反例（仅 `--check-deadlock` 打开且命中时非空）。
     pub deadlock_trace: Option<Vec<Step>>,
     /// 状态数上限是否触顶。
     pub bound_hit: bool,
@@ -106,9 +125,10 @@ pub fn run(
     for st in inits {
         r.states_generated += 1;
         let key = key_of(vars, &st);
-        if seen.insert(key) {
-            r.distinct += 1;
+        if !seen.insert(key) {
+            continue; // 重复初始状态：只计生成数，不再查不变式也不入队
         }
+        r.distinct += 1;
         let tr = vec![Step {
             action: "Init".to_string(),
             state: st.clone(),
@@ -122,18 +142,22 @@ pub fn run(
         queue.push_back((st, tr));
     }
 
+    // 广度优先：每个唯一状态只展开一次（首次发现才入队）——有环（自环或长环）的
+    // 状态图因此必然终止；反例序列因首次发现即最短而最短。
     'bfs: while let Some((st, tr)) = queue.pop_front() {
         let succs = successors(next_def, module, consts, defs, &st)?;
-        if succs.is_empty() && opts.deadlock {
+        // 死锁＝该状态没有任何后继（只有自环／已见后继都不算）
+        if succs.is_empty() && opts.check_deadlock {
             r.deadlock_trace = Some(tr.clone());
             break 'bfs;
         }
         for (name, nst) in succs {
             r.states_generated += 1;
             let key = key_of(vars, &nst);
-            if seen.insert(key) {
-                r.distinct += 1;
+            if !seen.insert(key) {
+                continue; // 已见状态：只计生成数，不重入队（否则环上无限膨胀）
             }
+            r.distinct += 1;
             let mut ntr = tr.clone();
             ntr.push(Step {
                 action: name,

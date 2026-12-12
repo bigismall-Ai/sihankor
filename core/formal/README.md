@@ -119,3 +119,22 @@ TLC 是**有界**穷举——「界内无反例」**≠**数学定理。定理�
 | `StallRule = "LIV-04"` | `sihruntime/engine.py`：`GREEN_STALL_RULE = "LIV-04"` | 停滞闸 rule 码两侧同名同值 |
 | `NonconvRule = "LIV-02"` | `sihruntime/engine.py`：`NONCONV_RULE = "LIV-02"` | 不收敛收口 rule 码两侧同名同值 |
 | `terminal = "submitted"` | `bench/runner.py`：`session_forced_submit()` 读账 → `forced_submit` → `judged["forced_submit"]` | 到点＝**交卷**（judged 终态），不是 aborted 空账 |
+
+## Rust 引擎 sihankor-tla（2026-12-12）
+
+`engine/kernel` 里的 TLA+ **有界**模型检验器（`sihankor-tla` 命令面），只用标准库：显式状态广度优先穷举，逐状态查 INVARIANTS，发现反例即停并回溯**最短**步骤序列。
+
+两臂（仓根下；先 `cd engine/kernel && cargo build --release --offline && cd ../..`）：
+
+```
+engine/kernel/target/release/sihankor-tla --spec core/formal/closure-gate.tla --config core/formal/closure-gate-prefix.cfg
+engine/kernel/target/release/sihankor-tla --spec core/formal/closure-gate.tla --config core/formal/closure-gate-postfix.cfg
+```
+
+口径三条：①连字符件名不要求＝模块名（模块名只从 `---- MODULE X ----` 头取）；②不变式外层 `[]` **结构性**剥掉后按状态谓词查（剥完仍带时序联结词即 rc=2 报错）；③缺省**不报**死锁（终态无后继系本模型有意设计），`--check-deadlock` 才把「无后继状态」当反例报（rc=12）。
+
+退出码 0／12／13／2：0＝界内无反例；12＝不变式被违反（或 `--check-deadlock` 命中）；13＝撞界未穷尽；2＝用法／语法／未支持构造（失败关闭）。
+
+缺省状态上限 1,000,000 个 distinct（`--max-states N` 可覆盖）：撞界即末行 JSON 带 `bound_hit:true`、人读行写「撞界：界内未穷尽，不等于无反例」。有环状态图只展开每个唯一状态一次，必然终止。
+
+界限照旧：有界穷举——「界内无反例」≠ 数学定理；本文件上面的 TLC 金标记录原样保留、一字未改。
