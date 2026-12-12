@@ -1,82 +1,51 @@
-# 设备卡棘轮基线（R39-DUP3 批；ZCode 裁 R541）。
+# 设备卡棘轮基线（R39-DUP3 批；ZCode 裁 R541；R39-DUP3b 补卡批 2026-12-13 清账）。
 # 两张单只许减不许增：cardless＝起点上无卡的设备目录；defects＝有卡却进不了册的设备→原因。
 # 本件由人随批手写＋门机械判读（门不自动改基线）；已补卡/修好的必须同笔划掉，否则 baseline_stale。
+# R39-DUP3b：72 台存量已全部补卡，[cardless] 清空；进不了册的按门给的原因原句进 [defects]。
 schema = "sih/device-card-baseline@1"
 baseline_ref = "2e505467"
 
-cardless = [
-  "assay-support",
-  "bench",
-  "certificates",
-  "chat",
-  "chat-entry",
-  "chat-proposer",
-  "claim-checks",
-  "code-index",
-  "context-assembler",
-  "coverage",
-  "decision-claim-golden-decode",
-  "decision-registry",
-  "direction",
-  "evolution",
-  "eyes",
-  "failure-set",
-  "feedback",
-  "formal",
-  "formula-link",
-  "four-numbers",
-  "gate-wiring",
-  "gates",
-  "governance-acceptance",
-  "governance-auth",
-  "governance-integration",
-  "governance-ledger",
-  "governance-provider-adapter",
-  "governance-recovery",
-  "governance-replica",
-  "guard",
-  "guide",
-  "header-claims",
-  "health",
-  "hookgate",
-  "intent-chain",
-  "ironbird",
-  "judge",
-  "kernel-check",
-  "lawcov",
-  "layer-loading",
-  "lean-isolation",
-  "lean-sketch",
-  "ledger",
-  "model-assets",
-  "model-coverage",
-  "model-snapshot",
-  "page-ledger",
-  "plan-remains",
-  "probe",
-  "prop-tests",
-  "queue-consume",
-  "redblue",
-  "render-philosophy-patch",
-  "roadmap-view",
-  "rt-check",
-  "ruling",
-  "runtime-entry",
-  "runtime-tests",
-  "scaffold",
-  "seats",
-  "severity",
-  "signoff",
-  "symbols",
-  "sync-manifest",
-  "terms",
-  "tide-poc",
-  "transcriber",
-  "type-negatives",
-  "view",
-  "witness",
-  "work-dedupe",
-  "zero-crypto-gate",
-]
+cardless = []
 
 [defects]
+"bench" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/bench/tests"
+"certificates" = "本设备 tests 目录为空或不在树里：toolkit/devices/certificates/tests"
+"chat" = "本设备 tests 目录为空或不在树里：toolkit/devices/chat/tests"
+"chat-entry" = "卡上没有 entrypoints（无从核代码）"
+"chat-proposer" = "卡上没有 entrypoints（无从核代码）"
+"claim-checks" = "卡上没有 entrypoints（无从核代码）"
+"code-index" = "卡上没有 entrypoints（无从核代码）"
+"context-assembler" = "本设备 tests 目录为空或不在树里：toolkit/devices/context-assembler/tests"
+"coverage" = "本设备 tests 目录为空或不在树里：toolkit/devices/coverage/tests"
+"eyes" = "卡上没有 entrypoints（无从核代码）"
+"failure-set" = "卡上没有 entrypoints（无从核代码）"
+"formal" = "本设备 tests 目录为空或不在树里：toolkit/devices/formal/tests"
+"formula-link" = "本设备 tests 目录为空或不在树里：toolkit/devices/formula-link/tests"
+"governance-acceptance" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/governance-acceptance/tests"
+"governance-auth" = "卡上没有 entrypoints（无从核代码）"
+"governance-provider-adapter" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/governance-provider-adapter/tests"
+"governance-replica" = "卡上没有 entrypoints（无从核代码）"
+"guard" = "本设备 tests 目录为空或不在树里：toolkit/devices/guard/tests"
+"header-claims" = "本设备 tests 目录为空或不在树里：toolkit/devices/header-claims/tests"
+"intent-chain" = "本设备 tests 目录为空或不在树里：toolkit/devices/intent-chain/tests"
+"ironbird" = "本设备 tests 目录为空或不在树里：toolkit/devices/ironbird/tests"
+"judge" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/judge/tests"
+"kernel-check" = "本设备 tests 目录为空或不在树里：toolkit/devices/kernel-check/tests"
+"lean-isolation" = "本设备 tests 目录为空或不在树里：toolkit/devices/lean-isolation/tests"
+"lean-sketch" = "本设备 tests 目录为空或不在树里：toolkit/devices/lean-sketch/tests"
+"page-ledger" = "卡上没有 entrypoints（无从核代码）"
+"plan-remains" = "卡上没有 entrypoints（无从核代码）"
+"probe" = "本设备 tests 目录为空或不在树里：toolkit/devices/probe/tests"
+"prop-tests" = "本设备 tests 目录为空或不在树里：toolkit/devices/prop-tests/tests"
+"rt-check" = "本设备 tests 目录为空或不在树里：toolkit/devices/rt-check/tests"
+"ruling" = "本设备 tests 目录为空或不在树里：toolkit/devices/ruling/tests"
+"runtime-entry" = "卡上没有 entrypoints（无从核代码）"
+"scaffold" = "本设备 tests 目录为空或不在树里：toolkit/devices/scaffold/tests"
+"seats" = "卡上没有 entrypoints（无从核代码）"
+"severity" = "本设备 tests 目录为空或不在树里：toolkit/devices/severity/tests"
+"symbols" = "本设备 tests 目录为空或不在树里：toolkit/devices/symbols/tests"
+"terms" = "本设备 tests 目录为空或不在树里：toolkit/devices/terms/tests"
+"transcriber" = "本设备 tests 目录为空或不在树里：toolkit/devices/transcriber/tests"
+"type-negatives" = "本设备 tests 目录为空或不在树里：toolkit/devices/type-negatives/tests"
+"view" = "本设备 tests 目录为空或不在树里：toolkit/devices/view/tests"
+"witness" = "本设备 tests 目录为空或不在树里：toolkit/devices/witness/tests"

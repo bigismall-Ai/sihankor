@@ -1,0 +1,50 @@
+# 设备卡草稿：decision-claim-golden-decode（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "decision-claim-golden-decode"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "Independent, standard-library-only CCR v0.4 golden decoder."
+
+inputs = [
+  { name = "artifacts", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "case", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "claims-root", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "decision-claim-golden-decode", kind = "cli", path = "toolkit/devices/decision-claim-golden-decode/src/decision_claim_golden_decode.py", invocation = "script", module = "decision_claim_golden_decode", pythonpath_root = "toolkit/devices/decision-claim-golden-decode/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/decision-claim-golden-decode/src python3 -m unittest discover -s toolkit/devices/decision-claim-golden-decode/tests"
+card = "toolkit/devices/decision-claim-golden-decode/card.toml"
+spec = "toolkit/devices/decision-claim-golden-decode/SPEC.md"
+src = "toolkit/devices/decision-claim-golden-decode/src"
+tests = "toolkit/devices/decision-claim-golden-decode/tests"
+spec_id = "SIH-SPEC-toolkit-decision-claim-golden-decode@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

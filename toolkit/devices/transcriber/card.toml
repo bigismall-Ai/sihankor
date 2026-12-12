@@ -1,0 +1,55 @@
+# 设备卡草稿：transcriber（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+# 无验收面：tests 目录缺／空
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "transcriber"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "誊写员（transcriber）v1——口述文本机械誊成材料断言草稿，人点头落册，人签转正。"
+
+inputs = [
+  { name = "by", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "check", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "commit", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "out", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "sign", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "to", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/transcriber/src/transcriber.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "transcriber", kind = "cli", path = "toolkit/devices/transcriber/src/transcriber.py", invocation = "script", module = "transcriber", pythonpath_root = "toolkit/devices/transcriber/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/transcriber/src python3 -m unittest discover -s toolkit/devices/transcriber/tests"
+card = "toolkit/devices/transcriber/card.toml"
+spec = "toolkit/devices/transcriber/SPEC.md"
+src = "toolkit/devices/transcriber/src"
+tests = "toolkit/devices/transcriber/tests"
+spec_id = "SIH-SPEC-toolkit-transcriber@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

@@ -1,0 +1,46 @@
+# 设备卡草稿：failure-set（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+# 库件：无命令行入口（entrypoints 为空，照实）
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "failure-set"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "库件：无命令行入口"
+
+inputs = [
+]
+
+outputs = [
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+]
+
+entrypoints = [
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/failure-set/src python3 -m unittest discover -s toolkit/devices/failure-set/tests"
+card = "toolkit/devices/failure-set/card.toml"
+spec = "toolkit/devices/failure-set/SPEC.md"
+src = "toolkit/devices/failure-set/src"
+tests = "toolkit/devices/failure-set/tests"
+spec_id = "SIH-SPEC-toolkit-failure-set@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：library；库件无命令行入口，责任句照实写。"]

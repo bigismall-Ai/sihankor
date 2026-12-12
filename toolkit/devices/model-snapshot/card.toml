@@ -1,0 +1,56 @@
+# 设备卡草稿：model-snapshot（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "model-snapshot"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "模型快照身份面（model-snapshot）——金丝雀探针指纹＋台账读面（P0-5，2026-12-01）。"
+
+inputs = [
+  { name = "api-key-env", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "base-url", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "endpoint", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "model", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "note", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "timeout-s", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/model-snapshot/src/model_snapshot.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "model-snapshot", kind = "cli", path = "toolkit/devices/model-snapshot/src/model_snapshot.py", invocation = "script", module = "model_snapshot", pythonpath_root = "toolkit/devices/model-snapshot/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/model-snapshot/src python3 -m unittest discover -s toolkit/devices/model-snapshot/tests"
+card = "toolkit/devices/model-snapshot/card.toml"
+spec = "toolkit/devices/model-snapshot/SPEC.md"
+src = "toolkit/devices/model-snapshot/src"
+tests = "toolkit/devices/model-snapshot/tests"
+spec_id = "SIH-SPEC-toolkit-model-snapshot@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

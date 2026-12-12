@@ -1,0 +1,56 @@
+# 设备卡草稿：redblue（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "redblue"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。"
+
+inputs = [
+  { name = "backend", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "cwd", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "model", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "out", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "task", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "timeout", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/redblue/src/redblue.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "redblue", kind = "cli", path = "toolkit/devices/redblue/src/redblue.py", invocation = "script", module = "redblue", pythonpath_root = "toolkit/devices/redblue/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/redblue/src python3 -m unittest discover -s toolkit/devices/redblue/tests"
+card = "toolkit/devices/redblue/card.toml"
+spec = "toolkit/devices/redblue/SPEC.md"
+src = "toolkit/devices/redblue/src"
+tests = "toolkit/devices/redblue/tests"
+spec_id = "SIH-SPEC-toolkit-redblue@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

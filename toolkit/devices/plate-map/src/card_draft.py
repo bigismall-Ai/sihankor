@@ -127,6 +127,8 @@ def draft_card(tree, dev: str, registry_rel: str | None = None,
         "draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。",
         "契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；"
         "输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。",
+        "sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，"
+        "不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。",
     ]
     entries, origin = entry_files(tree, dev, registry_rel, devices)
     flags: set[str] = set()
@@ -160,8 +162,8 @@ def draft_card(tree, dev: str, registry_rel: str | None = None,
     acceptance = ("env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=" + _j(base, "src")
                   + " python3 -m unittest discover -s " + tests_dir)
 
+    # sources 只收文件：门的必读检查按「件在树里」逐条核（目录不在其判据），tests 目录记在卡的 tests 键。
     sources = [{"path": ep["path"], "kind": "file", "role": "implementation"} for ep in entries]
-    sources.append({"path": tests_dir, "kind": "directory", "role": "fixtures"})
     entrypoints = [{"name": ep["name"], "kind": "cli", "path": ep["path"], "invocation": "script",
                     "module": ep["module"], "pythonpath_root": _j(base, "src")} for ep in entries]
 

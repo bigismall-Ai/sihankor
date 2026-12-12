@@ -1,0 +1,50 @@
+# 设备卡草稿：intent-chain（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+# 无验收面：tests 目录缺／空
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "intent-chain"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "意图链 v0（intent_chain）——识别机器的可执行件（裁定 intent-chain-v0）。"
+
+inputs = [
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/intent-chain/src/intent_chain.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "intent-chain", kind = "cli", path = "toolkit/devices/intent-chain/src/intent_chain.py", invocation = "script", module = "intent_chain", pythonpath_root = "toolkit/devices/intent-chain/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/intent-chain/src python3 -m unittest discover -s toolkit/devices/intent-chain/tests"
+card = "toolkit/devices/intent-chain/card.toml"
+spec = "toolkit/devices/intent-chain/SPEC.md"
+src = "toolkit/devices/intent-chain/src"
+tests = "toolkit/devices/intent-chain/tests"
+spec_id = "SIH-SPEC-toolkit-intent-chain@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

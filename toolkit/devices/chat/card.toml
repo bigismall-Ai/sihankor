@@ -1,0 +1,69 @@
+# 设备卡草稿：chat（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+# 无验收面：tests 目录缺／空
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "chat"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→LLM/本地四件套真拆解出锚点＋判同塔去重（canon 同文照 canon、近邻走塔分，塔判异才问交叉、三格合并 same/contra/unrelated——admit＝格 same）＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活（真改文件真跑检查）；历史与已否跨会话持久（state/chat-memory/chat-memory.toml）；流＝会话账投影；自主档位三档（guided 引导两停／semi 半自主一停／auto 全自主零停到交付卡，缺省 guided，退人五触发任何档照停）；问句分流批：意图先判 task|question（判官独立批：判官＝独立岗位——llm 拆解席共用一次调用 llm-shared、deep/scripted 拆解席判官自发一次独立调用 llm-solo〔chat-router 记名〕，LLM 缺席才退句末问号启发且缺席原因如实入事件），问句走答问路径出答问卡不出任务不出锚点，检查执法按落点扩展名选型、τ 纠偏留痕（tau_corrected）不判红不重试；本地四件套拆解接线批：--decomposer deep＝FT-9A 填卡器本地拆解（零 token 断网可用），判同塔补双席位（c7＋c7x5，CRITERIA-C7X5 冻结合并式：塔判同→同义、塔判异→交叉分格相反/不相关——判同塔换装批 2026-10-28 塔席换 c7-sib4ABC int8_pc），质检闸 ft10dv2 拒复述（INT-08 树良构）——全程本地。"
+
+inputs = [
+  { name = "decomposer", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "host", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "live", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "mode", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "plain", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "port", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "width", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "worker", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "workspace", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/chat/src/chat_entry.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/chat/src/chat_web.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/chat/src/chat_tower_runner.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/chat/src/chat_fill_runner.py", kind = "file", role = "implementation" },
+  { path = "toolkit/devices/chat/src/chat_judge_runner.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "chat-entry", kind = "cli", path = "toolkit/devices/chat/src/chat_entry.py", invocation = "script", module = "chat_entry", pythonpath_root = "toolkit/devices/chat/src" },
+  { name = "chat-web", kind = "cli", path = "toolkit/devices/chat/src/chat_web.py", invocation = "script", module = "chat_web", pythonpath_root = "toolkit/devices/chat/src" },
+  { name = "chat-tower-runner", kind = "cli", path = "toolkit/devices/chat/src/chat_tower_runner.py", invocation = "script", module = "chat_tower_runner", pythonpath_root = "toolkit/devices/chat/src" },
+  { name = "chat-fill-runner", kind = "cli", path = "toolkit/devices/chat/src/chat_fill_runner.py", invocation = "script", module = "chat_fill_runner", pythonpath_root = "toolkit/devices/chat/src" },
+  { name = "chat-judge-runner", kind = "cli", path = "toolkit/devices/chat/src/chat_judge_runner.py", invocation = "script", module = "chat_judge_runner", pythonpath_root = "toolkit/devices/chat/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/chat/src python3 -m unittest discover -s toolkit/devices/chat/tests"
+card = "toolkit/devices/chat/card.toml"
+spec = "toolkit/devices/chat/SPEC.md"
+src = "toolkit/devices/chat/src"
+tests = "toolkit/devices/chat/tests"
+spec_id = "SIH-SPEC-toolkit-chat@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]

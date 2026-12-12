@@ -1,0 +1,56 @@
+# 设备卡草稿：evolution（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
+schema = "architecture-prep/device-card@2"
+draft = "draft@78005f88"
+baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
+production_consumer = false
+closed_keys = true
+device_id = "evolution"
+owner_context = "toolkit"
+stage = "legacy"
+responsibility = "触发器（evolution）——巡检二级制＋优先级仲裁＋容量阀＋涉法只建议＋idle 合法态。"
+
+inputs = [
+  { name = "branch", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "deadline", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "interval", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "kind", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "payload-ref", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "source-ref", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+]
+
+outputs = [
+  { name = "result", kind = "stdout", contract = "tool-result-json@1" },
+  { name = "exit-code", kind = "exit-code" },
+]
+
+exit_codes = [
+  { code = 0, meaning = "ok/skip" },
+  { code = 1, meaning = "violation（判据有红）" },
+  { code = 2, meaning = "usage/tool error（含异常——异常一律红）" },
+]
+
+sources = [
+  { path = "toolkit/devices/evolution/src/evolution.py", kind = "file", role = "implementation" },
+]
+
+entrypoints = [
+  { name = "evolution", kind = "cli", path = "toolkit/devices/evolution/src/evolution.py", invocation = "script", module = "evolution", pythonpath_root = "toolkit/devices/evolution/src" },
+]
+
+depends_on = [
+]
+
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/evolution/src python3 -m unittest discover -s toolkit/devices/evolution/tests"
+card = "toolkit/devices/evolution/card.toml"
+spec = "toolkit/devices/evolution/SPEC.md"
+src = "toolkit/devices/evolution/src"
+tests = "toolkit/devices/evolution/tests"
+spec_id = "SIH-SPEC-toolkit-evolution@draft"
+lifecycle = "source"
+compat_until = "P6"
+notes = ["起草来源：cli-registry；责任句取自 core/law/cli-registry.toml 的 usage 全句。"]
