@@ -1,4 +1,4 @@
-<!-- source: ledger@fd8ee5fe17554f22 -->
+<!-- source: ledger@c9c68ddfb887507c -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -287,6 +287,12 @@
 - SGN-05｜证据七件合取门｜alpha_normalized｜`∀ e ∈ sgn_EvidenceEvents . sgn.signed(e) → (∀ i ∈ sgn_EvidenceItems . sgn.ok(e, i))`｜人话：证据签要落账，七件必须逐件都过。｜公理：AX-PAIRING｜回指：←M-304
 - SGN-06｜热集必有处置｜alpha_normalized｜`∀ h ∈ sgn_Hot . sgn.disp(h) ∈ sgn_Actions`｜人话：包内热集每条都要有处置，处置必为三值之一。｜公理：AX-LEX｜回指：←M-305
 - SGN-07｜四类禁区不代签｜alpha_normalized｜`∀ x ∈ sgn_Forbidden . ¬ sgn.delegated(x)`｜人话：四类禁区永远不许代签，范围授权也越不过。｜公理：AX-LEX｜回指：←M-306
+- SHP-01｜上限齐备·越界即杀｜alpha_normalized｜`(∀ p ∈ shp_Policies . shp.limits_ok(p) ⟺ (shp.five_keys(p) ∧ shp.all_positive(p))) ∧ (∀ r ∈ shp_Runs . ∀ p ∈ shp_Policies . shp.exceeds(r, p) → shp.killed(r))`｜人话：〔缺〕｜公理：｜回指：←M-313
+- SHP-02｜平台矩阵拒伪装｜alpha_normalized｜`∀ p ∈ shp_Policies . shp.platform_ok(p) ⟺ ((shp.backend_of(p) = shp_sandbox_exec ∨ shp.backend_of(p) = shp_bwrap) ∧ shp.available(shp.backend_of(p)))`｜人话：〔缺〕｜公理：｜回指：←M-314
+- SHP-03｜profile机械展开·末条命中｜alpha_normalized｜`∀ p ∈ shp_Policies . ∀ w ∈ shp_Workspaces . shp.profile_ok(p, w) ⟺ (shp.expanded(p, w) ∧ shp.law_write_denied(p, w) ∧ shp.home_read_denied(p) ∧ shp.network_denied(p))`｜人话：〔缺〕｜公理：｜回指：←M-315
+- SHP-04｜路径面四清单非空且绝对｜alpha_normalized｜`∀ p ∈ shp_Policies . shp.paths_ok(p) ⟺ (shp.nonempty(shp.denied_read_roots(p)) ∧ shp.nonempty(shp.temp_roots(p)) ∧ shp.all_absolute(shp.temp_roots(p)) ∧ shp.all_absolute(shp.write_allow_literals(p)) ∧ shp.nonempty(shp.immutable_law_regexes(p)))`｜人话：〔缺〕｜公理：｜回指：←M-316
+- SHP-05｜bwrap按册装配｜alpha_normalized｜`∀ p ∈ shp_Policies . ∀ w ∈ shp_Workspaces . shp.bwrap_ok(p, w) ⟺ (shp.unshared(shp.argv(p, w)) ∧ shp.rw_bound(shp.argv(p, w), w) ∧ shp.ro_bound(shp.argv(p, w)) ∧ shp.law_readonly(shp.argv(p, w)))`｜人话：〔缺〕｜公理：｜回指：←M-317
+- SHP-06｜两面分离｜alpha_normalized｜`∀ p ∈ shp_Policies . ∀ f ∈ shp_Faces . shp.face_ok(p, f) ⟺ ((f = shp_model → shp.in_sandbox(p, f)) ∧ (f = shp_accept → (¬ shp.in_sandbox(p, f) ∧ shp.wall_clamped(p, f))))`｜人话：〔缺〕｜公理：｜回指：←M-318
 - THM-01｜一涨一落｜alpha_normalized｜`dag(G) → (count(flow.all(x)) + count(ebb.all(x)) = 2 * count(edge.all(closure(G, x))) ∧ ∀ u . u ∈ closure(G, x) → recompute_count(u) ≤ 1)`｜人话：各走一趟就到头，不会停不下来。｜公理：AX-PAIRING、AX-HASH｜回指：←M-069
 - THM-02｜增量即全量｜alpha_normalized｜`object_state(tide.run(x)) = object_state(full(x))`｜人话：增量算完等于从头全算。｜公理：AX-HASH｜回指：←M-070
 - THM-03｜失败的潮无痕｜alpha_normalized｜`(¬closed.test(x) → hash(serialize(L_after(x))) = hash(serialize(L_before(x)))) ∧ stale.value(x) = derived_value(gloss_of(x), version_of(x))`｜人话：失败的潮不留账，陈旧是算出来的。｜公理：AX-APPEND、AX-GLOSS｜回指：←M-071

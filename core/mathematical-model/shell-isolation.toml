@@ -1,0 +1,55 @@
+# 模型 shell 隔离（沙箱上限、平台矩阵、profile 展开、路径面、bwrap 装配、两面分离）——判据住 core/law/shell-isolation-policy.toml。
+# 来历：清黄批第二批（R36-Y2）把 shell-isolation-policy 的六个黄牌判据段转成法条锚；六段在
+#   engine/runtime/sihruntime/shell_sandbox.py 与 devices.py 有顶层执法点，在盘上有行为钉。
+# 本册只写「代码已在执行」的性质；SHP-05（Linux bwrap argv）Linux 侧零行为钉，如实记在登记册 note。
+
+[model]
+name = "shell-isolation"
+
+# ── SHP-01 上限齐备·越界即杀（对应 shell-isolation-policy/limits）────────────
+[[formula]]
+fact_id = "SHP-01"
+semantic_label = "上限齐备·越界即杀"
+expression = "(∀ p ∈ shp_Policies . shp.limits_ok(p) ⟺ (shp.five_keys(p) ∧ shp.all_positive(p))) ∧ (∀ r ∈ shp_Runs . ∀ p ∈ shp_Policies . shp.exceeds(r, p) → shp.killed(r))"
+gloss = "册可装⟺五键齐且全为正整数（缺一／非正即拒载）；跑合界⟺内存／进程数／输出体积／墙钟任一越界即杀整组并如实报超限项名，CPU 由 rlimit 收口。"
+axiom_context = []
+
+# ── SHP-02 平台矩阵拒伪装（对应 shell-isolation-policy/platforms）────────────
+[[formula]]
+fact_id = "SHP-02"
+semantic_label = "平台矩阵拒伪装"
+expression = "∀ p ∈ shp_Policies . shp.platform_ok(p) ⟺ ((shp.backend_of(p) = shp_sandbox_exec ∨ shp.backend_of(p) = shp_bwrap) ∧ shp.available(shp.backend_of(p)))"
+gloss = "只有「macOS→sandbox-exec／Linux→bwrap 且该后端在盘可用」才放行模型 shell；其它平台与其它后端名一律拒（不伪装支持、不降级到裸 shell）。"
+axiom_context = []
+
+# ── SHP-03 profile 机械展开·末条命中（对应 shell-isolation-policy/profiles）──
+[[formula]]
+fact_id = "SHP-03"
+semantic_label = "profile机械展开·末条命中"
+expression = "∀ p ∈ shp_Policies . ∀ w ∈ shp_Workspaces . shp.profile_ok(p, w) ⟺ (shp.expanded(p, w) ∧ shp.law_write_denied(p, w) ∧ shp.home_read_denied(p) ∧ shp.network_denied(p))"
+gloss = "profile＝册内模板逐占位符展开（码只拼不改判据）；展开后必须同时含四件：占位符全替换、法源根写禁子句在后、家目录树禁读、默认禁网。"
+axiom_context = []
+
+# ── SHP-04 路径面四清单非空且绝对（对应 shell-isolation-policy/paths）────────
+[[formula]]
+fact_id = "SHP-04"
+semantic_label = "路径面四清单非空且绝对"
+expression = "∀ p ∈ shp_Policies . shp.paths_ok(p) ⟺ (shp.nonempty(shp.denied_read_roots(p)) ∧ shp.nonempty(shp.temp_roots(p)) ∧ shp.all_absolute(shp.temp_roots(p)) ∧ shp.all_absolute(shp.write_allow_literals(p)) ∧ shp.nonempty(shp.immutable_law_regexes(p)))"
+gloss = "禁读根／临时可写根／字面量可写白名单三者非空，且路径项逐个是绝对路径；法源根写禁正则非空——四件缺一即整册拒载。"
+axiom_context = []
+
+# ── SHP-05 bwrap 按册装配（对应 shell-isolation-policy/backends）─────────────
+[[formula]]
+fact_id = "SHP-05"
+semantic_label = "bwrap按册装配"
+expression = "∀ p ∈ shp_Policies . ∀ w ∈ shp_Workspaces . shp.bwrap_ok(p, w) ⟺ (shp.unshared(shp.argv(p, w)) ∧ shp.rw_bound(shp.argv(p, w), w) ∧ shp.ro_bound(shp.argv(p, w)) ∧ shp.law_readonly(shp.argv(p, w)))"
+gloss = "Linux 后端 argv 必须同时具备：命名空间全断（蕴含断网）、系统面只读绑定、工作区与临时目录可写绑定、法源根只读绑定——后者排在可写绑定之后，故册在箱内不可改。"
+axiom_context = []
+
+# ── SHP-06 两面分离（对应 shell-isolation-policy/faces）──────────────────────
+[[formula]]
+fact_id = "SHP-06"
+semantic_label = "两面分离"
+expression = "∀ p ∈ shp_Policies . ∀ f ∈ shp_Faces . shp.face_ok(p, f) ⟺ ((f = shp_model → shp.in_sandbox(p, f)) ∧ (f = shp_accept → (¬ shp.in_sandbox(p, f) ∧ shp.wall_clamped(p, f))))"
+gloss = "模型面必进 OS 级沙箱；验收面不套模型沙箱（封口包线的法定冻结件），但墙钟钳与验收白名单环境照旧——两套策略不许互串。"
+axiom_context = []

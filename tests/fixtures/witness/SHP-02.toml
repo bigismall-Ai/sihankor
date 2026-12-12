@@ -1,0 +1,45 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-02-a"
+fact = "SHP-02"
+expected = true
+note = "正例：Linux 平台名与 bwrap 后端相符且在盘可用，平台面放行。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_sandbox_exec = "sandbox-exec"
+shp_bwrap = "bwrap"
+[[case.fn]]
+name = "shp.platform_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.backend_of"
+args = ["p1"]
+value = "bwrap"
+[[case.fn]]
+name = "shp.available"
+args = ["bwrap"]
+value = true
+
+[[case]]
+id = "C-SHP-02-b"
+fact = "SHP-02"
+expected = false
+note = "反例：后端名不在矩阵却仍标放行——伪装支持。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_sandbox_exec = "sandbox-exec"
+shp_bwrap = "bwrap"
+[[case.fn]]
+name = "shp.platform_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.backend_of"
+args = ["p1"]
+value = "bare"
+[[case.fn]]
+name = "shp.available"
+args = ["bare"]
+value = true

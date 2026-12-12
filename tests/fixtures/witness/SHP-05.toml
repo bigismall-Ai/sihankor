@@ -1,0 +1,67 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-05-a"
+fact = "SHP-05"
+expected = true
+note = "正例：argv 全断、系统面只读、工作区可写、法源根只读在后，bwrap 装配合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Workspaces = ["w1"]
+[[case.fn]]
+name = "shp.bwrap_ok"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.argv"
+args = ["p1", "w1"]
+value = ["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--ro-bind", "/law"]
+[[case.fn]]
+name = "shp.unshared"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--ro-bind", "/law"]]
+value = true
+[[case.fn]]
+name = "shp.rw_bound"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--ro-bind", "/law"], "w1"]
+value = true
+[[case.fn]]
+name = "shp.ro_bound"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--ro-bind", "/law"]]
+value = true
+[[case.fn]]
+name = "shp.law_readonly"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--ro-bind", "/law"]]
+value = true
+
+[[case]]
+id = "C-SHP-05-b"
+fact = "SHP-05"
+expected = false
+note = "反例：法源根只读绑定缺位（册在箱内可改）却仍标合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Workspaces = ["w1"]
+[[case.fn]]
+name = "shp.bwrap_ok"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.argv"
+args = ["p1", "w1"]
+value = ["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--bind", "/law"]
+[[case.fn]]
+name = "shp.unshared"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--bind", "/law"]]
+value = true
+[[case.fn]]
+name = "shp.rw_bound"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--bind", "/law"], "w1"]
+value = true
+[[case.fn]]
+name = "shp.ro_bound"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--bind", "/law"]]
+value = true
+[[case.fn]]
+name = "shp.law_readonly"
+args = [["--unshare-all", "--ro-bind", "/usr", "--bind", "/ws", "--bind", "/law"]]
+value = false

@@ -2774,3 +2774,59 @@ note = "升级线三触发取或：材料触碰法源路径前缀、低置信且
 enforcers = ["engine/runtime/sihruntime/merge_reviewer.py:check_escalate", "engine/runtime/sihruntime/merge_reviewer.py:load_policy"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# 清黄批第二批（R36-Y2）：shell-isolation-policy 执法登记条目（原草稿照落地）。
+
+[[entry]]
+fact_id = "SHP-01"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "上限齐备·越界即杀：五键缺一／非整数／非正即整册拒载（失败关闭，不猜不降级）；跑时内存／进程数／输出体积／墙钟任一越界即杀整组并报超限项名，CPU 交 rlimit 收口。执法点＝shell_sandbox.py:_validate（L78，五键逐键整数且为正）＋policy_limits（L154，兆字节换字节、码内零字面量）＋run_sandboxed（L497，溢出／组进程数／组 RSS／墙钟四核，收尾再以 ru_maxrss 与总字节复核）＋devices.py:background_job（L3912，后台作业同册同核）；行为钉＝test_shell_isolation.py::ShellIsolationTest::test_broken_policy_fails_closed（L169）／test_memory_limit_enforced（L135）／test_memory_limit_positive_control_allocation_succeeds（L141，正对照）／test_cpu_limit_enforced（L149）／test_process_count_limit_enforced（L154）／test_output_size_limit_enforced（L158）／test_background_job_sandboxed_and_output_capped（L231）"
+enforcers = ["engine/runtime/sihruntime/shell_sandbox.py:_validate", "engine/runtime/sihruntime/shell_sandbox.py:policy_limits", "engine/runtime/sihruntime/shell_sandbox.py:run_sandboxed", "engine/runtime/sihruntime/devices.py:background_job"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SHP-02"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "平台矩阵拒伪装：只认 macOS→sandbox-exec、Linux→bwrap；平台不在矩阵、后端名不符、后端可执行不在盘＝拒模型 shell，不回退裸 shell、不伪装支持。执法点＝shell_sandbox.py:build_plan（L362，darwin／linux 两臂逐项核名与核可执行，其余平台抛错）＋load_policy（L136，[platforms] 缺段即拒）；行为钉＝test_shell_isolation.py::ShellIsolationTest::test_unsupported_platform_refuses（L174）／test_sandbox_unavailable_fails_closed（L162）／test_workspace_command_passes_with_sandbox_face（L67，回执沙箱面后端限两值）"
+enforcers = ["engine/runtime/sihruntime/shell_sandbox.py:build_plan", "engine/runtime/sihruntime/shell_sandbox.py:load_policy"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SHP-03"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "profile 机械展开·末条命中：模板与占位符全在册，码只做字符串替换；展开后法源根写禁子句排在工作区放行之后、家目录树禁读、默认禁网，禁读根追加在末尾。执法点＝shell_sandbox.py:_macos_profile（L269，逐占位符替换＋禁读根追加）＋_law_deny_clauses（L295，册根／工作区册／现读册件三处写禁）＋build_plan（L362）；行为钉＝test_shell_isolation.py::ShellIsolationTest::test_network_denied_by_default（L128，断言 profile 含禁网条款）／test_law_policy_write_rejected（L196）／test_law_policy_delete_rejected（L204）／test_workspace_law_dir_write_rejected（L213）／test_secret_boundary.py::SecretBoundaryTest::test_08_sandbox_denies_host_private_tree（L194，断言禁读子句与家目录树在面）"
+enforcers = ["engine/runtime/sihruntime/shell_sandbox.py:_macos_profile", "engine/runtime/sihruntime/shell_sandbox.py:_law_deny_clauses", "engine/runtime/sihruntime/shell_sandbox.py:build_plan"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SHP-04"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "路径面四清单非空且绝对：禁读根／临时可写根非空且逐个绝对路径；字面量可写白名单非空且逐个绝对路径（保住 2>/dev/null 这类习语）；法源根写禁正则非空——四件缺一即整册拒载。执法点＝shell_sandbox.py:_validate（L78，四清单逐个非空与绝对路径校验）＋_subpath_clause（L215，非绝对者跳过不拼）＋_literal_clause（L226）＋_law_deny_clauses（L295，正则逐条入子句）；行为钉＝test_shell_isolation.py::ShellIsolationTest::test_broken_policy_fails_closed（L169，缺段即拒）／test_dev_null_write_allowed（L224，字面量白名单生效）／test_law_policy_write_rejected（L196，正则护住真身册）"
+enforcers = ["engine/runtime/sihruntime/shell_sandbox.py:_validate", "engine/runtime/sihruntime/shell_sandbox.py:_subpath_clause", "engine/runtime/sihruntime/shell_sandbox.py:_literal_clause", "engine/runtime/sihruntime/shell_sandbox.py:_law_deny_clauses"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SHP-05"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "bwrap 按册装配：命名空间全断（蕴涵断网）、系统面只读绑定、工作区与临时目录可写绑定、法源根只读绑定排在可写绑定之后（册在箱内不可改）；缺目录者跳过、不因缺目录拒载。执法点＝shell_sandbox.py:_bwrap_argv（L310，逐段拼 argv 并按序施加绑定）＋build_plan（L362，linux 臂核名与核可执行）。诚实项：Linux 侧 argv 在盘零行为钉（现有考题只在 macOS 真跑；secret_boundary 的 profile 面考题亦走 macOS 臂），故本条只有执法点、无行为钉——升格须先补 Linux 真跑钉。"
+enforcers = ["engine/runtime/sihruntime/shell_sandbox.py:_bwrap_argv", "engine/runtime/sihruntime/shell_sandbox.py:build_plan"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "SHP-06"
+book = "shell-isolation.toml"
+status = "pure_law"
+note = "两面分离：模型面（inherit_env=False）进 OS 级沙箱；验收面（inherit_env=True）不套模型沙箱，但仍走验收白名单环境与墙钟钳——两套策略不互串。注：[faces] 是边界复述段（装载不验），机械执法落在 shell 的 inherit_env 分支。执法点＝devices.py:shell（L3595，两面分支：模型面走 run_sandboxed、验收面走白名单环境＋钳顶）＋shell_sandbox.py:run_sandboxed（L497，墙钟取请求与册顶的小值）＋rlimit_preexec（L431）；行为钉＝test_shell_isolation.py::ShellIsolationTest::test_accept_face_still_runs（L183，断言验收面沙箱面为空）／test_accept_face_not_blocked_by_sandbox_unavailable（L189）／test_shell_jail.py::TestShellJail::test_accept_face_exempt（L25）"
+enforcers = ["engine/runtime/sihruntime/devices.py:shell", "engine/runtime/sihruntime/shell_sandbox.py:run_sandboxed", "engine/runtime/sihruntime/shell_sandbox.py:rlimit_preexec"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"

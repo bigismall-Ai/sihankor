@@ -9097,3 +9097,372 @@ name = "Mr_OverLine"
 type = "count"
 facts = ["MRV-06"]
 note = "行数阈值（政策件 [escalate_triggers].diff_over_line；留空＝不启用，此处取 0 表未设）（R36-Y2 清黄批）"
+
+# ── shell-isolation 新符号与自由变量（清黄批第二批 R36-Y2）────────────────
+
+[[symbol]]
+name = "shp.limits_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "上限段可装载（五键齐且全为正）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.five_keys"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "五上限键齐备（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.all_positive"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "五上限值全为正整数（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.exceeds"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "某次运行越过某册的上限（运行、册）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.killed"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "超限运行被杀组并报资源错（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.platform_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "平台矩阵放行模型 shell（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.backend_of"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "册内某平台字面量对应的后端名（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.available"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "后端可执行在盘可用（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.profile_ok"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "profile 展开合格（册、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.expanded"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "模板占位符全替换（册、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.law_write_denied"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "法源根写禁子句在后（册、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.home_read_denied"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "家目录树禁读（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.network_denied"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "默认禁网条款在册（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.paths_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "路径面四清单合格（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.nonempty"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "清单非空（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.all_absolute"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "清单内逐项为绝对路径（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.denied_read_roots"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "册内禁读根清单（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.temp_roots"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "册内临时可写根清单（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.write_allow_literals"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "册内字面量可写白名单（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.immutable_law_regexes"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set id"
+term = ""
+note = "册内法源根写禁正则清单（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.bwrap_ok"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "bwrap argv 装配合格（册、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.argv"
+kind = "function"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id -> set id"
+term = ""
+note = "按册装配出的后端 argv（册、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.unshared"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "argv 带命名空间全断（蕴涵断网）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.rw_bound"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id -> id"
+term = ""
+note = "工作区与临时目录可写绑定（argv、工作区）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.ro_bound"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "系统面只读绑定（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.law_readonly"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "法源根只读绑定且在可写绑定之后（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.face_ok"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "两面边界合格（册、面）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.in_sandbox"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "某面进 OS 级沙箱（册、面）（R36-Y2 清黄批）"
+
+[[symbol]]
+name = "shp.wall_clamped"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "某面受墙钟钳（册、面）（R36-Y2 清黄批）"
+
+[[freevar]]
+name = "shp_Policies"
+type = "set id"
+facts = ["SHP-01", "SHP-02", "SHP-03", "SHP-04", "SHP-05", "SHP-06"]
+note = "政策件集合（量词域）"
+
+[[freevar]]
+name = "shp_Runs"
+type = "set id"
+facts = ["SHP-01"]
+note = "沙箱内运行记录集合（量词域）"
+
+[[freevar]]
+name = "shp_Workspaces"
+type = "set id"
+facts = ["SHP-03", "SHP-05"]
+note = "工作区集合（量词域）"
+
+[[freevar]]
+name = "shp_Faces"
+type = "set id"
+facts = ["SHP-06"]
+note = "执行面集合（量词域）"
+
+[[freevar]]
+name = "shp_sandbox_exec"
+type = "id"
+facts = ["SHP-02"]
+note = "后端名常量·macOS sandbox-exec"
+
+[[freevar]]
+name = "shp_bwrap"
+type = "id"
+facts = ["SHP-02"]
+note = "后端名常量·Linux bwrap"
+
+[[freevar]]
+name = "shp_model"
+type = "id"
+facts = ["SHP-06"]
+note = "面常量·模型面"
+
+[[freevar]]
+name = "shp_accept"
+type = "id"
+facts = ["SHP-06"]
+note = "面常量·验收面"

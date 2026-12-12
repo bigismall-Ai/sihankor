@@ -1037,44 +1037,50 @@ reason = "先码后法候补数学模型：政策件〈severe-testing〉判据�
 [[unit]]
 name = "shell-isolation-policy/limits"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈limits〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-01"
+since = "2026-12-12"
 
 [[unit]]
 name = "shell-isolation-policy/platforms"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈platforms〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-02"
+since = "2026-12-12"
 
 [[unit]]
 name = "shell-isolation-policy/profiles"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈profiles〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-03"
+since = "2026-12-12"
 
 [[unit]]
 name = "shell-isolation-policy/paths"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈paths〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-04"
+since = "2026-12-12"
 
 [[unit]]
 name = "shell-isolation-policy/backends"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈backends〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-05"
+since = "2026-12-12"
 
 [[unit]]
 name = "shell-isolation-policy/faces"
 kind = "policy"
-coverage = "provisional"
-since = "2026-12-01"
-reason = "先码后法候补数学模型：政策件〈shell-isolation-policy〉判据段〈faces〉在执法登记册无在册数学模型锚"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-06"
+since = "2026-12-12"
 
 [[unit]]
 name = "signoff-policy/change_kinds"
@@ -3418,4 +3424,108 @@ kind = "engine"
 coverage = "modeled"
 anchor = "fact"
 fact_id = "MRV-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_validate"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:policy_limits"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:run_sandboxed"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:background_job"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-01"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:build_plan"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:load_policy"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-02"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_macos_profile"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_law_deny_clauses"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-03"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_subpath_clause"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_literal_clause"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-04"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:_bwrap_argv"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-05"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:shell"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-06"
+since = "2026-12-12"
+
+[[unit]]
+name = "engine/runtime/sihruntime/shell_sandbox.py:rlimit_preexec"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "SHP-06"
 since = "2026-12-12"

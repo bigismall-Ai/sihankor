@@ -1,0 +1,59 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-03-a"
+fact = "SHP-03"
+expected = true
+note = "正例：占位符全替换、法源根写禁在后、家目录禁读、默认禁网，profile 合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Workspaces = ["w1"]
+[[case.fn]]
+name = "shp.profile_ok"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.expanded"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.law_write_denied"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.home_read_denied"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.network_denied"
+args = ["p1"]
+value = true
+
+[[case]]
+id = "C-SHP-03-b"
+fact = "SHP-03"
+expected = false
+note = "反例：禁网条款缺位却仍标合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Workspaces = ["w1"]
+[[case.fn]]
+name = "shp.profile_ok"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.expanded"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.law_write_denied"
+args = ["p1", "w1"]
+value = true
+[[case.fn]]
+name = "shp.home_read_denied"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.network_denied"
+args = ["p1"]
+value = false

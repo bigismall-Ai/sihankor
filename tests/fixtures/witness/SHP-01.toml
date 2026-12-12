@@ -1,0 +1,59 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-01-a"
+fact = "SHP-01"
+expected = true
+note = "正例：五键齐且全正，跑未越界不被杀，上限面合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Runs = ["r1"]
+[[case.fn]]
+name = "shp.limits_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.five_keys"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.all_positive"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.exceeds"
+args = ["r1", "p1"]
+value = false
+[[case.fn]]
+name = "shp.killed"
+args = ["r1"]
+value = false
+
+[[case]]
+id = "C-SHP-01-b"
+fact = "SHP-01"
+expected = false
+note = "反例：缺一键却仍标可装——不合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Runs = ["r1"]
+[[case.fn]]
+name = "shp.limits_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.five_keys"
+args = ["p1"]
+value = false
+[[case.fn]]
+name = "shp.all_positive"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.exceeds"
+args = ["r1", "p1"]
+value = false
+[[case.fn]]
+name = "shp.killed"
+args = ["r1"]
+value = false

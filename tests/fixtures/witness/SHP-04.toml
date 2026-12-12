@@ -1,0 +1,97 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-04-a"
+fact = "SHP-04"
+expected = true
+note = "正例：四清单非空且路径项全为绝对路径，路径面合形。"
+[case.assign]
+shp_Policies = ["p1"]
+[[case.fn]]
+name = "shp.paths_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.denied_read_roots"
+args = ["p1"]
+value = ["/secret"]
+[[case.fn]]
+name = "shp.temp_roots"
+args = ["p1"]
+value = ["/tmp/ws"]
+[[case.fn]]
+name = "shp.write_allow_literals"
+args = ["p1"]
+value = ["/dev/null"]
+[[case.fn]]
+name = "shp.immutable_law_regexes"
+args = ["p1"]
+value = ["^/law"]
+[[case.fn]]
+name = "shp.nonempty"
+args = [["/secret"]]
+value = true
+[[case.fn]]
+name = "shp.nonempty"
+args = [["/tmp/ws"]]
+value = true
+[[case.fn]]
+name = "shp.all_absolute"
+args = [["/tmp/ws"]]
+value = true
+[[case.fn]]
+name = "shp.all_absolute"
+args = [["/dev/null"]]
+value = true
+[[case.fn]]
+name = "shp.nonempty"
+args = [["^/law"]]
+value = true
+
+[[case]]
+id = "C-SHP-04-b"
+fact = "SHP-04"
+expected = false
+note = "反例：临时可写根为空却仍标合形——面变形不许静默。"
+[case.assign]
+shp_Policies = ["p1"]
+[[case.fn]]
+name = "shp.paths_ok"
+args = ["p1"]
+value = true
+[[case.fn]]
+name = "shp.denied_read_roots"
+args = ["p1"]
+value = ["/secret"]
+[[case.fn]]
+name = "shp.temp_roots"
+args = ["p1"]
+value = []
+[[case.fn]]
+name = "shp.write_allow_literals"
+args = ["p1"]
+value = ["/dev/null"]
+[[case.fn]]
+name = "shp.immutable_law_regexes"
+args = ["p1"]
+value = ["^/law"]
+[[case.fn]]
+name = "shp.nonempty"
+args = [["/secret"]]
+value = true
+[[case.fn]]
+name = "shp.nonempty"
+args = [[]]
+value = false
+[[case.fn]]
+name = "shp.all_absolute"
+args = [[]]
+value = true
+[[case.fn]]
+name = "shp.all_absolute"
+args = [["/dev/null"]]
+value = true
+[[case.fn]]
+name = "shp.nonempty"
+args = [["^/law"]]
+value = true

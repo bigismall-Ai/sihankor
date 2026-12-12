@@ -1,0 +1,47 @@
+# 清黄批第二批（R36-Y2）见证夹具：正例＋反例，求值不短路。
+
+[[case]]
+id = "C-SHP-06-a"
+fact = "SHP-06"
+expected = true
+note = "正例：验收面不套模型沙箱、墙钟钳照旧，两面边界合形。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Faces = ["face-accept"]
+shp_model = "face-model"
+shp_accept = "face-accept"
+[[case.fn]]
+name = "shp.face_ok"
+args = ["p1", "face-accept"]
+value = true
+[[case.fn]]
+name = "shp.in_sandbox"
+args = ["p1", "face-accept"]
+value = false
+[[case.fn]]
+name = "shp.wall_clamped"
+args = ["p1", "face-accept"]
+value = true
+
+[[case]]
+id = "C-SHP-06-b"
+fact = "SHP-06"
+expected = false
+note = "反例：验收面被塞进模型沙箱却仍标合形——两面互串。"
+[case.assign]
+shp_Policies = ["p1"]
+shp_Faces = ["face-accept"]
+shp_model = "face-model"
+shp_accept = "face-accept"
+[[case.fn]]
+name = "shp.face_ok"
+args = ["p1", "face-accept"]
+value = true
+[[case.fn]]
+name = "shp.in_sandbox"
+args = ["p1", "face-accept"]
+value = true
+[[case.fn]]
+name = "shp.wall_clamped"
+args = ["p1", "face-accept"]
+value = true

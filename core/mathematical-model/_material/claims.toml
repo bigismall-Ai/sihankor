@@ -2241,3 +2241,45 @@ text = "升级线三触发取或：材料触碰法源路径前缀、低置信且
 terms = []
 disposition = "derived"
 derived_to = ["MRV-06"]
+
+[[claim]]
+id = "M-313"
+text = "上限齐备·越界即杀：五键缺一／非整数／非正即整册拒载；跑时内存／进程数／输出体积／墙钟任一越界即杀整组并报超限项名。执法点＝shell_sandbox.py 的 _validate／policy_limits／run_sandboxed 与 devices.py 的 background_job；行为钉＝test_shell_isolation.py 的 test_broken_policy_fails_closed／test_memory_limit_enforced／test_cpu_limit_enforced／test_process_count_limit_enforced／test_output_size_limit_enforced／test_background_job_sandboxed_and_output_capped。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-01"]
+
+[[claim]]
+id = "M-314"
+text = "平台矩阵拒伪装：只认 macOS→sandbox-exec、Linux→bwrap；平台不在矩阵、后端名不符、后端可执行不在盘即拒，不回退裸 shell。执法点＝shell_sandbox.py 的 build_plan／load_policy；行为钉＝test_shell_isolation.py 的 test_unsupported_platform_refuses／test_sandbox_unavailable_fails_closed／test_workspace_command_passes_with_sandbox_face。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-02"]
+
+[[claim]]
+id = "M-315"
+text = "profile 机械展开·末条命中：模板与占位符全在册，码只做字符串替换；展开后法源根写禁子句在后、家目录树禁读、默认禁网。执法点＝shell_sandbox.py 的 _macos_profile／_law_deny_clauses／build_plan；行为钉＝test_shell_isolation.py 的 test_network_denied_by_default／test_law_policy_write_rejected／test_law_policy_delete_rejected／test_workspace_law_dir_write_rejected／test_secret_boundary.py 的 test_08_sandbox_denies_host_private_tree。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-03"]
+
+[[claim]]
+id = "M-316"
+text = "路径面四清单非空且绝对：禁读根／临时可写根／字面量可写白名单非空且逐个绝对路径；法源根写禁正则非空——缺一即整册拒载。执法点＝shell_sandbox.py 的 _validate／_subpath_clause／_literal_clause／_law_deny_clauses；行为钉＝test_shell_isolation.py 的 test_broken_policy_fails_closed／test_dev_null_write_allowed／test_law_policy_write_rejected。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-04"]
+
+[[claim]]
+id = "M-317"
+text = "bwrap 按册装配：命名空间全断、系统面只读绑定、工作区与临时目录可写绑定、法源根只读绑定排在可写绑定之后。执法点＝shell_sandbox.py 的 _bwrap_argv／build_plan；诚实项＝Linux 侧 argv 零行为钉（现有考题只在 macOS 真跑）。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-05"]
+
+[[claim]]
+id = "M-318"
+text = "两面分离：模型面进 OS 级沙箱；验收面不套模型沙箱但仍走验收白名单环境与墙钟钳。执法点＝devices.py 的 shell／shell_sandbox.py 的 run_sandboxed／rlimit_preexec；行为钉＝test_shell_isolation.py 的 test_accept_face_still_runs／test_accept_face_not_blocked_by_sandbox_unavailable／test_shell_jail.py 的 test_accept_face_exempt。"
+terms = []
+disposition = "derived"
+derived_to = ["SHP-06"]
