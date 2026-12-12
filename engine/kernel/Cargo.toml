@@ -16,6 +16,10 @@ path = "src/bin/pcm.rs"
 name = "sihankor-kernel-parity"
 path = "src/bin/kernel-parity.rs"
 
+[[bin]]
+name = "sihankor-tla"
+path = "src/bin/sihankor-tla.rs"
+
 # 搬家后链验族 rust 本住测试树（与本 crate 并列的家），Cargo 自动发现只认
 # crate 内 tests/——显式给目标路径，链验族忠实性锚才跑得到 rust 本。
 [[test]]
