@@ -714,3 +714,12 @@ entry = "main"
 usage = "机械投影：把运行时的能力面／工具／法条／渲染策略／判据汇成一份手册。"
 in_gates = false
 note = "册外 CLI 登记（2026-12-10）：运行时手册投影（generate／--check／--out／--root），只读输入件、只出文本，不进门"
+
+[[cli]]
+name = "hardcoding-guard"
+path = "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py"
+import_name = "hardcoding_guard"
+entry = "main"
+usage = "硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比计数与字面集，涨／新件命中／同数替换即红；基线件须有人签。"
+in_gates = false
+note = "R36-HG3：用户裁定「硬编码要阻塞」；G1 修两处洞（同数替换、基线更新须人签）＋G2 基线重钉并人签后挂闸。"
