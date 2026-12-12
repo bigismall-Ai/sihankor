@@ -1,0 +1,33 @@
+# 指纹变更申报：R36-W 类型面修整批（ZCode 裁 R446）。
+# 依据：PGL-15／AGT-46 两条新法条定不了类型，令 ledger／agent-runtime 整册退 fallback；
+#       evidence 册 EVI-06..10 同样随本批入册后掉 fallback。修法只动类型面与取位：
+#       · AGT-46：content 上的新谓词 hand_edited（handwritten 仍住 id，类型不动）；
+#       · EVI-06：impl.form（id→form）／declared.val（content→content）；
+#       · EVI-07：delivered_ok／src.events／map.entries；
+#       · EVI-08：owner_live（吃锁）。
+# 只换读法与谓词名、不动判据语义；下游派生条身份随上游变，一并逐条申报。
+# 本件不挂空裁定指针（裁定由 ZCode 在页账形态下做）。
+
+[[rebase]]
+fact_id = "AGT-46"
+old = "si:edc6921456b4e2f2"
+new = "si:2b3e3116ffb3e02f"
+reason = "handwritten(out(r)) 类型不通（id 谓词套 content）：改 content 上的 hand_edited(out(r))，handwritten 的既有类型不动。"
+
+[[rebase]]
+fact_id = "EVI-06"
+old = "si:d814e6d17d3a66d8"
+new = "si:31ef9ec303bc4725"
+reason = "impl(r)=real 与谓词 impl（id）撞型、declared(c) 取值为谓词：改 impl.form(r)=real 与 declared.val(c)，并给 ready／zero_write／blocked／probes／measured 补类型。"
+
+[[rebase]]
+fact_id = "EVI-07"
+old = "si:8e961469c313ec48"
+new = "si:6e82add99317e9c4"
+reason = "delivered 返回 set claim 却居命题位、src／entries 的全局类型与本式用法不符：改 delivered_ok／src.events／map.entries（内容面）。"
+
+[[rebase]]
+fact_id = "EVI-08"
+old = "si:f5c8b5ac85ca64ba"
+new = "si:d7b435f9eb32839f"
+reason = "live(owner(lock(p))) 与 live（set claim）／owner（claim→id）撞型：改 owner_live(lock(p))（内容面谓词）。"

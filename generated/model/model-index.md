@@ -1,4 +1,4 @@
-<!-- source: ledger@2f6aafacaaa7247b -->
+<!-- source: ledger@d0dcda7bd152a932 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -44,7 +44,7 @@
 - AGT-43｜决策双向包含冗余｜alpha_normalized｜`decision.redundant(d1,d2) ⟺ decision.subsumes(d1,d2) ∧ decision.subsumes(d2,d1)`｜人话：两决策互相收纳者，即决策冗余；单向收纳不算。｜公理：AX-CANON-SUBSET｜回指：←M-257
 - AGT-44｜决策收纳｜alpha_normalized｜`decision.subsumes(d1,d2) ⟺ same_scope(d1,d2) ∧ precondition(d2) ⊆ precondition(d1) ∧ effects(d1) ⊆ effects(d2)`｜人话：同一作用域里，前决更窄、效果更小的决策被另一条收纳。｜公理：AX-CANON-SUBSET｜回指：←M-259
 - AGT-45｜并发硬上限｜alpha_normalized｜`active(l) ≤ limit(l)`｜人话：施工与调研各按 4+4 的槽位执法；槽满即拒，不排队、不静默超限。｜公理：AX-CANON-SUBSET｜回指：←M-263
-- AGT-46｜手册投影可复算｜alpha_normalized｜`∀ r . project(r) → (idempotent(r) ∧ (handwritten(out(r)) → hash(out(r)) ≠ hash(render(r))))`｜人话：手册投影同输入重渲必同字节，人改则哈希对不上。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-278
+- AGT-46｜手册投影可复算｜alpha_normalized｜`∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))`｜人话：手册投影同输入重渲必同字节，人改则哈希对不上。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-278
 - ANC-01｜锚点五元齐｜alpha_normalized｜`anchor.registered(z) ⟺ anchor.tau(z) ∧ anchor.sem(z) ∧ anchor.phi(z) ∧ anchor.eps(z) ∧ anchor.theta(z)`｜人话：锚点在册，当且仅当五个字段齐备。｜公理：AX-CANON-SUBSET｜回指：←M-145
 - ANC-02｜边携带契约｜alpha_normalized｜`anchor.link(e, x, y) → anchor.pre.on(e) ∧ anchor.post.on(e)`｜人话：链上相邻锚点的边，必带前置后置契约。｜公理：AX-CANON-SUBSET｜回指：←M-146
 - ANC-03｜逐边五查｜alpha_normalized｜`anchor.pass(e) ⟺ anchor.fits(e) ∧ anchor.pre.holds(e) ∧ anchor.post.holds(e) ∧ anchor.phi.ok(e) ∧ anchor.eps.ok(e)`｜人话：边上五查全过，这条边才算过关。｜公理：AX-CANON-SUBSET｜回指：←M-147
@@ -118,9 +118,9 @@
 - EVI-03｜状态只存引用｜alpha_normalized｜`evidence(state(z)) ⊆ refs(z)`｜人话：状态里的证据只存引用，不存正文。｜公理：AX-PAIRING、AX-HASH｜回指：←M-097
 - EVI-04｜验收吃证据｜alpha_normalized｜`passed(c) → ev(refs(gate(c)), gate(c)) = pass`｜人话：组件要过，门引用的证据必须判过；没有证据同样不得过。｜公理：AX-PAIRING、AX-HASH｜回指：←M-101
 - EVI-05｜凭据非伪证｜alpha_normalized｜`cited_pass(e) → (exec_form(e) = real ∧ output_match(e))`｜人话：被引作通过凭据的证据必真跑真对上。｜公理：AX-PAIRING、AX-HASH｜回指：←M-240
-- EVI-06｜就绪即真证｜alpha_normalized｜`ready(r) → (impl(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared(c)))`｜人话：就绪只认真凭据：真实现、独立零写、无阻塞、逐项实测等于声明。｜公理：AX-PAIRING、AX-HASH｜回指：←M-273
-- EVI-07｜交付据全｜alpha_normalized｜`delivered(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src(db) → (∃ m . m ∈ entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))`｜人话：交付成功即三据齐全；缺一即失败关闭回滚，原库不动。｜公理：AX-PAIRING、AX-HASH｜回指：←M-274
-- EVI-08｜探针无错即对表｜alpha_normalized｜`clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ live(owner(lock(p))))`｜人话：无错只在观测等于期望、轮锁被活进程持有时成立。｜公理：AX-PAIRING、AX-HASH｜回指：←M-275
+- EVI-06｜就绪即真证｜alpha_normalized｜`ready(r) → (impl.form(r) = real ∧ zero_write(r) ∧ ¬blocked(r) ∧ (∀ c . c ∈ probes(r) → measured(c) = declared.val(c)))`｜人话：就绪只认真凭据：真实现、独立零写、无阻塞、逐项实测等于声明。｜公理：AX-PAIRING、AX-HASH｜回指：←M-273
+- EVI-07｜交付据全｜alpha_normalized｜`delivered_ok(db) → (mapbytes(db) = regbytes(db) ∧ authref(db) = signoff(map(db)) ∧ (∀ e . e ∈ src.events(db) → (∃ m . m ∈ map.entries(map(db)) ∧ key(m) = key(e) ∧ (∀ m2 . m2 ∈ map.entries(map(db)) ∧ key(m2) = key(e) → m2 = m))))`｜人话：交付成功即三据齐全；缺一即失败关闭回滚，原库不动。｜公理：AX-PAIRING、AX-HASH｜回指：←M-274
+- EVI-08｜探针无错即对表｜alpha_normalized｜`clean(p) → (obs(p) = exp(p) ∧ held(lock(p)) ∧ owner_live(lock(p)))`｜人话：无错只在观测等于期望、轮锁被活进程持有时成立。｜公理：AX-PAIRING、AX-HASH｜回指：←M-275
 - EVI-09｜闸绿即全空｜alpha_normalized｜`∀ r . z7.green(r) ⟺ (∀ l . l ∈ z7_layers → count(z7.findings(r, l)) = 0)`｜人话：零密码学闸判绿，当且仅当五层扫描一例违例都没有。｜公理：AX-PAIRING、AX-HASH｜回指：←M-276
 - EVI-10｜金标逐字节｜alpha_normalized｜`∀ c . c ∈ Gdc → (gdc.canon(gdc.decode(c)) = gdc.bytes(c) ∧ gdc.decode(gdc.bytes(c)) = gdc.decode(c))`｜人话：金标每案独立解码再压回，必与金标字节逐字相同。｜公理：AX-PAIRING、AX-HASH｜回指：←M-277
 - GRA-01｜三族一张图｜alpha_normalized｜`G = G_imp ∪ G_orch ∪ G_prov`｜人话：三条链合成一张依赖图。｜公理：AX-CANON-SUBSET｜回指：←M-057

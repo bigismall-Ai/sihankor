@@ -122,7 +122,7 @@ name = "ready"
 args = ["r1"]
 value = true
 [[fn]]
-name = "impl"
+name = "impl.form"
 args = ["r1"]
 value = "real"
 [[fn]]
@@ -142,7 +142,7 @@ name = "measured"
 args = ["c1"]
 value = "ok"
 [[fn]]
-name = "declared"
+name = "declared.val"
 args = ["c1"]
 value = "ok"
 [[fn]]
@@ -150,13 +150,13 @@ name = "measured"
 args = ["c2"]
 value = "ok"
 [[fn]]
-name = "declared"
+name = "declared.val"
 args = ["c2"]
 value = "ok"
 
 # ---- EVI-07：交付据全（字节、授权引用、源事件与映射条目一对一） ----
 [[fn]]
-name = "delivered"
+name = "delivered_ok"
 args = ["db1"]
 value = true
 [[fn]]
@@ -180,11 +180,11 @@ name = "signoff"
 args = ["mp1"]
 value = "a1"
 [[fn]]
-name = "src"
+name = "src.events"
 args = ["db1"]
 value = ["e1"]
 [[fn]]
-name = "entries"
+name = "map.entries"
 args = ["mp1"]
 value = ["m1"]
 [[fn]]
@@ -218,12 +218,8 @@ name = "held"
 args = ["l1"]
 value = true
 [[fn]]
-name = "owner"
+name = "owner_live"
 args = ["l1"]
-value = "own1"
-[[fn]]
-name = "live"
-args = ["own1"]
 value = true
 
 # ---- EVI-09：闸绿即全空（五层扫描一例不剩） ----

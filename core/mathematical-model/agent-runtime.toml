@@ -459,6 +459,6 @@ hash = "sha256:31687a9655cd9736cac8200941498ef648557dda14fe1e3c5db350edee114a5f"
 [[formula]]
 fact_id = "AGT-46"
 semantic_label = "手册投影可复算"
-expression = "∀ r . project(r) → (idempotent(r) ∧ (handwritten(out(r)) → hash(out(r)) ≠ hash(render(r))))"
+expression = "∀ r . project(r) → (idempotent(r) ∧ (hand_edited(out(r)) → hash(out(r)) ≠ hash(render(r))))"
 gloss = "手册投影同输入重渲必同字节，人改则哈希对不上。"
 axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]

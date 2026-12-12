@@ -22,7 +22,7 @@ name = "out"
 args = ["r1"]
 value = "doc1"
 [[case.fn]]
-name = "handwritten"
+name = "hand_edited"
 args = ["doc1"]
 value = false
 [[case.fn]]
@@ -60,7 +60,7 @@ name = "out"
 args = ["r1"]
 value = "doc1"
 [[case.fn]]
-name = "handwritten"
+name = "hand_edited"
 args = ["doc1"]
 value = true
 [[case.fn]]

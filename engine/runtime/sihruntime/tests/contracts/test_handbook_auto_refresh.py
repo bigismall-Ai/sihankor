@@ -39,27 +39,6 @@ SIGNPOL = '\n[packet]\nstore = "generated/model/signoff-packets"\n'
 BANK = '\n[bank]\nid = "probe-bank"\n\n[run]\nmax_tokens = 1\nmax_rounds = 1\n\n[[question]]\nid = "probe/one"\nbook = "questions/probe.toml"\n'
 QUESTION = '\n[question]\nid = "probe/one"\ncategory = "bugfix"\nenabled = true\n\n[question.source]\norigin = "self:probe"\n\n[question.env]\nform = "local-venv"\n'
 POLICY_STUB = 'def canonical_capability(name: str) -> str:\n    """fixture 同形映射：能力面名原样返回。"""\n    return str(name)\n'
-SIH_WRAPPER = '''#!/usr/bin/env python3
-"""fixture sih：直连真 handbook（只绕过 cli 大门——本考盯投影，不盯 cli）。"""
-import sys as _sys
-from pathlib import Path as _Path
-
-# 树锚前言（R143.1 同款习语）：fixture 仓自带总台登记面（_face.stage_host_face
-# 搬入），自本件位置上行找 py/boot.py（唯一名锚）喂搜索路径；找不到即停。
-for _cand in _Path(__file__).resolve().parents:
-    if (_cand / "py" / "boot.py").is_file():
-        if str(_cand / "py") not in _sys.path:
-            _sys.path.insert(0, str(_cand / "py"))
-        break
-else:
-    raise SystemExit("boot_not_found：fixture 未带总台登记面")
-_sys.path.insert(0, str(_Path(__file__).resolve().parents[1]))
-from sihruntime import handbook  # noqa: E402
-argv = _sys.argv[1:]
-if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main
-    argv = argv[1:]
-_sys.exit(handbook.main(argv))
-'''
 GATE_STUBS = (('signoff', 'stub-signoff'), ('lean-sketch', 'stub-lean'), ('tide-poc', 'stub-tide'), ('plate-map', 'stub-platec'), ('enforcement-registry', 'stub-enforcement'))
 MARKERS = dict(GATE_STUBS)
 
@@ -69,20 +48,31 @@ def _stub_source(marker: str, code: int) -> str:
 # fixture 的 `sih`（仓根）：按设备名分派——handbook 走真投影，其余设备落 marker 并按
 # stub-exits.json 退码。钩子按当前树一律 `python3 sih <设备> …`，故替身必须站在总台位上。
 STUB_SIH = """#!/usr/bin/env python3
-import json, os, sys
+import json, os
+import sys as _sys
 from pathlib import Path
 MARKERS = %(markers)r
-name = sys.argv[1] if len(sys.argv) > 1 else ""
+name = _sys.argv[1] if len(_sys.argv) > 1 else ""
 if name == "handbook":
-    root = Path.cwd()
-    sys.path.insert(0, str(root / "py"))
+    # 照真实入口取位（R143.1 树锚前言）：自本件位置上行找 py/boot.py（唯一名锚）喂搜索
+    # 路径，找不到即停——不手写位置段。
+    for _cand in Path(__file__).resolve().parents:
+        if (_cand / "py" / "boot.py").is_file():
+            if str(_cand / "py") not in _sys.path:
+                _sys.path.insert(0, str(_cand / "py"))
+            _root = _cand
+            break
+    else:
+        raise SystemExit("boot_not_found：fixture 未带总台登记面")
     import boot, desk_wake
-    desk_wake.wake(project_dir=root, paths=boot.paths(root))
-    sys.path.insert(0, str(root / "runtime"))
+    desk_wake.wake(project_dir=_root, paths=boot.paths(_root))
+    _sys.path.insert(0, str(_root / "runtime"))
     from sihruntime import handbook
-    argv = sys.argv[2:]
-    sys.exit(handbook.main(argv))
-sys.path.insert(0, str(Path.cwd()))
+    argv = _sys.argv[2:]
+    if argv and argv[0] == "handbook":   # 与 cli 同形：先吃掉子命令再进 handbook.main
+        argv = argv[1:]
+    _sys.exit(handbook.main(argv))
+_sys.path.insert(0, str(Path.cwd()))
 marker = MARKERS.get(name, "stub-" + name)
 with open("gate-log.txt", "a", encoding="utf-8") as fh:
     fh.write(marker + "\\n")

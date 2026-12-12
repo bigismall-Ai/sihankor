@@ -7135,6 +7135,31 @@ type = "count"
 facts = ["AGT-27"]
 note = "AGT-27 实现者数上界是政策参数；类型原由比较算式临时钉成 count。"
 
+# ── 迁移线 R36-W 补类型批（2026-12-12）：PGL-15／EVI-09／EVI-10 的自由变量 ──
+[[freevar]]
+name = "Ov"
+type = "set id"
+facts = ["PGL-15"]
+note = "PGL-15 的会话级覆盖对象集合（按公式限定，元素是 id）。"
+
+[[freevar]]
+name = "Inh"
+type = "set id"
+facts = ["PGL-15"]
+note = "PGL-15 的继承旧旗集合（按公式限定，元素是 id）。"
+
+[[freevar]]
+name = "z7_layers"
+type = "set id"
+facts = ["EVI-09"]
+note = "EVI-09 的五层扫描层集合（按公式限定，元素是 id）。"
+
+[[freevar]]
+name = "Gdc"
+type = "set content"
+facts = ["EVI-10"]
+note = "EVI-10 的金标案集合（内容）。"
+
 # ── 迁移线 R36-R 补法条批（2026-12-11）：新符号（机器起草，来源＝symbols --draft）──
 [[symbol]]
 name = "effective"
@@ -7143,7 +7168,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7154,7 +7179,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7165,7 +7190,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7176,7 +7201,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7187,7 +7212,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7198,7 +7223,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7209,7 +7234,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7220,7 +7245,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7231,7 +7256,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> set content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7242,7 +7267,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7253,7 +7278,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7264,7 +7289,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7275,7 +7300,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7286,7 +7311,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7297,7 +7322,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7308,7 +7333,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7319,7 +7344,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7330,7 +7355,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7341,7 +7366,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id"
 term = ""
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7352,7 +7377,7 @@ arity = 2
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "id -> id -> set content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7363,7 +7388,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7374,7 +7399,7 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
@@ -7385,7 +7410,84 @@ arity = 1
 defined_in = ""
 status = "proposed"
 role = "primitive"
-type = ""
+type = "content -> content"
 term = ""
 note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
 
+# ── 迁移线 R36-W 补类型批（2026-12-12）：为修类型面新增（ZCode 裁 R446）──
+[[symbol]]
+name = "hand_edited"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content"
+term = ""
+note = "内容侧谓词：盘上那份内容被人手改过（AGT-46 用）。与 id 上的 handwritten（身份为人工命名）分工不同，handwritten 的类型不动。"
+
+[[symbol]]
+name = "impl.form"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> form"
+term = ""
+note = "EVI-06 的实现形态：把就绪对象映到形态（real／fake）。与 id 上的谓词 impl（实现者）分工不同。"
+
+[[symbol]]
+name = "declared.val"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content"
+term = ""
+note = "EVI-06 的声明值：探针声明的那一侧值。与多项式谓词 declared 分工不同（此处取值为内容）。"
+
+[[symbol]]
+name = "delivered_ok"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "EVI-07 的交付成功谓词（命题位）。与返回 set claim 的 delivered（交付项集合）分工不同。"
+
+[[symbol]]
+name = "src.events"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set content"
+term = ""
+note = "EVI-07 的源事件集：迁移对象映到源事件（内容）。与 roundtrip-closure／layer-boundary 的 set claim 面 src 分工不同。"
+
+[[symbol]]
+name = "map.entries"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> set content"
+term = ""
+note = "EVI-07 的映射条目集（内容）。与 context 的 set evidence 面 entries 分工不同。"
+
+[[symbol]]
+name = "owner_live"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content"
+term = ""
+note = "EVI-08 的持锁进程存活谓词（内容位，吃锁）。与 set claim 面 live 及 claim→id 的 owner 分工不同。"

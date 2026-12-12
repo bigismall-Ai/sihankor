@@ -156,7 +156,8 @@ decided_by	function	2	1
 decision.conflict	predicate	2	1	AGT-42
 decision.redundant	predicate	2	1	AGT-43
 decision.subsumes	predicate	2	3	AGT-44
-declared	predicate	1	9	
+declared	predicate	1	8	
+declared.val	function	1	1	
 declared_effect	function	1	3	
 declared_risk	function	1	3	
 declared_scope	predicate	1	1	
@@ -168,7 +169,8 @@ delegate	predicate	2	1
 delete	predicate	1	2	
 deliver	predicate	1	1	EVC-08
 deliverable	function	1	1	
-delivered	predicate	1	2	
+delivered	function	1	1	
+delivered_ok	predicate	1	1	
 derived	predicate	2	1	GRA-13
 derived_from	predicate	2	2	GRA-10
 derived_value	function	2	1	
@@ -199,7 +201,7 @@ effect	predicate	1	3	ONT-12
 effective	predicate	1	1	
 effects	function	1	4	
 emit_event	predicate	1	3	
-entries	function	1	3	
+entries	function	1	1	
 epoch	function	1	6	AGT-16
 ev	function	2	7	
 evidence	function	1	1	
@@ -236,8 +238,9 @@ gen	function	1	1
 genesis	predicate	1	1	
 get	function	1	1	
 gloss_of	function	1	1	
+hand_edited	predicate	1	1	
 handoff	predicate	3	2	
-handwritten	predicate	1	2	
+handwritten	predicate	1	1	
 has_done	predicate	1	1	
 has_forbidden	predicate	1	1	
 has_owns	predicate	1	1	
@@ -254,7 +257,8 @@ human_signed	predicate	1	2
 id	meta	0	2	
 idem	function	1	2	
 idempotent	predicate	1	4	AUD-07
-impl	predicate	1	2	
+impl	predicate	1	1	
+impl.form	function	1	1	
 impls	function	1	3	
 imports	function	1	1	
 in_catalog	predicate	1	1	
@@ -333,7 +337,7 @@ len_each	function	1	1
 lesion	predicate	2	2	EVC-01
 lesson	predicate	1	2	
 limit	function	1	1	
-live	predicate	1	2	
+live	predicate	1	1	
 llm_judge	predicate	1	1	
 locator	predicate	1	1	
 lock	function	1	3	
@@ -343,6 +347,7 @@ lossless_ok	predicate	1	1
 lossless_tried	predicate	1	1	
 manifest	predicate	2	2	
 map	function	1	3	
+map.entries	function	1	2	
 mapbytes	function	1	1	
 mat_of	function	1	1	
 match	predicate	2	1	
@@ -386,7 +391,8 @@ out_at	function	1	1
 out_by	predicate	2	1	
 output	function	1	1	
 output_match	predicate	1	1	
-owner	function	1	2	
+owner	function	1	1	
+owner_live	predicate	1	1	
 owns	function	1	3	
 p90	function	1	1	
 paired	predicate	1	2	TID-10
@@ -512,7 +518,8 @@ smuggle	predicate	1	2	RT-10
 spawned	predicate	1	1	
 spec	function	1	9	
 spent	function	2	3	AGT-14,CTX-10
-src	function	1	8	
+src	function	1	7	
+src.events	function	1	1	
 stable_prefix	function	2	1	
 stale	predicate	1	1	
 stale.test	predicate	1	2	RT-05

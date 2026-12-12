@@ -20,6 +20,7 @@ import os
 import shutil
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -36,6 +37,9 @@ from page_ledger.policy import load_policy
 from page_ledger.store import PageStore
 POLICY_PATH = _wake.path('core_law') / 'ledger-policy.toml'
 POLICY_TEXT = POLICY_PATH.read_text(encoding='utf-8')
+# 锚点一律从政策件现读（不写死地址）：法源改址时夹具跟着走，不再凭空断言。
+_POLICY_DOC = tomllib.loads(POLICY_TEXT)
+_PROD_POLICY = _POLICY_DOC['page']['production']
 
 def _mutate(text: str, old: str, new: str) -> str:
     if old not in text:
@@ -72,7 +76,7 @@ class RepairBatchAuthFence(unittest.TestCase):
         os.environ['SIH_LEDGER_WRITE_AUTHORIZED'] = '1'
         self.addCleanup(os.environ.pop, 'SIH_LEDGER_WRITE_AUTHORIZED', None)
         text = POLICY_TEXT
-        for old, new in (('home      = "/Users/moc"', f'home      = "{self.sentinel_home}"'), ('page_root = "/Users/moc/workspaces/SiAgent/sihankor/ledger"', f'page_root = "{self.sentinel_root}"'), ('db_path   = "~/.sih/sihankor/ledger.sqlite"', f'db_path   = "{self.sentinel_db}"'), ('default_path = "~/.sih/sihankor/ledger.sqlite"', f'default_path = "{self.sentinel_db}"')):
+        for old, new in ((f'home      = "{_PROD_POLICY["home"]}"', f'home      = "{self.sentinel_home}"'), (f'page_root = "{_PROD_POLICY["page_root"]}"', f'page_root = "{self.sentinel_root}"'), (f'db_path   = "{_PROD_POLICY["db_path"]}"', f'db_path   = "{self.sentinel_db}"'), (f'default_path = "{_POLICY_DOC["db"]["default_path"]}"', f'default_path = "{self.sentinel_db}"')):
             text = _mutate(text, old, new)
         self.policy_file = self.tmp / 'sentinel-policy.toml'
         self.policy_file.write_text(text, encoding='utf-8')
