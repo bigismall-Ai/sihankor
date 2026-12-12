@@ -56,3 +56,4 @@ def json_clone(comp: dict, new_id: str) -> dict:
 
 if __name__ == "__main__":
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

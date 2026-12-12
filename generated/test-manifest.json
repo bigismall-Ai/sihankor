@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "2d3639e1a9a495de4d747b1fa19a8840b7d2d5e2acf876839dd8ebf3f721eaf4",
-  "count": 421,
+  "owner_table_sha256": "bcc7c6783cacb70550b08d63fc7e8629f128fe5138cd9e65114c9a481131318e",
+  "count": 425,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -425,7 +425,11 @@
     "toolkit/devices/signoff/tests/contracts/test_signoff_window_packet.py",
     "engine/runtime/bench/tests/unit/test_bench_runtime_fingerprint.py",
     "toolkit/devices/signoff/tests/contracts/test_signoff_evidence_command.py",
-    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py"
+    "toolkit/devices/hookgate/tests/contracts/test_gate_receipt.py",
+    "toolkit/devices/plate-map/tests/test_device_cards.py",
+    "toolkit/devices/plate-map/tests/test_card_draft.py",
+    "toolkit/devices/ironbird/tests/test_gateway_identity.py",
+    "engine/runtime/tests/unit/test_tool_identity_dedup.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -2966,6 +2970,32 @@
       "kind": "contract",
       "import_keys": [],
       "dispatch": "integration"
+    },
+    "toolkit/devices/plate-map/tests/test_device_cards.py": {
+      "owner": "toolkit/devices/plate-map/src/device_cards.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/plate-map/tests/test_card_draft.py": {
+      "owner": "toolkit/devices/plate-map/src/card_draft.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/ironbird/tests/test_gateway_identity.py": {
+      "owner": "toolkit/devices/ironbird/src/ironbird/gateway.py",
+      "kind": "unit",
+      "import_keys": [
+        "ironbird_pkg_src"
+      ],
+      "dispatch": "selftest"
+    },
+    "engine/runtime/tests/unit/test_tool_identity_dedup.py": {
+      "owner": "engine/runtime/sihruntime/tools.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [

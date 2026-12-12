@@ -1,13 +1,13 @@
 fact_id	book	hits	borrow	example
 AGT-01	agent-runtime.toml	12	2	engine/runtime/sihruntime/engine.py:3535
-AGT-02	agent-runtime.toml	16	7	engine/runtime/sihruntime/devices.py:9
+AGT-02	agent-runtime.toml	19	8	engine/runtime/sihruntime/devices.py:9
 AGT-03	agent-runtime.toml	18	2	engine/runtime/sihruntime/devices.py:67
 AGT-04	agent-runtime.toml	3	0	tests/fixtures/witness/AGT-04.toml:5
 AGT-05	agent-runtime.toml	21	2	engine/runtime/sihruntime/engine.py:667
 AGT-06	agent-runtime.toml	20	5	engine/runtime/sihruntime/cli.py:167
 AGT-07	agent-runtime.toml	13	4	engine/runtime/sihruntime/engine.py:3025
 AGT-08	agent-runtime.toml	8	1	engine/runtime/sihruntime/engine.py:4842
-AGT-10	agent-runtime.toml	19	14	engine/runtime/sihruntime/tools.py:10
+AGT-10	agent-runtime.toml	19	14	engine/runtime/sihruntime/tools.py:11
 AGT-11	agent-runtime.toml	3	0	tests/fixtures/witness/AGT-11.toml:5
 AGT-12	agent-runtime.toml	4	0	tests/fixtures/witness/AGT-12.toml:5
 AGT-13	agent-runtime.toml	8	0	engine/runtime/sihruntime/context.py:1720
@@ -41,7 +41,7 @@ AGT-40	agent-runtime.toml	4	0	tests/fixtures/witness/AGT-40.toml:7
 AGT-42	agent-runtime.toml	6	0	tests/fixtures/witness/AGT-42.toml:1
 AGT-43	agent-runtime.toml	6	0	tests/fixtures/witness/AGT-43.toml:1
 AGT-44	agent-runtime.toml	5	0	tests/fixtures/witness/AGT-44.toml:1
-AGT-45	agent-runtime.toml	5	0	engine/runtime/sihruntime/tools.py:190
+AGT-45	agent-runtime.toml	5	0	engine/runtime/sihruntime/tools.py:191
 AGT-46	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-46.toml:5
 AGT-47	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-47.toml:5
 AGT-48	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-48.toml:5
@@ -118,8 +118,8 @@ EVC-05	evolution-control.toml	5	0	tests/fixtures/witness/EVC-05.toml:1
 EVC-06	evolution-control.toml	5	0	tests/fixtures/witness/EVC-06.toml:1
 EVC-07	evolution-control.toml	9	0	tests/fixtures/witness/EVC-07.toml:1
 EVC-08	evolution-control.toml	10	0	tests/fixtures/witness/EVC-08.toml:1
-EVI-01	evidence.toml	14	3	engine/runtime/sihruntime/tools.py:1146
-EVI-02	evidence.toml	11	2	engine/runtime/sihruntime/tools.py:11
+EVI-01	evidence.toml	14	3	engine/runtime/sihruntime/tools.py:1197
+EVI-02	evidence.toml	11	2	engine/runtime/sihruntime/tools.py:12
 EVI-03	evidence.toml	21	0	engine/runtime/sihruntime/artifacts.py:3
 EVI-04	evidence.toml	6	0	tests/fixtures/witness/EVI-04.toml:5
 EVI-05	evidence.toml	6	0	tests/fixtures/witness/EVI-05.toml:5
@@ -235,7 +235,7 @@ ONT-06	layer-boundary.toml	4	0	tests/fixtures/witness/layer-boundary.toml:107
 ONT-07	layer-boundary.toml	4	0	tests/fixtures/witness/layer-boundary.toml:151
 ONT-08	layer-boundary.toml	15	0	tests/fixtures/witness/layer-boundary.toml:421
 ONT-09	layer-boundary.toml	3	0	tests/fixtures/witness/layer-boundary.toml:193
-ONT-10	layer-boundary.toml	17	2	engine/runtime/sihruntime/policy.py:3
+ONT-10	layer-boundary.toml	18	3	engine/runtime/sihruntime/policy.py:3
 ONT-11	layer-boundary.toml	5	0	tests/fixtures/witness/comp.toml:1
 ONT-12	layer-boundary.toml	14	0	tests/fixtures/witness/comp.toml:406
 ONT-15	layer-boundary.toml	8	1	tests/fixtures/witness/comp.toml:427
@@ -247,7 +247,7 @@ ONT-20	layer-boundary.toml	8	0	tests/fixtures/witness/comp.toml:597
 ONT-21	layer-boundary.toml	4	0	tests/fixtures/witness/comp.toml:643
 ONT-22	layer-boundary.toml	9	0	tests/fixtures/witness/ONT-22.toml:7
 ONT-23	layer-boundary.toml	7	0	tests/fixtures/witness/ONT-23.toml:5
-ONT-24	layer-boundary.toml	27	2	engine/runtime/sihruntime/tools.py:12
+ONT-24	layer-boundary.toml	27	2	engine/runtime/sihruntime/tools.py:13
 ONT-25	layer-boundary.toml	2	0	tests/fixtures/witness/ONT-25.toml:5
 ONT-26	layer-boundary.toml	3	0	tests/fixtures/witness/ONT-26.toml:5
 ONT-27	layer-boundary.toml	2	0	tests/fixtures/witness/ONT-27.toml:5
