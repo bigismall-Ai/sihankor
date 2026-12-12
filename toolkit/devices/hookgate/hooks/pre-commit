@@ -15,7 +15,10 @@
 # 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
 #   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即 `sih handbook` 重算并随本笔提交，
 #   重算红＝拦）。全量面照旧走 `python3 sih gates`。
-# 回执（2026-12-12 R476 批）：六道全绿后、exit 0 之前，本钩子把「树哈希＋读数摘要」写进
+# 第七道（2026-12-12 R36-HG3 批，用户裁定「硬编码要阻塞」）：硬编码门（`hardcoding-guard --staged`，
+#   真拦态 SIH_HARDCODING_GUARD_MODE=block）——暂存面对 HEAD 判：本笔新增硬编码位置串／新件命中／
+#   同数替换任一即拦；基线件须有人签（读不到页账即红，失败关闭）。
+# 回执（2026-12-12 R476 批）：七道全绿后、exit 0 之前，本钩子把「树哈希＋读数摘要」写进
 #   $GDIR/gate-receipt（两行：tree=<git write-tree>／checks=<摘要前 16 位十六进制>）。
 #   写者＝本件；贴者＝prepare-commit-msg（把树与摘要贴进提交信息末行
 #   `Gate-Receipt: tree=… checks=…`，贴前用 git write-tree 复算一遍，树不一致就不贴）；
@@ -92,13 +95,24 @@ if [ $? -ne 0 ]; then
   git diff --cached --numstat -- generated/handbook/HANDBOOK.md
 fi
 
-# 六道全绿：写回执（tree＝当前索引的树；checks＝六道读数摘要前 16 位）。只用 git，不依赖 shasum／sha256sum。
+# 硬编码门：暂存面对 HEAD 判——本笔新增硬编码位置串／新件有命中／同数替换任一即拦；
+# 基线件须有人签（读不到页账即红，失败关闭）。真拦态＝SIH_HARDCODING_GUARD_MODE=block。
+out7=$(SIH_HARDCODING_GUARD_MODE=block python3 sih hardcoding-guard --staged 2>&1)
+if [ $? -ne 0 ]; then
+  echo "[硬编码拦] 本笔新增硬编码位置串（新件命中／条数涨／同数替换），或基线件未签："
+  echo "$out7" | tail -8
+  echo "处置：改成经键表取位（core/paths.toml）并重跑；确属登记位则走豁免登记；基线要动则走人签重钉。"
+  exit 1
+fi
+
+# 七道全绿：写回执（tree＝当前索引的树；checks＝七道读数摘要前 16 位）。只用 git，不依赖 shasum／sha256sum。
 ALL="$out1
 $out2
 $out3
 $out4
 $out5
-$out6"
+$out6
+$out7"
 TREE=$(git write-tree) || exit 1
 DIGEST=$(printf '%s' "$ALL" | git hash-object --stdin | cut -c1-16)
 printf 'tree=%s\nchecks=%s\n' "$TREE" "$DIGEST" > "$GDIR/gate-receipt"
