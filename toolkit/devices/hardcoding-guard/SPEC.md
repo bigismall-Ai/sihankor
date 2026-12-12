@@ -17,8 +17,9 @@
 | `--rev <rev>` | 已提交树：逐件比**基线件**（`generated/enforcement/hardcode-baseline.json`） | 0 绿／1 红／2 用法错 |
 | `--staged` | 暂存区对 HEAD：逐件比各类计数 | 0 绿／1 红／2 用法错 |
 | `--rev <rev> --against <提交>` | 逐笔看：X 的树对指定提交的树（两边都现算） | 0 绿／1 红／2 用法错 |
-| `--baseline-update --reason <理由>` | 重写基线件；**只许每类都 ≤ 旧基线时写** | 0 绿／1 红／2 用法错 |
+| `--baseline-update --reason <理由>` | 重写基线件；**只许每类都 ≤ 旧基线时写**（四道闸，见下） | 0 绿／1 红／2 用法错 |
 | `--baseline-update --worktree --reason <理由>` | 同上，但按**盘上实况**（工作树）重生成（提交前就能重生成基线；`rev` 栏记 HEAD） | 0 绿／1 红／2 用法错 |
+| `--baseline-update --repin --reason <理由>` | **人签重钉专用**：跳过四道棘轮闸，把现盘整件钉成新基线（写 `repin: true`） | 0 绿／1 红／2 用法错 |
 
 **仓根与键表（主干可跑，第十二批）**：仓根由显式 `--repo-root <仓根>` 给（缺省＝当前
 目录 `git rev-parse --show-toplevel`，取不到＝用法错退出 2）；键表直读仓根下
@@ -53,6 +54,27 @@
 即拒写**——「先删旧件再建」这种平移绕过＝**新债永远进不了基线**。
 **逐件逐类只降不涨（第十二批）**：同一个件、同一个类，新计数不得高于 HEAD 基线里
 该件该类的计数——一类里此消彼长（甲件 +1、乙件 −1、类合计不变）同样拒写。
+**字面集只许缩不许增（第四闸，同数替换批）**：新基线里任何「旧基线没有的字面」都不许进，
+逐件逐类。旧基线是 `@1`（无 `lits`）时无 `--repin` 一律拒写（须先人签重钉）。
+`--repin` 跳过四闸、把现盘整件钉成新基线并记 `repin: true`。
+
+**基线件版式（同数替换批）**：`sihankor/hardcode-baseline@2` 新增 `lits` 段＝逐件逐类
+**命中证据字面清单**（排序去重；`digest` 仍覆盖全 payload）。只收「证据里嵌着被检字面
+本身」的类：`position_literal`／`segment_rebuild`／`key_rel_composed`／`getattr_fallback`／
+`env_override`／`wake_segment_slash`／`law_position`；`level_count`／`resolve_rel_pin`／
+`pathreg_error_swallow`／`path_read_required`／`law_command` 的证据是固定文案（同类所有
+命中同一句）只按计数比。读 `@1` 基线（无 `lits`）时：影子态照旧按计数比并明报
+「基线旧版式：判不了同数替换」；真拦态判不出即非零退出（失败关闭），不许当绿。
+
+**基线件须有人签（只读判据，同数替换批）**：比较面每次都判——基线件整件 sha256
+（按写盘序列化算）须等于 `core/law/assets.toml` 里 `path` 正是基线件、`pointer =
+"<whole-file>"` 的声明 `value`；且该声明 id 的签核包（`changes[].fact_id == "assert:<id>"`）
+在包仓里、其 `change_detail` 记的 `file_sha256` 与基线件整件 sha256 一致；且页账
+`effective_decisions` 给出的该 `packet_hash` 生效裁决页里至少一张 `signoff_human` 且
+`public.decision == "sign"`（被撤不算；`signoff_delegated` 不算）。页根／包仓／声明任一
+读不到、形态不对、`effective_decisions` 报失效撤单红单 → 判红（失败关闭）。只读：不写页根、
+不写包仓、不调 `signoff`。影子态印 `[硬编码·影子] 基线件未签：<原因>` 并照旧退出 0；
+真拦态「未签」与既有红一样非零退出。
 
 **首建口子（第十二批）**：仅当 HEAD 里**确无**已提交的基线件（`cat-file -e` 证实，
 不是别的原因取不出）才允许 `--baseline-update` 建第一份基线；`--reason` 必填（缺＝
@@ -83,7 +105,9 @@
 | `wake_segment_slash` | **唤醒面取位调用的字符串实参里含「/」**（多段写进单参）——运行时 pathreg 必拒（「非法路径片段」），静态面原先无人报 | `_wake.path_join('core_law','a/b')` | `_wake.path_join('core_law','a','b')`（一段一个参数） |
 
 计数口径：逐件逐类计数（每件每类一个数）；`--staged`/`--rev` 逐件比：
-任一类**涨即红**；**新件有任何命中即红**；**删行不罚**。
+任一类**涨即红**；**新件有任何命中即红**；**删行不罚**；**同数替换即红**
+（`same_count_swap`：同件同类计数没涨、但字面集里冒出旧侧没有的字面，带件、类、行号、
+新增字面；显示截断到 120 字符）。计数已涨的仍走 `file_growth`（不重复记）。
 
 ### 3.1 唤醒面取位＝新写法（明文口径，B-28a）
 **判据**：调用形如 `_wake.<fn>(...)`／`desk_wake.<fn>(...)`，其中
@@ -251,5 +275,16 @@ note = "硬编码拦截器收编批（2026-12-08）：影子态已跑过读数�
   另加：**基线版树取不到 → 明报「判不出」并非零退出**；`--against` 逐笔看一例。
 - **棘轮两型**：先删旧件再建 → 拒写；带命中的新件在树里 → 拒写。
   另加：**棘轮旧值取 HEAD 里已提交的基线件**（工作树里的件被手改抬高上限也拒写）。
+
+同数替换批补四组（夹具＝一次性临时 git 仓；签核组造页用共享库纯函数 `build_page`，
+页根注入不写盘、不碰生产；包仓／声明件住临时目录）：
+
+- **同数替换 3 例**：计数持平、字面换一条 → 红（红类 `same_count_swap`）；只删一条字面 → 不红；
+  计数涨 → 仍走 `file_growth`（不重复记）。
+- **字面进基线 2 例**：新基线出现旧基线没有的字面 → 拒写（「字面集」）；`--repin` → 可写且记 `repin: true`。
+- **旧版式 `@1` 3 例**：影子态只报（明报「基线旧版式：判不了同数替换」）退出 0；真拦态非零；
+  无 `--repin` 拒写。
+- **基线件须有人签 5 例**：未签 → 红；已签（临时页链 genesis→人签页＋对应包）→ 绿；
+  被撤 → 红；声明值与基线件不符 → 红；包仓缺件 → 红。
 
 - 跑法：`env PYTHONPATH=py python3 -m unittest discover -s toolkit/devices/hardcoding-guard/tests -p test_hardcoding_guard.py -v`。

@@ -14,6 +14,7 @@ inputs = [
   { name = "rev", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
   { name = "staged", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
   { name = "baseline-update", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
+  { name = "repin", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
   { name = "reason", kind = "cli-flag", required = false, contract = "hardcoding-guard-cli@1" },
 ]
 
@@ -55,4 +56,6 @@ notes = [
   "本批只计存量不拦的三类：跨设备 import、按路径字面起子进程、测试直接 import 设备（归属表 dispatch＋「待开口」注解算已登记存量）。",
   "唤醒面取位＝新写法（B-28a）：_wake／desk_wake 的 path／path_join／rel／path_unchecked／optional 的字符串实参不是位置字面，不计入任何既有类；实参里含「/」的（多段写进单参，运行时 pathreg 必拒）计入新类 wake_segment_slash。",
   "「读件前须查件」这一类按类本意判（R202）：唤醒面的查件形（path／path_join＝登记面 get，缺件抛 missing_path）接读件不计入；唤醒面的不查件形（path_unchecked／optional）接读件计入；登记面 path 接读件照旧计入；rel 不碰盘不在话下。接收者按名认（_wake／desk_wake）。",
+  "同数替换批：基线件版式升 sihankor/hardcode-baseline@2，带 lits 段（逐件逐类命中证据字面清单；只收证据嵌字面的 7 类：position_literal／segment_rebuild／key_rel_composed／getattr_fallback／env_override／wake_segment_slash／law_position；固定文案类只按计数）。compare_trees 新增红类 same_count_swap（同件同类计数没涨但字面换新）。--baseline-update 增第四闸（字面集只许缩不许增）与 --repin（人签重钉，跳四闸并记 repin:true）；@1 旧版式无 --repin 拒写、影子态明报「判不了同数替换」、真拦态失败关闭。",
+  "基线件须有人签（只读判据）：比较面每次都判——基线件整件 sha256 对 assets.toml 整件声明值，且该声明 id 的签核包 change_detail.file_sha256 与之一致，且页账 effective_decisions 有该包生效人签（signoff_human＋decision=sign；被撤／delegated 不算）。页根／包仓／声明读不到即红（失败关闭）；只读，不写页根与包仓。",
 ]
