@@ -183,6 +183,97 @@ EXEMPTIONS: tuple[dict, ...] = (
                "从不拿去开文件或拼路径——已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第一条点名"
                "「审计标识如 a/b.py::fn … 不计」；因该表模块级、件内未读而落进同节第三条「拿不准照旧计」，"
                "按第二节「放过只有一条路：登记豁免」由 ZCode 登记（R40 第二波集成，2026-12-13）。行号随件变，件一改须重核本行"},
+    # ── R40-G1 收尾批：三批清零留下的「现判仍计」逐处登记（裁定条款照 ZCode 裁定清单；只登记、不另裁） ──
+    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [250, 254], "class": "position_literal",
+     "reason": "仓外绝对路径：判同塔／填卡器另起解释器的 venv 解释器位（仓外 experiments 下的另一工程）——"
+               "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第二条「指向仓根之外的绝对路径不计 position_literal」，"
+               "拦截器后缀判定偏保守才计；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [233, 1238], "class": "position_literal",
+     "reason": "旧名串（'py/chat_entry.py' 的历史锚）：写进生成面（拆解样本的落点）与工作区落点的历史锚，键表只有旧→新的别名映射、"
+               "没有读旧串的接口，改成新名就变生成面字节——裁定第一节第一条「不是拿去开文件、拼仓内路径的串不计」＋"
+               "第二节「放过只有一条路：登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lawcov/src/lawcov.py", "lines": [248], "class": "position_literal",
+     "reason": "旧名串：git log 的**历史路径锚**（'core/law/signoffs.ndjson' 的旧位，用于取台账行首次出现的提交）——"
+               "换成新名就查不到历史，且不是拿去开文件——裁定第一节第一条＋第二节；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_tower_runner.py", "lines": [28], "class": "level_count",
+     "reason": "另起解释器的子进程桥：导入期把自身目录塞进 sys.path（判同塔在独立解释器里跑），引唤醒面即改行为——"
+               "裁定第一节第四条「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_fill_runner.py", "lines": [32], "class": "level_count",
+     "reason": "同上：FT-9A 填卡器子进程桥（另起解释器、无唤醒面——裁定第一节第四条）；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_judge_runner.py", "lines": [30], "class": "level_count",
+     "reason": "同上：判同交叉席与质检闸子进程桥（另起解释器、无唤醒面——裁定第一节第四条）；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/engine.py", "lines": [615, 618, 911], "class": "segment_rebuild",
+     "reason": "基底是形参／目标工程（src／work／source 指向被造的工作区）——裁定第一节第四条①「基底判不出（API 形参、目标工程）」照旧计、"
+               "按第二节登记豁免；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/cli.py", "lines": [1353], "class": "segment_rebuild",
+     "reason": "基底是 workspace 形参（用户工作区，不是仓根）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/devices.py", "lines": [1657, 1859, 2369], "class": "segment_rebuild",
+     "reason": "基底是 root 形参／目标工程（git 工作区、被检查的树）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/named_deletion.py", "lines": [75], "class": "segment_rebuild",
+     "reason": "基底是 root 形参（被检查的工程根）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/engine.py", "lines": [631, 633], "class": "position_literal",
+     "reason": "写进 `.git/info/exclude` 的**内容串**（'.sih/' 忽略行与其中的比较串）——不是仓内位置（裁定第一节第一条：不拿去开文件／拼仓内路径）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/cli.py", "lines": [1361, 1366], "class": "position_literal",
+     "reason": "写进 `.gitignore` 的**内容串**（'.sih/' 忽略行与其中的比较串）——不是仓内位置（裁定第一节第一条）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/devices.py", "lines": [1812], "class": "position_literal",
+     "reason": "缓存护栏的**模式内容**（CACHE_PATTERNS：'.pytest_cache/' 等忽略模式，不是仓内位置）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/handbook.py", "lines": [244, 264], "class": "position_literal",
+     "reason": "报错文案（raise HandbookError 的实参：'core/law/assets.toml 的 asset 不是表数组' 一类）——裁定第一节第一条「报错文案不计」，"
+               "因异常类是件内未知调用才照旧计；按第二节登记豁免；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/build.py", "lines": [60], "class": "position_literal",
+     "reason": "镜像 URL 段（f-string 里拼的 '/datasets/' 是远端地址的一段，不是仓内位置）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/budget_policy.py", "lines": [31, 37], "class": "segment_rebuild",
+     "reason": "纯标准库件自定位上溯（导入期只靠 __file__ 往上找 core/law，无唤醒面；引唤醒面即改行为）——"
+               "裁定第一节第四条②「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2456, 2469], "class": "segment_rebuild",
+     "reason": "同上：纯标准库件自定位上溯（seat_policy 读法源前的仓根查找，无唤醒面）——裁定第一节第四条②；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/swebench/ingest_bank.py", "lines": [47], "class": "level_count",
+     "reason": "独立脚本（不是总台唤醒的设备件，导入期按 __file__ 定位 bench 目录，无唤醒面）——裁定第一节第四条②；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/swebench/image_map.py", "lines": [44], "class": "level_count",
+     "reason": "同上：独立脚本按 __file__ 上溯（无唤醒面）——裁定第一节第四条②；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/runner.py", "lines": [810], "class": "root_var_concat",
+     "reason": "判不出：本地源相对串（未登记的自由输入）接到仓根变量上，指向工程外的靶场副本——裁定第三节「拿不准就照旧计」，"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/runner.py", "lines": [1743], "class": "segment_rebuild",
+     "reason": "判不出：临时目录派生的靶场工作区（source 由 tmp 派生，静态流向追不到 TemporaryDirectory）——裁定第三节照旧计、"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/local_bridges.py", "lines": [51], "class": "root_var_concat",
+     "reason": "判不出：接入件相对位由调用方给（未登记的自由串）接到仓根变量上——裁定第三节「拿不准就照旧计」，"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ledger/src/page_ledger/init.py", "lines": [112, 113, 124], "class": "segment_rebuild",
+     "reason": "基底是页根形参（可在仓外或临时目录，判不出）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/model-assets/src/seats.py", "lines": [864], "class": "segment_rebuild",
+     "reason": "基底是临时夹具形参（测试夹具造 .sih/ 两面，td 由 TemporaryDirectory 给、静态流向追不到）——裁定第一节第四条①；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lean-isolation/src/check_isolation.py", "lines": [105], "class": "level_count",
+     "reason": "纯标准库独立脚本：按 __file__ 上溯找 .git（无唤醒面，裁定第一节第四条②）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/formal/src/make_run_copy.py", "lines": [39], "class": "level_count",
+     "reason": "同上：纯标准库独立脚本按 __file__ 取本件目录（无唤醒面，裁定第一节第四条②）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/governance-replica/src/governance_replica/exporter.py", "lines": [578], "class": "position_literal",
+     "reason": "包内 locator **审计标识**（'records/<stream>/<seq>.bin' 是导出记录里写给人看的标识串，不拿去开文件）——"
+               "裁定第一节第一条「审计标识如 a/b.py::fn 不计」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ruling/src/ruling.py", "lines": [36], "class": "position_literal",
+     "reason": "正则**模式**内容（LIVE_DOCS_PTR 的 'docs/…md' 匹配式，不是拿去开文件的路径）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ironbird/src/ironbird/pcm.py", "lines": [425], "class": "position_literal",
+     "reason": "散文（演练结论里写的字面说明，说『涉法源 core/law/device-plates.toml 的 search_keyword 行』，不是拼接路径）——"
+               "裁定第一节第一条；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/runtime-tests/src/runtime_tests.py", "lines": [532], "class": "position_literal",
+     "reason": "红名单册的**条形别名**（'tests/' + 相对位 组出的册内标识，不是拿去开文件）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lean-sketch/src/lean_sketch.py", "lines": [1952], "class": "segment_rebuild",
+     "reason": "仓外绝对路径：'lean' 段是**仓外**的 /usr/local/bin/lean（候选扫描，不是仓内布局段）。"
+               "仍计的判据路径：这一处报的是 segment_rebuild（`Path(...) / 'lean'` 的右段是布局段字面，"
+               "该判据不看 outside_repo），而 'lean' 恰是键 cache_lean 的布局段——裁定第一节第二条「指向仓根之外的绝对路径不计」，"
+               "按第二节登记；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
 )
 
 
