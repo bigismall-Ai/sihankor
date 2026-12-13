@@ -12,6 +12,10 @@
   GRA-10 血缘认上游   —— 悬空上游当场拒；派生必落在血缘闭包里（正反两臂）。
   GRA-03 不存倒表     —— 反查现算，不存倒着的表（结构面断言＋负臂自证有牙）。
 
+另附（R40-L2，RUL npl03-07-retirement-landing 第二节）：退役申报面五例——
+  ① 未申报的删除红；② 已申报且真删过（三态清、账图对账不点名）；③ 申报未删红；
+  ④ 搁掉申报即被账图对账点名（放行只来自申报）；⑤ 申报位只认 [[retire]]。
+
 python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-test-manifest@1，files[] 含本件仓根相对位；cwd＝仓根）
 
 """
@@ -20,6 +24,7 @@ import desk_wake as _wake
 import ast
 import copy
 import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
@@ -148,6 +153,58 @@ class GraNegativeExamTest(unittest.TestCase):
         self.assertTrue(findings, '存了倒表而抓不到＝检查没牙')
         mutated2 = self.tide_source.replace('return [c for c, p in EDGES if p == node]', 'return list(STORED_REVERSE.get(node, []))')
         self.assertFalse(_consumers_reads_edges(mutated2), '反查改成读存量表而没被抓到＝检查没牙')
+RETIRED = {'reason': '甲第六节乙案整条退役', 'ruling': 'device-identity-by-mount'}
+
+class RetireDeclarationTest(unittest.TestCase):
+    """退役申报面（R40-L2）：删条目须显式申报，申报只对「申报且真删」的放行。"""
+
+    def test_undeclared_removal_red(self):
+        """① 未申报的删除：消失条目落在 undeclared，门必须红。"""
+        fates = tide_poc.retire_findings(['NPL-99'], {'NPL-01'}, {})
+        self.assertEqual(fates['undeclared'], ['NPL-99'])
+        self.assertEqual(fates['stale'], [])
+        self.assertEqual(fates['freed'], [])
+
+    def test_declared_and_deleted_pass(self):
+        """② 已申报且真删：三态全清，账图对账对退役条目不点名。"""
+        fates = tide_poc.retire_findings(['NPL-99'], {'NPL-01'}, {'NPL-99': dict(RETIRED)})
+        self.assertEqual(fates, {'undeclared': [], 'stale': [], 'freed': ['NPL-99']})
+        baseline = {'NPL-99': ('alpha_normalized', 'si:' + 'a' * 16),
+                    'NPL-01': ('alpha_normalized', 'si:' + 'b' * 16)}
+        events = [{'type': 'formula_registered',
+                   'payload': {'fact_id': 'NPL-01', 'identity': 'si:' + 'b' * 16}}]
+        problems = tide_poc.reconcile_identities(baseline, events, {}, retired=set(fates['freed']))
+        self.assertEqual(problems, [])
+
+    def test_declared_but_not_deleted_red(self):
+        """③ 已申报却没删：仍现条目落在 stale，门必须红。"""
+        fates = tide_poc.retire_findings([], {'NPL-99'}, {'NPL-99': dict(RETIRED)})
+        self.assertEqual(fates['stale'], ['NPL-99'])
+        self.assertEqual(fates['undeclared'], [])
+        self.assertEqual(fates['freed'], [])
+
+    def test_reconcile_reds_without_declaration(self):
+        """④ 闸可杀：同一条目，申报缺席即由账图对账点名（放行只来自申报）。"""
+        baseline = {'NPL-99': ('alpha_normalized', 'si:' + 'a' * 16)}
+        problems = tide_poc.reconcile_identities(baseline, [], {})
+        self.assertEqual(len(problems), 1)
+        self.assertIn('NPL-99', problems[0])
+
+    def test_load_retires_reads_retire_rows_only(self):
+        """⑤ 申报位读法：只认 [[retire]] 三字段，[[rebase]] 不混进来。"""
+        text = ('[[rebase]]\nfact_id = "X-1"\nold = "si:1"\nnew = "si:2"\n'
+                'reason = "换血"\nruling = "canon-type"\n\n'
+                '[[retire]]\nfact_id = "NPL-99"\nreason = "甲第六节乙案整条退役"\n'
+                'ruling = "device-identity-by-mount"\n')
+        old = tide_poc.REBASE_DIR
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / 'device-identity-retire.toml').write_text(text, encoding='utf-8')
+            tide_poc.REBASE_DIR = Path(d)
+            try:
+                self.assertEqual(tide_poc.load_retires(), {'NPL-99': dict(RETIRED)})
+            finally:
+                tide_poc.REBASE_DIR = old
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
