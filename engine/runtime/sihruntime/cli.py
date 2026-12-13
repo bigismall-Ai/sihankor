@@ -193,7 +193,7 @@ def _resolve_ctx(args) -> bool | None:
 
 def _workorder_usage(session_dir: Path) -> tuple[int, int, int]:
     """会话账读数（轮数／token 入／token 出）——bench runner 同款现读口径。"""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(RUNTIME))
     from bench import runner as benchrun
     return benchrun._session_usage_split(Path(session_dir))
 
@@ -223,7 +223,7 @@ def _run_workorder_real(eng: Engine, task: str, args, workorder,
          直接上抛，cmd_run 报错退出）——dry/缺席不落账不硬凑。
     """
     import time as _time
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(RUNTIME))
     from bench import runner as benchrun
 
     started = _time.monotonic()
@@ -1493,7 +1493,7 @@ def cmd_probe(args) -> int:
 
 def cmd_bench(args) -> int:
     """题库命令面：`sih bench …` 原样转发给 runtime/bench/cli.py（判据不住这儿）。"""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(RUNTIME))
     from bench import cli as benchcli
     return benchcli.main(list(getattr(args, "bench_args", []) or []))
 
@@ -1507,7 +1507,7 @@ def cmd_grade(args) -> int:
 
     退出码：0＝官方成绩单出得来；1＝官方判卷红／没补丁可交；2＝用法错。
     """
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(RUNTIME))
     # 按名取模块（B023 审改：importlib.import_module 走 sys.modules 优先——
     # 考试面以「同名替身注入 sys.modules」替身判卷面（test_runtime_cli_grade 的
     # 既有契约）；from 包 import 属性的取法在替身注入后被包属性上的真模块遮住

@@ -46,7 +46,7 @@ from . import workorder as womod
 from .workorder import WorkorderError
 from .providers import ProviderError, make_provider, normalize_reasoning_effort, host_broker, host_key_map, resolve_api_key, render_request, renderer_version as provider_renderer_version, transport_error_excerpt, transport_error_kind, WIRE_OPENAI, WIRE_KINDS
 from .keybroker import BrokerError, KeyBroker
-RUNTIME = Path(__file__).resolve().parent.parent
+RUNTIME = _wake.path('engine_runtime')
 DEFAULT_AGENTS = _wake.path_join('runtime_config', 'agents.toml')
 DEFAULT_CAPABILITIES = _wake.path_join('runtime_config', 'capabilities.toml')
 DEFAULT_PLAN = _wake.path_join('runtime_config', 'plan.toml')
