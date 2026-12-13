@@ -14,7 +14,6 @@
 """
 from __future__ import annotations
 
-import desk_wake as _wake
 import fnmatch
 import os
 import signal
@@ -36,13 +35,13 @@ def _repo_root() -> Path:
     """仓根＝往上找带 core/law 的那层。"""
     here = Path(__file__).resolve()
     for candidate in here.parents:
-        if candidate.joinpath(_wake.rel('core_law')).is_dir():
+        if (candidate / "core" / "law").is_dir():
             return candidate
     raise LivenessPolicyError(f"找不到仓根（往上没有 core/law）：{here}")
 
 
 ROOT = _repo_root()
-LIVENESS_POLICY = ROOT.joinpath(_wake.rel('core_law', 'liveness-policy.toml'))
+LIVENESS_POLICY = ROOT / "core" / "law" / "liveness-policy.toml"
 
 #: 装载结果记忆化：键＝(件路径, mtime)——册子改了即换血。
 _CACHE: dict[tuple[str, float], dict] = {}

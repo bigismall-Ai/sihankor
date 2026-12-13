@@ -170,6 +170,13 @@ EXEMPTIONS: tuple[dict, ...] = (
     {"file": "toolkit/devices/code-index/tests/contracts/test_code_probe.py",
      "lines": [63, 86, 87, 92, 94, 98, 102, 103, 107, 115, 116, 125, 133, 134, 135, 137, 142, 143, 145, 149, 150, 154, 155, 158, 167, 168, 172, 180, 181, 189, 208, 211],
      "reason": "测试沙箱内的微缩仓布局，非本仓位置（ZCode 批准·第十二批甲段 2(b)；该件 37 处命中全在沙箱布局行——行号随件变，件一改须重核本行）"},
+    {"file": "engine/runtime/sihruntime/liveness.py", "lines": [38, 44], "class": "segment_rebuild",
+     "reason": "裸子进程契约：取消信号处理器要在另起的解释器里 import 本件（无唤醒面），导入期不得依赖键表——"
+               "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第四条「用不了唤醒面的件照旧计、由人登记豁免」；"
+               "ZCode 登记（R40 收口，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/shell_sandbox.py", "lines": [54, 60, 247], "class": "segment_rebuild",
+     "reason": "同上：sihruntime.devices 在导入期 import 本件，裸导入路径不得依赖键表——"
+               "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第四条；ZCode 登记（R40 收口，2026-12-13）。行号随件变，件一改须重核本行"},
 )
 
 
