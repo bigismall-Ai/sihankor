@@ -177,6 +177,12 @@ EXEMPTIONS: tuple[dict, ...] = (
     {"file": "engine/runtime/sihruntime/shell_sandbox.py", "lines": [54, 60, 247], "class": "segment_rebuild",
      "reason": "同上：sihruntime.devices 在导入期 import 本件，裸导入路径不得依赖键表——"
                "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第四条；ZCode 登记（R40 收口，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/exec_audit.py", "lines": [92, 96, 97, 99, 101, 105, 108], "class": "position_literal",
+     "reason": "审计标识：模块级 DYNAMIC_LEDGER_SITES 的键 `<相对路径>::<函数>`，唯一消费方 "
+               "engine/runtime/tests/contracts/test_event_closure.py 只拿它与扫描器现算的 site 串做集合比对，"
+               "从不拿去开文件或拼路径——已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第一条点名"
+               "「审计标识如 a/b.py::fn … 不计」；因该表模块级、件内未读而落进同节第三条「拿不准照旧计」，"
+               "按第二节「放过只有一条路：登记豁免」由 ZCode 登记（R40 第二波集成，2026-12-13）。行号随件变，件一改须重核本行"},
 )
 
 
