@@ -89,7 +89,7 @@ class RegistryDiskProblemsTest(unittest.TestCase):
             root = Path(tmp)
             py_face = _wake.rel('py_face')
             (root / py_face).mkdir(parents=True, exist_ok=True)
-            (root / py_face, 'guarded_cli.py').write_text(GUARDED, encoding='utf-8')
+            (root / py_face / 'guarded_cli.py').write_text(GUARDED, encoding='utf-8')
             rel = f'{py_face}/guarded_cli.py'
             original_root = guide.ROOT
             guide.ROOT = root
