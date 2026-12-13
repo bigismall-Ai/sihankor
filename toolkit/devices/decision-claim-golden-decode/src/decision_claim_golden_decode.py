@@ -28,6 +28,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+import desk_wake as _wake
 from typing import Any, Mapping
 
 sys.dont_write_bytecode = True
@@ -43,15 +44,10 @@ GOLDEN_FILENAME = "decision_claim_v2.golden.json"
 CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 
 #: 仓根（本件在设备面：<仓根>/toolkit/devices/<设备>/src/<本件>）。
-WORKTREE = Path(__file__).resolve().parents[4]
+WORKTREE = _wake.project_dir(Path(__file__))
 WORKSPACE = WORKTREE.parent
-DEFAULT_ARTIFACTS = (
-    WORKSPACE
-    / "experiments"
-    / "rigs"
-    / "redesign-2026-12-05"
-    / "contract-rounds"
-    / "artifacts"
+DEFAULT_ARTIFACTS = WORKSPACE.joinpath(
+    _wake.rel("experiments", "rigs", "redesign-2026-12-05", "contract-rounds", "artifacts")
 )
 
 NATIVE_PAGE_MAGIC = b"sihankor-event-page/v2\x00"
