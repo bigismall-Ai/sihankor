@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "d8c00ae46009db6e17cad5af9f56d185190b674461af9c527c07b597122d22a1",
-  "count": 427,
+  "owner_table_sha256": "e1eeb852c1b1b0bac6f1f99f72d3f4b3aba448decfc412d6027071576d9796ff",
+  "count": 428,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -431,7 +431,8 @@
     "toolkit/devices/ironbird/tests/test_gateway_identity.py",
     "engine/runtime/tests/unit/test_tool_identity_dedup.py",
     "toolkit/devices/lawcov/tests/contracts/test_lawcov_snapshot_driver.py",
-    "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py"
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py",
+    "toolkit/devices/model-check/tests/test_model_check.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3010,6 +3011,12 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
+    },
+    "toolkit/devices/model-check/tests/test_model_check.py": {
+      "owner": "toolkit/devices/model-check/src/model_check.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "integration"
     }
   },
   "fixtures": [
