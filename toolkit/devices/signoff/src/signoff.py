@@ -4178,17 +4178,17 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         pr, _ = check(led, pol, is_committed=lambda _rel: False)
         rec('同一账本对回真政策仍绿', not pr, '；'.join(pr[:3]))
     after_pol = copy.deepcopy(before)
-    old_sha = after_pol['policies'].get('core/law/signoff-policy.toml', '')
-    after_pol['policies']['core/law/signoff-policy.toml'] = old_sha[:-1] + ('0' if old_sha[-1:] != '0' else '1')
+    old_sha = after_pol['policies'].get(_wake.rel('core_law', 'signoff-policy.toml'), '')
+    after_pol['policies'][_wake.rel('core_law', 'signoff-policy.toml')] = old_sha[:-1] + ('0' if old_sha[-1:] != '0' else '1')
     cls_pol = classify(before, after_pol, pol)
     rec('政策信号正例·signoff-policy.toml 改一字判 D1（要签核包）', cls_pol['tier'] == 'D1' and cls_pol['disposition'] == 'packet' and cls_pol['signals']['policy_changed'] and ([c['kinds'] for c in cls_pol['changes'] if c['fact_id'] == 'policy:core/law/signoff-policy.toml'] == [['policy_changed']]), f"tier={cls_pol['tier']} disposition={cls_pol['disposition']}")
     after_gw = copy.deepcopy(before)
-    gw_sha = after_gw['policies'].get('core/law/gate-wiring.toml', '')
-    after_gw['policies']['core/law/gate-wiring.toml'] = gw_sha[:-1] + ('0' if gw_sha[-1:] != '0' else '1')
+    gw_sha = after_gw['policies'].get(_wake.rel('core_law', 'gate-wiring.toml'), '')
+    after_gw['policies'][_wake.rel('core_law', 'gate-wiring.toml')] = gw_sha[:-1] + ('0' if gw_sha[-1:] != '0' else '1')
     cls_gw = classify(before, after_gw, pol)
     rec('政策信号正例·gate-wiring.toml 也在分类面（三类文件之一）', cls_gw['tier'] == 'D1' and cls_gw['signals']['policy_changed'], f"tier={cls_gw['tier']}")
     after_other = copy.deepcopy(before)
-    after_other['policies']['core/law/terms.toml'] = 'not-a-policy-file'
+    after_other['policies'][_wake.rel('core_law', 'terms.toml')] = 'not-a-policy-file'
     cls_other = classify(before, after_other, pol)
     rec('政策信号负例·非三类文件变化不触发 policy_changed（D0 照旧）', not cls_other['signals']['policy_changed'] and cls_other['tier'] == 'D0', f"tier={cls_other['tier']}")
     with tempfile.TemporaryDirectory() as td:
