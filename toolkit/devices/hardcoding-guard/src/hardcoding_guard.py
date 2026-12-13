@@ -150,7 +150,8 @@ def _legacy_guide_exempt(lines: dict[str, str], used: set[str]) -> set[int]:
 #: 豁免位（逐行豁免＋逐行理由）：合法登记位置与本件自测负例。
 #: R40-G2 笔二起，逐行豁免条目带 ``lits``（与 ``lines`` 等长的命中证据字面）：
 #: 「件＋类＋行号＋字面」四样都对才豁免——行号随件变，件一改须重核 ``lits``；
-#: 字面记空（``""``）的行＝该行现已无命中（登记时填不上，报 ZCode，条目保留不删）。
+#: R40-G3 笔二起，字面为空（``""``）的行＝死豁免位（该行现已无命中、恒不生效），一律删行；
+#: 一条里删空的，整条删。
 EXEMPTIONS: tuple[dict, ...] = (
     {"file": "py/boot.py", "lines": [23],
      "lits": ["位置串字面量 'toolkit/devices/root/src/root_resolver.py'"],
@@ -159,31 +160,22 @@ EXEMPTIONS: tuple[dict, ...] = (
      "lits": ["resolve_rel(...) 假按键：先按键取串再按老位置钉回"], "class": "resolve_rel_pin",
      "reason": "唤醒面自己的「键→位置」实现：resolve_rel() 转发给登记面（pathreg.resolve_rel），"
                "不是「rel() 取现名再 resolve_rel() 钉回老位」——本行即登记锚（只许此一行）"},
-    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32, 58],
-     "lits": [
-      "位置串字面量 'toolkit/shared/pathreg/src'", "", "", "", "", "",
-     ],
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27],
+     "lits": ["位置串字面量 'toolkit/shared/pathreg/src'"],
      "reason": "root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位）"},
-    {"file": "toolkit/shared/pathreg/src/pathreg/__init__.py", "lines": [30],
-     "lits": [""],
-     "reason": "共享库 pathreg 本体：路径源件登记位（登记位）"},
     {"file": "core/paths.toml",
      "reason": "路径源件整件豁免：键表与例外表本体即登记面（登记位）"},
     {"file": "toolkit/devices/hardcoding-guard/tests/test_hardcoding_guard.py",
      "reason": "本设备自测负例逐件登记（负例故意含违规写法）"},
     {"file": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
      "reason": "本设备本体逐件登记（判据实现含判据字面与示例）"},
-    {"file": "toolkit/devices/gates/tests/contracts/test_gates.py",
-     "lines": [96, 97, 199],
-     "lits": ["", "", ""],
-     "reason": "门表转换读面的**被测字面量**（测试数据：'py/…' 形正是被转换的对象，改了就测不到；第十二批乙一段·18 对消解·断言搬进 gates 自测面）"},
     {"file": "toolkit/devices/code-index/tests/contracts/test_code_probe.py",
-     "lines": [63, 86, 87, 92, 92, 94, 98, 102, 103, 107, 115, 116, 125, 133, 134, 135, 137, 142, 143, 145, 149, 150, 154, 155, 158, 167, 168, 172, 180, 181, 189, 208, 211],
+     "lines": [87, 92, 92, 115, 125, 134, 135, 168, 181],
      "lits": [
-      "", "", "位置串字面量 'py/a.py'", "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'", "", "", "", "", "",
-      "位置串字面量 'py/c.py'", "", "位置串字面量 'py/b.py'", "", "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'",
-      "", "", "", "", "", "", "", "", "", "", "位置串字面量 'py/b.py'", "", "", "位置串字面量 'py/b.py'",
-      "", "", "",
+      "位置串字面量 'py/a.py'", "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/c.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/b.py'", "位置串字面量 'py/b.py'",
      ],
      "reason": "测试沙箱内的微缩仓布局，非本仓位置（ZCode 批准·第十二批甲段 2(b)；该件 37 处命中全在沙箱布局行——行号随件变，件一改须重核本行）"},
     {"file": "engine/runtime/sihruntime/liveness.py", "lines": [38, 44],
