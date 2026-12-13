@@ -25,7 +25,7 @@ import json
 import sys
 import tomllib
 from pathlib import Path
-IRONBIRD = Path(__file__).resolve().parent
+IRONBIRD = _wake.path_join('ironbird_src', 'src', 'ironbird')
 sys.path.insert(0, str(IRONBIRD.parent))
 ROOT = _wake.project_dir(Path(__file__))
 import tide_poc as tp
