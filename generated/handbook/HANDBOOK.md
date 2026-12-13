@@ -1,5 +1,5 @@
 <!-- 本件为机械投影，由 `sih handbook` 生成，勿手改；手改会在下次生成被覆盖。 -->
-<!-- inputs_sha: 789af3dc30eedd0c -->
+<!-- inputs_sha: fa201caff61ec5e1 -->
 
 # 运行时手册（机械投影）
 
@@ -11,9 +11,9 @@
 - 已签：31
 - 未签：3
 - 资产数：6
-- 资产已签：5
+- 资产已签：6
 - 资产漂移：0
-- 资产未签：1
+- 资产未签：0
 - 资产缺失：0
 
 ## 2. 能力面表
@@ -147,7 +147,7 @@
 | A3 | engine/runtime/config/agents.go.toml | capability.writer.budget.tokens | 600000 | 批 15 实测：每轮约 17k×24 轮≈408k，300k 会在第 18 轮硬停 | 已签 |
 | A4 | engine/runtime/config/tasks.toml | task.bugfix.reasoning_effort | low | 批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告 | 已签 |
 | A5 | engine/runtime/config/render_policy.toml | <whole-file> | sha256:110d2fa5a86a200c3bb0c902acbec344a490cce3f74341f7596f1b575209eb89 | 批 68：渲染去向政策件；整件签，任一 kind 去向变更即漂移。冷热面一批（law/ctx-cold-hot）新增 cold-summary 槽位；批⑳甲乙再加 verify-result 通道路由（阶段提示词入 manifest）——**声明已随新文件对账（批 b58，照批 68 先例），签核包与签名待人重产重签（b58 停在人签形）**。批 78 加 progress-mirror 槽位（进步镜去向：system 槽，trusted 事实面照 cold-summary 同款口径）——**声明随已批改动更新，照批 68／b58 先例**，签核包与签名仍待人重产重签。bench 引擎修复批加 session-legacy 槽位（park 重开的上轮遗产去向：system 槽 order 56——trusted 事实面照 cold-summary／progress-mirror 同款口径；四题批实锤：政策件缺此声明 → 渲染失败关闭整包拒发，8 个重开局零消息零 token）——**声明随已批改动更新，照批 68／b58／b78 先例**，签核包与签名仍待人重产重签。 | 已签 |
-| A6 | generated/enforcement/hardcode-baseline.json | <whole-file> | sha256:266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8 | 搬家（B-040，7758f4df）前 @1 基线读数：position_literal 477／root_var_concat 59／segment_rebuild 732／level_count 483／law_command 38／law_position 9；搬家后按当前树 ec33995a 实算：position_literal 693／root_var_concat 67／segment_rebuild 605／level_count 126／law_command 0／law_position 1（差异为搬家效应，按当前树 --repin 重钉，版式 @2，repin=true） | 未签 |
+| A6 | generated/enforcement/hardcode-baseline.json | <whole-file> | sha256:266e23f2e4eaed743c23e8a4ecbf82067688b881039460d3f0fe4798f5e02ad8 | 搬家（B-040，7758f4df）前 @1 基线读数：position_literal 477／root_var_concat 59／segment_rebuild 732／level_count 483／law_command 38／law_position 9；搬家后按当前树 ec33995a 实算：position_literal 693／root_var_concat 67／segment_rebuild 605／level_count 126／law_command 0／law_position 1（差异为搬家效应，按当前树 --repin 重钉，版式 @2，repin=true） | 已签 |
 
 ## 9. 题库跑批器
 
