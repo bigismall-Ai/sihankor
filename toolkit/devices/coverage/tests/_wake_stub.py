@@ -15,6 +15,9 @@ from pathlib import Path
 _ROOT = Path(tempfile.mkdtemp(prefix='wake-face-'))
 
 
+PEERS = ('platec',)
+
+
 def _segment(name) -> str:
     return str(name).replace('/', '-')
 
@@ -50,6 +53,19 @@ def _fake_boot() -> types.ModuleType:
     return module
 
 
+def _fake_peer(name: str) -> types.ModuleType:
+    """同伴依赖的最小桩：只为让导入过关；本测试不覆盖调用它的路径。"""
+    module = types.ModuleType(name)
+
+    def _missing(*args, **kwargs):
+        raise RuntimeError(f'唤醒桩没有 {name} 的依赖面（本测试不覆盖该调用）')
+
+    for attr in ('check', 'selftest', 'load_signature', 'Parser', 'tokenize',
+                 'ExprError', 'tool', 'assemble', 'run'):
+        setattr(module, attr, _missing)
+    return module
+
+
 def ensure() -> None:
     """真唤醒面已在位就直接用；否则本进程内装最小桩（幂等）。"""
     try:
@@ -64,3 +80,10 @@ def ensure() -> None:
         sys.modules['desk_wake'] = _fake_desk_wake()
     if 'boot' not in sys.modules:
         sys.modules['boot'] = _fake_boot()
+    for name in PEERS:
+        if name in sys.modules:
+            continue
+        try:
+            __import__(name)
+        except Exception:
+            sys.modules[name] = _fake_peer(name)
