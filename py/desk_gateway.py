@@ -654,8 +654,13 @@ import atexit as _atexit  # noqa: E402 进程退出兜底清沙盒（含测试�
 
 
 def _atexit_cleanup() -> None:
-    if not _KEEP_SANDBOXES:
-        cleanup_test_ledgers(keep=False)
+    # 进程退出兜底：本函数可能在 `if __name__ == "__main__"` 早退后触发——此时
+    # 下方的沙盒定义（_KEEP_SANDBOXES／cleanup_test_ledgers）尚未求值。故一律从
+    # globals() 取、取不到即视为「没建过沙盒」跳过，不依赖未定义名（防 NameError）。
+    if not globals().get('_KEEP_SANDBOXES', False):
+        cleanup = globals().get('cleanup_test_ledgers')
+        if cleanup is not None:
+            cleanup(keep=False)
 
 
 _atexit.register(_atexit_cleanup)
