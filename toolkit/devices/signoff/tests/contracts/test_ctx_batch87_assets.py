@@ -7,8 +7,11 @@
   四 整件 sha 资产：任一字节日变 → 漂移；
   五 声明 path 不存在／pointer 读不到 → 失败关闭（不产包、check 报缺失）；
   六 声明值与现盘不符 → 拒产包（不带病签）；
-  七 手册资产表含 5 条且计数与模型自洽；
+  七 手册资产表每条声明一行且计数与模型自洽（条数由资产声明现算，不写死）；
   八 手改台账（凭空追加人签事件）不能通过 check；测试不写生产台账。
+
+随 471175d3 改：该笔往 core/law/assets.toml 加资产 A6（硬编码基线整件签），资产
+5 条→6 条；钉的 ID 集随声明走、手册条数改从声明现算（不再写死 5）。
 
 离线：只用临时目录与包内副本，不联网、不碰生产 signoffs.ndjson。
 """
@@ -65,8 +68,9 @@ class AssetSignoffBatch87Test(unittest.TestCase):
         self.addCleanup(self._mode_pin.__exit__, None, None, None)
 
     def test_declared_values_match_disk(self):
+        """声明 ID 集与现盘逐条对表（A6＝硬编码基线整件签，随 471175d3 加）。"""
         entries = signoff.load_assets()
-        self.assertEqual(sorted(entries), ['A1', 'A2', 'A3', 'A4', 'A5'])
+        self.assertEqual(sorted(entries), ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'])
         for aid, entry in entries.items():
             current = signoff.asset_current(entry)
             self.assertEqual(current['value'], entry['value'], aid)
@@ -151,6 +155,8 @@ class AssetSignoffBatch87Test(unittest.TestCase):
                 signoff.build_asset_packet('A1', decl, root=root)
 
     def test_handbook_asset_table_five_rows_and_counts(self):
+        """手册资产表一行一资产、计数与模型自洽（条数＝资产声明现数，不写死 5）。"""
+        declared = len(signoff.load_assets())
         text = handbook.render(REPO)
         model = handbook.build_model(REPO)
         section = text[text.index(handbook.SECTIONS[7]):]
@@ -158,12 +164,12 @@ class AssetSignoffBatch87Test(unittest.TestCase):
         if nxt >= 0:
             section = section[:nxt]
         rows = [line for line in section.splitlines() if line.startswith('|')][2:]
-        self.assertEqual(len(rows), 5)
-        self.assertEqual(len(model['assets']), 5)
+        self.assertEqual(len(rows), declared)
+        self.assertEqual(len(model['assets']), declared)
         counts = model['asset_counts']
-        self.assertEqual(sum((counts[k] for k in ('signed', 'drift', 'unsigned', 'missing'))), 5)
+        self.assertEqual(sum((counts[k] for k in ('signed', 'drift', 'unsigned', 'missing'))), declared)
         overview = text[:text.index(handbook.SECTIONS[1])]
-        self.assertIn('- 资产数：5', overview)
+        self.assertIn(f'- 资产数：{declared}', overview)
         self.assertIn(f"- 资产已签：{counts['signed']}", overview)
         self.assertIn(f"- 资产漂移：{counts['drift']}", overview)
 
