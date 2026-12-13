@@ -7259,3 +7259,49 @@ key = "tests"
 [[legacy_name]]
 old = "py/witness"
 key = "witness_fixtures"
+
+[[paths]]
+id = "model_check_src"
+current = "toolkit/devices/model-check/src"
+target = "toolkit/devices/model-check/src"
+layout = "both"
+base = "repo"
+env = "SIH_MODEL_CHECK_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/model-check"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "R40-T1b:model-check 自测件导入位"
+notes = "补登（只追加）：model-check 自测件的导入位（src 目录）。该设备不在登记面，装配导入面不装它；跑测器按归属表 import_keys 按键补入。"
+
+[[paths]]
+id = "model_check_models"
+current = "toolkit/devices/model-check/models"
+target = "toolkit/devices/model-check/models"
+layout = "both"
+base = "repo"
+env = "SIH_MODEL_CHECK_MODELS"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/model-check"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "R40-T1b:model-check 自测件导入位"
+notes = "补登（只追加）：model-check 自测件的导入位（models 目录，含 hardcoding_gate 夹具）。该设备不在登记面，装配导入面不装它；跑测器按归属表 import_keys 按键补入。"
