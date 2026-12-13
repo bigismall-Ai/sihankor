@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "2c8f3815166f4822542ef05c9b96454b2571a9c33199d54b55bdcf43577d77d3",
-  "count": 437,
+  "owner_table_sha256": "0a7a0db345d856a323b941f9978e2d31638e5d51900c0f4f365ab741fe3847b3",
+  "count": 438,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -441,7 +441,8 @@
     "toolkit/devices/formal/tests/test_make_run_copy.py",
     "toolkit/devices/formula-link/tests/test_formula_link.py",
     "toolkit/devices/guard/tests/test_guard.py",
-    "toolkit/devices/header-claims/tests/test_header_claims.py"
+    "toolkit/devices/header-claims/tests/test_header_claims.py",
+    "toolkit/devices/intent-chain/tests/test_intent_chain.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3082,6 +3083,12 @@
     },
     "toolkit/devices/header-claims/tests/test_header_claims.py": {
       "owner": "toolkit/devices/header-claims/src/header_claims.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/intent-chain/tests/test_intent_chain.py": {
+      "owner": "toolkit/devices/intent-chain/src/intent_chain.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
