@@ -975,10 +975,18 @@ value = true
 id = "B4-02"
 fact = "NPL-08"
 expected = true
-note = "没判重，两条可以并存。"
+note = "两台都进得了册、没判重，两条可以并存。"
 [case.assign]
 i = "i1"
 j = "j1"
+[[case.fn]]
+name = "admit"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "admit"
+args = ["j1"]
+value = true
 [[case.fn]]
 name = "dup"
 args = ["i1", "j1"]
@@ -1009,18 +1017,18 @@ value = true
 id = "B4-04"
 fact = "NPL-10"
 expected = true
-note = "j1 那头要人看，这一对就人裁。"
+note = "j1 那头没挂载进不了册，这一对就人裁。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "needs_human"
+name = "admit"
 args = ["i1"]
-value = false
-[[case.fn]]
-name = "needs_human"
-args = ["j1"]
 value = true
+[[case.fn]]
+name = "admit"
+args = ["j1"]
+value = false
 [[case.fn]]
 name = "human"
 args = ["i1", "j1"]
@@ -1047,37 +1055,28 @@ value = true
 id = "B4-06"
 fact = "NPL-12"
 expected = true
-note = "读得懂又有门，才敢自动判。"
+note = "进得了册，才敢自动判。"
 [case.assign]
-s = "s1"
-none = "none"
+i = "i1"
 [[case.fn]]
-name = "parseable"
-args = ["s1"]
+name = "admit"
+args = ["i1"]
 value = true
 [[case.fn]]
-name = "gate"
-args = ["s1"]
-value = "g1"
-[[case.fn]]
 name = "auto"
-args = ["s1"]
+args = ["i1"]
 value = true
 
 [[case]]
 id = "B4-07"
 fact = "NPL-13"
 expected = true
-note = "规格自动判不了，交人。"
+note = "没挂载进不了册，交人。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "spec"
+name = "admit"
 args = ["i1"]
-value = "s1"
-[[case.fn]]
-name = "auto"
-args = ["s1"]
 value = false
 [[case.fn]]
 name = "needs_human"
@@ -1418,7 +1417,7 @@ name = "suspect"
 args = ["i1", "j1"]
 value = true
 
-# NPL-08：coexist(i, j) ⟺ ¬dup(i, j)
+# NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)
 
 [[case]]
 id = "B5-09"
@@ -1428,6 +1427,14 @@ note = "自称两条可并存（coexist 记真），可它们已判重 dup 记�
 [case.assign]
 i = "i1"
 j = "j1"
+[[case.fn]]
+name = "admit"
+args = ["i1"]
+value = true
+[[case.fn]]
+name = "admit"
+args = ["j1"]
+value = true
 [[case.fn]]
 name = "dup"
 args = ["i1", "j1"]
@@ -1462,18 +1469,18 @@ value = true
 id = "B5-11"
 fact = "NPL-10"
 expected = false
-note = "自称交了人裁（human 记真），可两条都不需要人看（needs_human 双双记假）：没人要看的东西交人，只是空转。"
+note = "自称交了人裁（human 记真），可两条都挂着卡进得了册（admit 双双记真）：都进册的东西交人，只是空转。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "needs_human"
+name = "admit"
 args = ["i1"]
-value = false
+value = true
 [[case.fn]]
-name = "needs_human"
+name = "admit"
 args = ["j1"]
-value = false
+value = true
 [[case.fn]]
 name = "human"
 args = ["i1", "j1"]
@@ -1498,45 +1505,36 @@ name = "parseable"
 args = ["x1"]
 value = true
 
-# NPL-12：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ nil
+# NPL-12：auto(i) ⟺ admit(i)
 
 [[case]]
 id = "B5-13"
 fact = "NPL-12"
 expected = false
-note = "自称能自动判（auto 记真），可它既读不懂（parseable 记假）又没挂门（gate=none）：自动的前提一件也没有。"
+note = "自称能自动判（auto 记真），可它没挂载进不了册（admit 记假）：自动的前提没有。"
 [case.assign]
-s = "s1"
-none = "none"
+i = "i1"
 [[case.fn]]
-name = "parseable"
-args = ["s1"]
+name = "admit"
+args = ["i1"]
 value = false
 [[case.fn]]
-name = "gate"
-args = ["s1"]
-value = "none"
-[[case.fn]]
 name = "auto"
-args = ["s1"]
+args = ["i1"]
 value = true
 
-# NPL-13：needs_human(i) ⟺ ¬auto(spec(i))
+# NPL-13：needs_human(i) ⟺ ¬admit(i)
 
 [[case]]
 id = "B5-14"
 fact = "NPL-13"
 expected = false
-note = "自称要人看（needs_human 记真），可它的规格自动判得过（auto(s1) 记真）：机器判得了还退人，退人条件不成立。"
+note = "自称要人看（needs_human 记真），可它挂着卡进得了册（admit 记真）：退人条件不成立。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "spec"
+name = "admit"
 args = ["i1"]
-value = "s1"
-[[case.fn]]
-name = "auto"
-args = ["s1"]
 value = true
 [[case.fn]]
 name = "needs_human"
