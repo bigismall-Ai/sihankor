@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "bcc7c6783cacb70550b08d63fc7e8629f128fe5138cd9e65114c9a481131318e",
-  "count": 425,
+  "owner_table_sha256": "3f23d8c56cfe19c37d2d25702a1eab459db639c8ff3d357f7d955ae7537d25ee",
+  "count": 426,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -429,7 +429,8 @@
     "toolkit/devices/plate-map/tests/test_device_cards.py",
     "toolkit/devices/plate-map/tests/test_card_draft.py",
     "toolkit/devices/ironbird/tests/test_gateway_identity.py",
-    "engine/runtime/tests/unit/test_tool_identity_dedup.py"
+    "engine/runtime/tests/unit/test_tool_identity_dedup.py",
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_snapshot_driver.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -2897,7 +2898,7 @@
       "owner": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "cross"
     },
     "toolkit/devices/lawcov/tests/contracts/test_lawcov_coverage.py": {
       "owner": "toolkit/devices/lawcov/src/lawcov.py",
@@ -2996,6 +2997,12 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
+    },
+    "toolkit/devices/lawcov/tests/contracts/test_lawcov_snapshot_driver.py": {
+      "owner": "toolkit/devices/lawcov/src/lawcov.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
     }
   },
   "fixtures": [
