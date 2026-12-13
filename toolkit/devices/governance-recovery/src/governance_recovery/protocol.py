@@ -1097,7 +1097,8 @@ class RecoveryProtocol:
             gen_id,
         ]
         env = os.environ.copy()
-        package_parent = str(Path(__file__).resolve().parent.parent)
+        import desk_wake as _wake
+        package_parent = str(_wake.path_join('governance_recovery_src'))
         env["PYTHONPATH"] = package_parent + (
             os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else ""
         )
