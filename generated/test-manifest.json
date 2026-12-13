@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "c223808e164422438b4207a6ca9174b3abbcea1b512d301416c3c198284a5b62",
-  "count": 430,
+  "owner_table_sha256": "4766213be480ac8ddef062de7ca86f3428a8fdac397bfb66e30d7d80cd673742",
+  "count": 431,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -434,7 +434,8 @@
     "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py",
     "toolkit/devices/model-check/tests/test_model_check.py",
     "tests/runtime/test_page_ledger_cutover.py",
-    "toolkit/devices/terms/tests/test_terms.py"
+    "toolkit/devices/terms/tests/test_terms.py",
+    "toolkit/devices/ruling/tests/test_ruling.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3033,6 +3034,12 @@
     },
     "toolkit/devices/terms/tests/test_terms.py": {
       "owner": "toolkit/devices/terms/src/terms.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/ruling/tests/test_ruling.py": {
+      "owner": "toolkit/devices/ruling/src/ruling.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
