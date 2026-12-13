@@ -28,6 +28,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import desk_wake as _wake
+
 from .directive import COLD_LINE_KEY, COLD_REF_KEY
 from .renderpolicy import RenderPolicyError, load as load_render_policy
 from .keybroker import BrokerError, KeyBroker
@@ -2475,7 +2477,9 @@ def access_segments(*, root: Path | None = None) -> dict:
     """接入件（.sih/keys.toml）→ {段名: 段}；不在场＝空表（不猜、不造默认钥匙）。"""
     import tomllib
     schema = dict(seat_policy().get("schema") or {})
-    rel = str(schema.get("keys_rel") or ".sih/keys.toml")
+    # 接入件缺省落点经唤醒面按键取位（键 state_config_secrets 的现名＝同一位置）；
+    # 法源 schema.keys_rel 在册时照读它，行为与旧字面串一字不变。
+    rel = str(schema.get("keys_rel") or _wake.rel("state_config_secrets"))
     env_root = str(os.environ.get(
         str(schema.get("registry_root_env") or "SIH_SEATS_ROOT"), "") or "").strip()
     base = Path(root) if root is not None else (

@@ -148,41 +148,212 @@ def _legacy_guide_exempt(lines: dict[str, str], used: set[str]) -> set[int]:
 
 
 #: 豁免位（逐行豁免＋逐行理由）：合法登记位置与本件自测负例。
+#: R40-G2 笔二起，逐行豁免条目带 ``lits``（与 ``lines`` 等长的命中证据字面）：
+#: 「件＋类＋行号＋字面」四样都对才豁免——行号随件变，件一改须重核 ``lits``；
+#: R40-G3 笔二起，字面为空（``""``）的行＝死豁免位（该行现已无命中、恒不生效），一律删行；
+#: 一条里删空的，整条删。
 EXEMPTIONS: tuple[dict, ...] = (
     {"file": "py/boot.py", "lines": [23],
+     "lits": ["位置串字面量 'toolkit/devices/root/src/root_resolver.py'"],
      "reason": "引导件唯一锚：root 设备入口（登记位，全仓唯一）"},
-    {"file": "py/desk_wake.py", "lines": [140], "class": "resolve_rel_pin",
+    {"file": "py/desk_wake.py", "lines": [140],
+     "lits": ["resolve_rel(...) 假按键：先按键取串再按老位置钉回"], "class": "resolve_rel_pin",
      "reason": "唤醒面自己的「键→位置」实现：resolve_rel() 转发给登记面（pathreg.resolve_rel），"
                "不是「rel() 取现名再 resolve_rel() 钉回老位」——本行即登记锚（只许此一行）"},
-    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27, 29, 30, 31, 32, 58],
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [27],
+     "lits": ["位置串字面量 'toolkit/shared/pathreg/src'"],
      "reason": "root 设备本职数据：pathreg 落位与 canonical marker 组合（登记位）"},
-    {"file": "toolkit/shared/pathreg/src/pathreg/__init__.py", "lines": [30],
-     "reason": "共享库 pathreg 本体：路径源件登记位（登记位）"},
     {"file": "core/paths.toml",
      "reason": "路径源件整件豁免：键表与例外表本体即登记面（登记位）"},
     {"file": "toolkit/devices/hardcoding-guard/tests/test_hardcoding_guard.py",
      "reason": "本设备自测负例逐件登记（负例故意含违规写法）"},
     {"file": "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py",
      "reason": "本设备本体逐件登记（判据实现含判据字面与示例）"},
-    {"file": "toolkit/devices/gates/tests/contracts/test_gates.py",
-     "lines": [96, 97, 199],
-     "reason": "门表转换读面的**被测字面量**（测试数据：'py/…' 形正是被转换的对象，改了就测不到；第十二批乙一段·18 对消解·断言搬进 gates 自测面）"},
     {"file": "toolkit/devices/code-index/tests/contracts/test_code_probe.py",
-     "lines": [63, 86, 87, 92, 94, 98, 102, 103, 107, 115, 116, 125, 133, 134, 135, 137, 142, 143, 145, 149, 150, 154, 155, 158, 167, 168, 172, 180, 181, 189, 208, 211],
+     "lines": [87, 92, 92, 115, 125, 134, 135, 168, 181],
+     "lits": [
+      "位置串字面量 'py/a.py'", "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/c.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/a.py'", "位置串字面量 'py/b.py'",
+      "位置串字面量 'py/b.py'", "位置串字面量 'py/b.py'",
+     ],
      "reason": "测试沙箱内的微缩仓布局，非本仓位置（ZCode 批准·第十二批甲段 2(b)；该件 37 处命中全在沙箱布局行——行号随件变，件一改须重核本行）"},
-    {"file": "engine/runtime/sihruntime/liveness.py", "lines": [38, 44], "class": "segment_rebuild",
+    {"file": "engine/runtime/sihruntime/liveness.py", "lines": [38, 44],
+     "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
      "reason": "裸子进程契约：取消信号处理器要在另起的解释器里 import 本件（无唤醒面），导入期不得依赖键表——"
                "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第四条「用不了唤醒面的件照旧计、由人登记豁免」；"
                "ZCode 登记（R40 收口，2026-12-13）。行号随件变，件一改须重核本行"},
-    {"file": "engine/runtime/sihruntime/shell_sandbox.py", "lines": [54, 60, 247], "class": "segment_rebuild",
+    {"file": "engine/runtime/sihruntime/shell_sandbox.py", "lines": [54, 60, 247],
+     "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
      "reason": "同上：sihruntime.devices 在导入期 import 本件，裸导入路径不得依赖键表——"
                "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第四条；ZCode 登记（R40 收口，2026-12-13）。行号随件变，件一改须重核本行"},
-    {"file": "engine/runtime/sihruntime/exec_audit.py", "lines": [92, 96, 97, 99, 101, 105, 108], "class": "position_literal",
+    {"file": "engine/runtime/sihruntime/exec_audit.py", "lines": [92, 96, 97, 99, 101, 105, 108],
+     "lits": [
+      "位置串字面量 'engine/runtime/sihruntime/devices.py::_worktree_log'",
+      "位置串字面量 'engine/runtime/sihruntime/engine.py::create'",
+      "位置串字面量 'engine/runtime/sihruntime/engine.py::_judge_and_finish'",
+      "位置串字面量 'engine/runtime/sihruntime/tools.py::check_workorder'",
+      "位置串字面量 'engine/runtime/sihruntime/tools.py::_guard_blocked'",
+      "位置串字面量 'engine/runtime/tests/unit/test_delivery_nudge.py::_judged_fail'",
+      "位置串字面量 'engine/runtime/tests/unit/test_finish_rule_matrix.py::_judged_pass'",
+     ], "class": "position_literal",
      "reason": "审计标识：模块级 DYNAMIC_LEDGER_SITES 的键 `<相对路径>::<函数>`，唯一消费方 "
                "engine/runtime/tests/contracts/test_event_closure.py 只拿它与扫描器现算的 site 串做集合比对，"
                "从不拿去开文件或拼路径——已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第一条点名"
                "「审计标识如 a/b.py::fn … 不计」；因该表模块级、件内未读而落进同节第三条「拿不准照旧计」，"
                "按第二节「放过只有一条路：登记豁免」由 ZCode 登记（R40 第二波集成，2026-12-13）。行号随件变，件一改须重核本行"},
+    # ── R40-G1 收尾批：三批清零留下的「现判仍计」逐处登记（裁定条款照 ZCode 裁定清单；只登记、不另裁） ──
+    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [250, 254],
+     "lits": ["位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python'", "位置串字面量 '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python'"], "class": "position_literal",
+     "reason": "仓外绝对路径：判同塔／填卡器另起解释器的 venv 解释器位（仓外 experiments 下的另一工程）——"
+               "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第二条「指向仓根之外的绝对路径不计 position_literal」，"
+               "拦截器后缀判定偏保守才计；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [233, 1238],
+     "lits": ["位置串字面量 'py/chat_entry.py'", "位置串字面量 'py/chat_entry.py'"], "class": "position_literal",
+     "reason": "旧名串（'py/chat_entry.py' 的历史锚）：写进生成面（拆解样本的落点）与工作区落点的历史锚，键表只有旧→新的别名映射、"
+               "没有读旧串的接口，改成新名就变生成面字节——裁定第一节第一条「不是拿去开文件、拼仓内路径的串不计」＋"
+               "第二节「放过只有一条路：登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lawcov/src/lawcov.py", "lines": [248],
+     "lits": ["位置串字面量 'core/law/signoffs.ndjson'"], "class": "position_literal",
+     "reason": "旧名串：git log 的**历史路径锚**（'core/law/signoffs.ndjson' 的旧位，用于取台账行首次出现的提交）——"
+               "换成新名就查不到历史，且不是拿去开文件——裁定第一节第一条＋第二节；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_tower_runner.py", "lines": [28],
+     "lits": ["对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "另起解释器的子进程桥：导入期把自身目录塞进 sys.path（判同塔在独立解释器里跑），引唤醒面即改行为——"
+               "裁定第一节第四条「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_fill_runner.py", "lines": [32],
+     "lits": ["对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "同上：FT-9A 填卡器子进程桥（另起解释器、无唤醒面——裁定第一节第四条）；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/src/chat_judge_runner.py", "lines": [30],
+     "lits": ["对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "同上：判同交叉席与质检闸子进程桥（另起解释器、无唤醒面——裁定第一节第四条）；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/engine.py", "lines": [615, 618, 911],
+     "lits": ["路径分段表达式 / '.sih'", "路径分段表达式 / '.sih'", "路径分段表达式 / 'AGENTS.md'"], "class": "segment_rebuild",
+     "reason": "基底是形参／目标工程（src／work／source 指向被造的工作区）——裁定第一节第四条①「基底判不出（API 形参、目标工程）」照旧计、"
+               "按第二节登记豁免；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/cli.py", "lines": [1353],
+     "lits": ["路径分段表达式 / '.gitignore'"], "class": "segment_rebuild",
+     "reason": "基底是 workspace 形参（用户工作区，不是仓根）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/devices.py", "lines": [1657, 1859, 2369],
+     "lits": ["路径分段表达式 / '.pytest_cache'", "路径分段表达式 / '.gitignore'", "路径分段表达式 / '.sih'"], "class": "segment_rebuild",
+     "reason": "基底是 root 形参／目标工程（git 工作区、被检查的树）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/named_deletion.py", "lines": [75],
+     "lits": ["路径分段表达式 / 'core'"], "class": "segment_rebuild",
+     "reason": "基底是 root 形参（被检查的工程根）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/engine.py", "lines": [631, 633],
+     "lits": ["位置串字面量 '.sih/'", "位置串字面量 '.sih/\\n'"], "class": "position_literal",
+     "reason": "写进 `.git/info/exclude` 的**内容串**（'.sih/' 忽略行与其中的比较串）——不是仓内位置（裁定第一节第一条：不拿去开文件／拼仓内路径）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/cli.py", "lines": [1361, 1361, 1366],
+     "lits": ["位置串字面量 '.sih/'", "位置串字面量 '/.sih/'", "位置串字面量 '.sih/\\n'"], "class": "position_literal",
+     "reason": "写进 `.gitignore` 的**内容串**（'.sih/' 忽略行与其中的比较串）——不是仓内位置（裁定第一节第一条）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/devices.py", "lines": [1812],
+     "lits": ["位置串字面量 '.pytest_cache/'"], "class": "position_literal",
+     "reason": "缓存护栏的**模式内容**（CACHE_PATTERNS：'.pytest_cache/' 等忽略模式，不是仓内位置）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/handbook.py", "lines": [244, 264],
+     "lits": ["位置串字面量 'core/law/assets.toml 的 asset 不是表数组'", "位置串字面量 'core/law/assets.toml 的 asset 条目不是表'"], "class": "position_literal",
+     "reason": "报错文案（raise HandbookError 的实参：'core/law/assets.toml 的 asset 不是表数组' 一类）——裁定第一节第一条「报错文案不计」，"
+               "因异常类是件内未知调用才照旧计；按第二节登记豁免；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/build.py", "lines": [60],
+     "lits": ["位置串字面量 '/datasets/'"], "class": "position_literal",
+     "reason": "镜像 URL 段（f-string 里拼的 '/datasets/' 是远端地址的一段，不是仓内位置）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/budget_policy.py", "lines": [31, 37],
+     "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
+     "reason": "纯标准库件自定位上溯（导入期只靠 __file__ 往上找 core/law，无唤醒面；引唤醒面即改行为）——"
+               "裁定第一节第四条②「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2458, 2471],
+     "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
+     "reason": "同上：纯标准库件自定位上溯（seat_policy 读法源前的仓根查找，无唤醒面）——裁定第一节第四条②；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/swebench/ingest_bank.py", "lines": [47],
+     "lits": ["parents[N] 数层级"], "class": "level_count",
+     "reason": "独立脚本（不是总台唤醒的设备件，导入期按 __file__ 定位 bench 目录，无唤醒面）——裁定第一节第四条②；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/swebench/image_map.py", "lines": [44],
+     "lits": ["parents[N] 数层级"], "class": "level_count",
+     "reason": "同上：独立脚本按 __file__ 上溯（无唤醒面）——裁定第一节第四条②；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/runner.py", "lines": [810],
+     "lits": ["仓根变量 REPO / 变量（手拼路径）"], "class": "root_var_concat",
+     "reason": "判不出：本地源相对串（未登记的自由输入）接到仓根变量上，指向工程外的靶场副本——裁定第三节「拿不准就照旧计」，"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/runner.py", "lines": [1743],
+     "lits": ["路径分段表达式 / 'README.md'"], "class": "segment_rebuild",
+     "reason": "判不出：临时目录派生的靶场工作区（source 由 tmp 派生，静态流向追不到 TemporaryDirectory）——裁定第三节照旧计、"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/bench/local_bridges.py", "lines": [51],
+     "lits": ["仓根变量 REPO / 变量（手拼路径）"], "class": "root_var_concat",
+     "reason": "判不出：接入件相对位由调用方给（未登记的自由串）接到仓根变量上——裁定第三节「拿不准就照旧计」，"
+               "按第二节登记并注明判不出；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ledger/src/page_ledger/init.py", "lines": [112, 113, 124],
+     "lits": ["路径分段表达式 / '.gitattributes'", "路径分段表达式 / '.gitignore'", "路径分段表达式 / '.gitattributes'"], "class": "segment_rebuild",
+     "reason": "基底是页根形参（可在仓外或临时目录，判不出）——裁定第一节第四条①；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/model-assets/src/seats.py", "lines": [864],
+     "lits": ["路径分段表达式 / '.sih'"], "class": "segment_rebuild",
+     "reason": "基底是临时夹具形参（测试夹具造 .sih/ 两面，td 由 TemporaryDirectory 给、静态流向追不到）——裁定第一节第四条①；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lean-isolation/src/check_isolation.py", "lines": [105],
+     "lits": ["对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "纯标准库独立脚本：按 __file__ 上溯找 .git（无唤醒面，裁定第一节第四条②）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/formal/src/make_run_copy.py", "lines": [39],
+     "lits": ["对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "同上：纯标准库独立脚本按 __file__ 取本件目录（无唤醒面，裁定第一节第四条②）；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/governance-replica/src/governance_replica/exporter.py", "lines": [578],
+     "lits": ["位置串字面量 'records/'"], "class": "position_literal",
+     "reason": "包内 locator **审计标识**（'records/<stream>/<seq>.bin' 是导出记录里写给人看的标识串，不拿去开文件）——"
+               "裁定第一节第一条「审计标识如 a/b.py::fn 不计」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ruling/src/ruling.py", "lines": [36],
+     "lits": ["位置串字面量 'docs/[\\\\w./-]*\\\\.md'"], "class": "position_literal",
+     "reason": "正则**模式**内容（LIVE_DOCS_PTR 的 'docs/…md' 匹配式，不是拿去开文件的路径）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/ironbird/src/ironbird/pcm.py", "lines": [425],
+     "lits": ["位置串字面量 'core/law/device-plates.toml 的 search_keyword 行（RUL iron-bird-laws §三）——法源与夹具无涉'"], "class": "position_literal",
+     "reason": "散文（演练结论里写的字面说明，说『涉法源 core/law/device-plates.toml 的 search_keyword 行』，不是拼接路径）——"
+               "裁定第一节第一条；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/runtime-tests/src/runtime_tests.py", "lines": [532],
+     "lits": ["位置串字面量 'tests/'"], "class": "position_literal",
+     "reason": "红名单册的**条形别名**（'tests/' + 相对位 组出的册内标识，不是拿去开文件）——裁定第一节第一条；"
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/lean-sketch/src/lean_sketch.py", "lines": [1952],
+     "lits": ["路径分段表达式 / 'lean'"], "class": "segment_rebuild",
+     "reason": "仓外绝对路径：'lean' 段是**仓外**的 /usr/local/bin/lean（候选扫描，不是仓内布局段）。"
+               "仍计的判据路径：这一处报的是 segment_rebuild（`Path(...) / 'lean'` 的右段是布局段字面，"
+               "该判据不看 outside_repo），而 'lean' 恰是键 cache_lean 的布局段——裁定第一节第二条「指向仓根之外的绝对路径不计」，"
+               "按第二节登记；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    # ── R40-G2 笔三：产品代码现余命中逐处处置（登记位／用不了唤醒面；ZCode 裁定口径见各条） ──
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [35, 35, 36, 40, 40, 67],
+     "lits": ["位置串字面量 'core/law/cli-registry.toml'",
+              "位置串字面量 'toolkit/devices/cli/src/sih.py'",
+              "位置串字面量 'core/formal/lean-toolchain'",
+              "位置串字面量 'core/law/cli-registry.toml'",
+              "位置串字面量 'toolkit/registry.toml'",
+              "位置串字面量 'toolkit/registry.toml'"], "class": "position_literal",
+     "reason": "**登记位本身**：找仓根的就是本件——MARKER_SETS 的判根标记与 DEVICE_REGISTRY_REL 是这台设备的"
+               "本职数据（谁正找仓根，谁就不能再靠唤醒面拿仓根）；ZCode 口径「root_resolver.py 是登记位本身、"
+               "用不了唤醒面」。既有条（行 27/29–32/58）不覆盖它：行号漂了（命中现落 35/36/40/67），"
+               "其中 35 两处、40 两处为新增标记项——ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/roadmap-view/src/roadmap_view.py", "lines": [232],
+     "lits": ["except PathregError 后换路径/置 None 继续"], "class": "pathreg_error_swallow",
+     "reason": "ZCode 裁：捕的是「键表缺 enforcement_registry_src 行」的 PathregError，记进 face['problems'] 之后"
+               "下游照样抛 FileNotFoundError（`if script is None: raise`）——不兜底；清了只改报错时序与文案，故登记；"
+               "ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/governance-recovery/src/governance_recovery/protocol.py", "lines": [1100, 1100],
+     "lits": [".parent 连写 2 段", "对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "独立进程契约：这一处用 `Path(__file__).parent.parent` 求**包导入位**，喂给另起解释器的 "
+               "PYTHONPATH（governance_recovery 的独立验证探针，本来就设计成不在总台里跑）；件内无唤醒面"
+               "（整包不 import desk_wake，引唤醒面＝导入期即要求唤醒上下文，改行为）——ZCode 口径「看件内有没有"
+               "唤醒面可用，没有才登记」；键 governance_recovery_src 在位也不用：它只给仓内绝对位，喂不了"
+               "「本包装到别处」的场景。ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/liveness.py", "lines": [442],
+     "lits": ["仓根变量 ROOT / 变量（手拼路径）"], "class": "root_var_concat",
+     "reason": "裸子进程导入契约（更早几批已按此登记过本件的 38/44 两行）：本件要能在另起的解释器里被 import"
+               "（取消信号处理器），导入期不得依赖键表，故 ROOT 由 __file__ 定、取消标记串接在 ROOT 上；"
+               "既有条 class=segment_rebuild、行 38/44 不覆盖它（类不同＋行号不同）；ZCode 登记（R40-G2，2026-12-13）。"
+               "行号随件变，件一改须重核本行"},
 )
 
 
@@ -658,6 +829,35 @@ _TEXT_METHODS = ("debug", "info", "warning", "error", "critical", "exception",
                  "warn", "format", "add_note")
 #: 临时目录基底（裁定 §一 第二条）。
 _TEMPDIR_FUNCS = ("TemporaryDirectory", "mkdtemp")
+#: 文本汇点闭集（R40-G1 笔一；裁定 §一 第一条「帮助文本不计」＋第一节第四条的文字面）：
+#: ①argparse 文案位——``add_argument(...)`` 的 ``help=``、``ArgumentParser(...)`` 的
+#: ``description=``／``epilog=``／``usage=``；②打印位——内建 ``print(...)`` 的实参、
+#: ``sys.stdout.write(...)``／``sys.stderr.write(...)`` 的实参。
+#: **R40-G2 笔一把「算不算汇点」收紧到拿得准**（见 :class:`_SinkEnv`）：件内任一绑定位绑过
+#: ``print``／``sys`` 就不认打印位；``sys`` 只认模块级 ``import sys`` 且只此一个绑定；
+#: 文案位要有 argparse 的导入、且 ``add_argument``／``ArgumentParser`` 没有别处绑定。
+#: 落在这两类实参里的位置串不计；其余一律照旧判。
+_PRINT_KWARGS: dict[str, tuple[str, ...]] = {
+    "add_argument": ("help",),
+    "ArgumentParser": ("description", "epilog", "usage"),
+}
+#: 打印位的两个可重绑定名字（有赋值／``def``／``import … as`` 就不是汇点）。
+_PRINT_REBINDABLE = ("print", "sys")
+#: 文案位的两个名字（R40-G2 笔一：件内别处绑定过就不是 argparse 的文案位）。
+_TEXT_KW_NAMES = ("add_argument", "ArgumentParser")
+#: 合法绑定的来源标记：模块级 ``import sys``（``sys`` 的唯一合法绑定）／argparse 的导入。
+_BIND_SYS_IMPORT = "sys-import"
+_BIND_ARGPARSE = "argparse"
+_BIND_OTHER = "other"
+#: 「干净件」判法（R40-G3 笔一）：件内出现任一动态写法，整件不算有打印位／文案位。
+#: 逐条堵旁路是堵不完的（别名、字典形、``exec`` 全认不出），故反过来判——只认写法。
+_DYNAMIC_CALL_NAMES = frozenset({
+    "exec", "eval", "compile", "globals", "locals", "vars",
+    "setattr", "delattr", "__import__",
+})
+_DYNAMIC_NAMES = frozenset({"builtins", "__builtins__", "importlib"})
+_DYNAMIC_STMT_NODES = (ast.Delete, ast.Global, ast.Nonlocal) + (
+    (ast.Match,) if hasattr(ast, "Match") else ())
 
 
 class _Scope:
@@ -686,6 +886,213 @@ def _literals_inside(node) -> set[int]:
             if isinstance(sub, ast.Constant) and isinstance(sub.value, str)}
 
 
+def _target_names(node, out: list[str]) -> None:
+    """赋值目标里的名字（含元组／列表解包、星号解包）。"""
+    if isinstance(node, ast.Name):
+        out.append(node.id)
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for elt in node.elts:
+            _target_names(elt, out)
+    elif isinstance(node, ast.Starred):
+        _target_names(node.value, out)
+
+
+def _arg_names(args: ast.arguments) -> list[str]:
+    """形参名（位置／仅位置／关键字／``*args``／``**kwargs``）。"""
+    out = [a.arg for a in (args.posonlyargs + args.args + args.kwonlyargs)]
+    if args.vararg:
+        out.append(args.vararg.arg)
+    if args.kwarg:
+        out.append(args.kwarg.arg)
+    return out
+
+
+def _bindings(tree) -> list[tuple[str, str]]:
+    """件内绑定清单：``[(名字, 来源)]``（R40-G2 笔一：绑定的覆盖面要全）。
+
+    覆盖：赋值（含元组解包、海象、链式）、``for`` 目标、``with … as``、``except … as``、
+    推导式目标、函数与 lambda 的形参名、``def``／``class`` 名、``import … as``、
+    ``from … import``、``global``／``nonlocal`` 声明。
+
+    来源只有三种：``sys-import``（模块级 ``import sys``——``sys`` 的唯一合法绑定）、
+    ``argparse``（argparse 的导入带来的名字）、``other``（其余一切绑定）。
+    """
+    out: list[tuple[str, str]] = []
+    module_body = {id(stmt) for stmt in tree.body}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names: list[str] = []
+            for target in targets:
+                _target_names(target, names)
+            for name in names:
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            names = []
+            _target_names(node.target, names)
+            for name in names:
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if item.optional_vars is not None:
+                    names = []
+                    _target_names(item.optional_vars, names)
+                    for name in names:
+                        out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.ExceptHandler):
+            if node.name:
+                out.append((node.name, _BIND_OTHER))
+        elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            for gen in node.generators:
+                names = []
+                _target_names(gen.target, names)
+                for name in names:
+                    out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out.append((node.name, _BIND_OTHER))
+            for name in _arg_names(node.args):
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.Lambda):
+            for name in _arg_names(node.args):
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.ClassDef):
+            out.append((node.name, _BIND_OTHER))
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                bound = alias.asname or alias.name.split(".")[0]
+                if alias.name == "sys" and alias.asname in (None, "sys") \
+                        and id(node) in module_body:
+                    out.append((bound, _BIND_SYS_IMPORT))
+                elif alias.name == "argparse":
+                    out.append((bound, _BIND_ARGPARSE))
+                else:
+                    out.append((bound, _BIND_OTHER))
+        elif isinstance(node, ast.ImportFrom):
+            origin = _BIND_ARGPARSE if node.module == "argparse" else _BIND_OTHER
+            for alias in node.names:
+                out.append((alias.asname or alias.name, origin))
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                out.append((name, _BIND_OTHER))
+    return out
+
+
+def _assign_targets(node) -> list:
+    if isinstance(node, ast.Assign):
+        return list(node.targets)
+    return [node.target]
+
+
+def _unclean_file(tree) -> bool:
+    """「干净件」判法（R40-G3 笔一）：件内出现下列**任一**写法，整件不算有打印位、也不算有文案位。
+
+    逐个堵旁路堵不完（别名、字典形、``exec`` 一律认不出），故反过来判：只认写法、不看内容。
+    上一单的 ``_dynamic_rebind``／``_stdout_stderr_assigned`` 并入本判断（只收紧）：
+
+    ① 裸名字调用 ``exec``／``eval``／``compile``／``globals``／``locals``／``vars``／
+       ``setattr``／``delattr``／``__import__``（带对象前缀的属性调用本来就不算汇点，不管）；
+    ② 件内任何地方出现名字或属性 ``builtins``／``__builtins__``／``importlib``
+       （含 ``import builtins``／``from builtins import …`` 这类导入面）；
+    ③ 属性链里出现 ``sys.modules``；
+    ④ ``del`` 语句、``match`` 语句、``global`` 语句、``nonlocal`` 语句（出现即算，不看内容）；
+    ⑤ 对 ``sys.stdout``／``sys.stderr`` 的赋值（含 ``del`` 目标上的写入面）。
+    """
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in _DYNAMIC_CALL_NAMES:
+            return True
+        if isinstance(node, ast.Name) and node.id in _DYNAMIC_NAMES:
+            return True
+        if isinstance(node, ast.Attribute):
+            if node.attr in _DYNAMIC_NAMES:
+                return True
+            if node.attr == "modules" and isinstance(node.value, ast.Name) \
+                    and node.value.id == "sys":
+                return True
+            if node.attr in ("stdout", "stderr") \
+                    and isinstance(node.value, ast.Name) and node.value.id == "sys" \
+                    and not isinstance(node.ctx, ast.Load):
+                return True
+        if isinstance(node, _DYNAMIC_STMT_NODES):
+            return True
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".")[0] in _DYNAMIC_NAMES \
+                        or (alias.asname or "") in _DYNAMIC_NAMES:
+                    return True
+        elif isinstance(node, ast.ImportFrom):
+            if node.module and node.module.split(".")[0] in _DYNAMIC_NAMES:
+                return True
+            for alias in node.names:
+                if alias.name in _DYNAMIC_NAMES or (alias.asname or "") in _DYNAMIC_NAMES:
+                    return True
+    return False
+
+
+def _rebound_print_names(tree) -> frozenset[str]:
+    """件内把 ``print``／``sys`` 重新绑定的名字集（**绑定覆盖面要全**，见 :func:`_bindings`）。
+
+    绑定了就不是内建打印位，``print(...)``／``sys.stdout.write(...)`` 照旧按未知调用判。
+    例外：模块级 ``import sys`` 是 ``sys`` 的唯一合法绑定（它本身就是内建模块），不算重绑定。
+    """
+    return frozenset(name for name, origin in _bindings(tree)
+                     if name in _PRINT_REBINDABLE and origin != _BIND_SYS_IMPORT)
+
+
+class _SinkEnv:
+    """件内绑定面：打印位／文案位**算不算汇点**（R40-G2 笔一＋R40-G3 笔一，只收紧）。
+
+    三条（每条都要求「拿得准」才认汇点），且三条都先过 :func:`_unclean_file`：
+
+    * ``print_ok``：件是干净件，且 ``print`` 是裸名字、件内**没有任何别处绑定它**
+      （:func:`_bindings` 覆盖的全部绑定位）；
+    * ``sys_ok``：件是干净件，且 ``sys`` 是裸名字、由**模块级** ``import sys`` 绑定、
+      没有别的绑定；
+    * ``text_kw_ok``：件是干净件，且有 argparse 的导入，且 ``add_argument``／
+      ``ArgumentParser`` 这两个名字在件内没有 argparse 之外的绑定。
+    """
+
+    def __init__(self, tree) -> None:
+        binds = _bindings(tree)
+        unclean = _unclean_file(tree)
+        self.print_ok = not any(name == "print" for name, _ in binds) and not unclean
+        sys_origins = [origin for name, origin in binds if name == "sys"]
+        self.sys_ok = (not unclean
+                       and _BIND_SYS_IMPORT in sys_origins
+                       and all(origin == _BIND_SYS_IMPORT for origin in sys_origins))
+        has_argparse_import = any(origin == _BIND_ARGPARSE for _, origin in binds)
+        stray = any(name in _TEXT_KW_NAMES and origin != _BIND_ARGPARSE
+                    for name, origin in binds)
+        self.text_kw_ok = has_argparse_import and not stray and not unclean
+
+    def print_sink(self, call: ast.Call) -> bool:
+        """``print(...)``／``sys.stdout.write(...)``／``sys.stderr.write(...)`` 算不算打印位。"""
+        func = call.func
+        if isinstance(func, ast.Name):
+            return func.id == "print" and self.print_ok
+        if isinstance(func, ast.Attribute) and func.attr == "write":
+            recv = func.value
+            if isinstance(recv, ast.Attribute) and recv.attr in ("stdout", "stderr") \
+                    and isinstance(recv.value, ast.Name) and recv.value.id == "sys":
+                return self.sys_ok
+        return False
+
+
+
+def _literal_sink_kwargs(call: ast.Call) -> tuple[str, ...]:
+    """这个调用的哪些关键字实参是**文本汇点**（argparse 文案位；闭集）。
+
+    名字层面取 ``add_argument``／``ArgumentParser``（``p.add_argument(...)`` 与
+    ``argparse.ArgumentParser(...)`` 都算「真 argparse 文案位」）；**认不认**这条
+    汇点由 :attr:`_SinkEnv.text_kw_ok` 定（件内要有 argparse 的导入、且这两个名字
+    没有 argparse 之外的绑定）。
+    """
+    func = call.func
+    name = func.attr if isinstance(func, ast.Attribute) else (
+        func.id if isinstance(func, ast.Name) else "")
+    return _PRINT_KWARGS.get(name, ())
+
+
 class _UseFlow:
     """件内流向判定：字面→汇点／文本／判不出 三态（裁定 §一 第一条）。"""
 
@@ -696,6 +1103,8 @@ class _UseFlow:
         self._uses: list[tuple[str, _Scope, str]] = []
         self._forced: set[int] = set()
         self._sink: set[int] = set()
+        self._rebound = _rebound_print_names(tree)   # print／sys 重绑定（笔一：绑了就不是汇点）
+        self._sinkenv = _SinkEnv(tree)               # 打印位／文案位算不算汇点（R40-G2 笔一）
         self.module = _Scope(None, "module")
         self._collect_body(tree.body, self.module)
         self._walk_body(tree.body, self.module)
@@ -861,8 +1270,9 @@ class _UseFlow:
         return list(args.defaults) + [d for d in args.kw_defaults if d is not None]
 
     def _walk_expr(self, expr, scope: _Scope, mode: str) -> None:
-        # 模式四态：``sink``（汇点实参，计）／``unknown``（判不出，计）／
-        # ``text``（文本汇，不计）／``defer``（赋值右值——此刻不计，等名字被用到再追）。
+        # 模式五态：``sink``（汇点实参，计）／``unknown``（判不出，计）／
+        # ``text``（文本汇，不计）／``textprint``（打印位实参：整段表达式按文本走，不计）／
+        # ``defer``（赋值右值——此刻不计，等名字被用到再追）。
         if isinstance(expr, ast.Constant):
             if mode in ("sink", "unknown") and isinstance(expr.value, str):
                 self._sink.add(id(expr))
@@ -881,20 +1291,28 @@ class _UseFlow:
                 self._walk_expr(expr.format_spec, scope, "text")
             return
         if isinstance(expr, ast.Call):
-            kind, _cwd = _classify_call(expr)
+            kind, _cwd = _classify_call(expr, self._rebound, self._sinkenv)
+            text_kwargs = _literal_sink_kwargs(expr)
             if kind == "sink":
                 inner = "sink"
             elif kind == "cwd":
                 inner = "text"            # subprocess 只认 cwd=：命令实参不是位置
             elif kind == "text":
-                # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
-                inner = "sink" if mode == "sink" else "text"
+                if self._sinkenv.print_sink(expr) and mode != "sink":
+                    inner = "textprint"   # 打印位：实参整段按文本走（内层未知调用不翻回计）
+                else:
+                    # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
+                    inner = "sink" if mode == "sink" else "text"
+            elif mode == "textprint":
+                inner = "textprint"       # 打印位里再套的未知调用：仍是打印文案
             else:
                 inner = "unknown"
             for arg in expr.args:
                 self._walk_expr(arg, scope, inner)
             for kw in expr.keywords:
-                if kind == "cwd" and kw.arg == "cwd":
+                if kw.arg is not None and kw.arg in text_kwargs and self._sinkenv.text_kw_ok:
+                    self._walk_expr(kw.value, scope, "textprint")   # argparse 文案位
+                elif kind == "cwd" and kw.arg == "cwd":
                     self._walk_expr(kw.value, scope, "sink")
                 else:
                     self._walk_expr(kw.value, scope, inner)
@@ -922,12 +1340,12 @@ class _UseFlow:
             self._walk_expr(expr.operand, scope, "text")
             return
         if isinstance(expr, (ast.Tuple, ast.List, ast.Set)):
-            inner = mode if mode in ("sink", "defer") else "unknown"
+            inner = mode if mode in ("sink", "defer", "textprint") else "unknown"
             for elt in expr.elts:
                 self._walk_expr(elt, scope, inner)
             return
         if isinstance(expr, ast.Dict):
-            inner = mode if mode in ("sink", "defer") else "unknown"
+            inner = mode if mode in ("sink", "defer", "textprint") else "unknown"
             for key in expr.keys:
                 if key is not None:
                     self._walk_expr(key, scope, inner)
@@ -1038,13 +1456,24 @@ class _UseFlow:
         return _derives_from_tempdir(node, scope, set())
 
 
-def _classify_call(call: ast.Call) -> tuple[str, bool]:
-    """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。"""
+def _classify_call(call: ast.Call,
+                   rebound: frozenset[str] = frozenset(),
+                   sinkenv: "_SinkEnv | None" = None) -> tuple[str, bool]:
+    """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。
+
+    ``rebound`` ＝件内被重新绑定的 ``print``／``sys`` 名字集；``sinkenv`` 给出来时，
+    ``print``／``sys.stdout|stderr.write`` 还要过 :class:`_SinkEnv` 的「拿得准」判：
+    认不出是内建打印位（形参遮住、``globals()`` 改绑、``sys.stdout`` 被赋值……）
+    就按未知调用判——位置串照旧计（R40-G2 笔一，只收紧）。
+    """
     func = call.func
     if isinstance(func, ast.Name):
         if func.id in _SINK_CALL_NAMES:
             return "sink", False
         if func.id in _TEXT_CALL_NAMES:
+            if func.id == "print" and (func.id in rebound
+                                       or (sinkenv is not None and not sinkenv.print_ok)):
+                return "unknown", False
             return "text", False
         return "unknown", False
     if isinstance(func, ast.Attribute):
@@ -1062,6 +1491,8 @@ def _classify_call(call: ast.Call) -> tuple[str, bool]:
             if recv.id == "pathlib" and attr == "Path":
                 return "sink", False
             if recv.id == "sys" and attr == "exit":
+                if "sys" in rebound:
+                    return "unknown", False
                 return "text", False
         if isinstance(recv, ast.Attribute) and recv.attr == "path" \
                 and isinstance(recv.value, ast.Name) and recv.value.id == "os":
@@ -1070,6 +1501,8 @@ def _classify_call(call: ast.Call) -> tuple[str, bool]:
             return "text", False
         if attr == "write" and isinstance(recv, ast.Attribute) \
                 and recv.attr in ("stderr", "stdout"):
+            if "sys" in rebound or (sinkenv is not None and not sinkenv.sys_ok):
+                return "unknown", False
             return "text", False
     return "unknown", False
 
@@ -1532,13 +1965,20 @@ def unregistered_cli_paths(ctx: Ctx) -> list[str]:
 
 # ─────────────────────── 豁免位 ───────────────────────
 
-def is_exempt(rel: str, line: int, cls: str) -> bool:
+def is_exempt(rel: str, line: int, cls: str, evidence: str | None = None) -> bool:
     """命中是否在豁免表内（整件豁免或逐行豁免）。"""
-    return exemption_reason(rel, line, cls) is not None
+    return exemption_reason(rel, line, cls, evidence) is not None
 
 
-def exemption_reason(rel: str, line: int, cls: str) -> str | None:
-    """命中若在豁免表内 → 返豁免理由；不在 → ``None``（不豁免）。"""
+def exemption_reason(rel: str, line: int, cls: str,
+                     evidence: str | None = None) -> str | None:
+    """命中若在豁免表内 → 返豁免理由；不在 → ``None``（不豁免）。
+
+    逐行豁免**钉字面**（R40-G2 笔二）：「件＋类＋行号＋字面」四样都对才豁免——
+    ``lines`` 与 ``lits`` 等长逐对，命中的行号与该行的证据串必须落在同一对上；
+    行号对上、字面对不上（件改过、同行换了别的字面）→ 不豁免（照计）。
+    整件豁免（无 ``lines``）照旧按件认。
+    """
     for row in EXEMPTIONS:
         if str(row.get("file")) != rel:
             continue
@@ -1548,8 +1988,15 @@ def exemption_reason(rel: str, line: int, cls: str) -> str | None:
         lines = row.get("lines")
         if lines is None:
             return str(row.get("reason") or "（豁免表登记）")
-        if isinstance(lines, list) and line in [int(x) for x in lines]:
-            return str(row.get("reason") or "（豁免表登记）")
+        if not isinstance(lines, list):
+            continue
+        lits = row.get("lits") or []
+        for idx, value in enumerate(lines):
+            if int(value) != line:
+                continue
+            want_lit = str(lits[idx]) if idx < len(lits) else ""
+            if evidence is not None and want_lit and want_lit == evidence:
+                return str(row.get("reason") or "（豁免表登记）")
     return None
 
 
@@ -1881,7 +2328,7 @@ def file_hits_detail(ctx: Ctx, rel: str, data: bytes) -> tuple[dict[str, int],
     lits: dict[str, list[str]] = {}
     for cls, items in hits.items():
         for line, evidence in items:
-            reason = exemption_reason(rel, line, cls)
+            reason = exemption_reason(rel, line, cls, evidence)
             if reason is not None:
                 exempt.append({"file": rel, "class": cls, "line": line,
                                "evidence": evidence, "reason": reason})
