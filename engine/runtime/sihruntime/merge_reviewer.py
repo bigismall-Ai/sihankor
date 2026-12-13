@@ -131,13 +131,14 @@ def register_merge_finding(gate: str, commit: str, evidence: str, *, queue: Path
     经 py/feedback.py cmd_register 同款入口入队（Ctx 支持换道：queue/ledger
     形参缺省取真仓账，夹具可传临时路径）；三针校验照走，缺针红不吞（原样抛）。
     返回入队行 dict（含 kind="registered"／fb_id／finding）。"""
-    reg = REPO / 'core' / 'law' / 'enforcement-registry.toml'
+    reg_rel = _wake.rel('core_law', 'enforcement-registry.toml')
+    reg = _wake.path_join('core_law', 'enforcement-registry.toml')
     doc = tomllib.loads(reg.read_text(encoding='utf-8'))
     entry = next((e for e in doc.get('entry', []) if e.get('fact_id') == gate), None)
     if entry is None:
         raise MergeReviewPolicyError(f'器械针缺：门名 {gate!r} 不在执法登记册 {reg.name}')
     book = str(entry.get('book') or '')
-    book_path = REPO / 'core' / 'mathematical-model' / book
+    book_path = _wake.path_join('core_mathematical_model', book)
     block, _ = feedback.formula_block(book_path, gate)
     if not block:
         raise MergeReviewPolicyError(f'法条锚缺：{gate} 不在册 {book}（模型书无此条）')
@@ -145,9 +146,9 @@ def register_merge_finding(gate: str, commit: str, evidence: str, *, queue: Path
     if not quote:
         raise MergeReviewPolicyError(f'法条锚缺：{book} 内 {gate} 段无 expression 行')
     review = _wake.rel('core_law', 'merge-review-policy.toml')
-    if not (REPO / review).is_file():
+    if not _wake.path_join('core_law', 'merge-review-policy.toml').is_file():
         raise MergeReviewPolicyError(f'审阅档缺：{review} 不在盘')
-    instrument = f'{reg.relative_to(REPO).as_posix()}:{gate}'
+    instrument = f'{reg_rel}:{gate}'
     finding = f'{gate}｜{commit}｜{evidence}'
     ctx = feedback.Ctx(queue=queue, ledger=ledger)
     args = type('Args', (), {'fact_id': gate, 'book': book, 'quote': quote, 'instrument': instrument, 'review': review, 'finding': finding, 'candidate_action': '人裁：合并后机械红按三态归因处置（候办批或升级队列）', 'batch': 'merge-review-shadow'})()
@@ -273,7 +274,7 @@ def review_merge(spec_summary: str, diff_text: str, diffstat, gate_readings: str
     parsed = parse_review_output(raw, policy)
     escalate = check_escalate(material, parsed['verdict'], parsed['confidence'], policy)
     row = {'seat': policy['reviewer']['seat'], 'model': getattr(provider, 'name', ''), 'verdict': parsed['verdict'], 'confidence': parsed['confidence'], 'review_hash': hashlib.sha1(raw.encode('utf-8')).hexdigest()[:16], 'escalate': escalate, 'human_verdict': '', 'ts': time.strftime('%Y-%m-%dT%H:%M:%S')}
-    path = Path(ledger_path) if ledger_path is not None else REPO / policy['shadow_ledger']['path']
+    path = Path(ledger_path) if ledger_path is not None else _wake.resolve_declared(policy['shadow_ledger']['path'])
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a', encoding='utf-8') as f:
         f.write(json.dumps(row, ensure_ascii=False) + '\n')
