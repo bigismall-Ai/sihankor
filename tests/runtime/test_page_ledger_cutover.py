@@ -349,3 +349,4 @@ class WatermarkApi(CutoverBase):
         self.assertIn('旧库缺件', str(caught.exception))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
