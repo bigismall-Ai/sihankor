@@ -354,6 +354,11 @@ EXEMPTIONS: tuple[dict, ...] = (
                "（取消信号处理器），导入期不得依赖键表，故 ROOT 由 __file__ 定、取消标记串接在 ROOT 上；"
                "既有条 class=segment_rebuild、行 38/44 不覆盖它（类不同＋行号不同）；ZCode 登记（R40-G2，2026-12-13）。"
                "行号随件变，件一改须重核本行"},
+    # ── R40-INT4 第四波合并：并入拦截器支后产品代码现余命中（help 文案） ──
+    {"file": "engine/runtime/sihruntime/cli.py", "lines": [1233],
+     "lits": ["位置串字面量 '工作区（project scope 落 <工作区>/.sih/；缺省＝当前目录）'"], "class": "position_literal",
+     "reason": "帮助文案；件内有 importlib 导入故干净件判法认不出；ZCode 登记（R40-INT4，2026-12-14）。"
+               "行号随件变，件一改须重核本行"},
 )
 
 
