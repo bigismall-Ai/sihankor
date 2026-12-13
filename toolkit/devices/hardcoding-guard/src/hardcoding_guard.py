@@ -752,14 +752,23 @@ _TEMPDIR_FUNCS = ("TemporaryDirectory", "mkdtemp")
 #: 文本汇点闭集（R40-G1 笔一；裁定 §一 第一条「帮助文本不计」＋第一节第四条的文字面）：
 #: ①argparse 文案位——``add_argument(...)`` 的 ``help=``、``ArgumentParser(...)`` 的
 #: ``description=``／``epilog=``／``usage=``；②打印位——内建 ``print(...)`` 的实参、
-#: ``sys.stdout.write(...)``／``sys.stderr.write(...)`` 的实参（**前提是该件里 ``print``／
-#: ``sys`` 没被重新绑定**）。落在这两类实参里的位置串不计；其余一律照旧判。
+#: ``sys.stdout.write(...)``／``sys.stderr.write(...)`` 的实参。
+#: **R40-G2 笔一把「算不算汇点」收紧到拿得准**（见 :class:`_SinkEnv`）：件内任一绑定位绑过
+#: ``print``／``sys`` 就不认打印位；``sys`` 只认模块级 ``import sys`` 且只此一个绑定；
+#: 文案位要有 argparse 的导入、且 ``add_argument``／``ArgumentParser`` 没有别处绑定。
+#: 落在这两类实参里的位置串不计；其余一律照旧判。
 _PRINT_KWARGS: dict[str, tuple[str, ...]] = {
     "add_argument": ("help",),
     "ArgumentParser": ("description", "epilog", "usage"),
 }
 #: 打印位的两个可重绑定名字（有赋值／``def``／``import … as`` 就不是汇点）。
 _PRINT_REBINDABLE = ("print", "sys")
+#: 文案位的两个名字（R40-G2 笔一：件内别处绑定过就不是 argparse 的文案位）。
+_TEXT_KW_NAMES = ("add_argument", "ArgumentParser")
+#: 合法绑定的来源标记：模块级 ``import sys``（``sys`` 的唯一合法绑定）／argparse 的导入。
+_BIND_SYS_IMPORT = "sys-import"
+_BIND_ARGPARSE = "argparse"
+_BIND_OTHER = "other"
 
 
 class _Scope:
@@ -788,52 +797,201 @@ def _literals_inside(node) -> set[int]:
             if isinstance(sub, ast.Constant) and isinstance(sub.value, str)}
 
 
+def _target_names(node, out: list[str]) -> None:
+    """赋值目标里的名字（含元组／列表解包、星号解包）。"""
+    if isinstance(node, ast.Name):
+        out.append(node.id)
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for elt in node.elts:
+            _target_names(elt, out)
+    elif isinstance(node, ast.Starred):
+        _target_names(node.value, out)
+
+
+def _arg_names(args: ast.arguments) -> list[str]:
+    """形参名（位置／仅位置／关键字／``*args``／``**kwargs``）。"""
+    out = [a.arg for a in (args.posonlyargs + args.args + args.kwonlyargs)]
+    if args.vararg:
+        out.append(args.vararg.arg)
+    if args.kwarg:
+        out.append(args.kwarg.arg)
+    return out
+
+
+def _bindings(tree) -> list[tuple[str, str]]:
+    """件内绑定清单：``[(名字, 来源)]``（R40-G2 笔一：绑定的覆盖面要全）。
+
+    覆盖：赋值（含元组解包、海象、链式）、``for`` 目标、``with … as``、``except … as``、
+    推导式目标、函数与 lambda 的形参名、``def``／``class`` 名、``import … as``、
+    ``from … import``、``global``／``nonlocal`` 声明。
+
+    来源只有三种：``sys-import``（模块级 ``import sys``——``sys`` 的唯一合法绑定）、
+    ``argparse``（argparse 的导入带来的名字）、``other``（其余一切绑定）。
+    """
+    out: list[tuple[str, str]] = []
+    module_body = {id(stmt) for stmt in tree.body}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.NamedExpr)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names: list[str] = []
+            for target in targets:
+                _target_names(target, names)
+            for name in names:
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            names = []
+            _target_names(node.target, names)
+            for name in names:
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.With, ast.AsyncWith)):
+            for item in node.items:
+                if item.optional_vars is not None:
+                    names = []
+                    _target_names(item.optional_vars, names)
+                    for name in names:
+                        out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.ExceptHandler):
+            if node.name:
+                out.append((node.name, _BIND_OTHER))
+        elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            for gen in node.generators:
+                names = []
+                _target_names(gen.target, names)
+                for name in names:
+                    out.append((name, _BIND_OTHER))
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            out.append((node.name, _BIND_OTHER))
+            for name in _arg_names(node.args):
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.Lambda):
+            for name in _arg_names(node.args):
+                out.append((name, _BIND_OTHER))
+        elif isinstance(node, ast.ClassDef):
+            out.append((node.name, _BIND_OTHER))
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                bound = alias.asname or alias.name.split(".")[0]
+                if alias.name == "sys" and alias.asname in (None, "sys") \
+                        and id(node) in module_body:
+                    out.append((bound, _BIND_SYS_IMPORT))
+                elif alias.name == "argparse":
+                    out.append((bound, _BIND_ARGPARSE))
+                else:
+                    out.append((bound, _BIND_OTHER))
+        elif isinstance(node, ast.ImportFrom):
+            origin = _BIND_ARGPARSE if node.module == "argparse" else _BIND_OTHER
+            for alias in node.names:
+                out.append((alias.asname or alias.name, origin))
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            for name in node.names:
+                out.append((name, _BIND_OTHER))
+    return out
+
+
+def _assign_targets(node) -> list:
+    if isinstance(node, ast.Assign):
+        return list(node.targets)
+    return [node.target]
+
+
+def _dynamic_rebind(tree) -> bool:
+    """给内建名字动态改绑的写法：``globals()[…] = …``／``setattr(globals(), …)``／
+    ``setattr(builtins, …)``／``builtins.print = …``（整件不算有打印位）。"""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            for target in _assign_targets(node):
+                if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Call) \
+                        and isinstance(target.value.func, ast.Name) \
+                        and target.value.func.id == "globals":
+                    return True
+                if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) \
+                        and target.value.id == "builtins":
+                    return True
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id == "setattr" and node.args:
+            head = node.args[0]
+            if isinstance(head, ast.Name) and head.id == "builtins":
+                return True
+            if isinstance(head, ast.Call) and isinstance(head.func, ast.Name) \
+                    and head.func.id == "globals":
+                return True
+    return False
+
+
+def _stdout_stderr_assigned(tree) -> bool:
+    """件内给 ``sys.stdout``／``sys.stderr`` 赋过值（该件的 ``sys.*.write`` 不算汇点）。"""
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            for target in _assign_targets(node):
+                if isinstance(target, ast.Attribute) and target.attr in ("stdout", "stderr") \
+                        and isinstance(target.value, ast.Name) and target.value.id == "sys":
+                    return True
+    return False
+
+
 def _rebound_print_names(tree) -> frozenset[str]:
-    """件内把 ``print``／``sys`` 重新绑定的名字集（有赋值、``def``、``import … as`` 即绑定）。
+    """件内把 ``print``／``sys`` 重新绑定的名字集（**绑定覆盖面要全**，见 :func:`_bindings`）。
 
     绑定了就不是内建打印位，``print(...)``／``sys.stdout.write(...)`` 照旧按未知调用判。
+    例外：模块级 ``import sys`` 是 ``sys`` 的唯一合法绑定（它本身就是内建模块），不算重绑定。
     """
-    out: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            if node.name in _PRINT_REBINDABLE:
-                out.add(node.name)
-            continue
-        if isinstance(node, (ast.Import, ast.ImportFrom)):
-            for alias in node.names:
-                if alias.asname in _PRINT_REBINDABLE:
-                    out.add(alias.asname)
-            continue
-        targets: list = []
-        if isinstance(node, ast.Assign):
-            targets = list(node.targets)
-        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
-            targets = [node.target]
-        for target in targets:
-            if isinstance(target, ast.Name) and target.id in _PRINT_REBINDABLE:
-                out.add(target.id)
-    return frozenset(out)
+    return frozenset(name for name, origin in _bindings(tree)
+                     if name in _PRINT_REBINDABLE and origin != _BIND_SYS_IMPORT)
+
+
+class _SinkEnv:
+    """件内绑定面：打印位／文案位**算不算汇点**（R40-G2 笔一，只收紧）。
+
+    三条（每条都要求「拿得准」才认汇点）：
+
+    * ``print_ok``：``print`` 是裸名字，且件内**没有任何别处绑定它**（:func:`_bindings`
+      覆盖的全部绑定位），且件内没有给内建名字动态改绑的写法（:func:`_dynamic_rebind`）；
+    * ``sys_ok``：``sys`` 是裸名字、由**模块级** ``import sys`` 绑定、没有别的绑定，且件内
+      没有给 ``sys.stdout``／``sys.stderr`` 赋过值；
+    * ``text_kw_ok``：件内有 argparse 的导入，且 ``add_argument``／``ArgumentParser``
+      这两个名字在件内没有 argparse 之外的绑定。
+    """
+
+    def __init__(self, tree) -> None:
+        binds = _bindings(tree)
+        dynamic = _dynamic_rebind(tree)
+        self.print_ok = not any(name == "print" for name, _ in binds) and not dynamic
+        sys_origins = [origin for name, origin in binds if name == "sys"]
+        self.sys_ok = (not dynamic
+                       and _BIND_SYS_IMPORT in sys_origins
+                       and all(origin == _BIND_SYS_IMPORT for origin in sys_origins)
+                       and not _stdout_stderr_assigned(tree))
+        has_argparse_import = any(origin == _BIND_ARGPARSE for _, origin in binds)
+        stray = any(name in _TEXT_KW_NAMES and origin != _BIND_ARGPARSE
+                    for name, origin in binds)
+        self.text_kw_ok = has_argparse_import and not stray
+
+    def print_sink(self, call: ast.Call) -> bool:
+        """``print(...)``／``sys.stdout.write(...)``／``sys.stderr.write(...)`` 算不算打印位。"""
+        func = call.func
+        if isinstance(func, ast.Name):
+            return func.id == "print" and self.print_ok
+        if isinstance(func, ast.Attribute) and func.attr == "write":
+            recv = func.value
+            if isinstance(recv, ast.Attribute) and recv.attr in ("stdout", "stderr") \
+                    and isinstance(recv.value, ast.Name) and recv.value.id == "sys":
+                return self.sys_ok
+        return False
+
 
 
 def _literal_sink_kwargs(call: ast.Call) -> tuple[str, ...]:
-    """这个调用的哪些关键字实参是**文本汇点**（argparse 文案位；闭集）。"""
+    """这个调用的哪些关键字实参是**文本汇点**（argparse 文案位；闭集）。
+
+    名字层面取 ``add_argument``／``ArgumentParser``（``p.add_argument(...)`` 与
+    ``argparse.ArgumentParser(...)`` 都算「真 argparse 文案位」）；**认不认**这条
+    汇点由 :attr:`_SinkEnv.text_kw_ok` 定（件内要有 argparse 的导入、且这两个名字
+    没有 argparse 之外的绑定）。
+    """
     func = call.func
     name = func.attr if isinstance(func, ast.Attribute) else (
         func.id if isinstance(func, ast.Name) else "")
     return _PRINT_KWARGS.get(name, ())
-
-
-def _is_print_sink(call: ast.Call, rebound: frozenset[str]) -> bool:
-    """``print(...)``／``sys.stdout.write(...)``／``sys.stderr.write(...)``（且名字未被重绑定）。"""
-    func = call.func
-    if isinstance(func, ast.Name):
-        return func.id == "print" and "print" not in rebound
-    if isinstance(func, ast.Attribute) and func.attr == "write":
-        recv = func.value
-        if isinstance(recv, ast.Attribute) and recv.attr in ("stdout", "stderr") \
-                and isinstance(recv.value, ast.Name) and recv.value.id == "sys":
-            return "sys" not in rebound
-    return False
 
 
 class _UseFlow:
@@ -847,6 +1005,7 @@ class _UseFlow:
         self._forced: set[int] = set()
         self._sink: set[int] = set()
         self._rebound = _rebound_print_names(tree)   # print／sys 重绑定（笔一：绑了就不是汇点）
+        self._sinkenv = _SinkEnv(tree)               # 打印位／文案位算不算汇点（R40-G2 笔一）
         self.module = _Scope(None, "module")
         self._collect_body(tree.body, self.module)
         self._walk_body(tree.body, self.module)
@@ -1033,14 +1192,14 @@ class _UseFlow:
                 self._walk_expr(expr.format_spec, scope, "text")
             return
         if isinstance(expr, ast.Call):
-            kind, _cwd = _classify_call(expr, self._rebound)
+            kind, _cwd = _classify_call(expr, self._rebound, self._sinkenv)
             text_kwargs = _literal_sink_kwargs(expr)
             if kind == "sink":
                 inner = "sink"
             elif kind == "cwd":
                 inner = "text"            # subprocess 只认 cwd=：命令实参不是位置
             elif kind == "text":
-                if _is_print_sink(expr, self._rebound) and mode != "sink":
+                if self._sinkenv.print_sink(expr) and mode != "sink":
                     inner = "textprint"   # 打印位：实参整段按文本走（内层未知调用不翻回计）
                 else:
                     # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
@@ -1052,7 +1211,7 @@ class _UseFlow:
             for arg in expr.args:
                 self._walk_expr(arg, scope, inner)
             for kw in expr.keywords:
-                if kw.arg is not None and kw.arg in text_kwargs:
+                if kw.arg is not None and kw.arg in text_kwargs and self._sinkenv.text_kw_ok:
                     self._walk_expr(kw.value, scope, "textprint")   # argparse 文案位
                 elif kind == "cwd" and kw.arg == "cwd":
                     self._walk_expr(kw.value, scope, "sink")
@@ -1199,18 +1358,22 @@ class _UseFlow:
 
 
 def _classify_call(call: ast.Call,
-                   rebound: frozenset[str] = frozenset()) -> tuple[str, bool]:
+                   rebound: frozenset[str] = frozenset(),
+                   sinkenv: "_SinkEnv | None" = None) -> tuple[str, bool]:
     """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。
 
-    ``rebound`` ＝件内被重新绑定的 ``print``／``sys`` 名字集：绑了名字就不是内建打印位，
-    该名字按未知调用判（笔一，闭集不放宽）。
+    ``rebound`` ＝件内被重新绑定的 ``print``／``sys`` 名字集；``sinkenv`` 给出来时，
+    ``print``／``sys.stdout|stderr.write`` 还要过 :class:`_SinkEnv` 的「拿得准」判：
+    认不出是内建打印位（形参遮住、``globals()`` 改绑、``sys.stdout`` 被赋值……）
+    就按未知调用判——位置串照旧计（R40-G2 笔一，只收紧）。
     """
     func = call.func
     if isinstance(func, ast.Name):
         if func.id in _SINK_CALL_NAMES:
             return "sink", False
         if func.id in _TEXT_CALL_NAMES:
-            if func.id == "print" and func.id in rebound:
+            if func.id == "print" and (func.id in rebound
+                                       or (sinkenv is not None and not sinkenv.print_ok)):
                 return "unknown", False
             return "text", False
         return "unknown", False
@@ -1238,12 +1401,9 @@ def _classify_call(call: ast.Call,
         if attr in _TEXT_METHODS:
             return "text", False
         if attr == "write" and isinstance(recv, ast.Attribute) \
-                and recv.attr in ("stderr", "stdout") \
-                and isinstance(recv.value, ast.Name) and recv.value.id == "sys" \
-                and "sys" in rebound:
-            return "unknown", False
-        if attr == "write" and isinstance(recv, ast.Attribute) \
                 and recv.attr in ("stderr", "stdout"):
+            if "sys" in rebound or (sinkenv is not None and not sinkenv.sys_ok):
+                return "unknown", False
             return "text", False
     return "unknown", False
 

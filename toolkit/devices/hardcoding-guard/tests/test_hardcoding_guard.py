@@ -1166,6 +1166,113 @@ class TextSinkTest(unittest.TestCase):
         self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
 
 
+class TextSinkBindingTest(unittest.TestCase):
+    """R40-G2 笔一：「打印位／文案位不计」收紧到拿得准——绑定面全覆盖，只收紧。
+
+    十四个用例即独立验收 R40-v6 的十一条旁路探针＋三条补例（期望「计」＝该位置串要计入）。
+    每条「计」用例都在报告里做过反转实验（把绑定拿掉确认它变「不计」，再还原）。
+    """
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def _pl(self, src: str) -> int:
+        return _counts(src, self.ctx).get("position_literal", 0)
+
+    def test_probe01_print_then_open_counts(self):
+        """①同一个位置串先 print 再 open → 计（真汇点优先）。"""
+        self.assertGreaterEqual(self._pl("P = 'core/law/x.toml'\nprint(P)\nopen(P)\n"), 1)
+
+    def test_probe02_parameter_named_print_counts(self):
+        """②形参名叫 ``print`` → 计（内建被遮住，打印位不成立）。"""
+        self.assertGreaterEqual(
+            self._pl("def f(print):\n    print('core/law/x.toml')\n"), 1)
+
+    def test_probe03_with_as_print_counts(self):
+        """③``with … as print`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("with open('x.txt') as print:\n    print('core/law/x.toml')\n"), 1)
+
+    def test_probe04_except_as_print_counts(self):
+        """④``except … as print`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("try:\n    pass\nexcept Exception as print:\n"
+                     "    print('core/law/x.toml')\n"), 1)
+
+    def test_probe05_comprehension_target_print_counts(self):
+        """⑤推导式目标叫 ``print`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("def f():\n    ys = [print('core/law/x.toml') for print in [1]]\n"), 1)
+
+    def test_probe06_walrus_rebind_counts(self):
+        """⑥海象赋值改绑 ``print`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("x = (print := lambda *a: None)\nprint('core/law/x.toml')\n"), 1)
+
+    def test_probe07_globals_rebind_counts(self):
+        """⑦``globals()['print']`` 改绑 → 计（整件不算有打印位）。"""
+        self.assertGreaterEqual(
+            self._pl("globals()['print'] = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_probe08_stdout_assigned_counts(self):
+        """⑧``sys.stdout = open(...)`` 之后 ``sys.stdout.write(...)`` → 计。"""
+        src = ("import sys\nsys.stdout = open('out.txt', 'w')\n"
+               "sys.stdout.write('core/law/x.toml')\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_probe09_from_import_add_argument_counts(self):
+        """⑨``from foo import add_argument`` 后的 ``add_argument(help=…)`` → 计。"""
+        src = ("import argparse\nfrom foo import add_argument\n"
+               "add_argument(help='core/law/x.toml')\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_probe10_getattr_parser_counts(self):
+        """⑩``getattr(argparse, 'ArgumentParser')(...)`` → 计。"""
+        src = ("import argparse\n"
+               "getattr(argparse, 'ArgumentParser')(description='core/law/x.toml')\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_probe11_print_fstring_not_counted(self):
+        """⑪``print(f\"{'…'}\")`` → 不计（仍是内建打印位）。"""
+        self.assertEqual(self._pl("print(f\"{'core/law/x.toml'}\")\n"), 0)
+
+    def test_probe12_attribute_print_counts(self):
+        """⑫属性调用 ``x.print('…')`` → 计（只有裸名字算打印位）。"""
+        self.assertGreaterEqual(self._pl("x.print('core/law/x.toml')\n"), 1)
+
+    def test_probe13_from_argparse_parser_not_counted(self):
+        """⑬``from argparse import ArgumentParser`` 后的 ``ArgumentParser(description=…)`` → 不计。"""
+        src = ("from argparse import ArgumentParser\n"
+               "ArgumentParser(description='core/law/x.toml')\n")
+        self.assertEqual(self._pl(src), 0)
+
+    def test_probe14_argparse_import_bare_add_argument_not_counted(self):
+        """⑭``import argparse`` 后的 ``add_argument(help=…)`` → 不计。"""
+        src = "import argparse\nadd_argument(help='core/law/x.toml')\n"
+        self.assertEqual(self._pl(src), 0)
+
+    def test_argparse_import_missing_help_counts(self):
+        """收紧：件内没有 argparse 的导入 → 文案位不成立，``help=`` 照旧计。"""
+        self.assertGreaterEqual(self._pl("p.add_argument(help='core/law/x.toml')\n"), 1)
+
+    def test_sys_not_module_level_import_counts(self):
+        """收紧：``sys`` 不是模块级 ``import sys`` 绑的（这里函数内 import）→ 打印位不成立。"""
+        src = ("def f():\n    import sys\n    sys.stderr.write('core/law/x.toml')\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_class_name_print_counts(self):
+        """收紧：``class print`` 也是绑定 → 打印位不成立。"""
+        self.assertGreaterEqual(
+            self._pl("class print:\n    pass\nprint('core/law/x.toml')\n"), 1)
+
+    def test_global_decl_print_counts(self):
+        """收紧：``global print`` 声明也算绑定 → 打印位不成立。"""
+        src = ("def f():\n    global print\n    print('core/law/x.toml')\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+
+
 class TempdirBaseTest(unittest.TestCase):
     """裁定 §一 第二条：临时目录派生的拼段不计 ``segment_rebuild``；其余基底照旧计。"""
 
