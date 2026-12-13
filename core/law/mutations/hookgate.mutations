@@ -4,7 +4,7 @@
 
 mutation the pre-commit hook fails unconditionally at its last line
 detects 提交门
-target toolkit/devices/hookgate/hooks/pre-commit
+target toolkit/devices/hookgate/hooks/gate-checks.sh
 only git-clone
 - exit 0
 + exit 1
@@ -13,4 +13,7 @@ only git-clone
 # so the runner clones the repo and configures core.hooksPath first — exactly
 # the first-flight setup a fresh clone performs. 2026-12-11 R36-M 恢复批：
 # 靶件随钩子件归位改到 toolkit/devices/hookgate/hooks/pre-commit（旧位
-# py/hooks/pre-commit 已随连根拆不在树）。
+# py/hooks/pre-commit 已随连根拆不在树）。2026-12-13 判据抽到同目录
+# gate-checks.sh（pre-commit 只剩一行转调的薄壳），故靶随迁到
+# toolkit/devices/hookgate/hooks/gate-checks.sh（照已签补记
+# core/law/rulings/hookgate-mutation-reanchor.md 第二节）。
