@@ -28,7 +28,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'view', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 PY = _wake.path_join('toolkit_devices', 'view', 'src')
 MODEL = _wake.path('core_mathematical_model')
@@ -168,7 +168,7 @@ def render(template: dict | None=None) -> str:
         role_count[r] = role_count.get(r, 0) + 1
     red = [f for f in tp.REG if f not in claims_map and f not in legacy]
     no_wit = [f for f in tp.REG if f not in witness and f not in legacy]
-    src = 'identities@' + sha16((ROOT / 'generated' / 'model' / 'identities.tsv').read_bytes()) + ' template@' + tmpl['_version']
+    src = 'identities@' + sha16(_wake.path_join('generated', 'model', 'identities.tsv').read_bytes()) + ' template@' + tmpl['_version']
     parts: list[str] = []
     parts.append(f'<!-- source: {src} -->')
     parts.append('<!doctype html><html lang=zh><meta charset=utf-8>')
