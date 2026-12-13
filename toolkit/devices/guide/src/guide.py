@@ -324,11 +324,18 @@ def check() -> int:
         problems += freshness_problems(on_disk, fresh)
         problems += hold_mod.surface_problems(on_disk if on_disk is not None else fresh)
     if not load_problems and rows:
-        bad_rows = copy.deepcopy(rows)
         repo_idx = next((i for i, r in enumerate(rows) if r['scope'] == 'repo'))
-        bad_rows.pop(repo_idx)
-        if not registry_disk_problems(bad_rows):
-            problems.append('负例型一未抓到：删注册表行册盘对表不红')
+        # 负例型一要删一条盘上真扫得到的 repo 行才立得住：删一条 disk_cli_paths() 里没有的行，
+        # 册盘对表本就不因它红（从前靠册外真红顺带「过」）。挑 path 在盘面扫描集里的第一条。
+        disk = disk_cli_paths()
+        pick_idx = next((i for i, r in enumerate(rows) if r['scope'] == 'repo' and r['path'] in disk), None)
+        if pick_idx is None:
+            problems.append('负例型一无法构造：盘上 CLI 无一在册')
+        else:
+            bad_rows = copy.deepcopy(rows)
+            bad_rows.pop(pick_idx)
+            if not registry_disk_problems(bad_rows):
+                problems.append('负例型一未抓到：删注册表行册盘对表不红')
         bad_usage = copy.deepcopy(rows)
         bad_usage[repo_idx]['usage'] = bad_usage[repo_idx]['usage'] + 'Ｘ'
         if not usage_problems(bad_usage):

@@ -3792,3 +3792,17 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-12-11"
 reason = "先码后法候补数学模型：小模型显式状态穷举检验器（model-check：按模型声明的动作从初始状态展开到界内全部可达状态，每状态判规则）是通用检验器，不认任何具体模型——执法登记册未把它登记为任何法条的执法者，无在册法条锚；待它承载的模型（如硬编码闸模型 models/hardcoding_gate.py）对应的法条入册后换锚。上命令行册 2026-12-11（87dd4641）时漏挂本通行证，2026-12-13 R40-G1 补挂"
+
+[[unit]]
+name = "desk-gateway"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-13"
+reason = "先码后法候补数学模型：仓务总台本体（desk-gateway：单子进、信封出；face=cli 起进程／face=api 同进程 import 入口函数）是入口地基，执法登记册无在册法条锚——先码后法，待承载模型入册后换锚。2026-12-13 R40-G3 上命令行册时同批挂本通行证"
+
+[[unit]]
+name = "ledger-page-root"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-13"
+reason = "先码后法候补数学模型：页根注入件（ledger-page-root：页根解析钉在 core/law/ledger-policy.toml 的 [page.production]，各入口经同一件取）是入口地基，执法登记册无在册法条锚——先码后法，待承载模型入册后换锚。2026-12-13 R40-G3 上命令行册时同批挂本通行证"

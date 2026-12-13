@@ -77,6 +77,32 @@ class RegistryDiskProblemsTest(unittest.TestCase):
                 guide.ROOT = original_root
                 guide.declared_target = original_target
         self.assertEqual([p for p in problems if '注册表指空' in p], [], problems)
+
+    def test_deleting_on_disk_py_row_is_red(self):
+        """负例型一起点：删一条 py 面在册行 → 册盘对表必红「册外有 CLI」。
+
+        这是 check() 负例型一的成立条件——挑的必须是一条盘上真扫得到的行，
+        删掉后 on_disk - in_book 非空，registry_disk_problems 才红。
+        """
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            py_face = _wake.rel('py_face')
+            (root / py_face).mkdir(parents=True, exist_ok=True)
+            (root / py_face / 'guarded_cli.py').write_text(GUARDED, encoding='utf-8')
+            rel = f'{py_face}/guarded_cli.py'
+            original_root = guide.ROOT
+            guide.ROOT = root
+            try:
+                rows = [self._row(rel)]
+                kept = [p for p in guide.registry_disk_problems(rows) if '册外有 CLI' in p]
+                dropped = list(rows)
+                dropped.pop(0)
+                problems = guide.registry_disk_problems(dropped)
+            finally:
+                guide.ROOT = original_root
+            self.assertEqual(kept, [], problems)
+            self.assertTrue(any('册外有 CLI' in p for p in problems), problems)
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
