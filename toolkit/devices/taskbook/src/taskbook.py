@@ -240,7 +240,7 @@ def _check_phase2_sections(doc: dict) -> None:
         raise PolicyError(f"政策件 [dispatch].lint_gate={disp.get('lint_gate')!r} 越闭集 {list(LINT_GATES)}")
     if not isinstance(disp.get('lint_violation_limit'), int):
         raise PolicyError('政策件 [dispatch].lint_violation_limit 须是整数')
-    if not (ROOT / str(disp['backend_source'])).is_file():
+    if not _wake.resolve_declared(str(disp['backend_source'])).is_file():
         raise PolicyError(f"政策件 [dispatch].backend_source 指空：{disp['backend_source']}")
     if not disp.get('copy_local_files'):
         raise PolicyError('政策件 [dispatch].copy_local_files 空（建场拷贝清单闭集没写）')
@@ -1213,7 +1213,7 @@ def derive_anchor_gates(worktree: Path | None=None, registry_path: Path | None=N
 
     门名不抄进代码：法源侧登记册是唯一出处，读不出即空名单（不猜）。
     """
-    path = registry_path or Path(worktree or '.') / 'core' / 'law' / 'enforcement-registry.toml'
+    path = registry_path or Path(worktree or '.') / _wake.rel('core_law') / 'enforcement-registry.toml'
     try:
         doc = tomllib.loads(path.read_text(encoding='utf-8'))
     except (OSError, ValueError, tomllib.TOMLDecodeError):
@@ -1443,22 +1443,22 @@ def _new_run_id(spec_sha: str) -> str:
 
 def _import_redblue():
     """复用红蓝工具件（后端闭集与调用形状的真身在那件——本面不重造）。"""
-    if str(ROOT / 'py') not in sys.path:
-        sys.path.insert(0, str(ROOT / 'py'))
+    if str(_wake.path('py_face')) not in sys.path:
+        sys.path.insert(0, str(_wake.path('py_face')))
     import redblue
     return redblue
 
 def _import_lease():
     """复用租约工具件（工地签还执法面的真身在那件——本面不重造）。"""
-    if str(ROOT / 'py') not in sys.path:
-        sys.path.insert(0, str(ROOT / 'py'))
+    if str(_wake.path('py_face')) not in sys.path:
+        sys.path.insert(0, str(_wake.path('py_face')))
     import lease
     return lease
 
 def _import_model_snapshot():
     """复用模型快照身份件（金丝雀台账读面的真身在那件——本面不重造，P0-5）。"""
-    if str(ROOT / 'py') not in sys.path:
-        sys.path.insert(0, str(ROOT / 'py'))
+    if str(_wake.path('py_face')) not in sys.path:
+        sys.path.insert(0, str(_wake.path('py_face')))
     import model_snapshot
     return model_snapshot
 
@@ -2132,8 +2132,8 @@ def _load_rows_default(path: Path, policy: dict) -> tuple[list[dict], list[str]]
 
 def _ledgerdb():
     """装载台账底座（py/ledgerdb.py·S1）——执行根只求值，判据住 ledger-policy.toml。"""
-    if str(ROOT / 'py') not in sys.path:
-        sys.path.insert(0, str(ROOT / 'py'))
+    if str(_wake.path('py_face')) not in sys.path:
+        sys.path.insert(0, str(_wake.path('py_face')))
     import ledgerdb
     return ledgerdb
 
@@ -2144,7 +2144,7 @@ def _is_default_runs_path(path: Path, policy: dict) -> bool:
     （流是本仓账的声明，跨仓 dispatch/collect 的账仍落他仓自己的文件）。
     """
     try:
-        default = (ROOT / str(policy['runs']['path'])).resolve()
+        default = _wake.resolve_declared(str(policy['runs']['path'])).resolve()
         return Path(path).resolve() == default
     except OSError:
         return False
@@ -2349,7 +2349,7 @@ _SESSION_ENV: dict[str, dict] = {}
 
 def _seat_keys_rel() -> str:
     """接入件（钥匙件）落点——现读席位薄政策（法源侧；代码零字面量）。"""
-    path = ROOT / 'core' / 'law' / 'seat-policy.toml'
+    path = _wake.path_join('core_law', 'seat-policy.toml')
     try:
         doc = tomllib.loads(path.read_text(encoding='utf-8'))
     except (OSError, tomllib.TOMLDecodeError):
@@ -2466,7 +2466,7 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str='', branc
     if str(cfg.get('lint_gate')) == 'hard' and n_red > limit:
         return {'status': 'reject', 'detail': {'reason': f'lint 红 {n_red} 条（硬闸）——拒派', 'count': n_red, 'type': lint_res['type'], 'how': lint_res['how'], 'violations': lint_res['violations']}}
     redblue = _import_redblue()
-    bp = Path(backend_policy_path) if backend_policy_path else ROOT / str(cfg['backend_source'])
+    bp = Path(backend_policy_path) if backend_policy_path else _wake.resolve_declared(str(cfg['backend_source']))
     rb_doc = redblue.load_policy(bp)
     be = rb_doc.get(str(cfg.get('backend_section', 'backend')), {})
     kinds = list(be.get('kinds', []))
@@ -2739,8 +2739,8 @@ def _prediction_gate_roster() -> list[str]:
     读不出＝空册——空册时一切预测落黄（未决），绝不冒充绿。
     """
     try:
-        if str(ROOT / 'py') not in sys.path:
-            sys.path.insert(0, str(ROOT / 'py'))
+        if str(_wake.path('py_face')) not in sys.path:
+            sys.path.insert(0, str(_wake.path('py_face')))
         import gates
         return [str(g[0]) for g in gates.GATES]
     except Exception:
