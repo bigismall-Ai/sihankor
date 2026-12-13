@@ -1,18 +1,59 @@
-"""最小唤醒面（测试自足用）：有真总台唤醒上下文就原样用真的，没有就装最小桩。
+"""最小唤醒面（测试自足用）：先试真唤醒面，真面不在位才装最小桩。
 
-卡上 acceptance_cmd 起的是裸进程（没有总台唤醒上下文，PYTHONPATH 只给设备 src），
-而设备件在导入期就要取位（desk_wake／boot）。测试要在这种裸进程里跑得起来，
-就得自带一个只提供取位函数的最小唤醒面：它不替被测逻辑做任何判断，被测函数
-一律走设备真实现；桩里的位置落临时目录，测试凡读位置常量都显式改成 tempfile 夹具。
+卡上 acceptance_cmd 起的是裸进程（没有总台唤醒上下文，PYTHONPATH 只给设备 src）。
+本件按「先找真面、找不到才退桩」办：
+  ① 在 sys.path 里按**文件名**找唤醒面（含 desk_wake.py／boot.py 的那一层），
+     找到就用真 boot 建路径面并唤醒——相对路径与法源取位一律走真 registry；
+  ② 找不着才装最小桩（只给取位函数），桩里的位置落临时目录，不替被测逻辑做判断。
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import types
 from pathlib import Path
 
 _ROOT = Path(tempfile.mkdtemp(prefix='wake-face-'))
+
+
+def _face_dir() -> Path | None:
+    """按文件名找唤醒面所在目录（不写死位置串：只看目录里有没有那两件）。"""
+    for entry in list(sys.path):
+        base = Path(entry) if entry else Path.cwd()
+        try:
+            if (base / 'desk_wake.py').is_file() and (base / 'boot.py').is_file():
+                return base
+            for child in base.iterdir():
+                if child.is_dir() and (child / 'desk_wake.py').is_file() \
+                        and (child / 'boot.py').is_file():
+                    return child
+        except OSError:
+            continue
+    return None
+
+
+def _try_real() -> bool:
+    try:
+        import desk_wake
+
+        if desk_wake.is_awake():
+            return True
+    except Exception:
+        pass
+    face = _face_dir()
+    if face is None:
+        return False
+    try:
+        sys.path.insert(0, str(face))
+        import boot
+        import desk_wake
+
+        root = Path(os.environ.get('SIH_DESK_PROJECT_DIR') or Path.cwd()).resolve()
+        desk_wake.wake(project_dir=root, paths=boot.paths(root))
+        return desk_wake.is_awake()
+    except Exception:
+        return False
 
 
 def _segment(name) -> str:
@@ -51,15 +92,9 @@ def _fake_boot() -> types.ModuleType:
 
 
 def ensure() -> None:
-    """真唤醒面已在位就直接用；否则本进程内装最小桩（幂等）。"""
-    try:
-        import desk_wake
-
-        desk_wake.is_awake()
-        import boot  # noqa: F401  真面在位，确认可导入
+    """真唤醒面先用；真面缺席才装最小桩（幂等）。"""
+    if _try_real():
         return
-    except Exception:
-        pass
     if 'desk_wake' not in sys.modules:
         sys.modules['desk_wake'] = _fake_desk_wake()
     if 'boot' not in sys.modules:
