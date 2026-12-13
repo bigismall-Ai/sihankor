@@ -202,7 +202,7 @@ def load_policy(path: Path | None=None) -> dict:
     bridge = _require_table(doc, 'bridge')
     for key in ('tower_runner', 'judge_runner', 'fill_runner'):
         rel = str(bridge.get(key) or '').strip()
-        if not rel or not (REPO / rel).is_file():
+        if not rel or not _wake.resolve_declared(rel).is_file():
             raise GatePolicyError(f'政策件 [bridge].{key} 缺或 runner 脚本不在盘：{rel}')
     for key in ('tower_python_env', 'fill_python_env'):
         if not str(bridge.get(key) or '').strip():
@@ -222,10 +222,10 @@ def load_policy(path: Path | None=None) -> dict:
     if not isinstance(models, dict):
         raise GatePolicyError('政策件缺 [bridge.models] 段（装载即验须现读）')
     assets_law = str(models.get('assets_law') or '').strip()
-    if not assets_law or not (REPO / assets_law).is_file():
+    if not assets_law or not _wake.resolve_declared(assets_law).is_file():
         raise GatePolicyError(f'政策件 [bridge.models].assets_law 缺或清单不在盘：{assets_law}')
     from . import model_assets as ma
-    assets = ma.load_law(REPO / assets_law)
+    assets = ma.load_law(_wake.resolve_declared(assets_law))
     for key in ('tower_face', 'fill_face'):
         face = str(models.get(key) or '').strip()
         if not face:
