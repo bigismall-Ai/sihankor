@@ -270,19 +270,21 @@ def _augmented_env() -> dict[str, str]:
             env['PATH'] = str(tool_dir) + os.pathsep + env.get('PATH', '')
     return env
 
-def registered_hooks_path() -> str:
+def registered_hooks_path(root: Path | None = None) -> str:
     """源仓自己登记的钩子位（``git -C <源仓根> config core.hooksPath``）。
 
     不写死位置、不回退旧位：源仓没配、或配到的目录不在树，就明确报错（失败关闭）。
     2026-12-13 R40-o3 批：钩子已搬到 toolkit/devices/hookgate/hooks；旧位 py/hooks 不在树。
+    ``root`` 缺省＝本仓根（ROOT，行为不变）；给值＝对那个仓取（测试自带临时仓夹具用）。
     """
-    proc = subprocess.run(['git', '-C', str(ROOT), 'config', 'core.hooksPath'],
+    base = ROOT if root is None else Path(root)
+    proc = subprocess.run(['git', '-C', str(base), 'config', 'core.hooksPath'],
                           capture_output=True, text=True)
     hooks = proc.stdout.strip() if proc.returncode == 0 else ''
     if not hooks:
         raise RuntimeError('源仓未登记 core.hooksPath——变异布景取不到钩子位'
                            '（先 git config core.hooksPath <树内钩子目录>）')
-    if not ROOT.joinpath(hooks).is_dir():
+    if not base.joinpath(hooks).is_dir():
         raise RuntimeError(f'源仓 core.hooksPath 指向的目录不在树：{hooks}')
     return hooks
 

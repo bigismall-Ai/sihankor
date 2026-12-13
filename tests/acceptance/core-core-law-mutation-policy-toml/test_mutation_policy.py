@@ -19,6 +19,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 import _mutation_kit as kit
 SAMPLES = ('ruling', 'terms', 'symbols')
 
@@ -134,21 +135,59 @@ class OldSurfacesZeroMigration(unittest.TestCase):
         for name in ('见证', '词典守卫', '自检'):
             self.assertEqual(faces[name]['kind'], 'builtin', f'旧变异面 {name} 应以 builtin 收录（不强制迁移）')
 class StagingHookPath(unittest.TestCase):
-    """六 布景的钩子位随源仓登记（2026-12-13 R40-o3 批）：不写死旧位 py/hooks。"""
+    """六 布景的钩子位随源仓登记（2026-12-13 R40-o3 批）：不写死旧位 py/hooks。
 
-    def _cfg(self, where) -> str:
+    2026-12-14 R40-INT4b：夹具自带临时仓。``core.hooksPath`` 不进版本库，新克隆天然为空
+    （首上机配置设它、``sih hookgate`` 盯它），原来读本机真仓配置的写法在任何新环境必红。
+    现在布景的源仓＝临时小仓，取位与布景都对本夹具说话，真仓配置一字不读。
+    """
+
+    @staticmethod
+    def _cfg(where) -> str:
         proc = subprocess.run(['git', '-C', str(where), 'config', 'core.hooksPath'],
                               capture_output=True, text=True)
         return proc.stdout.strip()
 
+    @staticmethod
+    def _git(where, *argv) -> None:
+        subprocess.run(['git', '-C', str(where), *argv], check=True,
+                       capture_output=True, text=True)
+
+    def _fixture_repo(self, td: Path, hooks_value: str | None) -> Path:
+        """临时小仓：hooks/pre-commit 占位件（空目录过不了克隆），hooks_value 非空即登记该值。"""
+        repo = td / 'src-repo'
+        repo.mkdir(parents=True, exist_ok=True)
+        self._git(repo, 'init', '--quiet')
+        (repo / 'hooks').mkdir()
+        (repo / 'hooks' / 'pre-commit').write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
+        (repo / 'README').write_text('fixture\n', encoding='utf-8')
+        if hooks_value is not None:
+            self._git(repo, 'config', 'core.hooksPath', hooks_value)
+        ident = ('-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid')
+        self._git(repo, *ident, 'add', 'README', 'hooks/pre-commit')
+        self._git(repo, *ident, 'commit', '--quiet', '-m', 'fixture')
+        return repo
+
     def test_git_clone_staging_uses_registered_hook_path(self):
-        src = self._cfg(kit.ROOT)
-        self.assertTrue(src, '源仓须登记 core.hooksPath（变异布景按它取钩子位）')
-        self.assertTrue((kit.ROOT / src).is_dir(), f'源仓登记的钩子目录不在树：{src}')
         with tempfile.TemporaryDirectory(prefix='sih-mut-stage-') as td:
-            tmp = kit._stage('git-clone', Path(td))
-            self.assertEqual(self._cfg(tmp), src, '布景后的临时仓 core.hooksPath 须等于源仓登记值')
-            self.assertTrue((tmp / src).is_dir(), '布景后的临时仓里该钩子目录须在树')
+            td = Path(td)
+            # 正例：临时仓登记 hooks/ → 取位＝登记值；布景出来的临时仓 core.hooksPath 也＝登记值
+            src = self._fixture_repo(td / 'ok', 'hooks')
+            self.assertEqual(kit.registered_hooks_path(src), 'hooks',
+                             '取位须回源仓登记值（不是写死的某个位置）')
+            stage_root = td / 'stage'
+            stage_root.mkdir()
+            with mock.patch.object(kit, 'ROOT', src):
+                tmp = kit._stage('git-clone', stage_root)
+                self.assertEqual(self._cfg(tmp), 'hooks',
+                                 '布景后的临时仓 core.hooksPath 须等于源仓登记值')
+                self.assertTrue((tmp / 'hooks').is_dir(), '布景后的临时仓里该钩子目录须在树')
+            # 负例一：源仓没登记 → 明确报「源仓未登记」
+            with self.assertRaisesRegex(RuntimeError, '源仓未登记 core.hooksPath'):
+                kit.registered_hooks_path(self._fixture_repo(td / 'bare', None))
+            # 负例二：登记了但目录不在树 → 报「指向的目录不在树」
+            with self.assertRaisesRegex(RuntimeError, '指向的目录不在树'):
+                kit.registered_hooks_path(self._fixture_repo(td / 'dangling', 'nowhere/hooks'))
 
 if __name__ == '__main__':
     unittest.main()
