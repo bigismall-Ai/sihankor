@@ -3778,3 +3778,17 @@ coverage = "modeled"
 anchor = "fact"
 fact_id = "SEAT-05"
 since = "2026-12-12"
+
+[[unit]]
+name = "hardcoding-guard"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-12"
+reason = "先码后法候补数学模型：硬编码拦截器（hardcoding-guard：查新增硬编码位置串，按类逐件比计数与字面集，涨／新件命中／同数替换即红；基线件须有人签；提交闸第七道，用户裁定「硬编码要阻塞」）在执法登记册无在册法条锚、core/law/rulings/ 亦无专件——判据待裁定承载后换锚。上命令行册 2026-12-12（6a6dfa07）时漏挂本通行证，2026-12-13 R40-G1 补挂"
+
+[[unit]]
+name = "model-check"
+kind = "tool"
+coverage = "provisional"
+since = "2026-12-11"
+reason = "先码后法候补数学模型：小模型显式状态穷举检验器（model-check：按模型声明的动作从初始状态展开到界内全部可达状态，每状态判规则）是通用检验器，不认任何具体模型——执法登记册未把它登记为任何法条的执法者，无在册法条锚；待它承载的模型（如硬编码闸模型 models/hardcoding_gate.py）对应的法条入册后换锚。上命令行册 2026-12-11（87dd4641）时漏挂本通行证，2026-12-13 R40-G1 补挂"
