@@ -302,3 +302,4 @@ class SandboxE2ETests(WiringBase):
         self.assertIn('不一致', out + payload.get('detail', {}).get('error', ''))
 if __name__ == '__main__':
     unittest.main()
+__wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
