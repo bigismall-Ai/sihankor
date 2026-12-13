@@ -39,8 +39,9 @@ ZCode 裁 R541；卡 schema 升 architecture-prep/device-card@2）：
 （cli／root／chat／bench／guard／judge／eyes／formal）的，不拿去替换对方，只拿去替换自己。
 
 口径偏差（如实登记，2026-12-13，ZCode 裁 R541 的「用 ast 取 add_argument」一条）：本仓设备
-**没有一个**用 argparse，全是手写 argv 解析（`arg == '--x'`、`_arg_value(argv,'--x')`、
-`opts = {'--x': …}`、`'--x' in args`、`arg.startswith('--x')`）。故「代码旗标」按下述五条机械
+**大多**手写 argv 解析（`arg == '--x'`、`_arg_value(argv,'--x')`、
+`opts = {'--x': …}`、`'--x' in args`、`arg.startswith('--x')`），但个别设备（活页账命令行
+`page_ledger`）确实用 argparse。故「代码旗标」按下述五条机械
 规则取（同一套规则对所有设备，不按设备私设）：① add_argument 首参；② 名字含 flag／arg_value／
 option／take_option／opt／arg 的取位函数的 '--x' 实参；③ 字典字面量的 '--x' 键；④ 与 '--x' 的
 == 比较；⑤ 容器名含 arg／opt 的 `'--x' in 容器`；另 `startswith('--x')` 计入。帮助旗（-h／--help）

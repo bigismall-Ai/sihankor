@@ -14,6 +14,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 from __future__ import annotations
 
 import desk_wake as _wake
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -132,6 +133,23 @@ class OldSurfacesZeroMigration(unittest.TestCase):
         faces = {r['name']: r for r in policy['face']}
         for name in ('见证', '词典守卫', '自检'):
             self.assertEqual(faces[name]['kind'], 'builtin', f'旧变异面 {name} 应以 builtin 收录（不强制迁移）')
+class StagingHookPath(unittest.TestCase):
+    """六 布景的钩子位随源仓登记（2026-12-13 R40-o3 批）：不写死旧位 py/hooks。"""
+
+    def _cfg(self, where) -> str:
+        proc = subprocess.run(['git', '-C', str(where), 'config', 'core.hooksPath'],
+                              capture_output=True, text=True)
+        return proc.stdout.strip()
+
+    def test_git_clone_staging_uses_registered_hook_path(self):
+        src = self._cfg(kit.ROOT)
+        self.assertTrue(src, '源仓须登记 core.hooksPath（变异布景按它取钩子位）')
+        self.assertTrue((kit.ROOT / src).is_dir(), f'源仓登记的钩子目录不在树：{src}')
+        with tempfile.TemporaryDirectory(prefix='sih-mut-stage-') as td:
+            tmp = kit._stage('git-clone', Path(td))
+            self.assertEqual(self._cfg(tmp), src, '布景后的临时仓 core.hooksPath 须等于源仓登记值')
+            self.assertTrue((tmp / src).is_dir(), '布景后的临时仓里该钩子目录须在树')
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

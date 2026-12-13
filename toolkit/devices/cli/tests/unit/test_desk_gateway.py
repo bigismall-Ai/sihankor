@@ -137,6 +137,21 @@ class TwoFacesTest(unittest.TestCase):
         proc = self._cli(spec(tool='models', cli={'argv': ['list']}))
         self.assertEqual(proc.returncode, 1, proc.stderr)
 
+class AtexitRegressionTest(unittest.TestCase):
+    """2026-12-13 R40-o3：脚本模式早退后退出钩子不得引用未定义名（d3dd6631 的回归例）。
+
+    复现条件：`python3 desk_gateway.py` 无参 → 在 `if __name__ == "__main__"` 处 `sys.exit` 早退，
+    模块尾部（沙盒定义 `_KEEP_SANDBOXES`／`cleanup_test_ledgers`）尚未求值；进程退出时 atexit
+    兜底若直接引用它们即抛 NameError（旧实现）。退出钩子须从 globals() 取、取不到即跳过。
+    """
+
+    def test_script_early_exit_has_no_atexit_nameerror(self):
+        proc = subprocess.run([sys.executable, str(Path(dg.__file__))],
+                              cwd=PROJECT, capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertNotIn('NameError', proc.stderr, proc.stderr)
+        self.assertNotIn('Exception ignored', proc.stderr, proc.stderr)
+
 class WakeContextTest(unittest.TestCase):
     """唤醒面：唤醒态可取值；未唤醒失败关闭（与 v3 同一口径）。"""
 

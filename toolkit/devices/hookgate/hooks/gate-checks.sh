@@ -13,8 +13,10 @@
 #      类型检查；跑门不改脏工作区）任一红即拦——找不到 lean 也拦（失败关闭，不开懒门）；
 #   三、潮汐事务（`tide-poc --hook`：自检＋全档大潮）任一红即拦。
 # 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
-#   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即 `sih handbook` 重算并随本笔提交，
-#   重算红＝拦）。全量面照旧走 `python3 sih gates`。
+#   （任一红即拦）；执法候选面快面（2026-12-13 R40-o3 批：暂存区的
+#   generated/model/enforcement-candidates.tsv 须与按**待提交树**现扫的结果逐字节同，否则拦）；
+#   手册续鲜（generated/handbook/HANDBOOK.md 过期即在**待提交树**里重算并随本笔提交，重算红＝拦）。
+#   全量面照旧走 `python3 sih gates`。
 # 第七道（2026-12-12 R36-HG3 批，用户裁定「硬编码要阻塞」）：硬编码门（`hardcoding-guard --staged`，
 #   真拦态 SIH_HARDCODING_GUARD_MODE=block）——暂存面对 HEAD 判：本笔新增硬编码位置串／新件命中／
 #   同数替换任一即拦；基线件须有人签（读不到页账即红，失败关闭）。
@@ -32,6 +34,35 @@ GDIR=$(git rev-parse --git-dir)
 rm -f "$GDIR/gate-receipt"
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
+
+# 待提交树（staged tree，2026-12-13 R40-o3 批）：判读与重渲只看**将进提交的内容**（索引），
+# 不看工作树。第一道（signoff check）遇「法源面改了、没签」会在工作树留一行 drift 副产物
+# （records/ledger/signoffs-legacy/signoffs.ndjson）——旧手册步读工作树，会把这行渲进手册，
+# 提交进去的手册对应「没被提交的状态」，干净树复渲即红而闸是绿的（DG1 实锤）。
+# 故手册续鲜与执法候选面一律在「索引导出树」上判／渲：导出树＝git checkout-index -a。
+# 落位：git-dir 下的专用子目录（不进系统临时目录）；用完即清，只删自己刚建的那一棵。
+STAGE_TREE=
+cleanup_stage_tree() {
+  [ -n "$STAGE_TREE" ] || return 0
+  [ -d "$STAGE_TREE" ] || return 0
+  case "$STAGE_TREE" in
+    "$GDIR"/gate-stage.*) ;;
+    *) return 0 ;;
+  esac
+  python3 - "$STAGE_TREE" <<'PY'
+import shutil, sys
+p = sys.argv[1] if len(sys.argv) > 1 else ''
+if p:
+    shutil.rmtree(p, ignore_errors=True)
+PY
+  STAGE_TREE=
+}
+mount_stage_tree() {
+  [ -n "$STAGE_TREE" ] && return 0
+  STAGE_TREE=$(mktemp -d "$GDIR/gate-stage.XXXXXX") || exit 1
+  git checkout-index -a --prefix="$STAGE_TREE/" || exit 1
+}
+trap cleanup_stage_tree EXIT INT TERM
 
 unset SIH_LEDGER_HOME SIH_LEDGER_DB
 out1=$(python3 sih ledger-launch --ticket pre-commit -- signoff check 2>&1)
@@ -81,19 +112,43 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
-# 手册续鲜（handbook auto-refresh）：generated/handbook/HANDBOOK.md 是 `sih handbook` 的机械投影。
-# --check 红（盘上过期或缺文件）＝当场重算并 git add 随本笔提交（自愈，不拦）；
-# 重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
-# 本步居各门之后：门红仍先拦，续鲜不代门放行。
-out6=$(python3 sih handbook --check 2>&1)
+# 执法候选面快面（2026-12-13 R40-o3 批）：暂存区里的候选面必须等于「按暂存树现扫」的结果。
+# 旧闸只查登记册形状，鲜度只有一条测试管——改了法源件却没重扫也能过闸。失败关闭。
+mount_stage_tree
+CAND_REL=generated/model/enforcement-candidates.tsv
+if [ ! -f "$STAGE_TREE/$CAND_REL" ]; then
+  echo "[执法候选拦] 暂存树里缺 ${CAND_REL}（失败关闭）：先跑 python3 sih enforcement-registry scan 重扫后暂存。"
+  exit 1
+fi
+cp "$STAGE_TREE/$CAND_REL" "$STAGE_TREE/.candidates-staged" || exit 1
+out5b=$( cd "$STAGE_TREE" && python3 sih enforcement-registry scan 2>&1 )
 if [ $? -ne 0 ]; then
-  if ! refresh=$(python3 sih handbook 2>&1); then
+  echo "[执法候选拦] 按暂存树重扫失败（失败关闭）："
+  echo "$out5b" | tail -5
+  exit 1
+fi
+if ! cmp -s "$STAGE_TREE/$CAND_REL" "$STAGE_TREE/.candidates-staged"; then
+  echo "[执法候选拦] 暂存区里的 $CAND_REL 与按暂存树现扫的结果不一致（候选面陈旧）："
+  echo "  处置：跑 python3 sih enforcement-registry scan 重扫后重新暂存（git add ${CAND_REL}）。"
+  exit 1
+fi
+
+# 手册续鲜（handbook auto-refresh）：generated/handbook/HANDBOOK.md 是 `sih handbook` 的机械投影。
+# 按**待提交树**（索引导出树）--check：红（暂存树里过期）＝在暂存树当场重算，把结果写回工作树的
+# 件并 git add；因此提交进去的手册＝按暂存树渲的那份，与提交后干净树复渲逐字节同（旧实现在工作树
+# 渲染，工作树未暂存差异会混入）。重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
+# 本步居各门之后：门红仍先拦，续鲜不代门放行。
+mount_stage_tree
+out6=$( cd "$STAGE_TREE" && python3 sih handbook --check 2>&1 )
+if [ $? -ne 0 ]; then
+  if ! refresh=$( cd "$STAGE_TREE" && python3 sih handbook 2>&1 ); then
     echo "[handbook 续鲜拦] generated/handbook/HANDBOOK.md 过期且重算失败（失败关闭）："
     echo "$refresh" | tail -5
     exit 1
   fi
+  cp "$STAGE_TREE/generated/handbook/HANDBOOK.md" "generated/handbook/HANDBOOK.md" || exit 1
   git add generated/handbook/HANDBOOK.md
-  echo "[handbook 续鲜] generated/handbook/HANDBOOK.md 已过期，重算并随本笔提交。过期 diff（截前 8 行）："
+  echo "[handbook 续鲜] generated/handbook/HANDBOOK.md 已过期，按待提交树重渲并随本笔提交。重渲 diff（截前 8 行）："
   echo "$refresh" | head -8
   git diff --cached --numstat -- generated/handbook/HANDBOOK.md
 fi
@@ -154,6 +209,7 @@ $out2
 $out3
 $out4
 $out5
+$out5b
 $out6
 $out6b
 $out7
