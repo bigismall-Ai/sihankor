@@ -44,7 +44,6 @@ cardless = []
 "seats" = "卡上没有 entrypoints（无从核代码）"
 "severity" = "本设备 tests 目录为空或不在树里：toolkit/devices/severity/tests"
 "symbols" = "本设备 tests 目录为空或不在树里：toolkit/devices/symbols/tests"
-"terms" = "本设备 tests 目录为空或不在树里：toolkit/devices/terms/tests"
 "transcriber" = "本设备 tests 目录为空或不在树里：toolkit/devices/transcriber/tests"
 "type-negatives" = "本设备 tests 目录为空或不在树里：toolkit/devices/type-negatives/tests"
 "view" = "本设备 tests 目录为空或不在树里：toolkit/devices/view/tests"
