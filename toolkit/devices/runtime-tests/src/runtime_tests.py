@@ -138,10 +138,10 @@ def _home_root_of(rel: str) -> Path | None:
 
 #: cross-context 行写两个家时，那两个家的 tests 根（按家名认；盘上不在则不加）。
 _CROSS_HOME_ROOT = {
-    'runtime': Path('engine/runtime/tests'),
-    'bench': Path('engine/runtime/bench/tests'),
-    'chat': Path('toolkit/devices/chat-entry/tests'),
-    'taskbook': Path('toolkit/devices/taskbook/tests'),
+    'runtime': Path(_wake.rel('tests')),
+    'bench': Path(_wake.rel('runtime_bench', 'tests')),
+    'chat': Path(_wake.rel('toolkit_devices', 'chat-entry', 'tests')),
+    'taskbook': Path(_wake.rel('toolkit_devices', 'taskbook', 'tests')),
 }
 
 def home_tests_roots(rel: str) -> tuple[list[Path], str]:
@@ -358,7 +358,7 @@ def _ledger_env_names() -> set[str]:
             if 'ledger' not in lowered and 'signoff' not in lowered:
                 continue
             try:
-                text = (ROOT / rel).read_text(encoding='utf-8', errors='replace')
+                text = _wake.path_join('repo_root', *rel.split('/')).read_text(encoding='utf-8', errors='replace')
             except OSError:
                 continue
             for token in _re.findall(r'\bSIH_[A-Z0-9_]+\b', text):

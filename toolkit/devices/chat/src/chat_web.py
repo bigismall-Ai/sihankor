@@ -81,6 +81,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import desk_wake as _wake
 import chat_entry as ce
 import chat_worker as cw
 
@@ -1825,7 +1826,7 @@ def selftest() -> int:
 
         def fac9(s, sid, module_id):
             return cw.WorkerSeat(
-                _FixedWorker({"path": "core/law/evil.toml", "content": "# 占位\n",
+                _FixedWorker({"path": _wake.rel("core_law", "evil.toml"), "content": "# 占位\n",
                               "note": "试闯法面"}), cw.ScriptedWorker(),
                 lambda t: s.append("hypothesis.progress", {"note": t}))
 

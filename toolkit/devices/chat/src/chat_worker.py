@@ -43,6 +43,7 @@
 """
 from __future__ import annotations
 
+import desk_wake as _wake
 import datetime as _dt
 import json
 import re
@@ -79,7 +80,8 @@ ESCALATE_TRIGGERS = ("受保护面", "软证落地", "预算越线", "重试尽"
 # 写白名单·保护清单（触发①受保护面）：tests/＝考卷面、core/law/＝法面、generated/＝
 # 生成物面（录音走 chat_proposer 库件自身，不经执行器白名单）；.chat-work/＝工作区
 # 自护（提案不得指工作区内部——那是执行器的落地盘，不是提案对象）。
-PROTECTED_PREFIXES = ("tests/", "core/law/", "generated/", ".chat-work/")
+PROTECTED_PREFIXES = (_wake.rel("tests_face") + "/", _wake.rel("core_law") + "/",
+                      _wake.rel("generated") + "/", ".chat-work/")
 
 # 干活人 prompt 头（不可信通道；出口＝目标路径＋完整新文件内容＋自检说明 JSON）
 WORKER_PROMPT_HEAD = (

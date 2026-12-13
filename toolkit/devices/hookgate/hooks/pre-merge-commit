@@ -1,0 +1,9 @@
+#!/bin/sh
+# 合并提交过闸（pre-merge-commit，2026-12-13 批）：`git merge` 直出的合并提交原先只跑
+#   pre-merge-commit 而无八道判据（八道在 pre-commit），故合并提交没有回执；pre-push 逐笔验
+#   回执时只能拦。本钩子与 pre-commit 共用同目录 gate-checks.sh——同一段八道判据，不放宽任何
+#   一道；跑完同样写 $GDIR/gate-receipt，prepare-commit-msg 照旧贴进提交信息末行。
+# 注意：`git merge --no-commit` 后的 `git commit` 不走本钩子（走 pre-commit），两路回执同式。
+# 钩子件由 git 直接执行；非 git 调用（手跑）也按同式退码。
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+exec sh "$dir/gate-checks.sh"

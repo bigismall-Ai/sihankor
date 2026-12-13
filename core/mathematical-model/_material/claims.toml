@@ -192,13 +192,6 @@ disposition = "derived"
 derived_to = ["AUD-10"]
 
 [[claim]]
-id = "M-029"
-text = "同口却判不了重，先当疑似。"
-terms = []
-disposition = "derived"
-derived_to = ["NPL-07"]
-
-[[claim]]
 id = "M-030"
 text = "没被判成同一条，就能并存。"
 terms = []
@@ -547,13 +540,6 @@ text = "口与规格都一样，登记即判重。"
 terms = []
 disposition = "derived"
 derived_to = ["NPL-02"]
-
-[[claim]]
-id = "M-080"
-text = "疑似判不准就交人裁，不许自动并。"
-terms = []
-disposition = "derived"
-derived_to = ["NPL-03"]
 
 [[claim]]
 id = "M-081"

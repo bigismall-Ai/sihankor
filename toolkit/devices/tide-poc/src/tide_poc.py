@@ -14,7 +14,9 @@
   ✅ 回指列：索引每条公式行印材料断言号（←M-xxx／无锚 ←∅；RT-02/03/04 的输入），
      照 D 三规矩——两渲字节同、不回流（只读材料册不写账）、不编造（无锚印 ∅ 不造号）
   ✅ 审计三点：结构孤儿、隐边、死边（全档大潮逐公理掀潮，只看不改）
-  ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）
+  ✅ 基线对表：既有指纹漂移／条目删除必须显式申报（不再数「36」这个常数）；
+     删条目另须在 rebases/*.toml 申报 [[retire]]（fact_id／reason／ruling），
+     申报且真删的才在「无未申报删除」与「身份表对回账本」两处放行，申报无残留另判
   ✅ 退人隔离：解析不了的式子默认无签名，不自动记成「人已确认」
   ✅ 账本可重放：事件落自测生成物目录（键 generated／selftest），重放身份表＝现态
   ✅ 判重第二规范形：自由变量按首现序归一（canon_free），换名等价即拒；身份派生零改动
@@ -727,6 +729,35 @@ def load_rebases() -> dict[str, list[tuple[str, str]]]:
             out.setdefault(r['fact_id'], []).append((r['old'], r['new']))
     return out
 
+def load_retires() -> dict[str, dict]:
+    """读退役申报：fact_id → {'reason': …, 'ruling': …}。
+
+    删条目须在 rebases/*.toml 里显式申报 [[retire]]（RUL npl03-07-retirement-landing
+    第二节）；格式照同目录的 [[rebase]]。申报只对「显式申报且真删」的条目放行：
+    未申报的删除照旧红，申报了却没真删的照旧红（退役申报无残留）。
+    """
+    out: dict[str, dict] = {}
+    if not REBASE_DIR.exists():
+        return out
+    for path in sorted(REBASE_DIR.glob('*.toml')):
+        with open(path, 'rb') as f:
+            doc = tomllib.load(f)
+        for r in doc.get('retire', []):
+            out[r['fact_id']] = {'reason': r.get('reason', ''), 'ruling': r.get('ruling', '')}
+    return out
+
+def retire_findings(removed, current_ids, retired: dict[str, dict]) -> dict[str, list[str]]:
+    """退役申报三态（纯函数，坏料进来只出不进）。
+
+    undeclared＝消失的条目里未申报的（红）；stale＝申报了却还在现记录里的（红）；
+    freed＝已申报且真删的（放行——本条正被删掉，账本无它的登记事件是正常的）。
+    """
+    removed_set = set(removed)
+    current = set(current_ids)
+    return {'undeclared': sorted(removed_set - set(retired)),
+            'stale': sorted((fid for fid in retired if fid in current)),
+            'freed': sorted((fid for fid in retired if fid not in current))}
+
 def rebase_reach(entries, base: str) -> set[str]:
     """从基线出发沿申报链可达的身份集合（向前）。"""
     seen = {base}
@@ -755,16 +786,19 @@ def rebase_history(entries, base: str) -> set[str]:
         frontier = nxt
     return seen
 
-def reconcile_identities(rows: dict[str, tuple[str, str]], events, declared: dict[str, list[tuple[str, str]]]) -> list[str]:
+def reconcile_identities(rows: dict[str, tuple[str, str]], events, declared: dict[str, list[tuple[str, str]]], retired: frozenset[str] | set[str] = frozenset()) -> list[str]:
     """账图对账：identities.tsv 每条身份必须对回账本事件链（登记／申报）。
 
     现态值来自 fold_identities（登记／更新／退役三类事件重放）；表里既不是
     现态值、又不在从现态出发／回追的申报可达集里，就是绕开账本换了血——红。
+    retired（已申报且真删的条目）放行：它在本笔正被删掉，账本无它的登记事件是正常的。
     纯函数：不碰 REG／账本，篡改样本进来只出不进。
     """
     folded = fold_identities(events)
     problems: list[str] = []
     for fid, (_tier, ident) in sorted(rows.items()):
+        if fid in retired:
+            continue
         cur = folded.get(fid)
         if cur is None:
             problems.append(f'{fid} 账本无登记事件')
@@ -931,6 +965,8 @@ def main(argv=None) -> int:
     current = {fid: (f['tier'], f['identity']) for fid, f in REG.items()}
     bd = baseline_diff(baseline, current)
     declared = load_rebases()
+    retired = load_retires()
+    fates = retire_findings(bd['removed'], current.keys(), retired)
     undeclared, dangling_decl = ([], [])
     for fid in bd['changed']:
         base_ident = baseline.get(fid, (None, None))[1]
@@ -944,8 +980,9 @@ def main(argv=None) -> int:
             dangling_decl.append(fid)
     check('指纹漂移均有申报（旧→新逐字对上）', not undeclared, f'源={baseline_src} 未申报={undeclared}')
     check('申报无残留（每条都对应本次变化）', not dangling_decl, f'对不上={dangling_decl}')
-    check('无未申报删除（删条目须显式改基线）', not bd['removed'], f"消失={bd['removed']}")
-    recon = reconcile_identities(baseline, LEDGER, declared)
+    check('无未申报删除（消失的条目里未申报的为空）', not fates['undeclared'], f"消失={bd['removed']} 未申报={fates['undeclared']}")
+    check('退役申报无残留（申报了却还在现记录里的即红）', not fates['stale'], f"已申报={sorted(retired)} 仍现={fates['stale']}")
+    recon = reconcile_identities(baseline, LEDGER, declared, retired=set(fates['freed']))
     check('身份表对回账本（每条对回登记／申报）', not recon, '；'.join(recon[:3]))
     ruling_findings = check_ruling_format()
     check('裁定格式与引用合规（归一化设备）', not ruling_findings, '；'.join((f'{n}:{m}' for n, m in ruling_findings[:3])))

@@ -25,7 +25,7 @@ import lean_sketch as L
 import witness as W
 from tide_poc import Parser, tokenize
 TOOL = 'type-negatives'
-CONSTANT_NEGATIVE_DIR = _wake.resolve_declared('/'.join(['py', 'type_negatives', 'constants']))
+CONSTANT_NEGATIVE_DIR = _wake.path('type_negatives_constants')
 LOAD_NEGATIVES = [('返回位写 *（规格限制一，F1 恢复守卫）', 'set * -> set *', 'function', 1), ('参数位写 *（糖已废，同罪）', 'set * -> count', 'function', 1), ('裸用 *', '* -> count', 'function', 1), ('prod 里写 *', 'prod * content -> count', 'function', 1), ('嵌在更深层 set 里', 'set (set *) -> count', 'function', 1), ('返回位裸变量', '∀ α. α -> α', 'function', 1), ('未绑定的类型变量', 'set γ -> count', 'function', 1)]
 INFER_NEGATIVES = [('数字当集合传', 'count(42) ≥ 0'), ('id 值当集合传', 'count(tn_id) ≥ 0'), ('claim 越出 declared 域（F1 删掉的零使用读法）', 'declared(tn_claim)'), ('set claim 越出 declared 域（F1 删掉的零使用读法）', 'declared(tn_set_claim)')]
 INFER_POSITIVES = [('任意元素集合：set id', 'count(tn_set_id) ≥ 0'), ('任意元素集合：set claim', 'count(tn_set_claim) ≥ 0'), ('declared 真实读法：单值 content（AGT-15）', 'declared(tn_content)'), ('declared 真实读法：set content（CTX-13／MEM-10）', 'declared(tn_set_content)'), ('declared 真实读法：id（CTX-15/22 经 kind_of）', 'declared(tn_id)')]

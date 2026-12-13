@@ -26,6 +26,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 import enforcement_registry as er
@@ -208,7 +209,10 @@ class RustNegativeCase(unittest.TestCase):
         cargo = shutil.which('cargo') or str(Path.home() / '.cargo' / 'bin' / 'cargo')
         if not Path(cargo).exists():
             self.skipTest('cargo 不在 PATH（rust 本考题跳过，见报告偏差）')
-        proc = subprocess.run([cargo, 'test', self.NEG], cwd=str(self.RUST), capture_output=True, text=True, timeout=1800)
+        with tempfile.TemporaryDirectory(prefix='rust-neg-cargo-') as _cargo_td:
+            env = dict(os.environ)
+            env['CARGO_TARGET_DIR'] = _cargo_td   # 构建产物落临时目录，不写 engine/kernel/target
+            proc = subprocess.run([cargo, 'test', self.NEG], cwd=str(self.RUST), env=env, capture_output=True, text=True, timeout=1800)
         self.assertEqual(proc.returncode, 0, f'cargo test {self.NEG} 红了\n{proc.stdout[-800:]}\n{proc.stderr[-400:]}')
 if __name__ == '__main__':
     unittest.main()

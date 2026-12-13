@@ -16,12 +16,6 @@
 books = ["agent-runtime", "anchor-algebra", "context", "evolution-control", "lease", "ledger", "nameplate-registry", "roundtrip-closure", "tide-transaction"]
 
 [[assumed]]
-fact_id = "NPL-03"
-class = "c"
-reason = "业务约束（T0 侦察 §2.3 (c)）：suspect(i,j) → human(i,j) ∧ ¬merge(i,j) 是「拿不准就退人、不自动合并」的制度选择；suspect／human／merge 三谓词之间没有定义桥，硬证只能把结论写进前提。"
-revisit = "引擎若引入可证的「疑似」判定器并给出不变式，再重估。"
-
-[[assumed]]
 fact_id = "NPL-15"
 class = "c"
 reason = "业务约束：in_catalog(e) → parseable(e) 是目录准入的解析闸——in_catalog 是运行时目录状态，不是 parseable 的数学后果。"

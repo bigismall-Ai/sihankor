@@ -1,5 +1,5 @@
 /-
-  自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 18 条
+  自动生成：py/lean_sketch.py（勿手改）｜书：nameplate-registry｜公式 16 条
 
   目的：只验类型与元数一致，不证明命题为真；只陈述，不写证明、不放占位。
   语义档：开（core/law/sorts.toml，18 种类）——符号按种类词表映射成真 Lean 类型。
@@ -67,7 +67,6 @@ axiom sig : SId → Prod SContent SContent
 axiom spec : SId → SContent
 axiom stored : SId → Prop
 axiom stricter_of : SVerdict → SVerdict → SVerdict
-axiom suspect : SId → SId → Prop
 axiom tide.process : SId
 
 -- ── 公式库存：每条一条公理，只陈述不证明 ──────────────────
@@ -80,10 +79,6 @@ axiom F_NPL_01 (i : SId) : (Eq (plate_of i) (Prod.mk (sig i) (Prod.mk (spec i) (
 --   原文：dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)
 axiom F_NPL_02 (i j : SId) : (Iff (dup i j) (And (And (u_admit i) (u_admit j)) (Eq (id_of i) (id_of j))))
 
--- [NPL-03] 疑似退人
---   原文：suspect(i, j) → human(i, j) ∧ ¬merge(i, j)
-axiom F_NPL_03 (i j : SId) : ((suspect i j) → (And (human i j) (Not (merge i j))))
-
 -- [NPL-04] 合法共存
 --   原文：admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)
 axiom F_NPL_04 (i j : SId) : ((And (And (And (And (u_admit i) (u_admit j)) (Eq (In i) (In j))) (Eq (Out i) (Out j))) (Ne (u_Acc i) (u_Acc j))) → (coexist i j))
@@ -95,10 +90,6 @@ axiom F_NPL_05 (i : SId) : ((Not (u_admit i)) → (And (Not (register i)) (Not (
 -- [NPL-06] 双钩
 --   原文：dedup = gate(reg) ∧ audit.run(tide.process)
 axiom F_NPL_06 (dedup : SClaim) (reg : List SClaim) : (And (Eq dedup (gate reg)) (audit.run tide.process))
-
--- [NPL-07] 疑似
---   原文：suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)
-axiom F_NPL_07 (i j : SId) : (Iff (suspect i j) (And (Eq (sig i) (sig j)) (Not (dup i j))))
 
 -- [NPL-08] 可共存
 --   原文：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)

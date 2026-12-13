@@ -2749,7 +2749,7 @@ def _prediction_gate_roster() -> list[str]:
 def _prediction_sidecar_path(worktree: Path, run_id: str, spec_sha: str, sidecar_dir: str) -> Path:
     """侧车档路径＝<sidecar_dir>/<run_id>.json（run_id 缺省退回 spec 哈希头）。"""
     rid = str(run_id or '').strip() or f"pred-{str(spec_sha or '')[:8]}"
-    return Path(worktree) / str(sidecar_dir or 'generated/predictions') / f'{rid}.json'
+    return Path(worktree) / str(sidecar_dir or _wake.rel('generated', 'predictions')) / f'{rid}.json'
 
 def check_prediction_reconcile(policy: dict, worktree: Path, chk: dict, *, spec_path: str='', run_id: str='', prior_results: list[dict] | None=None) -> dict:
     """close 新检查：预测面机械对账（report-only——ok 恒 true，落空只记账不阻塞）。
@@ -2757,7 +2757,7 @@ def check_prediction_reconcile(policy: dict, worktree: Path, chk: dict, *, spec_
     判据住政策件（[[close_checks]] 项：sidecar_dir 等），代码只求值。
     三态对齐 certificates.py 证据欠账三态（见 PRED_TIER_ALIGNMENT）。
     """
-    sidecar_dir = str(chk.get('sidecar_dir', 'generated/predictions'))
+    sidecar_dir = str(chk.get('sidecar_dir', _wake.rel('generated', 'predictions')))
     spec_text = ''
     spec_sha = ''
     spec = Path(str(spec_path)) if spec_path else None

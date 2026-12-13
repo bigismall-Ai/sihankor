@@ -272,7 +272,9 @@ class R08TamperTFiveBooks(unittest.TestCase):
             env.setdefault('CARGO_HOME', str(cargo_home))
             env.setdefault('RUSTUP_HOME', str(cargo_home.parent / '.rustup'))
         env['CARGO_NET_OFFLINE'] = 'true'
-        proc = subprocess.run([cargo, 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), env=env, capture_output=True, text=True, timeout=300)
+        with tempfile.TemporaryDirectory(prefix='fv-phase1-cargo-') as _cargo_td:
+            env['CARGO_TARGET_DIR'] = _cargo_td   # 构建产物落临时目录，不写 engine/kernel/target
+            proc = subprocess.run([cargo, 'test', 'chain_tamper_t_only_detected'], cwd=str(_wake.path('engine_kernel')), env=env, capture_output=True, text=True, timeout=300)
         self.assertEqual(proc.returncode, 0, proc.stdout[-800:] + proc.stderr[-500:])
 
 class TornLineRefused(unittest.TestCase):

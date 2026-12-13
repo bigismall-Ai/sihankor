@@ -181,7 +181,7 @@ def selftest(wiring: dict, registry: dict, gates: list[str], cli_rows: list[dict
         reg['entry'] = [r for r in reg['entry'] if r is not wired[0]]
         tgt = [r for r in reg['entry'] if r.get('status') == 'enforced' and any((machine_nail_path(t.get('ref', '')) for t in r.get('tests') or [] if isinstance(t, dict)))]
         if tgt:
-            tgt[0]['tests'][0]['ref'] = 'core/law/agents-template.toml::假钉面'
+            tgt[0]['tests'][0]['ref'] = _wake.rel('core_law', 'agents-template.toml') + '::假钉面'
     if not probe(mutate_reg=m1):
         problems.append('负例型一未抓到：钉面外的机核钉不红')
 
@@ -198,7 +198,7 @@ def selftest(wiring: dict, registry: dict, gates: list[str], cli_rows: list[dict
         reg['entry'] = [r for r in reg['entry'] if r is not wired[0]]
         tgt = [r for r in reg['entry'] if r.get('status') == 'enforced' and any((machine_nail_path(t.get('ref', '')) for t in r.get('tests') or [] if isinstance(t, dict)))]
         if tgt:
-            tgt[0]['enforcers'] = ['py/guide.py:render_agents']
+            tgt[0]['enforcers'] = [_wake.rel('py_face', 'guide.py') + ':render_agents']
     if not probe(mutate_reg=m3):
         problems.append('负例型三未抓到：执法点落在执法面外不红')
 

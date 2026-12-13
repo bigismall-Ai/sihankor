@@ -150,7 +150,7 @@ def alignment_selftest(rows: list[dict]) -> list[str]:
     if not alignment_problems(bad_b):
         problems.append('负例型二未抓到：删注册表行对齐查不红')
     bad_c = copy.deepcopy(rows)
-    bad_c.append({'name': 'no-such-cli', 'path': 'py/no_such.py', 'usage': '假行', 'in_gates': True, 'note': '', 'scope': 'repo'})
+    bad_c.append({'name': 'no-such-cli', 'path': _wake.rel('py_face', 'no_such.py'), 'usage': '假行', 'in_gates': True, 'note': '', 'scope': 'repo'})
     if not alignment_problems(bad_c):
         problems.append('负例型三未抓到：in_gates=true 无人引用对齐查不红')
     return problems

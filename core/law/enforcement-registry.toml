@@ -989,14 +989,6 @@ watchers = ["执法登记", "覆盖"]
 upgrade_when = "test-appears"
 
 [[entry]]
-fact_id = "NPL-03"
-book = "nameplate-registry.toml"
-status = "broken"
-note = "执法点缺位：铭牌判重疑似档未落（tide_poc 头注「铭牌查重双钩」缓做）；接门批留红：留红码=no-enforcer——铭牌判重疑似档未落——归判重面批"
-watchers = ["执法登记"]
-deadline = "判重面批"
-
-[[entry]]
 fact_id = "NPL-05"
 book = "nameplate-registry.toml"
 status = "broken"
@@ -1009,14 +1001,6 @@ fact_id = "NPL-06"
 book = "nameplate-registry.toml"
 status = "broken"
 note = "双钩只落一钩：进门拦（铁鸟断言面）在位；大潮扫（潮汐面扫铭牌）未落——tide_poc 头注缓做；接门批留红：留红码=no-enforcer——判重双钩只落进门拦一钩（大潮扫未落）——归判重面批"
-watchers = ["执法登记"]
-deadline = "判重面批"
-
-[[entry]]
-fact_id = "NPL-07"
-book = "nameplate-registry.toml"
-status = "broken"
-note = "执法点缺位：同口判不了重的疑似档未落；接门批留红：留红码=no-enforcer——同口判不了重的疑似档未落——归判重面批"
 watchers = ["执法登记"]
 deadline = "判重面批"
 

@@ -101,8 +101,6 @@ def coexist (i j : SId) : Prop := (u_admit i ∧ u_admit j) ∧ ¬ dup i j
     -- 出处 NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)（合取左嵌套，与公式渲染同形）。
 def merge (i j : SId) : Prop := dup i j
     -- 出处 NPL-09：merge(i, j) ⟺ dup(i, j)。
-def suspect (i j : SId) : Prop := sig i = sig j ∧ ¬ dup i j
-    -- 出处 NPL-07：suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)。
 
 -- ── 登记册 ──────────────────────────────────────────────────────────────────
 def Registry : List SId := []

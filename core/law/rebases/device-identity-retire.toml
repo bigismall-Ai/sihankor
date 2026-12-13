@@ -1,0 +1,20 @@
+# 退役与改挂申报（RUL device-identity-by-mount 甲第六节乙案＋RUL npl03-07-retirement-landing）。
+# [[retire]]：整条退役的公式（申报且真删才放行；未申报的删除照旧红，申报无残留另判）。
+# [[rebase]]：NPL-18 因上游退役清空 derived_from，身份变，旧→新逐字申报（指纹工具现算）。
+
+[[retire]]
+fact_id = "NPL-03"
+reason = "甲第六节乙案整条退役"
+ruling = "device-identity-by-mount"
+
+[[retire]]
+fact_id = "NPL-07"
+reason = "甲第六节乙案整条退役"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-18"
+old = "si:e7c12d87720ba738"
+new = "si:b0d7a9107c7f7e12"
+reason = "上游 NPL-03 退役，derived_from 清空"
+ruling = "device-identity-by-mount"

@@ -38,7 +38,7 @@ entrypoints = [
 depends_on = [
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/lawcov/src python3 -m unittest discover -s toolkit/devices/lawcov/tests"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 python3 -c \"import json,os,subprocess,sys;from pathlib import Path;r=Path.cwd().resolve();sys.path.insert(0,str(r/'py'));import boot;dirs=[str(r/'py'),*boot.import_surface_dirs(str(r)),str(r/'engine'/'runtime'),str(r/'toolkit'/'devices'/'runtime-tests'/'tests')];sys.path[:0]=dirs;import desk_wake,pathreg,desk_gateway;desk_wake.wake(project_dir=r,paths=pathreg.Registry(r));m=desk_gateway.make_test_ledger(r);e={k:v for k,v in os.environ.items() if not k.startswith('SIH_LEDGER_')};e.update(m['env']);e.update({'PYTHONPATH':os.pathsep.join(dirs),'PYTHONDONTWRITEBYTECODE':'1','SIH_DESK_PROJECT_DIR':str(r),'SIH_DESK_LEDGER':json.dumps(m['ctx']),'SIH_DESK_TICKET':m.get('ticket','')});rc=subprocess.call([sys.executable,str(r/'toolkit'/'devices'/'runtime-tests'/'src'/'_wake_child.py'),'discover',*sys.argv[1:]],env=e);desk_gateway.cleanup_test_ledgers(keep=False);sys.exit(rc)\" -s toolkit/devices/lawcov/tests/contracts -t toolkit/devices/lawcov/tests/contracts -v"
 card = "toolkit/devices/lawcov/card.toml"
 spec = "toolkit/devices/lawcov/SPEC.md"
 src = "toolkit/devices/lawcov/src"

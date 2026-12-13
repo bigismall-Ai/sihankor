@@ -149,9 +149,11 @@ def _rust_book(path: Path, expect: str):
     env["SIH_CHAIN_FAMILY_LEDGER"] = str(path)
     env["SIH_CHAIN_FAMILY_EXPECT"] = expect
     env["CARGO_NET_OFFLINE"] = "true"
-    proc = subprocess.run(
-        [cargo, "test", "--offline", "--test", "chain_family", "--", "--nocapture"],
-        cwd=str(RUST_CRATE), capture_output=True, text=True, timeout=900, env=env)
+    with tempfile.TemporaryDirectory(prefix="chain-family-cargo-") as _cargo_td:
+        env["CARGO_TARGET_DIR"] = _cargo_td   # 构建产物落临时目录，不写 engine/kernel/target
+        proc = subprocess.run(
+            [cargo, "test", "--offline", "--test", "chain_family", "--", "--nocapture"],
+            cwd=str(RUST_CRATE), capture_output=True, text=True, timeout=900, env=env)
     verdict = None
     verdict_no_t = None
     for line in (proc.stdout or "").splitlines():

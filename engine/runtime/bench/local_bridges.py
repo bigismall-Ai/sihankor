@@ -93,8 +93,8 @@ def _load_face(bridge_cfg: dict, env: dict, face_key: str, raw_by_role: dict[str
     if not isinstance(models_cfg, dict) or not models_cfg:
         return (None, {}, [])
     from . import model_assets as ma
-    law_path = Path(str(models_cfg.get('assets_law') or '').strip())
-    law = ma.load_law(law_path if law_path.is_absolute() else REPO / law_path)
+    law_rel = str(models_cfg.get('assets_law') or '').strip()
+    law = ma.load_law(Path(law_rel) if Path(law_rel).is_absolute() else (_wake.resolve_declared(law_rel) if law_rel else REPO))
     absent = law['absent_value']
     if absent not in TOWER_ABSENT and absent not in FILL_ABSENT:
         raise ma.ModelAssetError(f'法源件 [guard].absent_value 越缺席闭集：{absent!r}（拒载 fail-closed）')
@@ -123,7 +123,8 @@ class TowerLinkBridge:
     def __init__(self, bridge_cfg: dict, *, env: dict | None=None):
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
-        self.runner = REPO / str(self.cfg.get('tower_runner') or '')
+        runner_rel = str(self.cfg.get('tower_runner') or '')
+        self.runner = Path(runner_rel) if Path(runner_rel).is_absolute() else (_wake.resolve_declared(runner_rel) if runner_rel else REPO)
         self.timeout = float(self.cfg.get('tower_read_timeout') or 120)
         self.proc = None
         self.absent = False
@@ -214,7 +215,8 @@ class FillCardBridge:
     def __init__(self, bridge_cfg: dict, *, env: dict | None=None):
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
-        self.runner = REPO / str(self.cfg.get('fill_runner') or '')
+        runner_rel = str(self.cfg.get('fill_runner') or '')
+        self.runner = Path(runner_rel) if Path(runner_rel).is_absolute() else (_wake.resolve_declared(runner_rel) if runner_rel else REPO)
         self.timeout = float(self.cfg.get('fill_read_timeout') or 180)
         self.proc = None
         self.absent = False

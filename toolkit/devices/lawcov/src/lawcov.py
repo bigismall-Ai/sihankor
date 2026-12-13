@@ -49,7 +49,7 @@ sys.path.insert(0, str(ROOT.joinpath(_wake.rel('py_face'))))
 import signoff
 TOOL = 'lawcov'
 DEFAULT_BASE = '9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b'
-LAW_FACE = (('core/mathematical-model', '公式本体：模型书 *.toml 是 fact 的唯一定义面；_material 材料锚同批'), ('core/law/signature.toml', '符号表：type／term／status 变即公式解释面变（政策 symbols_changed）'), ('core/law/sorts.toml', '种类册：Lean 语义域与参数序（政策 sorts_changed）'), ('core/law/terms.toml', '词册：公式人话 gloss 的用词面（政策 terms_changed）'), ('core/law/expr-gap.toml', '类型缺口台账：未定型公式的挂账面（N1 收口对象）'), ('core/law/axioms', '公理册：axiom_context 指纹的来源（政策 axioms_changed）'), ('core/law/rebases', '身份变更申报：改既有公式必须留一张，改它就是改追溯链'), ('core/law/rulings', '裁定：签发即生效／待签即草稿，机制所依法源依据'), ('core/law/signoff-policy.toml', '核签判据自身（档位／容许变更种类）'), ('core/law/gate-wiring.toml', '门与验收口径接线（政策政策面）'), ('core/law/*-policy.toml', '其余政策件：判据住数据件，改判据即改法源'))
+LAW_FACE = ((_wake.rel('core_mathematical_model'), '公式本体：模型书 *.toml 是 fact 的唯一定义面；_material 材料锚同批'), (_wake.rel('core_law', 'signature.toml'), '符号表：type／term／status 变即公式解释面变（政策 symbols_changed）'), (_wake.rel('core_law', 'sorts.toml'), '种类册：Lean 语义域与参数序（政策 sorts_changed）'), (_wake.rel('core_law', 'terms.toml'), '词册：公式人话 gloss 的用词面（政策 terms_changed）'), (_wake.rel('core_law', 'expr-gap.toml'), '类型缺口台账：未定型公式的挂账面（N1 收口对象）'), (_wake.rel('core_law', 'axioms'), '公理册：axiom_context 指纹的来源（政策 axioms_changed）'), (_wake.rel('core_law', 'rebases'), '身份变更申报：改既有公式必须留一张，改它就是改追溯链'), (_wake.rel('core_law', 'rulings'), '裁定：签发即生效／待签即草稿，机制所依法源依据'), (_wake.rel('core_law', 'signoff-policy.toml'), '核签判据自身（档位／容许变更种类）'), (_wake.rel('core_law', 'gate-wiring.toml'), '门与验收口径接线（政策政策面）'), (_wake.rel('core_law', '*-policy.toml'), '其余政策件：判据住数据件，改判据即改法源'))
 SIGNED_KINDS = frozenset({'human_signed', 'evidence_signed', 'delegated_signed'})
 EXEMPT_ONLY_KINDS = frozenset({'label', 'gloss'})
 
@@ -83,8 +83,8 @@ def _is_law_face(rel: str) -> bool:
 #: 抽进来只为让「缺件即红」照旧生效，快照本身一字不读它们。
 #: R40-G2：仓根标志件 ``lean-toolchain`` 一并抽（老布局驱动靠 root 设备的标志组
 #: 自认仓根——缺这一件，旧提交（如 57e58f1c）的快照一律 root_not_found）。
-_SNAPSHOT_FACES = ('py', 'core', 'toolkit', 'engine/runtime',
-                   'records/ledger', 'records/signoff', 'generated', 'lean-toolchain')
+_SNAPSHOT_FACES = (_wake.rel('py_face'), _wake.rel('dir_core'), 'toolkit', _wake.rel('engine_runtime'),
+                   _wake.rel('records_ledger'), _wake.rel('dir_records_signoff'), _wake.rel('generated'), 'lean-toolchain')
 
 #: 现布局驱动：照总台同一套唤醒引导（py/boot.py 装配导入面＋desk_wake 唤醒）。
 _DRIVER = (
