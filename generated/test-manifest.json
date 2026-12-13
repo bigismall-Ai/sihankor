@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "36196b7fee972924404f50d99fc9a1faae75b1e9b4f63542041a70d6a2fb021f",
-  "count": 434,
+  "owner_table_sha256": "39822c9a7add68bd5042f9f34afc9fdde5b13ac040cbefe35e2b645610b91296",
+  "count": 435,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -438,7 +438,8 @@
     "toolkit/devices/ruling/tests/test_ruling.py",
     "toolkit/devices/rt-check/tests/test_rt_check.py",
     "toolkit/devices/scaffold/tests/test_scaffold.py",
-    "toolkit/devices/severity/tests/test_severity.py"
+    "toolkit/devices/severity/tests/test_severity.py",
+    "toolkit/devices/symbols/tests/test_symbols.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3061,6 +3062,12 @@
     },
     "toolkit/devices/severity/tests/test_severity.py": {
       "owner": "toolkit/devices/severity/src/severity.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/symbols/tests/test_symbols.py": {
+      "owner": "toolkit/devices/symbols/src/symbols.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
