@@ -62,45 +62,39 @@ name = "dup"
 args = ["i1", "j1"]
 value = true
 
-# —— NPL-03：suspect(i, j) → human(i, j) ∧ ¬merge(i, j) ——
+# —— NPL-09：merge(i, j) ⟺ dup(i, j) ——
+# 退役的 NPL-03（疑似→退人、不许自动并）已按已签裁定整条熄灯，其「拿不准交人、
+# 不自动并」那一面改挂存续式子 NPL-09（合并只能跟着判重走，见 NP-40／NP-41）。
 
 [[case]]
-id = "NP-03"
-fact = "NPL-03"
+id = "NP-40"
+fact = "NPL-09"
 expected = true
-note = "拿不准的交人裁，没人自动并。"
+note = "两头都进册、判成同一条，就并成一条：合并跟着判重走。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "suspect"
-args = ["i1", "j1"]
-value = true
-[[case.fn]]
-name = "human"
+name = "dup"
 args = ["i1", "j1"]
 value = true
 [[case.fn]]
 name = "merge"
 args = ["i1", "j1"]
-value = false
+value = true
 
 [[case]]
-id = "NP-04"
-fact = "NPL-03"
+id = "NP-41"
+fact = "NPL-09"
 expected = false
-note = "疑似却被机器直接并了：退人这一关被绕过。"
+note = "没判重却把两条并成一条：合并只能跟着判重走，机器不许自行并。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "suspect"
+name = "dup"
 args = ["i1", "j1"]
-value = true
-[[case.fn]]
-name = "human"
-args = ["i1", "j1"]
-value = true
+value = false
 [[case.fn]]
 name = "merge"
 args = ["i1", "j1"]

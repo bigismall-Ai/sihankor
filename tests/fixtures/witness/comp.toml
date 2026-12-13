@@ -944,30 +944,36 @@ name = "witnessed"
 args = ["e1"]
 value = true
 
-# —— 批四（账与动作）：NPL-07～13、TID-14、AUD-06／07／08 ——
+# —— 批四（账与动作）：NPL-08～13、TID-14、AUD-06／07／08 ——
+# NPL-07（疑似）已按已签裁定整条退役，其「同签名却判不了重」那一面的等价用例
+# 改挂存续式子 NPL-02（见本件 B4-40）。
 
 [[case]]
-id = "B4-01"
-fact = "NPL-07"
-expected = true
-note = "同口、判不了重，就是疑似。"
+id = "B4-40"
+fact = "NPL-02"
+expected = false
+note = "身份三格（id_of）全同，可 j1 没挂载进不了册：判重先要两头都进册，这台不算重复。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s1"
-[[case.fn]]
-name = "dup"
-args = ["i1", "j1"]
 value = false
 [[case.fn]]
-name = "suspect"
+name = "id_of"
+args = ["i1"]
+value = [["in1", "out1"], ["acc1"]]
+[[case.fn]]
+name = "id_of"
+args = ["j1"]
+value = [["in1", "out1"], ["acc1"]]
+[[case.fn]]
+name = "dup"
 args = ["i1", "j1"]
 value = true
 
@@ -1390,34 +1396,32 @@ name = "bridge"
 args = ["f1", "f2"]
 value = true
 
-# NPL-07：suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)
+# NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)
 
 [[case]]
-id = "B5-08"
-fact = "NPL-07"
+id = "B5-40"
+fact = "NPL-08"
 expected = false
-note = "自称可疑同形（suspect 记真）却两条签名不同 sig(i1)=s1≠s2=sig(j1)：签名不同连「疑似」都够不上。"
+note = "自称两条可并存（coexist 记真），可 j1 没挂载进不了册：进不了册的一条不能拿来共存。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s2"
+value = false
 [[case.fn]]
 name = "dup"
 args = ["i1", "j1"]
 value = false
 [[case.fn]]
-name = "suspect"
+name = "coexist"
 args = ["i1", "j1"]
 value = true
-
-# NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)
 
 [[case]]
 id = "B5-09"
