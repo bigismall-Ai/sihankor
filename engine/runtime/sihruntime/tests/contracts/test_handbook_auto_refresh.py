@@ -218,15 +218,22 @@ class HookAutoRefreshTest(unittest.TestCase):
 
     def test_stale_handbook_regenerated_and_staged_only_itself(self):
         root = _build_fixture(self)
-        pol = root / _wake.rel('core_law', 'budget-policy.toml')
+        pol_rel = _wake.rel('core_law', 'budget-policy.toml')
+        pol = root / pol_rel
         pol.write_text(pol.read_text(encoding='utf-8').replace('calls = 7', 'calls = 8'), encoding='utf-8')
+        # 2026-12-14 R40-o4：钩子自 R40-o3 起按**待提交树**（索引导出树）判鲜与重渲——只改工作树、
+        # 不暂存则暂存树仍新鲜、钩子不动手册。本例原意「输入过期→自愈且只暂存手册它自己」，故先把
+        # 改过的输入暂存，让待提交树真的过期（考卷随口径走，断言不放松）。
+        _git(root, 'add', pol_rel)
         proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         self.assertIn('[handbook 续鲜]', proc.stdout)
         self.assertEqual((root / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).read_text(encoding='utf-8'), handbook.render(root))
         staged = _porcelain(root)
         self.assertIn('M  generated/handbook/HANDBOOK.md', staged)
-        self.assertIn(' M core/law/budget-policy.toml', staged)
+        self.assertIn('M  core/law/budget-policy.toml', staged)
+        # 「只暂存手册它自己」：钩子只 git add 手册；预算册是本例自己暂存的，工作树别的脏面一个没被扫进。
+        self.assertEqual(sorted(staged), sorted(['M  core/law/budget-policy.toml', 'M  generated/handbook/HANDBOOK.md']))
         log = (root / 'gate-log.txt').read_text(encoding='utf-8')
         for _name, marker in GATE_STUBS:
             self.assertIn(marker, log, f'门没跑：{marker}')
@@ -241,15 +248,37 @@ class HookAutoRefreshTest(unittest.TestCase):
         for _name, marker in GATE_STUBS:
             self.assertIn(marker, log)
 
+    def test_worktree_only_change_does_not_touch_handbook(self):
+        # 2026-12-14 R40-o4：钉新口径——钩子按**待提交树**（索引）判鲜与重渲。只改工作树、不暂存
+        # 时待提交树仍与基线一致（手册新鲜），钩子对手册零动作：无续鲜行、无暂存手册，其余脏面照留。
+        root = _build_fixture(self)
+        pol_rel = _wake.rel('core_law', 'budget-policy.toml')
+        pol = root / pol_rel
+        pol.write_text(pol.read_text(encoding='utf-8').replace('calls = 7', 'calls = 8'), encoding='utf-8')
+        # 故意不 git add：工作树变了、待提交树没变——旧闸（按工作树判）会去渲手册并暂存，新闸不会。
+        proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertNotIn('[handbook 续鲜]', proc.stdout)
+        staged = _porcelain(root)
+        self.assertNotIn('M  generated/handbook/HANDBOOK.md', staged)
+        self.assertIn(' M core/law/budget-policy.toml', staged)
+        log = (root / 'gate-log.txt').read_text(encoding='utf-8')
+        for _name, marker in GATE_STUBS:
+            self.assertIn(marker, log)
+
     def test_generation_failure_fails_closed(self):
         root = _build_fixture(self)
-        (root / _wake.rel('core_law', 'budget-policy.toml')).write_text('budget = { calls = }\n', encoding='utf-8')
+        pol_rel = _wake.rel('core_law', 'budget-policy.toml')
+        (root / pol_rel).write_text('budget = { calls = }\n', encoding='utf-8')
+        # 2026-12-14 R40-o4：同上——钩子按待提交树判与重算，坏输入须先暂存，待提交树的重算才会
+        # 真红、失败关闭才被考到（否则暂存树仍是好输入、钩子放行，本例测不到拦）。
+        _git(root, 'add', pol_rel)
         proc = subprocess.run(['sh', str(HOOK)], cwd=str(root), env=_git_env(root), capture_output=True, text=True)
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn('[handbook 续鲜拦]', proc.stdout)
         staged = _porcelain(root)
         self.assertNotIn('M  generated/handbook/HANDBOOK.md', staged)
-        self.assertIn(' M core/law/budget-policy.toml', staged)
+        self.assertIn('M  core/law/budget-policy.toml', staged)
 
     def test_failing_gate_blocks_despite_fresh_handbook(self):
         root = _build_fixture(self)
