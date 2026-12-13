@@ -16,22 +16,15 @@ import os
 import tomllib
 from pathlib import Path
 
+import desk_wake as _wake
+
 
 class BudgetPolicyError(Exception):
     """预算册不合口径（缺件／缺段／缺键／值非法）——一律拒载（失败关闭）。"""
 
 
-def _repo_root() -> Path:
-    """仓根＝往上找带 core/law 的那层（两面副本用同一条算法，核心段逐字节相同）。"""
-    here = Path(__file__).resolve()
-    for candidate in here.parents:
-        if (candidate / "core" / "law").is_dir():
-            return candidate
-    raise BudgetPolicyError(f"找不到仓根（往上没有 core/law）：{here}")
-
-
-ROOT = _repo_root()
-BUDGET_POLICY = ROOT / "core" / "law" / "budget-policy.toml"
+ROOT = _wake.project_dir(Path(__file__))
+BUDGET_POLICY = _wake.path_join("core_law", "budget-policy.toml")
 BUDGET_POLICY_ENV = "SIH_BUDGET_POLICY"
 
 # ==== CORE-BEGIN ====（两面同式段：从这里到 CORE-END 逐字节相同；
