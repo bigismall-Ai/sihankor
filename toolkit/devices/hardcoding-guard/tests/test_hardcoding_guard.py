@@ -1074,10 +1074,20 @@ class PositionFlowTest(unittest.TestCase):
         src = "print('core/law/x.toml 找不到')\n"
         self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
 
-    def test_negative_unused_constant_not_counted(self):
-        """负例：赋给常量却从不使用（流不到任何汇点）→ 不计。"""
+    def test_unknown_module_constant_unread_still_counted(self):
+        """判不出→计：模块级常量件内从不读（可被别的件 import 拿去拼路径）→ 照旧计。"""
         src = "MSG = 'core/law/x.toml 是散文字面'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_local_unread_name_not_counted(self):
+        """负例：函数内局部名字赋了从不读（出不了函数）→ 不计。"""
+        src = "def f():\n    msg = 'core/law/x.toml 是散文字面'\n"
         self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_unknown_module_constant_via_unread_alias_still_counted(self):
+        """判不出→计：模块级 ``A`` 只被 ``B = A`` 读过、``B`` 从不读 → 经 B 可达仍计。"""
+        src = "A = 'core/law/x.toml'\nB = A\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
 
     def test_unknown_function_still_counted(self):
         """判不出：变量传给未知函数 → 照旧计。"""

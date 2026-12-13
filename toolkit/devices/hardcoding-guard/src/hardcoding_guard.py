@@ -982,8 +982,20 @@ class _UseFlow:
                     out |= self._reachable(value, owner, seen)
         return out
 
+    def _read_names(self) -> set[str]:
+        """件内所有以取值方式出现的名字（`ast.Load`）＝「被读过」。"""
+        return {node.id for node in ast.walk(self.tree)
+                if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+
     def _decide(self) -> set[int]:
         counted = set(self._forced) | set(self._sink)
+        # 模块级名字件内从未被读＝判不出（模块级名字可被别的件 import 拿去拼路径，
+        # 件内流向做不出结论）→ 照旧计（裁定 hardcoding-guard-scope §一 第三条）。
+        # 函数内局部名字出不了函数，赋了从不读＝确定流不到汇点，维持不计。
+        read = self._read_names()
+        for name in self.module.assigns:
+            if name not in read:
+                counted |= self._reachable_name(self.module, name)
         for name, scope, _mode in self._uses:
             owner = scope.lookup(name)
             if owner is None:

@@ -152,8 +152,8 @@
 
 | 口径 | 判据 | 正例 | 负例 |
 |---|---|---|---|
-| 用途（`position_literal`） | 字面或其所在变量／容器／拼接式**流到**汇点才计；汇点＝`Path(...)`、`/` 拼路径、`open`、`read_text`／`read_bytes`／`write_text`／`write_bytes`、`glob`／`rglob`／`iterdir`、`exists`／`is_file`／`is_dir`、`mkdir`／`unlink`／`rmdir`／`rename`、`shutil.*`、`os.path.*`、`sqlite3.connect`、`subprocess.*` 的 `cwd=` | `open('core/law/x.toml')`；`p = 'core/law/x.toml'` 后 `Path(p).read_text()` | `print('core/law/x.toml 找不到')`（报错文案）；赋给常量却从不使用 |
-| 判不出（`position_literal`） | 流到文本汇（`print`／日志／异常消息／断言消息）以外的、做不出结论的一律**照旧计**：传给未知函数、被 `return`、存进对象或类属性、跨函数取用 | `p = 'core/law/x.toml'` 后 `run(p)`；`return 'core/law/x.toml'`；类体里 `rel = 'core/law/x.toml'` | —（无：这一类没有「不计」的负例） |
+| 用途（`position_literal`） | 字面或其所在变量／容器／拼接式**流到**汇点才计；汇点＝`Path(...)`、`/` 拼路径、`open`、`read_text`／`read_bytes`／`write_text`／`write_bytes`、`glob`／`rglob`／`iterdir`、`exists`／`is_file`／`is_dir`、`mkdir`／`unlink`／`rmdir`／`rename`、`shutil.*`、`os.path.*`、`sqlite3.connect`、`subprocess.*` 的 `cwd=` | `open('core/law/x.toml')`；`p = 'core/law/x.toml'` 后 `Path(p).read_text()` | `print('core/law/x.toml 找不到')`（报错文案） |
+| 判不出（`position_literal`） | 流到文本汇（`print`／日志／异常消息／断言消息）以外的、做不出结论的一律**照旧计**：传给未知函数、被 `return`、存进对象或类属性、跨函数取用、**模块级名字件内从未被读**（模块级名字可被别的件 import，件内流向判不出） | `p = 'core/law/x.toml'` 后 `run(p)`；`return 'core/law/x.toml'`；类体里 `rel = 'core/law/x.toml'`；模块级 `MSG = 'core/law/x.toml'` 件内从不读 | 函数内局部名字赋了从不读（出不了函数）＝不计 |
 | 临时目录基底（`segment_rebuild`） | `X / '段'` 里 `X` 由 `tempfile.TemporaryDirectory()`／`mkdtemp()` 派生（含 `Path(tds)` 一步包装与由它再赋值的名字）＝不计；基底是形参／属性／动态根＝判不出，照旧计 | `with TemporaryDirectory() as td:` 后 `Path(td) / 'core'`；`td = Path(mkdtemp())` 后 `td / 'core'`（均不计） | `ROOT = Path('/srv/r')` 后 `ROOT / 'core'`；形参 `def f(root): return root / 'core'`（均计） |
 | 仓外绝对路径（`position_literal`） | 字面是绝对路径、且不在仓根之下、后缀也不对上任何键 `current`／布局段的＝不计 | `open('/Users/someone/other-project/.venv/bin/python')` | `open('/srv/fixture-repo/core/law/x.toml')`（本仓根之下）；`open('/Users/…/sihankor/core/law/x.toml')`（后缀对上布局段） |
 
