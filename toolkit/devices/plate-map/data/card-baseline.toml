@@ -10,7 +10,6 @@ cardless = []
 
 [defects]
 "bench" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/bench/tests"
-"certificates" = "本设备 tests 目录为空或不在树里：toolkit/devices/certificates/tests"
 "chat" = "本设备 tests 目录为空或不在树里：toolkit/devices/chat/tests"
 "chat-entry" = "卡上没有 entrypoints（无从核代码）"
 "chat-proposer" = "卡上没有 entrypoints（无从核代码）"

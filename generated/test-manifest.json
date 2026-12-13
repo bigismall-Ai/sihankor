@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "e47dba3488c5facbaf4933e671044405c3530f9236d2703e0b6617d402311171",
-  "count": 429,
+  "owner_table_sha256": "abc8af3dca0a72ef505a85b1d4a893a115ffc47c8a41c4ccf9f3ba1050c9ef80",
+  "count": 430,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -433,7 +433,8 @@
     "toolkit/devices/lawcov/tests/contracts/test_lawcov_snapshot_driver.py",
     "toolkit/devices/lawcov/tests/contracts/test_lawcov_page_root_wiring.py",
     "toolkit/devices/model-check/tests/test_model_check.py",
-    "tests/runtime/test_page_ledger_cutover.py"
+    "tests/runtime/test_page_ledger_cutover.py",
+    "toolkit/devices/certificates/tests/test_certificates.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3028,6 +3029,12 @@
       "import_keys": [
         "runtime_tests_fixtures"
       ],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/certificates/tests/test_certificates.py": {
+      "owner": "toolkit/devices/certificates/src/certificates.py",
+      "kind": "unit",
+      "import_keys": [],
       "dispatch": "selftest"
     }
   },
