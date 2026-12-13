@@ -658,6 +658,17 @@ _TEXT_METHODS = ("debug", "info", "warning", "error", "critical", "exception",
                  "warn", "format", "add_note")
 #: 临时目录基底（裁定 §一 第二条）。
 _TEMPDIR_FUNCS = ("TemporaryDirectory", "mkdtemp")
+#: 文本汇点闭集（R40-G1 笔一；裁定 §一 第一条「帮助文本不计」＋第一节第四条的文字面）：
+#: ①argparse 文案位——``add_argument(...)`` 的 ``help=``、``ArgumentParser(...)`` 的
+#: ``description=``／``epilog=``／``usage=``；②打印位——内建 ``print(...)`` 的实参、
+#: ``sys.stdout.write(...)``／``sys.stderr.write(...)`` 的实参（**前提是该件里 ``print``／
+#: ``sys`` 没被重新绑定**）。落在这两类实参里的位置串不计；其余一律照旧判。
+_PRINT_KWARGS: dict[str, tuple[str, ...]] = {
+    "add_argument": ("help",),
+    "ArgumentParser": ("description", "epilog", "usage"),
+}
+#: 打印位的两个可重绑定名字（有赋值／``def``／``import … as`` 就不是汇点）。
+_PRINT_REBINDABLE = ("print", "sys")
 
 
 class _Scope:
@@ -686,6 +697,54 @@ def _literals_inside(node) -> set[int]:
             if isinstance(sub, ast.Constant) and isinstance(sub.value, str)}
 
 
+def _rebound_print_names(tree) -> frozenset[str]:
+    """件内把 ``print``／``sys`` 重新绑定的名字集（有赋值、``def``、``import … as`` 即绑定）。
+
+    绑定了就不是内建打印位，``print(...)``／``sys.stdout.write(...)`` 照旧按未知调用判。
+    """
+    out: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if node.name in _PRINT_REBINDABLE:
+                out.add(node.name)
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            for alias in node.names:
+                if alias.asname in _PRINT_REBINDABLE:
+                    out.add(alias.asname)
+            continue
+        targets: list = []
+        if isinstance(node, ast.Assign):
+            targets = list(node.targets)
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)):
+            targets = [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id in _PRINT_REBINDABLE:
+                out.add(target.id)
+    return frozenset(out)
+
+
+def _literal_sink_kwargs(call: ast.Call) -> tuple[str, ...]:
+    """这个调用的哪些关键字实参是**文本汇点**（argparse 文案位；闭集）。"""
+    func = call.func
+    name = func.attr if isinstance(func, ast.Attribute) else (
+        func.id if isinstance(func, ast.Name) else "")
+    return _PRINT_KWARGS.get(name, ())
+
+
+def _is_print_sink(call: ast.Call, rebound: frozenset[str]) -> bool:
+    """``print(...)``／``sys.stdout.write(...)``／``sys.stderr.write(...)``（且名字未被重绑定）。"""
+    func = call.func
+    if isinstance(func, ast.Name):
+        return func.id == "print" and "print" not in rebound
+    if isinstance(func, ast.Attribute) and func.attr == "write":
+        recv = func.value
+        if isinstance(recv, ast.Attribute) and recv.attr in ("stdout", "stderr") \
+                and isinstance(recv.value, ast.Name) and recv.value.id == "sys":
+            return "sys" not in rebound
+    return False
+
+
 class _UseFlow:
     """件内流向判定：字面→汇点／文本／判不出 三态（裁定 §一 第一条）。"""
 
@@ -696,6 +755,7 @@ class _UseFlow:
         self._uses: list[tuple[str, _Scope, str]] = []
         self._forced: set[int] = set()
         self._sink: set[int] = set()
+        self._rebound = _rebound_print_names(tree)   # print／sys 重绑定（笔一：绑了就不是汇点）
         self.module = _Scope(None, "module")
         self._collect_body(tree.body, self.module)
         self._walk_body(tree.body, self.module)
@@ -861,8 +921,9 @@ class _UseFlow:
         return list(args.defaults) + [d for d in args.kw_defaults if d is not None]
 
     def _walk_expr(self, expr, scope: _Scope, mode: str) -> None:
-        # 模式四态：``sink``（汇点实参，计）／``unknown``（判不出，计）／
-        # ``text``（文本汇，不计）／``defer``（赋值右值——此刻不计，等名字被用到再追）。
+        # 模式五态：``sink``（汇点实参，计）／``unknown``（判不出，计）／
+        # ``text``（文本汇，不计）／``textprint``（打印位实参：整段表达式按文本走，不计）／
+        # ``defer``（赋值右值——此刻不计，等名字被用到再追）。
         if isinstance(expr, ast.Constant):
             if mode in ("sink", "unknown") and isinstance(expr.value, str):
                 self._sink.add(id(expr))
@@ -881,20 +942,28 @@ class _UseFlow:
                 self._walk_expr(expr.format_spec, scope, "text")
             return
         if isinstance(expr, ast.Call):
-            kind, _cwd = _classify_call(expr)
+            kind, _cwd = _classify_call(expr, self._rebound)
+            text_kwargs = _literal_sink_kwargs(expr)
             if kind == "sink":
                 inner = "sink"
             elif kind == "cwd":
                 inner = "text"            # subprocess 只认 cwd=：命令实参不是位置
             elif kind == "text":
-                # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
-                inner = "sink" if mode == "sink" else "text"
+                if _is_print_sink(expr, self._rebound) and mode != "sink":
+                    inner = "textprint"   # 打印位：实参整段按文本走（内层未知调用不翻回计）
+                else:
+                    # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
+                    inner = "sink" if mode == "sink" else "text"
+            elif mode == "textprint":
+                inner = "textprint"       # 打印位里再套的未知调用：仍是打印文案
             else:
                 inner = "unknown"
             for arg in expr.args:
                 self._walk_expr(arg, scope, inner)
             for kw in expr.keywords:
-                if kind == "cwd" and kw.arg == "cwd":
+                if kw.arg is not None and kw.arg in text_kwargs:
+                    self._walk_expr(kw.value, scope, "textprint")   # argparse 文案位
+                elif kind == "cwd" and kw.arg == "cwd":
                     self._walk_expr(kw.value, scope, "sink")
                 else:
                     self._walk_expr(kw.value, scope, inner)
@@ -922,12 +991,12 @@ class _UseFlow:
             self._walk_expr(expr.operand, scope, "text")
             return
         if isinstance(expr, (ast.Tuple, ast.List, ast.Set)):
-            inner = mode if mode in ("sink", "defer") else "unknown"
+            inner = mode if mode in ("sink", "defer", "textprint") else "unknown"
             for elt in expr.elts:
                 self._walk_expr(elt, scope, inner)
             return
         if isinstance(expr, ast.Dict):
-            inner = mode if mode in ("sink", "defer") else "unknown"
+            inner = mode if mode in ("sink", "defer", "textprint") else "unknown"
             for key in expr.keys:
                 if key is not None:
                     self._walk_expr(key, scope, inner)
@@ -1038,13 +1107,20 @@ class _UseFlow:
         return _derives_from_tempdir(node, scope, set())
 
 
-def _classify_call(call: ast.Call) -> tuple[str, bool]:
-    """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。"""
+def _classify_call(call: ast.Call,
+                   rebound: frozenset[str] = frozenset()) -> tuple[str, bool]:
+    """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。
+
+    ``rebound`` ＝件内被重新绑定的 ``print``／``sys`` 名字集：绑了名字就不是内建打印位，
+    该名字按未知调用判（笔一，闭集不放宽）。
+    """
     func = call.func
     if isinstance(func, ast.Name):
         if func.id in _SINK_CALL_NAMES:
             return "sink", False
         if func.id in _TEXT_CALL_NAMES:
+            if func.id == "print" and func.id in rebound:
+                return "unknown", False
             return "text", False
         return "unknown", False
     if isinstance(func, ast.Attribute):
@@ -1062,12 +1138,19 @@ def _classify_call(call: ast.Call) -> tuple[str, bool]:
             if recv.id == "pathlib" and attr == "Path":
                 return "sink", False
             if recv.id == "sys" and attr == "exit":
+                if "sys" in rebound:
+                    return "unknown", False
                 return "text", False
         if isinstance(recv, ast.Attribute) and recv.attr == "path" \
                 and isinstance(recv.value, ast.Name) and recv.value.id == "os":
             return "sink", False
         if attr in _TEXT_METHODS:
             return "text", False
+        if attr == "write" and isinstance(recv, ast.Attribute) \
+                and recv.attr in ("stderr", "stdout") \
+                and isinstance(recv.value, ast.Name) and recv.value.id == "sys" \
+                and "sys" in rebound:
+            return "unknown", False
         if attr == "write" and isinstance(recv, ast.Attribute) \
                 and recv.attr in ("stderr", "stdout"):
             return "text", False

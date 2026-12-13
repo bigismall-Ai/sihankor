@@ -1105,6 +1105,67 @@ class PositionFlowTest(unittest.TestCase):
         self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
 
 
+class TextSinkTest(unittest.TestCase):
+    """文本汇点闭集（R40-G1 笔一）：argparse 文案位与打印位里的位置串不计；其余照旧计。"""
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_positive_help_text_not_counted(self):
+        """正例：``add_argument(help=…)`` 文案里的仓内位置串不计。"""
+        src = ("import argparse\n"
+               "p = argparse.ArgumentParser()\n"
+               "p.add_argument('--x', help='core/law/x.toml 是缺省落位')\n")
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_positive_help_absolute_not_counted_but_other_use_counts(self):
+        """正例：``description=`` 文案里的仓内绝对路径不计；同一字面在件内别处取位则那一处照计。"""
+        only_help = ("import argparse\n"
+                     "def main():\n"
+                     "    p = argparse.ArgumentParser()\n"
+                     "    p.add_argument('--x', help='/srv/repo/core/law/x.toml 缺省位')\n")
+        self.assertEqual(_counts(only_help, self.ctx).get("position_literal", 0), 0)
+        help_and_open = ("import argparse\n"
+                         "A = '/srv/repo/core/law/x.toml'\n"
+                         "p = argparse.ArgumentParser()\n"
+                         "p.add_argument('--x', help=A)\n"
+                         "open(A)\n")
+        self.assertGreaterEqual(_counts(help_and_open, self.ctx).get("position_literal", 0), 1)
+
+    def test_positive_print_only_not_counted(self):
+        """正例：只被 ``print`` 的位置串不计（内层未知调用的文案同属打印位）。"""
+        src = "print('core/law/x.toml')\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+        nested = "import json\nprint(json.dumps({'detail': 'py/guard.py --selftest'}))\n"
+        self.assertEqual(_counts(nested, self.ctx).get("position_literal", 0), 0)
+
+    def test_positive_stderr_write_not_counted(self):
+        """正例：只被 ``sys.stderr.write`` 的位置串不计。"""
+        src = "import sys\nsys.stderr.write('core/law/x.toml 缺件\\n')\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_negative_print_and_open_counts(self):
+        """负例：同一位置串既被 print 又被拿去开文件 → 计。"""
+        src = "P = 'core/law/x.toml'\nprint(P)\nopen(P)\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_print_rebound_counts(self):
+        """负例：``print`` 在件内被重新绑定 → 不是内建打印位，照旧计。"""
+        src = "print = lambda *a: None\nprint('core/law/x.toml')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_unknown_function_counts(self):
+        """负例：位置串传给别的未知函数 → 照旧计。"""
+        src = "p = 'core/law/x.toml'\nrun(p)\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_module_constant_unread_counts(self):
+        """负例：模块级没被读过的位置串常量 → 照旧计（本笔不动这条）。"""
+        src = "MSG = 'core/law/x.toml'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+
 class TempdirBaseTest(unittest.TestCase):
     """裁定 §一 第二条：临时目录派生的拼段不计 ``segment_rebuild``；其余基底照旧计。"""
 
