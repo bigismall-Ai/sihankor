@@ -757,6 +757,8 @@ class _UseFlow:
         return list(args.defaults) + [d for d in args.kw_defaults if d is not None]
 
     def _record(self, targets, value, scope: _Scope) -> None:
+        if scope.kind == "class":                   # 类属性＝存进类 → 照旧计
+            self._forced |= _literals_inside(value)
         for target in targets:
             if isinstance(target, ast.Name):
                 scope.assigns.setdefault(target.id, []).append(value)
