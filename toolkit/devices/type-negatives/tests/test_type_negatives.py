@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pathlib
 import sys
+import tempfile
 import unittest
 
 _ROOT = pathlib.Path.cwd()
@@ -48,6 +49,30 @@ class SymtypeFixturesTest(unittest.TestCase):
             self.assertTrue(why and text)
             self.assertIn(kind, ("function", "predicate"))
             self.assertIsInstance(arity, int)
+
+
+class ConstantNegativeDirTest(unittest.TestCase):
+    """搬家后取位回归：真仓上取到的常量负例目录必须非空（正例），空位照旧红（负例）。"""
+
+    def test_real_repo_dir_is_nonempty(self):
+        # 正例：门面模块级取到的常量负例目录在真仓上存在且非空。
+        directory = type_negatives.CONSTANT_NEGATIVE_DIR
+        self.assertTrue(directory.is_dir(), directory)
+        self.assertTrue(list(directory.glob("*.toml")))
+
+    def test_empty_dir_still_red(self):
+        # 负例：目录指向空位（临时目录派生，不写仓内位置字面）时，门面照旧判红。
+        original = type_negatives.CONSTANT_NEGATIVE_DIR
+        empty = pathlib.Path(tempfile.mkdtemp())
+        try:
+            type_negatives.CONSTANT_NEGATIVE_DIR = empty
+            self.assertEqual(type_negatives.main([]), 1)
+        finally:
+            type_negatives.CONSTANT_NEGATIVE_DIR = original
+
+    def test_gate_face_rc_zero_on_real_repo(self):
+        # 空参数门面在真仓上 rc=0。
+        self.assertEqual(type_negatives.main([]), 0)
 
 #: 跑测器子进程的账本语境自述（本件不碰账本：ledger=none）。
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}
