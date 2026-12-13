@@ -34,7 +34,7 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'plate-map', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 PLATES = _wake.path_join('core_law', 'device-plates.toml')
 PLATES_DIR = _wake.path_join('core_law', 'plates')
@@ -165,12 +165,12 @@ def render_aggregate(rows: list[dict], head: str) -> str:
 def load_card_rows(root: Path=ROOT) -> list[dict]:
     """读声明面：core/law/plates/*.toml（一设备一卡）。"""
     rows: list[dict] = []
-    for f in sorted((root / 'core' / 'law' / 'plates').glob('*.toml')):
+    for f in sorted(root.joinpath(_wake.rel('core_law', 'plates')).glob('*.toml')):
         rows += tomllib.loads(f.read_text(encoding='utf-8')).get('plate', [])
     return rows
 
 def plate_head(root: Path=ROOT) -> str:
-    p = root / 'core' / 'law' / 'plates' / '_head.txt'
+    p = root.joinpath(_wake.rel('core_law', 'plates', '_head.txt'))
     return p.read_text(encoding='utf-8') if p.is_file() else ''
 
 def load_rows(path: Path | None=None) -> list[dict]:
@@ -180,7 +180,7 @@ def load_rows(path: Path | None=None) -> list[dict]:
     return doc.get('plate', [])
 
 def load_policy(root: Path=ROOT) -> dict:
-    p = root / 'core' / 'law' / 'plate-policy.toml'
+    p = root.joinpath(_wake.rel('core_law', 'plate-policy.toml'))
     if not p.is_file():
         return {}
     return tomllib.loads(p.read_text(encoding='utf-8')).get('plate', {})
@@ -229,10 +229,10 @@ def parts(root: Path=ROOT, map_path: Path | None=None, rev: str | None='HEAD') -
     """（语义红单，索引新鲜，聚合面新鲜，索引正文）——语义与新鲜度分开，--write 只认语义。"""
     map_path = map_path or map_path_for(root)
     rows = load_card_rows(root)
-    text, problems = render(rows, root=root, rulings=root / 'core' / 'law' / 'rulings')
+    text, problems = render(rows, root=root, rulings=root.joinpath(_wake.rel('core_law', 'rulings')))
     problems += authority_findings(cwd=root, rev=rev)
     fresh = map_path.is_file() and map_path.read_text(encoding='utf-8') == text
-    agg = root / 'core' / 'law' / 'device-plates.toml'
+    agg = root.joinpath(_wake.rel('core_law', 'device-plates.toml'))
     agg_ok = agg.is_file() and agg.read_text(encoding='utf-8') == render_aggregate(rows, plate_head(root))
     return (problems, fresh, agg_ok, text)
 
@@ -261,7 +261,7 @@ def main(argv: list[str]) -> int:
         out = map_path_for(ROOT)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding='utf-8')
-        agg = ROOT / 'core' / 'law' / 'device-plates.toml'
+        agg = ROOT.joinpath(_wake.rel('core_law', 'device-plates.toml'))
         agg.write_text(render_aggregate(load_card_rows(ROOT), plate_head(ROOT)), encoding='utf-8')
         print(f'  已生成 {out.relative_to(ROOT)}＋{agg.relative_to(ROOT)}（{len(text.splitlines()) - 1} 张牌）')
         return emit('ok', {'map': str(out.relative_to(ROOT))}, 0)
@@ -322,13 +322,13 @@ def selftest() -> int:
         bad = dict(good, impl=str(td / 'mod.py') + ':missing')
         rec('负例·坏牌进红单', bool(render([bad], root=td, rulings=td / 'rulings')[1]))
         repo = td / 'repo'
-        (repo / 'core' / 'law' / 'rulings').mkdir(parents=True)
-        (repo / 'core' / 'law' / 'plates').mkdir(parents=True)
-        (repo / 'core' / 'mod.py').write_text('def foo():\n    pass\n', encoding='utf-8')
-        reg = repo / 'core' / 'law' / 'plates' / 'x.toml'
-        agg = repo / 'core' / 'law' / 'device-plates.toml'
-        (repo / 'core' / 'law' / 'plates' / '_head.txt').write_text('# 夹具头注\n', encoding='utf-8')
-        rul = repo / 'core' / 'law' / 'rulings' / 'good.md'
+        (repo.joinpath(_wake.rel('core_law', 'rulings'))).mkdir(parents=True)
+        (repo.joinpath(_wake.rel('core_law', 'plates'))).mkdir(parents=True)
+        (repo.joinpath(_wake.rel('dir_core', 'mod.py'))).write_text('def foo():\n    pass\n', encoding='utf-8')
+        reg = repo.joinpath(_wake.rel('core_law', 'plates', 'x.toml'))
+        agg = repo.joinpath(_wake.rel('core_law', 'device-plates.toml'))
+        (repo.joinpath(_wake.rel('core_law', 'plates', '_head.txt'))).write_text('# 夹具头注\n', encoding='utf-8')
+        rul = repo.joinpath(_wake.rel('core_law', 'rulings', 'good.md'))
         rul.write_text('# good\n\n本件已签发。\n\n## 一、判定\n\n- 立。\n\n## 二、设备契约\n\n- 铭牌 x。\n\n来源：自检夹具。\n', encoding='utf-8')
 
         def write_plate(spec: str) -> None:
@@ -350,10 +350,10 @@ def selftest() -> int:
         git('commit', '-qm', 'plate change without ruling')
         rec('负例·全量面（HEAD 提交）改牌无裁定即红', any(('裁定' in x for x in authority_findings(cwd=repo, rev='HEAD'))))
         write_plate('规格三')
-        (repo / 'core' / 'law' / 'rulings' / 'other.md').write_text('# other\n\n本件已签发。\n\n## 一、判定\n\n- 无关。\n\n来源：自检夹具。\n', encoding='utf-8')
+        (repo.joinpath(_wake.rel('core_law', 'rulings', 'other.md'))).write_text('# other\n\n本件已签发。\n\n## 一、判定\n\n- 无关。\n\n来源：自检夹具。\n', encoding='utf-8')
         git('add', '-A')
         rec('负例·同笔裁定不被任何牌引用、也非治理裁定即红', any(('引用' in x for x in authority_findings(cwd=repo, rev=None))))
-        (repo / 'core' / 'law' / 'rulings' / 'other.md').unlink()
+        (repo.joinpath(_wake.rel('core_law', 'rulings', 'other.md'))).unlink()
         write_plate('规格四')
         rul.write_text(rul.read_text(encoding='utf-8') + '- 改牌附注（同笔裁定）。\n', encoding='utf-8')
         git('add', '-A')
