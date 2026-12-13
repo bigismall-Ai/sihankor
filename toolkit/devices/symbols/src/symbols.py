@@ -43,7 +43,7 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'symbols', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 PY = _wake.path_join('toolkit_devices', 'symbols', 'src')
 MODEL = _wake.path('core_mathematical_model')
