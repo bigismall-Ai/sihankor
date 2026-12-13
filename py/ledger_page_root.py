@@ -32,8 +32,9 @@ import os
 import sys
 from pathlib import Path
 ROOT = _wake.project_dir()
-if str(ROOT / 'py') not in sys.path:
-    sys.path.insert(0, str(ROOT / 'py'))
+PY_FACE = str(_wake.path('py_face'))
+if PY_FACE not in sys.path:
+    sys.path.insert(0, PY_FACE)
 EXIT_OK = 0
 EXIT_NO_ROOT = 2
 EXIT_MISMATCH = 3

@@ -160,9 +160,11 @@ def _surface(project_dir: Path) -> None:
     现布局下与 ``py/`` 单目录等价；搬后布局下是 ``toolkit/devices/*/src`` 一簇。
     """
     boot = _boot()
-    # 运行时树按键取（不拼布局段）：登记面＋`engine_runtime` 键的现位。
-    runtime_dir = str(boot.paths(project_dir).get("engine_runtime"))
-    dirs = [str(project_dir / "py"), *boot.import_surface_dirs(project_dir), runtime_dir]
+    # 运行时树按键取（不拼布局段）：登记面＋`engine_runtime`／`py_face` 键的现位。
+    paths = boot.paths(project_dir)
+    runtime_dir = str(paths.get("engine_runtime"))
+    py_dir = str(paths.get("py_face"))
+    dirs = [py_dir, *boot.import_surface_dirs(project_dir), runtime_dir]
     for d in reversed(dirs):
         if d not in sys.path:
             sys.path.insert(0, d)
