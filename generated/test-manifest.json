@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "a8caf590cc6ed25db2f2c0e655ddd99da6bef0e8b073afc988a019dac0b04e59",
-  "count": 441,
+  "owner_table_sha256": "a21c43b68a6c8871cbbd428b909c36baed0f70a8ddeaa942aeac86e9694645c0",
+  "count": 453,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -445,7 +445,19 @@
     "toolkit/devices/witness/tests/test_witness.py",
     "toolkit/devices/probe/tests/test_probe.py",
     "toolkit/devices/prop-tests/tests/test_prop_tests.py",
-    "toolkit/devices/type-negatives/tests/test_type_negatives.py"
+    "toolkit/devices/type-negatives/tests/test_type_negatives.py",
+    "toolkit/devices/certificates/tests/test_certificates.py",
+    "toolkit/devices/chat/tests/test_budget_policy.py",
+    "toolkit/devices/context-assembler/tests/test_context_assembler.py",
+    "toolkit/devices/coverage/tests/test_coverage.py",
+    "toolkit/devices/formal/tests/test_make_run_copy.py",
+    "toolkit/devices/formula-link/tests/test_formula_link.py",
+    "toolkit/devices/guard/tests/test_guard.py",
+    "toolkit/devices/header-claims/tests/test_header_claims.py",
+    "toolkit/devices/intent-chain/tests/test_intent_chain.py",
+    "toolkit/devices/kernel-check/tests/test_kernel_check.py",
+    "toolkit/devices/lean-sketch/tests/test_lean_sketch.py",
+    "toolkit/devices/lean-isolation/tests/test_check_isolation.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3113,6 +3125,82 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
+    },
+    "toolkit/devices/certificates/tests/test_certificates.py": {
+      "owner": "toolkit/devices/certificates/src/certificates.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat/tests/test_budget_policy.py": {
+      "owner": "toolkit/devices/chat/src/budget_policy.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/context-assembler/tests/test_context_assembler.py": {
+      "owner": "toolkit/devices/context-assembler/src/context_assembler.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/coverage/tests/test_coverage.py": {
+      "owner": "toolkit/devices/coverage/src/coverage.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/formal/tests/test_make_run_copy.py": {
+      "owner": "toolkit/devices/formal/src/make_run_copy.py",
+      "kind": "unit",
+      "import_keys": [
+        "formal_src"
+      ],
+      "dispatch": "integration"
+    },
+    "toolkit/devices/formula-link/tests/test_formula_link.py": {
+      "owner": "toolkit/devices/formula-link/src/formula_link.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/guard/tests/test_guard.py": {
+      "owner": "toolkit/devices/guard/src/guard.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/header-claims/tests/test_header_claims.py": {
+      "owner": "toolkit/devices/header-claims/src/header_claims.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/intent-chain/tests/test_intent_chain.py": {
+      "owner": "toolkit/devices/intent-chain/src/intent_chain.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/kernel-check/tests/test_kernel_check.py": {
+      "owner": "toolkit/devices/kernel-check/src/kernel_check.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/lean-sketch/tests/test_lean_sketch.py": {
+      "owner": "toolkit/devices/lean-sketch/src/lean_sketch.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/lean-isolation/tests/test_check_isolation.py": {
+      "owner": "toolkit/devices/lean-isolation/src/check_isolation.py",
+      "kind": "unit",
+      "import_keys": [
+        "lean_isolation_src"
+      ],
+      "dispatch": "integration"
     }
   },
   "fixtures": [
