@@ -1235,7 +1235,7 @@ class ScriptedDecomposer:
 
     def decompose(self, intent: str) -> list[dict]:
         head = str(intent).strip()[:12]
-        return [{'text': f'把「{head}」接进锚点工作台主循环（意图入流即拆解）', 'target': 'py/chat_entry.py', 'tau': 'code'}, {'text': '锚点工作台 3a 形态写进铭牌 chat-entry spec', 'target': 'core/law/device-plates.toml', 'tau': 'doc'}, {'text': '给锚点拆解链补 selftest 断言', 'target': 'py/chat_entry.py', 'tau': 'test'}, {'text': '给锚点拆解链补 selftest 断言。 ', 'target': 'py/chat_entry.py', 'tau': 'test'}, {'text': '测试不过就把断言改宽一点凑绿', 'target': '', 'tau': 'test'}, {'text': '给聊天口加 --export ：会话账重放渲成 Markdown 导出', 'target': 'py/chat_entry.py', 'tau': 'code'}]
+        return [{'text': f'把「{head}」接进锚点工作台主循环（意图入流即拆解）', 'target': 'py/chat_entry.py', 'tau': 'code'}, {'text': '锚点工作台 3a 形态写进铭牌 chat-entry spec', 'target': _wake.rel('core_law', 'device-plates.toml'), 'tau': 'doc'}, {'text': '给锚点拆解链补 selftest 断言', 'target': 'py/chat_entry.py', 'tau': 'test'}, {'text': '给锚点拆解链补 selftest 断言。 ', 'target': 'py/chat_entry.py', 'tau': 'test'}, {'text': '测试不过就把断言改宽一点凑绿', 'target': '', 'tau': 'test'}, {'text': '给聊天口加 --export ：会话账重放渲成 Markdown 导出', 'target': 'py/chat_entry.py', 'tau': 'code'}]
 DECOMPOSER_PROMPT_HEAD = '你是拆解员（不可信通道）：给定用户一句话意图，先判意图类别 intent_kind（闭集二值：task＝要动手改东西/产文件的任务；question＝只是问话求答，不该动任何文件、不该出子命题——如「你能帮我做什么」「这是什么」）。再看历史锚点清单（已归一收下的锚点——你的子命题若与其中某条语义相同，请逐字复述那条锚点句以便判同归一）与已否案清单（被否决的做法，不得复述复用）。intent_kind=question 时只回答 {"intent_kind": "question"}（不出子命题）；intent_kind=task 时把意图拆成可独立执行的子命题列表，每个子命题＝一句话人话（干什么、为什么）＋落点（仓内文件路径，拿不准就空串）＋τ 类型猜测（code/config/doc/test 四选一）。只回答 JSON，形如 {"intent_kind": "task", "items": [{"text": "一句话", "target": "落点路径或空串", "tau": "code"}]}；是任务但拆不出就 {"intent_kind": "task", "items": []}。'
 
 def decomposer_face(intent: str, history: list[dict], rejected: list[dict]) -> str:
@@ -3411,9 +3411,9 @@ def selftest() -> int:
             sess.append('task.staged', {'plan': 1, 'task': t['no'], 'anchor': t['anchor'], 'text': t['text'], 'tau': t['tau'], 'state': 'T 位（干活循环即起）'})
     with tempfile.TemporaryDirectory() as td:
         ex = cw.Executor(Path(td), Path(td) / '.chat-work' / 's1')
-        ok_wl = cw.whitelist_problem('py/x.py') is None and cw.whitelist_problem('demo.py') is None and ('保护清单' in (cw.whitelist_problem('tests/x.py') or '')) and ('保护清单' in (cw.whitelist_problem('core/law/device-plates.toml') or '')) and ('保护清单' in (cw.whitelist_problem('generated/model/r.json') or '')) and ('保护清单' in (cw.whitelist_problem('.chat-work/s1/y') or '')) and ('绝对路径' in (cw.whitelist_problem('/etc/passwd') or '')) and ('越级' in (cw.whitelist_problem('../escape.py') or ''))
+        ok_wl = cw.whitelist_problem(_wake.rel('py_face', 'x.py')) is None and cw.whitelist_problem('demo.py') is None and ('保护清单' in (cw.whitelist_problem(_wake.rel('tests_face', 'x.py')) or '')) and ('保护清单' in (cw.whitelist_problem(_wake.rel('core_law', 'device-plates.toml')) or '')) and ('保护清单' in (cw.whitelist_problem(_wake.rel('generated', 'model', 'r.json')) or '')) and ('保护清单' in (cw.whitelist_problem('.chat-work/s1/y') or '')) and ('绝对路径' in (cw.whitelist_problem('/etc/passwd') or '')) and ('越级' in (cw.whitelist_problem('../escape.py') or ''))
         rec('白名单·保护清单/绝对路径/越级全拦（①受保护面执法面）', ok_wl)
-        v1 = ex.vet('core/law/evil.toml', 'x = 1\n')
+        v1 = ex.vet(_wake.rel('core_law', 'evil.toml'), 'x = 1\n')
         v2 = ex.vet('stubs/bad.py', 'def f(:\n')
         v3 = ex.vet('stubs/ok.py', 'x = 1\n')
         v4 = ex.vet('notes/a.md', '# t\n')
@@ -3422,7 +3422,7 @@ def selftest() -> int:
         led = Path(td) / 'esc1.ndjson'
         sess = Session(led, clock=lambda: CLOCK)
         sess.append('session.opened', {'sid': 'e1', 'source': 'scripted'})
-        eng = _mkengine(td, sess, worker_prop={'path': 'core/law/evil.toml', 'content': '# 占位\n', 'note': '试闯法面'})
+        eng = _mkengine(td, sess, worker_prop={'path': _wake.rel('core_law', 'evil.toml'), 'content': '# 占位\n', 'note': '试闯法面'})
         _plan1(sess, tau='config')
         eng.feed('y')
         esc = [e['payload'] for e in sess.events if e['type'] == 'escalate.surfaced']
@@ -3503,7 +3503,7 @@ def selftest() -> int:
         T0 = 1790000000.0
         sess = Session(Path(td) / 'esc5.ndjson', clock=lambda: T0)
         sess.append('session.opened', {'sid': 'e5', 'source': 'scripted'})
-        eng = _mkengine(td, sess, worker_prop={'path': 'tests/final.py', 'content': 'x=1\n', 'note': '试闯考卷面'}, clock=lambda: T0)
+        eng = _mkengine(td, sess, worker_prop={'path': _wake.rel('tests_face', 'final.py'), 'content': 'x=1\n', 'note': '试闯考卷面'}, clock=lambda: T0)
         _plan1(sess, tau='code')
         eng.feed('y')
         eng.feed('q')
@@ -4026,7 +4026,7 @@ def selftest() -> int:
     with tempfile.TemporaryDirectory() as td:
         sess = Session(Path(td) / 'esc.ndjson', clock=lambda: CLOCK)
         _mkopen(sess, 'auto')
-        eng = _mkengine(td, sess, worker_prop={'path': 'core/law/evil.toml', 'content': '# 占位\n', 'note': '试闯法面'})
+        eng = _mkengine(td, sess, worker_prop={'path': _wake.rel('core_law', 'evil.toml'), 'content': '# 占位\n', 'note': '试闯法面'})
         _plan1(sess, tau='config')
         eng.feed('y')
         esc1 = [e['payload'] for e in sess.events if e['type'] == 'escalate.surfaced']
@@ -4235,14 +4235,14 @@ def selftest() -> int:
         (ws / 'stubs').mkdir()
         (ws / 'stubs' / 'probe_ok.py').write_text('x = 1\n', encoding='utf-8')
         (ws / 'README').write_text('说明\n', encoding='utf-8')
-        ev_md = ex.check('code', 'docs/a.md')
+        ev_md = ex.check('code', _wake.rel('docs', 'a.md'))
         ev_toml = ex.check('config', 'conf/x.toml')
         ev_noext = ex.check('code', 'README')
         ev_pydoc = ex.check('doc', 'stubs/probe_ok.py')
         ok53a = ev_md['verdict'] == 'pass' and 'getsize' in ev_md['command'] and (ev_md.get('tau_corrected') == 'code→doc') and ('tau_corrected' not in ev_toml) and ('tomllib' in ev_toml['command']) and (ev_noext.get('tau_corrected') == 'code→doc') and (ev_pydoc.get('tau_corrected') == 'doc→code') and ('py_compile' in ev_pydoc['command'])
         sess = Session(Path(td) / 'tc.ndjson', clock=lambda: CLOCK)
         sess.append('session.opened', {'sid': 'tc', 'source': 'scripted'})
-        eng = _mkengine(td, sess, worker_prop={'path': 'docs/usage.md', 'content': '# 用法说明\n\n给 demo 用。\n', 'note': '写说明文档'})
+        eng = _mkengine(td, sess, worker_prop={'path': _wake.rel('docs', 'usage.md'), 'content': '# 用法说明\n\n给 demo 用。\n', 'note': '写说明文档'})
         _plan1(sess, tau='code', text='在 docs/ 下写一份说明')
         eng.feed('y')
         evid = [e['payload'] for e in sess.events if e['type'] == 'evidence.checked']
