@@ -65,13 +65,13 @@ def u_Acc (i : SId) : SContent := i.acc
 def id_of (i : SId) : (SContent × SContent) × SContent := (i.sigPair, i.acc)
     -- 出处：signature.toml id_of : id -> prod (prod content content) content；NPL-02：
     -- id_of(d) = (In(d), Out(d), Acc(d))——身份三格，名字／说明／出处／实现路径都不进。
-def admit (i : SId) : Prop := i.cardOk = true
+def u_admit (i : SId) : Prop := i.cardOk = true
     -- 出处：signature.toml admit : id；NPL-02：admit(d) ⟺ 有卡 ∧ 键集合规 ∧ 契约名全解得开
     -- ∧ 对得上代码 ∧ 验收内容算得出（本模型取 cardOk 这一位）。
-def u_admit (i : SId) : Prop := admit i
-    -- 出处：同 admit。法条符号 `admit` 与 Lean 保留字（tactic `admit`）撞名，
-    -- 渲染层出 `u_admit`（lean-sketch 的 PRELUDE_CLASH 口径），定义层照此留一处等价名。
-def register (i : SId) : Prop := admit i
+    -- 法条符号 `admit` 与 Lean 保留字（tactic `admit`）撞名，lean-sketch 按 PRELUDE_CLASH
+    -- 统一渲染成 `u_admit`（generated/lean 里即「axiom u_admit -- 原 admit」）；
+    -- 定义层只留这一个名字，不用裸 `admit`（certificates 的 sorry／admit 禁令同此口径）。
+def register (i : SId) : Prop := u_admit i
     -- 出处：signature.toml register : id；NPL-05：进得了册才许登记。
 
 -- ── 规格规范形与解析 ────────────────────────────────────────────────────────
@@ -87,17 +87,17 @@ def parseable (s : SContent) : Prop := canon s ≠ nil
 -- ── 闸与自动判定 ────────────────────────────────────────────────────────────
 def none : SClaim := []
     -- 出处：signature.toml none : claim（空判读件）。
-def auto (i : SId) : Prop := admit i
+def auto (i : SId) : Prop := u_admit i
     -- 出处 NPL-12：auto(i) ⟺ admit(i)——进得了册才敢自动判（甲第六节 NPL-12 新式子）。
-def needs_human (i : SId) : Prop := ¬ admit i
+def needs_human (i : SId) : Prop := ¬ u_admit i
     -- 出处 NPL-13：needs_human(i) ⟺ ¬admit(i)——没挂载进不了册的交人（甲第六节 NPL-13）。
-def human (i j : SId) : Prop := ¬ admit i ∨ ¬ admit j
+def human (i j : SId) : Prop := ¬ u_admit i ∨ ¬ u_admit j
     -- 出处 NPL-10：human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)（甲第六节 NPL-10 新读法）。
 
 -- ── 判重与合并 ──────────────────────────────────────────────────────────────
-def dup (i j : SId) : Prop := (admit i ∧ admit j) ∧ id_of i = id_of j
+def dup (i j : SId) : Prop := (u_admit i ∧ u_admit j) ∧ id_of i = id_of j
     -- 出处 NPL-02：dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)（合取左嵌套，与公式渲染同形）。
-def coexist (i j : SId) : Prop := (admit i ∧ admit j) ∧ ¬ dup i j
+def coexist (i j : SId) : Prop := (u_admit i ∧ u_admit j) ∧ ¬ dup i j
     -- 出处 NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)（合取左嵌套，与公式渲染同形）。
 def merge (i j : SId) : Prop := dup i j
     -- 出处 NPL-09：merge(i, j) ⟺ dup(i, j)。

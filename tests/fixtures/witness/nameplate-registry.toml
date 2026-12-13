@@ -2,40 +2,32 @@
 # 自由变量走 [case.assign]，量词变量走 [case.domains]；解释表缺项即红，不许默认成真。
 # NPL-01（铭牌三格）等值右边是元组，求值器不收，仍留存量。
 
-# —— NPL-02：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j)) ——
+# —— NPL-02：dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j) ——
 
 [[case]]
 id = "NP-01"
 fact = "NPL-02"
 expected = true
-note = "口一样、规格规范形也一样：登记即判重。"
+note = "两台都进得了册、身份三格（In／Out／Acc）全同：登记即判重。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "spec"
+name = "id_of"
 args = ["i1"]
-value = "p1"
+value = [["in1", "out1"], ["acc1"]]
 [[case.fn]]
-name = "spec"
+name = "id_of"
 args = ["j1"]
-value = "p2"
-[[case.fn]]
-name = "canon"
-args = ["p1"]
-value = "c1"
-[[case.fn]]
-name = "canon"
-args = ["p2"]
-value = "c1"
+value = [["in1", "out1"], ["acc1"]]
 [[case.fn]]
 name = "dup"
 args = ["i1", "j1"]
@@ -45,34 +37,26 @@ value = true
 id = "NP-02"
 fact = "NPL-02"
 expected = false
-note = "规格规范形不同却判重：把不同的两件并了。"
+note = "验收面不同（id_of 三格不同）却判成同一条：把不同的两台并了。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "spec"
+name = "id_of"
 args = ["i1"]
-value = "p1"
+value = [["in1", "out1"], ["acc1"]]
 [[case.fn]]
-name = "spec"
+name = "id_of"
 args = ["j1"]
-value = "p2"
-[[case.fn]]
-name = "canon"
-args = ["p1"]
-value = "c1"
-[[case.fn]]
-name = "canon"
-args = ["p2"]
-value = "c2"
+value = [["in1", "out1"], ["acc2"]]
 [[case.fn]]
 name = "dup"
 args = ["i1", "j1"]
@@ -122,40 +106,48 @@ name = "merge"
 args = ["i1", "j1"]
 value = true
 
-# —— NPL-04：sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j) ——
+# —— NPL-04：admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j) ——
 
 [[case]]
 id = "NP-05"
 fact = "NPL-04"
 expected = true
-note = "同口不同规格，两件合法共存。"
+note = "两台都进册、同口同出，验收面不同，两件合法共存。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "spec"
+name = "In"
 args = ["i1"]
-value = "p1"
+value = "in1"
 [[case.fn]]
-name = "spec"
+name = "In"
 args = ["j1"]
-value = "p2"
+value = "in1"
 [[case.fn]]
-name = "canon"
-args = ["p1"]
-value = "p1"
+name = "Out"
+args = ["i1"]
+value = "out1"
 [[case.fn]]
-name = "canon"
-args = ["p2"]
-value = "p2"
+name = "Out"
+args = ["j1"]
+value = "out1"
+[[case.fn]]
+name = "Acc"
+args = ["i1"]
+value = ["acc1"]
+[[case.fn]]
+name = "Acc"
+args = ["j1"]
+value = ["acc2"]
 [[case.fn]]
 name = "coexist"
 args = ["i1", "j1"]
@@ -165,87 +157,87 @@ value = true
 id = "NP-06"
 fact = "NPL-04"
 expected = false
-note = "同口不同规格却被判不能共存：合法共存没落。"
+note = "验收面不同却被判不能共存：合法共存没落。"
 [case.assign]
 i = "i1"
 j = "j1"
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["i1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "sig"
+name = "admit"
 args = ["j1"]
-value = "s1"
+value = true
 [[case.fn]]
-name = "spec"
+name = "In"
 args = ["i1"]
-value = "p1"
+value = "in1"
 [[case.fn]]
-name = "spec"
+name = "In"
 args = ["j1"]
-value = "p2"
+value = "in1"
 [[case.fn]]
-name = "canon"
-args = ["p1"]
-value = "p1"
+name = "Out"
+args = ["i1"]
+value = "out1"
 [[case.fn]]
-name = "canon"
-args = ["p2"]
-value = "p2"
+name = "Out"
+args = ["j1"]
+value = "out1"
+[[case.fn]]
+name = "Acc"
+args = ["i1"]
+value = ["acc1"]
+[[case.fn]]
+name = "Acc"
+args = ["j1"]
+value = ["acc2"]
 [[case.fn]]
 name = "coexist"
 args = ["i1", "j1"]
 value = false
 
-# —— NPL-05：¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i)) ——
+# —— NPL-05：¬admit(i) → ¬register(i) ∧ ¬auto(i) ——
 
 [[case]]
 id = "NP-07"
 fact = "NPL-05"
 expected = true
-note = "规格文读不懂，身份交人，机器不许自动判。"
+note = "没挂载进不了册，机器也不许自动判。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "spec"
+name = "admit"
 args = ["i1"]
-value = "p1"
-[[case.fn]]
-name = "parseable"
-args = ["p1"]
 value = false
 [[case.fn]]
-name = "needs_human"
+name = "register"
 args = ["i1"]
-value = true
+value = false
 [[case.fn]]
 name = "auto"
-args = ["p1"]
+args = ["i1"]
 value = false
 
 [[case]]
 id = "NP-08"
 fact = "NPL-05"
 expected = false
-note = "读不懂的规格文却有人开自动判：身份认了人起的名。"
+note = "没挂载却开了自动判：没进册就自动认了。"
 [case.assign]
 i = "i1"
 [[case.fn]]
-name = "spec"
+name = "admit"
 args = ["i1"]
-value = "p1"
-[[case.fn]]
-name = "parseable"
-args = ["p1"]
 value = false
 [[case.fn]]
-name = "needs_human"
+name = "register"
 args = ["i1"]
-value = true
+value = false
 [[case.fn]]
 name = "auto"
-args = ["p1"]
+args = ["i1"]
 value = true
 
 # —— NPL-06：dedup = gate(reg) ∧ audit.run(tide.process) ——
