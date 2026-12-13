@@ -42,7 +42,7 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 ROOT = _wake.project_dir(Path(__file__))
-SIH_KEYS_REL = '.sih/keys.toml'
+SIH_KEYS_REL = _wake.rel('state_config_secrets')
 ACCT_SUFFIX = os.path.splitext(_wake.rel('gate_ledger'))[1]
 REMAINS_NAME = 'remains' + ACCT_SUFFIX
 PROVIDER = 'minimax'
