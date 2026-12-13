@@ -13,7 +13,7 @@
 #      类型检查；跑门不改脏工作区）任一红即拦——找不到 lean 也拦（失败关闭，不开懒门）；
 #   三、潮汐事务（`tide-poc --hook`：自检＋全档大潮）任一红即拦。
 # 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
-#   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即 `sih handbook` 重算并随本笔提交，
+#   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即在**待提交树**里重算并随本笔提交，
 #   重算红＝拦）。全量面照旧走 `python3 sih gates`。
 # 第七道（2026-12-12 R36-HG3 批，用户裁定「硬编码要阻塞」）：硬编码门（`hardcoding-guard --staged`，
 #   真拦态 SIH_HARDCODING_GUARD_MODE=block）——暂存面对 HEAD 判：本笔新增硬编码位置串／新件命中／
@@ -32,6 +32,35 @@ GDIR=$(git rev-parse --git-dir)
 rm -f "$GDIR/gate-receipt"
 [ -d "$HOME/.elan/bin" ] && PATH="$HOME/.elan/bin:$PATH"
 export PATH
+
+# 待提交树（staged tree，2026-12-13 R40-o3 批）：判读与重渲只看**将进提交的内容**（索引），
+# 不看工作树。第一道（signoff check）遇「法源面改了、没签」会在工作树留一行 drift 副产物
+# （records/ledger/signoffs-legacy/signoffs.ndjson）——旧手册步读工作树，会把这行渲进手册，
+# 提交进去的手册对应「没被提交的状态」，干净树复渲即红而闸是绿的（DG1 实锤）。
+# 故手册续鲜与执法候选面一律在「索引导出树」上判／渲：导出树＝git checkout-index -a。
+# 落位：git-dir 下的专用子目录（不进系统临时目录）；用完即清，只删自己刚建的那一棵。
+STAGE_TREE=
+cleanup_stage_tree() {
+  [ -n "$STAGE_TREE" ] || return 0
+  [ -d "$STAGE_TREE" ] || return 0
+  case "$STAGE_TREE" in
+    "$GDIR"/gate-stage.*) ;;
+    *) return 0 ;;
+  esac
+  python3 - "$STAGE_TREE" <<'PY'
+import shutil, sys
+p = sys.argv[1] if len(sys.argv) > 1 else ''
+if p:
+    shutil.rmtree(p, ignore_errors=True)
+PY
+  STAGE_TREE=
+}
+mount_stage_tree() {
+  [ -n "$STAGE_TREE" ] && return 0
+  STAGE_TREE=$(mktemp -d "$GDIR/gate-stage.XXXXXX") || exit 1
+  git checkout-index -a --prefix="$STAGE_TREE/" || exit 1
+}
+trap cleanup_stage_tree EXIT INT TERM
 
 unset SIH_LEDGER_HOME SIH_LEDGER_DB
 out1=$(python3 sih ledger-launch --ticket pre-commit -- signoff check 2>&1)
@@ -82,18 +111,21 @@ if [ $? -ne 0 ]; then
 fi
 
 # 手册续鲜（handbook auto-refresh）：generated/handbook/HANDBOOK.md 是 `sih handbook` 的机械投影。
-# --check 红（盘上过期或缺文件）＝当场重算并 git add 随本笔提交（自愈，不拦）；
-# 重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
+# 按**待提交树**（索引导出树）--check：红（暂存树里过期）＝在暂存树当场重算，把结果写回工作树的
+# 件并 git add；因此提交进去的手册＝按暂存树渲的那份，与提交后干净树复渲逐字节同（旧实现在工作树
+# 渲染，工作树未暂存差异会混入）。重算本身红（输入缺件／形状坏）＝失败关闭拦下，不放行半份手册。
 # 本步居各门之后：门红仍先拦，续鲜不代门放行。
-out6=$(python3 sih handbook --check 2>&1)
+mount_stage_tree
+out6=$( cd "$STAGE_TREE" && python3 sih handbook --check 2>&1 )
 if [ $? -ne 0 ]; then
-  if ! refresh=$(python3 sih handbook 2>&1); then
+  if ! refresh=$( cd "$STAGE_TREE" && python3 sih handbook 2>&1 ); then
     echo "[handbook 续鲜拦] generated/handbook/HANDBOOK.md 过期且重算失败（失败关闭）："
     echo "$refresh" | tail -5
     exit 1
   fi
+  cp "$STAGE_TREE/generated/handbook/HANDBOOK.md" "generated/handbook/HANDBOOK.md" || exit 1
   git add generated/handbook/HANDBOOK.md
-  echo "[handbook 续鲜] generated/handbook/HANDBOOK.md 已过期，重算并随本笔提交。过期 diff（截前 8 行）："
+  echo "[handbook 续鲜] generated/handbook/HANDBOOK.md 已过期，按待提交树重渲并随本笔提交。重渲 diff（截前 8 行）："
   echo "$refresh" | head -8
   git diff --cached --numstat -- generated/handbook/HANDBOOK.md
 fi

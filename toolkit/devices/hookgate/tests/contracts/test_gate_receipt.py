@@ -15,6 +15,9 @@
   ⑨ AGENTS 陈旧自愈：guide --check 红因是「AGENTS.md 陈旧或被手改」→ 钩子当场重渲并随本笔
      提交，提交后 guide --check 绿；
   ⑩ guide 其它红照旧拦：非陈旧红因（以及重渲后仍存在的其它红）一样拦下提交。
+  ⑪ 手册按**待提交树**渲（2026-12-13 R40-o3 批）：暂存区只有法源改动、工作树另有一行未暂存
+     副产物时，提交进去的手册＝按暂存树渲的结果（旧实现会把工作树副产物渲进手册）；
+     工作树与暂存区一致时照常过。
 
 夹具：临时仓＋总台替身 `sih`（认 `ledger-launch --ticket … -- signoff check` 与其余各道；
 可配置某道在标记件在场时退非零；guide 子命令按模式模拟绿／陈旧自愈／其它红）＋stub-bin 里的
@@ -42,8 +45,11 @@ AGENTS_NAME = _wake.path('file_repo_agents_md').name   # 夹具里同名的 AGEN
 STUB_SIH = """#!/usr/bin/env python3
 import os
 import sys
+from pathlib import Path
 FAIL = %(fail_gate)r
 GUIDE = %(guide_mode)r
+LAW = %(law)r
+CAND = %(cand)r
 FRESH = "agents_fresh.txt"
 FAIL_MARKER = "fail-gate-marker"
 argv = sys.argv[1:]
@@ -53,6 +59,12 @@ name = argv[0] if argv else ""
 def log(line):
     with open("gate-log.txt", "a", encoding="utf-8") as fh:
         fh.write(line + "\\n")
+if name == "enforcement-registry" and len(argv) > 1 and argv[1] == "scan":
+    src = Path(LAW)
+    out = Path(CAND)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(src.read_text(encoding="utf-8") if src.is_file() else "", encoding="utf-8")
+    sys.exit(0)
 if name == "guide":
     sub = argv[1] if len(argv) > 1 else ""
     if sub == "--agents":
@@ -90,6 +102,45 @@ print(name or "unknown")
 if FAIL and name == FAIL and os.path.exists(FAIL_MARKER):
     print("stub gate red: " + name)
     sys.exit(1)
+sys.exit(0)
+"""
+
+
+# 待提交树口径夹具的替身（2026-12-13 R40-o3 批）：handbook 的「渲」＝读 signoffs 件写 HANDBOOK
+# 件；enforcement-registry scan＝读法源件写候选面件。其余各道一律绿。路径由测试侧经唤醒面取位，
+# 传进模板（不在夹具里写位置串）。
+STUB_STAGE = """#!/usr/bin/env python3
+import sys
+from pathlib import Path
+SIGNOFFS = %(signoffs)r
+HANDBOOK = %(handbook)r
+LAW = %(law)r
+CAND = %(cand)r
+argv = sys.argv[1:]
+if argv[:1] == ["ledger-launch"]:
+    argv = argv[argv.index("--") + 1:] if "--" in argv else []
+name = argv[0] if argv else ""
+def _text(path):
+    p = Path(path)
+    return p.read_text(encoding="utf-8") if p.is_file() else ""
+def _write(path, text):
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+if name == "handbook":
+    rendered = _text(SIGNOFFS)
+    have = _text(HANDBOOK)
+    if "--check" in argv:
+        print("一致" if have == rendered else "过期")
+        sys.exit(0 if have == rendered else 1)
+    _write(HANDBOOK, rendered)
+    print("已生成")
+    sys.exit(0)
+if name == "enforcement-registry" and len(argv) > 1 and argv[1] == "scan":
+    _write(CAND, _text(LAW))
+    print("已重扫")
+    sys.exit(0)
+print(name or "unknown")
 sys.exit(0)
 """
 
@@ -148,14 +199,22 @@ def _build(case: unittest.TestCase, *, with_boundary: bool=True, with_first_unre
     (root / 'agents_fresh.txt').write_text('v0 fresh\n', encoding='utf-8')
     stale = guide_mode in ('selfheal', 'stale-other')
     (root / AGENTS_NAME).write_text('v0 stale\n' if stale else 'v0 fresh\n', encoding='utf-8')
+    law_rel = _wake.rel('core_law', 'terms.toml')
+    cand_rel = _wake.rel('generated', 'model', 'enforcement-candidates.tsv')
+    for rel, text in ((law_rel, 'L1\n'), (cand_rel, 'L1\n')):
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding='utf-8')
     sih = root / 'sih'
-    sih.write_text(STUB_SIH % {'fail_gate': fail_gate, 'guide_mode': guide_mode}, encoding='utf-8')
+    sih.write_text(STUB_SIH % {'fail_gate': fail_gate, 'guide_mode': guide_mode,
+                                'law': law_rel, 'cand': cand_rel}, encoding='utf-8')
     sih.chmod(0o755)
     _git(root, 'init', '-b', 'main')
     _git(root, 'config', 'user.email', 'fixture@example.invalid')
     _git(root, 'config', 'user.name', 'fixture')
     _git(root, 'config', 'commit.gpgsign', 'false')
     _git(root, 'config', 'core.hooksPath', str(HOOKS))
+    _git(root, 'add', 'sih', law_rel, cand_rel)   # 钩子替身须入索引（待提交树要跑它）；候选面须在暂存树且新鲜
     if with_first_unreceipted:
         _git(root, 'add', 'doc.txt', '.gitignore', 'sih', 'AGENTS.md', 'agents_fresh.txt')
         _git(root, 'commit', '--no-verify', '-m', 'fixture baseline（无回执）')
@@ -167,6 +226,36 @@ def _build(case: unittest.TestCase, *, with_boundary: bool=True, with_first_unre
         _git(root, 'add', PREPUSH_REL)
         _git(root, 'commit', '--no-verify', '-m', 'fixture boundary（加入 pre-push）')
     return root
+
+
+def _build_stage(case: unittest.TestCase) -> tuple[Path, str, str, str, str]:
+    """待提交树口径夹具：基线提交含替身 sih、signoffs 件、手册件、法源件、候选面件。
+
+    返回 (root, signoffs_rel, handbook_rel, law_rel, cand_rel)。路径一律经唤醒面取位。
+    """
+    td = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    case.addCleanup(td.cleanup)
+    root = Path(td.name)
+    signoffs = _wake.rel('signoffs')
+    handbook = _wake.rel('generated', 'handbook', 'HANDBOOK.md')
+    law = _wake.rel('core_law', 'terms.toml')
+    cand = _wake.rel('generated', 'model', 'enforcement-candidates.tsv')
+    sih = root / 'sih'
+    sih.write_text(STUB_STAGE % {'signoffs': signoffs, 'handbook': handbook,
+                                 'law': law, 'cand': cand}, encoding='utf-8')
+    sih.chmod(0o755)
+    for rel, text in ((signoffs, 'base\n'), (handbook, 'base\n'), (law, 'L1\n'), (cand, 'L1\n')):
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding='utf-8')
+    _git(root, 'init', '-b', 'main')
+    _git(root, 'config', 'user.email', 'fixture@example.invalid')
+    _git(root, 'config', 'user.name', 'fixture')
+    _git(root, 'config', 'commit.gpgsign', 'false')
+    _git(root, 'config', 'core.hooksPath', str(HOOKS))
+    _git(root, 'add', 'sih', signoffs, handbook, law, cand)
+    _git(root, 'commit', '--no-verify', '-m', 'fixture baseline（待提交树夹具）')
+    return root, signoffs, handbook, law, cand
 
 
 def _bare(root: Path) -> Path:
@@ -319,6 +408,33 @@ class GateReceiptTest(unittest.TestCase):
         self.assertEqual((root / AGENTS_NAME).read_text(encoding='utf-8'), 'v0 fresh\n', '陈旧项仍应先重渲')
         self.assertEqual(_git(root, 'rev-parse', 'HEAD').strip(), before)
         self.assertIsNone(_receipt(root))
+
+
+class StagedTreeFreshnessTest(unittest.TestCase):
+    """⑪⑫ 手册与执法候选面按「待提交树」判（2026-12-13 R40-o3 批）。"""
+
+    def test_handbook_renders_from_staged_tree_not_worktree(self):
+        root, signoffs, handbook, _law, _cand = _build_stage(self)
+        (root / signoffs).write_text('base\nlaw\n', encoding='utf-8')
+        _git(root, 'add', signoffs)                       # 暂存区：只有法源改动
+        (root / signoffs).write_text('base\nlaw\nEXTRA\n', encoding='utf-8')  # 工作树：未暂存副产物
+        _git(root, 'commit', '-m', 'staged law change with worktree byproduct')
+        self.assertIsNotNone(_receipt(root), _git(root, 'log', '-1', '--format=%B'))
+        self.assertEqual((root / handbook).read_text(encoding='utf-8'), 'base\nlaw\n',
+                         '手册必须按暂存树渲：工作树未暂存副产物不得混入')
+        # 提交之后在「干净树」（工作树＝暂存区）里再渲一次：逐字节同。
+        (root / signoffs).write_text('base\nlaw\n', encoding='utf-8')
+        rc, text = _run_sih(root, 'handbook', '--check')
+        self.assertEqual(rc, 0, '提交后干净树复渲必须与提交进去的手册逐字节同：' + text)
+
+    def test_handbook_green_when_worktree_matches_index(self):
+        root, signoffs, handbook, _law, _cand = _build_stage(self)
+        (root / signoffs).write_text('base\nlaw\n', encoding='utf-8')
+        (root / handbook).write_text('base\nlaw\n', encoding='utf-8')
+        _git(root, 'add', signoffs, handbook)
+        _git(root, 'commit', '-m', 'consistent change')
+        self.assertIsNotNone(_receipt(root), _git(root, 'log', '-1', '--format=%B'))
+        self.assertEqual((root / handbook).read_text(encoding='utf-8'), 'base\nlaw\n')
 
 
 if __name__ == '__main__':
