@@ -981,11 +981,12 @@ watchers = ["执法登记", "铁鸟"]
 [[entry]]
 fact_id = "NPL-11"
 book = "nameplate-registry.toml"
-status = "enforced"
-note = "可解析＝impl 解得出现存符号：platec AST 存在性检查随覆盖门每批真跑＋负例自检"
+status = "pure_law"
+note = "退出身份链（RUL device-identity-by-mount 甲第六节 NPL-11）：parseable 只用于文本规范化，不再决定 human／auto／身份；原 enforced 的 impl 符号存在性检查仍随覆盖门真跑，但那一道不算按可解析性拦人，故改认输态。日后若有执法点按可解析性拦人，按 test-appears 重定性。"
 enforcers = ["toolkit/devices/plate-map/src/platec.py:row_problems"]
 tests = [{ type = "gate-selftest", ref = "覆盖门·platec --check 在门内真跑（impl 路径:符号 AST＋陈旧/裁定/锚点＋负例自检）", runned_by = "覆盖" }]
 watchers = ["执法登记", "覆盖"]
+upgrade_when = "test-appears"
 
 [[entry]]
 fact_id = "NPL-03"

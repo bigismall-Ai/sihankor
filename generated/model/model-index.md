@@ -1,4 +1,4 @@
-<!-- source: ledger@14a88993f61a15a4 -->
+<!-- source: ledger@0c4d1d04252da55d -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -220,7 +220,7 @@
 - NPL-08｜可共存｜alpha_normalized｜`coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)`｜人话：进得了册又没判成同一条，就能并存。｜公理：AX-CANON-SUBSET｜回指：←M-030
 - NPL-09｜合并即判重｜alpha_normalized｜`merge(i, j) ⟺ dup(i, j)`｜人话：判重就并成一条。｜公理：AX-CANON-SUBSET｜回指：←M-031
 - NPL-10｜人裁｜alpha_normalized｜`human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)`｜人话：有一头没挂载进不了册，这对就交人。｜公理：AX-CANON-SUBSET｜回指：←M-032
-- NPL-11｜可解析｜alpha_normalized｜`parseable(x) ⟺ canon(x) ≠ nil`｜人话：算得出规范形，就算能解析。｜公理：AX-CANON-SUBSET｜回指：←M-033
+- NPL-11｜可解析｜alpha_normalized｜`parseable(x) ⟺ canon(x) ≠ nil`｜人话：算得出规范形就算能解析，只做文本规范化，不再决定 human／auto／身份。｜公理：AX-CANON-SUBSET｜回指：←M-033
 - NPL-12｜可自动｜alpha_normalized｜`auto(i) ⟺ admit(i)`｜人话：进得了册才敢自动判。｜公理：AX-CANON-SUBSET｜回指：←M-034
 - NPL-13｜未进册退人｜alpha_normalized｜`needs_human(i) ⟺ ¬admit(i)`｜人话：没挂载进不了册的交人看。｜公理：AX-CANON-SUBSET｜回指：←M-035
 - NPL-14｜存下来的｜alpha_normalized｜`stored(r) ⟺ r ∈ Registry`｜人话：在册落定的东西才算存下来。｜公理：AX-APPEND｜回指：←M-023

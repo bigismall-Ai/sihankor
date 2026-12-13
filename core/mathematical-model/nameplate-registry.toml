@@ -85,7 +85,7 @@ axiom_context = ["AX-CANON-SUBSET"]
 fact_id = "NPL-11"
 semantic_label = "可解析"
 expression = "parseable(x) ⟺ canon(x) ≠ nil"
-gloss = "算得出规范形，就算能解析。"
+gloss = "算得出规范形就算能解析，只做文本规范化，不再决定 human／auto／身份。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]

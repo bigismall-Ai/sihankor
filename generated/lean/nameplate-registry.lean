@@ -30,11 +30,15 @@ axiom coerce_id_content : SId → SContent
 noncomputable instance : Coe SId SContent := ⟨coerce_id_content⟩
 
 -- ── 符号表（core/law/signature.toml）：按 type 字段出真类型 ──
+axiom u_Acc : SId → SContent  -- 原 Acc
+axiom In : SId → SContent
+axiom Out : SId → SContent
 axiom Registry : List SId
+axiom u_admit : SId → Prop  -- 原 admit
 axiom allow : SVerdict
 axiom ask : SVerdict
 axiom audit.run : SId → Prop
-axiom auto : SContent → Prop
+axiom auto : SId → Prop
 axiom canon : SContent → SContent
 axiom catalog_immutable : SId → Prop
 axiom catalog_read : SId → Prop
@@ -43,13 +47,13 @@ axiom coexist : SId → SId → Prop
 axiom decided_by : SId → SId → SVerdict
 axiom deny : SVerdict
 axiom dup : SId → SId → Prop
-axiom gate : {α : Type} → α → SClaim
+axiom gate : List SClaim → SClaim
 axiom human : SId → SId → Prop
+axiom id_of : SId → Prod (Prod SContent SContent) SContent
 axiom in_catalog : SContent → Prop
 axiom merge : SId → SId → Prop
 axiom needs_human : SId → Prop
 axiom nil : SContent
-axiom none : SClaim
 axiom parseable : SContent → Prop
 axiom path_blocked : SId → Prop
 axiom path_stopped : SContent → Prop
@@ -58,6 +62,7 @@ axiom perm_conflict : SId → SId → Prop
 axiom perm_verdict : SId → SVerdict
 axiom plate_of : SId → Prod (Prod SContent SContent) (Prod SContent SContent)
 axiom prov : SId → SContent
+axiom register : SId → Prop
 axiom sig : SId → Prod SContent SContent
 axiom spec : SId → SContent
 axiom stored : SId → Prop
@@ -72,20 +77,20 @@ axiom tide.process : SId
 axiom F_NPL_01 (i : SId) : (Eq (plate_of i) (Prod.mk (sig i) (Prod.mk (spec i) (prov i))))
 
 -- [NPL-02] 机械判重
---   原文：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))
-axiom F_NPL_02 (i j : SId) : (Iff (dup i j) (And (Eq (sig i) (sig j)) (Eq (canon (spec i)) (canon (spec j)))))
+--   原文：dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)
+axiom F_NPL_02 (i j : SId) : (Iff (dup i j) (And (And (u_admit i) (u_admit j)) (Eq (id_of i) (id_of j))))
 
 -- [NPL-03] 疑似退人
 --   原文：suspect(i, j) → human(i, j) ∧ ¬merge(i, j)
 axiom F_NPL_03 (i j : SId) : ((suspect i j) → (And (human i j) (Not (merge i j))))
 
 -- [NPL-04] 合法共存
---   原文：sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)
-axiom F_NPL_04 (i j : SId) : ((And (Eq (sig i) (sig j)) (Ne (canon (spec i)) (canon (spec j)))) → (coexist i j))
+--   原文：admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)
+axiom F_NPL_04 (i j : SId) : ((And (And (And (And (u_admit i) (u_admit j)) (Eq (In i) (In j))) (Eq (Out i) (Out j))) (Ne (u_Acc i) (u_Acc j))) → (coexist i j))
 
 -- [NPL-05] 三硬规则
---   原文：¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))
-axiom F_NPL_05 (i : SId) : ((Not (parseable (spec i))) → (And (needs_human i) (Not (auto (spec i)))))
+--   原文：¬admit(i) → ¬register(i) ∧ ¬auto(i)
+axiom F_NPL_05 (i : SId) : ((Not (u_admit i)) → (And (Not (register i)) (Not (auto i))))
 
 -- [NPL-06] 双钩
 --   原文：dedup = gate(reg) ∧ audit.run(tide.process)
@@ -96,28 +101,28 @@ axiom F_NPL_06 (dedup : SClaim) (reg : List SClaim) : (And (Eq dedup (gate reg))
 axiom F_NPL_07 (i j : SId) : (Iff (suspect i j) (And (Eq (sig i) (sig j)) (Not (dup i j))))
 
 -- [NPL-08] 可共存
---   原文：coexist(i, j) ⟺ ¬dup(i, j)
-axiom F_NPL_08 (i j : SId) : (Iff (coexist i j) (Not (dup i j)))
+--   原文：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)
+axiom F_NPL_08 (i j : SId) : (Iff (coexist i j) (And (And (u_admit i) (u_admit j)) (Not (dup i j))))
 
 -- [NPL-09] 合并即判重
 --   原文：merge(i, j) ⟺ dup(i, j)
 axiom F_NPL_09 (i j : SId) : (Iff (merge i j) (dup i j))
 
 -- [NPL-10] 人裁
---   原文：human(i, j) ⟺ needs_human(i) ∨ needs_human(j)
-axiom F_NPL_10 (i j : SId) : (Iff (human i j) (Or (needs_human i) (needs_human j)))
+--   原文：human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)
+axiom F_NPL_10 (i j : SId) : (Iff (human i j) (Or (Not (u_admit i)) (Not (u_admit j))))
 
 -- [NPL-11] 可解析
 --   原文：parseable(x) ⟺ canon(x) ≠ nil
 axiom F_NPL_11 (x : SContent) : (Iff (parseable x) (Ne (canon x) nil))
 
 -- [NPL-12] 可自动
---   原文：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none
-axiom F_NPL_12 (s : SContent) : (Iff (auto s) (And (parseable s) (Ne (gate s) none)))
+--   原文：auto(i) ⟺ admit(i)
+axiom F_NPL_12 (i : SId) : (Iff (auto i) (u_admit i))
 
--- [NPL-13] 退人
---   原文：needs_human(i) ⟺ ¬auto(spec(i))
-axiom F_NPL_13 (i : SId) : (Iff (needs_human i) (Not (auto (spec i))))
+-- [NPL-13] 未进册退人
+--   原文：needs_human(i) ⟺ ¬admit(i)
+axiom F_NPL_13 (i : SId) : (Iff (needs_human i) (Not (u_admit i)))
 
 -- [NPL-14] 存下来的
 --   原文：stored(r) ⟺ r ∈ Registry
