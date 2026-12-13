@@ -124,7 +124,7 @@ class TowerLinkBridge:
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
         runner_rel = str(self.cfg.get('tower_runner') or '')
-        self.runner = _wake.resolve_declared(runner_rel) if runner_rel else REPO
+        self.runner = Path(runner_rel) if Path(runner_rel).is_absolute() else (_wake.resolve_declared(runner_rel) if runner_rel else REPO)
         self.timeout = float(self.cfg.get('tower_read_timeout') or 120)
         self.proc = None
         self.absent = False
@@ -216,7 +216,7 @@ class FillCardBridge:
         self.cfg = dict(bridge_cfg or {})
         self.env = dict(os.environ if env is None else env)
         runner_rel = str(self.cfg.get('fill_runner') or '')
-        self.runner = _wake.resolve_declared(runner_rel) if runner_rel else REPO
+        self.runner = Path(runner_rel) if Path(runner_rel).is_absolute() else (_wake.resolve_declared(runner_rel) if runner_rel else REPO)
         self.timeout = float(self.cfg.get('fill_read_timeout') or 180)
         self.proc = None
         self.absent = False
