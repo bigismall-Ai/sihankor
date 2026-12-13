@@ -332,6 +332,36 @@ EXEMPTIONS: tuple[dict, ...] = (
                "仍计的判据路径：这一处报的是 segment_rebuild（`Path(...) / 'lean'` 的右段是布局段字面，"
                "该判据不看 outside_repo），而 'lean' 恰是键 cache_lean 的布局段——裁定第一节第二条「指向仓根之外的绝对路径不计」，"
                "按第二节登记；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+    # ── R40-G2 笔三：产品代码现余命中逐处处置（登记位／用不了唤醒面；ZCode 裁定口径见各条） ──
+    {"file": "toolkit/devices/root/src/root_resolver.py", "lines": [35, 35, 36, 40, 40, 67],
+     "lits": ["位置串字面量 'core/law/cli-registry.toml'",
+              "位置串字面量 'toolkit/devices/cli/src/sih.py'",
+              "位置串字面量 'core/formal/lean-toolchain'",
+              "位置串字面量 'core/law/cli-registry.toml'",
+              "位置串字面量 'toolkit/registry.toml'",
+              "位置串字面量 'toolkit/registry.toml'"], "class": "position_literal",
+     "reason": "**登记位本身**：找仓根的就是本件——MARKER_SETS 的判根标记与 DEVICE_REGISTRY_REL 是这台设备的"
+               "本职数据（谁正找仓根，谁就不能再靠唤醒面拿仓根）；ZCode 口径「root_resolver.py 是登记位本身、"
+               "用不了唤醒面」。既有条（行 27/29–32/58）不覆盖它：行号漂了（命中现落 35/36/40/67），"
+               "其中 35 两处、40 两处为新增标记项——ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/roadmap-view/src/roadmap_view.py", "lines": [232],
+     "lits": ["except PathregError 后换路径/置 None 继续"], "class": "pathreg_error_swallow",
+     "reason": "ZCode 裁：捕的是「键表缺 enforcement_registry_src 行」的 PathregError，记进 face['problems'] 之后"
+               "下游照样抛 FileNotFoundError（`if script is None: raise`）——不兜底；清了只改报错时序与文案，故登记；"
+               "ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/governance-recovery/src/governance_recovery/protocol.py", "lines": [1100, 1100],
+     "lits": [".parent 连写 2 段", "对 __file__ 取 .parent 再往上找"], "class": "level_count",
+     "reason": "独立进程契约：这一处用 `Path(__file__).parent.parent` 求**包导入位**，喂给另起解释器的 "
+               "PYTHONPATH（governance_recovery 的独立验证探针，本来就设计成不在总台里跑）；件内无唤醒面"
+               "（整包不 import desk_wake，引唤醒面＝导入期即要求唤醒上下文，改行为）——ZCode 口径「看件内有没有"
+               "唤醒面可用，没有才登记」；键 governance_recovery_src 在位也不用：它只给仓内绝对位，喂不了"
+               "「本包装到别处」的场景。ZCode 登记（R40-G2，2026-12-13）。行号随件变，件一改须重核本行"},
+    {"file": "engine/runtime/sihruntime/liveness.py", "lines": [442],
+     "lits": ["仓根变量 ROOT / 变量（手拼路径）"], "class": "root_var_concat",
+     "reason": "裸子进程导入契约（更早几批已按此登记过本件的 38/44 两行）：本件要能在另起的解释器里被 import"
+               "（取消信号处理器），导入期不得依赖键表，故 ROOT 由 __file__ 定、取消标记串接在 ROOT 上；"
+               "既有条 class=segment_rebuild、行 38/44 不覆盖它（类不同＋行号不同）；ZCode 登记（R40-G2，2026-12-13）。"
+               "行号随件变，件一改须重核本行"},
 )
 
 
