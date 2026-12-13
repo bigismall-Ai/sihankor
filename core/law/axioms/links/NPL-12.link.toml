@@ -1,13 +1,13 @@
+# 语句级链接件：NPL-12（可自动；R40-L1b 批按 RUL device-identity-by-mount 甲第六节改式子，
+# gate 恒真桩退役，本件符号桥不再引 gate／none）
 [statement_link]
 fact_id = "NPL-12"
 theorem = "F_NPL_12"
 proof = "core/law/axioms/NPL-12.lean"
 prelude = "core/law/axioms/models/nameplate.lean"
-formula = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none"
-statement = "(s : SContent) : auto s ↔ parseable s ∧ gate s ≠ (none : SClaim)"
+formula = "auto(i) ⟺ admit(i)"
+statement = "(i : SId) : auto i ↔ u_admit i"
 symbol_map = [
   { symbol = "auto", lean = "auto" },
-  { symbol = "parseable", lean = "parseable" },
-  { symbol = "gate", lean = "gate" },
-  { symbol = "none", lean = "none" },
+  { symbol = "admit", lean = "u_admit" },
 ]

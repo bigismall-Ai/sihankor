@@ -71,7 +71,7 @@ TOOL = 'lean_sketch'
 TIMEOUT = 300
 sys.path.insert(0, str(PY))
 from tide_poc import ExprError, Parser, tokenize
-PRELUDE_CLASH = {'id': 'id_unit', 'inline': 'u_inline', 'measure': 'u_measure', 'control': 'u_control', 'λ': 'lam'}
+PRELUDE_CLASH = {'id': 'id_unit', 'inline': 'u_inline', 'measure': 'u_measure', 'control': 'u_control', 'λ': 'lam', 'Acc': 'u_Acc'}
 LEAN_RESERVED = {'match', 'section', 'end', 'fun', 'let', 'in', 'where', 'do', 'if', 'then', 'else', 'have', 'show', 'by', 'from', 'open', 'namespace', 'structure', 'class', 'instance', 'theorem', 'lemma', 'def', 'axiom', 'variable', 'universe', 'import', 'private', 'protected', 'noncomputable', 'partial', 'mutual', 'deriving', 'extends', 'example', 'abbrev', 'opaque', 'constant', 'attribute', 'macro', 'syntax', 'notation', 'infix', 'prefix', 'postfix', 'elab', 'with', 'at', 'this', 'Type', 'Prop', 'Sort', 'sorry', 'admit', 'calc', 'suffices', 'obtain', 'rcases', 'rintro', 'intro', 'exact', 'apply', 'rw', 'simp', 'unfold', 'fold', 'specialize', 'generalize', 'clear', 'rename_i', 'case', 'next', 'all_goals', 'any_goals', 'focus', 'try', 'repeat', 'first', 'iterate', 'assumption', 'contradiction', 'exfalso', 'by_contra', 'by_cases', 'split', 'constructor', 'injection', 'inversion', 'subst', 'omega', 'linarith', 'ring', 'norm_num', 'decide', 'native_decide', 'rfl', 'trivial', 'tauto', 'aesop', 'dsimp', 'change', 'refine', 'convert', 'ext', 'funext', 'propext', 'Quot', 'Classical', 'unsafe', 'inductive', 'coinductive', 'export', 'scoped', 'local'}
 PRELUDE_CLASH.update({name: f'u_{name}' for name in LEAN_RESERVED})
 CORE_STUBS = [('U', 'Type'), ('Mem', 'U → U → Prop'), ('Subset', 'U → U → Prop')]

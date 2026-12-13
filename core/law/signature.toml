@@ -105,15 +105,26 @@ term = ""
 note = "论域记号：基础件集合。"
 
 [[symbol]]
+name = "Acc"
+kind = "function"
+arity = 1
+defined_in = "NPL-04"
+status = "proposed"
+role = "defined"
+type = "id -> content"
+term = ""
+note = "出处 RUL device-identity-by-mount §二：Acc(d)＝设备自己那份验收面（tests 目录全部文件的「名＋内容哈希」多重集）。左侧出现位：NPL-04。定义层避 Lean 核心名，落 u_Acc。"
+
+[[symbol]]
 name = "In"
 kind = "meta"
 arity = 1
-defined_in = ""
+defined_in = "NPL-04"
 status = "proposed"
 role = "meta"
 type = "id -> content"
 term = ""
-note = "元语言记号：输入口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (In : I → Fmt) 移出命题位，声明落本数据件——In : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
+note = "元语言记号：输入口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (In : I → Fmt) 移出命题位，声明落本数据件——In : I → Fmt（I＝基础件集合，Fmt＝格式域）。RUL device-identity-by-mount §二：身份第一格 In(d)＝卡上必填输入的契约名序（左侧出现位：NPL-04）。"
 
 [[symbol]]
 name = "L"
@@ -196,12 +207,45 @@ note = "论域记号：材料断言集。"
 name = "Out"
 kind = "meta"
 arity = 1
-defined_in = ""
+defined_in = "NPL-04"
 status = "proposed"
 role = "meta"
 type = "id -> content"
 term = ""
-note = "元语言记号：输出口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (Out : I → Fmt) 移出命题位，声明落本数据件——Out : I → Fmt（I＝基础件集合，Fmt＝格式域）。"
+note = "元语言记号：输出口（符号约定声明）。P5-B 表 B 第 10 条：原 ONT-01 命题位里的类型注记 (Out : I → Fmt) 移出命题位，声明落本数据件——Out : I → Fmt（I＝基础件集合，Fmt＝格式域）。RUL device-identity-by-mount §二：身份第二格 Out(d)＝出侧（kind, contract）序（左侧出现位：NPL-04）。"
+
+[[symbol]]
+name = "admit"
+kind = "predicate"
+arity = 1
+defined_in = "NPL-02"
+status = "proposed"
+role = "defined"
+type = "id"
+term = ""
+note = "出处 RUL device-identity-by-mount §二：admit(d) ⟺ 有卡 ∧ 键集合规 ∧ 契约名全解得开 ∧ 对得上代码 ∧ 验收内容算得出；进不了册的不参与判重。左侧出现位：NPL-02／04／05／08／10／12／13。"
+
+[[symbol]]
+name = "id_of"
+kind = "function"
+arity = 1
+defined_in = "NPL-02"
+status = "proposed"
+role = "defined"
+type = "id -> prod (prod content content) content"
+term = ""
+note = "出处 RUL device-identity-by-mount §二：id_of(d) = (In(d), Out(d), Acc(d))；名字／说明／出处／实现路径都不进这三格。左侧出现位：NPL-02。"
+
+[[symbol]]
+name = "register"
+kind = "predicate"
+arity = 1
+defined_in = "NPL-05"
+status = "proposed"
+role = "defined"
+type = "id"
+term = ""
+note = "出处 RUL device-identity-by-mount 甲第六节 NPL-05：register(i) ⟺ admit(i)——进得了册才许登记。左侧出现位：NPL-05。"
 
 [[symbol]]
 name = "Raw"
@@ -830,9 +874,9 @@ arity = 1
 defined_in = "NPL-12"
 status = "proposed"
 role = "defined"
-type = "content"
+type = "id"
 term = ""
-note = "R3 核过：单一读法——受事是规格文（content）。NPL-12 里 s 被 gate 逼成 claim，是 gate 的既有表达力缺口（expr-gap）不是 auto 两义；拆 auto 也救不了 NPL-12（parseable 仍要 content）。"
+note = "R40-L1b 批（RUL device-identity-by-mount 甲第六节 NPL-12）：auto(i) ⟺ admit(i)——受事由规格文（content）改为铭牌（id），读法随身份按挂载判。"
 
 [[symbol]]
 name = "base"

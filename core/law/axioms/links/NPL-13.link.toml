@@ -1,12 +1,12 @@
+# 语句级链接件：NPL-13（未进册退人；R40-L1b 批按 RUL device-identity-by-mount 甲第六节改式子）
 [statement_link]
 fact_id = "NPL-13"
 theorem = "F_NPL_13"
 proof = "core/law/axioms/NPL-13.lean"
 prelude = "core/law/axioms/models/nameplate.lean"
-formula = "needs_human(i) ⟺ ¬auto(spec(i))"
-statement = "(i : SId) : needs_human i ↔ ¬ auto (spec i)"
+formula = "needs_human(i) ⟺ ¬admit(i)"
+statement = "(i : SId) : needs_human i ↔ ¬ u_admit i"
 symbol_map = [
   { symbol = "needs_human", lean = "needs_human" },
-  { symbol = "auto", lean = "auto" },
-  { symbol = "spec", lean = "spec" },
+  { symbol = "admit", lean = "u_admit" },
 ]
