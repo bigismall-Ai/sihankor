@@ -13,8 +13,10 @@
 #      类型检查；跑门不改脏工作区）任一红即拦——找不到 lean 也拦（失败关闭，不开懒门）；
 #   三、潮汐事务（`tide-poc --hook`：自检＋全档大潮）任一红即拦。
 # 尾部另挂：铭牌快面（`plate-map --staged`）／执法登记快面（`enforcement-registry --staged`）
-#   （任一红即拦）；手册续鲜（generated/handbook/HANDBOOK.md 过期即在**待提交树**里重算并随本笔提交，
-#   重算红＝拦）。全量面照旧走 `python3 sih gates`。
+#   （任一红即拦）；执法候选面快面（2026-12-13 R40-o3 批：暂存区的
+#   generated/model/enforcement-candidates.tsv 须与按**待提交树**现扫的结果逐字节同，否则拦）；
+#   手册续鲜（generated/handbook/HANDBOOK.md 过期即在**待提交树**里重算并随本笔提交，重算红＝拦）。
+#   全量面照旧走 `python3 sih gates`。
 # 第七道（2026-12-12 R36-HG3 批，用户裁定「硬编码要阻塞」）：硬编码门（`hardcoding-guard --staged`，
 #   真拦态 SIH_HARDCODING_GUARD_MODE=block）——暂存面对 HEAD 判：本笔新增硬编码位置串／新件命中／
 #   同数替换任一即拦；基线件须有人签（读不到页账即红，失败关闭）。
@@ -110,6 +112,27 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
+# 执法候选面快面（2026-12-13 R40-o3 批）：暂存区里的候选面必须等于「按暂存树现扫」的结果。
+# 旧闸只查登记册形状，鲜度只有一条测试管——改了法源件却没重扫也能过闸。失败关闭。
+mount_stage_tree
+CAND_REL=generated/model/enforcement-candidates.tsv
+if [ ! -f "$STAGE_TREE/$CAND_REL" ]; then
+  echo "[执法候选拦] 暂存树里缺 ${CAND_REL}（失败关闭）：先跑 python3 sih enforcement-registry scan 重扫后暂存。"
+  exit 1
+fi
+cp "$STAGE_TREE/$CAND_REL" "$STAGE_TREE/.candidates-staged" || exit 1
+out5b=$( cd "$STAGE_TREE" && python3 sih enforcement-registry scan 2>&1 )
+if [ $? -ne 0 ]; then
+  echo "[执法候选拦] 按暂存树重扫失败（失败关闭）："
+  echo "$out5b" | tail -5
+  exit 1
+fi
+if ! cmp -s "$STAGE_TREE/$CAND_REL" "$STAGE_TREE/.candidates-staged"; then
+  echo "[执法候选拦] 暂存区里的 $CAND_REL 与按暂存树现扫的结果不一致（候选面陈旧）："
+  echo "  处置：跑 python3 sih enforcement-registry scan 重扫后重新暂存（git add ${CAND_REL}）。"
+  exit 1
+fi
+
 # 手册续鲜（handbook auto-refresh）：generated/handbook/HANDBOOK.md 是 `sih handbook` 的机械投影。
 # 按**待提交树**（索引导出树）--check：红（暂存树里过期）＝在暂存树当场重算，把结果写回工作树的
 # 件并 git add；因此提交进去的手册＝按暂存树渲的那份，与提交后干净树复渲逐字节同（旧实现在工作树
@@ -186,6 +209,7 @@ $out2
 $out3
 $out4
 $out5
+$out5b
 $out6
 $out6b
 $out7

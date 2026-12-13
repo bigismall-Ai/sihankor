@@ -18,6 +18,7 @@
   ⑪ 手册按**待提交树**渲（2026-12-13 R40-o3 批）：暂存区只有法源改动、工作树另有一行未暂存
      副产物时，提交进去的手册＝按暂存树渲的结果（旧实现会把工作树副产物渲进手册）；
      工作树与暂存区一致时照常过。
+  ⑫ 执法候选面进闸（2026-12-13 R40-o3 批）：暂存候选面与按暂存树现扫不一致即拦；一致即过。
 
 夹具：临时仓＋总台替身 `sih`（认 `ledger-launch --ticket … -- signoff check` 与其余各道；
 可配置某道在标记件在场时退非零；guide 子命令按模式模拟绿／陈旧自愈／其它红）＋stub-bin 里的
@@ -435,6 +436,27 @@ class StagedTreeFreshnessTest(unittest.TestCase):
         _git(root, 'commit', '-m', 'consistent change')
         self.assertIsNotNone(_receipt(root), _git(root, 'log', '-1', '--format=%B'))
         self.assertEqual((root / handbook).read_text(encoding='utf-8'), 'base\nlaw\n')
+
+    def test_stale_candidates_block_commit(self):
+        root, _signoffs, _handbook, law, cand = _build_stage(self)
+        (root / law).write_text('L1\nL2\n', encoding='utf-8')
+        _git(root, 'add', law)                            # 改了法源、候选面没重扫
+        before = _git(root, 'rev-parse', 'HEAD').strip()
+        rc, out = _git_rc(root, 'commit', '-m', 'stale candidates must block')
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn('执法候选拦', out)
+        self.assertEqual(_git(root, 'rev-parse', 'HEAD').strip(), before, '候选面陈旧时不许落提交')
+        self.assertIsNone(_receipt(root))
+        self.assertEqual((root / cand).read_text(encoding='utf-8'), 'L1\n')
+
+    def test_fresh_candidates_pass_commit(self):
+        root, _signoffs, _handbook, law, cand = _build_stage(self)
+        (root / law).write_text('L1\nL2\n', encoding='utf-8')
+        (root / cand).write_text('L1\nL2\n', encoding='utf-8')   # 照暂存树现扫的结果
+        _git(root, 'add', law, cand)
+        _git(root, 'commit', '-m', 'fresh candidates pass')
+        self.assertIsNotNone(_receipt(root), _git(root, 'log', '-1', '--format=%B'))
+        self.assertEqual((root / cand).read_text(encoding='utf-8'), 'L1\nL2\n')
 
 
 if __name__ == '__main__':
