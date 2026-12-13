@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "3f23d8c56cfe19c37d2d25702a1eab459db639c8ff3d357f7d955ae7537d25ee",
+  "owner_table_sha256": "c5d4a16555daebf5e4fc27d30e5c986c51346fa79c1456f5d4da420baf7c0841",
   "count": 426,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -3002,7 +3002,7 @@
       "owner": "toolkit/devices/lawcov/src/lawcov.py",
       "kind": "unit",
       "import_keys": [],
-      "dispatch": "cross"
+      "dispatch": "selftest"
     }
   },
   "fixtures": [
