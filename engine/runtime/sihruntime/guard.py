@@ -23,12 +23,8 @@ import tomllib
 from pathlib import Path
 
 def _repo_root() -> Path:
-    """仓根＝往上找带 core/law 的那层（两面副本用同一条算法，核心段逐字节相同）。"""
-    here = Path(__file__).resolve()
-    for candidate in here.parents:
-        if (candidate / 'core' / 'law').is_dir():
-            return candidate
-    raise GuardError(f'找不到仓根（往上没有 core/law）：{here}')
+    """仓根＝唤醒面给的 project_dir（不再自定位上溯；核心段逐字节相同，本段在核心段外）。"""
+    return _wake.project_dir(Path(__file__))
 ROOT = _repo_root()
 LAW = _wake.path('core_law')
 SECRETS_FILE = _wake.path_join('core_law', 'guard-secrets.toml')
