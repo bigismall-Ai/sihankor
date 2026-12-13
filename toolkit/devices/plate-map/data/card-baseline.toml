@@ -32,7 +32,6 @@ cardless = []
 "kernel-check" = "本设备 tests 目录为空或不在树里：toolkit/devices/kernel-check/tests"
 "lean-isolation" = "本设备 tests 目录为空或不在树里：toolkit/devices/lean-isolation/tests"
 "lean-sketch" = "本设备 tests 目录为空或不在树里：toolkit/devices/lean-sketch/tests"
-"page-ledger" = "卡上没有 entrypoints（无从核代码）"
 "plan-remains" = "卡上没有 entrypoints（无从核代码）"
 "probe" = "本设备 tests 目录为空或不在树里：toolkit/devices/probe/tests"
 "prop-tests" = "本设备 tests 目录为空或不在树里：toolkit/devices/prop-tests/tests"

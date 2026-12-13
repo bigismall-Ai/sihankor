@@ -1,8 +1,7 @@
-# 设备卡草稿：page-ledger（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
-# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 设备卡：page-ledger（R40-e2 补入口批；照 card_draft 机械起草，入口按 core/law/cli-registry.toml 同名行补）
+# 键集＝architecture-prep/device-card@2 闭集；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
 # 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
-# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
-# 库件：无命令行入口（entrypoints 为空，照实）
+# 实现件真身住 toolkit/devices/ledger/src/page_ledger（本目录只放卡与验收面）；inputs 是 cli.py 的代码旗标面（device_cards.code_flags 现算）。
 schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
@@ -11,9 +10,23 @@ closed_keys = true
 device_id = "page-ledger"
 owner_context = "toolkit"
 stage = "legacy"
-responsibility = "库件：无命令行入口"
+responsibility = "活页账命令行（page_ledger.cli）——v1 六件＋v2 init＋影子对表/退役；实现件住 toolkit/devices/ledger/src/page_ledger/cli.py（包内相对 import，经模块形 python3 -m page_ledger.cli 调用）。"
 
 inputs = [
+  { name = "archive", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "batch", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "by", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "db", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "execute", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "key", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "out", kind = "cli-flag", required = false, contract = "cli-path-out@1" },
+  { name = "refreeze", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "require-archive", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "require-checkpoint", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "root", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "stream", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "streams", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "via", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -27,20 +40,26 @@ exit_codes = [
 ]
 
 sources = [
+  { path = "toolkit/devices/ledger/src/page_ledger/cli.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
+  { name = "page-ledger", kind = "cli", path = "toolkit/devices/ledger/src/page_ledger/cli.py", invocation = "script", module = "page_ledger.cli", pythonpath_root = "toolkit/devices/ledger/src" },
 ]
 
 depends_on = [
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/page-ledger/src python3 -m unittest discover -s toolkit/devices/page-ledger/tests"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 SIH_DESK_PROJECT_DIR=. PYTHONPATH=$(python3 -c \"import sys;sys.path.insert(0,'py');import boot;print(':'.join(boot.import_surface_dirs()))\") python3 toolkit/devices/runtime-tests/src/_wake_child.py discover -s toolkit/devices/page-ledger/tests/unit -p test_page_ledger_page.py -v"
 card = "toolkit/devices/page-ledger/card.toml"
 spec = "toolkit/devices/page-ledger/SPEC.md"
-src = "toolkit/devices/page-ledger/src"
+src = "toolkit/devices/ledger/src"
 tests = "toolkit/devices/page-ledger/tests"
 spec_id = "SIH-SPEC-toolkit-page-ledger@draft"
 lifecycle = "source"
 compat_until = "P6"
-notes = ["起草来源：library；库件无命令行入口，责任句照实写。"]
+notes = [
+  "起草来源：library（起草时无入口）；入口按 core/law/cli-registry.toml 的「page-ledger」行补：path 与 import_name（page_ledger.cli）照该行，pythonpath_root＝包所在 src。",
+  "口径出入（照实记）：判重门头注写「本仓设备没有一个用 argparse」，而 cli.py 真用 argparse；五条机械规则第①条（add_argument 首参）对它现算取全 14 个旗标，与卡上逐名一致。",
+  "验收面：tests/unit 下需 SIH_LEDGER_DB 的件按盘上沙盒账跑（由 runtime-tests 清单面建沙盒），故卡上 discover 取不依赖账本环境的 test_page_ledger_page.py（60 例）；整目录由真机运行时清单面覆盖。",
+]
