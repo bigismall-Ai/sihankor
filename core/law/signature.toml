@@ -3975,17 +3975,6 @@ term = "summed"
 note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
 
 [[symbol]]
-name = "suspect"
-kind = "predicate"
-arity = 2
-defined_in = "NPL-07"
-status = "stable"
-role = "defined"
-type = "id -> id"
-term = "suspect"
-note = "布尔位出现，按谓词记；左侧出现位：NPL-07。"
-
-[[symbol]]
 name = "syms"
 kind = "function"
 arity = 1

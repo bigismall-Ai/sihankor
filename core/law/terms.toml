@@ -1195,14 +1195,6 @@ status = "proposed"
 anchor = "工业实践：同一接口多版本共存（multi-version coexistence）与并存规则。"
 
 [[term]]
-id = "suspect"
-cn = "疑似"
-aliases = []
-definition = "同口却判不了重的一对；按纪律退人裁，不自动合并。"
-status = "proposed"
-anchor = "工业实践：实体解析里的候选重复对（candidate duplicate pair），待人确认。"
-
-[[term]]
 id = "orphan"
 cn = "孤儿"
 aliases = []

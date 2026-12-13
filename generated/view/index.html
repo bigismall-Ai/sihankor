@@ -1,4 +1,4 @@
-<!-- source: identities@0cc8da70b25e6c4f template@vt:38adb09820f40e06 -->
+<!-- source: identities@2e7eef8dec567567 template@vt:38adb09820f40e06 -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@0cc8da70b25e6c4f template@vt:38adb09820f40e06 · 公式 320 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@2e7eef8dec567567 template@vt:38adb09820f40e06 · 公式 318 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>320</div><div class=k>公式</div></div>
+<div class=card><div class='n '>318</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>320</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>318</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>320</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>318</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -113,23 +113,21 @@ a.backref:hover{text-decoration:underline}
 <h2>铭牌登记（怎么登记、查重）　<code>nameplate-registry</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
 <tr id='f-NPL-01' class=bad><td><code>NPL-01</code></td><td>铭牌三格</td><td><code>plate_of(i) = (sig(i), spec(i), prov(i))</code><details><summary>人话</summary>铭牌：口、规格、出处。</details></td><td><code>si:80100f1d4</code></td><td>✓ M-078</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-078">M-078</a></td></tr>
-<tr id='f-NPL-02' class=bad><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))</code><details><summary>人话</summary>同口同规格，登记即拒。</details></td><td><code>si:91a791c77</code></td><td>✓ M-079</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-079">M-079</a></td></tr>
-<tr id='f-NPL-03' class=bad><td><code>NPL-03</code></td><td>疑似退人</td><td><code>suspect(i, j) → human(i, j) ∧ ¬merge(i, j)</code><details><summary>人话</summary>拿不准的退人，不自动合并。</details></td><td><code>si:2daeb4bbb</code></td><td>✓ M-080</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-080">M-080</a></td></tr>
-<tr id='f-NPL-04' class=bad><td><code>NPL-04</code></td><td>合法共存</td><td><code>sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)</code><details><summary>人话</summary>同口不同规格，可以共存。</details></td><td><code>si:72fcdcdbb</code></td><td>✓ M-081</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-081">M-081</a></td></tr>
-<tr id='f-NPL-05' class=bad><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))</code><details><summary>人话</summary>身份认规格文，不认人起的名。</details></td><td><code>si:b2d2a5a96</code></td><td>✓ M-082</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-082">M-082</a></td></tr>
+<tr id='f-NPL-02' class=bad><td><code>NPL-02</code></td><td>机械判重</td><td><code>dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)</code><details><summary>人话</summary>两台都进得了册且身份三格全同，就是重复。</details></td><td><code>si:53010f41e</code></td><td>✓ M-079</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-079">M-079</a></td></tr>
+<tr id='f-NPL-04' class=bad><td><code>NPL-04</code></td><td>合法共存</td><td><code>admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)</code><details><summary>人话</summary>两台都进册、同口，验收面不同就是合法共存。</details></td><td><code>si:112b57ada</code></td><td>✓ M-081</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-081">M-081</a></td></tr>
+<tr id='f-NPL-05' class=bad><td><code>NPL-05</code></td><td>三硬规则</td><td><code>¬admit(i) → ¬register(i) ∧ ¬auto(i)</code><details><summary>人话</summary>没挂载就不进册，也不自动判。</details></td><td><code>si:22bf969ca</code></td><td>✓ M-082</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-082">M-082</a></td></tr>
 <tr id='f-NPL-06' class=bad><td><code>NPL-06</code></td><td>双钩</td><td><code>dedup = gate(reg) ∧ audit.run(tide.process)</code><details><summary>人话</summary>查重两道门：进门拦、大潮扫。</details></td><td><code>si:50c9091b4</code></td><td>✓ M-083</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-083">M-083</a></td></tr>
-<tr id='f-NPL-07' class=bad><td><code>NPL-07</code></td><td>疑似</td><td><code>suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)</code><details><summary>人话</summary>同口却判不了重，先当疑似。</details></td><td><code>si:40a2fcf3f</code></td><td>✓ M-029</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-029">M-029</a></td></tr>
-<tr id='f-NPL-08' class=bad><td><code>NPL-08</code></td><td>可共存</td><td><code>coexist(i, j) ⟺ ¬dup(i, j)</code><details><summary>人话</summary>没被判成同一条，就能并存。</details></td><td><code>si:85e3385ac</code></td><td>✓ M-030</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-030">M-030</a></td></tr>
-<tr id='f-NPL-09' class=bad><td><code>NPL-09</code></td><td>合并即判重</td><td><code>merge(i, j) ⟺ dup(i, j)</code><details><summary>人话</summary>判重就并成一条。</details></td><td><code>si:355fed962</code></td><td>✓ M-031</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-031">M-031</a></td></tr>
-<tr id='f-NPL-10' class=bad><td><code>NPL-10</code></td><td>人裁</td><td><code>human(i, j) ⟺ needs_human(i) ∨ needs_human(j)</code><details><summary>人话</summary>有一头要人看，这对就人裁。</details></td><td><code>si:010b547e9</code></td><td>✓ M-032</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-032">M-032</a></td></tr>
-<tr id='f-NPL-11' class=bad><td><code>NPL-11</code></td><td>可解析</td><td><code>parseable(x) ⟺ canon(x) ≠ nil</code><details><summary>人话</summary>算得出规范形，就算能解析。</details></td><td><code>si:9a6475fdb</code></td><td>✓ M-033</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-033">M-033</a></td></tr>
-<tr id='f-NPL-12' class=bad><td><code>NPL-12</code></td><td>可自动</td><td><code>auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none</code><details><summary>人话</summary>读得懂、挂了门，才敢自动判。</details></td><td><code>si:2deb98a5a</code></td><td>✓ M-034</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-034">M-034</a></td></tr>
-<tr id='f-NPL-13' class=bad><td><code>NPL-13</code></td><td>退人</td><td><code>needs_human(i) ⟺ ¬auto(spec(i))</code><details><summary>人话</summary>自动判不了的，交人。</details></td><td><code>si:3b1b223ad</code></td><td>✓ M-035</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-035">M-035</a></td></tr>
+<tr id='f-NPL-08' class=bad><td><code>NPL-08</code></td><td>可共存</td><td><code>coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)</code><details><summary>人话</summary>进得了册又没判成同一条，就能并存。</details></td><td><code>si:dffbb6b79</code></td><td>✓ M-030</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-030">M-030</a></td></tr>
+<tr id='f-NPL-09' class=bad><td><code>NPL-09</code></td><td>合并即判重</td><td><code>merge(i, j) ⟺ dup(i, j)</code><details><summary>人话</summary>判重就并成一条。</details></td><td><code>si:5d9b23d2e</code></td><td>✓ M-031</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-031">M-031</a></td></tr>
+<tr id='f-NPL-10' class=bad><td><code>NPL-10</code></td><td>人裁</td><td><code>human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)</code><details><summary>人话</summary>有一头没挂载进不了册，这对就交人。</details></td><td><code>si:8514bb6f6</code></td><td>✓ M-032</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-032">M-032</a></td></tr>
+<tr id='f-NPL-11' class=bad><td><code>NPL-11</code></td><td>可解析</td><td><code>parseable(x) ⟺ canon(x) ≠ nil</code><details><summary>人话</summary>算得出规范形就算能解析，只做文本规范化，不再决定 human／auto／身份。</details></td><td><code>si:9a6475fdb</code></td><td>✓ M-033</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-033">M-033</a></td></tr>
+<tr id='f-NPL-12' class=bad><td><code>NPL-12</code></td><td>可自动</td><td><code>auto(i) ⟺ admit(i)</code><details><summary>人话</summary>进得了册才敢自动判。</details></td><td><code>si:9413299f9</code></td><td>✓ M-034</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-034">M-034</a></td></tr>
+<tr id='f-NPL-13' class=bad><td><code>NPL-13</code></td><td>未进册退人</td><td><code>needs_human(i) ⟺ ¬admit(i)</code><details><summary>人话</summary>没挂载进不了册的交人看。</details></td><td><code>si:cdd2a694f</code></td><td>✓ M-035</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-035">M-035</a></td></tr>
 <tr id='f-NPL-14' class=bad><td><code>NPL-14</code></td><td>存下来的</td><td><code>stored(r) ⟺ r ∈ Registry</code><details><summary>人话</summary>在册落定的东西才算存下来。</details></td><td><code>si:56bb44b89</code></td><td>✓ M-023</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-023">M-023</a></td></tr>
 <tr id='f-NPL-15' class=bad><td><code>NPL-15</code></td><td>未受信必过闸</td><td><code>in_catalog(e) → parseable(e)</code><details><summary>人话</summary>入目录的条目必过解析闸。</details></td><td><code>si:971850b44</code></td><td>✓ M-236</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-236">M-236</a></td></tr>
 <tr id='f-NPL-16' class=bad><td><code>NPL-16</code></td><td>目录不可变</td><td><code>catalog_read(c) → (catalog_immutable(c) ∧ catalog_versioned(c))</code><details><summary>人话</summary>目录只读且带版本，读了不改。</details></td><td><code>si:74f9a92d1</code></td><td>✓ M-237</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-237">M-237</a></td></tr>
 <tr id='f-NPL-17' class=bad><td><code>NPL-17</code></td><td>权限判定序闭集</td><td><code>(perm_verdict(r) = deny ∨ perm_verdict(r) = ask ∨ perm_verdict(r) = allow) ∧ (perm_conflict(r, s) → decided_by(r, s) = stricter_of(perm_verdict(r), perm_verdict(s)))</code><details><summary>人话</summary>判值只有三档，冲突按禁止＞询问＞允许取严。</details></td><td><code>si:729bfa31a</code></td><td>✓ M-238</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-238">M-238</a></td></tr>
-<tr id='f-NPL-18' class=bad><td><code>NPL-18</code></td><td>不擅自降级</td><td><code>path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))</code><details><summary>人话</summary>走不通就停下上报，不许自动改换路径。</details></td><td><code>si:e7c12d877</code></td><td>✓ M-239</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-239">M-239</a></td></tr>
+<tr id='f-NPL-18' class=bad><td><code>NPL-18</code></td><td>不擅自降级</td><td><code>path_blocked(p) → (path_stopped(p) ∧ ¬path_switched(p))</code><details><summary>人话</summary>走不通就停下上报，不许自动改换路径。</details></td><td><code>si:b0d7a9107</code></td><td>✓ M-239</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-239">M-239</a></td></tr>
 </table>
 <h2>回溯闭合（材料、公式、人话对账）　<code>roundtrip-closure</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -315,7 +313,6 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-026'><td><code>M-026</code></td><td>回指链落得回溯源里，不悬空。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RT-09"><code>RT-09</code></a></td><td class=muted></td></tr>
 <tr id='m-M-027'><td><code>M-027</code></td><td>人话里冒出矿和公式都没有的词。</td><td>—</td><td class=ok>derived</td><td><a href="#f-RT-10"><code>RT-10</code></a></td><td class=muted></td></tr>
 <tr id='m-M-028'><td><code>M-028</code></td><td>账本里有过它流出的那一步。</td><td>—</td><td class=ok>derived</td><td><a href="#f-AUD-10"><code>AUD-10</code></a></td><td class=muted></td></tr>
-<tr id='m-M-029'><td><code>M-029</code></td><td>同口却判不了重，先当疑似。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-07"><code>NPL-07</code></a></td><td class=muted></td></tr>
 <tr id='m-M-030'><td><code>M-030</code></td><td>没被判成同一条，就能并存。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-08"><code>NPL-08</code></a></td><td class=muted></td></tr>
 <tr id='m-M-031'><td><code>M-031</code></td><td>判重就并成一条。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-09"><code>NPL-09</code></a></td><td class=muted></td></tr>
 <tr id='m-M-032'><td><code>M-032</code></td><td>有一头要人看，这对就人裁。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-10"><code>NPL-10</code></a></td><td class=muted></td></tr>
@@ -366,7 +363,6 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-077'><td><code>M-077</code></td><td>账与回执两头都对得上，审计才过。</td><td>回执</td><td class=ok>derived</td><td><a href="#f-AUD-05"><code>AUD-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-078'><td><code>M-078</code></td><td>铭牌由口、规格、出处三格构成。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-01"><code>NPL-01</code></a></td><td class=muted></td></tr>
 <tr id='m-M-079'><td><code>M-079</code></td><td>口与规格都一样，登记即判重。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-02"><code>NPL-02</code></a></td><td class=muted></td></tr>
-<tr id='m-M-080'><td><code>M-080</code></td><td>疑似判不准就交人裁，不许自动并。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-03"><code>NPL-03</code></a></td><td class=muted></td></tr>
 <tr id='m-M-081'><td><code>M-081</code></td><td>同口不同规格，两件合法共存。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-04"><code>NPL-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-082'><td><code>M-082</code></td><td>规格文读不懂，身份只能靠人。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-05"><code>NPL-05</code></a></td><td class=muted></td></tr>
 <tr id='m-M-083'><td><code>M-083</code></td><td>查重是两道钩：进门拦一道，大潮扫一道。</td><td>—</td><td class=ok>derived</td><td><a href="#f-NPL-06"><code>NPL-06</code></a></td><td class=muted></td></tr>

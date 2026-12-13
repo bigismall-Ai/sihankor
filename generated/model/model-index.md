@@ -1,4 +1,4 @@
-<!-- source: ledger@0c4d1d04252da55d -->
+<!-- source: ledger@51bb9e63a41e56d2 -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -212,11 +212,9 @@
 - MRV-06｜升级线触发律｜alpha_normalized｜`∀ x ∈ Mr_Reviews . mr.escalate(x) ⟺ (mr.touches_prefix(x) ∨ (Mr_LowOn ∧ mr.conf_low(x)) ∨ (Mr_OverLine > 0 ∧ mr.lines_over(x)))`｜人话：〔缺〕｜公理：AX-PAIRING｜回指：←M-312
 - NPL-01｜铭牌三格｜alpha_normalized｜`plate_of(i) = (sig(i), spec(i), prov(i))`｜人话：铭牌：口、规格、出处。｜公理：AX-HASH、AX-ALPHA｜回指：←M-078
 - NPL-02｜机械判重｜alpha_normalized｜`dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)`｜人话：两台都进得了册且身份三格全同，就是重复。｜公理：AX-HASH、AX-ALPHA｜回指：←M-079
-- NPL-03｜疑似退人｜alpha_normalized｜`suspect(i, j) → human(i, j) ∧ ¬merge(i, j)`｜人话：拿不准的退人，不自动合并。｜公理：AX-CANON-SUBSET｜回指：←M-080
 - NPL-04｜合法共存｜alpha_normalized｜`admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)`｜人话：两台都进册、同口，验收面不同就是合法共存。｜公理：AX-CANON-SUBSET｜回指：←M-081
 - NPL-05｜三硬规则｜alpha_normalized｜`¬admit(i) → ¬register(i) ∧ ¬auto(i)`｜人话：没挂载就不进册，也不自动判。｜公理：AX-HASH、AX-ALPHA｜回指：←M-082
 - NPL-06｜双钩｜alpha_normalized｜`dedup = gate(reg) ∧ audit.run(tide.process)`｜人话：查重两道门：进门拦、大潮扫。｜公理：AX-PAIRING｜回指：←M-083
-- NPL-07｜疑似｜alpha_normalized｜`suspect(i, j) ⟺ sig(i) = sig(j) ∧ ¬dup(i, j)`｜人话：同口却判不了重，先当疑似。｜公理：AX-CANON-SUBSET｜回指：←M-029
 - NPL-08｜可共存｜alpha_normalized｜`coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)`｜人话：进得了册又没判成同一条，就能并存。｜公理：AX-CANON-SUBSET｜回指：←M-030
 - NPL-09｜合并即判重｜alpha_normalized｜`merge(i, j) ⟺ dup(i, j)`｜人话：判重就并成一条。｜公理：AX-CANON-SUBSET｜回指：←M-031
 - NPL-10｜人裁｜alpha_normalized｜`human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)`｜人话：有一头没挂载进不了册，这对就交人。｜公理：AX-CANON-SUBSET｜回指：←M-032
