@@ -523,21 +523,34 @@ class BackoffFace(BenchCase):
         waves: list = []
         real_sleep = time.sleep
         real_wait = runnermod._backoff_wait
+        cur = {'wave_slept': 0.0}
 
         def _sleep(seconds):
-            slept.append(seconds)
+            cur['wave_slept'] += seconds
             return real_sleep(0)
 
         def _wait(seconds, deadline=0.0):
             waves.append(seconds)
-            return real_wait(seconds, deadline)
+            cur['wave_slept'] = 0.0
+            interrupted = real_wait(seconds, deadline)
+            slept.append(cur['wave_slept'])
+            return interrupted
         Script.current = Script(death_s=0.0)
         bank = self._bank_backoff_on()
         with mock.patch.object(runnermod.time, 'sleep', _sleep), mock.patch.object(runnermod, '_backoff_wait', _wait):
             out = runnermod.run_real_iterative(bank, self.qid, provider='b83-transport-death', transport_retry_max=2)
         self.assertEqual(waves, [2, 4], waves)
+        self.assertEqual(len(slept), len(waves), slept)
         self.assertTrue(slept, '没退避——零间隔重开（529 连环撞的病根）')
-        self.assertAlmostEqual(sum(slept), 6.0, places=3)
+        base = 2
+        for i, (got, wave) in enumerate(zip(slept, waves), start=1):
+            want = base * i
+            self.assertGreaterEqual(got, want - 0.05, f'第{i}波退避实际 {got} 低于下界 {want - 0.05}（段：{slept}）')
+            self.assertLessEqual(got, want + 0.05, f'第{i}波退避实际 {got} 高于上界 {want + 0.05}（段：{slept}）')
+            self.assertGreaterEqual(wave, want - 0.05, waves)
+            self.assertLessEqual(wave, want + 0.05, waves)
+        self.assertGreaterEqual(sum(slept), 5.9, slept)
+        self.assertLessEqual(sum(slept), 6.1, slept)
 
     def test_41_backoff_off_by_default_means_no_wait(self):
         """**负例**：跑批册**缺省无退避开关** ⇒ 零退避（旧路径逐字节不变）。
