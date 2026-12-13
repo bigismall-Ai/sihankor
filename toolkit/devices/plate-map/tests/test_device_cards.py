@@ -53,6 +53,44 @@ class DeviceCardGateTest(unittest.TestCase):
                             dc.FIX_REGISTRY, baseline_path=dc.BASELINE_FIXTURE)
         self.assertIn("card_not_admissible", " ".join(result["problems"]))
 
+    def test_new_cli_outside_device_face_is_not_a_device(self):
+        """设备面外的新登记行（如 py/ 常驻件）不是设备：本门不管，不判 new_device_without_card。
+
+        R40-G3b 口径：裁定要求 py/ 下带 __main__ 的新脚本必须上命令行册，与「新登记 CLI
+        的 path 必须在设备面」直接冲突；设备面外的行交给 guide --check 的册盘对表管。
+        """
+        owner = dc._mk_card("alpha", [("x", "cli-text@1")])
+        files = dc._scenario(
+            {"alpha": owner},
+            entries=[("alpha", dc._j("devs", "alpha", "src", "alpha.py")),
+                     ("desk-gateway", dc._j("py", "desk_gateway.py"))])
+        head_files = dc._scenario(
+            {"alpha": owner},
+            entries=[("alpha", dc._j("devs", "alpha", "src", "alpha.py"))])
+        result = dc.analyse(dc.DictTree(files), dc.FIX_DEVICES, dc.FIX_TYPES,
+                            dc.FIX_REGISTRY, head_tree=dc.DictTree(head_files),
+                            staged=True, baseline_path=dc.BASELINE_FIXTURE,
+                            keys_rel=dc.FIX_KEYS)
+        self.assertEqual(result["problems"], [])
+        self.assertNotIn("new_device_without_card", " ".join(result["problems"]))
+
+    def test_new_cli_inside_device_face_still_needs_card(self):
+        """设备面内新登记行指向无卡设备：牙还在，仍判 new_device_without_card。"""
+        owner = dc._mk_card("alpha", [("x", "cli-text@1")])
+        files = dc._scenario(
+            {"alpha": owner},
+            entries=[("alpha", dc._j("devs", "alpha", "src", "alpha.py")),
+                     ("ghost", dc._j("devs", "zz-ghost", "src", "zz.py"))])
+        files[dc._j("devs", "zz-ghost", "src", "zz.py")] = "import sys\n"
+        head_files = dc._scenario(
+            {"alpha": owner},
+            entries=[("alpha", dc._j("devs", "alpha", "src", "alpha.py"))])
+        result = dc.analyse(dc.DictTree(files), dc.FIX_DEVICES, dc.FIX_TYPES,
+                            dc.FIX_REGISTRY, head_tree=dc.DictTree(head_files),
+                            staged=True, baseline_path=dc.BASELINE_FIXTURE,
+                            keys_rel=dc.FIX_KEYS)
+        self.assertIn("new_device_without_card", " ".join(result["problems"]))
+
     def test_contract_table_rejects_lying_negative(self):
         table = ("schema = \"sih/contract-types@1\"\n"
                  "[[type]]\nid = \"x@1\"\ncn = \"x\"\nside = \"input\"\n"

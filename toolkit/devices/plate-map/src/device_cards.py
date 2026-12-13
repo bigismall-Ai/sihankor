@@ -744,6 +744,18 @@ def _cli_entries(tree, registry_rel: str) -> list[dict]:
 
 def _new_cli_problems(tree, head_tree, registry_rel: str, devices_rel: str,
                       admitted: list[str]) -> list[str]:
+    """本笔新登记的 CLI 行里，落在设备面下的那些必须有能进册的卡。
+
+    口径（R40-G3b 裁，2026-12-13）：**本门管的是设备面（``toolkit/devices/``）下的设备**
+    ——「新设备必须有能进册的卡」。设备面外的登记行不是设备，不归本门要卡：
+    它们该不该在盘、带不带 ``__main__``，由自报门 ``guide --check`` 的册盘对表管。
+    这不是放行设备，是「不是设备」。理由：已签裁定 ``core/law/rulings/cli-registry.md`` §一
+    要求「py/ 下带 ``__main__`` 的新脚本必须上命令行册」（如 py/desk_gateway.py、
+    py/ledger_page_root.py），设备面外要求建卡与之直接冲突；命令行册上本就有四行
+    path 在设备面（ledger-launch／runtime／bench／bench-report／handbook），
+    只因「老行不查」才没红——新行同样不查，口径一致。
+    设备面内但该设备进不了册的，照旧判红（新设备必须有能进册的卡）。
+    """
     now = _cli_entries(tree, registry_rel)
     before = {(str(r.get("name")), str(r.get("path"))) for r in _cli_entries(head_tree, registry_rel)}
     problems: list[str] = []
@@ -753,8 +765,7 @@ def _new_cli_problems(tree, head_tree, registry_rel: str, devices_rel: str,
             continue
         path = str(row.get("path") or "")
         if not path.startswith(prefix):
-            problems.append(
-                f"new_device_without_card: 本笔新登记 CLI「{row.get('name')}」的 path 不在设备面（{path}）")
+            # 设备面外的登记行不是设备：不归本门要卡（册盘对表归 guide --check）。
             continue
         dev = path[len(prefix):].split("/", 1)[0]
         if dev not in admitted:
