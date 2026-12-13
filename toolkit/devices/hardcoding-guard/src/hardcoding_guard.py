@@ -229,7 +229,7 @@ EXEMPTIONS: tuple[dict, ...] = (
     {"file": "engine/runtime/sihruntime/budget_policy.py", "lines": [31, 37], "class": "segment_rebuild",
      "reason": "纯标准库件自定位上溯（导入期只靠 __file__ 往上找 core/law，无唤醒面；引唤醒面即改行为）——"
                "裁定第一节第四条②「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
-    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2456, 2469], "class": "segment_rebuild",
+    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2458, 2471], "class": "segment_rebuild",
      "reason": "同上：纯标准库件自定位上溯（seat_policy 读法源前的仓根查找，无唤醒面）——裁定第一节第四条②；"
                "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
     {"file": "engine/runtime/bench/swebench/ingest_bank.py", "lines": [47], "class": "level_count",
