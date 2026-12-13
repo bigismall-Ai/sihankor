@@ -1273,6 +1273,106 @@ class TextSinkBindingTest(unittest.TestCase):
 
 
 
+class CleanFileTest(unittest.TestCase):
+    """R40-G3 笔一：「干净件」判法——件内出现任一动态写法，整件不算有打印位／文案位。
+
+    十二条用例即复验报告 R40-v6b 的十二条旁路探针（旧判法全「不计」，本笔全应收成「计」），
+    另加两条：件内无关的 ``globals()``／``setattr(...)`` 也把整件的打印位／文案位判掉。
+    每条「计」用例都在报告里做过反转实验（把动态写法拿掉确认变「不计」，再还原）。
+    """
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def _pl(self, src: str) -> int:
+        return _counts(src, self.ctx).get("position_literal", 0)
+
+    def test_bypass01_import_builtins_as_alias(self):
+        """①``import builtins as b; b.print = open`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("import builtins as b\nb.print = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass02_builtins_dunder_name(self):
+        """②``__builtins__['print'] = open`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("__builtins__['print'] = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass03_exec_rebind(self):
+        """③``exec("print = open")`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl('exec("print = open")\nprint(\'core/law/x.toml\')\n'), 1)
+
+    def test_bypass04_globals_update(self):
+        """④``globals().update({...})`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("globals().update({'print': open})\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass05_setattr_builtins_dunder(self):
+        """⑤``setattr(__builtins__, ...)`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("setattr(__builtins__, 'print', open)\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass06_vars_builtins_subscript(self):
+        """⑥``vars(__builtins__)[...] =`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("vars(__builtins__)['print'] = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass07_match_capture_print(self):
+        """⑦``match v: case print:`` → 计（``match`` 语句出现即算）。"""
+        src = "match v:\n    case print:\n        print('core/law/x.toml')\n"
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_bypass08_import_builtins_alias_setattr(self):
+        """⑧``import builtins as B`` + ``setattr(B, ...)`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("import builtins as B\nsetattr(B, 'print', open)\n"
+                     "print('core/law/x.toml')\n"), 1)
+
+    def test_bypass09_sys_modules_builtins(self):
+        """⑨``sys.modules['builtins'].print =`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("import sys\nsys.modules['builtins'].print = open\n"
+                     "print('core/law/x.toml')\n"), 1)
+
+    def test_bypass10_locals_subscript(self):
+        """⑩``locals()['print'] =`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("locals()['print'] = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_bypass11_builtins_dict_subscript(self):
+        """⑪``builtins.__dict__['print'] =`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("import builtins\nbuiltins.__dict__['print'] = open\n"
+                     "print('core/law/x.toml')\n"), 1)
+
+    def test_bypass12_vars_globals_subscript(self):
+        """⑫``vars(globals())[...] =`` → 计。"""
+        self.assertGreaterEqual(
+            self._pl("vars(globals())['print'] = open\nprint('core/law/x.toml')\n"), 1)
+
+    def test_unrelated_globals_kills_print_sink(self):
+        """新例一：件内别处有一个与打印无关的 ``globals()`` → 同件的 ``print`` 也照计。"""
+        src = "print('core/law/x.toml')\n\n\ndef f():\n    return globals()\n"
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_unrelated_setattr_kills_text_sink(self):
+        """新例二：件内有一个无关的 ``setattr(...)`` → 同件的 ``help=`` 文案位也照计。"""
+        src = ("import argparse\n"
+               "p = argparse.ArgumentParser()\n"
+               "p.add_argument('--x', help='core/law/x.toml')\n"
+               "setattr(p, 'y', 1)\n")
+        self.assertGreaterEqual(self._pl(src), 1)
+
+    def test_clean_file_keeps_sinks(self):
+        """对照：干净件里的 ``print``／``help=`` 照旧不计（判法没放宽也没误伤）。"""
+        self.assertEqual(self._pl("print('core/law/x.toml')\n"), 0)
+        help_src = ("import argparse\n"
+                    "p = argparse.ArgumentParser()\n"
+                    "p.add_argument('--x', help='core/law/x.toml')\n")
+        self.assertEqual(self._pl(help_src), 0)
+
+
 class ExemptionLiteralPinTest(unittest.TestCase):
     """R40-G2 笔二：逐行豁免钉字面——「件＋类＋行号＋字面」四样都对才豁免。
 

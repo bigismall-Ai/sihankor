@@ -857,6 +857,15 @@ _TEXT_KW_NAMES = ("add_argument", "ArgumentParser")
 _BIND_SYS_IMPORT = "sys-import"
 _BIND_ARGPARSE = "argparse"
 _BIND_OTHER = "other"
+#: 「干净件」判法（R40-G3 笔一）：件内出现任一动态写法，整件不算有打印位／文案位。
+#: 逐条堵旁路是堵不完的（别名、字典形、``exec`` 全认不出），故反过来判——只认写法。
+_DYNAMIC_CALL_NAMES = frozenset({
+    "exec", "eval", "compile", "globals", "locals", "vars",
+    "setattr", "delattr", "__import__",
+})
+_DYNAMIC_NAMES = frozenset({"builtins", "__builtins__", "importlib"})
+_DYNAMIC_STMT_NODES = (ast.Delete, ast.Global, ast.Nonlocal) + (
+    (ast.Match,) if hasattr(ast, "Match") else ())
 
 
 class _Scope:
@@ -982,37 +991,48 @@ def _assign_targets(node) -> list:
     return [node.target]
 
 
-def _dynamic_rebind(tree) -> bool:
-    """给内建名字动态改绑的写法：``globals()[…] = …``／``setattr(globals(), …)``／
-    ``setattr(builtins, …)``／``builtins.print = …``（整件不算有打印位）。"""
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
-            for target in _assign_targets(node):
-                if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Call) \
-                        and isinstance(target.value.func, ast.Name) \
-                        and target.value.func.id == "globals":
-                    return True
-                if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name) \
-                        and target.value.id == "builtins":
-                    return True
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                and node.func.id == "setattr" and node.args:
-            head = node.args[0]
-            if isinstance(head, ast.Name) and head.id == "builtins":
-                return True
-            if isinstance(head, ast.Call) and isinstance(head.func, ast.Name) \
-                    and head.func.id == "globals":
-                return True
-    return False
+def _unclean_file(tree) -> bool:
+    """「干净件」判法（R40-G3 笔一）：件内出现下列**任一**写法，整件不算有打印位、也不算有文案位。
 
+    逐个堵旁路堵不完（别名、字典形、``exec`` 一律认不出），故反过来判：只认写法、不看内容。
+    上一单的 ``_dynamic_rebind``／``_stdout_stderr_assigned`` 并入本判断（只收紧）：
 
-def _stdout_stderr_assigned(tree) -> bool:
-    """件内给 ``sys.stdout``／``sys.stderr`` 赋过值（该件的 ``sys.*.write`` 不算汇点）。"""
+    ① 裸名字调用 ``exec``／``eval``／``compile``／``globals``／``locals``／``vars``／
+       ``setattr``／``delattr``／``__import__``（带对象前缀的属性调用本来就不算汇点，不管）；
+    ② 件内任何地方出现名字或属性 ``builtins``／``__builtins__``／``importlib``
+       （含 ``import builtins``／``from builtins import …`` 这类导入面）；
+    ③ 属性链里出现 ``sys.modules``；
+    ④ ``del`` 语句、``match`` 语句、``global`` 语句、``nonlocal`` 语句（出现即算，不看内容）；
+    ⑤ 对 ``sys.stdout``／``sys.stderr`` 的赋值（含 ``del`` 目标上的写入面）。
+    """
     for node in ast.walk(tree):
-        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign)):
-            for target in _assign_targets(node):
-                if isinstance(target, ast.Attribute) and target.attr in ("stdout", "stderr") \
-                        and isinstance(target.value, ast.Name) and target.value.id == "sys":
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in _DYNAMIC_CALL_NAMES:
+            return True
+        if isinstance(node, ast.Name) and node.id in _DYNAMIC_NAMES:
+            return True
+        if isinstance(node, ast.Attribute):
+            if node.attr in _DYNAMIC_NAMES:
+                return True
+            if node.attr == "modules" and isinstance(node.value, ast.Name) \
+                    and node.value.id == "sys":
+                return True
+            if node.attr in ("stdout", "stderr") \
+                    and isinstance(node.value, ast.Name) and node.value.id == "sys" \
+                    and not isinstance(node.ctx, ast.Load):
+                return True
+        if isinstance(node, _DYNAMIC_STMT_NODES):
+            return True
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name.split(".")[0] in _DYNAMIC_NAMES \
+                        or (alias.asname or "") in _DYNAMIC_NAMES:
+                    return True
+        elif isinstance(node, ast.ImportFrom):
+            if node.module and node.module.split(".")[0] in _DYNAMIC_NAMES:
+                return True
+            for alias in node.names:
+                if alias.name in _DYNAMIC_NAMES or (alias.asname or "") in _DYNAMIC_NAMES:
                     return True
     return False
 
@@ -1028,31 +1048,30 @@ def _rebound_print_names(tree) -> frozenset[str]:
 
 
 class _SinkEnv:
-    """件内绑定面：打印位／文案位**算不算汇点**（R40-G2 笔一，只收紧）。
+    """件内绑定面：打印位／文案位**算不算汇点**（R40-G2 笔一＋R40-G3 笔一，只收紧）。
 
-    三条（每条都要求「拿得准」才认汇点）：
+    三条（每条都要求「拿得准」才认汇点），且三条都先过 :func:`_unclean_file`：
 
-    * ``print_ok``：``print`` 是裸名字，且件内**没有任何别处绑定它**（:func:`_bindings`
-      覆盖的全部绑定位），且件内没有给内建名字动态改绑的写法（:func:`_dynamic_rebind`）；
-    * ``sys_ok``：``sys`` 是裸名字、由**模块级** ``import sys`` 绑定、没有别的绑定，且件内
-      没有给 ``sys.stdout``／``sys.stderr`` 赋过值；
-    * ``text_kw_ok``：件内有 argparse 的导入，且 ``add_argument``／``ArgumentParser``
-      这两个名字在件内没有 argparse 之外的绑定。
+    * ``print_ok``：件是干净件，且 ``print`` 是裸名字、件内**没有任何别处绑定它**
+      （:func:`_bindings` 覆盖的全部绑定位）；
+    * ``sys_ok``：件是干净件，且 ``sys`` 是裸名字、由**模块级** ``import sys`` 绑定、
+      没有别的绑定；
+    * ``text_kw_ok``：件是干净件，且有 argparse 的导入，且 ``add_argument``／
+      ``ArgumentParser`` 这两个名字在件内没有 argparse 之外的绑定。
     """
 
     def __init__(self, tree) -> None:
         binds = _bindings(tree)
-        dynamic = _dynamic_rebind(tree)
-        self.print_ok = not any(name == "print" for name, _ in binds) and not dynamic
+        unclean = _unclean_file(tree)
+        self.print_ok = not any(name == "print" for name, _ in binds) and not unclean
         sys_origins = [origin for name, origin in binds if name == "sys"]
-        self.sys_ok = (not dynamic
+        self.sys_ok = (not unclean
                        and _BIND_SYS_IMPORT in sys_origins
-                       and all(origin == _BIND_SYS_IMPORT for origin in sys_origins)
-                       and not _stdout_stderr_assigned(tree))
+                       and all(origin == _BIND_SYS_IMPORT for origin in sys_origins))
         has_argparse_import = any(origin == _BIND_ARGPARSE for _, origin in binds)
         stray = any(name in _TEXT_KW_NAMES and origin != _BIND_ARGPARSE
                     for name, origin in binds)
-        self.text_kw_ok = has_argparse_import and not stray
+        self.text_kw_ok = has_argparse_import and not stray and not unclean
 
     def print_sink(self, call: ast.Call) -> bool:
         """``print(...)``／``sys.stdout.write(...)``／``sys.stderr.write(...)`` 算不算打印位。"""
