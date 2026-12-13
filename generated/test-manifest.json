@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "9f4e7e0f8ecc571f6151263ce567b34ddcc0dd58b9ab464ac01742a5627dbddc",
-  "count": 431,
+  "owner_table_sha256": "e23de4b94e6c730bd69ec42e7bc71f3fd66fda721d622b4b814d5e2aca170634",
+  "count": 432,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -435,7 +435,8 @@
     "toolkit/devices/model-check/tests/test_model_check.py",
     "tests/runtime/test_page_ledger_cutover.py",
     "toolkit/devices/certificates/tests/test_certificates.py",
-    "toolkit/devices/chat/tests/test_budget_policy.py"
+    "toolkit/devices/chat/tests/test_budget_policy.py",
+    "toolkit/devices/context-assembler/tests/test_context_assembler.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3040,6 +3041,12 @@
     },
     "toolkit/devices/chat/tests/test_budget_policy.py": {
       "owner": "toolkit/devices/chat/src/budget_policy.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/context-assembler/tests/test_context_assembler.py": {
+      "owner": "toolkit/devices/context-assembler/src/context_assembler.py",
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"

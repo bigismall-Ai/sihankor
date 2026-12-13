@@ -14,7 +14,6 @@ cardless = []
 "chat-proposer" = "卡上没有 entrypoints（无从核代码）"
 "claim-checks" = "卡上没有 entrypoints（无从核代码）"
 "code-index" = "卡上没有 entrypoints（无从核代码）"
-"context-assembler" = "本设备 tests 目录为空或不在树里：toolkit/devices/context-assembler/tests"
 "coverage" = "本设备 tests 目录为空或不在树里：toolkit/devices/coverage/tests"
 "eyes" = "卡上没有 entrypoints（无从核代码）"
 "failure-set" = "卡上没有 entrypoints（无从核代码）"
