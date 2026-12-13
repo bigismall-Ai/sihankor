@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "a1042b496f3eadf843bed87124950373418e64bea572f9d43907f8c1f5343fbe",
+  "owner_table_sha256": "1c29d88dbe408301ab824b984d03dc0bf388dd5a9b2a3876dc20d9dd11cf0db2",
   "count": 434,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
