@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import desk_wake as _wake
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -187,8 +188,24 @@ def _porcelain(root: Path) -> list[str]:
 class HookAutoRefreshTest(unittest.TestCase):
     """pre-commit 手册续鲜：过期自愈随本笔、新鲜零动作、重算红拦、门红照拦。"""
 
+    def _effective_gate_body(self) -> str:
+        """生效的闸正文：pre-commit 若为转调薄壳，顺读到它转调的那一件（2026-12-13 八道判据搬进
+        gate-checks.sh，pre-commit 只剩 ``exec sh "$dir/gate-checks.sh"``）。
+
+        「薄壳转调」本身是断言：转调行被删／改指别处，读不出被转调件，测试即红。
+        """
+        hook = HOOK
+        src = hook.read_text(encoding='utf-8')
+        m = re.search(r'^\s*exec\s+sh\s+"\$dir/([^"]+)"\s*$', src, re.M)
+        self.assertIsNotNone(m, 'pre-commit 必须是转调同目录判据件的薄壳（exec sh "$dir/<件>"）')
+        target = hook.parent / m.group(1)
+        self.assertTrue(target.is_file(), f'薄壳转调的判据件不在盘：{target}')
+        return target.read_text(encoding='utf-8')
+
     def test_hook_still_runs_gates_and_refresh_is_last(self):
-        src = HOOK.read_text(encoding='utf-8')
+        # 2026-12-13 批：判据搬进同目录 gate-checks.sh，本断言改看**生效的闸正文**
+        # （薄壳转调＋被转调件）。原意不丢：既有门必须都在、手册续鲜居各门之后。
+        src = self._effective_gate_body()
         # 核签门两种起法都算在位：直驱 `python3 sih signoff check`，或经账本正门
         # `python3 sih ledger-launch --ticket <票> -- signoff check`（2026-12-12 用户裁定「挂」后
         # 钩子取页根只认法源，核签这一步改走正门）。判据仍是「核签门必须在」，不是放宽。

@@ -19,6 +19,7 @@ from __future__ import annotations
 import desk_wake as _wake
 import copy
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -409,12 +410,28 @@ class GateWiring(unittest.TestCase):
         row = next((c for c in doc['cli'] if c['name'] == 'enforcement-registry'))
         self.assertTrue(row['in_gates'], '执法登记 CLI 必须 in_gates=true')
 
+    def _effective_gate_body(self) -> str:
+        """生效的闸正文：pre-commit 若为转调薄壳，顺读到它转调的那一件（2026-12-13 八道判据抽进
+        gate-checks.sh，pre-commit 只剩 ``exec sh "$dir/gate-checks.sh"``）。
+
+        这里**同时**把「薄壳转调」当作断言：转调行被删／改指别处，本文读不出被转调件，测试即红。
+        """
+        hook = _wake.path('file_py_hooks_pre_commit')
+        src = hook.read_text(encoding='utf-8')
+        m = re.search(r'^\s*exec\s+sh\s+"\$dir/([^"]+)"\s*$', src, re.M)
+        self.assertIsNotNone(m, 'pre-commit 必须是转调同目录判据件的薄壳（exec sh "$dir/<件>"）')
+        target = hook.parent / m.group(1)
+        self.assertTrue(target.is_file(), f'薄壳转调的判据件不在盘：{target}')
+        return target.read_text(encoding='utf-8')
+
     def test_hook_checks_registry_schema(self):
         """pre-commit 钩子面必须挂登记册 staged 校验（R36-M 恢复批：钩子经总台起，
         故断言写法从旧 `enforcement_registry.py --staged` 改现行形
-        `enforcement-registry --staged`——语义不变：暂存面必须先过登记册 schema）。"""
-        src = _wake.path('file_py_hooks_pre_commit').read_text(encoding='utf-8')
-        self.assertIn('enforcement-registry --staged', src, 'pre-commit 钩子面必须挂登记册 staged 校验')
+        `enforcement-registry --staged`——语义不变：暂存面必须先过登记册 schema）。
+        2026-12-13 批判据搬进同目录 gate-checks.sh：本断言改看**生效的闸正文**（薄壳＋被转调件），
+        原来防的仍是「提交闸不查登记册 schema」——那道检查被删、或薄壳不再转调，测试都红。"""
+        body = self._effective_gate_body()
+        self.assertIn('enforcement-registry --staged', body, 'pre-commit 钩子面必须挂登记册 staged 校验')
 
     def test_ledger_path_committed(self):
         self.assertTrue(_wake.path_unchecked('gate_ledger').is_file(), '台账必须在场且进 git')

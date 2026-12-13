@@ -126,7 +126,10 @@ class Fixture:
         # 总台按调用单的 project_dir 去沙箱根找设备件（toolkit／engine 两棵树）：
         # 先摘占位（markers 已把 toolkit/devices/cli/src/sih.py 写成占位，
         # 留着会与真件撞 SameFileError），再整树拷入（symlinks=False：拷实体，不穿透真树）。
-        for _name in ('toolkit', 'engine'):
+        # py 树同法备入：aee105ed「py 面本地化」后总台/正门/页根按逻辑键 ``py_face``
+        # （current=py，base=repo）取位，位置仍是沙箱根下 ``py/``；不备这棵树，凡经总台
+        # 调起的子命令一律收「逻辑键 py_face 缺件：<沙箱根>/py」。
+        for _name in ('toolkit', 'engine', 'py'):
             _target = root / _name
             if _target.is_symlink() or _target.is_file():
                 _target.unlink()
