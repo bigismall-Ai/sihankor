@@ -59,7 +59,7 @@ import time
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'lean-sketch', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 PY = _wake.path_join('toolkit_devices', 'lean-sketch', 'src')
 MODEL = _wake.path('core_mathematical_model')

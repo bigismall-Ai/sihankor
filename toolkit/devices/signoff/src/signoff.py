@@ -110,7 +110,7 @@ import sys
 import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'signoff', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 PY = _wake.path_join('toolkit_devices', 'signoff', 'src')
 LAW = _wake.path('core_law')
@@ -731,7 +731,7 @@ def policy_face() -> dict[str, str]:
     别的文件（词册、符号表、模型书等）各有自己的信号，不冒充 policy_changed。
     """
     out: dict[str, str] = {}
-    law = ROOT / 'core' / 'law'
+    law = _wake.path('core_law')
     candidates = list(law.glob('*-policy.toml'))
     for name in ('signoff-policy.toml', 'gate-wiring.toml'):
         p = law / name
@@ -762,24 +762,24 @@ def repo_snapshot() -> dict:
         facts[fid] = {'expression': rec['expression'], 'axiom_context': sorted(rec.get('axiom_context', [])), 'derived_from': sorted(rec.get('derived_from', [])), 'identity': reg['identity'], 'tier': reg['tier'], 'label': rec.get('semantic_label', ''), 'gloss': rec.get('gloss', '')}
     axioms = {aid: a['statement'] for aid, a in tp.AXIOMS.items()}
     claims: list[dict] = []
-    claims_path = ROOT / 'core' / 'mathematical-model' / '_material' / 'claims.toml'
+    claims_path = _wake.path_join('core_mathematical_model', '_material', 'claims.toml')
     if claims_path.is_file():
         claims = tomllib.loads(claims_path.read_text(encoding='utf-8')).get('claim', [])
     term_names: set[str] = set()
     term_table: dict[str, dict] = {}
-    terms_path = ROOT / 'core' / 'law' / 'terms.toml'
+    terms_path = _wake.path_join('core_law', 'terms.toml')
     if terms_path.is_file():
         for t in tomllib.loads(terms_path.read_text(encoding='utf-8')).get('term', []):
             term_names.add(t['cn'])
             term_names.update(t.get('aliases', []))
             term_table[t['id']] = dict(t)
     symbols: dict[str, dict] = {}
-    sig_path = ROOT / 'core' / 'law' / 'signature.toml'
+    sig_path = _wake.path_join('core_law', 'signature.toml')
     if sig_path.is_file():
         for row in tomllib.loads(sig_path.read_text(encoding='utf-8')).get('symbol', []):
             symbols[row['name']] = dict(row)
     sorts: dict[str, dict] = {}
-    sorts_path = ROOT / 'core' / 'law' / 'sorts.toml'
+    sorts_path = _wake.path_join('core_law', 'sorts.toml')
     if sorts_path.is_file():
         for row in tomllib.loads(sorts_path.read_text(encoding='utf-8')).get('sort', []):
             sorts[row['name']] = dict(row)
@@ -1208,7 +1208,7 @@ def sign_d0(before: dict, after: dict, policy: dict | None=None, ledger_path: Pa
 
 def packet_store(policy: dict | None=None) -> Path:
     pol = policy if policy is not None else load_policy()
-    return ROOT / pol['packet']['store']
+    return _wake.resolve_declared(str(pol['packet']['store']))
 REBASE_DIR = _wake.path_join('core_law', 'rebases')
 _REBASE_KEYS = ('fact_id', 'old', 'new', 'reason', 'ruling')
 
@@ -3521,7 +3521,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         return got
     prod_ledger_before = (DEFAULT_LEDGER.exists(), DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b'')
     prod_store_before = _dir_digest(DEFAULT_MANDATE_PACKET_STORE, pattern='*.json')
-    model_before = _dir_digest(ROOT / 'core' / 'mathematical-model', ROOT / 'core' / 'law' / 'axioms')
+    model_before = _dir_digest(_wake.path('core_mathematical_model'), _wake.path_join('core_law', 'axioms'))
     autos = auto_tiers(pol)
     rec('现行政策 auto 档恰为 D0（判据来自政策件）', set(autos) == {'D0'}, str(sorted(autos)))
     before = repo_snapshot()
@@ -4288,7 +4288,7 @@ def _fixtures_inner(pol: dict) -> list[tuple[str, bool, str]]:
         r_self = delegated_sign(grant['packet']['packet_hash'], mid, '夹具代签者', '代签授权状', policy=pol, ledger_path=sign_led, mandate_ledger=mand_led, packet_dir=pack_store, evidence_packet_dir=ev_store, today='2026-06-01')
         rec('代签负例⑧·授权状本身永不代签（四类禁区先于范围）', r_self['decision'] == 'REFUSED' and '授权状本身' in r_self.get('reason', ''), r_self.get('reason', ''))
     prod_ledger_after = (DEFAULT_LEDGER.exists(), DEFAULT_LEDGER.read_bytes() if DEFAULT_LEDGER.exists() else b'')
-    rec('夹具不碰生产台账、生产包仓与盘上模型书（测完如初）', prod_ledger_before == prod_ledger_after and _dir_digest(DEFAULT_MANDATE_PACKET_STORE, pattern='*.json') == prod_store_before and (model_before == _dir_digest(ROOT / 'core' / 'mathematical-model', ROOT / 'core' / 'law' / 'axioms')))
+    rec('夹具不碰生产台账、生产包仓与盘上模型书（测完如初）', prod_ledger_before == prod_ledger_after and _dir_digest(DEFAULT_MANDATE_PACKET_STORE, pattern='*.json') == prod_store_before and (model_before == _dir_digest(_wake.path('core_mathematical_model'), _wake.path_join('core_law', 'axioms'))))
     return out
 
 def cmd_check() -> int:

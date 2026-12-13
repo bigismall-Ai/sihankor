@@ -136,7 +136,7 @@ def load_plates() -> dict[str, dict]:
 
 def _read_world(rel_path: str) -> dict:
     """效应件读夹具世界：只读打开（拿不到文件即报错不猜）。"""
-    p = ROOT / rel_path
+    p = _wake.resolve_declared(rel_path)
     if not p.is_file():
         raise DeviceError(f'拿不到文件：{rel_path}（铭牌 spec：报错不猜）')
     with open(p, 'rb') as f:

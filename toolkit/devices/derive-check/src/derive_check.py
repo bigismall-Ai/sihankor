@@ -38,8 +38,9 @@ import json
 import sys
 import tomllib
 from pathlib import Path
+import desk_wake as _wake
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'derive-check', 'src')))
 import tide_poc as tp  # noqa: E402  同一套 tokenizer／Parser／canonical
 import witness as wit  # noqa: E402  同一套有限模型求值原语（key／as_rat／eval_num）
 

@@ -203,7 +203,7 @@ import unicodedata
 from fractions import Fraction
 from pathlib import Path
 import chat_worker as cw
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'chat', 'src')))
 _REPO_ROOT = _wake.project_dir(Path(__file__))
 for _p in (str(_wake.path('engine_runtime')), str(_REPO_ROOT)):
     if _p not in sys.path:
@@ -1607,7 +1607,7 @@ def self_face(root: Path | None=None) -> str:
     单节截长 SELF_FACE_MAX_LINES）。AGENTS.md 不在场＝只带五步流＋一行如实记。"""
     root = Path(root) if root is not None else cw.ROOT
     lines = ['# 聊天口五步流', OPEN_NOTE, '', '# 仓自述（AGENTS.md 现读精简）']
-    agents = root / 'AGENTS.md'
+    agents = root.joinpath(_wake.rel('file_repo_agents_md'))
     if not agents.is_file():
         lines.append('（AGENTS.md 不在场——自述面只有五步流说明）')
         return '\n'.join(lines)
@@ -4470,7 +4470,7 @@ def selftest() -> int:
             rec('三席守卫·守卫拒载＝不出网（fail-closed 缺席如实·零出站调用）', '守卫拒载' in absent59 and (not seen59), f'reason={absent59!r} calls={len(seen59)}')
         finally:
             _guard59.load = _prev_load59
-    _law60 = cw.ROOT / 'core' / 'law' / 'semantic-gate.toml'
+    _law60 = _wake.path_join('core_law', 'semantic-gate.toml')
     _doc60 = tomllib.loads(_law60.read_text(encoding='utf-8'))
     _chat60 = _doc60[_doc60['gate']['chat_section']]
     _obs60 = _chat60['observe']
@@ -4576,7 +4576,7 @@ def selftest() -> int:
     _bud_exp = cw.budget_policy.chat_session_budget()
     _bud_exp_calls = int(_bud_exp['calls'])
     _bud_exp_tokens = int(_bud_exp['tokens'])
-    _bud_src = (cw.ROOT / 'core' / 'law' / 'budget-policy.toml').read_text(encoding='utf-8')
+    _bud_src = _wake.path_join('core_law', 'budget-policy.toml').read_text(encoding='utf-8')
     _bud_default = cw.SessionBudget()
     _bud_default.spend(1000)
     _bud_exp_over = _bud_exp_calls > 0 and 1 >= _bud_exp_calls or (_bud_exp_tokens > 0 and 1000 >= _bud_exp_tokens)

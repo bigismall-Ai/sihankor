@@ -100,10 +100,10 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'gates', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 GATE_FACES_PATH = _wake.path_join('core_law', 'gate-faces.toml')
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import enforcement_registry as ereg
 import desk_gateway  # noqa: E402  总台：起门设备一律经它（唤醒上下文由它现建）

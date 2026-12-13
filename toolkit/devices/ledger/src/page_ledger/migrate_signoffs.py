@@ -135,8 +135,7 @@ def _write_archive(root: Path, raw: bytes) -> tuple[Path, str]:
 
 
 # ── 批准范围（点名名单制，判据住数据件） ──────────────────────────────────
-DEFAULT_APPROVAL_SCOPE = (Path(__file__).resolve().parents[2]
-                          / "core" / "law" / "signoff-approval-scope.toml")
+DEFAULT_APPROVAL_SCOPE = _wake.path_join('core_law', 'signoff-approval-scope.toml')
 SCOPE_SCHEMA = "signoff-approval-scope-v1"
 _EV_RE = re.compile(r"ev:[0-9a-f]{16}")
 SCOPE_KEYS = frozenset({"schema", "approved_at", "approved_through_line",

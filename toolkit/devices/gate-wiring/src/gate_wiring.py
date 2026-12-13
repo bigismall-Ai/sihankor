@@ -21,11 +21,11 @@ import re
 import sys
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'gate-wiring', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 LAW_PATH = _wake.path_join('core_law', 'gate-wiring.toml')
 REGISTRY_PATH = _wake.path_join('core_law', 'enforcement-registry.toml')
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 
 def emit(status: str, detail, code: int) -> int:
@@ -90,7 +90,7 @@ def machine_nail_path(ref: str) -> str | None:
     path = ref.split('::', 1)[0].strip()
     if not path or path.startswith('/'):
         return None
-    return path if (ROOT / path).is_file() else None
+    return path if _wake.resolve_declared(path).is_file() else None
 
 def coverage_problems(wiring: dict, registry: dict, gates: list[str], cli_rows: list[dict], root: Path=ROOT) -> list[str]:
     """覆盖面机核（三关）：装载即验＋钉面在位＋执法面在位＋留红码纪律。"""

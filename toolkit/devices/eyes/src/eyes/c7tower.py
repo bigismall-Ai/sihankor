@@ -22,11 +22,11 @@ import sys
 import tomllib
 from pathlib import Path
 from . import Eye, EyeAbsent
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'eyes', 'src')))
 MAXLEN = 128
 BATCH = 16
 SPEC = 'v2:c7-negABC-static-int8:s20261019:emb-dot:maxlen=128:corpus=claims+label+gloss:join=·'
-LOCAL = _wake.project_dir(Path(__file__)) / 'eye-onnx.local.toml'
+LOCAL = _wake.path_unchecked('eye_local_darkroom')
 
 def _resolve(policy_c7: dict) -> tuple[str, str]:
     """模型件解析（三级，同 eye-llm-judge 端点口径）：env → 本机暗格 → 政策缺省。"""

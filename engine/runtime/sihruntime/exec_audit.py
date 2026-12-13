@@ -115,7 +115,7 @@ DYNAMIC_LEDGER_SITES: dict[str, set[str]] = {
 DEFAULT_SIGNERS = _wake.path_join('runtime_config', 'signers.toml')
 DEFAULT_ROSTER = _wake.path_join('runtime_config', 'control-sessions.txt')
 DEFAULT_LOCK = _wake.path_join('runtime_config', 'plates.lock.json')
-DEFAULT_FROZEN = Path(__file__).resolve().parent.parent / 'reports' / 'frozen-229.json'
+DEFAULT_FROZEN = _wake.path_join('engine_runtime', 'reports', 'frozen-229.json')
 
 def load_signers(path) -> list[str]:
     """签人册（signers.toml）：`[[signer]] name=…`。缺件＝空册＝谁签都不算。"""

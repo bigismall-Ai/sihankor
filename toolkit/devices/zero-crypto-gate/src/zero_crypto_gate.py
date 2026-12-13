@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Protocol, Sequence
+import desk_wake as _wake
 
 try:
     import tomllib
@@ -906,7 +907,7 @@ def _effective_dependency_roots(config: GateConfig) -> tuple[Path, ...]:
     roots = tuple(_resolve_path(config.repo_root, root).resolve() for root in config.dependency_roots)
     if roots:
         return roots
-    candidate = (config.repo_root / "py").resolve()
+    candidate = (config.repo_root.joinpath(_wake.rel("py_face"))).resolve()
     return (candidate,) if candidate.is_dir() else (config.repo_root.resolve(),)
 
 

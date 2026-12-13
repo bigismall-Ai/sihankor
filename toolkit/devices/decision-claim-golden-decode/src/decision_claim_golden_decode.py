@@ -42,17 +42,9 @@ SCHEMA_FILENAME = "decision_claim_v2.schema.json"
 GOLDEN_FILENAME = "decision_claim_v2.golden.json"
 CONTENT_TYPES = frozenset({"bytes", "text", "json"})
 
-#: 仓根（本件在设备面：<仓根>/toolkit/devices/<设备>/src/<本件>）。
-WORKTREE = Path(__file__).resolve().parents[4]
-WORKSPACE = WORKTREE.parent
-DEFAULT_ARTIFACTS = (
-    WORKSPACE
-    / "experiments"
-    / "rigs"
-    / "redesign-2026-12-05"
-    / "contract-rounds"
-    / "artifacts"
-)
+#: 默认 artifacts 根：本件只用标准库、不认仓内布局，故不由本件推仓根；
+#: 调用方经 ``--artifacts``／``GoldenContract.load(artifacts=...)`` 指定（必给）。
+DEFAULT_ARTIFACTS: Path | None = None
 
 NATIVE_PAGE_MAGIC = b"sihankor-event-page/v2\x00"
 PROJECTED_PAGE_MAGIC = b"sihankor-projected-event-page/v2\x00"
@@ -995,7 +987,14 @@ class GoldenContract:
         artifacts: str | Path | None = None,
         claims_root: str | Path | None = None,
     ) -> "GoldenContract":
-        base = DEFAULT_ARTIFACTS if artifacts is None else Path(artifacts)
+        if artifacts is None:
+            if DEFAULT_ARTIFACTS is None:
+                raise ContractError(
+                    "artifacts root is required (pass --artifacts / artifacts=...)"
+                )
+            base = DEFAULT_ARTIFACTS
+        else:
+            base = Path(artifacts)
         claims = Contract.load(claims_root)
         schema_dir = base / "schemas"
         schema_paths = sorted(schema_dir.glob("*.schema.json"))

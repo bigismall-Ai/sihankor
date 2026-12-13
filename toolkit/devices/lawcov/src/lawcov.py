@@ -43,9 +43,9 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'lawcov', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(ROOT.joinpath(_wake.rel('py_face'))))
 import signoff
 TOOL = 'lawcov'
 DEFAULT_BASE = '9b8b65c43a6d34cd2a06ab27126f16d33e9aeb1b'
@@ -121,7 +121,7 @@ def _pick_driver(dest: Path) -> str:
     R40-G2：判据从「有没有 ``py/boot.py``」改到唤醒件。修前 57e58f1c 一类树
     （有 ``py/boot.py``、无 ``py/desk_wake.py``）被判成现布局，启动即缺件。
     """
-    return _DRIVER if (dest / 'py' / 'desk_wake.py').is_file() else _LEGACY_DRIVER
+    return _DRIVER if (dest / _wake.rel('py_face') / 'desk_wake.py').is_file() else _LEGACY_DRIVER
 
 def _run_driver(driver: str, dest: Path, env: dict) -> tuple[bool, str]:
     """跑一次快照驱动 ⇒ (成功与否, 成功时 stdout／失败时末行错)。"""
@@ -152,7 +152,7 @@ def snapshot(rev: str) -> dict:
         dest = Path(tmp)
         _extract_tree(rev, dest)
         env = dict(os.environ)
-        env['PYTHONPATH'] = str(dest / 'py')
+        env['PYTHONPATH'] = str(dest / _wake.rel('py_face'))
         # 唤醒上下文一律现建：父进程的账本票／项目目录不许漏进临时树（否则读回真仓账册）。
         env['SIH_DESK_PROJECT_DIR'] = str(dest)
         for leaked in ('SIH_DESK_LEDGER', 'SIH_DESK_TICKET'):

@@ -42,7 +42,7 @@ import sys
 import tomllib
 from pathlib import Path
 import ledgerdb
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'enforcement-registry', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
 REGISTRY = _wake.path_join('core_law', 'enforcement-registry.toml')
 LEDGER = _wake.path('gate_ledger')

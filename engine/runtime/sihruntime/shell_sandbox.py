@@ -21,6 +21,7 @@
 """
 from __future__ import annotations
 
+import desk_wake as _wake
 import ctypes
 import os
 import platform
@@ -51,13 +52,13 @@ class SandboxError(Exception):
 def _repo_root() -> Path:
     here = Path(__file__).resolve()
     for candidate in here.parents:
-        if (candidate / "core" / "law").is_dir():
+        if candidate.joinpath(_wake.rel('core_law')).is_dir():
             return candidate
     raise SandboxError(f"找不到仓根（往上没有 core/law）：{here}")
 
 
 ROOT = _repo_root()
-POLICY_FILE = ROOT / "core" / "law" / "shell-isolation-policy.toml"
+POLICY_FILE = ROOT.joinpath(_wake.rel('core_law', 'shell-isolation-policy.toml'))
 POLICY_ENV = "SIH_SHELL_ISOLATION_POLICY"
 
 #: 册子缓存（册改即换血——按 mtime 认）。
@@ -244,7 +245,8 @@ def _law_roots(workspace: Path) -> list[Path]:
     （放宽上限、换掉禁读根），故改册／删册在沙箱内一律拒。
     """
     roots: list[Path] = []
-    for candidate in (ROOT / "core" / "law", workspace / "core" / "law"):
+    for candidate in (ROOT.joinpath(_wake.rel('core_law')),
+                      workspace.joinpath(_wake.rel('core_law'))):
         try:
             resolved = Path(candidate).resolve()
         except OSError:

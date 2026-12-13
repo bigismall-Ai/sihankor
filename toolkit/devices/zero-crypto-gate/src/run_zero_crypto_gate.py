@@ -13,6 +13,7 @@ import json
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Sequence
+import desk_wake as _wake
 
 from zero_crypto_gate import (
     GateConfigError,
@@ -22,7 +23,7 @@ from zero_crypto_gate import (
 )
 
 #: 本设备的 src 目录（三份冻结清单随件走，键表里另有三个件级键）。
-SRC_DIR = Path(__file__).resolve().parent
+SRC_DIR = _wake.path_join('zero_crypto_gate_src')
 
 
 def _print_json(payload: Any) -> None:

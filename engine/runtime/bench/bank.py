@@ -34,7 +34,7 @@ import boot  # 唯一引导件（R143.1 登记形）：根与逻辑路径的唯�
 from dataclasses import dataclass, field
 from pathlib import Path
 
-BENCH_DIR = Path(__file__).resolve().parent
+BENCH_DIR = _wake.path('runtime_bench')
 DEFAULT_BANK = _wake.path_join('bank_assets', 'bank.toml')
 
 #: 题册一件的字段闭集（记录的结构面；类别／环境形等**判据闭集**在册子里现读）。
