@@ -14,6 +14,7 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
+import desk_wake as _wake
 
 
 DECISION_CLAIM_SCHEMA = "i2-decision-claim/v2"
@@ -530,7 +531,7 @@ class DecisionClaimContract:
         cls,
         root: str | Path | None = None,
     ) -> DecisionClaimContract:
-        base = Path(__file__).resolve().parent if root is None else Path(root)
+        base = _wake.path_join('governance_replica_src', 'governance_replica') if root is None else Path(root)
         schema_path = base / SCHEMA_FILENAME
         golden_path = base / GOLDEN_FILENAME
         try:

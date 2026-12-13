@@ -31,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 from .claims import DEVICE_EVENT_REF_SCHEMA, DecisionClaimDecodeError, DeviceEventRef
-_PKG = Path(__file__).resolve().parent
+_PKG = _wake.path_join('governance_replica_src', 'governance_replica')
 sys.path.insert(0, str(_PKG.parent))
 EVENT_PAGE_V2_SCHEMA = 'i2-event-page/v2'
 EVENT_PAGE_SCHEMA_V2 = EVENT_PAGE_V2_SCHEMA
