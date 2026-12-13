@@ -97,8 +97,11 @@ class BuildAndMainTest(unittest.TestCase):
 
     def test_build_applies_both_rules(self):
         built = mrc.build_run_copy(SPEC)
+        stripped, hits = mrc.strip_temporal_wrapper(SPEC)
         self.assertEqual(mrc.module_name(SPEC), 'ClosureGate')
-        self.assertNotIn('[] (', built)
+        self.assertEqual(hits, 5)
+        self.assertNotIn('[] (', stripped)
+        self.assertFalse([ln for ln in built.splitlines() if ln.startswith('Safety == [] (')])
         self.assertIn(mrc.NOTE_BLOCK, built)
 
     def test_main_writes_and_checks_green(self):
