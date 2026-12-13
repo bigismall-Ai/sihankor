@@ -35,7 +35,7 @@ import shutil
 import sys
 import urllib.request
 from pathlib import Path
-BENCH_DIR = Path(__file__).resolve().parent
+BENCH_DIR = _wake.path('runtime_bench')
 RUNTIME = _wake.path('engine_runtime')
 REPO = _wake.project_dir(Path(__file__))
 if str(RUNTIME) not in sys.path:
