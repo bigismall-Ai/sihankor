@@ -98,6 +98,36 @@ if [ $? -ne 0 ]; then
   git diff --cached --numstat -- generated/handbook/HANDBOOK.md
 fi
 
+# AGENTS 续鲜（2026-12-13 批）：仓根 AGENTS.md 是 `sih guide --agents` 的机械投影（裁定件一改，
+# 「裁定：N 件」那行即陈旧）。--check 红且红因是「AGENTS.md 陈旧或被手改（重渲 diff 非零）」＝
+# 当场重渲并 git add 随本笔提交（自愈，不拦）；重渲失败即拦。其它红因照旧拦——只认这一种红因，
+# 重渲后若仍红（别的门面问题还在）也照旧拦，不拿续鲜代门放行。本步居各门之后，门红仍先拦。
+out6b=$(python3 sih guide --check 2>&1)
+if [ $? -ne 0 ]; then
+  case "$out6b" in
+    *"AGENTS.md 陈旧或被手改（重渲 diff 非零）"*)
+      if ! refresh=$(python3 sih guide --agents 2>&1); then
+        echo "[AGENTS 续鲜拦] AGENTS.md 陈旧且重渲失败（失败关闭）："
+        echo "$refresh" | tail -5
+        exit 1
+      fi
+      git add AGENTS.md
+      out6b=$(python3 sih guide --check 2>&1)
+      if [ $? -ne 0 ]; then
+        echo "[AGENTS 续鲜拦] 重渲后 guide --check 仍红（其它红因照旧拦）："
+        echo "$out6b" | tail -8
+        exit 1
+      fi
+      echo "[AGENTS 续鲜] AGENTS.md 已陈旧，重渲并随本笔提交。"
+    ;;
+    *)
+      echo "[guide 拦] guide --check 红（非 AGENTS 陈旧红因照旧拦）："
+      echo "$out6b" | tail -8
+      exit 1
+    ;;
+  esac
+fi
+
 # 硬编码门：暂存面对 HEAD 判——本笔新增硬编码位置串／新件有命中／同数替换任一即拦；
 # 基线件须有人签（读不到页账即红，失败关闭）。真拦态＝SIH_HARDCODING_GUARD_MODE=block。
 out7=$(SIH_HARDCODING_GUARD_MODE=block python3 sih hardcoding-guard --staged 2>&1)
@@ -125,6 +155,7 @@ $out3
 $out4
 $out5
 $out6
+$out6b
 $out7
 $out8"
 TREE=$(git write-tree) || exit 1

@@ -11,11 +11,14 @@
   ⑥ `git commit --no-verify` 一笔：无回执，dry-run 被拦；
   ⑦ 豁免：基线先有一笔无回执提交，再有一笔**加入** toolkit/devices/hookgate/hooks/pre-push 的
      提交（boundary）——这两笔及其祖先 dry-run 通过；
-  ⑧ 回执不跨树复用：过闸提交之后紧跟一笔 `--no-verify` 且树不同的提交，后者信息里不得有回执。
+  ⑧ 回执不跨树复用：过闸提交之后紧跟一笔 `--no-verify` 且树不同的提交，后者信息里不得有回执；
+  ⑨ AGENTS 陈旧自愈：guide --check 红因是「AGENTS.md 陈旧或被手改」→ 钩子当场重渲并随本笔
+     提交，提交后 guide --check 绿；
+  ⑩ guide 其它红照旧拦：非陈旧红因（以及重渲后仍存在的其它红）一样拦下提交。
 
 夹具：临时仓＋总台替身 `sih`（认 `ledger-launch --ticket … -- signoff check` 与其余各道；
-可配置某道退非零；guide 子命令按模式模拟绿／陈旧自愈／其它红）＋stub-bin 里的 `lean`／`python3`
-＋`core.hooksPath` 指真钩子目录的绝对路径。
+可配置某道在标记件在场时退非零；guide 子命令按模式模拟绿／陈旧自愈／其它红）＋stub-bin 里的
+`lean`／`python3`＋`core.hooksPath` 指真钩子目录的绝对路径。
 """
 from __future__ import annotations
 
@@ -281,6 +284,41 @@ class GateReceiptTest(unittest.TestCase):
         _git(root, 'add', 'doc.txt')
         _git(root, 'commit', '--no-verify', '-m', 'second bypass, tree differs')
         self.assertIsNone(_receipt(root), '回执不得跨树复用')
+
+    def test_agents_stale_is_healed_and_check_green(self):
+        root = _build(self, guide_mode='selfheal')
+        (root / 'doc.txt').write_text('v1\n', encoding='utf-8')
+        _git(root, 'add', 'doc.txt')
+        _git(root, 'commit', '-m', 'change with stale AGENTS')
+        m = _receipt(root)
+        self.assertIsNotNone(m, '自愈后本笔仍须过闸带回执')
+        self.assertEqual(m.group(1), _git(root, 'rev-parse', 'HEAD^{tree}').strip())
+        self.assertEqual((root / AGENTS_NAME).read_text(encoding='utf-8'), 'v0 fresh\n', '陈旧 AGENTS 应已被重渲')
+        rc, out = _run_sih(root, 'guide', '--check')
+        self.assertEqual(rc, 0, '自愈后 guide --check 应绿：' + out)
+
+    def test_guide_other_red_blocks_commit(self):
+        root = _build(self, guide_mode='other-red')
+        (root / 'doc.txt').write_text('v1\n', encoding='utf-8')
+        _git(root, 'add', 'doc.txt')
+        before = _git(root, 'rev-parse', 'HEAD').strip()
+        rc, out = _git_rc(root, 'commit', '-m', 'other red must block')
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn('guide --check 红', out)
+        self.assertEqual(_git(root, 'rev-parse', 'HEAD').strip(), before)
+        self.assertIsNone(_receipt(root))
+
+    def test_heal_then_remaining_red_blocks_commit(self):
+        root = _build(self, guide_mode='stale-other')
+        (root / 'doc.txt').write_text('v1\n', encoding='utf-8')
+        _git(root, 'add', 'doc.txt')
+        before = _git(root, 'rev-parse', 'HEAD').strip()
+        rc, out = _git_rc(root, 'commit', '-m', 'heal but other red remains')
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn('guide --check 红', out)
+        self.assertEqual((root / AGENTS_NAME).read_text(encoding='utf-8'), 'v0 fresh\n', '陈旧项仍应先重渲')
+        self.assertEqual(_git(root, 'rev-parse', 'HEAD').strip(), before)
+        self.assertIsNone(_receipt(root))
 
 
 if __name__ == '__main__':
