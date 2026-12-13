@@ -1,8 +1,7 @@
-# 设备卡草稿：chat-entry（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
-# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 设备卡：chat-entry（R40-e2 补入口批；照 card_draft 机械起草，入口按 core/law/cli-registry.toml 同名行补）
+# 键集＝architecture-prep/device-card@2 闭集；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
 # 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
-# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
-# 库件：无命令行入口（entrypoints 为空，照实）
+# 实现件真身住 toolkit/devices/chat/src（本目录只放卡与验收面）；inputs 是 chat_entry.py 的代码旗标面（device_cards.code_flags 现算）。
 schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
@@ -11,9 +10,18 @@ closed_keys = true
 device_id = "chat-entry"
 owner_context = "toolkit"
 stage = "legacy"
-responsibility = "库件：无命令行入口"
+responsibility = "人机交互入口（chat_entry）——锚点工作台＋干活循环：对话输意图→真拆解出锚点＋判同塔去重＋质检闸拒复述→工作台可改/删/加/救回→按选中规划→自动抽上下文喂 LLM 干活；实现件住 toolkit/devices/chat/src/chat_entry.py。"
 
 inputs = [
+  { name = "decomposer", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "ledger", kind = "cli-flag", required = false, contract = "cli-path-in@1" },
+  { name = "live", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "mode", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "plain", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "width", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "worker", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "workspace", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -27,20 +35,25 @@ exit_codes = [
 ]
 
 sources = [
+  { path = "toolkit/devices/chat/src/chat_entry.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
+  { name = "chat-entry", kind = "cli", path = "toolkit/devices/chat/src/chat_entry.py", invocation = "script", module = "chat_entry", pythonpath_root = "toolkit/devices/chat/src" },
 ]
 
 depends_on = [
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/chat-entry/src python3 -m unittest discover -s toolkit/devices/chat-entry/tests"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 SIH_DESK_PROJECT_DIR=. PYTHONPATH=$(python3 -c \"import sys;sys.path.insert(0,'py');import boot;print(':'.join(boot.import_surface_dirs()))\") python3 toolkit/devices/runtime-tests/src/_wake_child.py discover -s toolkit/devices/chat-entry/tests/unit -v"
 card = "toolkit/devices/chat-entry/card.toml"
 spec = "toolkit/devices/chat-entry/SPEC.md"
-src = "toolkit/devices/chat-entry/src"
+src = "toolkit/devices/chat/src"
 tests = "toolkit/devices/chat-entry/tests"
 spec_id = "SIH-SPEC-toolkit-chat-entry@draft"
 lifecycle = "source"
 compat_until = "P6"
-notes = ["起草来源：library；库件无命令行入口，责任句照实写。"]
+notes = [
+  "起草来源：library（起草时无入口）；入口按 core/law/cli-registry.toml 的「chat-entry」行补：path 与 module 照该行（chat_entry.py／chat_entry），pythonpath_root＝该件所在 src。",
+  "验收面在 tests/unit（discover 只在子目录下取件）：4 件 import 期就要唤醒上下文，故经 runtime-tests 的唤醒引导件 _wake_child.py 起，导入面由 boot.import_surface_dirs() 现算；实跑 14 例。",
+]
