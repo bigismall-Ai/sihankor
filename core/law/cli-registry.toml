@@ -723,3 +723,23 @@ entry = "main"
 usage = "硬编码拦截器（hardcoding-guard）——查新增硬编码位置串：按类逐件比计数与字面集，涨／新件命中／同数替换即红；基线件须有人签。"
 in_gates = false
 note = "R36-HG3：用户裁定「硬编码要阻塞」；G1 修两处洞（同数替换、基线更新须人签）＋G2 基线重钉并人签后挂闸。"
+
+# ——  册外 CLI 补登（R40-G3，2026-12-13）：py/ 下两件带 __main__ 的常驻件上册 ——
+
+[[cli]]
+name = "desk-gateway"
+path = "py/desk_gateway.py"
+import_name = "desk_gateway"
+entry = "main"
+usage = "desk_gateway —— 仓务总台（薄壳）：单子进、信封出；两副面孔（API／命令行）。"
+in_gates = false
+note = "R40-G3 补登：仓务总台本体（单子进、信封出；face=cli 起进程／face=api 同进程 import）；入口地基，不单独成门——登记只让册盘对表闭合，不改调用方式"
+
+[[cli]]
+name = "ledger-page-root"
+path = "py/ledger_page_root.py"
+import_name = "ledger_page_root"
+entry = "main"
+usage = "页根注入件（R126.1）——**页根的唯一出处＝法源**。"
+in_gates = false
+note = "R40-G3 补登：页根注入件（页根解析钉在 core/law/ledger-policy.toml，各入口经同一件取）；入口地基，不单独成门——登记只让册盘对表闭合，不改调用方式"
