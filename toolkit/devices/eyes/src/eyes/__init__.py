@@ -28,13 +28,13 @@ import json
 import sys
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'eyes', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
-LAW = ROOT / 'core' / 'law'
+LAW = ROOT.joinpath(_wake.rel('core_law'))
 POLICY_PATH = LAW / 'eye-policy.toml'
 PLATES_PATH = LAW / 'device-plates.toml'
 SIGNOFF_POLICY_PATH = LAW / 'signoff-policy.toml'
-FIXTURES_DIR = Path(__file__).resolve().parent / 'fixtures'
+FIXTURES_DIR = _wake.path_join('toolkit_devices', 'eyes', 'src', 'eyes', 'fixtures')
 RECORDINGS_DIR = _wake.path('file_generated_model_eye_recordings')
 ROLES = ('ranker', 'nominator')
 DETERMINISMS = ('deterministic', 'anchored')
@@ -129,7 +129,7 @@ def validate_policy(doc: dict, path: Path=POLICY_PATH) -> None:
     fs = head['frozen_set']
     if not (isinstance(fs, str) and fs and (not fs.startswith('/')) and ('..' not in fs)):
         raise EyeError(f'[policy] frozen_set 须仓内相对路径，收到 {fs!r}')
-    if not (ROOT / fs).is_file():
+    if not _wake.resolve_declared(fs).is_file():
         raise EyeError(f'冻结考题组不在场：{fs}（fail-closed，不跳过）')
     llm = doc.get('llm')
     if not isinstance(llm, dict):
@@ -384,7 +384,7 @@ def run_frozen_set(face: dict | None=None, recordings_dir: Path=RECORDINGS_DIR) 
     """
     import probe
     pol = load_policy()
-    cases = tomllib.loads((ROOT / pol['policy']['frozen_set']).read_text(encoding='utf-8')).get('case', [])
+    cases = tomllib.loads(_wake.resolve_declared(pol['policy']['frozen_set']).read_text(encoding='utf-8')).get('case', [])
     if face is None:
         face = probe.build_face()
     out: list[tuple[str, bool, str]] = []
