@@ -40,4 +40,3 @@ cardless = []
 "runtime-entry" = "卡上没有 entrypoints（无从核代码）"
 "seats" = "卡上没有 entrypoints（无从核代码）"
 "type-negatives" = "本设备 tests 目录为空或不在树里：toolkit/devices/type-negatives/tests"
-"witness" = "本设备 tests 目录为空或不在树里：toolkit/devices/witness/tests"
