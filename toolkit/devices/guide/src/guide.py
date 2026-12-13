@@ -28,9 +28,9 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(_wake.path_join('toolkit_devices', 'guide', 'src')))
 ROOT = _wake.project_dir(Path(__file__))
-sys.path.insert(0, str(ROOT / 'py'))
+sys.path.insert(0, str(_wake.path('py_face')))
 import cli_registry as cr
 import gates as gates_mod
 import certificates as cert_mod
@@ -122,7 +122,7 @@ def map_facts() -> dict:
     shared = [_wake.path('toolkit_shared')]
     runtime_root = _wake.path('engine_runtime')
     kernel_root = _wake.path('engine_kernel')
-    return {'root_dirs': dirs(ROOT), 'root_files': sorted((t.name for t in tracked if len(t.parts) == 1 and (not t.name.startswith('.')) and (t.name != AGENTS.name))), 'law_toml': files(LAW, '*.toml'), 'law_dirs': dirs(LAW), 'books': [f for f in files(MODEL, '*.toml')], 'device_count': len(device_srcs), 'device_py': py_under(device_srcs), 'shared_py': py_under(shared), 'runtime_py': py_under([runtime_root]), 'kernel_py': py_under([kernel_root]), 'generated': dirs(ROOT / 'generated')}
+    return {'root_dirs': dirs(ROOT), 'root_files': sorted((t.name for t in tracked if len(t.parts) == 1 and (not t.name.startswith('.')) and (t.name != AGENTS.name))), 'law_toml': files(LAW, '*.toml'), 'law_dirs': dirs(LAW), 'books': [f for f in files(MODEL, '*.toml')], 'device_count': len(device_srcs), 'device_py': py_under(device_srcs), 'shared_py': py_under(shared), 'runtime_py': py_under([runtime_root]), 'kernel_py': py_under([kernel_root]), 'generated': dirs(_wake.path('generated'))}
 
 def facts() -> dict:
     rows, _ = cr.load()
@@ -236,8 +236,9 @@ def disk_cli_paths() -> set[str]:
     （缺此层＝册外有 CLI 查不到，自报门瞎）。
     """
     out: set[str] = set()
-    dirs = [ROOT / 'py']
-    dirs += sorted((d for d in (ROOT / 'py').iterdir() if d.is_dir()))
+    py_dir = _wake.path('py_face')
+    dirs = [py_dir]
+    dirs += sorted((d for d in py_dir.iterdir() if d.is_dir()))
     for d in dirs:
         for f in sorted(d.glob('*.py')):
             text = f.read_text(encoding='utf-8')
@@ -294,7 +295,7 @@ def usage_problems(rows: list[dict]) -> list[str]:
     for r in rows:
         if r['scope'] != 'repo':
             continue
-        first = cr.docstring_first_line(ROOT / r['path'])
+        first = cr.docstring_first_line(declared_target(r['path']))
         if first is None:
             problems.append(f"{r['name']}：{r['path']} 无头注释——usage 无抄写源")
         elif first != r['usage']:
