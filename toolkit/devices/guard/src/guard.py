@@ -38,7 +38,7 @@ def _repo_root() -> Path:
     """仓根＝往上找带 core/law 的那层（两面副本用同一条算法，核心段逐字节相同）。"""
     here = Path(__file__).resolve()
     for candidate in here.parents:
-        if (candidate / "core" / "law").is_dir():
+        if candidate.joinpath(_wake.rel('core_law')).is_dir():
             return candidate
     raise GuardError(f"找不到仓根（往上没有 core/law）：{here}")
 
