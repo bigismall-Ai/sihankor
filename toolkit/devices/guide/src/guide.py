@@ -236,7 +236,9 @@ def disk_cli_paths() -> set[str]:
     （缺此层＝册外有 CLI 查不到，自报门瞎）。
     """
     out: set[str] = set()
-    py_dir = _wake.path('py_face')
+    # py 面：段名经键表取（_wake.rel('py_face')），基底仍走 ROOT——沙箱自测把 ROOT
+    # 换到临时仓时同一判据照扫（ROOT 是接缝，不许改成直接按键取现位）。
+    py_dir = ROOT.joinpath(_wake.rel('py_face'))
     dirs = [py_dir]
     dirs += sorted((d for d in py_dir.iterdir() if d.is_dir()))
     for d in dirs:
