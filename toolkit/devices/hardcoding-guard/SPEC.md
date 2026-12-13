@@ -144,6 +144,19 @@
 - **「接收者是唤醒面」按名认**：接收者是名字 `_wake`／`desk_wake` 的调用（仓内约定；别名的
   `import desk_wake as dw` 认不出——按 R202 的「按名认」口径，本设备只认这两个名）。
 
+### 3.3 「什么算位置」的用途判据（裁定 `core/law/rulings/hardcoding-guard-scope.md` §一）
+
+`position_literal` 与 `segment_rebuild` 只算**拿去定位仓内件**的串：做**件内**流向判定
+（函数内＋模块级常量；不跨件、不跨进程）。三条口径只放宽「不计」，**不放宽任何「计」**；
+`EXEMPTIONS` 表不因本条增减，别的类判据不动。
+
+| 口径 | 判据 | 正例 | 负例 |
+|---|---|---|---|
+| 用途（`position_literal`） | 字面或其所在变量／容器／拼接式**流到**汇点才计；汇点＝`Path(...)`、`/` 拼路径、`open`、`read_text`／`read_bytes`／`write_text`／`write_bytes`、`glob`／`rglob`／`iterdir`、`exists`／`is_file`／`is_dir`、`mkdir`／`unlink`／`rmdir`／`rename`、`shutil.*`、`os.path.*`、`sqlite3.connect`、`subprocess.*` 的 `cwd=` | `open('core/law/x.toml')`；`p = 'core/law/x.toml'` 后 `Path(p).read_text()` | `print('core/law/x.toml 找不到')`（报错文案） |
+| 判不出（`position_literal`） | 流到文本汇（`print`／日志／异常消息／断言消息）以外的、做不出结论的一律**照旧计**：传给未知函数、被 `return`、存进对象或类属性、跨函数取用、**模块级名字件内从未被读**（模块级名字可被别的件 import，件内流向判不出） | `p = 'core/law/x.toml'` 后 `run(p)`；`return 'core/law/x.toml'`；类体里 `rel = 'core/law/x.toml'`；模块级 `MSG = 'core/law/x.toml'` 件内从不读 | 函数内局部名字赋了从不读（出不了函数）＝不计 |
+| 临时目录基底（`segment_rebuild`） | `X / '段'` 里 `X` 由 `tempfile.TemporaryDirectory()`／`mkdtemp()` 派生（含 `Path(tds)` 一步包装与由它再赋值的名字）＝不计；基底是形参／属性／动态根＝判不出，照旧计 | `with TemporaryDirectory() as td:` 后 `Path(td) / 'core'`；`td = Path(mkdtemp())` 后 `td / 'core'`（均不计） | `ROOT = Path('/srv/r')` 后 `ROOT / 'core'`；形参 `def f(root): return root / 'core'`（均计） |
+| 仓外绝对路径（`position_literal`） | 字面是绝对路径、且不在仓根之下、后缀也不对上任何键 `current`／布局段的＝不计 | `open('/Users/someone/other-project/.venv/bin/python')` | `open('/srv/fixture-repo/core/law/x.toml')`（本仓根之下）；`open('/Users/…/sihankor/core/law/x.toml')`（后缀对上布局段） |
+
 ## 4. 判法二：键＋相对名的甲／乙严判（R96.2②）
 
 键＋相对名拼出来的**现位** L＝键 `current`＋相对名段；**实去** T＝键 `target`＋相对名段。

@@ -1,11 +1,13 @@
+# 语句级链接件：NPL-08（可共存；R40-L1b 批按 RUL device-identity-by-mount 甲第六节改式子）
 [statement_link]
 fact_id = "NPL-08"
 theorem = "F_NPL_08"
 proof = "core/law/axioms/NPL-08.lean"
 prelude = "core/law/axioms/models/nameplate.lean"
-formula = "coexist(i, j) ⟺ ¬dup(i, j)"
-statement = "(i j : SId) : coexist i j ↔ ¬ dup i j"
+formula = "coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)"
+statement = "(i j : SId) : coexist i j ↔ (u_admit i ∧ u_admit j) ∧ ¬ dup i j"
 symbol_map = [
   { symbol = "coexist", lean = "coexist" },
+  { symbol = "admit", lean = "u_admit" },
   { symbol = "dup", lean = "dup" },
 ]

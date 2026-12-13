@@ -1,0 +1,65 @@
+# 指纹变更申报：设备身份按挂载判（RUL device-identity-by-mount；NPL-04 一行以订正件
+# device-identity-mount-npl04-fix.md 为准）。七条正条＋两条随潮（NPL-07／NPL-09 因上游
+# NPL-02 身份变而指纹随变）。
+[[rebase]]
+fact_id = "NPL-02"
+old = "si:91a791c774c046ca"
+new = "si:53010f41ec925323"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-04"
+old = "si:72fcdcdbb3c17940"
+new = "si:112b57ada2d57130"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-05"
+old = "si:b2d2a5a96365b573"
+new = "si:22bf969ca60019b7"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-07"
+old = "si:40a2fcf3f430fb9d"
+new = "si:e480b7dddf70b41c"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-08"
+old = "si:85e3385ac7aacb2d"
+new = "si:dffbb6b79baf892f"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-09"
+old = "si:355fed9624a88dad"
+new = "si:5d9b23d2e907f468"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-10"
+old = "si:010b547e9427ede3"
+new = "si:8514bb6f6be33197"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-12"
+old = "si:2deb98a5a48fde78"
+new = "si:9413299f9849cc0b"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"
+
+[[rebase]]
+fact_id = "NPL-13"
+old = "si:3b1b223ad7762560"
+new = "si:cdd2a694f71b69b8"
+reason = "身份改按挂载判（In／Out／Acc＋admit）"
+ruling = "device-identity-by-mount"

@@ -7,11 +7,14 @@
 
   模型边界（必须先读）：
     · core/law/sorts.toml 把 id 记作不透明种类（「只拿来认，不拿来算」）。本模型把
-      「一条铭牌」实现为记录 Plate：三格即记录字段——这正是 NPL-01「铭牌三格」的
-      读法；证明的是「铭牌投影自己的字段」，不是从运行时抽取的实现。
+      「一条铭牌」实现为记录 Plate：记录字段即铭牌三格＋验收面＋挂载判据——这正是
+      NPL-01「铭牌三格」与 NPL-02／04「身份按挂载判」的读法；证明的是「铭牌投影
+      自己的字段」，不是从运行时抽取的实现。
     · canon 取其最小读法「去首尾空白」（规范形公理 AX-CANON-SUBSET 只要求 canon 是
       规范形，未钉具体算法）；因此本模型里 canon 的幂等/单射性质不外推到运行时。
-    · gate 的模型是「凡挂上门即出非空执法标记」；具体门表由运行时决定。
+    · 身份＝（In, Out, Acc）三格，取自装载时会拒载、跑批时会判红的数据位
+      （RUL device-identity-by-mount §二／§三）；admit 是「进得了册」这一前提的模型读法
+      （同 RUL §二第 3 条：进不了册的不参与判重）。
   零 import（核心档，承 RUL lean-semantic-tier §二①）。
 -/
 
@@ -33,6 +36,8 @@ structure Plate where
   spec    : SContent              -- 出处 NPL-01「铭牌：口、规格、出处」的规格格
   prov    : SContent              -- 出处 NPL-01 的出处格
   verdict : SVerdict              -- 出处 NPL-17：铭牌自带的权限判值（三档之一）
+  acc     : SContent              -- 出处 RUL device-identity-by-mount §二：验收面 Acc(d)＝设备自己那份验收
+  cardOk  : Bool                  -- 出处 RUL device-identity-by-mount §二：admit(d) 的模型位（卡在册且对得上代码）
   deriving Repr
 
 abbrev SId : Type := Plate
@@ -48,6 +53,27 @@ def plate_of (i : SId) : (SContent × SContent) × (SContent × SContent) :=
   (i.sigPair, (i.spec, i.prov))
     -- 出处 NPL-01：plate_of(i) = (sig(i), spec(i), prov(i))（元组右嵌套）。
 
+-- ── 身份三格与进册（RUL device-identity-by-mount §二） ──────────────────────
+def In (i : SId) : SContent := i.sigPair.1
+    -- 出处：signature.toml In : id -> content；RUL device-identity-by-mount §二：
+    -- In(d)＝卡上必填输入的契约名序（本模型取 sig 的第一格）。
+def Out (i : SId) : SContent := i.sigPair.2
+    -- 出处：signature.toml Out : id -> content；RUL 同上：Out(d)＝出侧（kind, contract）序。
+def u_Acc (i : SId) : SContent := i.acc
+    -- 出处：signature.toml Acc : id -> content；RUL device-identity-by-mount §二：
+    -- Acc(d)＝验收面（文件名, 内容哈希）多重集。法条符号 `Acc`，定义层避 Lean 核心名。
+def id_of (i : SId) : (SContent × SContent) × SContent := (i.sigPair, i.acc)
+    -- 出处：signature.toml id_of : id -> prod (prod content content) content；NPL-02：
+    -- id_of(d) = (In(d), Out(d), Acc(d))——身份三格，名字／说明／出处／实现路径都不进。
+def admit (i : SId) : Prop := i.cardOk = true
+    -- 出处：signature.toml admit : id；NPL-02：admit(d) ⟺ 有卡 ∧ 键集合规 ∧ 契约名全解得开
+    -- ∧ 对得上代码 ∧ 验收内容算得出（本模型取 cardOk 这一位）。
+def u_admit (i : SId) : Prop := admit i
+    -- 出处：同 admit。法条符号 `admit` 与 Lean 保留字（tactic `admit`）撞名，
+    -- 渲染层出 `u_admit`（lean-sketch 的 PRELUDE_CLASH 口径），定义层照此留一处等价名。
+def register (i : SId) : Prop := admit i
+    -- 出处：signature.toml register : id；NPL-05：进得了册才许登记。
+
 -- ── 规格规范形与解析 ────────────────────────────────────────────────────────
 def nil : SContent := []
     -- 出处：signature.toml nil : content（空内容）。
@@ -56,27 +82,23 @@ def canon (s : SContent) : SContent := ltrim (ltrim s.reverse).reverse
     -- 出处：AX-CANON-SUBSET（规范形公理）＋ py/chat_entry.py:552 canon_text 的最小读法：
     -- 去首尾空白。核心库无 String.trim，故用 List.dropWhile 显式写（零 import，核心档）。
 def parseable (s : SContent) : Prop := canon s ≠ nil
-    -- 出处 NPL-11：parseable(x) ⟺ canon(x) ≠ nil。
+    -- 出处 NPL-11：parseable(x) ⟺ canon(x) ≠ nil（只用于文本规范化，不再进身份链）。
 
 -- ── 闸与自动判定 ────────────────────────────────────────────────────────────
-def gate {α : Type} (_x : α) : SClaim := ['g', 'a', 't', 'e', 'd']
-    -- 出处：signature.toml gate : ∀ α ∈ {claim, content, set claim}. α -> claim；
-    -- 模型读法「挂上门即出非空执法标记」，具体门表不在本模型。
 def none : SClaim := []
     -- 出处：signature.toml none : claim（空判读件）。
-def auto (s : SContent) : Prop := parseable s ∧ gate s ≠ (none : SClaim)
-    -- 出处 NPL-12：auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none。
-def needs_human (i : SId) : Prop := ¬ parseable (spec i) ∨ gate (spec i) = (none : SClaim)
-    -- 出处 NPL-13「自动判不了的，交人」：把「自动判不了」按 NPL-12 的两条件读完
-    -- （读不懂 ∨ 没挂门）。与 ¬auto 等价是定理，不是定义——证明见 NPL-13。
-def human (i j : SId) : Prop := needs_human i ∨ needs_human j
-    -- 出处 NPL-10：human(i, j) ⟺ needs_human(i) ∨ needs_human(j)。
+def auto (i : SId) : Prop := admit i
+    -- 出处 NPL-12：auto(i) ⟺ admit(i)——进得了册才敢自动判（甲第六节 NPL-12 新式子）。
+def needs_human (i : SId) : Prop := ¬ admit i
+    -- 出处 NPL-13：needs_human(i) ⟺ ¬admit(i)——没挂载进不了册的交人（甲第六节 NPL-13）。
+def human (i j : SId) : Prop := ¬ admit i ∨ ¬ admit j
+    -- 出处 NPL-10：human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)（甲第六节 NPL-10 新读法）。
 
 -- ── 判重与合并 ──────────────────────────────────────────────────────────────
-def dup (i j : SId) : Prop := sig i = sig j ∧ canon (spec i) = canon (spec j)
-    -- 出处 NPL-02：dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))。
-def coexist (i j : SId) : Prop := ¬ dup i j
-    -- 出处 NPL-08：coexist(i, j) ⟺ ¬dup(i, j)。
+def dup (i j : SId) : Prop := (admit i ∧ admit j) ∧ id_of i = id_of j
+    -- 出处 NPL-02：dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)（合取左嵌套，与公式渲染同形）。
+def coexist (i j : SId) : Prop := (admit i ∧ admit j) ∧ ¬ dup i j
+    -- 出处 NPL-08：coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)（合取左嵌套，与公式渲染同形）。
 def merge (i j : SId) : Prop := dup i j
     -- 出处 NPL-09：merge(i, j) ⟺ dup(i, j)。
 def suspect (i j : SId) : Prop := sig i = sig j ∧ ¬ dup i j

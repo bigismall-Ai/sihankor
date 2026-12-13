@@ -629,6 +629,503 @@ def _wake_calls(tree) -> list:
     return out
 
 
+# ─────────────────── 用途判据（裁定 hardcoding-guard-scope §一 第一、二、三条） ───────────────────
+#
+# 只有「拿去定位仓内件」的串才算位置（`:class:`_UseFlow``）：
+#   一、一个「看着像位置」的字面，要**流到**文件访问／仓内路径构造的汇点才计
+#       （`:data:`_SINK_METHODS`` 等）；流不到的不计；判不出就照旧计（保守）。
+#   二、``X / '段'`` 的基底由 ``tempfile.TemporaryDirectory()``／``mkdtemp()`` 派生的不计
+#       ``segment_rebuild``；基底是形参／属性／动态根——判不出，照旧计。
+#   三、字面是绝对路径、且不在仓根之下（也不落在任何键 ``current`` 之下）的不计
+#       ``position_literal``。
+# 三条都只放宽「不计」，不放宽任何「计」。流向只做**件内**（函数内＋模块级常量）。
+
+#: 汇点：调用名（``Path(...)``／``open(...)``）。
+_SINK_CALL_NAMES = ("Path", "open")
+#: 汇点：方法名（接收者是什么都算——``read_text`` 之类本身就是文件访问）。
+_SINK_METHODS = ("read_text", "read_bytes", "write_text", "write_bytes",
+                 "glob", "rglob", "iterdir", "exists", "is_file", "is_dir",
+                 "mkdir", "unlink", "rmdir", "rename")
+#: 汇点：整模块调用（``shutil.*``／``os.path.*``／``sqlite3.connect``）。
+_SINK_MODULES = ("shutil",)
+#: 只转发 ``cwd=`` 的模块（``subprocess.*``）。
+_CWD_MODULES = ("subprocess",)
+#: 确定流不到文件访问的文本汇（报错文案、日志、断言消息——裁定 §一 第一条点名的几类）。
+_TEXT_CALL_NAMES = ("print", "str", "repr", "format", "len", "ValueError", "RuntimeError",
+                    "KeyError", "TypeError", "OSError", "SystemExit", "Exception",
+                    "AssertionError", "NotImplementedError")
+_TEXT_METHODS = ("debug", "info", "warning", "error", "critical", "exception",
+                 "warn", "format", "add_note")
+#: 临时目录基底（裁定 §一 第二条）。
+_TEMPDIR_FUNCS = ("TemporaryDirectory", "mkdtemp")
+
+
+class _Scope:
+    """一个件内作用域（模块／函数／类）：名字→赋值右值（可多条，机械并集）。"""
+
+    __slots__ = ("parent", "kind", "assigns", "params")
+
+    def __init__(self, parent: "_Scope | None", kind: str) -> None:
+        self.parent = parent
+        self.kind = kind
+        self.assigns: dict[str, list] = {}
+        self.params: set[str] = set()
+
+    def lookup(self, name: str) -> "_Scope | None":
+        scope: _Scope | None = self
+        while scope is not None:
+            if name in scope.assigns:
+                return scope
+            scope = scope.parent
+        return None
+
+
+def _literals_inside(node) -> set[int]:
+    """表达式里所有字符串常量的 ``id``（容器／拼接式一并收）。"""
+    return {id(sub) for sub in ast.walk(node)
+            if isinstance(sub, ast.Constant) and isinstance(sub.value, str)}
+
+
+class _UseFlow:
+    """件内流向判定：字面→汇点／文本／判不出 三态（裁定 §一 第一条）。"""
+
+    def __init__(self, tree: ast.Module) -> None:
+        self.tree = tree
+        self._scopes: dict[int, _Scope] = {}
+        self._node_scope: dict[int, _Scope] = {}
+        self._uses: list[tuple[str, _Scope, str]] = []
+        self._forced: set[int] = set()
+        self._sink: set[int] = set()
+        self.module = _Scope(None, "module")
+        self._collect_body(tree.body, self.module)
+        self._walk_body(tree.body, self.module)
+        self._counted = self._decide()
+
+    # ── 第一遍：作用域与赋值 ──────────────────────────────────────────
+    def _collect_body(self, body, scope: _Scope) -> None:
+        for stmt in body:
+            self._collect_stmt(stmt, scope)
+
+    def _collect_stmt(self, stmt, scope: _Scope) -> None:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in stmt.decorator_list:
+                self._collect_expr(dec, scope)
+            self._collect_defaults(stmt.args, scope)
+            inner = _Scope(scope, "function")
+            for arg in (stmt.args.posonlyargs + stmt.args.args + stmt.args.kwonlyargs):
+                inner.params.add(arg.arg)
+            if stmt.args.vararg:
+                inner.params.add(stmt.args.vararg.arg)
+            if stmt.args.kwarg:
+                inner.params.add(stmt.args.kwarg.arg)
+            self._scopes[id(stmt)] = inner
+            self._collect_body(stmt.body, inner)
+            return
+        if isinstance(stmt, ast.ClassDef):
+            for base in stmt.bases:
+                self._collect_expr(base, scope)
+            for dec in stmt.decorator_list:
+                self._collect_expr(dec, scope)
+            inner = _Scope(scope, "class")
+            self._scopes[id(stmt)] = inner
+            self._collect_body(stmt.body, inner)
+            return
+        if isinstance(stmt, ast.Assign):
+            self._record(stmt.targets, stmt.value, scope)
+        elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+            self._record([stmt.target], stmt.value, scope)
+        elif isinstance(stmt, ast.AugAssign):
+            self._record([stmt.target], stmt.value, scope)
+        elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+            for item in stmt.items:
+                if item.optional_vars is not None:
+                    self._record([item.optional_vars], item.context_expr, scope)
+        for child in ast.iter_child_nodes(stmt):
+            if isinstance(child, ast.stmt):
+                self._collect_stmt(child, scope)
+            elif isinstance(child, ast.expr):
+                self._collect_expr(child, scope)
+
+    def _collect_defaults(self, args: ast.arguments, scope: _Scope) -> None:
+        for default in list(args.defaults) + [d for d in args.kw_defaults if d is not None]:
+            self._collect_expr(default, scope)
+
+    def _collect_expr(self, expr, scope: _Scope) -> None:
+        if isinstance(expr, ast.Lambda):
+            for default in self._lambda_defaults(expr.args):
+                self._collect_expr(default, scope)
+            inner = _Scope(scope, "function")
+            for arg in (expr.args.posonlyargs + expr.args.args + expr.args.kwonlyargs):
+                inner.params.add(arg.arg)
+            self._scopes[id(expr)] = inner
+            self._collect_expr(expr.body, inner)
+            return
+        self._node_scope[id(expr)] = scope
+        for child in ast.iter_child_nodes(expr):
+            if isinstance(child, ast.expr):
+                self._collect_expr(child, scope)
+
+    @staticmethod
+    def _lambda_defaults(args: ast.arguments) -> list:
+        return list(args.defaults) + [d for d in args.kw_defaults if d is not None]
+
+    def _record(self, targets, value, scope: _Scope) -> None:
+        if scope.kind == "class":                   # 类属性＝存进类 → 照旧计
+            self._forced |= _literals_inside(value)
+        for target in targets:
+            if isinstance(target, ast.Name):
+                scope.assigns.setdefault(target.id, []).append(value)
+            elif isinstance(target, (ast.Tuple, ast.List)):
+                self._record(list(target.elts), value, scope)
+            else:                                   # 存进对象／类属性 → 照旧计
+                self._forced |= _literals_inside(value)
+
+    # ── 第二遍：用途（把实参按汇点／文本／判不出分三态） ────────────────
+    def _walk_body(self, body, scope: _Scope) -> None:
+        for stmt in body:
+            self._walk_stmt(stmt, scope)
+
+    def _walk_stmt(self, stmt, scope: _Scope) -> None:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in stmt.decorator_list:
+                self._walk_expr(dec, scope, "text")
+            for default in self._defaults(stmt.args):
+                self._walk_expr(default, scope, "sink")      # 形参默认值＝跨函数，照旧计
+            self._walk_body(stmt.body, self._scopes.get(id(stmt), scope))
+            return
+        if isinstance(stmt, ast.ClassDef):
+            for base in stmt.bases:
+                self._walk_expr(base, scope, "text")
+            for dec in stmt.decorator_list:
+                self._walk_expr(dec, scope, "text")
+            self._walk_body(stmt.body, self._scopes.get(id(stmt), scope))
+            return
+        if isinstance(stmt, ast.Assign):
+            if any(not isinstance(t, ast.Name) for t in stmt.targets):
+                self._walk_expr(stmt.value, scope, "sink")   # 存进对象／类属性
+            else:
+                self._walk_expr(stmt.value, scope, "defer")
+            for target in stmt.targets:                      # 容器键／属性名里的字面＝判不出
+                if not isinstance(target, ast.Name):
+                    self._walk_expr(target, scope, "unknown")
+        elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+            if isinstance(stmt.target, ast.Name):
+                self._walk_expr(stmt.value, scope, "defer")
+            else:
+                self._walk_expr(stmt.value, scope, "sink")
+        elif isinstance(stmt, ast.AugAssign):
+            self._walk_expr(stmt.value, scope, "sink")
+        elif isinstance(stmt, ast.Return) and stmt.value is not None:
+            self._walk_expr(stmt.value, scope, "sink")       # 被 return＝判不出，照旧计
+        elif isinstance(stmt, ast.Raise):
+            if stmt.exc is not None:
+                self._walk_expr(stmt.exc, scope, "text")     # 报错文案
+            if stmt.cause is not None:
+                self._walk_expr(stmt.cause, scope, "text")
+        elif isinstance(stmt, ast.Assert):
+            self._walk_expr(stmt.test, scope, "text")
+            if stmt.msg is not None:
+                self._walk_expr(stmt.msg, scope, "text")
+        elif isinstance(stmt, (ast.For, ast.AsyncFor)):
+            self._walk_expr(stmt.iter, scope, "unknown")     # 元素逃到循环变量＝判不出
+            self._walk_body(stmt.body, scope)
+            self._walk_body(stmt.orelse, scope)
+        elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+            for item in stmt.items:
+                self._walk_expr(item.context_expr, scope, "defer")
+            self._walk_body(stmt.body, scope)
+        elif isinstance(stmt, (ast.If, ast.While)):
+            self._walk_expr(stmt.test, scope, "text")
+            self._walk_body(stmt.body, scope)
+            self._walk_body(stmt.orelse, scope)
+        elif isinstance(stmt, ast.Try) or type(stmt).__name__ in ("TryStar",):
+            self._walk_body(stmt.body, scope)
+            for handler in stmt.handlers:
+                if handler.type is not None:
+                    self._walk_expr(handler.type, scope, "text")
+                self._walk_body(handler.body, scope)
+            self._walk_body(stmt.orelse, scope)
+            self._walk_body(stmt.finalbody, scope)
+        elif isinstance(stmt, ast.Match):
+            self._walk_expr(stmt.subject, scope, "text")
+            for case in stmt.cases:
+                self._walk_body(case.body, scope)
+        else:
+            for child in ast.iter_child_nodes(stmt):
+                if isinstance(child, ast.expr):
+                    self._walk_expr(child, scope, "defer")
+                elif isinstance(child, ast.stmt):
+                    self._walk_stmt(child, scope)
+
+    def _defaults(self, args: ast.arguments) -> list:
+        return list(args.defaults) + [d for d in args.kw_defaults if d is not None]
+
+    def _walk_expr(self, expr, scope: _Scope, mode: str) -> None:
+        # 模式四态：``sink``（汇点实参，计）／``unknown``（判不出，计）／
+        # ``text``（文本汇，不计）／``defer``（赋值右值——此刻不计，等名字被用到再追）。
+        if isinstance(expr, ast.Constant):
+            if mode in ("sink", "unknown") and isinstance(expr.value, str):
+                self._sink.add(id(expr))
+            return
+        if isinstance(expr, ast.Name):
+            if mode in ("sink", "unknown"):
+                self._uses.append((expr.id, scope, mode))
+            return
+        if isinstance(expr, ast.JoinedStr):
+            for value in expr.values:
+                self._walk_expr(value, scope, mode)
+            return
+        if isinstance(expr, ast.FormattedValue):
+            self._walk_expr(expr.value, scope, mode)
+            if expr.format_spec is not None:
+                self._walk_expr(expr.format_spec, scope, "text")
+            return
+        if isinstance(expr, ast.Call):
+            kind, _cwd = _classify_call(expr)
+            if kind == "sink":
+                inner = "sink"
+            elif kind == "cwd":
+                inner = "text"            # subprocess 只认 cwd=：命令实参不是位置
+            elif kind == "text":
+                # 文本汇在汇点里（如 ``X / str(名)``）仍是路径构造的一环。
+                inner = "sink" if mode == "sink" else "text"
+            else:
+                inner = "unknown"
+            for arg in expr.args:
+                self._walk_expr(arg, scope, inner)
+            for kw in expr.keywords:
+                if kind == "cwd" and kw.arg == "cwd":
+                    self._walk_expr(kw.value, scope, "sink")
+                else:
+                    self._walk_expr(kw.value, scope, inner)
+            self._walk_expr(expr.func, scope, inner)
+            return
+        if isinstance(expr, ast.BinOp) and isinstance(expr.op, ast.Div):
+            self._walk_expr(expr.left, scope, "sink")
+            self._walk_expr(expr.right, scope, "sink")
+            return
+        if isinstance(expr, ast.BinOp):
+            self._walk_expr(expr.left, scope, mode)
+            self._walk_expr(expr.right, scope, mode)
+            return
+        if isinstance(expr, ast.Compare):
+            self._walk_expr(expr.left, scope, "text")
+            for comp in expr.comparators:
+                self._walk_expr(comp, scope, "text")
+            return
+        if isinstance(expr, ast.BoolOp):
+            inner = "sink" if mode == "sink" else "text"     # ``或``的另一支可能就是路径
+            for value in expr.values:
+                self._walk_expr(value, scope, inner)
+            return
+        if isinstance(expr, ast.UnaryOp):
+            self._walk_expr(expr.operand, scope, "text")
+            return
+        if isinstance(expr, (ast.Tuple, ast.List, ast.Set)):
+            inner = mode if mode in ("sink", "defer") else "unknown"
+            for elt in expr.elts:
+                self._walk_expr(elt, scope, inner)
+            return
+        if isinstance(expr, ast.Dict):
+            inner = mode if mode in ("sink", "defer") else "unknown"
+            for key in expr.keys:
+                if key is not None:
+                    self._walk_expr(key, scope, inner)
+            for value in expr.values:
+                self._walk_expr(value, scope, inner)
+            return
+        if isinstance(expr, ast.Subscript):
+            self._walk_expr(expr.value, scope, mode)
+            # 容器键：写进容器（判不出）的键照旧计；读用／文本用不计。
+            self._walk_expr(expr.slice, scope, "unknown" if mode == "unknown" else "text")
+            return
+        if isinstance(expr, ast.Starred):
+            self._walk_expr(expr.value, scope, mode)
+            return
+        if isinstance(expr, ast.IfExp):
+            self._walk_expr(expr.test, scope, "text")
+            self._walk_expr(expr.body, scope, mode)
+            self._walk_expr(expr.orelse, scope, mode)
+            return
+        if isinstance(expr, ast.NamedExpr):
+            self._walk_expr(expr.value, scope, mode)
+            return
+        if isinstance(expr, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            for gen in expr.generators:
+                self._walk_expr(gen.iter, scope, "unknown")
+                for cond in gen.ifs:
+                    self._walk_expr(cond, scope, "text")
+            self._walk_expr(expr.elt, scope, "unknown")
+            return
+        if isinstance(expr, ast.DictComp):
+            self._walk_expr(expr.key, scope, "unknown")
+            self._walk_expr(expr.value, scope, "unknown")
+            for gen in expr.generators:
+                self._walk_expr(gen.iter, scope, "unknown")
+            return
+        if isinstance(expr, ast.Attribute):
+            # 读属性本身不构成流向：汇点里把接收者带成汇点，判不出的带成判不出，
+            # 其余（文本／待定）不下传成「计」。
+            inner = mode if mode in ("sink", "unknown", "defer") else "text"
+            self._walk_expr(expr.value, scope, inner)
+            return
+        if isinstance(expr, (ast.Yield, ast.YieldFrom, ast.Await)):
+            for child in ast.iter_child_nodes(expr):
+                if isinstance(child, ast.expr):
+                    self._walk_expr(child, scope, "sink")    # 逃出去＝判不出，照旧计
+            return
+        for child in ast.iter_child_nodes(expr):
+            if isinstance(child, ast.expr):
+                self._walk_expr(child, scope, mode)
+
+    # ── 判定 ─────────────────────────────────────────────────────────
+    def _reachable(self, node, scope: _Scope, seen: set) -> set[int]:
+        """表达式（含其变量／容器／拼接式）能带到的字符串常量。"""
+        out = _literals_inside(node)
+        for sub in ast.walk(node):
+            if isinstance(sub, ast.Name):
+                owner = scope.lookup(sub.id)
+                if owner is None:
+                    continue
+                key = (id(owner), sub.id)
+                if key in seen:
+                    continue
+                seen.add(key)
+                for value in owner.assigns[sub.id]:
+                    out |= self._reachable(value, owner, seen)
+        return out
+
+    def _read_names(self) -> set[str]:
+        """件内所有以取值方式出现的名字（`ast.Load`）＝「被读过」。"""
+        return {node.id for node in ast.walk(self.tree)
+                if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+
+    def _decide(self) -> set[int]:
+        counted = set(self._forced) | set(self._sink)
+        # 模块级名字件内从未被读＝判不出（模块级名字可被别的件 import 拿去拼路径，
+        # 件内流向做不出结论）→ 照旧计（裁定 hardcoding-guard-scope §一 第三条）。
+        # 函数内局部名字出不了函数，赋了从不读＝确定流不到汇点，维持不计。
+        read = self._read_names()
+        for name in self.module.assigns:
+            if name not in read:
+                counted |= self._reachable_name(self.module, name)
+        for name, scope, _mode in self._uses:
+            owner = scope.lookup(name)
+            if owner is None:
+                continue
+            if owner is not scope:
+                # 跨函数／跨作用域取用（含模块级常量在函数里用）＝判不出，照旧计。
+                counted |= self._reachable_name(owner, name)
+                continue
+            for value in owner.assigns[name]:
+                counted |= self._reachable(value, owner, set())
+        return counted
+
+    def _reachable_name(self, owner: _Scope, name: str) -> set[int]:
+        out: set[int] = set()
+        for value in owner.assigns.get(name, []):
+            out |= self._reachable(value, owner, {(id(owner), name)})
+        return out
+
+    # ── 对外：字面是否计 ─────────────────────────────────────────────
+    def counts(self, node) -> bool:
+        """这个字符串字面是否「流到汇点」或「判不出」（→ 计）。"""
+        return id(node) in self._counted
+
+    def tempdir_derived(self, node) -> bool:
+        """表达式是否由 ``tempfile.TemporaryDirectory()``／``mkdtemp()`` 派生（→ 不计拼段）。"""
+        scope = self._node_scope.get(id(node)) or self.module
+        return _derives_from_tempdir(node, scope, set())
+
+
+def _classify_call(call: ast.Call) -> tuple[str, bool]:
+    """调用分四态：``sink``（汇点）／``cwd``（只认 ``cwd=``）／``text``（文本汇）／``unknown``。"""
+    func = call.func
+    if isinstance(func, ast.Name):
+        if func.id in _SINK_CALL_NAMES:
+            return "sink", False
+        if func.id in _TEXT_CALL_NAMES:
+            return "text", False
+        return "unknown", False
+    if isinstance(func, ast.Attribute):
+        attr = func.attr
+        recv = func.value
+        if attr in _SINK_METHODS:
+            return "sink", False
+        if isinstance(recv, ast.Name):
+            if recv.id in _SINK_MODULES:
+                return "sink", False
+            if recv.id in _CWD_MODULES:
+                return "cwd", True
+            if recv.id == "sqlite3" and attr == "connect":
+                return "sink", False
+            if recv.id == "pathlib" and attr == "Path":
+                return "sink", False
+            if recv.id == "sys" and attr == "exit":
+                return "text", False
+        if isinstance(recv, ast.Attribute) and recv.attr == "path" \
+                and isinstance(recv.value, ast.Name) and recv.value.id == "os":
+            return "sink", False
+        if attr in _TEXT_METHODS:
+            return "text", False
+        if attr == "write" and isinstance(recv, ast.Attribute) \
+                and recv.attr in ("stderr", "stdout"):
+            return "text", False
+    return "unknown", False
+
+
+def _derives_from_tempdir(node, scope: _Scope, seen: set) -> bool:
+    """``Path(tds)``／``Path(tmp)`` 这类一步包装、以及由它再赋值的名字。"""
+    if isinstance(node, ast.Call):
+        func = node.func
+        name = func.attr if isinstance(func, ast.Attribute) else (
+            func.id if isinstance(func, ast.Name) else "")
+        if name in _TEMPDIR_FUNCS:
+            return True
+        if name in ("Path", "str") and node.args and not node.keywords:
+            return _derives_from_tempdir(node.args[0], scope, seen)
+        return False
+    if isinstance(node, ast.Name):
+        key = (id(scope), node.id)
+        if key in seen:
+            return False
+        seen.add(key)
+        owner = scope.lookup(node.id)
+        if owner is None or owner is not scope:
+            return False                          # 形参／属性／跨作用域＝判不出
+        return any(_derives_from_tempdir(value, owner, seen)
+                   for value in owner.assigns.get(node.id, []))
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
+        return _derives_from_tempdir(node.left, scope, seen)
+    if isinstance(node, ast.Attribute):
+        return False
+    return False
+
+
+def outside_repo(value: str, ctx: "Ctx") -> bool:
+    """绝对路径且不在仓根之下（也不落在任何键 ``current`` 之下）→ 不是仓内位置（§一 第三条）。"""
+    text = value.strip()
+    if not text:
+        return False
+    posix = text.replace("\\", "/")
+    if not (posix.startswith("/") or re.match(r"^[A-Za-z]:/", posix)):
+        return False
+    root_text = str(ctx.root).rstrip("/")
+    if root_text and (posix == root_text or posix.startswith(root_text + "/")):
+        return False                              # 本检出的仓根之下
+    parts = [part for part in posix.split("/") if part]
+    for start in range(len(parts)):
+        rel = "/".join(parts[start:])
+        if ctx.has_layout_prefix(rel) or ctx.has_layout_prefix(rel + "/"):
+            return False                          # 后缀对上仓内布局段（别的检出／生产路径指回仓内）
+        for row in ctx.rows.values():
+            current = str(row.get("current") or "")
+            if current and current != "." and (
+                    rel == current or rel.startswith(current.rstrip("/") + "/")):
+                return False
+    return True
+
+
 def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]]]:
     """扫一个 Python 件：``{类: [(行号, 证据)]}``。
 
@@ -653,6 +1150,14 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
     aliases = Aliases()
     aliases.collect(tree)
 
+    # 用途判据（裁定 §一 第一、二、三条）：只算「拿去定位仓内件」的串——按需现判一次。
+    flow_box: dict[str, _UseFlow] = {}
+
+    def flow() -> _UseFlow:
+        if "f" not in flow_box:
+            flow_box["f"] = _UseFlow(tree)
+        return flow_box["f"]
+
     # 唤醒面调用的字符串实参（新写法）＝不是位置字面；含「/」的另计 wake_segment_slash。
     wake_calls = _wake_calls(tree)
     wake_arg_nodes = set()
@@ -672,10 +1177,15 @@ def scan_python(rel: str, text: str, ctx: Ctx) -> dict[str, list[tuple[int, str]
             if id(node) in wake_arg_nodes:
                 continue                       # 新写法的键／片段不是位置字面
             if ctx.has_layout_prefix(value):
+                if outside_repo(value, ctx):
+                    continue                   # 仓外绝对路径不是仓内位置（§一 第三条）
+                if not flow().counts(node):
+                    continue                   # 流不到文件访问／仓内路径构造（§一 第一条）
                 add("position_literal", node.lineno, f"位置串字面量 {value!r}")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
             right = _const_str(node.right)
-            if right is not None and ctx.is_segment_token(right):
+            if right is not None and ctx.is_segment_token(right) \
+                    and not flow().tempdir_derived(node.left):
                 add("segment_rebuild", node.lineno, f"路径分段表达式 / {right!r}")
         elif isinstance(node, ast.Subscript) and isinstance(node.value, ast.Attribute) \
                 and node.value.attr == "parents":

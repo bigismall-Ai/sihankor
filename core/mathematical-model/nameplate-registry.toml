@@ -16,8 +16,8 @@ axiom_context = ["AX-HASH", "AX-ALPHA"]
 [[formula]]
 fact_id = "NPL-02"
 semantic_label = "机械判重"
-expression = "dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))"
-gloss = "同口同规格，登记即拒。"
+expression = "dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)"
+gloss = "两台都进得了册且身份三格全同，就是重复。"
 derived_from = ["NPL-01"]
 axiom_context = ["AX-HASH", "AX-ALPHA"]
 
@@ -31,15 +31,15 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "NPL-04"
 semantic_label = "合法共存"
-expression = "sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)"
-gloss = "同口不同规格，可以共存。"
+expression = "admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)"
+gloss = "两台都进册、同口，验收面不同就是合法共存。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "NPL-05"
 semantic_label = "三硬规则"
-expression = "¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))"
-gloss = "身份认规格文，不认人起的名。"
+expression = "¬admit(i) → ¬register(i) ∧ ¬auto(i)"
+gloss = "没挂载就不进册，也不自动判。"
 axiom_context = ["AX-HASH", "AX-ALPHA"]
 
 [[formula]]
@@ -60,8 +60,8 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "NPL-08"
 semantic_label = "可共存"
-expression = "coexist(i, j) ⟺ ¬dup(i, j)"
-gloss = "没被判成同一条，就能并存。"
+expression = "coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)"
+gloss = "进得了册又没判成同一条，就能并存。"
 derived_from = ["NPL-02"]
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -76,8 +76,8 @@ axiom_context = ["AX-CANON-SUBSET"]
 [[formula]]
 fact_id = "NPL-10"
 semantic_label = "人裁"
-expression = "human(i, j) ⟺ needs_human(i) ∨ needs_human(j)"
-gloss = "有一头要人看，这对就人裁。"
+expression = "human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)"
+gloss = "有一头没挂载进不了册，这对就交人。"
 derived_from = ["NPL-13"]
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -85,22 +85,22 @@ axiom_context = ["AX-CANON-SUBSET"]
 fact_id = "NPL-11"
 semantic_label = "可解析"
 expression = "parseable(x) ⟺ canon(x) ≠ nil"
-gloss = "算得出规范形，就算能解析。"
+gloss = "算得出规范形就算能解析，只做文本规范化，不再决定 human／auto／身份。"
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "NPL-12"
 semantic_label = "可自动"
-expression = "auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none"
-gloss = "读得懂、挂了门，才敢自动判。"
+expression = "auto(i) ⟺ admit(i)"
+gloss = "进得了册才敢自动判。"
 derived_from = ["NPL-11"]
 axiom_context = ["AX-CANON-SUBSET"]
 
 [[formula]]
 fact_id = "NPL-13"
-semantic_label = "退人"
-expression = "needs_human(i) ⟺ ¬auto(spec(i))"
-gloss = "自动判不了的，交人。"
+semantic_label = "未进册退人"
+expression = "needs_human(i) ⟺ ¬admit(i)"
+gloss = "没挂载进不了册的交人看。"
 derived_from = ["NPL-12"]
 axiom_context = ["AX-CANON-SUBSET"]
 
@@ -166,7 +166,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-02.lean"
 check = "formula-link --check NPL-02"
 link = "core/law/axioms/links/NPL-02.link.toml"
-hash = "sha256:8f525df20d33b94c17b4dd2fadcae580c4d08c9f92836af298799545b225b585"
+hash = "sha256:26a3c049c1c7c603235b17a1c03da57b2fcec5c68c5c280ead846b0b75f24471"
 
 [[formula_certificate]]
 fact_id = "NPL-04"
@@ -176,7 +176,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-04.lean"
 check = "formula-link --check NPL-04"
 link = "core/law/axioms/links/NPL-04.link.toml"
-hash = "sha256:7a1134ce3ae066d76584f08ba367bda58d54b595498d12139cd19ddcc722d7d3"
+hash = "sha256:633c867b78652f7385d561cd92430610ccf05aeecdb1fe03aa379d197ea487cd"
 
 [[formula_certificate]]
 fact_id = "NPL-05"
@@ -186,7 +186,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-05.lean"
 check = "formula-link --check NPL-05"
 link = "core/law/axioms/links/NPL-05.link.toml"
-hash = "sha256:95f081d6b8cfa1eeaef76471c88cdd59eb40bca654b2c167afbc142dcaed12dc"
+hash = "sha256:30ad42f9cccbb4226c024d413a106089dd5daae774ee717d640f78d7e4feae0e"
 
 [[formula_certificate]]
 fact_id = "NPL-07"
@@ -206,7 +206,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-08.lean"
 check = "formula-link --check NPL-08"
 link = "core/law/axioms/links/NPL-08.link.toml"
-hash = "sha256:95a744ae6941e303f09a0dbf9c47d3ecc301b8fe4683b3fee5d4bf9aaa3c1297"
+hash = "sha256:e1c04bac96e53001855941bf0362dfe405e859889c9f1e0a5ea3ea108959f98c"
 
 [[formula_certificate]]
 fact_id = "NPL-09"
@@ -226,7 +226,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-10.lean"
 check = "formula-link --check NPL-10"
 link = "core/law/axioms/links/NPL-10.link.toml"
-hash = "sha256:3d5b051030f0e38499becd670f5b313ac086356db24b16c28b9b85a53a4e8813"
+hash = "sha256:865365cda3833befb79860e591e2007666c67b5799c9a7f251aacbc2b76c9e6e"
 
 [[formula_certificate]]
 fact_id = "NPL-11"
@@ -246,7 +246,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-12.lean"
 check = "formula-link --check NPL-12"
 link = "core/law/axioms/links/NPL-12.link.toml"
-hash = "sha256:1f809c8a34ca79b45b454bd34f7b6d86a0b2aa3aae7d52bcb7f7e357c61df128"
+hash = "sha256:83ac93f80b24ea6402e0e945bd73eb144e66230f338ba9271cb63f9920b06c7f"
 
 [[formula_certificate]]
 fact_id = "NPL-13"
@@ -256,7 +256,7 @@ tier = "core"
 proof = "core/law/axioms/NPL-13.lean"
 check = "formula-link --check NPL-13"
 link = "core/law/axioms/links/NPL-13.link.toml"
-hash = "sha256:7f6bf1c3e1c06202a1af6e518170315dc9732033a5e482123a680a4f16724bb4"
+hash = "sha256:c2e3e230a0fd018a043e37f9caee5e52a26f6d6ef6d946ee473d181958095b16"
 
 [[formula_certificate]]
 fact_id = "NPL-14"

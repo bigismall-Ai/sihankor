@@ -1038,13 +1038,126 @@ class WakeCallTest(unittest.TestCase):
 
     def test_negative_plain_position_literal_still_counted(self):
         """负例不误伤：老写法（位置字面量）照旧计 `position_literal`。"""
-        src = "X = 'core/law/x.toml'\n"
+        src = "open('core/law/x.toml')\n"
         self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
 
     def test_negative_wake_call_with_layout_prefix_not_position_literal(self):
         """唤醒面实参即便长得像位置串，也不算位置字面（明文口径）。"""
         src = "import desk_wake as _wake\nX = _wake.path('core/law/x.toml')\n"
         self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+
+class PositionFlowTest(unittest.TestCase):
+    """裁定 §一 第一条：用途判据——流到汇点才计；流不到不计；判不出照旧计。"""
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_positive_literal_flows_to_open(self):
+        """正例：字面直接喂 ``open`` → 计（汇点实参）。"""
+        src = "open('core/law/x.toml')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_positive_variable_flows_to_path(self):
+        """正例：变量流到 ``Path(...)`` 再接读件 → 计。"""
+        src = "from pathlib import Path\np = 'core/law/x.toml'\ntext = Path(p).read_text()\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_positive_name_used_as_path_segment(self):
+        """正例：变量喂进 ``/`` 拼路径 → 计。"""
+        src = "from pathlib import Path\nseg = 'core/law/x.toml'\np = Path('.') / seg\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_message_only_not_counted(self):
+        """负例：只进 ``print`` 的报错文案 → 不计。"""
+        src = "print('core/law/x.toml 找不到')\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_unknown_module_constant_unread_still_counted(self):
+        """判不出→计：模块级常量件内从不读（可被别的件 import 拿去拼路径）→ 照旧计。"""
+        src = "MSG = 'core/law/x.toml 是散文字面'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_negative_local_unread_name_not_counted(self):
+        """负例：函数内局部名字赋了从不读（出不了函数）→ 不计。"""
+        src = "def f():\n    msg = 'core/law/x.toml 是散文字面'\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_unknown_module_constant_via_unread_alias_still_counted(self):
+        """判不出→计：模块级 ``A`` 只被 ``B = A`` 读过、``B`` 从不读 → 经 B 可达仍计。"""
+        src = "A = 'core/law/x.toml'\nB = A\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_unknown_function_still_counted(self):
+        """判不出：变量传给未知函数 → 照旧计。"""
+        src = "p = 'core/law/x.toml'\nrun(p)\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_return_value_still_counted(self):
+        """判不出：字面被 return 出去 → 照旧计。"""
+        src = "def f():\n    return 'core/law/x.toml'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_object_attribute_store_still_counted(self):
+        """判不出：字面存进对象属性 → 照旧计。"""
+        src = "class C:\n    rel = 'core/law/x.toml'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+
+class TempdirBaseTest(unittest.TestCase):
+    """裁定 §一 第二条：临时目录派生的拼段不计 ``segment_rebuild``；其余基底照旧计。"""
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+
+    def test_negative_temporary_directory_context(self):
+        """负例：``with TemporaryDirectory() as td`` 派生 → 不计。"""
+        src = ("import tempfile\nfrom pathlib import Path\n"
+               "with tempfile.TemporaryDirectory() as td:\n"
+               "    p = Path(td) / 'core'\n")
+        self.assertEqual(_counts(src, self.ctx).get("segment_rebuild", 0), 0)
+
+    def test_negative_mkdtemp_one_step_wrap(self):
+        """负例：``Path(mkdtemp())`` 一步包装再赋名 → 不计。"""
+        src = ("import tempfile\nfrom pathlib import Path\n"
+               "td = Path(tempfile.mkdtemp())\np = td / 'core'\n")
+        self.assertEqual(_counts(src, self.ctx).get("segment_rebuild", 0), 0)
+
+    def test_positive_repo_root_base(self):
+        """正例：基底不是临时目录（仓根变量）→ 照旧计。"""
+        src = "from pathlib import Path\nROOT = Path('/srv/r')\np = ROOT / 'core'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("segment_rebuild", 0), 1)
+
+    def test_positive_parameter_base(self):
+        """判不出：基底是形参 → 照旧计。"""
+        src = "def f(root):\n    return root / 'core'\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("segment_rebuild", 0), 1)
+
+
+class OutsideRepoAbsoluteTest(unittest.TestCase):
+    """裁定 §一 第三条：仓外绝对路径不计 ``position_literal``；仓内绝对路径照旧计。"""
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+        self.ctx.root = Path("/srv/fixture-repo")
+
+    def test_negative_outside_absolute(self):
+        """负例：仓根之外的绝对路径 → 不计。"""
+        src = "open('/Users/someone/other-project/.venv/bin/python')\n"
+        self.assertEqual(_counts(src, self.ctx).get("position_literal", 0), 0)
+
+    def test_positive_absolute_under_root(self):
+        """正例：绝对路径落在本仓根之下 → 照旧计。"""
+        src = "open('/srv/fixture-repo/core/law/x.toml')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
+
+    def test_positive_absolute_with_layout_suffix(self):
+        """正例：绝对路径的后缀对上仓内布局段（别的检出／生产路径） → 照旧计。"""
+        src = "open('/Users/moc/workspaces/SiAgent/sihankor/core/law/x.toml')\n"
+        self.assertGreaterEqual(_counts(src, self.ctx).get("position_literal", 0), 1)
 
 
 class PathReadRequiredWakeTest(unittest.TestCase):
@@ -1097,9 +1210,9 @@ class SameCountSwapTest(unittest.TestCase):
     命中源＝``position_literal``（布局段字面；夹具键表段＝``generated``）。
     """
 
-    A = "X = 'generated/a.json'\n"
-    B = "X = 'generated/b.json'\n"
-    AB = "X = 'generated/a.json'\nY = 'generated/b.json'\n"
+    A = "open('generated/a.json')\n"
+    B = "open('generated/b.json')\n"
+    AB = "open('generated/a.json')\nopen('generated/b.json')\n"
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp(prefix="guard-swap-"))

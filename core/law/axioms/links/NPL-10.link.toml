@@ -1,11 +1,12 @@
+# 语句级链接件：NPL-10（人裁；R40-L1b 批按 RUL device-identity-by-mount 甲第六节改读法）
 [statement_link]
 fact_id = "NPL-10"
 theorem = "F_NPL_10"
 proof = "core/law/axioms/NPL-10.lean"
 prelude = "core/law/axioms/models/nameplate.lean"
-formula = "human(i, j) ⟺ needs_human(i) ∨ needs_human(j)"
-statement = "(i j : SId) : human i j ↔ needs_human i ∨ needs_human j"
+formula = "human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)"
+statement = "(i j : SId) : human i j ↔ ¬ u_admit i ∨ ¬ u_admit j"
 symbol_map = [
   { symbol = "human", lean = "human" },
-  { symbol = "needs_human", lean = "needs_human" },
+  { symbol = "admit", lean = "u_admit" },
 ]
