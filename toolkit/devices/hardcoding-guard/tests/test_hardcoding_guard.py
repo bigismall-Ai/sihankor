@@ -1273,6 +1273,58 @@ class TextSinkBindingTest(unittest.TestCase):
 
 
 
+class ExemptionLiteralPinTest(unittest.TestCase):
+    """R40-G2 笔二：逐行豁免钉字面——「件＋类＋行号＋字面」四样都对才豁免。
+
+    实证（R40-v6）：把 ``ruling.py`` 第 36 行换成 ``open('core/law/assets.toml')`` 送判，
+    旧判法（件＋类＋行号）仍豁免——件改过之后同行换了别的位置串，就白放过去了。
+    """
+
+    FILE = "toolkit/devices/ruling/src/ruling.py"
+    LINE = 36
+    LIT = "位置串字面量 'docs/[\\\\w./-]*\\\\.md'"
+
+    def test_four_way_match_exempts(self):
+        """四样都对 → 豁免。"""
+        self.assertIsNotNone(
+            hg.exemption_reason(self.FILE, self.LINE, "position_literal", self.LIT))
+
+    def test_same_line_other_literal_counts(self):
+        """同行换字面 → 不豁免（照计）：验收方的实证。"""
+        self.assertIsNone(hg.exemption_reason(
+            self.FILE, self.LINE, "position_literal",
+            "位置串字面量 'core/law/assets.toml'"))
+
+    def test_line_drift_counts(self):
+        """行号漂了（字面还是那一个）→ 不豁免。"""
+        self.assertIsNone(hg.exemption_reason(
+            self.FILE, self.LINE + 1, "position_literal", self.LIT))
+
+    def test_class_drift_counts(self):
+        """类不对 → 不豁免。"""
+        self.assertIsNone(hg.exemption_reason(
+            self.FILE, self.LINE, "segment_rebuild", self.LIT))
+
+    def test_every_row_pins_lits_as_long_as_lines(self):
+        """逐行豁免条目的 ``lits`` 与 ``lines`` 必须等长。"""
+        for row in hg.EXEMPTIONS:
+            if row.get("lines") is None:
+                continue
+            with self.subTest(file=row["file"]):
+                self.assertEqual(len(row.get("lits") or []), len(row["lines"]))
+
+    def test_whole_file_exemption_still_by_file(self):
+        """整件豁免（无 ``lines``）照旧按件认。"""
+        self.assertIsNotNone(hg.exemption_reason(
+            "toolkit/devices/hardcoding-guard/src/hardcoding_guard.py", 1, "anything", "x"))
+
+    def test_dead_line_never_exempts(self):
+        """字面记空（该行现已无命中）的行不再豁免任何字面。"""
+        self.assertIsNone(hg.exemption_reason(
+            "toolkit/shared/pathreg/src/pathreg/__init__.py", 30, "position_literal",
+            "位置串字面量 'core/law/x.toml'"))
+
+
 class TempdirBaseTest(unittest.TestCase):
     """裁定 §一 第二条：临时目录派生的拼段不计 ``segment_rebuild``；其余基底照旧计。"""
 
