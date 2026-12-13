@@ -16,7 +16,6 @@ cardless = []
 "code-index" = "卡上没有 entrypoints（无从核代码）"
 "eyes" = "卡上没有 entrypoints（无从核代码）"
 "failure-set" = "卡上没有 entrypoints（无从核代码）"
-"formal" = "本设备 tests 目录为空或不在树里：toolkit/devices/formal/tests"
 "formula-link" = "本设备 tests 目录为空或不在树里：toolkit/devices/formula-link/tests"
 "governance-acceptance" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/governance-acceptance/tests"
 "governance-auth" = "卡上没有 entrypoints（无从核代码）"
