@@ -160,7 +160,9 @@ class SandboxE2ETests(WiringBase):
         """起被测子进程：经总台 spawn（唤醒上下文与导入面由总台给，本件不拼 PYTHONPATH）。"""
         import desk_gateway as _desk
         (self.tmp / 'home').mkdir(exist_ok=True)
-        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp), 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_OPTIONAL_LOCKS': '0'}
+        # 'PYTHONPATH': None —— 按 spawn() 调用单契约（值为 None＝删掉继承值）：沙箱导入面只许
+        # 来自沙箱，否则外层树经继承的 PYTHONPATH 会遮蔽沙箱夹具（sim- 演练身份被外层件盖住）。
+        env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(self.tmp / 'home'), 'TMPDIR': str(self.tmp), 'PYTHONDONTWRITEBYTECODE': '1', 'GIT_OPTIONAL_LOCKS': '0', 'PYTHONPATH': None}
         env.update(env_extra or {})
         spec = dict(spec)
         spec.update({'argv': list(spec.get('argv') or []), 'env': env, 'cwd': str(cwd), 'project_dir': str(cwd)})
