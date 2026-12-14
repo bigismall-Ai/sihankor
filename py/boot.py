@@ -4,7 +4,6 @@
     * :func:`repo_root` —— 一律转发 root 设备现成的 ``resolve()``（显式 > env > cwd／module marker > 失败关闭；cwd 与 module 找到不同根即红）。本件**不存** marker 组合，也不猜父目录；
     * :func:`paths` —— 返回 :class:`pathreg.Registry` 句柄（逻辑键取路径的唯一通道）；
     * :func:`tool` —— 转发 ``cli_registry.locate(name)``，按名字给命令句柄；
-    * :func:`call` —— 按名取句柄后起子进程跑该设备，回 ``{exit, stdout, stderr, last_json}``（desk 转发至此，只此一份实现）。
 
 本件唯一的字面锚是 root 设备入口路径（见 :data:`ROOT_DEVICE_ENTRY_REL` 自带 evidence）；
 共享库 pathreg 的落位只由 root 设备知道。本件**不登记**任何领域的文件名常量——
