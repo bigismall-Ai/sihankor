@@ -229,33 +229,3 @@ def tool(name: str, root=None) -> dict:
     """按名字取命令句柄 ``{name, rel, path, interpreter}``；转发 ``cli_registry.locate``。"""
     import cli_registry  # noqa: PLC0415  py 家族同目录设备，延迟导入免环
     return cli_registry.locate(name, root=root)
-
-
-def call(name: str, argv, env: dict | None = None) -> dict:
-    """按名牌跑设备：句柄决定解释器与入口，cwd＝仓根；回四格读数。
-
-    返回 ``{"exit": int, "stdout": str, "stderr": str, "last_json": dict|None}``；
-    ``last_json``＝stdout 末行可解析 JSON（解析不了则 None，调用方按契约判断）。
-    ``env`` 只并入**子进程**环境（沙箱根经环境变量给时用），句柄仍在当前进程按名取
-    （否则沙箱根下没有命令件可定位）。
-    """
-    handle = tool(name)
-    run_env = None
-    if env is not None:
-        run_env = dict(os.environ)
-        run_env.update({str(k): str(v) for k, v in env.items()})
-    proc = subprocess.run(
-        [handle["interpreter"], str(handle["path"]), *[str(a) for a in argv]],
-        cwd=str(repo_root()), env=run_env, capture_output=True, text=True)
-    last_json = None
-    for line in reversed(proc.stdout.splitlines()):
-        text = line.strip()
-        if not text:
-            continue
-        try:
-            last_json = json.loads(text)
-        except json.JSONDecodeError:
-            continue
-        break
-    return {"exit": proc.returncode, "stdout": proc.stdout,
-            "stderr": proc.stderr, "last_json": last_json}
