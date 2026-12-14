@@ -26,8 +26,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import signal
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -39,6 +41,27 @@ FACE_VALUES = ("api", "cli", "auto")
 #: 否则总台会**悄悄截住**调用方的意图（旧口径 300 就是这么截的）。
 TIMEOUT_CAP = 1800.0
 TAIL_BYTES = 2000
+
+# ---- 作业位（R40-W5-deskb 一期）----
+#
+# 总台起的每个子进程＝一个**作业**：占一个名额、登一行台账（py/desk_jobs.py）、
+# 自成进程组（``start_new_session``）、超时／掐一律按**组**杀、收尾回收整组。
+# 名额用现成件（``sihruntime.concurrency`` 的 flock 名额），泳道与工具面
+# ``invoke_device_limited``、taskbook dispatch 同一把尺（construction）。
+JOB_LANE = "construction"
+#: 继承来的名额（``lane:index:fd``）／父作业号——作业里再经总台调设备时**不重复占位**：
+#: 名额锁 fd 随 ``pass_fds`` 递下去（与 taskbook dispatch 把槽 fd 交给子进程同形）。
+JOB_ENV_SLOT = "SIH_DESK_JOB_SLOT"
+JOB_ENV_ID = "SIH_DESK_JOB_ID"
+#: 排队等位：满位不立刻拒，最短隔这么久探一次。
+SLOT_POLL_INTERVAL = 0.2
+#: 调用单没给 timeout 时的等位上限（秒；给了 timeout 就等不超过它——见 ``_wait_budget``）。
+SLOT_WAIT_DEFAULT = 60.0
+#: 掐组宽限（秒）：先 TERM，宽限后 KILL。
+KILL_GRACE = 2.0
+MSG_SLOT_REFUSED = ("名额满：泳道 %s 上限 %s 个位，等了 %ss 仍无空位——"
+                    "拒执行（排队不抢跑、不静默超限）")
+MSG_JOB_TABLE = "作业表不可用：%s"
 
 MSG_SPEC_NOT_DICT = ("调用单须为 dict（五键 tool／payload／face／registry／cli，"
                      "后三可选），实得 %s")
@@ -71,12 +94,14 @@ _VIOLATION = "violation"
 
 class DeskError(Exception):
     def __init__(self, reason: str, *, detail="", timed_out=False,
-                 stdout_tail="", stderr_tail=""):
+                 stdout_tail="", stderr_tail="", job_id="", slot=""):
         self.reason = reason
         self.detail = detail
         self.timed_out = timed_out
         self.stdout_tail = stdout_tail
         self.stderr_tail = stderr_tail
+        self.job_id = job_id
+        self.slot = slot
         super().__init__(reason)
 
 
@@ -87,7 +112,8 @@ def _tail(text: str) -> str:
 
 def _envelope(status, *, device="", route="cli", device_envelope=None,
               device_exit_code=None, detail="", reason=None, duration=0.0,
-              timed_out=False, stdout_tail="", stderr_tail="", streams=None):
+              timed_out=False, stdout_tail="", stderr_tail="", streams=None,
+              job_id=None, slot=None):
     env = {"tool": TOOL, "version": VERSION, "status": status,
            "device": device if isinstance(device, str) else "",
            "route": route if route in ("api", "cli") else "cli",
@@ -99,6 +125,9 @@ def _envelope(status, *, device="", route="cli", device_envelope=None,
     env["observe_timed_out"] = bool(timed_out)
     env["observe_stdout_tail"] = stdout_tail
     env["observe_stderr_tail"] = stderr_tail
+    if job_id:                       # 只加键：起过子进程才有作业号／名额
+        env["job_id"] = str(job_id)
+        env["slot"] = str(slot or "")
     if streams is not None:
         env["streams"] = {"stdout": str(streams[0] or ""),
                           "stderr": str(streams[1] or "")}
@@ -106,11 +135,14 @@ def _envelope(status, *, device="", route="cli", device_envelope=None,
 
 
 def _error(reason, *, device="", route="cli", duration=0.0, timed_out=False,
-           device_exit_code=None, stdout_tail="", stderr_tail="", detail=""):
+           device_exit_code=None, stdout_tail="", stderr_tail="", detail="",
+           job_id="", slot=""):
     return _envelope(_ERROR, device=device, route=route,
                      device_exit_code=device_exit_code, detail=detail,
                      reason=reason, duration=duration, timed_out=timed_out,
-                     stdout_tail=stdout_tail, stderr_tail=stderr_tail)
+                     stdout_tail=stdout_tail, stderr_tail=stderr_tail,
+                     job_id=job_id, slot=slot)
+
 
 
 def relay_exit(envelope) -> int:
@@ -328,6 +360,226 @@ _WAKE_BOOTSTRAP = (
 )
 
 
+# ---- 作业位：名额／台账／进程组／信号转发（R40-W5-deskb 一期）----
+
+
+class JobResult:
+    """一只作业跑完的读数——形状对齐 ``subprocess.CompletedProcess``，另带作业号／名额。"""
+
+    __slots__ = ("returncode", "stdout", "stderr", "job_id", "slot", "timed_out")
+
+    def __init__(self, returncode, stdout, stderr, job_id, slot, timed_out=False):
+        self.returncode = returncode
+        self.stdout = stdout
+        self.stderr = stderr
+        self.job_id = job_id
+        self.slot = slot
+        self.timed_out = timed_out
+
+
+def _jobs():
+    """作业位（同仓 py/desk_jobs.py）——台账与进程组读数都归它。"""
+    import desk_jobs  # noqa: PLC0415 与本件同级
+    return desk_jobs
+
+
+def _concurrency(project_dir):
+    """现成名额件（``sihruntime.concurrency``）：位置按导入面装配取，不复制。"""
+    _jobs()._ensure_import_surface(project_dir)
+    from sihruntime import concurrency  # noqa: PLC0415
+    return concurrency
+
+
+def _policy_path() -> Path:
+    """并发政策件位——现成件的唯一出处（自测可替身成临时政策件）。"""
+    from sihruntime import concurrency  # noqa: PLC0415
+    return Path(concurrency.POLICY)
+
+
+def _load_policy(project_dir):
+    conc = _concurrency(project_dir)
+    return conc.load_policy(_policy_path())
+
+
+def _wait_budget(limit):
+    """等位上限：调用单给了 timeout 就等不超过它；没给用缺省上限（秒）。"""
+    return SLOT_WAIT_DEFAULT if limit is None else float(limit)
+
+
+def _inherited_slot(project_dir, policy, env):
+    """继承来的名额 ``(lane, index, fd)``——作业里再经总台调设备时**不重复占位**。
+
+    认法：env 里的 ``lane:index:fd`` ＋ 该 fd 现开且 inode 正是那把槽锁文件
+    （孙进程里 fd 号可能已被复用——对不上就不认，另占位，宁可多占也不虚占）。
+    """
+    parts = str(env.get(JOB_ENV_SLOT) or "").split(":")
+    if len(parts) != 3:
+        return None
+    lane, index_text, fd_text = parts
+    try:
+        index, fd = int(index_text), int(fd_text)
+    except ValueError:
+        return None
+    root = str(policy["slots"]["root_template"]).format(lane=lane)
+    name = str(policy["slots"]["file_template"]).format(index=index)
+    try:
+        opened = os.fstat(fd)
+        locked = (Path(project_dir) / root / name).stat()
+    except OSError:
+        return None
+    if (opened.st_dev, opened.st_ino) != (locked.st_dev, locked.st_ino):
+        return None
+    return lane, index, fd
+
+
+def _acquire_slot(project_dir, limit):
+    """占一个名额：满位**排队等**（隔 ``SLOT_POLL_INTERVAL`` 探一次），等不到再拒。"""
+    conc = _concurrency(project_dir)
+    policy = _load_policy(project_dir)
+    budget = _wait_budget(limit)
+    deadline = time.monotonic() + budget
+    while True:
+        try:
+            return conc.acquire(JOB_LANE, Path(project_dir), policy), policy
+        except conc.ConcurrencyLimit:
+            if time.monotonic() >= deadline:
+                raise DeskError(MSG_SLOT_REFUSED % (
+                    JOB_LANE, policy["lanes"][JOB_LANE], round(budget, 1))) from None
+            time.sleep(SLOT_POLL_INTERVAL)
+
+
+#: 在跑作业的进程组（job_id → pgid）——信号转发只认这张表。
+_RUNNING_JOBS: dict[str, int] = {}
+_SIGNAL_HOOKED = False
+
+
+def _forward_signals(signum, _frame):
+    """总台自己收到 SIGINT／SIGTERM：先转发给在跑作业的进程组，再照缺省语义退出。"""
+    for pgid in list(_RUNNING_JOBS.values()):
+        try:
+            os.killpg(int(pgid), signum)
+        except OSError:
+            pass
+    signal.signal(signum, signal.SIG_DFL)
+    os.kill(os.getpid(), signum)
+
+
+def _install_signal_forwarders():
+    global _SIGNAL_HOOKED
+    if _SIGNAL_HOOKED or threading.current_thread() is not threading.main_thread():
+        return
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        try:
+            signal.signal(sig, _forward_signals)
+        except (ValueError, OSError):
+            return
+    _SIGNAL_HOOKED = True
+
+
+def _job_row(job_id, tool, lane, index, pid, pgid, started_at, state, exit_code,
+             killed_by, mem_free_pct, ended_at=""):
+    return {"job_id": job_id, "tool": tool, "lane": lane,
+            "slot": "%s:%d" % (lane, index), "pid": pid, "pgid": pgid,
+            "started_at": started_at, "ended_at": ended_at, "state": state,
+            "exit_code": exit_code, "killed_by": killed_by,
+            "mem_free_pct": mem_free_pct}
+
+
+def _run_job(argv, *, cwd, env, limit, project_dir, tool="", stdin=None) -> JobResult:
+    """起一只子进程＝一个作业：占名额 → 登 running → 自成进程组 → 等／掐 → 回收整组 → 登终态。
+
+    掐一律按**组**（``os.killpg``）：先 TERM、宽限后 KILL——``subprocess.run`` 的超时
+    只杀直接子进程，孙进程会成孤儿（ppid=1 仍在原组里活着），按组杀才杀得干净。
+    """
+    jobs = _jobs()
+    _surface(Path(project_dir))       # 导入面（现成件：名额／进程表都从这儿 import）
+    _wake_self(Path(project_dir))     # 唤醒上下文（名额件导入期要仓根）
+    policy = _load_policy(project_dir)
+    inherited = _inherited_slot(project_dir, policy, env)
+    slot = None
+    if inherited is not None:
+        lane, index, fd = inherited
+    else:
+        slot, policy = _acquire_slot(project_dir, limit)
+        lane, index, fd = slot.lane, slot.index, slot.fd
+    job_id = jobs.new_job_id()
+    child_env = dict(env)
+    child_env[JOB_ENV_ID] = job_id
+    child_env[JOB_ENV_SLOT] = "%s:%d:%d" % (lane, index, fd)
+    mem_free = jobs.mem_free_pct()
+    started_at = jobs.now_utc()
+    _install_signal_forwarders()
+    try:
+        proc = subprocess.Popen(argv, cwd=cwd, env=child_env,
+                                stdin=subprocess.PIPE if stdin is not None else None,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, start_new_session=True, pass_fds=(fd,))
+    except OSError as exc:
+        if slot is not None:
+            slot.release()
+        raise DeskError("起子进程失败：%s" % exc) from None
+    pgid = proc.pid            # start_new_session ⇒ 自成组长，pgid == pid
+    if slot is not None:
+        slot.detach_to_child()  # 子进程持锁 fd；父副本关掉（父退出不释放仍在跑的作业名额）
+    _RUNNING_JOBS[job_id] = pgid
+    try:
+        jobs.append(project_dir, _job_row(job_id, tool, lane, index, proc.pid, pgid,
+                                          started_at, "running", None, "", mem_free))
+    except jobs.JobTableError as exc:
+        jobs.kill_group(pgid)
+        _RUNNING_JOBS.pop(job_id, None)
+        raise DeskError(MSG_JOB_TABLE % exc) from None
+    timed_out = False
+    killed_by = ""
+    try:
+        out, err = proc.communicate(input=stdin, timeout=limit)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        killed_by = "timeout"
+        jobs.kill_group(pgid)
+        try:
+            out, err = proc.communicate(timeout=KILL_GRACE * 2)
+        except subprocess.TimeoutExpired:
+            out, err = "", ""
+    finally:
+        _RUNNING_JOBS.pop(job_id, None)
+        if not timed_out and jobs.group_alive(project_dir, pgid):
+            jobs.kill_group(pgid)      # 子进程已退、组里还剩孙进程：收尾回收整组
+            killed_by = killed_by or "reap"
+        try:
+            jobs.append(project_dir, _job_row(
+                job_id, tool, lane, index, proc.pid, pgid, started_at,
+                "killed" if (timed_out or killed_by) else "done",
+                proc.returncode, killed_by, mem_free, ended_at=jobs.now_utc()))
+        except jobs.JobTableError as exc:
+            sys.stderr.write("作业表收尾行写不上：%s\n" % exc)
+    return JobResult(proc.returncode, out or "", err or "", job_id,
+                     "%s:%d" % (lane, index), timed_out)
+
+
+def _tool_label(handle, target) -> str:
+    name = str(handle.get("name") or "").strip()
+    return name or Path(str(target)).name
+
+
+_SWEPT = False
+
+
+def _startup_sweep(project_dir) -> None:
+    """总台每次启动扫一次场：台账说 running 而 ``ps`` 里该组已无成员 → 追 ``lost`` 行。
+
+    进程内只扫一次（首单给的项目目录即扫场根）；扫不上不拦总台，如实报一行。
+    """
+    global _SWEPT
+    if _SWEPT:
+        return
+    _SWEPT = True
+    try:
+        _jobs().sweep(project_dir)
+    except Exception as exc:  # noqa: BLE001 扫场读不上＝如实报，不改总台行为
+        sys.stderr.write("启动扫场跳过：%s\n" % exc)
+
+
 def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     argv = list(cli_pkg["argv"])
     run_env = dict(os.environ)
@@ -350,16 +602,14 @@ def _call_cli(handle, cli_pkg, project_dir: Path, ledger=None):
     limit = None if timeout is None else float(timeout)
     if limit is not None and limit > TIMEOUT_CAP:
         raise DeskError(MSG_TIMEOUT_OVER_CAP % (limit, TIMEOUT_CAP))
-    try:
-        return subprocess.run([str(handle["interpreter"]), "-c", _WAKE_BOOTSTRAP,
-                               target, *argv],
-                              cwd=str(project_dir), env=run_env, capture_output=True,
-                              text=True, timeout=limit)
-    except subprocess.TimeoutExpired as exc:
-        out = exc.stdout if isinstance(exc.stdout, str) else ""
-        err = exc.stderr if isinstance(exc.stderr, str) else ""
+    res = _run_job([str(handle["interpreter"]), "-c", _WAKE_BOOTSTRAP, target, *argv],
+                   cwd=str(project_dir), env=run_env, limit=limit,
+                   project_dir=project_dir, tool=_tool_label(handle, target))
+    if res.timed_out:
         raise DeskError(MSG_TIMEOUT % limit, timed_out=True,
-                        stdout_tail=_tail(out), stderr_tail=_tail(err)) from None
+                        stdout_tail=_tail(res.stdout), stderr_tail=_tail(res.stderr),
+                        job_id=res.job_id, slot=res.slot)
+    return res
 
 
 def _validate(spec):
@@ -414,6 +664,7 @@ def _route(spec, started):
     route = "api" if face == "api" else "cli"
     streams = bool(payload.get("return_streams"))
     try:
+        _startup_sweep(project_dir)
         _surface(project_dir)
         _wake_self(project_dir)
         roster = _roster_path(spec, project_dir)
@@ -433,7 +684,8 @@ def _route(spec, started):
     except DeskError as exc:
         return _error(exc.reason, device=tool, route=route, duration=elapsed(),
                       detail=exc.detail, timed_out=exc.timed_out,
-                      stdout_tail=exc.stdout_tail, stderr_tail=exc.stderr_tail)
+                      stdout_tail=exc.stdout_tail, stderr_tail=exc.stderr_tail,
+                      job_id=exc.job_id, slot=exc.slot)
 
     stdout = proc.stdout or ""
     stderr = proc.stderr or ""
@@ -441,7 +693,8 @@ def _route(spec, started):
                      device_envelope=_last_json(stdout),
                      device_exit_code=proc.returncode,
                      stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
-                     duration=elapsed(), streams=(stdout, stderr) if streams else None)
+                     duration=elapsed(), streams=(stdout, stderr) if streams else None,
+                     job_id=getattr(proc, "job_id", ""), slot=getattr(proc, "slot", ""))
 
 
 def _last_json(text: str):
@@ -562,6 +815,7 @@ def _spawn_route(spec, started):
     if stdin is not None and not isinstance(stdin, str):
         raise DeskError(MSG_SPAWN_STDIN_BAD)
     project_dir = _spawn_project_dir(spec.get("project_dir"))
+    _startup_sweep(project_dir)
 
     if mode == "tool":
         handle = _locate(str(spec["tool"]), project_dir, None)
@@ -586,23 +840,24 @@ def _spawn_route(spec, started):
     limit = None if timeout is None else float(timeout)
     if limit is not None and limit > TIMEOUT_CAP:
         raise DeskError(MSG_TIMEOUT_OVER_CAP % (limit, TIMEOUT_CAP))
-    try:
-        proc = subprocess.run([sys.executable, "-c", _WAKE_BOOTSTRAP, target, *argv],
-                              cwd=str(cwd or project_dir), env=run_env,
-                              input=stdin, capture_output=True, text=True, timeout=limit)
-    except subprocess.TimeoutExpired as exc:
-        out = exc.stdout if isinstance(exc.stdout, str) else ""
-        err = exc.stderr if isinstance(exc.stderr, str) else ""
+    res = _run_job([sys.executable, "-c", _WAKE_BOOTSTRAP, target, *argv],
+                   cwd=str(cwd or project_dir), env=run_env, limit=limit,
+                   project_dir=project_dir,
+                   tool=str(spec.get("tool") or given[0]),
+                   stdin=stdin)
+    if res.timed_out:
         raise DeskError(MSG_TIMEOUT % limit, timed_out=True,
-                        stdout_tail=_tail(out), stderr_tail=_tail(err)) from None
-    stdout = proc.stdout or ""
-    stderr = proc.stderr or ""
+                        stdout_tail=_tail(res.stdout), stderr_tail=_tail(res.stderr),
+                        job_id=res.job_id, slot=res.slot)
+    stdout = res.stdout or ""
+    stderr = res.stderr or ""
     return _envelope(_OK, device=target, route="cli",
                      device_envelope=_last_json(stdout),
-                     device_exit_code=proc.returncode,
+                     device_exit_code=res.returncode,
                      stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
                      duration=time.perf_counter() - started,
-                     streams=(stdout, stderr))
+                     streams=(stdout, stderr),
+                     job_id=res.job_id, slot=res.slot)
 
 
 def spawn(spec: dict) -> dict:

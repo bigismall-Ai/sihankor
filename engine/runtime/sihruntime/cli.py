@@ -1491,6 +1491,18 @@ def cmd_probe(args) -> int:
     return 0 if worst == "ok" else 1
 
 
+def cmd_jobs(argv: list[str]) -> int:
+    """总台作业位：`sih runtime jobs …` 原样转发给作业位件（py/desk_jobs.py）。
+
+    台账落 ``<仓根>/.sia/desk-jobs/jobs.ndjson``（机器本地运行态，不入 git、不进 records/）；
+    子命令 list（在跑作业现算读数）／kill <job_id>（按作业号取 pgid 掐整组）／sweep（追 lost）。
+    """
+    import desk_jobs  # noqa: PLC0415 引导件面（导入面已含 py/）
+    import desk_wake  # noqa: PLC0415 仓根只从唤醒上下文取（不自己找）
+    root = desk_wake.project_dir(Path(__file__))
+    return desk_jobs.main(root, list(argv))
+
+
 def cmd_bench(args) -> int:
     """题库命令面：`sih bench …` 原样转发给 runtime/bench/cli.py（判据不住这儿）。"""
     sys.path.insert(0, str(RUNTIME))
@@ -1618,6 +1630,10 @@ def cmd_trace(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    early = list(sys.argv[1:] if argv is None else argv)
+    if early and early[0] == "jobs":
+        # R40-W5-deskb 一期：总台作业位（list／kill／sweep）——台账与判据住 py/desk_jobs.py。
+        return cmd_jobs(early[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
