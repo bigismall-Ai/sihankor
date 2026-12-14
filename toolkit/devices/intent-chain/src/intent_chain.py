@@ -8,7 +8,7 @@ INT-09/10/11/12，--selftest 直接拿见证夹具目录（witness_fixtures 键�
         # 契约面（C4-RUNNER-CONTRACT §二）。ctx 缺省开（C4 判词，见 main 注释）；
         # --no-ctx＝显式关的逃生门（两臂 C/C3 实验复跑仍可用 CLI 控制）。
     python3 intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
-        # 同批另含意图族负例：INT-13（π₀ 每通道 ⊥ 底质量 ≥ ε₀/2，格量化置恒等）、INT-14（P9 读数＝Σ(log e−log 0.5)）
+        # 同批另含意图族负例：INT-13（缺省格量化下 π₀ 每通道 ⊥ 底质量 ≥ ε₀/2）、INT-14（P9 读数＝Σ(log e−log 0.5)）
 退出码：0＝出一行结果；1＝链内红（塔缺席／参数坏／件不合形——fail-closed）；
 2＝用法错。stdout 末行恰单行 JSON；链内中间量（后验/Z/P9/丢弃账）走 stderr。
 
@@ -47,11 +47,12 @@ def F(x) -> Fraction:
     return Fraction(x) if not isinstance(x, Fraction) else x
 
 def quant(x: Fraction, den: int) -> Fraction:
-    """定点格量化：重格到分母 den（四舍五入到最近格点）——防长链分母爆数字化。
-    仍在有理域、无浮点、确定可复算（参数件 [arithmetic] 声明）。"""
+    """定点格量化：重格到分母 den（就地取最近格点，半格进位）——防长链分母爆数字化。
+    仍在有理域、无浮点、确定可复算（参数件 [arithmetic] 声明）。
+    误差界：|quant(x) − x| ≤ 1/(2·den)（半个格）；各通道先量化后相加与 1 之差 ≤ 通道数/(2·den)。"""
     if den <= 0:
         raise ChainError('quantize_den 须为正')
-    scaled = x * den * 2 + 1
+    scaled = x * den + Fraction(1, 2)
     return Fraction(scaled.numerator // scaled.denominator, den)
 
 def predict(post: dict, ttable, cells, intents, states) -> dict:
@@ -353,21 +354,25 @@ def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3, quantize_
     return json.loads(line[-1][len('[chain-log] '):])
 
 def _selftest_prior_and_logr() -> bool:
-    """INT-13/INT-14 负例：断言量①π₀ 每通道 ⊥ 底质量 ≥ ε₀/2（算术层置恒等）；
-    ②P9 累计失配读数＝Σ(log e−log 0.5)（默认算术层原样）。"""
+    """INT-13/INT-14 负例：断言量①缺省格量化（den＝参数件 quantize_den）下 π₀ 每通道 ⊥ 底质量
+    ≥ ε₀/2，且量化误差 ≤ 半格；②P9 累计失配读数＝Σ(log e−log 0.5)（默认算术层原样）。"""
     import math
     import tempfile
     ok = True
+    qden = int(load_params().get('arithmetic', {}).get('quantize_den', 1)) or 1
+    half_cell = Fraction(1, 2 * qden)
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         for eps0, s in ((Fraction(0), Fraction(0)), (Fraction(1, 5), Fraction(0)), (Fraction(1, 5), Fraction(1))):
-            log = _run_task_probe(td, eps0=eps0, score=s, quantize_den=1)
+            log = _run_task_probe(td, eps0=eps0, score=s)
             pi_same = Fraction(log['pi0_same'])
+            raw_same = (1 - eps0) * s + eps0 / 2
             floor_same = pi_same - (1 - eps0) * s
             floor_diff = 1 - pi_same - (1 - eps0) * (1 - s)
-            good = floor_same >= eps0 / 2 and floor_diff >= eps0 / 2 and 0 <= pi_same <= 1
+            good = (abs(pi_same - raw_same) <= half_cell and floor_same >= eps0 / 2
+                    and floor_diff >= eps0 / 2 and 0 <= pi_same <= 1)
             ok &= good
-            print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}，格量化置恒等）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}")
+            print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}，缺省格量化 den={qden}）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}；量化误差 {abs(pi_same - raw_same)} 须≤半格 {half_cell}")
         n = 3
         got = _run_task_probe(td, eps0=Fraction(1, 100), score=Fraction(1, 4))['p9_cum_mis']
         want_raw = n * (math.log(0.25) - math.log(0.5))
