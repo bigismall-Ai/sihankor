@@ -225,7 +225,7 @@ def load_policy(path: Path=POLICY_FILE) -> dict:
     validate_policy(doc, path)
     doc['_version'] = policy_version(doc, text)
     doc['_path'] = path
-    doc['_root'] = _wake.project_dir(Path(path))
+    doc['_root'] = _policy_tree_root(Path(path))
     return doc
 
 def _value_kind_ok(value, kinds: list[str]) -> bool:
@@ -1150,6 +1150,27 @@ def selftest() -> int:
             return (False, '非仓树里装载政策件未失败关闭')
     rec_try('政策·非仓树装载失败关闭（根由 bootstrap 判，不数层级）', _policy_root_fail_closed)
 
+    def _policy_root_is_own_tree() -> tuple[bool, str]:
+        """政策件的根取自**它自己那棵树**（引导件按标志件判），不是唤醒面给的那棵。
+
+        另造一棵带标志件的树放同一份政策件：装载得过的根须是那棵树，不是本仓——
+        这条盯「按入参路径判树」本身，光「非仓树即拒」的写法过不了它。
+        """
+        import boot
+        marks = boot.markers()
+        name = 'target' if 'target' in marks else sorted(marks)[-1]
+        with tempfile.TemporaryDirectory() as td:
+            for rel in marks[name]:
+                p = Path(td) / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text('', encoding='utf-8')
+            policy = Path(td) / POLICY_FILE.name
+            policy.write_text(POLICY_FILE.read_text(encoding='utf-8'), encoding='utf-8')
+            got = Path(load_policy(policy)['_root']).resolve()
+            want = Path(td).resolve()
+            return (got == want, f'根取到 {got}，应为该件所在树 {want}')
+    rec_try('政策·根的归属＝政策件自己那棵树（不是唤醒面那棵）', _policy_root_is_own_tree)
+
     def _clone_ok() -> tuple[bool, str]:
         with tempfile.TemporaryDirectory() as td:
             doc = load_registry(root=Path(td))
@@ -1266,5 +1287,17 @@ def main(argv: list[str]) -> int:
     print(__doc__.splitlines()[0])
     print('用法：python3 ' + _self_rel() + ' list｜probe [--seat <名>]｜--selftest', file=sys.stderr)
     return emit('usage', 'list／probe／--selftest', 2)
+def _policy_tree_root(path: Path) -> Path:
+    """政策件所在树的根：由引导件现判（按标志件组合，不数层级）。
+
+    引导件按登记形延迟导入（本件导入期不建面）。路径落在非仓树里即由引导件失败关闭
+    （SystemExit／root_not_found）——本件折成一句「不在仓树里」，不静默认成唤醒面那棵树。
+    """
+    import boot  # noqa: PLC0415 唯一引导件：判树（不数层级、不自拼根）
+    try:
+        return boot.repo_root(start=Path(path))
+    except SystemExit as exc:
+        raise SystemExit(f'{exc}——席位薄政策不在仓树里：{path}（非仓树装载失败关闭）') from None
+
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
