@@ -386,12 +386,15 @@ def acceptance_problem(acc: str, policy: dict, run_root: Path=ROOT) -> str | Non
             registered = {row['path'] for row in _cli_rows(run_root)}
             if rel not in registered:
                 return f'run: 脚本不在 CLI 注册表：{rel}'
-            argv = [sys.executable, str(path)]
-            argv += list(policy['acceptance']['dry_run_args'])
-            proc = subprocess.run(argv, cwd=str(run_root), capture_output=True, text=True, timeout=int(policy['acceptance']['timeout_s']))
-            if proc.returncode not in policy['acceptance']['dry_run_ok_exit']:
-                tail = (proc.stderr or proc.stdout).strip().splitlines()
-                return f"验收干跑不通过（{rel} 退出 {proc.returncode}）：{(tail[-1][:120] if tail else '无输出')}"
+            import desk_gateway  # noqa: PLC0415 经总台作业位起子进程（子进程现建唤醒上下文）
+            res = desk_gateway.spawn({'file': str(path), 'argv': list(policy['acceptance']['dry_run_args']), 'cwd': str(run_root), 'timeout': int(policy['acceptance']['timeout_s'])})
+            if res.get('observe_timed_out'):
+                return f'验收干跑超时：{acc[:80]}'
+            code = res.get('device_exit_code')
+            if code not in policy['acceptance']['dry_run_ok_exit']:
+                streams = res.get('streams') or {}
+                tail = (streams.get('stderr') or streams.get('stdout') or '').strip().splitlines()
+                return f"验收干跑不通过（{rel} 退出 {code}）：{(tail[-1][:120] if tail else '无输出')}"
             return None
         return f'验收形式不在闭集：{acc!r}（须 gate:/cli:/run:）'
     except subprocess.TimeoutExpired:
@@ -418,22 +421,22 @@ def run_negative(neg: str, policy: dict, run_root: Path=ROOT) -> tuple[bool, str
         argv = [sys.executable, str(path), *shlex.split(argstr)]
     except ValueError as exc:
         return (False, f'负例参数解析失败：{exc}')
-    env = dict(os.environ)
     py_dir = str(_paths_for(run_root).get('toolkit_devices'))
+    env = dict(os.environ)
     env['PYTHONPATH'] = py_dir + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
-    try:
-        proc = subprocess.run(argv, cwd=str(run_root), env=env, capture_output=True, text=True, timeout=int(policy['negative']['timeout_s']))
-    except subprocess.TimeoutExpired:
+    import desk_gateway  # noqa: PLC0415 经总台作业位起子进程（子进程现建唤醒上下文）
+    res = desk_gateway.spawn({'file': str(path), 'argv': list(argv[2:]), 'env': {'PYTHONPATH': env['PYTHONPATH']}, 'cwd': str(run_root), 'timeout': int(policy['negative']['timeout_s'])})
+    if res.get('observe_timed_out'):
         return (False, f'负例超时：{neg[:80]}')
-    except OSError as exc:
-        return (False, f'负例跑不起来：{exc}')
-    tail = (proc.stdout + proc.stderr).strip().splitlines()
+    code = res.get('device_exit_code')
+    streams = res.get('streams') or {}
+    tail = ((streams.get('stdout') or '') + (streams.get('stderr') or '')).strip().splitlines()
     expect = int(policy['negative']['expected_exit'])
-    if proc.returncode == expect:
-        return (True, f'负例真红（退出 {proc.returncode}）')
-    if proc.returncode == 0:
+    if code == expect:
+        return (True, f'负例真红（退出 {code}）')
+    if code == 0:
         return (False, '负例未杀红（退出 0：违反条款时闸没红）')
-    return (False, f"负例跑不起来（退出 {proc.returncode}）：{(tail[-1][:120] if tail else '无输出')}")
+    return (False, f"负例跑不起来（退出 {code}）：{(tail[-1][:120] if tail else '无输出')}")
 
 def g1_problems(rec: dict, load_problems: list[str], policy: dict) -> list[str]:
     out = list(load_problems)
