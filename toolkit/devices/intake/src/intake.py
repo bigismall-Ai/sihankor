@@ -46,6 +46,7 @@ WITNESS_FIXTURES = _wake.path('witness_fixtures')
 sys.path.insert(0, str(_wake.path('toolkit_devices')))
 import tide_poc as tp
 BOOK = {'ONT': 'layer-boundary.toml', 'NPL': 'nameplate-registry.toml', 'TID': 'tide-transaction.toml', 'THM': 'tide-transaction.toml', 'GRA': 'tide-transaction.toml', 'AUD': 'tide-transaction.toml', 'RT': 'roundtrip-closure.toml', 'INT': 'intent.toml', 'EVI': 'evidence.toml', 'CTX': 'context.toml', 'AGT': 'agent-runtime.toml', 'ANC': 'anchor-algebra.toml', 'LSE': 'lease.toml', 'MEM': 'memory.toml', 'CONV': 'session-convergence.toml', 'PGL': 'ledger.toml', 'FBP': 'feedback.toml', 'RBL': 'redblue.toml', 'SGN': 'signoff.toml', 'MRV': 'merge-review.toml', 'SHP': 'shell-isolation.toml', 'TB': 'taskbook.toml', 'SEAT': 'seat.toml'}
+USAGE = 'intake.py --replay-all | book | check --draft <件> | <draft.toml> [--write]'
 
 def emit(status: str, detail, code: int) -> int:
     print(json.dumps({'tool': 'intake', 'status': status, 'detail': detail, 'forms_pending': []}, ensure_ascii=False))
@@ -299,8 +300,11 @@ def cmd_check(draft_arg: str) -> int:
     return emit('ok', detail, 0)
 
 def main(argv: list[str]) -> int:
+    # 问用法（--help／-h，唯一一个参数）只回用法文本、不起入库动作、不写任何文件。
+    if argv[:1] in (['--help'], ['-h']):
+        return emit('usage', USAGE, 2)
     if not argv:
-        return emit('usage', 'intake.py --replay-all | book | check --draft <件> | <draft.toml> [--write]', 2)
+        return emit('usage', USAGE, 2)
     if argv[0] == '--replay-all':
         return replay_all()
     if argv[0] == 'book':

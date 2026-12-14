@@ -366,7 +366,12 @@ def family_of(name: str) -> str:
             return prefix
     return 'AX-REP'
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # 问用法（--help／-h，唯一一个参数）只回用法文本、不跑任何测试、不写任何文件。
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args in (['--help'], ['-h']):
+        print('用法：python3 sih prop-tests —— 跑公理性质测试（AX-ALPHA／AX-REP／AX-GLOSS／AX-LEX）；--help 只显用法')
+        return 2
     corpus = run_ax_alpha()
     run_ax_rep()
     n_gloss = run_ax_gloss()

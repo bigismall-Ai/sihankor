@@ -80,6 +80,27 @@ class ChainStepsTest(unittest.TestCase):
         self.assertEqual(post[('a', 's2')], Fraction(0))
 
 
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不起任务、不写任何文件。"""
+
+    def test_help_prints_usage_and_skips_task(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        for flag in ('--help', '-h'):
+            buf = io.StringIO()
+            with mock.patch.object(ic, 'run_task', _boom), \
+                    mock.patch.object(ic, 'selftest', _boom), \
+                    contextlib.redirect_stderr(buf):
+                rc = ic.main([flag])
+            self.assertEqual(rc, 2, flag)
+            self.assertIn('用法：', buf.getvalue(), flag)
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}

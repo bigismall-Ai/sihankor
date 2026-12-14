@@ -347,7 +347,8 @@ def selftest() -> int:
     return 0 if ok else 1
 
 def main(argv: list[str]) -> int:
-    if not argv:
+    # 无参或问用法（--help／-h，唯一一个参数）只回用法文本、不起任务、不写任何文件。
+    if not argv or argv[:1] in (['--help'], ['-h']):
         print('用法：intent_chain.py <task.json> [--ctx|--no-ctx] | --selftest', file=sys.stderr)
         return 2
     if argv[0] == '--selftest':

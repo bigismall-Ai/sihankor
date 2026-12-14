@@ -38,7 +38,12 @@ def _page_root_env() -> tuple[dict, list[str]]:
     return ({PAGE_ROOT_ENV: str(root)}, problems)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    # 问用法（--help／-h，唯一一个参数）只回用法文本、不起在位检查、不写任何文件。
+    args = list(sys.argv[1:] if argv is None else argv)
+    if args in (['--help'], ['-h']):
+        print(json.dumps({'tool': 'hookgate', 'status': 'usage', 'detail': '用法：python3 sih hookgate —— 提交门在位检查（无参数；--help 只显用法）', 'forms_pending': []}, ensure_ascii=False))
+        return 2
     problems: list[str] = []
     hooks = subprocess.run(['git', '-C', str(ROOT), 'config', 'core.hooksPath'], capture_output=True, text=True).stdout.strip()
     hook = _wake.path(HOOK_KEY)

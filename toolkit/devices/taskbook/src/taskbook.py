@@ -3331,11 +3331,18 @@ def cmd_runs_append(policy: dict, argv: list[str]) -> int:
         return emit('runs-append', 'reject', {'reason': f'运行账行越闭集：{exc}', 'ledger': str(ledger)}, 1)
     return emit('runs-append', 'ok', {'ledger': str(ledger), 'run_id': written.get('run_id'), 'event': written.get('event')}, 0)
 
+def _print_usage() -> None:
+    print(__doc__.splitlines()[0])
+    print('用法：taskbook lint <spec.md> | taskbook close [--worktree 路径] | taskbook dispatch <spec.md> | taskbook collect <run-id> | taskbook cancel <run-id> | taskbook runs')
+
 def main(argv: list[str]) -> int:
     if not argv:
-        print(__doc__.splitlines()[0])
-        print('用法：taskbook lint <spec.md> | taskbook close [--worktree 路径] | taskbook dispatch <spec.md> | taskbook collect <run-id> | taskbook cancel <run-id> | taskbook runs')
+        _print_usage()
         return emit('usage', 'usage', '无参显用法', 2)
+    if argv[:1] in (['--help'], ['-h']):
+        # 问用法（唯一一个参数）只回用法文本、不加载政策件、不起任何子命令、不写任何文件。
+        _print_usage()
+        return emit('usage', 'usage', '显用法', 2)
     op = argv[0]
     rest = argv[1:]
     policy_path = POLICY
@@ -3364,6 +3371,6 @@ def main(argv: list[str]) -> int:
     if op == 'runs-append':
         return cmd_runs_append(policy, rest)
     print(f'不认的子命令：{op}')
-    return emit('usage', f'不认的子命令 {op}', 2)
+    return emit('usage', 'usage', f'不认的子命令 {op}', 2)
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
