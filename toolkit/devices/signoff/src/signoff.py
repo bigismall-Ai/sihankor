@@ -524,17 +524,35 @@ def write_asset_packet(asset_id: str, declaration_path: Path | None=None, policy
     path = write_packet_file(packet, f'assert-{asset_id}', pol, store=store)
     return (packet, path)
 
-def _latest_asset_signatures(events: list[dict], packets: dict[str, tuple[str, dict]], retracted: set[int]) -> dict[str, int]:
-    """资产 id → 最后一条未撤人签事件的行号（按台账顺序，后签覆盖先签）。"""
+def _latest_asset_signatures(events: list[dict], packets: dict[str, tuple[str, dict]], retracted: set[int], *, page_mode: bool=False) -> dict[str, int]:
+    """资产 id → 最新一条未撤人签事件的行号。
+
+    两种读法分开定序（R40-W8-signoff）：
+      - 旧账（page_mode=False）：按台账顺序，后签覆盖先签（旧面一字不变）；
+      - 页账（page_mode=True）：按页上的 ts 取最晚，同 ts 按 page_id 降序（确定可复算）。
+        页库 iter_pages 按页文件名（page_id 哈希）排序、不是落盘序——旧法按迭代序取
+        「最后一张」会按哈希序随机取到旧签（生产页账 A2／A5 假漂移的根因）。
+    """
     latest: dict[str, int] = {}
+    rank: dict[str, tuple[str, str]] = {}
     for i, ev in enumerate(events):
         if i in retracted or ev.get('kind') != 'human_signed':
             continue
         found = packets.get(ev.get('packet_hash'))
         if found is None:
             continue
-        for aid in asset_ids_in_packet(found[1]):
-            latest[aid] = i
+        aids = asset_ids_in_packet(found[1])
+        if not aids:
+            continue
+        if page_mode:
+            key = (str(ev.get('ts') or ''), str(ev.get('page_id') or ''))
+            for aid in aids:
+                if aid not in rank or key > rank[aid]:
+                    rank[aid] = key
+                    latest[aid] = i
+        else:
+            for aid in aids:
+                latest[aid] = i
     return latest
 
 def _page_signoff_pages(root, policy: dict | None=None) -> list[dict]:
@@ -642,7 +660,7 @@ def page_read_page_root(policy: dict | None=None) -> Path:
     from page_ledger import read as page_read
     return page_read.page_root()
 
-def check_assets(declaration_path: Path | None=None, ledger_path: Path=DEFAULT_LEDGER, packet_dir: Path | None=None, policy: dict | None=None, root: Path | None=None, page_face: bool | None=None) -> tuple[list[str], list[dict]]:
+def check_assets(declaration_path: Path | None=None, ledger_path: Path=DEFAULT_LEDGER, packet_dir: Path | None=None, policy: dict | None=None, root: Path | None=None, page_face: bool | None=None, seal_commit: str | None=None) -> tuple[list[str], list[dict]]:
     """资产声明 vs 现盘＋已签包：逐条 ok／drift／missing／unsigned。
 
     状态语义：
@@ -652,6 +670,10 @@ def check_assets(declaration_path: Path | None=None, ledger_path: Path=DEFAULT_L
       - missing  ：声明件缺字段、path 不在场、指针读不到（失败关闭，不静默通过）；
       - unsigned ：声明在场但尚无资产签核事件（不红，报数）。
     drift 与 missing 进红单；unsigned 只报数。
+
+    页账形态按页账签线取最新（ts 最晚）。旧面（默认封存旧账）是**封存点审计**：
+    现盘取值改比封存点树面（封存旧账的签只覆盖封存时点内容；切换后内容由页账
+    签线承接）——封存点可定才比封存树，定不出（seal_commit 缺）＝行为同改前。
     """
     try:
         pol = policy if policy is not None else load_policy()
@@ -663,6 +685,7 @@ def check_assets(declaration_path: Path | None=None, ledger_path: Path=DEFAULT_L
         return ([f'资产声明不可载：{e}'], [])
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
+    page_mode = False
     if page_face is not False and signoff_page_read_enabled() and (ledger_path is None or _is_default_old_ledger(ledger_path)) and _page_root_configured():
         from page_ledger import signoff_pages as _sp
         pages = _page_signoff_pages(page_read_page_root(), pol)
@@ -672,21 +695,24 @@ def check_assets(declaration_path: Path | None=None, ledger_path: Path=DEFAULT_L
         for i, page in enumerate(pages):
             public = page.get('public') or {}
             okind = _page_old_kind(page)
-            events.append({'kind': okind or '', 'packet_hash': str(public.get('packet_hash') or ''), 'page_id': page.get('page_id')})
+            events.append({'kind': okind or '', 'packet_hash': str(public.get('packet_hash') or ''), 'page_id': page.get('page_id'), 'ts': page.get('ts')})
             if page.get('page_id') in retracted_pids:
                 retracted.add(i)
         problems = []
+        page_mode = True
+        seal_point = None
     else:
         events, bad = load_events(ledger_path)
         problems = list(bad)
         retracted, _src, _fail = _resolve_retractions(events)
-    latest = _latest_asset_signatures(events, packets, retracted)
+        seal_point = seal_commit if seal_commit is not None else (_seal_commit() if _is_default_old_ledger(ledger_path) else None)
+    latest = _latest_asset_signatures(events, packets, retracted, page_mode=page_mode)
     rows: list[dict] = []
     for aid in sorted(entries):
         entry = entries[aid]
         row = {'id': aid, 'path': entry['path'], 'pointer': entry['pointer'], 'declared': entry['value'], 'basis': entry['basis'], 'note': str(entry.get('note', '')), 'current': None, 'file_sha256': None, 'status': 'unsigned', 'packet_hash': None, 'event_line': None}
         try:
-            cur = asset_current(entry, root)
+            cur = _asset_current_at_seal(entry, root, seal_point) if seal_point else asset_current(entry, root)
         except AssetError as e:
             row['status'] = 'missing'
             problems.append(f'资产声明缺失：{aid} {e}——失败关闭')
@@ -2534,7 +2560,7 @@ def page_shadow_reconcile(root=None, ledger_path: Path=DEFAULT_LEDGER, policy=No
     from page_ledger.store import PageStore
     if root is None:
         root = _writer.shadow_root()
-    old_problems, old_stats = check(ledger_path, page_face=False)
+    old_problems, old_stats = check(ledger_path, page_face=False, seal_face=True)
     pages = [p for p in PageStore(root).iter_pages() if p.get('kind') in _sp.PAGE_KINDS]
     page_problems, page_stats = _sp.verify_signoff_pages(pages, policy=policy, ledger_path=ledger_path, packet_dirs=packet_dirs, mandate_ledger=mandate_ledger)
     return {'old_problems': old_problems, 'old_stats': old_stats, 'page_problems': page_problems, 'page_stats': page_stats, 'pages': page_stats.get('pages', 0), 'zero_diff': not old_problems and (not page_problems)}
@@ -2705,6 +2731,87 @@ def _git_committed(rel_path: str) -> bool:
         return proc.returncode == 0 and bool(proc.stdout.strip())
     except (OSError, subprocess.SubprocessError):
         return True
+
+def _packet_rel(store: Path, tag: str) -> str:
+    """包仓里的包 → 仓内相对路径（不在仓内就只给文件名，git 面按不在场判）。"""
+    path = store / f'{tag}.json'
+    try:
+        return path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else f'{tag}.json'
+    except (OSError, ValueError):
+        return f'{tag}.json'
+
+def _seal_commit() -> str | None:
+    """封存点＝最后一笔改动封存旧账件的提交；git 不可用／定不出＝None（行为同改前）。"""
+    import subprocess
+    try:
+        rel = DEFAULT_LEDGER.relative_to(ROOT).as_posix()
+    except (OSError, ValueError):
+        return None
+    try:
+        proc = subprocess.run(['git', '-C', str(ROOT), 'log', '-1', '--format=%H', '--', rel], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout.strip() or None
+
+def _packet_sealed(rel_path: str, packet_hash: str, seal_commit: str | None=None) -> bool:
+    """包在该封存点已在仓、且同路径里的包身份就是本包（切换后重产/改名＝新包）。
+
+    封存时点同路径的包身份不同（路径被重产包覆盖）＝本包切换后新建；
+    封存点里没有此路径（新路径／改名后的归档件）＝本包切换后新建；
+    git 不可用或定不出封存点（seal_commit 假）＝True（按改前从重，判据不变）。
+    """
+    import json as _json
+    import subprocess
+    commit = seal_commit if seal_commit is not None else _seal_commit()
+    if not commit:
+        return True
+    if not str(rel_path) or rel_path.startswith('/'):
+        return True
+    try:
+        proc = subprocess.run(['git', '-C', str(ROOT), 'show', f'{commit}:{rel_path}'], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    if proc.returncode != 0:
+        return False
+    try:
+        doc = _json.loads(proc.stdout)
+    except _json.JSONDecodeError:
+        return False
+    return isinstance(doc, dict) and doc.get('packet_hash') == packet_hash
+
+def _seal_bytes(rel_path: str, seal_commit: str) -> bytes | None:
+    """封存点上的仓内文件字节（路径不在封存树／git 不可读＝None，调用方退回现盘）。"""
+    import subprocess
+    try:
+        proc = subprocess.run(['git', '-C', str(ROOT), 'show', f'{seal_commit}:{rel_path}'], capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+def _asset_current_at_seal(entry: dict, root: Path | None, seal_commit: str) -> dict:
+    """封存点树面上的资产现值（旧面审计口径）；封存树里没有该路径＝退回现盘。"""
+    try:
+        rel = _asset_path(entry, root).relative_to(ROOT).as_posix()
+    except (OSError, ValueError):
+        return asset_current(entry, root)
+    data = _seal_bytes(rel, seal_commit)
+    if data is None:
+        return asset_current(entry, root)
+    file_sha = hashlib.sha256(data).hexdigest()
+    pointer = entry['pointer']
+    if pointer == ASSET_WHOLE_FILE:
+        value = 'sha256:' + file_sha
+    else:
+        try:
+            doc = tomllib.loads(data.decode('utf-8'))
+        except (UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+            raise AssetError(f"资产 {entry['id']} 的封存点 path 不是合法 TOML：{e}") from e
+        value = _resolve_pointer(doc, pointer, entry['id'])
+    return {'value': value, 'file_sha256': file_sha, 'path': entry['path'], 'pointer': pointer}
 
 def write_packet_file(packet: dict, name: str, policy: dict | None=None, store: Path | None=None) -> Path:
     """把签核包写进包仓（intake --write 落盘成功后自动调；JSON 排键确定，字节可重放）。
@@ -3159,12 +3266,12 @@ def _check_from_pages(*, policy: dict, packet_dir: Path | None, evidence_packet_
     store_dir = packet_dir if packet_dir is not None else DEFAULT_MANDATE_PACKET_STORE
     mandate_rows, mandate_problems = _page_mandate_rows(root, ledger_policy, mandate_packet_dirs=(str(store_dir),))
     reds += [f'授权状页态：{p}' for p in mandate_problems]
-    asset_problems, asset_rows = check_assets(declaration_path=assets_path, ledger_path=DEFAULT_LEDGER, packet_dir=packet_dir, policy=policy, root=asset_root, page_face=False)
+    asset_problems, asset_rows = check_assets(declaration_path=assets_path, ledger_path=DEFAULT_LEDGER, packet_dir=packet_dir, policy=policy, root=asset_root)
     reds += asset_problems
     detail = {'page_mode': True, 'pages': len(pages), 'signoff_pages': stats.get('pages', 0), 'decisions_effective': stats.get('decisions_effective', 0), 'retracts': stats.get('retracts', 0), 'mandates': len(mandate_rows), 'mandate_active': sum((1 for row in mandate_rows if row.get('event') == 'granted')), 'assets': {'total': len(asset_rows), 'signed': sum((1 for row in asset_rows if row['status'] == 'signed')), 'drift': sum((1 for row in asset_rows if row['status'] == 'drift')), 'missing': sum((1 for row in asset_rows if row['status'] == 'missing')), 'unsigned': sum((1 for row in asset_rows if row['status'] == 'unsigned')), 'rows': asset_rows, 'problems': asset_problems}, 'events': 0, 'packets': n_packets}
     return (reds, detail)
 
-def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir: Path | None=None, is_committed=None, audit_face: dict | None=None, audit_snap: dict | None=None, assets_path: Path | None=None, asset_root: Path | None=None, mandate_ledger: Path | None=None, evidence_packet_dir: Path | None=None, record_attribution: bool | None=None, drift_include: list | None=None, page_face: bool | None=None) -> tuple[list[str], dict]:
+def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir: Path | None=None, is_committed=None, audit_face: dict | None=None, audit_snap: dict | None=None, assets_path: Path | None=None, asset_root: Path | None=None, mandate_ledger: Path | None=None, evidence_packet_dir: Path | None=None, record_attribution: bool | None=None, drift_include: list | None=None, page_face: bool | None=None, is_packet_sealed=None, seal_face: bool | None=None) -> tuple[list[str], dict]:
     """返回（问题列表，统计）。空列表＝六红线零红。
 
     红线一：无政策引用或政策版本既非现版也不在 [[superseded]] 修订链；
@@ -3173,6 +3280,9 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
             包仓逐包四查（按包内政策版本选表，RUL signoff-packet＋probe-layers §五）；
     红线四（RUL preflight-screws §三）：packet 档（现行 D1）包无签/驳/escalate 事件
             且非本批新建（is_committed 判 git HEAD，注入面供夹具）→ 红；
+            旧面另只审**封存时点已在包仓的包**——封存点＝最后一次改动封存旧账件的提交；
+            包在该提交里同路径同胞身份不在场（切换后新建／重产）＝不判它（is_packet_sealed
+            注入面；判不出封存点＝行为同改前）。页账体检面不适用此豁免（现行生产闸）。
     红线五：签/驳事件引用的 packet_hash 不在包仓（指空）或事件体不合人签 schema → 红；
     红线六（RUL probe-layers §四）：带近邻处置的已签事件审计回放——与当前重算的
             近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）；
@@ -3399,6 +3509,14 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
     store = packet_dir if packet_dir is not None else packet_store(pol)
     packets = _scan_packets(store)
     committed = is_committed if is_committed is not None else _git_committed
+    seal_commit = _seal_commit() if seal_face is True or (seal_face is None and _is_default_old_ledger(ledger_path)) else None
+    if is_packet_sealed is not None:
+        sealed = is_packet_sealed
+    elif seal_commit and store.resolve() == packet_store(pol).resolve():
+        # 封存面只对**封存旧账＋缺省包仓**这一对：夹具注入的临时包仓一律按改前从重。
+        sealed = lambda rel_path, packet_hash: _packet_sealed(rel_path, packet_hash, seal_commit=seal_commit)
+    else:
+        sealed = None
     decided = {events[j].get('packet_hash') for j, ev in enumerate(events) if j not in retracted and (ev.get('kind') in HUMAN_KINDS or ev.get('kind') == 'neighbor_escalated')}
     for i, ev in enumerate(events):
         if i in retracted or ev.get('kind') == RETRACT_KIND:
@@ -3409,8 +3527,8 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
     unsigned_old = []
     for ph, (tag, doc) in sorted(packets.items(), key=lambda kv: kv[1][0]):
         if doc.get('tier') in ptiers and ph not in decided:
-            rel = (store / f'{tag}.json').relative_to(ROOT).as_posix() if (store / f'{tag}.json').is_relative_to(ROOT) else f'{tag}.json'
-            if committed(rel):
+            rel = _packet_rel(store, tag)
+            if committed(rel) and (sealed is None or sealed(rel, ph)):
                 unsigned_old.append(tag)
     if unsigned_old:
         problems.append(f"packet 档（{sorted(ptiers)}）包无签/驳事件且非本批新建：{'、'.join(unsigned_old)}（人点头入台账：signoff.py sign/reject；escalate 转待人裁亦豁免）")
@@ -3467,7 +3585,7 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
             audit_snap = repo_snapshot()
         n_audited += 1
         problems += [f'红线六·#{i} {m}' for m in audit_neighbors(ev, pdoc, pol, face=audit_face, snap=audit_snap, identity_map=_packet_identity_map(pdoc), drift_edges=drift_edges, attributions=drift_attr, audited_tag=f'#{i}·{_ptag}', symbol_names=audit_symbol_names, term_data=audit_term_data, eye_policy=audit_eye_policy)]
-    asset_problems, asset_rows = check_assets(declaration_path=assets_path, ledger_path=ledger_path, packet_dir=packet_dir, policy=pol, root=asset_root, page_face=page_face)
+    asset_problems, asset_rows = check_assets(declaration_path=assets_path, ledger_path=ledger_path, packet_dir=packet_dir, policy=pol, root=asset_root, page_face=page_face, seal_commit=seal_commit)
     problems += asset_problems
     asset_counts = {'total': len(asset_rows)}
     for status in ('signed', 'drift', 'missing', 'unsigned'):

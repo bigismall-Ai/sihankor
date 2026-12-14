@@ -89,4 +89,4 @@ wo_targets_open = true
 # **之前**逐条执行（会话工作树内、验收面环境、账上 render.mechanical 带
 # auto=true）。三局实证（cage1g／cageq1／cageq2）：章程行与任务文④两种写法
 # 模型转化均为 0 次，此活必须机器做。命令形改＝改本件，不走码。
-render_cmds = ["python3 py/guide.py --agents", "python3 runtime/bin/sih handbook"]
+render_cmds = ["python3 sih guide --agents", "python3 sih handbook"]
