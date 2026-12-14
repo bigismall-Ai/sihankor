@@ -555,7 +555,7 @@ gates_cmd = ["gates"]
 # 重渲落点（渲后 diff 空校验——渲完对盘逐字节比）
 rerender = [
   { path = "AGENTS.md", cmd = ["guide", "--agents"] },
-  { path = "docs/HANDBOOK.md", cmd = ["handbook"] },
+  { path = "generated/handbook/HANDBOOK.md", cmd = ["handbook"] },
 ]
 
 # ==========================================================================
@@ -627,7 +627,7 @@ merge_keys = ["run_id", "event", "ts"]
 [[collect.conflict_kinds]]
 id = "generated_rerender"
 label = "生成物（取任一侧后重渲）"
-globs = ["AGENTS.md", "docs/HANDBOOK.md", "generated/**"]
+globs = ["AGENTS.md", "generated/handbook/HANDBOOK.md", "generated/**"]
 resolve = "take_side_then_rerender"
 take_side = "ours"
 
