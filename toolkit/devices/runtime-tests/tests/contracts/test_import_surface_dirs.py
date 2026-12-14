@@ -70,6 +70,19 @@ class ImportSurfaceDirsTest(unittest.TestCase):
         boot_home = str(here.parent)
         dirs = boot.import_surface_dirs(REPO)
         self.assertIn(boot_home, dirs, f'装配面缺引导件自己的家（{boot_home}）：目标布局 import boot 会落空：{dirs}')
+
+    def test_06_device_dirs_with_src_are_registered(self):
+        """有 src 的设备目录 ⊆ 登记面（目录现算，不写死名单）：漏登即红（R40-W6-regfix）。"""
+        face = _wake.path(DEVICE_FACE_KEY)
+        with_src = sorted(p.name for p in face.iterdir() if p.is_dir() and (p / 'src').is_dir())
+        self.assertTrue(with_src, f'设备面下没有一个带 src 的设备目录（{face}）')
+        import tomllib
+        registry = boot.device_registry_path(REPO)
+        self.assertIsNotNone(registry, '设备登记面不在盘（引导件给不出位置）')
+        names = {str(name) for name in (tomllib.loads(Path(registry).read_text(encoding='utf-8')).get('devices') or {})}
+        self.assertTrue(names, f'登记面 [devices] 没有设备：{registry}')
+        missing = [name for name in with_src if name not in names]
+        self.assertEqual(missing, [], f'有 src 的设备目录不在登记面（登记册漏登）：{missing}')
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
