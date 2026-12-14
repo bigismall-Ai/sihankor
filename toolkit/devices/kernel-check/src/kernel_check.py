@@ -112,9 +112,13 @@ def do_check(write: bool) -> int:
         run_cargo_test()
     except RuntimeError as e:
         problems.append(str(e))
-    proc = subprocess.run([sys.executable, str(_wake.path('kernel_vectors_src')), '--check'], cwd=ROOT, capture_output=True, text=True, timeout=300)
-    if proc.returncode != 0:
-        problems.append('kernel-vectors.json 不新鲜或缺件：' + proc.stdout.strip()[-160:])
+    import desk_gateway  # noqa: PLC0415 经总台的作业位起子进程（子进程现建唤醒上下文）
+    res = desk_gateway.spawn({'tool': 'kernel-vectors', 'argv': ['--check'], 'cwd': str(ROOT), 'timeout': 300})
+    if res.get('observe_timed_out'):
+        problems.append('kernel-vectors.json 不新鲜或缺件：超时（300s）')
+    elif res.get('device_exit_code') != 0:
+        out = (res.get('streams') or {}).get('stdout') or ''
+        problems.append('kernel-vectors.json 不新鲜或缺件：' + out.strip()[-160:])
     ok = not problems
     print(f"  内核对表：{rows} 条身份逐行一致={not any(('身份对表' in p for p in problems))}｜cargo test 全绿={not any(('cargo test' in p for p in problems))}｜新鲜度={not any(('不新鲜' in p or '缺' in p for p in problems))}")
     for p in problems:
