@@ -282,6 +282,19 @@ CHARTER_REQUIRED_SECTIONS = ('schema', 'domains', 'gates', 'idle', 'timer', 'sam
 def charter_path(root: Path) -> Path:
     return _paths_for(root).join('core_law', 'evolution-charter.toml')
 
+def _charter_tree_root(path: Path) -> Path:
+    """章程件**自己所在那棵树**的根：按该件位置由引导件现判（不数层级、不自拼根）。
+
+    不给 root 时不许拿唤醒面那棵树顶替——那样别的树里只有一份章程也能装载通过。
+    路径落在非仓树里即由引导件失败关闭（SystemExit／root_not_found），本件折成一句
+    「不在仓树里」。
+    """
+    import boot  # noqa: PLC0415 唯一引导件：判树；本件导入期不建面
+    try:
+        return boot.repo_root(start=Path(path))
+    except SystemExit as exc:
+        raise SystemExit(f'{exc}——章程不在仓树里：{path}（非仓树装载失败关闭）') from None
+
 def load_charter(path: Path, root: Path | None=None) -> dict:
     """装载《进化总章程》——缺段／越闭集／缺锚一律拒载（fail-closed）。"""
     path = Path(path)
@@ -294,7 +307,7 @@ def load_charter(path: Path, root: Path | None=None) -> dict:
     missing = [s for s in CHARTER_REQUIRED_SECTIONS if s not in doc]
     if missing:
         raise EvolutionError(f"章程缺段：{'、'.join(missing)}（fail-closed，不跳过）")
-    repo = Path(root) if root else _wake.project_dir(Path(path))
+    repo = Path(root) if root else _charter_tree_root(path)
     _check_domains(doc['domains'], repo)
     _check_gates(doc['gates'], repo)
     _check_idle(doc['idle'])

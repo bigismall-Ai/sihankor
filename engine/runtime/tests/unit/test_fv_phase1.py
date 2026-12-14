@@ -186,6 +186,25 @@ class R06LockTable(unittest.TestCase):
             self.assertIn('epoch-A', doc, '并发各写一纪元：A 不许丢')
             self.assertIn('epoch-B', doc, '并发各写一纪元：B 不许丢')
 
+    def test_lock_follows_engine_root_not_wake_tree(self):
+        """根与唤醒面不同树：锁表落在**引擎根那棵树**自己的键位（R40-W5-rootfix）。
+
+        另造一棵带标志件的树当引擎根：该树不是唤醒面那棵。按唤醒面判树会把锁表
+        拼成该树顶层的错位（旧病），按引擎根判树才对到键位。
+        """
+        import boot
+        marks = boot.markers()
+        name = 'target' if 'target' in marks else sorted(marks)[-1]
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / 'tree'
+            for rel in marks[name]:
+                marker = tree / rel
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text('', encoding='utf-8')
+            got = Engine(tree).plates_lock
+            want = tree.resolve() / _wake.rel('runtime_config', 'plates.lock.json')
+            self.assertEqual(got, want, '根与唤醒面不同树时锁表须落引擎根那棵树的键位')
+
     def test_existing_epoch_untouched(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)

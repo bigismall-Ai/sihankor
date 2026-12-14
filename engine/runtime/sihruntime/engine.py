@@ -822,7 +822,7 @@ class Engine:
         return dict(row.get('shares') or {}) if row else {}
 
     def _default_plates_lock(self) -> Path:
-        """锁表缺省位（跟引擎根走；零字面布局段——B019 审答必改2 续）。
+        """锁表缺省位（跟**引擎根**走，判树按引擎根自己、不借唤醒面那棵；零字面布局段——B019 审答必改2 续）。
 
         引擎根自身是一棵仓树的顶（标记上行落到它自己）⇒ 该仓自己的
         ``runtime_config`` 键位：真仓直跑＝真仓的锁，会话克隆＝克隆自己的锁。
@@ -831,11 +831,11 @@ class Engine:
         （现布局＝agents、目标布局＝config，随布局自动对）——旧缺省逐字节复现。
         """
         try:
-            repo = _wake.project_dir(self.root)
+            repo = _repo_tree_root(self.root)
         except SystemExit:
             repo = None
         if repo is not None and Path(repo).resolve() == self.root.resolve():
-            return _wake.path_join('runtime_config', 'plates.lock.json')
+            return Path(repo).resolve() / _wake.rel('runtime_config', 'plates.lock.json')
         rel = os.path.relpath(_wake.path('runtime_config'), _wake.path('engine_runtime'))
         return self.root / Path(rel) / 'plates.lock.json'
 
@@ -5021,3 +5021,14 @@ class Engine:
             ok = False
             problems.append(f'折叠失败：{exc}')
         return {'ok': ok, 'events': len(s.ledger.events), 'head': s.ledger.head, 'ctx_schema': schema, 'ctx_applicable': schema != 'none', 'ctx_note': ctx_note, 'answers_without_ref': answers_without_ref, 'problems': problems}
+
+
+def _repo_tree_root(start: Path) -> Path:
+    """``start`` **自己所在那棵仓树**的根：按该路径由引导件现判（不数层级、不自拼根）。
+
+    判树不许拿唤醒面那棵树顶替——唤醒面与入参不是同一棵树时，取位须落在入参那棵树
+    自己的键位。非仓树由引导件失败关闭（``SystemExit``／``root_not_found``），调用方按
+    「根不在仓顶」处理。
+    """
+    import boot  # noqa: PLC0415 唯一引导件：判树；本件导入期不建面
+    return boot.repo_root(start=Path(start))
