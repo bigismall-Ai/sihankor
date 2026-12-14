@@ -546,10 +546,11 @@ class HelpNormalizationTest(unittest.TestCase):
     relay 记设备侧错（3）。混参与非「问怎么用」的调用一律不动。
     """
 
-    #: 非 help 调用的信封键集（改前既有形状；无 help 键——逐键同改前）。
+    #: 非 help 调用的信封键集（本 spec 未给 return_streams，故无 streams 键；
+    #: 无 help 键——逐键同改前既有形状）。
     _ENV_KEYS = {'tool', 'version', 'status', 'device', 'route', 'device_exit_code',
                  'device_envelope', 'detail', 'observe_duration', 'observe_timed_out',
-                 'observe_stdout_tail', 'observe_stderr_tail', 'job_id', 'slot', 'streams'}
+                 'observe_stdout_tail', 'observe_stderr_tail', 'job_id', 'slot'}
 
     def _call_help(self, proc, argv=('--help',)):
         with mock.patch.object(dg.subprocess, 'Popen', return_value=proc):
