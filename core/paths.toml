@@ -9,15 +9,15 @@ baseline_unfrozen = false
 production_consumer = true
 baseline_ref = "master@d5483f0b536c81cec8b2204f1d1898d275b8487c"
 baseline_note = "冻结基线（R68.2，master 顶点 d5483f0b）；第一个生产消费者＝py/feedback.py（P3 试做，ZCode R77.1-2）；本件仍不是生产布局切换放行单（P5/P6 另单）。"
-plan_ref = "experiments/rigs/architecture-prep/PLAN.md"
+plan_ref = "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/PLAN.md"
 inputs = [
-  "experiments/rigs/architecture-prep/REVIEW-initial.md",
-  "experiments/rigs/architecture-prep/path-map.csv",
-  "experiments/rigs/architecture-prep/verify_path_map.py",
-  "experiments/rigs/architecture-prep/lifecycle.csv",
-  "experiments/rigs/architecture-prep/root-design.md",
-  "experiments/rigs/architecture-prep/drafts/root-compat.toml",
-  "experiments/rigs/architecture-prep/hardcoding-inventory.csv",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/REVIEW-initial.md",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/path-map.csv",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/repo/experiments/rigs/architecture-prep/verify_path_map.py",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/lifecycle.csv",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/root-design.md",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/drafts/root-compat.toml",
+  "experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/rig/hardcoding-inventory.csv",
 ]
 
 [policy]
