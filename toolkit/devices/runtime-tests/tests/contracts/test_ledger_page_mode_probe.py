@@ -156,7 +156,8 @@ class PageReadModeProbe(ProbeBase):
         counter = self._probe()
         self._daily_reads()
         self.assertGreaterEqual(counter['opens'], 1, '旧路读账没开旧库（探针盲了——查 watched 集）')
-AUDIT_EXEMPT = {'signoff.check': {'max_opens': 1, 'reason': '资产漂移归因读封存旧台账（R115.2／R122.1）'}}
+# b86a0bf6 起页账形态 check 的资产漂移归因读页签线，不再开封存旧台账；登记 0 次，多开一次即红。
+AUDIT_EXEMPT = {}
 
 class FullPageModeProbe(ProbeBase):
     """R98.5 接线后的完整常设场景：页账模式（读页＋只写页）下，日常读账＋四条流
@@ -260,7 +261,7 @@ class ReadFaceAbsentTests(ProbeBase):
         self.assertEqual(counter['opens'], 0, f"缺席红前打开了旧库文件：{counter['hits'][:4]}")
 
 class ExemptTableRegression(ProbeBase):
-    """R122.1 回归三口径：去表行→红；窗外多一次→红；窗内多一次→红。"""
+    """R122.1 回归三口径：无登记行→check 开旧账 0 次（登记＝真实）；窗外多一次→红；窗内多一次→红。"""
 
     def _setup_for_probe(self):
         self._seed_old_ledger()
@@ -275,18 +276,13 @@ class ExemptTableRegression(ProbeBase):
         signoff_mod._append_event(ledger, _spt._human_event('0' * 16, ph))
         return (pol, packet_dir, ledger)
 
-    def test_remove_exempt_row_check_attribution_red(self) -> None:
-        """去表行→signoff.check 归因读旧账 1 次→窗内超标红。"""
-        global AUDIT_EXEMPT
-        saved = dict(AUDIT_EXEMPT)
-        AUDIT_EXEMPT.clear()
-        try:
-            pol, packet_dir, ledger = self._setup_for_probe()
-            counter = self._probe()
-            signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
-            self.assertGreater(counter['opens'], 0, '无豁免时 check 的归因读旧账应被探针抓到')
-        finally:
-            AUDIT_EXEMPT.update(saved)
+    def test_no_exempt_row_check_opens_zero_times(self) -> None:
+        """无登记行→check 开旧账 0 次（登记＝真实）：b86a0bf6 起资产漂移归因读页签线，
+        不再开封存旧台账，故「去表行」不再多开；比 0 多一次即红。"""
+        pol, packet_dir, ledger = self._setup_for_probe()
+        counter = self._probe()
+        signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
+        self.assertEqual(counter['opens'], 0, f"无登记时 check 开旧账本 {counter['opens']} 次 ≠ 登记 0 次：{counter['hits'][:4]}")
 
     def test_outside_window_plus_one_red(self) -> None:
         """窗外多开一次→红（豁免只给 check；其他场景不许沾）。"""
@@ -294,10 +290,10 @@ class ExemptTableRegression(ProbeBase):
         counter = self._probe()
         ledgerdb.connect(self.db, ledgerdb.load_policy()).close()
         self.assertGreater(counter['opens'], 0, '窗外应有一次旧库 open')
-        self.assertEqual(counter['opens'], sum((e['max_opens'] for e in AUDIT_EXEMPT.values())), '窗外多开一次 → 总数超豁免登记 → 红')
+        self.assertGreater(counter['opens'], sum((e['max_opens'] for e in AUDIT_EXEMPT.values())), '窗外多开一次 → 超过豁免登记 → 红')
 
     def test_inside_window_plus_one_red(self) -> None:
-        """窗内多开一次→红（check 归因读了 2 次 ≠ 登记 1 次）。"""
+        """窗内多开一次→红（check 开 0 次＋多开 1 次 ≠ 登记 0 次）。"""
         pol, packet_dir, ledger = self._setup_for_probe()
         counter = self._probe()
         signoff_mod.check(ledger_path=REPO / _wake.path("signoffs"), policy=pol, packet_dir=packet_dir, evidence_packet_dir=self.tmp / 'evp')
