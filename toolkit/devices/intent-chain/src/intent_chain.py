@@ -8,6 +8,7 @@ INT-09/10/11/12，--selftest 直接拿见证夹具目录（witness_fixtures 键�
         # 契约面（C4-RUNNER-CONTRACT §二）。ctx 缺省开（C4 判词，见 main 注释）；
         # --no-ctx＝显式关的逃生门（两臂 C/C3 实验复跑仍可用 CLI 控制）。
     python3 intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
+        # 同批另含意图族负例：INT-13（π₀ 每通道 ⊥ 底质量 ≥ ε₀/2）、INT-14（P9 读数＝Σ(log e−log 0.5)）
 退出码：0＝出一行结果；1＝链内红（塔缺席／参数坏／件不合形——fail-closed）；
 2＝用法错。stdout 末行恰单行 JSON；链内中间量（后验/Z/P9/丢弃账）走 stderr。
 
@@ -302,6 +303,77 @@ def run_task(task_path: Path, ctx: bool) -> int:
     print('[chain-log] ' + json.dumps({'drops_n': len(log['drops']), 'fetches': log['fetches'], 'p9_cum_mis': round(p9_cum, 3), 'pi0_same': str(pi['same']), 'z_last': log['steps'][-1]['z'] if log['steps'] else None, 'hyp_events': log['events']}, ensure_ascii=False), file=sys.stderr)
     return 0
 
+def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3) -> dict:
+    """run_task 探针（门内负例用）：塔换定分桩、参数件只换内存副本的 prior.eps0、
+    事件账落临时件——产品码一字不改，读数取 stderr 的 [chain-log] 行。"""
+    import contextlib
+    import copy
+    import io
+    import os
+    g = globals()
+    base = load_params()
+
+    def _load():
+        d = copy.deepcopy(base)
+        d['prior']['eps0'] = str(eps0)
+        return d
+
+    class _StubTower:
+
+        def __init__(self, params=None):
+            pass
+
+        def score(self, a, b):
+            return score
+    task = {'id': 'ST-probe', 'tier': 'P1', 'history_ref': 'hist.ndjson', 'target': {'a': '锚点甲', 'b': '锚点乙'}, 'constraints': []}
+    (td / 'task.json').write_text(json.dumps(task, ensure_ascii=False), encoding='utf-8')
+    rows = [json.dumps({'id': f'h{i}', 'a': f'甲{i}', 'b': f'乙{i}', 'judgment': 'same', 'state': 'accepted'}, ensure_ascii=False) for i in range(1, n_hist + 1)]
+    (td / 'hist.ndjson').write_text('\n'.join(rows) + '\n', encoding='utf-8')
+    prev_env = os.environ.get('SIH_INTENT_EVENTS')
+    os.environ['SIH_INTENT_EVENTS'] = str(td / 'intent-events.ndjson')
+    prev = (g['load_params'], g['Tower'])
+    g['load_params'], g['Tower'] = (_load, _StubTower)
+    out, err = (io.StringIO(), io.StringIO())
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            rc = run_task(td / 'task.json', False)
+    finally:
+        g['load_params'], g['Tower'] = prev
+        if prev_env is None:
+            os.environ.pop('SIH_INTENT_EVENTS', None)
+        else:
+            os.environ['SIH_INTENT_EVENTS'] = prev_env
+    if rc != 0:
+        raise ChainError(f'探针 run_task rc={rc}：{err.getvalue().strip()[:200]}')
+    line = [ln for ln in err.getvalue().splitlines() if ln.startswith('[chain-log] ')]
+    if not line:
+        raise ChainError(f'探针拿不到 chain-log：{err.getvalue().strip()[:200]}')
+    return json.loads(line[-1][len('[chain-log] '):])
+
+def _selftest_prior_and_logr() -> bool:
+    """INT-13/INT-14 负例：断言量①π₀ 每通道 ⊥ 底质量 ≥ ε₀/2；②P9 累计失配读数。"""
+    import math
+    import tempfile
+    ok = True
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        for eps0, s in ((Fraction(0), Fraction(0)), (Fraction(1, 5), Fraction(0)), (Fraction(1, 5), Fraction(1))):
+            log = _run_task_probe(td, eps0=eps0, score=s)
+            pi_same = Fraction(log['pi0_same'])
+            floor_same = pi_same - (1 - eps0) * s
+            floor_diff = 1 - pi_same - (1 - eps0) * (1 - s)
+            good = floor_same >= eps0 / 2 and floor_diff >= eps0 / 2 and 0 <= pi_same <= 1
+            ok &= good
+            print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}")
+        n = 3
+        got = _run_task_probe(td, eps0=Fraction(1, 100), score=Fraction(1, 4))['p9_cum_mis']
+        want = round(n * (math.log(0.25) - math.log(0.5)), 3)
+        want_if_b1 = round(n * (math.log(0.25) - math.log(1.0)), 3)
+        good = abs(got - want) < 0.0015 and want_if_b1 != want and abs(want_if_b1 - want - n * math.log(2)) < 1e-06
+        ok &= good
+        print(f"  [{'PASS' if good else 'FAIL'}] INT-14/负例：P9 读数 {got} 须＝Σ(log e−log 0.5)＝{want}（基线改 1.0 则读数＝{want_if_b1}，差 {n}·log2）")
+    return ok
+
 def selftest() -> int:
     import witness as wt
     import intent_events
@@ -343,6 +415,9 @@ def selftest() -> int:
             good = got == want if c.get('expected') else got != want
             ok &= good
             print(f"  [{('PASS' if good else 'FAIL')}] {fid}/{c['id']}：算 {got} vs 夹具 {want}（{('正例须等' if c.get('expected') else '负例须不等')}）")
+    ok_13_14 = _selftest_prior_and_logr()
+    ok &= ok_13_14
+    print(f"  意图族负例（INT-13 π₀ 底质量地板／INT-14 失配尺基线）：{('全绿' if ok_13_14 else '有红')}")
     print(f"  夹具即单测：{('全绿' if ok else '有红')}")
     return 0 if ok else 1
 

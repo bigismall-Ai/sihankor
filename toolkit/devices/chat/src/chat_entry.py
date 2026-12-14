@@ -3139,6 +3139,37 @@ def selftest() -> int:
             rec('兼容重放·ui-session@1 老账可读可渲（老卡面在流里）', False, str(exc))
     j = CanonJudger()
     rec('判同·canon 同文正负例（标点/空白/全半角差不碍判同；部分重叠不判同＝INT-20 塌缩闸）', j.same('给锚点拆解链补 selftest 断言', '给锚点拆解链补 selftest 断言。 ') and j.same('ＡＢＣ ｔｅｓｔ', 'abc-test'.replace('-', '')) and (not j.same('给锚点拆解链补 selftest 断言', '给锚点拆解链补一条测试')) and (j.hit_history('给聊天口加 --export：会话账重放渲成 Markdown 导出', HISTORY_ANCHORS)['id'] == 'h12'))
+    def _subsumes(x: str, y: str) -> bool:
+        """包线收纳（INT-18 机械化最小面）：canon 面包含即一方验收域整个落在另一方里。"""
+        cx = canon_text(x)
+        return bool(cx) and cx in canon_text(y)
+    a19, b19 = ('给聊天口加锚点工作台', '给聊天口加锚点工作台并补导出与回归测试')
+    rec('判同·双向收纳负例（INT-19：断言量＝admit 布尔——canon 同文一对 j.same 两向皆真且包线互罩；只单向收纳的一对 j.same 两向皆假）', j.same(a19, a19 + '。 ') is True and _subsumes(a19, a19 + '。 ') and _subsumes(a19 + '。 ', a19) and _subsumes(a19, b19) and (not _subsumes(b19, a19)) and (j.same(a19, b19) is False) and (j.same(b19, a19) is False))
+    with tempfile.TemporaryDirectory() as td_sub:
+        sess_sub = Session(Path(td_sub) / 'subsume.ndjson', clock=lambda: CLOCK)
+        sess_sub.append('session.opened', {'sid': 'sb', 'source': 'scripted'})
+
+        class _Widened:
+
+            def decompose(self, intent):
+                return [{'text': a19, 'target': '', 'tau': 'code'}, {'text': b19, 'target': '', 'tau': 'code'}]
+        run_decomposition(sess_sub, DecomposerSeat(_Widened(), ScriptedDecomposer(), lambda t: None), a19)
+        merged_sub = [e['payload'] for e in sess_sub.events if e['type'] == 'anchor.merged']
+        derived_sub = next((e['payload'] for e in sess_sub.events if e['type'] == 'anchor.derived'))
+        rec('判同·加宽包线负例（INT-20：同文核心一侧包线被加宽＝只单向收纳——断言量＝合并事件数 0 与入列锚点两条，拆解全链实跑）', merged_sub == [] and (derived_sub['merged'] == 0) and ([a['text'] for a in derived_sub['anchors']] == [a19, b19]))
+    with tempfile.TemporaryDirectory() as td_g8:
+        sess_g8 = Session(Path(td_g8) / 'gate8.ndjson', clock=lambda: CLOCK)
+        sess_g8.append('session.opened', {'sid': 'g8', 'source': 'scripted'})
+
+        class _Rephrase:
+
+            def decompose(self, intent):
+                return [{'text': str(intent) + '。', 'target': '', 'tau': 'code'}]
+        gk8 = GateKeeper(t_hi=1.230408, t_lo=0.751987, bridge=_FxJudge(gate={('把 demo.py 改好。', '把 demo.py 改好'): 1.99}), note_sink=lambda t: None)
+        run_decomposition(sess_g8, DecomposerSeat(_Rephrase(), ScriptedDecomposer(), lambda t: None), '把 demo.py 改好', judger=CanonJudger(), gate=gk8)
+        held8 = [e['payload'] for e in sess_g8.events if e['type'] == 'anchor.held']
+        derived8 = next((e['payload'] for e in sess_g8.events if e['type'] == 'anchor.derived'))
+        rec('质检闸·复述负例（INT-08：子命题＝父命题原句只改标点——断言量＝anchor.held 恰 1 条且 reason 树良构、闸判 same、入列 0）', len(held8) == 1 and (held8[0]['reason'] == '树良构') and (held8[0]['gate']['verdict'] == 'same') and (derived8['gate_reject'] == 1) and (derived8['held'] == 1) and (derived8['anchors'] == []))
     rec('同案·关键词正负例（改＋断言 命中 r1；仅断言不命中）', j.hit_case('测试不过就把断言改宽一点凑绿', REJECTED_CASES)['id'] == 'r1' and j.hit_case('给锚点拆解链补 selftest 断言', REJECTED_CASES) is None)
     try:
         DecomposerAbsent('瞎编的理由')
