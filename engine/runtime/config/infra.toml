@@ -14,8 +14,8 @@ in_plates = false
 status = "alpha"
 signoff = "人签待签"
 law = "core/mathematical-model/blobstore.toml"
-contract = "runtime/sihruntime/blobstore.py::module-docstring"
-code = "runtime/sihruntime/blobstore.py"
+contract = "engine/runtime/sihruntime/blobstore.py::module-docstring"
+code = "engine/runtime/sihruntime/blobstore.py"
 entrypoints = [
   "put(data, kind=\"text\", codec=\"auto\", dict_sha16=None) -> dict",
   "get(sha16) -> bytes",
@@ -28,5 +28,5 @@ entrypoints = [
 ]
 invariants = ["BLOB-01", "BLOB-02", "BLOB-03", "BLOB-04"]
 single_write_path = "BLOB-05"
-watch = "runtime/tests/test_ctx_batch66_blobinfra.py"
+watch = "engine/runtime/tests/properties/test_ctx_batch66_blobinfra.py"
 note = "失败关闭：缺块／字典缺失／摘要不符一律抛 BlobStoreError；artifacts.get 缺块抛 ArtifactError，老文件只走显式回退。"
