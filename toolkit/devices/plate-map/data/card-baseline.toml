@@ -3,6 +3,7 @@
 # 本件由人随批手写＋门机械判读（门不自动改基线）；已补卡/修好的必须同笔划掉，否则 baseline_stale。
 # R39-DUP3b：72 台存量已全部补卡，[cardless] 清空；进不了册的按门给的原因原句进 [defects]。
 # R39-DUP3c：ironbird 补上验收面（tests/test_gateway_identity.py）后进册，同笔从 [defects] 划掉（只减不增）。
+# R40-W5-cardb：runtime-entry 补上命令行入口（入口住 runtime_sihruntime 键）后进册，同笔从 [defects] 划掉（只减不增）。
 schema = "sih/device-card-baseline@1"
 baseline_ref = "2e505467"
 
@@ -21,4 +22,3 @@ cardless = []
 "governance-replica" = "卡上没有 entrypoints（无从核代码）"
 "judge" = "卡上没有 entrypoints（无从核代码）；本设备 tests 目录为空或不在树里：toolkit/devices/judge/tests"
 "plan-remains" = "卡上没有 entrypoints（无从核代码）"
-"runtime-entry" = "卡上没有 entrypoints（无从核代码）"
