@@ -67,7 +67,34 @@ if [ -z "$WORKTREE" ]; then
   fi
 fi
 WORKTREE=$(cd -- "$WORKTREE" && pwd -P) || die "工作树不存在：$WORKTREE"
-PKG_ROOT="$WORKTREE/lean/analysis"
+# 分析档现址经键取（core/paths.toml 的 formal_lean_workspace 键；同键 env 覆盖优先）——
+# 搬家前的旧位不再写死（先例：硬编码拦截器本身即直读 core/paths.toml 键表、按键取位）。
+LEAN_WS="${SIH_FORMAL_LEAN_WORKSPACE:-}"
+if [ -z "$LEAN_WS" ] && ! LEAN_WS=$(python3 - "$WORKTREE/core/paths.toml" formal_lean_workspace <<'PY'
+import sys
+import tomllib
+
+path, key = sys.argv[1], sys.argv[2]
+try:
+    with open(path, "rb") as fh:
+        doc = tomllib.load(fh)
+except (OSError, ValueError) as exc:
+    sys.exit(f"读不出键表 {path}: {exc}")
+for row in doc.get("paths", []):
+    if str(row.get("id") or "") == key:
+        print(row["current"])
+        break
+else:
+    sys.exit(f"键表里没有键 {key}")
+PY
+); then
+  die "取不到分析档现址键 formal_lean_workspace（$WORKTREE/core/paths.toml）"
+fi
+case "$LEAN_WS" in
+  /*) ;;
+  *)  LEAN_WS="$WORKTREE/$LEAN_WS" ;;
+esac
+PKG_ROOT="$LEAN_WS"
 [ -f "$PKG_ROOT/lake-manifest.json" ] || die "不是分析档工作树（缺 $PKG_ROOT/lake-manifest.json）"
 [ -f "$PKG_ROOT/lean-toolchain" ] || die "缺 $PKG_ROOT/lean-toolchain"
 
