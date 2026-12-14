@@ -459,6 +459,30 @@ class StagedTreeFreshnessTest(unittest.TestCase):
         self.assertEqual((root / cand).read_text(encoding='utf-8'), 'L1\nL2\n')
 
 
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不起在位检查、不写任何文件。"""
+
+    def test_help_prints_usage_and_skips_check(self):
+        import contextlib
+        import io
+        import json
+        from unittest import mock
+        import hookgate
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        for flag in ('--help', '-h'):
+            buf = io.StringIO()
+            with mock.patch.object(hookgate.subprocess, 'run', _boom), \
+                    contextlib.redirect_stdout(buf):
+                rc = hookgate.main([flag])
+            self.assertEqual(rc, 2, flag)
+            payload = json.loads(buf.getvalue().strip())
+            self.assertEqual(payload['status'], 'usage', flag)
+            self.assertIn('用法', payload['detail'], flag)
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

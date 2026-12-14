@@ -136,6 +136,29 @@ class CheckFaceTest(OpeningsBase):
         self.check(self.ok_draft)
         after = sorted((p.name for p in self.tmp.iterdir()))
         self.assertEqual(before, after, '只读面竟在盘上落了件')
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不起入库动作、不写任何文件。"""
+
+    def test_help_prints_usage_and_skips_work(self):
+        import contextlib
+        import io
+        from unittest import mock
+        import intake
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        for flag in ('--help', '-h'):
+            buf = io.StringIO()
+            with mock.patch.object(intake, 'replay_all', _boom), \
+                    mock.patch.object(intake, 'check_draft', _boom), \
+                    mock.patch.object(intake, 'write_draft', _boom), \
+                    mock.patch.object(intake, 'cmd_book', _boom), \
+                    mock.patch.object(intake, 'cmd_check', _boom), \
+                    contextlib.redirect_stdout(buf):
+                rc = intake.main([flag])
+            self.assertEqual(rc, 2, flag)
+            self.assertIn('--replay-all', buf.getvalue(), flag)
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

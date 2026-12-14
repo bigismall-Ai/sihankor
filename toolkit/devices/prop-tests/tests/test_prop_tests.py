@@ -88,6 +88,29 @@ class FamilyAndCompositionTest(unittest.TestCase):
         double_then_inc = prop_tests.after(lambda n: n + 1, lambda n: n * 2)
         self.assertEqual(double_then_inc(5), 11)
 
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不跑任何测试、不写任何文件。"""
+
+    def test_help_prints_usage_and_skips_tests(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        for flag in ("--help", "-h"):
+            buf = io.StringIO()
+            with mock.patch.object(prop_tests, "run_ax_alpha", _boom), \
+                    mock.patch.object(prop_tests, "run_ax_rep", _boom), \
+                    mock.patch.object(prop_tests, "run_ax_gloss", _boom), \
+                    mock.patch.object(prop_tests, "run_ax_lex", _boom), \
+                    contextlib.redirect_stdout(buf):
+                rc = prop_tests.main([flag])
+            self.assertEqual(rc, 2, flag)
+            self.assertIn("用法", buf.getvalue(), flag)
+
+
 #: 跑测器子进程的账本语境自述（本件不碰账本：ledger=none）。
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}
 

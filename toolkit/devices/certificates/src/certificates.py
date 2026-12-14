@@ -1328,7 +1328,13 @@ def add_certificate(argv: list[str]) -> int:
     print(f"  已挂证书 {axiom_id}：{proof_rel}  {cert['hash']}  check 退出 0")
     return emit('ok', {'axiom': axiom_id, 'proof': proof_rel, 'hash': cert['hash'], 'check': status}, 0)
 
+CERT_USAGE = 'certificates.py（无参核全部在册证书）｜--selftest｜--print-hash <file>｜--list｜--add --axiom AX-XXXX --proof <相对路径> [--prover ...] [--selector <测试族>] [--force]'
+
 def main(argv: list[str]) -> int:
+    # 问用法（--help／-h，唯一一个参数）只回用法文本、不跑证书闸、不写任何生成件。
+    if argv in (['--help'], ['-h']):
+        print('用法：python3 ' + CERT_USAGE)
+        return emit('usage', CERT_USAGE, 2)
     if argv[:1] == ['--selftest']:
         problems = selftest()
         if problems:

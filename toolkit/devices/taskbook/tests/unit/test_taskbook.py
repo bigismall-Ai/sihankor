@@ -446,6 +446,45 @@ class LocalCopyPlanTest(unittest.TestCase):
         cfg = self._cfg()
         listed = [str(x) for x in cfg.get('copy_local_files') or []]
         self.assertIn('eye-onnx.local.toml', listed, '眼模型路径指针被误删——它不含凭据，不属排班表那一类')
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不加载政策件、不起子命令、不写任何文件。"""
+
+    def test_help_prints_usage_and_skips_work(self):
+        import contextlib
+        import io
+        from unittest import mock
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        for flag in ('--help', '-h'):
+            buf = io.StringIO()
+            with mock.patch.object(taskbook, 'load_policy', _boom), \
+                    mock.patch.object(taskbook, 'cmd_lint', _boom), \
+                    mock.patch.object(taskbook, 'cmd_close', _boom), \
+                    mock.patch.object(taskbook, 'cmd_dispatch', _boom), \
+                    mock.patch.object(taskbook, 'cmd_collect', _boom), \
+                    contextlib.redirect_stdout(buf):
+                rc = taskbook.main([flag])
+            self.assertEqual(rc, 2, flag)
+            out = buf.getvalue()
+            self.assertIn('用法：', out, flag)
+            self.assertEqual(json.loads(out.strip().splitlines()[-1])['status'], 'usage', flag)
+
+    def test_unknown_op_returns_usage_not_typeerror(self):
+        """不认的子命令：打用法回执（退 2），emit 参数齐、不得 TypeError。"""
+        import contextlib
+        import io
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = taskbook.main(['no-such-op-xyz'])
+        self.assertEqual(rc, 2)
+        out = buf.getvalue()
+        self.assertIn('不认的子命令', out)
+        self.assertEqual(json.loads(out.strip().splitlines()[-1])['status'], 'usage')
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

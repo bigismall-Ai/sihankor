@@ -141,6 +141,35 @@ class TheoremLookupTest(unittest.TestCase):
         self.assertEqual(certificates.normalize_statement('a\n  b\tc'), 'a b c')
 
 
+class HelpUsageTest(unittest.TestCase):
+    """--help／-h（唯一一个参数）：只回用法文本，不跑证书闸、不写任何生成件。"""
+
+    def _run(self, flag: str) -> tuple[int, str]:
+        import contextlib
+        import io
+        from unittest import mock
+
+        def _boom(*_a, **_k):
+            raise AssertionError('问用法时起了业务动作')
+
+        buf = io.StringIO()
+        with mock.patch.object(certificates, 'load_certificates', _boom), \
+                mock.patch.object(certificates, 'load_formula_certificates', _boom), \
+                mock.patch.object(certificates, 'selftest', _boom), \
+                mock.patch.object(certificates, 'scan_sorry', _boom), \
+                mock.patch.object(certificates, 'write_axioms_used', _boom), \
+                contextlib.redirect_stdout(buf):
+            rc = certificates.main([flag])
+        return rc, buf.getvalue()
+
+    def test_help_prints_usage_and_skips_gate(self):
+        for flag in ('--help', '-h'):
+            rc, out = self._run(flag)
+            self.assertEqual(rc, 2, flag)
+            self.assertIn('用法：', out, flag)
+            self.assertIn('--selftest', out, flag)
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'none'}
