@@ -43,7 +43,7 @@ names = ["file", "dir"]
 # 消费面→角色键（桥装载即验按面验全；面外件如 bin/ 脚本只进 verify 不进桥验）：
 tower = ["tower_onnx", "tower_tok"]
 fill = ["fill_wiring", "fill_server", "fill_judge_wiring", "fill_c7_assets", "fill_thresholds", "tower_tok", "fill_model", "fill_model_data", "fill_tokenizer", "fill_tokenizer_config", "fill_chat_template", "fill_config_serve", "fill_genai_config"]
-judge = ["cross_onnx", "cross_tok", "gate_onnx", "gate_tok"]
+judge = ["cross_onnx", "cross_onnx_data", "cross_tok", "gate_onnx", "gate_tok"]
 eye = ["eye_c7"]
 
 [[asset]]
@@ -212,6 +212,16 @@ bytes = 39984
 sha256 = "68ab9ea76abf7c036d554a787803843171c8c762cd0593e6e850339af002d2aa"
 in_git = true
 frozen = "本地四件套批 c7x5 交叉席（CRITERIA-C7X5 冻结合并式）——自仓外 experiments/ort-unify/poolwork/c7x 只读迁入（模型资产入仓批 law/model-assets，2026-11-14）"
+tag = ""
+
+[[asset]]
+role = "cross_onnx_data"
+kind = "file"
+path = "engine/models/judge/c7x5-cross-fp32.onnx.data"
+bytes = 94775296
+sha256 = "5f08e4cd3aa40b2690f7d3b51a7340523c62f7538aff3876e2999d03dcacb31e"
+in_git = false
+frozen = "cross_onnx 的外置数据件（ONNX external data——图内 location 指同名 .data）：全历史未入 git（越进 git 大小界）；指纹取自迁入源导出池同名件，该池另有同尺寸异指纹副本、树内无原件故不可复核——补录批 R40-W5-assetb，2026-12-14：此前清单只登记图件，数据件不在盘仍判 ok，装载才失败（缺的正是本件）"
 tag = ""
 
 [[asset]]

@@ -262,6 +262,84 @@ class TestMissingAsset(unittest.TestCase):
         self.assertEqual(statuses['fill_wiring'], '缺件')
         self.assertEqual(statuses['fill_server'], '缺件')
 
+MINI_LAW_JUDGE = '# 微缩清单（考卷夹具·外置数据件补录批）：交叉席图件＋外置数据件＋分词件。\n[model]\nroot_env = "SIH_MODELS_ROOT"\ngit_max_bytes = 1024\ngit_suffixes = [".onnx", ".json"]\n\n[guard]\nabsent_value = "指纹不符"\n\n[verify]\nstatuses = ["ok", "缺件", "指纹不符"]\nok = "ok"\nmissing = "缺件"\nmismatch = "指纹不符"\n\n[kind]\nnames = ["file", "dir"]\n\n[faces]\njudge = ["cross_onnx", "cross_onnx_data", "cross_tok"]\n\n[[asset]]\nrole = "cross_onnx"\nkind = "file"\npath = "models/judge/mini-cross.onnx"\nbytes = {bytes_onnx}\nsha256 = "{sha_onnx}"\nin_git = true\nfrozen = "考卷夹具"\ntag = ""\n\n[[asset]]\nrole = "cross_onnx_data"\nkind = "file"\npath = "models/judge/mini-cross.onnx.data"\nbytes = {bytes_data}\nsha256 = "{sha_data}"\nin_git = false\nfrozen = "考卷夹具（外置数据件——越进 git 大小界故不入 git）"\ntag = ""\n\n[[asset]]\nrole = "cross_tok"\nkind = "file"\npath = "models/judge/mini-tok.json"\nbytes = {bytes_tok}\nsha256 = "{sha_tok}"\nin_git = true\nfrozen = "考卷夹具"\ntag = ""\n'
+
+def _build_mini_judge_root(base: Path, *, keep_data: bool) -> Path:
+    """造交叉席微型根：图件／分词件在盘，外置数据件按 keep_data 留或删。
+
+    指纹一律先在真文件上算（不编），再按需删掉数据件——「清单在、数据件不在」。
+    """
+    root = base / 'root'
+    judge = root / 'models' / 'judge'
+    judge.mkdir(parents=True)
+    onnx = judge / 'mini-cross.onnx'
+    data = judge / 'mini-cross.onnx.data'
+    tok = judge / 'mini-tok.json'
+    onnx.write_bytes(b'MINI-CROSS-ONNX' * 4)
+    data.write_bytes(b'MINI-CROSS-EXTERNAL-DATA' * 256)
+    tok.write_text('{"mini": true}\n', encoding='utf-8')
+    law = base / 'model-assets.toml'
+    law.write_text(MINI_LAW_JUDGE.format(bytes_onnx=onnx.stat().st_size, sha_onnx=_sha(onnx), bytes_data=data.stat().st_size, sha_data=_sha(data), bytes_tok=tok.stat().st_size, sha_tok=_sha(tok)), encoding='utf-8')
+    if not keep_data:
+        data.unlink()
+    return root
+
+class TestExternalDataNotOk(unittest.TestCase):
+    """外置数据件补录批（R40-W5-assetb）负例：清单判绿而装载才失败是本条要钉的病。
+
+    夹具「清单在、数据件不在」：图件与分词件都在盘，交叉席的外置数据件不在盘——
+    这一刻清单不得判 ok，judge 面须点名数据件（桥装载即验据此拒载，不再等装载失败）。
+    """
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_data_present_face_green_control(self):
+        """对照：数据件在盘时全件 ok、judge 面空（证明夹具不是天生红）。"""
+        root = _build_mini_judge_root(self.base, keep_data=True)
+        law = ma.load_law(self.base / 'model-assets.toml')
+        rows = {r['role']: r['status'] for r in ma.verify_all(law, root=root)}
+        self.assertEqual(set(rows.values()), {'ok'}, rows)
+        self.assertEqual(ma.verify_face(law, 'judge', root=root), [])
+
+    def test_data_absent_manifest_not_ok(self):
+        """数据件不在盘：清单不得判 ok（该行判缺件），judge 面点名数据件。"""
+        root = _build_mini_judge_root(self.base, keep_data=False)
+        law = ma.load_law(self.base / 'model-assets.toml')
+        rows = {r['role']: r for r in ma.verify_all(law, root=root)}
+        self.assertEqual(rows['cross_onnx_data']['status'], '缺件', rows['cross_onnx_data'])
+        self.assertIn('不在盘', rows['cross_onnx_data']['detail'])
+        problems = ma.verify_face(law, 'judge', root=root)
+        self.assertTrue(problems, 'judge 面判空——装载才失败的老病又回来了')
+        self.assertTrue(any((p.startswith('cross_onnx_data：') for p in problems)), problems)
+
+    def test_data_absent_cli_list_rejects(self):
+        """命令面同判：list 的 status 不得是 ok，文本点名缺件那行。"""
+        root = _build_mini_judge_root(self.base, keep_data=False)
+        law_path = self.base / 'model-assets.toml'
+        pkg = {'argv': ['list', '--law', str(law_path), '--root', str(root)]}
+        res = _desk.call({'tool': 'models', 'face': 'cli',
+                          'payload': {'project_dir': str(REPO), 'return_streams': True}, 'cli': pkg})
+        text = (res.get('streams') or {}).get('stdout', '') or ''
+        last = json.loads(text.splitlines()[-1])
+        self.assertNotEqual(last['status'], 'ok', text)
+        self.assertIn('cross_onnx_data', text)
+        self.assertIn('缺件', text)
+
+    def test_real_law_registers_external_data_in_judge_face(self):
+        """真法源钉：交叉席图件的外置数据件在册且进 judge 面——撤回补录本件即红。"""
+        law = ma.load_law(LAW_PATH)
+        by_role = {a['role']: a for a in law['assets']}
+        graph = by_role['cross_onnx']
+        side = [a for a in law['assets'] if a['path'] == graph['path'] + '.data']
+        self.assertEqual(len(side), 1, f'清单只登记图件、未登记外置数据件：{graph["path"]}.data')
+        self.assertIn(side[0]['role'], law['faces']['judge'], '外置数据件不在 judge 面（装载即验看不见它）')
+        self.assertFalse(side[0]['in_git'], '外置数据件不得标 in_git（越进 git 大小界）')
+
 class TestGitFaces(unittest.TestCase):
     """.gitignore 生效面（真仓跑：worktree 现盘对表——不依赖大件在不在）。"""
 
