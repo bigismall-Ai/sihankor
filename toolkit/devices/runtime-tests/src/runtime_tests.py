@@ -5,7 +5,7 @@
     runtime-tests --stats  # 读数（钉面清单，不跑）
     runtime-tests --gate-delta <行1> <行2>   # 门禁台账任意两行现算
     runtime-tests --gen-manifest [清单件]    # 从归属表生成显式文件清单（无通配）
-    runtime-tests --run-manifest <清单件>    # 照清单逐件一进程，输出「测试全名→结果」
+    runtime-tests --run-manifest <清单件>    # 照清单逐件一进程，输出「测试全名→结果」；--for-diff <基点>..<尖> 按改动挑测试（只读）
 退出码：0＝全绿；1＝有红；2＝用法错。
 
 门禁台账现算模式（--gate-delta，行1＝上版／行2＝本次）：
@@ -687,6 +687,206 @@ def gen_manifest(owner_table: Path | None=None, out: Path | None=None) -> int:
     target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'  清单生成：{target}（件 {len(files)}＋夹具 {len(fixtures)}）')
     return _emit_status('ok', {'manifest': str(target), 'count': len(files), 'fixtures': len(fixtures)}, 0)
+
+# ── 按改动挑测试（--for-diff，只读）─────────────────────────────────────────
+# 规则只有工单第五节那四条（口径即全部，不另立）：
+#   R1 改动本身就是归属表里的测试件 → 跑它自己；
+#   R2 源件 → ``owner`` 精确行；没有就取最近祖先目录的 ``owner`` 行；
+#   R3 夹具 → AST 现算「谁 import 它」的归属表测试件；
+#   R4 仍无 → 该设备名下在册件兜底（设备＝改件路径的前三段，与表内行同一口径）；
+#   全落空 → 列进 ``unmapped`` 如实报，**不许悄悄丢**。
+# 隔离：缺省只打 stdout；``--out`` 才落调用方给的路径（与 --gen-manifest 的清单件同形，
+# 现成的 --run-manifest 直接跑得动）。**不写** `generated/test-manifest.json`（MANIFEST 不动）、
+# **不写**整套读数的 `rr-*.json` 标签位；gen_manifest／run_manifest／门面 pin 跑法一行不改。
+
+def _changed_files(base: str, tip: str) -> tuple[list[str] | None, str]:
+    """``git diff`` 现算改动件表（只取增／改／拷；删件没有可跑的，略过）。
+
+    仓根只借 ``ROOT``（唤醒面给的项目目录），不拼任何位置串；换名件按删一加一算
+    （``--no-renames``，免得一处改名把两边都掩盖掉）。返回（件表，报错）。
+    """
+    try:
+        proc = subprocess.run(['git', '-C', str(ROOT), 'diff', '--name-only', '--no-renames', '--diff-filter=ACMR', f'{base}..{tip}'], capture_output=True, text=True)
+    except OSError as exc:
+        return (None, f'git 起不来：{exc}')
+    if proc.returncode != 0:
+        return (None, f'git diff 失败（{base}..{tip}）：{(proc.stderr or proc.stdout).strip()}')
+    return ([ln.strip() for ln in proc.stdout.splitlines() if ln.strip()], '')
+
+def _table_rows(table: Path) -> tuple[list[dict] | None, str]:
+    """归属表全部行（含夹具行，行序照表）；字段数短于表头＝列错位即红（口径同 gen_manifest）。"""
+    try:
+        text = table.read_text(encoding='utf-8')
+    except OSError as exc:
+        return (None, f'归属表读不了：{exc}')
+    try:
+        rows = list(csv.DictReader(text.splitlines()))
+        header = next(csv.reader(text.splitlines()), [])
+    except (csv.Error, StopIteration) as exc:
+        return (None, f'归属表解析失败：{exc}')
+    if not rows or not header:
+        return (None, '归属表空——表头都没有')
+    for lineno, row in enumerate(rows, start=2):
+        if any(value is None for value in row.values()):
+            return (None, f'归属表第 {lineno} 行字段数少于表头（列错位即红）')
+    return (rows, '')
+
+def _imported_names(tree: ast.AST) -> set[str]:
+    """件内 import 到的名字集（模块干名＋``from x import y`` 的 y；相对 import 也算模块名）。"""
+    out: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                out.add(alias.name.split('.', 1)[0])
+        elif isinstance(node, ast.ImportFrom):
+            if node.module:
+                out.add(node.module.split('.', 1)[0])
+            for alias in node.names:
+                out.add(alias.name)
+    return out
+
+def _fixture_importers(stem: str, rows: list[dict]) -> list[str]:
+    """R3：AST 现算——归属表里哪些**测试件**（非夹具行）import 了这个夹具（按模块干名认）。
+
+    解析不了的件不算命中（它自己要去跑也跑不动，如实留给 R4／unmapped）。
+    """
+    out: list[str] = []
+    for row in rows:
+        rel = str((row or {}).get('path') or '').strip()
+        if not rel or str((row or {}).get('kind') or '').strip() == 'fixture':
+            continue
+        try:
+            target = Path(_wake.resolve_declared(rel))
+        except Exception:  # noqa: BLE001  认不出位置＝不认命中（不猜）
+            continue
+        if not target.is_file():
+            continue
+        try:
+            tree = ast.parse(target.read_text(encoding='utf-8'), filename=str(target))
+        except (OSError, SyntaxError, UnicodeDecodeError):
+            continue
+        if stem in _imported_names(tree):
+            out.append(rel)
+    return sorted(set(out))
+
+def _owners_of(rel: str, rows: list[dict]) -> list[str]:
+    """R2：``owner`` 精确行；没有就逐级往上取最近祖先目录的 ``owner`` 行。"""
+    tests = [(str((r or {}).get('path') or '').strip(), str((r or {}).get('owner') or '').strip()) for r in rows]
+    exact = [p for p, o in tests if p and o == rel]
+    if exact:
+        return sorted(set(exact))
+    parts = rel.split('/')
+    for cut in range(len(parts) - 1, 0, -1):
+        anc = '/'.join(parts[:cut])
+        hit = [p for p, o in tests if p and o == anc]
+        if hit:
+            return sorted(set(hit))
+    return []
+
+def _device_fallback(rel: str, rows: list[dict]) -> list[str]:
+    """R4：改件前三段＝哪台设备，就取那台名下在册件（同一口径比段，不拼位置串）。"""
+    prefix = rel.split('/')[:3]
+    if len(prefix) < 3:
+        return []
+    return sorted({str((r or {}).get('path') or '').strip() for r in rows
+                   if str((r or {}).get('path') or '').strip()
+                   and str((r or {}).get('kind') or '').strip() != 'fixture'
+                   and str((r or {}).get('path') or '').strip().split('/')[:3] == prefix})
+
+def plan_for(changed: list[str], rows: list[dict]) -> list[tuple[str, str, list[str]]]:
+    """纯规划：逐件走 R1→R4，回 ``[(改件, 规则, 挑出的件)]``（落空那件规则＝空串、件表空）。
+
+    规则（工单第五节，四条即全部）：R1 改的就是归属表测试件→它自己；R2 源件→``owner``
+    精确行、没有就最近祖先目录的 ``owner`` 行；R3 夹具→AST 现算 import 它的测试件；
+    R4 仍无→该设备名下在册件兜底。全落空＝空表（调用方如实记 unmapped，不许悄悄丢）。
+    """
+    fixtures = {str((r or {}).get('path') or '').strip() for r in rows
+                if str((r or {}).get('kind') or '').strip() == 'fixture'}
+    known = {str((r or {}).get('path') or '').strip() for r in rows}
+    out: list[tuple[str, str, list[str]]] = []
+    for rel in changed:
+        picked: list[str] = []
+        rule = ''
+        if rel in fixtures:
+            picked, rule = _fixture_importers(Path(rel).stem, rows), 'R3'
+        elif rel in known:
+            picked, rule = [rel], 'R1'
+        else:
+            picked = _owners_of(rel, rows)
+            rule = 'R2'
+        if not picked:
+            picked, rule = _device_fallback(rel, rows), 'R4'
+        if not picked:
+            rule = ''
+        out.append((rel, rule, picked))
+    return out
+
+def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=False, out: Path | None=None) -> int:
+    """按改动挑测试（只读）：``<基点>..<尖>`` 逐件走 R1→R4，落空列 unmapped。"""
+    base, sep, tip = range_spec.partition('..')
+    if not sep or not base or not tip:
+        return _emit_status('usage', {'for_diff': f'范围写法是 <基点>..<尖>：{range_spec!r}'}, 2)
+    if owner_table:
+        table = Path(owner_table)
+    else:
+        try:
+            table = owner_table_path()
+        except pathreg.PathregError as exc:
+            return _emit_status('reject', {'for_diff': f'归属表位置未登记：{exc}'}, 1)
+    rows, why = _table_rows(table)
+    if rows is None:
+        return _emit_status('reject', {'for_diff': why}, 1)
+    changed, why = _changed_files(base, tip)
+    if changed is None:
+        return _emit_status('reject', {'for_diff': why}, 1)
+    plan: list[str] = []
+    rules: dict[str, str] = {}
+    unmapped: list[str] = []
+    for rel, rule, picked in plan_for(changed, rows):
+        if not picked:
+            unmapped.append(rel)
+            print(f'  {rel} → unmapped（四条规则全落空，如实报）')
+            continue
+        rules[rel] = rule
+        print(f'  {rel} → {rule}（{len(picked)} 件）')
+        for item in picked:
+            if item not in plan:
+                plan.append(item)
+    if with_pin:
+        pin, problems = load_pin()
+        if problems:
+            for p in problems:
+                print(f'    - {p}')
+            return _emit_status('reject', {'gate_wiring': problems}, 1)
+        added = 0
+        for item in pin:
+            if item not in plan:
+                plan.append(item)
+                added += 1
+        print(f'  --with-pin：追加门面 pin {len(pin)} 件（新加 {added} 件）')
+    entries: dict[str, dict] = {}
+    for rel in plan:
+        row = next((r for r in rows if str((r or {}).get('path') or '').strip() == rel), None)
+        if row is None:
+            entries[rel] = {'owner': '', 'kind': '', 'import_keys': [], 'dispatch': ''}
+            continue
+        entries[rel] = {'owner': str((row or {}).get('owner') or ''), 'kind': str((row or {}).get('kind') or '').strip(), 'import_keys': [k.strip() for k in str((row or {}).get('import_keys') or '').split(',') if k.strip()], 'dispatch': str((row or {}).get('dispatch') or '')}
+    detail = {'base': base, 'tip': tip, 'range': range_spec, 'changed': len(changed), 'count': len(plan), 'unmapped': unmapped, 'rules': rules, 'with_pin': with_pin}
+    print(f'  改动 {len(changed)} 件 → 挑出 {len(plan)} 件；unmapped {len(unmapped)} 件')
+    if out:
+        try:
+            text = table.read_text(encoding='utf-8')
+            table_rel = Path(table).resolve().relative_to(ROOT).as_posix()
+        except (OSError, ValueError):
+            text, table_rel = '', str(table)
+        plan_fixtures = sorted({str((r or {}).get('path') or '').strip() for r in rows
+                                if str((r or {}).get('kind') or '').strip() == 'fixture'} & set(changed))
+        doc = {'schema': MANIFEST_SCHEMA, 'generated_by': 'runtime-tests --for-diff', 'owner_table': table_rel, 'owner_table_sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'count': len(plan), 'files': plan, 'entries': entries, 'fixtures': plan_fixtures, 'diff': {'base': base, 'tip': tip}, 'unmapped': unmapped}
+        target = Path(out)
+        target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        detail['manifest'] = str(target)
+        print(f'  计划件落盘：{target}（件 {len(plan)}）')
+    return _emit_status('ok', {'for_diff': detail}, 0)
 #: 件名行＝「<方法名> (<件全名>)」；件全名必带点（module.Class.method）——
 #: 否则 Python 回溯里的「Traceback (most recent call last):」会被当成件名行，
 #: 把待判定的例顶掉（判定词随后落到别的 id 上）。
@@ -830,6 +1030,29 @@ def main(argv: list[str]) -> int:
             print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': '--known-reds 需要文件路径', 'forms_pending': []}, ensure_ascii=False))
             return 2
         argv = argv[:i] + argv[i + 2:]
+    if '--for-diff' in argv:
+        i = argv.index('--for-diff')
+        try:
+            range_spec = argv[i + 1]
+        except IndexError:
+            print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': '--for-diff 需要 <基点>..<尖> 范围', 'forms_pending': []}, ensure_ascii=False))
+            return 2
+        rest = argv[:i] + argv[i + 2:]
+        with_pin = '--with-pin' in rest
+        rest = [a for a in rest if a != '--with-pin']
+        out = ''
+        if '--out' in rest:
+            j = rest.index('--out')
+            try:
+                out = rest[j + 1]
+            except IndexError:
+                print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': '--out 需要清单件落盘路径', 'forms_pending': []}, ensure_ascii=False))
+                return 2
+            rest = rest[:j] + rest[j + 2:]
+        if rest:
+            print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': f'--for-diff 只接 --with-pin／--out／--owner-table，多出：{rest}', 'forms_pending': []}, ensure_ascii=False))
+            return 2
+        return diff_plan(range_spec, owner_table=Path(owner_table_override) if owner_table_override else None, with_pin=with_pin, out=Path(out) if out else None)
     if '--gate-delta' in argv:
         i = argv.index('--gate-delta')
         try:
@@ -851,7 +1074,7 @@ def main(argv: list[str]) -> int:
             return 2
         return run_manifest(manifest_path)
     if argv not in ([], ['--stats']):
-        print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': 'runtime_tests.py [--stats] [--known-reds <件>] [--gate-delta <行1> <行2>] [--ledger <件>] [--gen-manifest [清单件]] [--owner-table <件>] [--run-manifest <清单件>]', 'forms_pending': []}, ensure_ascii=False))
+        print(json.dumps({'tool': 'runtime-tests', 'status': 'usage', 'detail': 'runtime_tests.py [--stats] [--known-reds <件>] [--gate-delta <行1> <行2>] [--ledger <件>] [--gen-manifest [清单件]] [--owner-table <件>] [--run-manifest <清单件>] [--for-diff <基点>..<尖> [--with-pin] [--out <件>]]', 'forms_pending': []}, ensure_ascii=False))
         return 2
     pin, problems = load_pin()
     if problems:

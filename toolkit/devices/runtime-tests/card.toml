@@ -13,6 +13,7 @@ stage = "legacy"
 responsibility = "真机运行时（runtime-tests）——runtime 侧考题真跑（门「真机运行时」）。"
 
 inputs = [
+  { name = "for-diff", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "gate-delta", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "gen-manifest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "keep-sandboxes", kind = "cli-flag", required = false, contract = "cli-switch@1" },
