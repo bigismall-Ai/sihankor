@@ -3165,7 +3165,12 @@ def selftest() -> int:
 
             def decompose(self, intent):
                 return [{'text': str(intent) + '。', 'target': '', 'tau': 'code'}]
-        gk8 = GateKeeper(t_hi=1.230408, t_lo=0.751987, bridge=_FxJudge(gate={('把 demo.py 改好。', '把 demo.py 改好'): 1.99}), note_sink=lambda t: None)
+        class _GateBridge:
+
+            def gate_logits(self, pairs):
+                tbl = {('把 demo.py 改好。', '把 demo.py 改好'): 1.99}
+                return [float(tbl.get((a, b), -5.0)) for a, b in pairs]
+        gk8 = GateKeeper(t_hi=1.230408, t_lo=0.751987, bridge=_GateBridge(), note_sink=lambda t: None)
         run_decomposition(sess_g8, DecomposerSeat(_Rephrase(), ScriptedDecomposer(), lambda t: None), '把 demo.py 改好', judger=CanonJudger(), gate=gk8)
         held8 = [e['payload'] for e in sess_g8.events if e['type'] == 'anchor.held']
         derived8 = next((e['payload'] for e in sess_g8.events if e['type'] == 'anchor.derived'))
