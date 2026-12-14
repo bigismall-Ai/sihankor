@@ -1,8 +1,8 @@
-# 设备卡草稿：runtime-entry（card_draft 机械起草，R39-DUP3b；只读代码＋登记册，不手改）
-# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 照抄既有 12 张卡。
+# 设备卡：runtime-entry（主链运行时命令行；R40-W5-cardb 补卡，照 card_draft 的机械口径起草）
+# 键集＝architecture-prep/device-card@2 闭集（直接引用 device_cards.KEYS）；draft／baseline／exit_codes／lifecycle／compat_until／spec_id 未动。
 # 契约按三条机械规则定（card_draft 头注）：输出位→cli-path-out@1；输入位→cli-path-in@1；其余→cli-switch@1。旗标一律 required=false。
-# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources（门的必读检查逐件核文件在树，照既有 11 张卡的写法）。
-# 库件：无命令行入口（entrypoints 为空，照实）
+# sources 只收入口文件（role=implementation）；tests 目录记在卡的 tests 键，不进 sources。
+# 命令行入口＝runtime_sihruntime 键下的 cli.py（21 个顶层子命令）；代码旗标 89 个由判重门 code_flags 现算，逐名全等登记。
 schema = "architecture-prep/device-card@2"
 draft = "draft@78005f88"
 baseline = "d5483f0b536c81cec8b2204f1d1898d275b8487c"
@@ -11,9 +11,98 @@ closed_keys = true
 device_id = "runtime-entry"
 owner_context = "toolkit"
 stage = "legacy"
-responsibility = "库件：无命令行入口"
+responsibility = "主链运行时命令行（runtime-entry）——三代理改代码运行时的 sih runtime 子命令入口（21 个顶层子命令）；入口住 runtime_sihruntime 键下的 cli.py；归 toolkit 设备面管，代码面属 engine/runtime 作用域职责。"
 
 inputs = [
+  { name = "agents", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "allow-self-verify", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "approval-keys", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "archive", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "auth", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "auth-file", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "auto", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "batch-manifest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "by", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "chain", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "check", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "codec", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "confidence", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "control-id", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "ctx", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "dataset", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "deaths", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "depth", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "dir", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "exclude", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "fixture", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "grep", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "hf-endpoint", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "id", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "include", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "index-url", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "install", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "json", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "k", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "keys", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "kid", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "kind", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "level", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "limit", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "local-dataset", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "locator", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "lock", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "log-dir", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "manifest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "max-pages", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "max-steps", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "max-workers", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "min-freq", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "mode", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "model", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "model-name", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "no-ctx", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "no-probe", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "no-run", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "no-vacuum", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "note", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "only", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "out", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "owner", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "pack", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "path", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "per-source-max-pages", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "plans", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "predictions", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "provider", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "reason", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "retro", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "retry-evidence", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "revisit-days", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "root", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "roster", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "run-id", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "sample-rate", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "scope", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "seed", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "session", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "sessions", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "signers", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "sitemap", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "source", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "source-id", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "task", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "task-class", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "tasks", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "terms", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "text", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "times", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "turn", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "turns", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "url", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "vacuum", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "work-dir", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "workorder", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "workspace", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [
@@ -27,9 +116,11 @@ exit_codes = [
 ]
 
 sources = [
+  { path = "engine/runtime/sihruntime/cli.py", kind = "file", role = "implementation" },
 ]
 
 entrypoints = [
+  { name = "runtime-entry", kind = "cli", path = "engine/runtime/sihruntime/cli.py", invocation = "script", module = "sihruntime.cli", pythonpath_root = "engine/runtime" },
 ]
 
 depends_on = [
@@ -43,4 +134,4 @@ tests = "toolkit/devices/runtime-entry/tests"
 spec_id = "SIH-SPEC-toolkit-runtime-entry@draft"
 lifecycle = "source"
 compat_until = "P6"
-notes = ["起草来源：library；库件无命令行入口，责任句照实写。"]
+notes = ["主链运行时命令行的设备卡：入口住 runtime_sihruntime 键下的 cli.py；卡上 89 个 cli-flag 由判重门 code_flags 现算取得。"]
