@@ -38,6 +38,29 @@ class ArithHelpersTest(unittest.TestCase):
         self.assertEqual(once.denominator, 10)
         self.assertIsInstance(ic.quant(Fraction(0), 5), Fraction)
 
+    def test_quant_rounds_to_nearest_grid_point_within_half_cell(self):
+        """性质：对 (0,1) 里一批 x，(1) 落格、(2) |quant(x)−x| ≤ 1/(2·den)（半格）。"""
+        den = 1000000
+        half_cell = Fraction(1, 2 * den)
+        xs = [Fraction(k, 97) for k in range(1, 97)]
+        xs += [Fraction(1, 10), Fraction(9, 10), Fraction(1, 100), Fraction(99, 100),
+               Fraction(1, 3), Fraction(2, 5), Fraction(1, 2), Fraction(1, 1000)]
+        for x in xs:
+            q = ic.quant(x, den)
+            self.assertEqual(int(q * den), q * den, msg=f'{x} 未落格')
+            self.assertLessEqual(abs(q - x), half_cell, msg=f'quant({x}) 误差超半格')
+            self.assertEqual(q, ic.quant(x, den))
+
+    def test_quant_keeps_two_channel_sum_within_one_cell(self):
+        """性质：两通道概率各先量化再相加，与 1 之差 ≤ 格宽（1/den）。"""
+        den = 1000000
+        cell = Fraction(1, den)
+        pairs = [(Fraction(k, 100), Fraction(100 - k, 100)) for k in range(0, 101)]
+        pairs += [(Fraction(1, 3), Fraction(2, 3)), (Fraction(1, 1000), Fraction(999, 1000))]
+        for a, b in pairs:
+            total = ic.quant(a, den) + ic.quant(b, den)
+            self.assertLessEqual(abs(total - 1), cell, msg=f'{a}+{b} 量化后和偏离 1 超格宽')
+
     def test_quant_rejects_non_positive_denominator(self):
         with self.assertRaises(ic.ChainError):
             ic.quant(HALF, 0)

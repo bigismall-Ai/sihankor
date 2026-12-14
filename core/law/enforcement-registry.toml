@@ -683,29 +683,29 @@ deadline = "判同口径批"
 [[entry]]
 fact_id = "INT-08"
 book = "intent.toml"
-status = "broken"
-note = "执法点＝质检闸 ft10dv2（子命题不得原句复述）；闸桥缺席即免闸如实记（INT-08 缺席面）——门内自检无复述负例；接门批留红：留红码=gate-red——执法点在盘（chat_entry 质检闸 ft10dv2），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "执法点＝质检闸 ft10dv2（子命题不得原句复述）；门内负例＝聊天口 selftest「质检闸·复述负例（子命题＝父命题原句只改标点必拒）」——2026-12-14 R40-W5-intpin 钉"
 enforcers = ["toolkit/devices/chat/src/chat_entry.py:GateKeeper"]
-watchers = ["执法登记"]
-deadline = "接门批"
+tests = [{ type = "gate-selftest", ref = "聊天口门·selftest 质检闸复述负例（INT-08 子命题＝父命题原句只改标点必拒）", runned_by = "聊天口" }]
+watchers = ["执法登记", "聊天口"]
 
 [[entry]]
 fact_id = "INT-13"
 book = "intent.toml"
-status = "broken"
-note = "执法点＝运行面 π₀ 先验混 ⊥ 地板现算（intent_chain）；门内夹具即单测只盖 INT-09..12——补钉候办；接门批留红：留红码=no-check-face——执法点在盘（intent_chain run_task π₀ 先验混），但意图链门内夹具只盖 INT-09..12，门内无 INT-13 考题——本批未补，归下一批"
+status = "enforced"
+note = "执法点＝运行面先验 π₀ 现算（intent_chain run_task，缺省格量化 den＝参数件 quantize_den）；门内负例＝意图链 selftest「INT-13/负例」（ε₀∈{0,1/5}×smax∈{0,1} 三组每通道 ⊥ 底质量 ≥ ε₀/2，且量化误差 ≤ 半格）——2026-12-14 R40-W5-quant 修 quant() 先验翻倍缺陷后钉（quant(1/10)=1/10、quant(9/10)=9/10，π₀ 两通道和＝1；改前 200001/1000000、1800001/1000000，和 2.000002）"
 enforcers = ["toolkit/devices/intent-chain/src/intent_chain.py:run_task"]
-watchers = ["执法登记"]
-deadline = "接门批"
+tests = [{ type = "gate-selftest", ref = "意图链门·selftest INT-13 负例（缺省格量化下 π₀ 每通道 ⊥ 底质量 ≥ ε₀/2；量化误差 ≤ 半格）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
 
 [[entry]]
 fact_id = "INT-14"
 book = "intent.toml"
-status = "broken"
-note = "执法点＝运行面失配尺（logr）现算；「开世界探针」义务无机械闸——补钉候办；接门批留红：留红码=no-check-face——执法点在盘（intent_chain run_task 失配尺 logr），但门内无 INT-14 考题——本批未补，归下一批"
+status = "enforced"
+note = "执法点＝运行面失配尺（P9 累计 log(e)−log 0.5）现算（intent_chain run_task）；门内负例＝意图链 selftest「INT-14/负例」（断言读数＝Σ(log e−log 0.5)，基线改 1.0 则差 n·log2）——2026-12-14 R40-W5-intpin 钉"
 enforcers = ["toolkit/devices/intent-chain/src/intent_chain.py:run_task"]
-watchers = ["执法登记"]
-deadline = "接门批"
+tests = [{ type = "gate-selftest", ref = "意图链门·selftest INT-14 负例（P9 读数＝Σ(log e−log 0.5)；基线 0.5→1.0 读数随之变）", runned_by = "意图链" }]
+watchers = ["执法登记", "意图链"]
 
 [[entry]]
 fact_id = "INT-15"
@@ -728,20 +728,20 @@ deadline = "接门批"
 [[entry]]
 fact_id = "INT-19"
 book = "intent.toml"
-status = "broken"
-note = "执法点＝canon 同文判同（双向收纳机械化最小面）；聊天口自检正负例真跑——该门本环境红（LLM 端点缺席），三查②不可满足，如实登记；接门批留红：留红码=gate-red——执法点在盘（chat_entry 判同塔 canon 判同），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "执法点＝canon 同文判同（双向收纳机械化最小面）；门内负例＝聊天口 selftest「判同·双向收纳负例」（canon 同文一对两向皆真且包线互罩；只单向收纳的一对两向皆假）——2026-12-14 R40-W5-intpin 钉"
 enforcers = ["toolkit/devices/chat/src/chat_entry.py:TowerJudger", "toolkit/devices/chat/src/chat_entry.py:JudgeBridge"]
-watchers = ["执法登记"]
-deadline = "接门批"
+tests = [{ type = "gate-selftest", ref = "聊天口门·selftest 判同·双向收纳负例（INT-19 只单向收纳的一对不得判同）", runned_by = "聊天口" }]
+watchers = ["执法登记", "聊天口"]
 
 [[entry]]
 fact_id = "INT-20"
 book = "intent.toml"
-status = "broken"
-note = "执法点＝判同塌缩闸（单向收纳不得判同；部分重叠不判同负例）——聊天口自检真跑，但该门本环境红，三查②不可满足；接门批留红：留红码=gate-red——执法点在盘（chat_entry 判同塌缩闸），但聊天口门本环境红（LLM 端点缺席）→ 三查②不可满足，不拔高"
+status = "enforced"
+note = "执法点＝判同塌缩闸（单向收纳不得判同）；门内负例＝聊天口 selftest「判同·加宽包线负例」（同文核心一侧包线被加宽＝只单向收纳：合并事件 0、两锚各自入列）——2026-12-14 R40-W5-intpin 钉"
 enforcers = ["toolkit/devices/chat/src/chat_entry.py:TowerJudger"]
-watchers = ["执法登记"]
-deadline = "接门批"
+tests = [{ type = "gate-selftest", ref = "聊天口门·selftest 判同·加宽包线负例（INT-20 单向收纳不得判同：合并 0 条）", runned_by = "聊天口" }]
+watchers = ["执法登记", "聊天口"]
 
 [[entry]]
 fact_id = "INT-22"
