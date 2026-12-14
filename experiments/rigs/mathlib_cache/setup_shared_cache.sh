@@ -67,7 +67,38 @@ if [ -z "$WORKTREE" ]; then
   fi
 fi
 WORKTREE=$(cd -- "$WORKTREE" && pwd -P) || die "工作树不存在：$WORKTREE"
-PKG_ROOT="$WORKTREE/lean/analysis"
+# 分析档现址经键取（core/paths.toml 的 formal_lean_workspace 键；同键 env 覆盖优先）——
+# 搬家前的旧位不再写死（先例：硬编码拦截器本身即直读 core/paths.toml 键表、按键取位）。
+# 取键函数：给一棵树根，读它自己的键表，回该树的现址（仓相对或绝对；取不到即非零）。
+lean_ws_for() {
+  python3 - "$1/core/paths.toml" formal_lean_workspace <<'PY'
+import sys
+import tomllib
+
+path, key = sys.argv[1], sys.argv[2]
+try:
+    with open(path, "rb") as fh:
+        doc = tomllib.load(fh)
+except (OSError, ValueError) as exc:
+    sys.exit(f"读不出键表 {path}: {exc}")
+for row in doc.get("paths", []):
+    if str(row.get("id") or "") == key:
+        print(row["current"])
+        break
+else:
+    sys.exit(f"键表里没有键 {key}")
+PY
+}
+
+LEAN_WS="${SIH_FORMAL_LEAN_WORKSPACE:-}"
+if [ -z "$LEAN_WS" ] && ! LEAN_WS=$(lean_ws_for "$WORKTREE"); then
+  die "取不到分析档现址键 formal_lean_workspace（$WORKTREE/core/paths.toml）"
+fi
+case "$LEAN_WS" in
+  /*) ;;
+  *)  LEAN_WS="$WORKTREE/$LEAN_WS" ;;
+esac
+PKG_ROOT="$LEAN_WS"
 [ -f "$PKG_ROOT/lake-manifest.json" ] || die "不是分析档工作树（缺 $PKG_ROOT/lake-manifest.json）"
 [ -f "$PKG_ROOT/lean-toolchain" ] || die "缺 $PKG_ROOT/lean-toolchain"
 
@@ -140,9 +171,17 @@ if [ "$NEED_SEED" = 1 ]; then
           *) continue ;;
         esac
         [ "$wt" = "$WORKTREE" ] && continue
-        cand="$wt/lean/analysis/.lake/packages"
+        # 同胞树的分析档现址也经各自的键表取（与上面主工作树同一取键写法），不写死搬家前旧位。
+        cand=""
+        if ws=$(lean_ws_for "$wt" 2>/dev/null) && [ -n "$ws" ]; then
+          case "$ws" in
+            /*) cand="$ws" ;;
+            *)  cand="$wt/$ws" ;;
+          esac
+          cand="$cand/.lake/packages"
+        fi
         # 种子本身可能是符号链接（别的已装配工作树）——解析到真实目录再克隆，防链套链。
-        if [ -d "$cand/mathlib" ]; then SEED_FROM=$(cd -P -- "$cand" && pwd -P); break; fi
+        if [ -n "$cand" ] && [ -d "$cand/mathlib" ]; then SEED_FROM=$(cd -P -- "$cand" && pwd -P); break; fi
       done <<< "$WT_LIST"
     fi
   fi

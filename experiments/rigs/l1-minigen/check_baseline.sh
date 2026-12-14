@@ -20,15 +20,18 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "== 1/3 当前树重跑 =="
-env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" \
-  python3 py/lean_sketch.py --all --semantic >"$TMP/now.txt" 2>&1 || {
+PATH="$HOME/.elan/bin:$PATH" \
+  python3 sih lean-sketch --all --semantic >"$TMP/now.txt" 2>&1 || {
     echo "当前树 lean_sketch 跑挂："; tail -15 "$TMP/now.txt"; exit 2; }
 
 echo "== 2/3 导出改造前基底 ${BASE_COMMIT} 并重跑 =="
 mkdir -p "$TMP/base"
 git archive "$BASE_COMMIT" | tar -x -C "$TMP/base" || exit 2
+# 基底是搬家前布局的历史导出树（无根入口／无键表），按文件名定位它自带的生成器（不写死旧位路径）。
+BASE_GEN="$(find "$TMP/base" -maxdepth 4 -type f -name 'lean_sketch.py' -not -path '*/.git/*' | head -1)"
+[ -n "$BASE_GEN" ] || { echo "基底树找不到 lean-sketch 生成器"; exit 2; }
 (cd "$TMP/base" && env PYTHONPATH=py PATH="$HOME/.elan/bin:$PATH" \
-  python3 py/lean_sketch.py --all --semantic >"$TMP/base.txt" 2>&1) || {
+  python3 "$BASE_GEN" --all --semantic >"$TMP/base.txt" 2>&1) || {
     echo "基底树 lean_sketch 跑挂："; tail -15 "$TMP/base.txt"; exit 2; }
 
 echo "== 3/3 逐件比对（新册 ${EXCLUDE} 不参与）=="
