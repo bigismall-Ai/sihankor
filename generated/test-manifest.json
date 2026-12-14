@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "186721288b045cbea4e0ea29e3a93bcf4b769b58a8dce5fb5fb7719d7e9fa74d",
+  "owner_table_sha256": "84a04c8803e0be7d78864b69bf41ac9a157c9f16093899dc17d1c28da47a938b",
   "count": 455,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -2261,7 +2261,7 @@
       "owner": "toolkit/devices/intake/src/intake.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/lesion/tests/contracts/test_lesion_openings.py": {
       "owner": "toolkit/devices/lesion/src/lesion.py",
@@ -2999,7 +2999,7 @@
       "owner": "toolkit/devices/hookgate/src/hookgate.py",
       "kind": "contract",
       "import_keys": [],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/plate-map/tests/test_device_cards.py": {
       "owner": "toolkit/devices/plate-map/src/device_cards.py",
