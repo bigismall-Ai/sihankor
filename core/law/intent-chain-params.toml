@@ -66,5 +66,5 @@ state_confirmed = "C"      # 认准态（AGT-17 开工判据 intent.state(h)=int
 
 [arithmetic] # 算术纪律（裁定 intent-chain-v0 §三的落地面）
 source = "hand-authored"
-note = "精确有理（Fraction，无浮点）＋定点格量化：每步更新后重格到分母 quantize_den——防长链分母爆数字化（高档 4188 步实测踩中 Python 整数串安全限）；仍在有理域、确定可复算、可对册内夹具验算（夹具步数少，量化前后同值）。"
+note = "精确有理（Fraction，无浮点）＋定点格量化：每步更新后重格到分母 quantize_den——防长链分母爆数字化（高档 4188 步实测踩中 Python 整数串安全限）；仍在有理域、确定可复算、可对册内夹具验算（量化前后误差不超过半格）。"
 quantize_den = 1000000
