@@ -1945,44 +1945,35 @@ def _is_declared_position(value: str, ctx: Ctx) -> bool:
 
 
 # ─────────────────────── 判据四：册外程序（判据调 guide，不另立） ───────────────────────
-
-def unregistered_cli_paths(ctx: Ctx) -> list[str]:
-    """册外程序：调 guide 的判据（不自造一套目录扫描）。"""
-    guide_rel = None
-    for row in ctx.rows.values():
-        if str(row.get("kind") or "") == "file" \
-                and str(row.get("current") or "").endswith("guide.py"):
-            guide_rel = str(row.get("current"))
-            break
-    if guide_rel is None:
-        return []
-    try:
-        proc = subprocess.run([sys.executable, str(ctx.root / guide_rel), "--check"],
-                              cwd=str(ctx.root), capture_output=True, text=True)
-    except OSError:
-        return []
-    out: list[str] = []
-    for line in proc.stdout.splitlines():
-        if "册外有 CLI：" in line:
-            out.append(line.split("册外有 CLI：", 1)[1].split(" ", 1)[0].strip())
-    return out
+#
+# R40-W6-exempt：本段原有的 ``unregistered_cli_paths`` 已删——全仓 AST 零调用方
+# （只此一处 def，无 Name／Attribute 引用），且它自带 ``subprocess.run(sys.executable)``
+# 直起引导件（绕开仓务总台）。保留本段头注只为说明该类（``unregistered_cli``）
+# 现无生产者，类闭集不动（只增不减）。
 
 
 # ─────────────────────── 豁免位 ───────────────────────
 
-def is_exempt(rel: str, line: int, cls: str, evidence: str | None = None) -> bool:
+def is_exempt(rel: str, line: int, cls: str, evidence: str | None = None,
+              hit_count: int | None = None) -> bool:
     """命中是否在豁免表内（整件豁免或逐行豁免）。"""
-    return exemption_reason(rel, line, cls, evidence) is not None
+    return exemption_reason(rel, line, cls, evidence, hit_count) is not None
 
 
 def exemption_reason(rel: str, line: int, cls: str,
-                     evidence: str | None = None) -> str | None:
+                     evidence: str | None = None,
+                     hit_count: int | None = None) -> str | None:
     """命中若在豁免表内 → 返豁免理由；不在 → ``None``（不豁免）。
 
     逐行豁免**钉字面**（R40-G2 笔二）：「件＋类＋行号＋字面」四样都对才豁免——
     ``lines`` 与 ``lits`` 等长逐对，命中的行号与该行的证据串必须落在同一对上；
     行号对上、字面对不上（件改过、同行换了别的字面）→ 不豁免（照计）。
     整件豁免（无 ``lines``）照旧按件认。
+
+    行号随动（R40-W6-exempt）：调用方给了 ``hit_count``（该（件，类，字面）在全件
+    的命中数）且恰为 1 时，行号不对也认——**字面仍须逐字相同**；命中数不为 1（含
+    未给数，保守）时仍须四样全对。只放宽行号，不放宽字面；同件再加一次同字面即
+    退回精确行号（残余弱点：字面挪到同件另一处用法、件内仍唯一时仍享豁免）。
     """
     for row in EXEMPTIONS:
         if str(row.get("file")) != rel:
@@ -1997,10 +1988,10 @@ def exemption_reason(rel: str, line: int, cls: str,
             continue
         lits = row.get("lits") or []
         for idx, value in enumerate(lines):
-            if int(value) != line:
-                continue
             want_lit = str(lits[idx]) if idx < len(lits) else ""
-            if evidence is not None and want_lit and want_lit == evidence:
+            if evidence is None or not want_lit or want_lit != evidence:
+                continue
+            if int(value) == line or hit_count == 1:
                 return str(row.get("reason") or "（豁免表登记）")
     return None
 
@@ -2316,6 +2307,9 @@ def file_hits_detail(ctx: Ctx, rel: str, data: bytes) -> tuple[dict[str, int],
     豁免清单是「已登记豁免」那栏的读数源（影子回放分三类用）；行号是「真拦」
     那栏的读数源（逐条列件、类、行）。字面清单（``lits``）只收 :data:`LITS_CLASSES`
     里的类（证据里嵌着被检字面本身）——排序去重，同数替换判得出。
+
+    R40-W6-exempt：先按（类，字面）统计**全件**命中数再判豁免——恰为 1 时行号
+    随动仍豁免（字面逐字相同不变）；不为 1 时仍须「件＋类＋行号＋字面」四样全对。
     """
     try:
         text = data.decode("utf-8")
@@ -2327,13 +2321,20 @@ def file_hits_detail(ctx: Ctx, rel: str, data: bytes) -> tuple[dict[str, int],
         hits = scan_law(rel, text, ctx)
     else:
         return {}, {}, [], {}
+    #: 全件逐（类，字面）命中数（判行号能否随动用；取扫描原样，先于键＋相对名严判）。
+    pair_counts: dict[tuple[str, str], int] = {}
+    for cls, items in hits.items():
+        for _line, evidence in items:
+            key = (cls, evidence)
+            pair_counts[key] = pair_counts.get(key, 0) + 1
     counts: dict[str, int] = {}
     lines: dict[str, list[int]] = {}
     exempt: list[dict] = []
     lits: dict[str, list[str]] = {}
     for cls, items in hits.items():
         for line, evidence in items:
-            reason = exemption_reason(rel, line, cls, evidence)
+            reason = exemption_reason(rel, line, cls, evidence,
+                                      pair_counts.get((cls, evidence), 0))
             if reason is not None:
                 exempt.append({"file": rel, "class": cls, "line": line,
                                "evidence": evidence, "reason": reason})

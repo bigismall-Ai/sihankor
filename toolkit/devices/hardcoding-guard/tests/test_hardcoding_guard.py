@@ -1396,7 +1396,11 @@ class ExemptionLiteralPinTest(unittest.TestCase):
             "位置串字面量 'core/law/assets.toml'"))
 
     def test_line_drift_counts(self):
-        """行号漂了（字面还是那一个）→ 不豁免。"""
+        """唯一字面随动仍豁免；重复字面漂了不豁免；未给命中数时保守（R40-W6-exempt）。"""
+        self.assertIsNotNone(hg.exemption_reason(
+            self.FILE, self.LINE + 1, "position_literal", self.LIT, 1))
+        self.assertIsNone(hg.exemption_reason(
+            self.FILE, self.LINE + 1, "position_literal", self.LIT, 2))
         self.assertIsNone(hg.exemption_reason(
             self.FILE, self.LINE + 1, "position_literal", self.LIT))
 
@@ -1423,6 +1427,70 @@ class ExemptionLiteralPinTest(unittest.TestCase):
         self.assertIsNone(hg.exemption_reason(
             "toolkit/shared/pathreg/src/pathreg/__init__.py", 30, "position_literal",
             "位置串字面量 'core/law/x.toml'"))
+
+
+class ExemptionLineDriftScanTest(unittest.TestCase):
+    """R40-W6-exempt：唯一字面随动仍豁免、重复字面退回精确行号（走 ``file_hits_detail`` 全路径）。"""
+
+    REL = "toolkit/devices/hardcoding-guard/tests/fixture_line_drift.py"
+
+    def setUp(self):
+        self.ctx = _ctx({"core_law": {"id": "core_law", "current": "core/law",
+                                       "target": "core/law", "kind": "directory"}})
+        self.lit = "位置串字面量 'core/law/x.toml'"
+
+    def _scan(self, src: str, rows: list[dict]):
+        with mock.patch.object(hg, "EXEMPTIONS", tuple(rows)):
+            return hg.file_hits_detail(self.ctx, self.REL, src.encode("utf-8"))
+
+    def _row(self, lines: list[int], lits: list[str],
+             cls: str = "position_literal") -> dict:
+        return {"file": self.REL, "class": cls, "lines": lines, "lits": lits,
+                "reason": "夹具逐行豁免"}
+
+    def test_unique_literal_line_drift_exempts(self):
+        """① 豁免行上方插空行 → 字面全件唯一，行号漂了仍豁免（计数 0）。"""
+        src = "import x\n\nP = 'core/law/x.toml'\n"
+        counts, _lines, exempt, _lits = self._scan(src, [self._row([2], [self.lit])])
+        self.assertEqual(counts, {}, counts)
+        self.assertEqual(len(exempt), 1, exempt)
+        self.assertEqual(exempt[0]["line"], 3)
+
+    def test_second_same_literal_turns_red(self):
+        """② 同件加第二次同字面 → 重复即失效：只豁免钉的那行，另一行照计（计数涨）。"""
+        src = ("import x\n"
+               "A = 'core/law/x.toml'\n"
+               "B = 'core/law/x.toml'\n")
+        counts, _lines, exempt, _lits = self._scan(src, [self._row([2], [self.lit])])
+        self.assertEqual(counts.get("position_literal"), 1, counts)
+        self.assertEqual(len(exempt), 1, exempt)
+        self.assertEqual(exempt[0]["line"], 2)
+
+    def test_same_line_other_literal_counts_scan(self):
+        """③ 同行换字面 → 不豁免（照计）。"""
+        src = "import x\nP = 'core/law/y.toml'\n"
+        counts, _lines, exempt, _lits = self._scan(src, [self._row([2], [self.lit])])
+        self.assertEqual(counts.get("position_literal"), 1, counts)
+        self.assertEqual(exempt, [])
+
+    def test_duplicate_literal_line_drift_counts(self):
+        """④ 重复字面挪行号 → 不豁免（两处都照计）。"""
+        src = ("import x\n"
+               "A = 'core/law/x.toml'\n"
+               "B = 'core/law/x.toml'\n")
+        counts, _lines, exempt, _lits = self._scan(src, [self._row([4], [self.lit])])
+        self.assertEqual(counts.get("position_literal"), 2, counts)
+        self.assertEqual(exempt, [])
+
+    def test_whole_file_exemption_unaffected(self):
+        """⑤ 整件豁免（无 ``lines``）不受影响：照旧按件认。"""
+        src = ("import x\n"
+               "A = 'core/law/x.toml'\n"
+               "B = 'core/law/y.toml'\n")
+        counts, _lines, exempt, _lits = self._scan(
+            src, [{"file": self.REL, "reason": "夹具整件豁免"}])
+        self.assertEqual(counts, {}, counts)
+        self.assertEqual(len(exempt), 2, exempt)
 
 
 class TempdirBaseTest(unittest.TestCase):
