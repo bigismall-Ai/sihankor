@@ -632,6 +632,53 @@ class = "c"
 reason = "手册投影是「现算 vs 盘上逐字节对表」的完整性制度；idempotent／render／hash／handwritten 都是运行时实现面，不是本册定义层能推出的数学恒等式。"
 revisit = "投影渲染与输入指纹建成可证件（refinement）后重估。"
 
+# ── 语义闸七段补登（R40-W6 批，2026-12-14）：R36-Y 七条于 2026-12-12 并入
+# （提交 3eb01c03）时既未建链接件证书、也未登未证，落第三态；现按一态纪律逐条补
+# 登记。七条在执法登记册均为 pure_law、未接门，执法面是设备行为钉（负例）而非
+# 公式级证明，故只登未证、不建证书；未证 ≠ 已证。
+
+[[assumed]]
+fact_id = "AGT-47"
+class = "c"
+reason = "业务约束：闸装得上就把判据段名、塔缺席口径、政策缺席口径都读出来，读不到只留一行如实记、不冒充读数——装载状态与缺席口径是语义闸运行面的制度选择，不是定义层能推出的数学桥。执法面在执法登记册第 2584-2591 行（fact_id 2585，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_real_law_loads_with_expected_closed_sets／test_missing_items_are_named_from_law／test_hold_row_records_reading_absence_not_fake_numbers。故只登未证、不建证书。"
+revisit = "闸装载面若冻结并向 Lean 定义层抽取（装载谓词与缺席闭集建成可证件，refinement），再按公式级重估。"
+
+[[assumed]]
+fact_id = "AGT-48"
+class = "a"
+reason = "定义式：complete(q) ⟺ 逐项 required→present、holds ⟺ ¬complete、absent ⟺ required∧¬present 三条是纯结构展开（定义平铺，rfl 可收）；本册定义层未建查询／字段谓词模型，故不单独立证、也不冒充定理（同 GRA-01 口径）。执法面在执法登记册第 2593-2600 行（fact_id 2594，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_complete_passes_with_both_readings／test_missing_items_are_named_from_law／test_command_without_accept_cmds_holds。"
+revisit = "后续批若把查询／字段谓词在定义层落地并按定义式补链接件，即可升级成证书。"
+
+[[assumed]]
+fact_id = "AGT-49"
+class = "c"
+reason = "业务约束：模式与报告读数只取闭集，宣称已校准却仍停在只出读数那一档就拒载——闭集与未校准标记住政策／数据件，拒载是制度选择（未校准不许冒称已校准），不是定义桥。执法面在执法登记册第 2602-2609 行（fact_id 2603，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_real_law_has_uncalibrated_marker_and_runner_paths／test_real_law_loads_with_expected_closed_sets。"
+revisit = "校准翻旗与模式闭集若建成可证件（含「已校准 ⟹ 接线」的不变式，refinement），再按公式级重估。"
+
+[[assumed]]
+fact_id = "AGT-50"
+class = "a"
+reason = "定义式：判定动作只取动作闭集 ∧ 角色集 ⊆ 动作闭集是闭集包含（定义平铺）；本册定义层未建动作闭集与角色集常量模型，故不单独立证、不冒充定理（同 TID-05 口径）。执法面在执法登记册第 2611-2618 行（fact_id 2612，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_unknown_form_holds／test_command_form_does_not_check_fail_to_pass（过与拦两个出口缺一闸不开）。"
+revisit = "动作闭集与角色集在定义层落地后，按定义式补链接件即可升级成证书。"
+
+[[assumed]]
+fact_id = "AGT-51"
+class = "c"
+reason = "业务约束：本地桥要 runner 脚本与解释器都在盘才起，缺一样就按缺席闭集如实记——探盘与解释器在场是运行时环境事实，缺席四值归闭集是制度；本册定义层不建环境探测模型。执法面在执法登记册第 2620-2627 行（fact_id 2621，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_command_form_tower_reading_is_absent_not_crash 与 test_bench_split 的 test_14_semantic_gate_absent_accumulates。"
+revisit = "桥启动与探盘判定若冻结并抽成可证件（含「在盘才起」的不变式），再按公式级重估。"
+
+[[assumed]]
+fact_id = "AGT-52"
+class = "c"
+reason = "业务约束：影子档只记账不动手（闸前后席位同名）、判定只取 chat 动作闭集、缺席行里不许出现最大分——席位不变与缺席记账都是制度选择，不是定义桥。执法面在执法登记册第 2629-2636 行（fact_id 2630，状态 pure_law、未接门）；行为钉＝test_bench_split 的 test_12_semantic_card_pass_accumulates／test_13_semantic_card_fail_rejects_unit。"
+revisit = "影子档与席位判读若建成可证件（含影子不改席不变式，refinement），再按公式级重估。"
+
+[[assumed]]
+fact_id = "AGT-53"
+class = "b"
+reason = "建模后可证：闸账每行只带声明过的键、只追加不改写、必需键必在字段闭集（行键 ⊆ 字段闭集 ∧ 只追加 ∧ 必需键 ⊆ 字段闭集）——本册定义层未建闸账行模型与字段闭集，AX-APPEND 的显式落地也不在公式级零假设口径内，故证不动。执法面在执法登记册第 2638-2645 行（fact_id 2639，状态 pure_law、未接门）；行为钉＝test_semantic_gate 的 test_gate_ledger_row_has_standdown_marker／test_hold_row_records_reading_absence_not_fake_numbers。"
+revisit = "闸账行与字段闭集在定义层建模（或 AX-APPEND 显式引理接入）后重估。"
+
 # ── 上下文册（context）未证登记（U2 context 批，2026-12-04）──────────────────
 # 本册入线；CTX-06／07／23／28 已 linked（定义层 models/context.lean），其余 25 条
 # 逐条登记。分类口径承 T0 侦察 §2.1（a 纯结构恒等／b 建模后可证／c 业务约束／d 需
