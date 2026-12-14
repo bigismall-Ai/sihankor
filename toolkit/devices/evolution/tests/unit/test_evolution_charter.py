@@ -102,6 +102,37 @@ class EvolutionCharterTest(unittest.TestCase):
         self.assertEqual(PRE['charter_missing_section'], 'reject')
         self.assertEqual(PRE['charter_out_of_closed_set'], 'reject')
 
+    def test_01b_charter_root_is_charter_own_tree(self) -> None:
+        """不给 root：判树按**章程件自己那棵树**（R40-W5-rootfix）。
+
+        另造一棵带标志件的树，只放章程、不放锚件：若拿唤醒面那棵树的锚件顶替，
+        这里会误绿；按该件自己判树就必须因锚不在场拒载。
+        """
+        import boot
+        marks = boot.markers()
+        name = 'target' if 'target' in marks else sorted(marks)[-1]
+        tree = Path(self._tmp.name) / 'marktree'
+        for rel in marks[name]:
+            marker = tree / rel
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.write_text('', encoding='utf-8')
+        charter_path = tree / _wake.rel('core_law', 'evolution-charter.toml')
+        charter_path.parent.mkdir(parents=True, exist_ok=True)
+        charter_path.write_text(self.charter_text, encoding='utf-8')
+        with self.assertRaises(evolution.EvolutionError) as ctx:
+            evolution.load_charter(charter_path)
+        self.assertIn('锚', str(ctx.exception), '锚件不在该树却未拒载：根没按章程件自己那棵树判')
+
+    def test_01c_non_repo_tree_charter_not_trusted(self) -> None:
+        """别的非仓树里的同类件不得被信：不给 root ⇒ 失败关闭，不借唤醒面那棵树的锚。"""
+        tree = Path(self._tmp.name) / 'plain'
+        charter_path = tree / _wake.rel('core_law', 'evolution-charter.toml')
+        charter_path.parent.mkdir(parents=True, exist_ok=True)
+        charter_path.write_text(self.charter_text, encoding='utf-8')
+        with self.assertRaises(SystemExit) as ctx:
+            evolution.load_charter(charter_path)
+        self.assertIn('root_not_found', str(ctx.exception))
+
     def test_02_expectation_pin(self) -> None:
         sug = self._seeded_suggestion()
         res = evolution.collect(self.base, sug['id'])
