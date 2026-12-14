@@ -1,0 +1,182 @@
+{
+  "basis": {
+    "evidence_digest": "ed:9f3a4204366f9494",
+    "facts": 318,
+    "identities_stable": 317
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:6208a826f61ce6a8",
+      "fact_id": "NPL-03",
+      "kinds": [
+        "removed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5f02dbc11ea1b38b",
+      "fact_id": "NPL-07",
+      "kinds": [
+        "removed"
+      ]
+    },
+    {
+      "detail_digest": "dg:bb73fe4daade6bca",
+      "fact_id": "NPL-18",
+      "kinds": [
+        "edge",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:5f46433190ba8f32",
+      "fact_id": "symbols:suspect",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7ebecb2856dfa20a",
+      "fact_id": "terms:suspect",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:9f3a4204366f9494",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "NPL-03",
+          "NPL-07",
+          "NPL-18"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-18 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 197
+      },
+      "expected_false": {
+        "count": 2,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-18",
+            "id": "C-NPL-18-b",
+            "note": "自动改换了模型或执行路径：擅自降级即红。"
+          },
+          {
+            "fact": "NPL-18",
+            "id": "C-NPL-18-c",
+            "note": "走不通却不停下闷声续跑：违律。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "NPL-18"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "NPL-18",
+            "new": "si:b0d7a9107c7f7e12",
+            "old": "si:e7c12d87720ba738",
+            "ruling": "device-identity-by-mount"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "NPL-03：removed 从 'si:2daeb4bbb903bfa8' 改成 None",
+          "NPL-07：removed 从 'si:e480b7dddf70b41c' 改成 None",
+          "NPL-18：edge 从 ['NPL-03'] 改成 []",
+          "NPL-18：identity 从 'si:e7c12d87720ba738' 改成 'si:b0d7a9107c7f7e12'",
+          "符号 suspect：删除",
+          "符号 suspect：<row> 从 {'arity': 2, 'defined_in': 'NPL-07', 'kind': 'predicate', 'name': 'suspect', 'note': '布尔位出现，按谓词记；左侧出现位：NPL-07。', 'role': 'defined', 'status': 'stable', 'term': 'suspect', 'type': 'id -> id'} 改成 None",
+          "词条 suspect：删除"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [
+          "NPL-03",
+          "NPL-07"
+        ],
+        "downstream": [
+          "NPL-18"
+        ],
+        "ok": true,
+        "reason": "闭合：下游已点名、无悬空",
+        "required": true
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-18",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:bbbbb974e50062ca",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
