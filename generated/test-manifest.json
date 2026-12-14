@@ -2,7 +2,7 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "9198df2a8898baa54c44f6d5fcab8e5aefaab4be48136c82e75676ab2b297941",
+  "owner_table_sha256": "186721288b045cbea4e0ea29e3a93bcf4b769b58a8dce5fb5fb7719d7e9fa74d",
   "count": 455,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
@@ -3046,7 +3046,7 @@
         "model_check_src",
         "model_check_models"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "tests/runtime/test_page_ledger_cutover.py": {
       "owner": "toolkit/devices/ledger/src/page_ledger/migrate.py",
@@ -3158,7 +3158,7 @@
       "import_keys": [
         "formal_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/formula-link/tests/test_formula_link.py": {
       "owner": "toolkit/devices/formula-link/src/formula_link.py",
@@ -3202,7 +3202,7 @@
       "import_keys": [
         "lean_isolation_src"
       ],
-      "dispatch": "integration"
+      "dispatch": "selftest"
     },
     "toolkit/devices/runtime-tests/tests/contracts/test_diff_plan.py": {
       "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
