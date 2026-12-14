@@ -1,4 +1,4 @@
-"""按改动挑测试（--for-diff）的契约：四条规则逐条对表，结果不落生成面（六例）。
+"""按改动挑测试（--for-diff）的契约：四条规则逐条对表，结果不落生成面（七例）。
 
 为什么要这件：`--for-diff` 把「改了什么 → 该跑哪几件」从人手清单变成机械推导；
 它一旦悄悄改写生成面清单或把夹具当测试件塞进清单，整套读数的口径就被偷换了。
@@ -13,7 +13,8 @@
   ③ 夹具反查：夹具被 AST 现算反查到**测试件**（件内独立再验：取到的件确实 import 它）；
   ④ 设备兜底：既无 owner 也无 import 关系的件，落该设备名下在册件；
   ⑤ 结果不落生成面：`--out` 只写调用方给的路径，`MANIFEST` 常量与盘上清单件分毫不动；
-  ⑥ 清单里没有夹具：夹具只经反查换成它的测试件，自己绝不进 `files[]`。
+  ⑥ 清单里没有夹具：夹具只经反查换成它的测试件，自己绝不进 `files[]`；
+  ⑦ 辅助件单列：下划线开头／不带 test 前缀的件不进 `files[]`，只进 `helpers` 如实报。
 
 跑法：经 runtime-tests 设备的 runner（逐件一进程、导入环境按键给）。
 """
@@ -174,6 +175,46 @@ class ForDiffPlan(unittest.TestCase):
             for item in picked:
                 self.assertNotIn(item, fixtures, f'{rel} 挑出的 {item} 是夹具行（清单里不许有夹具）')
                 self.assertNotEqual(_kind(self.rows, item), 'fixture', f'{item} 在表里标着 fixture')
+
+    def test_helper_files_go_to_helpers(self):
+        """⑦ 辅助件（下划线开头／不带 test 前缀）不进要跑清单，单列进 ``helpers`` 如实报。
+
+        钉的正是那次红：改源件走 R2 祖先 owner，表里那一位是辅助模块（``_`` 开头的辅助件），
+        于是它被当测试件塞进 `files[]`、跑不出用例，读数变 FAIL。表里取件，不写位置字面量。
+        """
+        rows = _rows()
+        helpers = sorted(r['path'] for r in rows if rt._is_helper(r['path']))
+        tests = sorted(r['path'] for r in rows if not rt._is_helper(r['path']))
+        self.assertGreater(len(helpers), 0, '归属表里没有一个辅助件（判不了即红）')
+        self.assertGreater(len(tests), 0, '归属表里没有一个跑得起来的测试件（判不了即红）')
+        plan, got = rt._partition([*helpers[:3], *tests[:2], *helpers[:3]])
+        self.assertEqual(plan, tests[:2])            # 测试件进要跑清单
+        self.assertEqual(got, helpers[:3])           # 辅助件单列（去重保序），不进要跑清单
+        target = Path(tempfile.mkdtemp(prefix='diff-helper-')) / 'plan.json'
+        code, last = _run(['--for-diff', 'HEAD..HEAD', '--out', str(target)])
+        self.assertEqual(code, 0)
+        self.assertIn('helpers', last['detail']['for_diff'])
+        self.assertEqual(last['detail']['for_diff']['helpers'], [])
+        doc = json.loads(target.read_text(encoding='utf-8'))
+        self.assertEqual(doc['helpers'], [])
+
+    def test_helper_picked_by_owner_dir_never_runs(self):
+        """⑦b 真范围：R2 祖先 owner 行是辅助件时，它只进 helpers、绝不进 files[]。
+
+        取历史上的 R177 唤醒面那一笔（`32a424fd`，全仓句柄换值面，含 runtime-tests 源件）——
+        改该设备 src 会落到 owner＝设备目录那一行，而表里那一行恰是辅助模块。
+        """
+        target = Path(tempfile.mkdtemp(prefix='diff-helper-range-')) / 'plan.json'
+        code, last = _run(['--for-diff', '32a424fd^..32a424fd', '--out', str(target)])
+        self.assertEqual(code, 0, last.get('detail'))
+        self.assertGreater(last['detail']['for_diff']['changed'], 0)
+        doc = json.loads(target.read_text(encoding='utf-8'))
+        self.assertGreater(len(doc['helpers']), 0, '该范围里辅助件一件都没单列（辅助件又被当测试件收进件表）')
+        self.assertEqual(sorted(doc['files']), sorted(set(doc['files'])), '件表有重复件')
+        self.assertEqual(set(doc['files']) & set(doc['helpers']), set(), '辅助件同时进了件表')
+        for rel in doc['helpers']:
+            self.assertTrue(rt._is_helper(rel), f'{rel} 不是辅助件却被单列进 helpers')
+
 
 if __name__ == '__main__':
     unittest.main()

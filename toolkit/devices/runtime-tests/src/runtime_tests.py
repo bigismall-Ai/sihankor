@@ -821,8 +821,31 @@ def plan_for(changed: list[str], rows: list[dict]) -> list[tuple[str, str, list[
         out.append((rel, rule, picked))
     return out
 
+def _is_helper(rel: str) -> bool:
+    """辅助件（**不当测试件跑**）：名字下划线开头，或不带 ``test`` 前缀。
+
+    归属表里除测试件还有辅助模块（``_face.py`` 这类，kind=fixture）、夹具、数据件；
+    R2 的「祖先目录 owner」与 R1 的「改件即测试件」都可能把它们挑进件表。它们进去
+    跑不出用例（无用例即 FAIL），读数是假的——所以一件都不许进「要跑」清单。
+    """
+    name = Path(str(rel)).name
+    return name.startswith('_') or not name.startswith('test')
+
+def _partition(items: list[str]) -> tuple[list[str], list[str]]:
+    """件表分两列：要跑的测试件／辅助件（去重保序，辅助件如实单列，不悄悄丢）。"""
+    plan: list[str] = []
+    helpers: list[str] = []
+    for item in items:
+        bucket = helpers if _is_helper(item) else plan
+        if item not in bucket:
+            bucket.append(item)
+    return plan, helpers
+
 def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=False, out: Path | None=None) -> int:
-    """按改动挑测试（只读）：``<基点>..<尖>`` 逐件走 R1→R4，落空列 unmapped。"""
+    """按改动挑测试（只读）：``<基点>..<尖>`` 逐件走 R1→R4，落空列 unmapped。
+
+    件表只留测试件；辅助件（``_is_helper``）单列进 ``helpers`` 如实报（不进「要跑」清单）。
+    """
     base, sep, tip = range_spec.partition('..')
     if not sep or not base or not tip:
         return _emit_status('usage', {'for_diff': f'范围写法是 <基点>..<尖>：{range_spec!r}'}, 2)
@@ -839,7 +862,7 @@ def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=Fal
     changed, why = _changed_files(base, tip)
     if changed is None:
         return _emit_status('reject', {'for_diff': why}, 1)
-    plan: list[str] = []
+    picked_all: list[str] = []
     rules: dict[str, str] = {}
     unmapped: list[str] = []
     for rel, rule, picked in plan_for(changed, rows):
@@ -850,8 +873,8 @@ def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=Fal
         rules[rel] = rule
         print(f'  {rel} → {rule}（{len(picked)} 件）')
         for item in picked:
-            if item not in plan:
-                plan.append(item)
+            if item not in picked_all:
+                picked_all.append(item)
     if with_pin:
         pin, problems = load_pin()
         if problems:
@@ -860,10 +883,13 @@ def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=Fal
             return _emit_status('reject', {'gate_wiring': problems}, 1)
         added = 0
         for item in pin:
-            if item not in plan:
-                plan.append(item)
+            if item not in picked_all:
+                picked_all.append(item)
                 added += 1
         print(f'  --with-pin：追加门面 pin {len(pin)} 件（新加 {added} 件）')
+    plan, helpers = _partition(picked_all)
+    if helpers:
+        print(f'  辅助件 {len(helpers)} 件（不当测试件跑，单列如实报）：' + '、'.join(helpers))
     entries: dict[str, dict] = {}
     for rel in plan:
         row = next((r for r in rows if str((r or {}).get('path') or '').strip() == rel), None)
@@ -871,8 +897,8 @@ def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=Fal
             entries[rel] = {'owner': '', 'kind': '', 'import_keys': [], 'dispatch': ''}
             continue
         entries[rel] = {'owner': str((row or {}).get('owner') or ''), 'kind': str((row or {}).get('kind') or '').strip(), 'import_keys': [k.strip() for k in str((row or {}).get('import_keys') or '').split(',') if k.strip()], 'dispatch': str((row or {}).get('dispatch') or '')}
-    detail = {'base': base, 'tip': tip, 'range': range_spec, 'changed': len(changed), 'count': len(plan), 'unmapped': unmapped, 'rules': rules, 'with_pin': with_pin}
-    print(f'  改动 {len(changed)} 件 → 挑出 {len(plan)} 件；unmapped {len(unmapped)} 件')
+    detail = {'base': base, 'tip': tip, 'range': range_spec, 'changed': len(changed), 'count': len(plan), 'unmapped': unmapped, 'rules': rules, 'with_pin': with_pin, 'helpers': helpers}
+    print(f'  改动 {len(changed)} 件 → 挑出 {len(plan)} 件；辅助件 {len(helpers)} 件；unmapped {len(unmapped)} 件')
     if out:
         try:
             text = table.read_text(encoding='utf-8')
@@ -881,7 +907,7 @@ def diff_plan(range_spec: str, owner_table: Path | None=None, with_pin: bool=Fal
             text, table_rel = '', str(table)
         plan_fixtures = sorted({str((r or {}).get('path') or '').strip() for r in rows
                                 if str((r or {}).get('kind') or '').strip() == 'fixture'} & set(changed))
-        doc = {'schema': MANIFEST_SCHEMA, 'generated_by': 'runtime-tests --for-diff', 'owner_table': table_rel, 'owner_table_sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'count': len(plan), 'files': plan, 'entries': entries, 'fixtures': plan_fixtures, 'diff': {'base': base, 'tip': tip}, 'unmapped': unmapped}
+        doc = {'schema': MANIFEST_SCHEMA, 'generated_by': 'runtime-tests --for-diff', 'owner_table': table_rel, 'owner_table_sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(), 'count': len(plan), 'files': plan, 'helpers': helpers, 'entries': entries, 'fixtures': plan_fixtures, 'diff': {'base': base, 'tip': tip}, 'unmapped': unmapped}
         target = Path(out)
         target.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         detail['manifest'] = str(target)
