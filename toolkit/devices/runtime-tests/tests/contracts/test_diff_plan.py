@@ -126,14 +126,25 @@ class ForDiffPlan(unittest.TestCase):
 
     def test_device_fallback(self):
         """④ 无 owner、无 import 关系的件：落该设备名下在册件。"""
-        rel0 = sorted(r['path'] for r in self.rows if (r.get('kind') or '').strip() != 'fixture')[0]
-        probe = '/'.join([*rel0.split('/')[:3], '__no_such_shell__.sh'])
+        pools: dict[str, list[str]] = {}
+        for r in self.rows:
+            if (r.get('kind') or '').strip() == 'fixture':
+                continue
+            pools.setdefault('/'.join(r['path'].split('/')[:3]), []).append(r['path'])
+        self.assertGreater(len(pools), 0, '归属表没有可归组的件行（R4 判不了即红）')
+        chosen = probe = None
+        for prefix in sorted(pools, key=lambda p: (-len(pools[p]), p)):
+            cand = '/'.join([prefix, '__no_such_shell__.sh'])
+            if not rt._owners_of(cand, self.rows):
+                chosen, probe = prefix, cand
+                break
+        self.assertIsNotNone(chosen, '没有一个件组在 owner 面落空（R4 判不了即红）')
         rule, picked = _plan([probe])[probe]
         self.assertEqual(rule, 'R4')
         self.assertGreater(len(picked), 0, '设备兜底一件都没兜到')
-        self.assertIn(rel0, picked)
+        self.assertEqual(sorted(picked), sorted(pools[chosen]))
         for rel in picked:
-            self.assertEqual(rel.split('/')[:3], probe.split('/')[:3], f'{rel} 不在同一设备名下')
+            self.assertEqual('/'.join(rel.split('/')[:3]), chosen, f'{rel} 不在同一设备名下')
             self.assertNotEqual(_kind(self.rows, rel), 'fixture', f'{rel} 是夹具行，不许进件表')
 
     def test_plan_does_not_write_generated_face(self):
