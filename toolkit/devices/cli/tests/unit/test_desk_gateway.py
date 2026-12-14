@@ -34,6 +34,7 @@ class _FakeProc:
 
     def __init__(self, argv, **kwargs):
         self.argv = argv
+        self.args = argv
         self.kwargs = kwargs
         self.pid = 2147480000          # 不存在的 pid：不收尾、不误判活组
         self.returncode = 0
@@ -42,6 +43,12 @@ class _FakeProc:
     def communicate(self, input=None, timeout=None):
         self.timeouts.append(timeout)
         return '{"status": "ok"}\n', ''
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
 
     def poll(self):
         return self.returncode
@@ -111,7 +118,9 @@ class DispatchTest(unittest.TestCase):
         fake = _FakeProc(['x'])
         with mock.patch.object(dg.subprocess, 'Popen', return_value=fake) as popen:
             dg.call(spec(cli={'argv': ['--x'], 'env': {'SIH_LEDGER_HOME': '/sandbox'}}))
-        argv, kwargs = (popen.call_args[0][0], popen.call_args[1])
+        job_calls = [call for call in popen.call_args_list if call[1].get('cwd')]
+        self.assertEqual(len(job_calls), 1, '起作业的子进程恰一只')
+        argv, kwargs = job_calls[0][0][0], job_calls[0][1]
         self.assertEqual(kwargs['cwd'], PROJECT)
         self.assertEqual(kwargs['env']['SIH_LEDGER_HOME'], '/sandbox')
         self.assertEqual(argv[1], '-c')
@@ -470,18 +479,19 @@ class TimeoutCapTest(unittest.TestCase):
     """
 
     def test_timeout_at_cap_is_accepted(self):
-        """请求 1800（恰在上限）照过——传给子进程的超时就是 1800，没被截。"""
+        """请求 1800（恰在上限）照过——递给作业的等待上限就是 1800，没被截。"""
         fake = _FakeProc(['x'])
         with mock.patch.object(dg.subprocess, 'Popen', return_value=fake):
             env = dg.call(spec(cli={'argv': ['--x'], 'timeout': dg.TIMEOUT_CAP}))
         self.assertEqual(env['status'], 'ok')
-        self.assertEqual(fake.timeouts[-1], dg.TIMEOUT_CAP)
+        self.assertIn(dg.TIMEOUT_CAP, fake.timeouts)
+        self.assertEqual(max(fake.timeouts), dg.TIMEOUT_CAP)
         # spawn 面同口径：1800 照过
         fake2 = _FakeProc(['x'])
         with mock.patch.object(dg.subprocess, 'Popen', return_value=fake2):
             res = dg.spawn({'file': str(Path(dg.__file__)), 'timeout': dg.TIMEOUT_CAP})
         self.assertEqual(res['status'], 'ok')
-        self.assertEqual(fake2.timeouts[-1], dg.TIMEOUT_CAP)
+        self.assertIn(dg.TIMEOUT_CAP, fake2.timeouts)
 
     def test_timeout_over_cap_is_refused(self):
         """请求超上限**明拒**：回执的 reason 写清请求值与上限值，不悄悄截。"""

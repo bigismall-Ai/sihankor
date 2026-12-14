@@ -69,11 +69,14 @@ def _wait_running(job_id: str, timeout: float = 15.0):
 
 
 def _new_running(before: set, timeout: float = 20.0):
-    """等一个**本次测试新起**的在跑作业（别的用例／别的进程的作业不算）。"""
+    """等一个**本次测试新起**、且真在跑（ps 里组内有成员）的作业。"""
     deadline = time.time() + timeout
     while time.time() < deadline:
         for row in dj.running(REPO):
-            if row['job_id'] not in before and int(row.get('pgid') or 0) > 0:
+            if row['job_id'] in before:
+                continue
+            pgid = int(row.get('pgid') or 0)
+            if pgid > 0 and _members(pgid):
                 return row
         time.sleep(0.05)
     return None
