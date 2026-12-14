@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "a21c43b68a6c8871cbbd428b909c36baed0f70a8ddeaa942aeac86e9694645c0",
-  "count": 453,
+  "owner_table_sha256": "9198df2a8898baa54c44f6d5fcab8e5aefaab4be48136c82e75676ab2b297941",
+  "count": 455,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -457,7 +457,9 @@
     "toolkit/devices/intent-chain/tests/test_intent_chain.py",
     "toolkit/devices/kernel-check/tests/test_kernel_check.py",
     "toolkit/devices/lean-sketch/tests/test_lean_sketch.py",
-    "toolkit/devices/lean-isolation/tests/test_check_isolation.py"
+    "toolkit/devices/lean-isolation/tests/test_check_isolation.py",
+    "toolkit/devices/runtime-tests/tests/contracts/test_diff_plan.py",
+    "toolkit/devices/cli/tests/unit/test_desk_gateway_jobs.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3201,6 +3203,21 @@
         "lean_isolation_src"
       ],
       "dispatch": "integration"
+    },
+    "toolkit/devices/runtime-tests/tests/contracts/test_diff_plan.py": {
+      "owner": "toolkit/devices/runtime-tests/src/runtime_tests.py",
+      "kind": "contract",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/cli/tests/unit/test_desk_gateway_jobs.py": {
+      "owner": "py/desk_gateway.py",
+      "kind": "contract",
+      "import_keys": [
+        "desk_src",
+        "pathreg_src"
+      ],
+      "dispatch": "cross"
     }
   },
   "fixtures": [
