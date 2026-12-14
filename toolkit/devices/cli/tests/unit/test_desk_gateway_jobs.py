@@ -26,19 +26,24 @@ import desk_jobs as dj             # noqa: E402
 import pathreg                     # noqa: E402
 
 
-def _policy_with_limit(limit: int) -> str:
-    """按现政策件造一份临时政策件（只改 construction 的位数目，其余照抄）。"""
+def _policy_with_limit(limit: int, root: str | None = None) -> str:
+    """按现政策件造一份临时政策件（只改 construction 的位数目／槽根，其余照抄）。
+
+    ``root`` 给了就把槽根换成这个**绝对**目录（``Path(repo) / 绝对路径``＝绝对路径）：
+    测试因此占的是自己的槽，不跟调用方（跑测器所在的作业）抢同一批槽文件。
+    """
     import tempfile
     doc = tomllib.loads(Path(_wake.path_join('core_law', 'concurrency-policy.toml'))
                         .read_text(encoding='utf-8'))
     doc['lanes']['construction'] = limit
+    root_template = str(doc['slots']['root_template']) if root is None else str(Path(root) / '{lane}')
     text = ['[schema]', 'id = "%s"' % doc['schema']['id'], '',
             '[lanes]', 'construction = %d' % limit,
             'research = %d' % doc['lanes']['research'], '',
             '[aliases]']
     text += ['%s = "%s"' % (k, v) for k, v in doc['aliases'].items()]
     text += ['', '[slots]',
-             'root_template = "%s"' % doc['slots']['root_template'],
+             'root_template = "%s"' % root_template,
              'file_template = "%s"' % doc['slots']['file_template']]
     handle = tempfile.NamedTemporaryFile('w', suffix='.toml', delete=False,
                                          encoding='utf-8')
@@ -83,17 +88,41 @@ def _new_running(before: set, timeout: float = 20.0):
 
 
 class SlotQueueTest(unittest.TestCase):
-    """① 名额满：第二个作业**排队**；等不到才拒，拒因写清「名额满」。"""
+    """① 名额满：第二个作业**排队**；等不到才拒，拒因写清「名额满」。
+
+    语境隔离（2026-12-14 R40-INT5b）：经跑测器跑时，测试进程是**某个作业的子进程**，
+    父作业占着 construction 的真实槽、且把 ``SIH_DESK_JOB_SLOT`` 与锁 fd 递了进来
+    （``sih`` 薄壳自己就经总台转手）。不隔开的话「自己占一位再验第二位排队」根本起不来：
+    真实槽已被父作业占满（``ConcurrencyLimit``），或第二个作业按继承名额不另占位。
+    故本类两条测试先把占位语境清干净（摘掉继承的 slot 环境变量）＋用**私有槽根**
+    （临时目录），占的才真是自己这一批槽。总台「嵌套不重复占位」的行为本身一字未改
+    （见 ``NestedTest`` 与 ``InheritedSlotVisibilityTest``）。
+    """
 
     def setUp(self):
-        self.temp_policy = _policy_with_limit(1)
+        import shutil
+        import tempfile
+        self.temp_root = tempfile.mkdtemp(prefix='desk-slots-')
+        self.addCleanup(shutil.rmtree, self.temp_root, True)
+        self.temp_policy = _policy_with_limit(1, self.temp_root)
         self.addCleanup(lambda: os.unlink(self.temp_policy))
+        self._prior_env = {}
+        for key in ('SIH_DESK_JOB_SLOT', 'SIH_DESK_JOB_ID'):
+            self._prior_env[key] = os.environ.pop(key, None)
+        self.addCleanup(self._restore_env)
         patcher = mock.patch.object(dg, '_policy_path', return_value=Path(self.temp_policy))
         patcher.start()
         self.addCleanup(patcher.stop)
         from sihruntime import concurrency
         self.conc = concurrency
         self.policy = concurrency.load_policy(Path(self.temp_policy))
+
+    def _restore_env(self):
+        for key, value in self._prior_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
     def test_second_job_queues_then_runs(self):
         held = self.conc.acquire('construction', REPO, self.policy)
@@ -221,6 +250,43 @@ class NestedTest(unittest.TestCase):
         _, inner_id, inner_slot = line.split()
         self.assertEqual(inner_slot, outer['slot'])          # 同一个名额，不是新占一个
         self.assertEqual(dj.latest(REPO)[inner_id]['slot'], outer['slot'])
+
+
+class InheritedSlotVisibilityTest(unittest.TestCase):
+    """⑥ 回归（R40-INT5b）：带继承来的占位语境起作业，作业表里仍看得见这一行。
+
+    「嵌套不重复占位」只是不另占位，**不等于不登账**：``jobs list`` 的数据面
+    （``dj.latest``／``dj.running``）必须仍见到这条作业，否则带作业语境跑起来就丢行。
+    槽用私有根（同 SlotQueueTest 的隔离口径），不跟调用方的真实槽抢。
+    """
+
+    def setUp(self):
+        import shutil
+        import tempfile
+        self.temp_root = tempfile.mkdtemp(prefix='desk-inherit-')
+        self.addCleanup(shutil.rmtree, self.temp_root, True)
+        self.temp_policy = _policy_with_limit(1, self.temp_root)
+        self.addCleanup(lambda: os.unlink(self.temp_policy))
+        patcher = mock.patch.object(dg, '_policy_path', return_value=Path(self.temp_policy))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        from sihruntime import concurrency
+        self.policy = concurrency.load_policy(Path(self.temp_policy))
+
+    def test_jobs_table_sees_inherited_slot_job(self):
+        from sihruntime import concurrency
+        held = concurrency.acquire('construction', REPO, self.policy)
+        self.addCleanup(held.release)
+        slot_text = '%s:%d' % (held.lane, held.index)
+        env = dg.spawn({'project_dir': PROJECT, 'code': "print('INHERITED-OK')",
+                        'env': {'SIH_DESK_JOB_SLOT': '%s:%d' % (slot_text, held.fd)},
+                        'timeout': 30})
+        self.assertEqual(env['status'], 'ok', env.get('reason'))
+        self.assertEqual(env['slot'], slot_text)          # 继承名额，不另占位
+        self.assertIn('INHERITED-OK', (env.get('streams') or {}).get('stdout', ''))
+        rows = dj.latest(REPO)
+        self.assertIn(env['job_id'], rows, '带继承语境起的作业在作业表里看不见（jobs list 漏行）')
+        self.assertEqual(rows[env['job_id']]['slot'], slot_text)
 
 
 if __name__ == '__main__':
