@@ -8,7 +8,7 @@ INT-09/10/11/12，--selftest 直接拿见证夹具目录（witness_fixtures 键�
         # 契约面（C4-RUNNER-CONTRACT §二）。ctx 缺省开（C4 判词，见 main 注释）；
         # --no-ctx＝显式关的逃生门（两臂 C/C3 实验复跑仍可用 CLI 控制）。
     python3 intent_chain.py --selftest             # 夹具即单测（INT-09..12 逐式对表）
-        # 同批另含意图族负例：INT-13（π₀ 每通道 ⊥ 底质量 ≥ ε₀/2）、INT-14（P9 读数＝Σ(log e−log 0.5)）
+        # 同批另含意图族负例：INT-13（π₀ 每通道 ⊥ 底质量 ≥ ε₀/2，格量化置恒等）、INT-14（P9 读数＝Σ(log e−log 0.5)）
 退出码：0＝出一行结果；1＝链内红（塔缺席／参数坏／件不合形——fail-closed）；
 2＝用法错。stdout 末行恰单行 JSON；链内中间量（后验/Z/P9/丢弃账）走 stderr。
 
@@ -303,9 +303,9 @@ def run_task(task_path: Path, ctx: bool) -> int:
     print('[chain-log] ' + json.dumps({'drops_n': len(log['drops']), 'fetches': log['fetches'], 'p9_cum_mis': round(p9_cum, 3), 'pi0_same': str(pi['same']), 'z_last': log['steps'][-1]['z'] if log['steps'] else None, 'hyp_events': log['events']}, ensure_ascii=False), file=sys.stderr)
     return 0
 
-def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3) -> dict:
-    """run_task 探针（门内负例用）：塔换定分桩、参数件只换内存副本的 prior.eps0、
-    事件账落临时件——产品码一字不改，读数取 stderr 的 [chain-log] 行。"""
+def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3, quantize_den: int | None=None) -> dict:
+    """run_task 探针（门内负例用）：塔换定分桩、参数件只换内存副本（prior.eps0／可选的
+    arithmetic.quantize_den）、事件账落临时件——产品码一字不改，读数取 stderr 的 [chain-log] 行。"""
     import contextlib
     import copy
     import io
@@ -316,6 +316,8 @@ def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3) -> dict:
     def _load():
         d = copy.deepcopy(base)
         d['prior']['eps0'] = str(eps0)
+        if quantize_den is not None:
+            d['arithmetic']['quantize_den'] = int(quantize_den)
         return d
 
     class _StubTower:
@@ -351,25 +353,26 @@ def _run_task_probe(td: Path, *, eps0, score: Fraction, n_hist: int=3) -> dict:
     return json.loads(line[-1][len('[chain-log] '):])
 
 def _selftest_prior_and_logr() -> bool:
-    """INT-13/INT-14 负例：断言量①π₀ 每通道 ⊥ 底质量 ≥ ε₀/2；②P9 累计失配读数。"""
+    """INT-13/INT-14 负例：断言量①π₀ 每通道 ⊥ 底质量 ≥ ε₀/2（算术层置恒等）；
+    ②P9 累计失配读数＝Σ(log e−log 0.5)（默认算术层原样）。"""
     import math
     import tempfile
     ok = True
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         for eps0, s in ((Fraction(0), Fraction(0)), (Fraction(1, 5), Fraction(0)), (Fraction(1, 5), Fraction(1))):
-            log = _run_task_probe(td, eps0=eps0, score=s)
+            log = _run_task_probe(td, eps0=eps0, score=s, quantize_den=1)
             pi_same = Fraction(log['pi0_same'])
             floor_same = pi_same - (1 - eps0) * s
             floor_diff = 1 - pi_same - (1 - eps0) * (1 - s)
             good = floor_same >= eps0 / 2 and floor_diff >= eps0 / 2 and 0 <= pi_same <= 1
             ok &= good
-            print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}")
+            print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}，格量化置恒等）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}")
         n = 3
         got = _run_task_probe(td, eps0=Fraction(1, 100), score=Fraction(1, 4))['p9_cum_mis']
         want = round(n * (math.log(0.25) - math.log(0.5)), 3)
         want_if_b1 = round(n * (math.log(0.25) - math.log(1.0)), 3)
-        good = abs(got - want) < 0.0015 and want_if_b1 != want and abs(want_if_b1 - want - n * math.log(2)) < 1e-06
+        good = abs(got - want) < 0.0015 and want_if_b1 != want and abs(want - want_if_b1 - n * math.log(2)) < 1e-06
         ok &= good
         print(f"  [{'PASS' if good else 'FAIL'}] INT-14/负例：P9 读数 {got} 须＝Σ(log e−log 0.5)＝{want}（基线改 1.0 则读数＝{want_if_b1}，差 {n}·log2）")
     return ok

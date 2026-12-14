@@ -692,11 +692,11 @@ watchers = ["执法登记", "聊天口"]
 [[entry]]
 fact_id = "INT-13"
 book = "intent.toml"
-status = "enforced"
-note = "执法点＝运行面 π₀ 先验混 ⊥ 地板现算（intent_chain run_task）；门内负例＝意图链 selftest「INT-13/负例」（ε₀ 置 0／置 1/5、smax 取 0/1，断言每通道 ⊥ 底质量 ≥ ε₀/2）——2026-12-14 R40-W5-intpin 钉"
+status = "broken"
+note = "留红（2026-12-14 R40-W5-intpin 实锤）：π₀ 公式面有门内负例（意图链 selftest INT-13/负例：格量化置恒等时 ε₀∈{0,1/5}×smax∈{0,1} 三组每通道 ⊥ 底质量 ≥ ε₀/2 全过），但默认算术层 quant() 把先验翻倍——实测 quant(1/10)=200001/1000000、quant(9/10)=1800001/1000000，π₀ 两通道和＝2.000002，INT-13 在默认参数下不成立（intent_chain.py:49-52 少除 2）；不拔高，候 ZCode 裁修不修 quant"
 enforcers = ["toolkit/devices/intent-chain/src/intent_chain.py:run_task"]
-tests = [{ type = "gate-selftest", ref = "意图链门·selftest INT-13 负例（ε₀ 置 0 等三组：π₀ 每通道底质量 ≥ ε₀/2）", runned_by = "意图链" }]
 watchers = ["执法登记", "意图链"]
+deadline = "接门批"
 
 [[entry]]
 fact_id = "INT-14"
