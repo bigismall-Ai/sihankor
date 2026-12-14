@@ -24,6 +24,38 @@ def spec(**over):
     base.update(over)
     return base
 
+class _FakeProc:
+    """替身子进程：形状够 ``_run_job`` 用（不真起进程，只记实参）。
+
+    R40-W5-deskb：总台起子进程改 ``Popen(start_new_session=True)``（作业自成进程组），
+    ``subprocess.run`` 不再是起进程的那一面——两例的替身目标随之从 run 换成 Popen；
+    断言内容不变（env／cwd 到子进程），另加「必须自成进程组」「超时档传到底」。
+    """
+
+    def __init__(self, argv, **kwargs):
+        self.argv = argv
+        self.args = argv
+        self.kwargs = kwargs
+        self.pid = 2147480000          # 不存在的 pid：不收尾、不误判活组
+        self.returncode = 0
+        self.timeouts = []
+
+    def communicate(self, input=None, timeout=None):
+        self.timeouts.append(timeout)
+        return '{"status": "ok"}\n', ''
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        self.returncode = -9
+
 class SpecShapeTest(unittest.TestCase):
 
     def test_not_dict(self):
@@ -83,14 +115,17 @@ class DispatchTest(unittest.TestCase):
         self.assertEqual(env['device_envelope']['tool'], 'sih')
 
     def test_env_and_cwd_reach_child(self):
-        fake = subprocess.CompletedProcess(['x'], 0, '{"status": "ok"}\n', '')
-        with mock.patch.object(dg.subprocess, 'run', return_value=fake) as run:
+        fake = _FakeProc(['x'])
+        with mock.patch.object(dg.subprocess, 'Popen', return_value=fake) as popen:
             dg.call(spec(cli={'argv': ['--x'], 'env': {'SIH_LEDGER_HOME': '/sandbox'}}))
-        argv, kwargs = (run.call_args[0][0], run.call_args[1])
+        job_calls = [call for call in popen.call_args_list if call[1].get('cwd')]
+        self.assertEqual(len(job_calls), 1, '起作业的子进程恰一只')
+        argv, kwargs = job_calls[0][0][0], job_calls[0][1]
         self.assertEqual(kwargs['cwd'], PROJECT)
         self.assertEqual(kwargs['env']['SIH_LEDGER_HOME'], '/sandbox')
         self.assertEqual(argv[1], '-c')
         self.assertTrue(str(argv[3]).endswith('sih.py'), argv)
+        self.assertIs(kwargs['start_new_session'], True)     # 作业自成进程组
 
     def test_api_face_calls_sih_entry(self):
         env = dg.call(spec(face='api', payload={'project_dir': PROJECT, 'argv': []}))
@@ -444,17 +479,19 @@ class TimeoutCapTest(unittest.TestCase):
     """
 
     def test_timeout_at_cap_is_accepted(self):
-        """请求 1800（恰在上限）照过——传给子进程的超时就是 1800，没被截。"""
-        fake = subprocess.CompletedProcess(['x'], 0, '{"status": "ok"}\n', '')
-        with mock.patch.object(dg.subprocess, 'run', return_value=fake) as run:
+        """请求 1800（恰在上限）照过——递给作业的等待上限就是 1800，没被截。"""
+        fake = _FakeProc(['x'])
+        with mock.patch.object(dg.subprocess, 'Popen', return_value=fake):
             env = dg.call(spec(cli={'argv': ['--x'], 'timeout': dg.TIMEOUT_CAP}))
         self.assertEqual(env['status'], 'ok')
-        self.assertEqual(run.call_args[1]['timeout'], dg.TIMEOUT_CAP)
+        self.assertIn(dg.TIMEOUT_CAP, fake.timeouts)
+        self.assertEqual(max(fake.timeouts), dg.TIMEOUT_CAP)
         # spawn 面同口径：1800 照过
-        with mock.patch.object(dg.subprocess, 'run', return_value=fake) as run:
+        fake2 = _FakeProc(['x'])
+        with mock.patch.object(dg.subprocess, 'Popen', return_value=fake2):
             res = dg.spawn({'file': str(Path(dg.__file__)), 'timeout': dg.TIMEOUT_CAP})
         self.assertEqual(res['status'], 'ok')
-        self.assertEqual(run.call_args[1]['timeout'], dg.TIMEOUT_CAP)
+        self.assertIn(dg.TIMEOUT_CAP, fake2.timeouts)
 
     def test_timeout_over_cap_is_refused(self):
         """请求超上限**明拒**：回执的 reason 写清请求值与上限值，不悄悄截。"""
