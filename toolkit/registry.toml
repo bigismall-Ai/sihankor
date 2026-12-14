@@ -5,6 +5,7 @@
 #
 # 谁读它：引导件按本清单把各设备 src 目录装进 sys.path（R114.2：模块名不变）。
 # 键名取键表里**该设备入口件**的登记键；装配时取该键现位的**父目录**＝该设备的 src 目录。
+# 无 src 的测试家由归属表 home 认家，不在本册。
 
 schema = "architecture-prep/device-registry@1"
 layout = "both"
@@ -79,6 +80,11 @@ witness = "file_py_witness_py"
 work-dedupe = "file_py_work_dedupe_py"
 zero-crypto-gate = "zero_crypto_gate_src"
 decision-claim-golden-decode = "decision_claim_golden_decode_src"
+formal = "formal_src"
+lean-isolation = "lean_isolation_src"
+model-check = "model_check_src"
+root = "root_src"
+hardcoding-guard = "hardcoding_guard_src"
 
 # 测试侧共享夹具的家（R125.3）：装配面装本键的**父目录**（＝`tests` 包根）——当前＝runtime（tests 包根）、
 # 目标＝toolkit/devices/runtime-tests（tests 包根）；夹具件本身随测试设备搬，只留一个家。

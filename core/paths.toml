@@ -7397,3 +7397,26 @@ role = "root"
 status = "draft"
 evidence = "R40-INT3：跑测器导入位"
 notes = "补登（只追加）：lean-isolation 验收测试件的导入位（src 目录）。该设备不在登记册，装配导入面不装它；跑测器按归属表 import_keys 按键补入。"
+
+[[paths]]
+id = "hardcoding_guard_src"
+current = "toolkit/devices/hardcoding-guard/src"
+target = "toolkit/devices/hardcoding-guard/src"
+layout = "both"
+base = "repo"
+env = "SIH_HARDCODING_GUARD_SRC"
+legacy_env = []
+required = false
+allow_external = false
+on_missing = "fail"
+on_conflict = "fail"
+compat_until = "P6"
+kind = "directory"
+owner = "toolkit/devices/hardcoding-guard"
+lifecycle = "source"
+source_state = "present"
+action = "leave"
+role = "root"
+status = "draft"
+evidence = "R40-W6-regfix：登记册补齐"
+notes = "补登（只追加）：hardcoding-guard 的导入位（src 目录）。该设备此前无键，装配导入面不装它；补键后登记册按本键装面。"
