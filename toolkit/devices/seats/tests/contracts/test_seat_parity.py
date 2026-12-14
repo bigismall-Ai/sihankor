@@ -185,23 +185,6 @@ class SeatParityTest(unittest.TestCase):
         problems = parity_problems(_providers(), self._fixture_segments(), bad)
         self.assertTrue(problems, '派席引用未注册接入段却自称对得上（闸不自证）')
         self.assertTrue(any(('not-registered-access' in p for p in problems)), problems)
-
-    def test_kills_policy_load_from_non_repo_tree(self):
-        """非仓树里装载薄政策件必须失败关闭（根由引导件判，不数层级）。
-
-        洞：装载器按唤醒面取根（忽略入参路径），外来树里的同文政策件会被当真件信、
-        且把席位册根指到本仓。反转实验：把装载器改回按唤醒面取根，本例必红。
-        """
-        import seats
-        src = seats.POLICY_FILE.read_text(encoding='utf-8')
-        with tempfile.TemporaryDirectory() as td:
-            p = Path(td) / seats.POLICY_FILE.name
-            p.write_text(src, encoding='utf-8')
-            with self.assertRaises(SystemExit) as ctx:
-                seats.load_policy(p)
-            self.assertIn('root_not_found', str(ctx.exception))
-            self.assertIn('非仓树', str(ctx.exception))
-        self.assertEqual(Path(seats.load_policy()['_root']).resolve(), ROOT.resolve(), '仓树里正常装载的政策件根应＝仓根')
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

@@ -1150,6 +1150,27 @@ def selftest() -> int:
             return (False, '非仓树里装载政策件未失败关闭')
     rec_try('政策·非仓树装载失败关闭（根由 bootstrap 判，不数层级）', _policy_root_fail_closed)
 
+    def _policy_root_is_own_tree() -> tuple[bool, str]:
+        """政策件的根取自**它自己那棵树**（引导件按标志件判），不是唤醒面给的那棵。
+
+        另造一棵带标志件的树放同一份政策件：装载得过的根须是那棵树，不是本仓——
+        这条盯「按入参路径判树」本身，光「非仓树即拒」的写法过不了它。
+        """
+        import boot
+        marks = boot.markers()
+        name = 'target' if 'target' in marks else sorted(marks)[-1]
+        with tempfile.TemporaryDirectory() as td:
+            for rel in marks[name]:
+                p = Path(td) / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text('', encoding='utf-8')
+            policy = Path(td) / POLICY_FILE.name
+            policy.write_text(POLICY_FILE.read_text(encoding='utf-8'), encoding='utf-8')
+            got = Path(load_policy(policy)['_root']).resolve()
+            want = Path(td).resolve()
+            return (got == want, f'根取到 {got}，应为该件所在树 {want}')
+    rec_try('政策·根的归属＝政策件自己那棵树（不是唤醒面那棵）', _policy_root_is_own_tree)
+
     def _clone_ok() -> tuple[bool, str]:
         with tempfile.TemporaryDirectory() as td:
             doc = load_registry(root=Path(td))
