@@ -531,6 +531,12 @@ class _HelpProc:
     def kill(self):
         self.returncode = -9
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_exc):
+        return False
+
 
 class HelpNormalizationTest(unittest.TestCase):
     """甲-4 第二步：argv 恰为 ``--help``／``-h`` 时总台归一化，各台仍答各家的。
