@@ -1,0 +1,125 @@
+{
+  "basis": {
+    "evidence_digest": "ed:817e4d34536c311a",
+    "facts": 268,
+    "identities_stable": 267
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:1de7469fc96790c0",
+      "fact_id": "EVI-10",
+      "kinds": [
+        "added"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:817e4d34536c311a",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "EVI-10"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "EVI-10 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 199
+      },
+      "expected_false": {
+        "count": 1,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "EVI-10",
+            "id": "C-EVI-10-b",
+            "note": "负例：重压字节与金标字节不符。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "EVI-10：added 从 None 改成 'si:58b72643600e1664'"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "EVI-10",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:9019cfefe6baee3a",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

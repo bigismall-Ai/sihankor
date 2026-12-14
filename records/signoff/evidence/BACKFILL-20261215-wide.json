@@ -1,0 +1,601 @@
+{
+  "basis": {
+    "evidence_digest": "ed:d50d60335c8176dd",
+    "facts": 318,
+    "identities_stable": 309
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:3b8b62ca244d6616",
+      "fact_id": "NPL-02",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:6208a826f61ce6a8",
+      "fact_id": "NPL-03",
+      "kinds": [
+        "removed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f426367b4cb6e806",
+      "fact_id": "NPL-04",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:954e9810a26fb411",
+      "fact_id": "NPL-05",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:3f3e9391f628f739",
+      "fact_id": "NPL-07",
+      "kinds": [
+        "removed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4324d3c74df65ff3",
+      "fact_id": "NPL-08",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:92fad86baee2c9b6",
+      "fact_id": "NPL-09",
+      "kinds": [
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:d48d055054a9877a",
+      "fact_id": "NPL-10",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:831db0312df81000",
+      "fact_id": "NPL-11",
+      "kinds": [
+        "gloss"
+      ]
+    },
+    {
+      "detail_digest": "dg:c9fb0b3833f1d630",
+      "fact_id": "NPL-12",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:fc46fdddc4db711b",
+      "fact_id": "NPL-13",
+      "kinds": [
+        "expression",
+        "gloss",
+        "identity",
+        "label"
+      ]
+    },
+    {
+      "detail_digest": "dg:bb73fe4daade6bca",
+      "fact_id": "NPL-18",
+      "kinds": [
+        "edge",
+        "identity"
+      ]
+    },
+    {
+      "detail_digest": "dg:f283c9a362d6d94c",
+      "fact_id": "symbols:Acc",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:ebc14c16258fd763",
+      "fact_id": "symbols:admit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b99757d522991048",
+      "fact_id": "symbols:auto",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:236ef24d82fe2d1e",
+      "fact_id": "symbols:id_of",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:26ff6676f28d3ad1",
+      "fact_id": "symbols:register",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5f46433190ba8f32",
+      "fact_id": "symbols:suspect",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7ebecb2856dfa20a",
+      "fact_id": "terms:suspect",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:d50d60335c8176dd",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "NPL-02",
+          "NPL-03",
+          "NPL-04",
+          "NPL-05",
+          "NPL-07",
+          "NPL-08",
+          "NPL-09",
+          "NPL-10",
+          "NPL-11",
+          "NPL-12",
+          "NPL-13",
+          "NPL-18"
+        ],
+        "edges": [
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-02 ← NPL-01",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-08 ← NPL-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "NPL-09 ← NPL-02",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "NPL-10 ← NPL-13",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-11 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-12 ← NPL-11",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-13 ← NPL-12",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "NPL-15 ← NPL-11 ∧ NPL-14",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "NPL-18 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 11,
+        "total_edges": 197
+      },
+      "expected_false": {
+        "count": 14,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-18",
+            "id": "C-NPL-18-b",
+            "note": "自动改换了模型或执行路径：擅自降级即红。"
+          },
+          {
+            "fact": "NPL-18",
+            "id": "C-NPL-18-c",
+            "note": "走不通却不停下闷声续跑：违律。"
+          },
+          {
+            "fact": "NPL-02",
+            "id": "B4-40",
+            "note": "身份三格（id_of）全同，可 j1 没挂载进不了册：判重先要两头都进册，这台不算重复。"
+          },
+          {
+            "fact": "NPL-08",
+            "id": "B5-40",
+            "note": "自称两条可并存（coexist 记真），可 j1 没挂载进不了册：进不了册的一条不能拿来共存。"
+          },
+          {
+            "fact": "NPL-08",
+            "id": "B5-09",
+            "note": "自称两条可并存（coexist 记真），可它们已判重 dup 记真：判了重的两条不能并存。"
+          },
+          {
+            "fact": "NPL-09",
+            "id": "B5-10",
+            "note": "自称已并成一条（merge 记真）却没判重 dup 记假：没判重就并，等于没凭据地合并两条。"
+          },
+          {
+            "fact": "NPL-10",
+            "id": "B5-11",
+            "note": "自称交了人裁（human 记真），可两条都挂着卡进得了册（admit 双双记真）：都进册的东西交人，只是空转。"
+          },
+          {
+            "fact": "NPL-11",
+            "id": "B5-12",
+            "note": "自称读得懂（parseable 记真）却算不出规范形 canon(x1)=nil：规范形都算不出来，不算能解析。"
+          },
+          {
+            "fact": "NPL-12",
+            "id": "B5-13",
+            "note": "自称能自动判（auto 记真），可它没挂载进不了册（admit 记假）：自动的前提没有。"
+          },
+          {
+            "fact": "NPL-13",
+            "id": "B5-14",
+            "note": "自称要人看（needs_human 记真），可它挂着卡进得了册（admit 记真）：退人条件不成立。"
+          },
+          {
+            "fact": "NPL-02",
+            "id": "NP-02",
+            "note": "验收面不同（id_of 三格不同）却判成同一条：把不同的两台并了。"
+          },
+          {
+            "fact": "NPL-09",
+            "id": "NP-41",
+            "note": "没判重却把两条并成一条：合并只能跟着判重走，机器不许自行并。"
+          },
+          {
+            "fact": "NPL-04",
+            "id": "NP-06",
+            "note": "验收面不同却被判不能共存：合法共存没落。"
+          },
+          {
+            "fact": "NPL-05",
+            "id": "NP-08",
+            "note": "没挂载却开了自动判：没进册就自动认了。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [
+          "NPL-02",
+          "NPL-04",
+          "NPL-05",
+          "NPL-08",
+          "NPL-09",
+          "NPL-10",
+          "NPL-12",
+          "NPL-13",
+          "NPL-18"
+        ],
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "declared": true,
+            "fact": "NPL-02",
+            "new": "si:53010f41ec925323",
+            "old": "si:91a791c774c046ca",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-04",
+            "new": "si:112b57ada2d57130",
+            "old": "si:72fcdcdbb3c17940",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-05",
+            "new": "si:22bf969ca60019b7",
+            "old": "si:b2d2a5a96365b573",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-08",
+            "new": "si:dffbb6b79baf892f",
+            "old": "si:85e3385ac7aacb2d",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-09",
+            "new": "si:5d9b23d2e907f468",
+            "old": "si:355fed9624a88dad",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-10",
+            "new": "si:8514bb6f6be33197",
+            "old": "si:010b547e9427ede3",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-12",
+            "new": "si:9413299f9849cc0b",
+            "old": "si:2deb98a5a48fde78",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-13",
+            "new": "si:cdd2a694f71b69b8",
+            "old": "si:3b1b223ad7762560",
+            "ruling": "device-identity-by-mount"
+          },
+          {
+            "declared": true,
+            "fact": "NPL-18",
+            "new": "si:b0d7a9107c7f7e12",
+            "old": "si:e7c12d87720ba738",
+            "ruling": "device-identity-by-mount"
+          }
+        ]
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "NPL-02：expression 从 'dup(i, j) ⟺ sig(i) = sig(j) ∧ canon(spec(i)) = canon(spec(j))' 改成 'dup(i, j) ⟺ admit(i) ∧ admit(j) ∧ id_of(i) = id_of(j)'",
+          "NPL-02：gloss 从 '同口同规格，登记即拒。' 改成 '两台都进得了册且身份三格全同，就是重复。'",
+          "NPL-02：identity 从 'si:91a791c774c046ca' 改成 'si:53010f41ec925323'",
+          "NPL-03：removed 从 'si:2daeb4bbb903bfa8' 改成 None",
+          "NPL-04：expression 从 'sig(i) = sig(j) ∧ canon(spec(i)) ≠ canon(spec(j)) → coexist(i, j)' 改成 'admit(i) ∧ admit(j) ∧ In(i) = In(j) ∧ Out(i) = Out(j) ∧ Acc(i) ≠ Acc(j) → coexist(i, j)'",
+          "NPL-04：gloss 从 '同口不同规格，可以共存。' 改成 '两台都进册、同口，验收面不同就是合法共存。'",
+          "NPL-04：identity 从 'si:72fcdcdbb3c17940' 改成 'si:112b57ada2d57130'",
+          "NPL-05：expression 从 '¬parseable(spec(i)) → needs_human(i) ∧ ¬auto(spec(i))' 改成 '¬admit(i) → ¬register(i) ∧ ¬auto(i)'",
+          "NPL-05：gloss 从 '身份认规格文，不认人起的名。' 改成 '没挂载就不进册，也不自动判。'",
+          "NPL-05：identity 从 'si:b2d2a5a96365b573' 改成 'si:22bf969ca60019b7'",
+          "NPL-07：removed 从 'si:40a2fcf3f430fb9d' 改成 None",
+          "NPL-08：expression 从 'coexist(i, j) ⟺ ¬dup(i, j)' 改成 'coexist(i, j) ⟺ admit(i) ∧ admit(j) ∧ ¬dup(i, j)'",
+          "NPL-08：gloss 从 '没被判成同一条，就能并存。' 改成 '进得了册又没判成同一条，就能并存。'",
+          "NPL-08：identity 从 'si:85e3385ac7aacb2d' 改成 'si:dffbb6b79baf892f'",
+          "NPL-09：identity 从 'si:355fed9624a88dad' 改成 'si:5d9b23d2e907f468'",
+          "NPL-10：expression 从 'human(i, j) ⟺ needs_human(i) ∨ needs_human(j)' 改成 'human(i, j) ⟺ ¬admit(i) ∨ ¬admit(j)'",
+          "NPL-10：gloss 从 '有一头要人看，这对就人裁。' 改成 '有一头没挂载进不了册，这对就交人。'",
+          "NPL-10：identity 从 'si:010b547e9427ede3' 改成 'si:8514bb6f6be33197'",
+          "NPL-11：gloss 从 '算得出规范形，就算能解析。' 改成 '算得出规范形就算能解析，只做文本规范化，不再决定 human／auto／身份。'",
+          "NPL-12：expression 从 'auto(s) ⟺ parseable(s) ∧ gate(s) ≠ none' 改成 'auto(i) ⟺ admit(i)'",
+          "NPL-12：gloss 从 '读得懂、挂了门，才敢自动判。' 改成 '进得了册才敢自动判。'",
+          "NPL-12：identity 从 'si:2deb98a5a48fde78' 改成 'si:9413299f9849cc0b'",
+          "NPL-13：expression 从 'needs_human(i) ⟺ ¬auto(spec(i))' 改成 'needs_human(i) ⟺ ¬admit(i)'",
+          "NPL-13：gloss 从 '自动判不了的，交人。' 改成 '没挂载进不了册的交人看。'",
+          "NPL-13：identity 从 'si:3b1b223ad7762560' 改成 'si:cdd2a694f71b69b8'",
+          "NPL-13：label 从 '退人' 改成 '未进册退人'",
+          "NPL-18：edge 从 ['NPL-03'] 改成 []",
+          "NPL-18：identity 从 'si:e7c12d87720ba738' 改成 'si:b0d7a9107c7f7e12'",
+          "符号 Acc：新增",
+          "符号 Acc：<row> 从 None 改成 {'arity': 1, 'defined_in': 'NPL-04', 'kind': 'function', 'name': 'Acc', 'note': '出处 RUL device-identity-by-mount §二：Acc(d)＝设备自己那份验收面（tests 目录全部文件的「名＋内容哈希」多重集）。左侧出现位：NPL-04。定义层避 Lean 核心名，落 u_Acc。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 admit：新增",
+          "符号 admit：<row> 从 None 改成 {'arity': 1, 'defined_in': 'NPL-02', 'kind': 'predicate', 'name': 'admit', 'note': '出处 RUL device-identity-by-mount §二：admit(d) ⟺ 有卡 ∧ 键集合规 ∧ 契约名全解得开 ∧ 对得上代码 ∧ 验收内容算得出；进不了册的不参与判重。左侧出现位：NPL-02／04／05／08／10／12／13。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 auto：type 从 'content' 改成 'id'",
+          "符号 id_of：新增",
+          "符号 id_of：<row> 从 None 改成 {'arity': 1, 'defined_in': 'NPL-02', 'kind': 'function', 'name': 'id_of', 'note': '出处 RUL device-identity-by-mount §二：id_of(d) = (In(d), Out(d), Acc(d))；名字／说明／出处／实现路径都不进这三格。左侧出现位：NPL-02。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id -> prod (prod content content) content'}",
+          "符号 register：新增",
+          "符号 register：<row> 从 None 改成 {'arity': 1, 'defined_in': 'NPL-05', 'kind': 'predicate', 'name': 'register', 'note': '出处 RUL device-identity-by-mount 甲第六节 NPL-05：register(i) ⟺ admit(i)——进得了册才许登记。左侧出现位：NPL-05。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 suspect：删除",
+          "符号 suspect：<row> 从 {'arity': 2, 'defined_in': 'NPL-07', 'kind': 'predicate', 'name': 'suspect', 'note': '布尔位出现，按谓词记；左侧出现位：NPL-07。', 'role': 'defined', 'status': 'stable', 'term': 'suspect', 'type': 'id -> id'} 改成 None",
+          "词条 suspect：删除"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [
+          "NPL-03",
+          "NPL-07"
+        ],
+        "downstream": [
+          "NPL-18"
+        ],
+        "ok": true,
+        "reason": "闭合：下游已点名、无悬空",
+        "required": true
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "NPL-02",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-08",
+            "fails": [],
+            "negative": 2,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-09",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-10",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-11",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-12",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-13",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "NPL-18",
+            "fails": [],
+            "negative": 2,
+            "positive": 2,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:dd7efcab6e2c456f",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}

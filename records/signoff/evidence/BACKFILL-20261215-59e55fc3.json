@@ -1,0 +1,332 @@
+{
+  "basis": {
+    "evidence_digest": "ed:f59b5c54d4369c67",
+    "facts": 263,
+    "identities_stable": 262
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:dd7e4a18397086d8",
+      "fact_id": "PGL-15",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:3fe97c0cb0ca063d",
+      "fact_id": "symbols:authref",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2ad1a9d29c1fae48",
+      "fact_id": "symbols:blocked",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4d2e93e0f56b8c65",
+      "fact_id": "symbols:by_door",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:914a67e2cdc751b3",
+      "fact_id": "symbols:effective",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:76bd7c2612e0bd8b",
+      "fact_id": "symbols:exp",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:7da732ef619d0a0d",
+      "fact_id": "symbols:gdc.bytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:525e298a185a3a43",
+      "fact_id": "symbols:gdc.canon",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6d30d292d8bb5c94",
+      "fact_id": "symbols:gdc.decode",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:db18e9d5a0d993b8",
+      "fact_id": "symbols:has_ticket",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:4c8cb44bed56294b",
+      "fact_id": "symbols:held",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:35f9d2bc50de58ee",
+      "fact_id": "symbols:inh_rejected",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:edaf42fd3b2f5a22",
+      "fact_id": "symbols:map",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:19a5ed5380eb0987",
+      "fact_id": "symbols:mapbytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c483bfd53954062a",
+      "fact_id": "symbols:measured",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:98e96d4df03ede34",
+      "fact_id": "symbols:obs",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:12ea922268fea57f",
+      "fact_id": "symbols:probes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:41b23d5cbae90808",
+      "fact_id": "symbols:ready",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e90579f70bf68e59",
+      "fact_id": "symbols:regbytes",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:26a616f96a4b2631",
+      "fact_id": "symbols:signoff",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b7e10bd0bb8a3749",
+      "fact_id": "symbols:spawned",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:2141e30da09b26ed",
+      "fact_id": "symbols:z7.findings",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:dfd512b6f67c6398",
+      "fact_id": "symbols:z7.green",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:62f991ea8805772c",
+      "fact_id": "symbols:zero_write",
+      "kinds": [
+        "symbols_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:f59b5c54d4369c67",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "PGL-15"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "PGL-15 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 1,
+        "total_edges": 198
+      },
+      "expected_false": {
+        "count": 1,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "PGL-15",
+            "id": "C-PGL-15-b",
+            "note": "负例：会话覆盖没经正门（by_door 假）却判生效。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 0,
+        "fallback_books": [],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 0 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "PGL-15：added 从 None 改成 'si:06cf8d9a9fe48c36'",
+          "符号 authref：新增",
+          "符号 authref：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'authref', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 blocked：新增",
+          "符号 blocked：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'blocked', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 by_door：新增",
+          "符号 by_door：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'by_door', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 effective：新增",
+          "符号 effective：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'effective', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 exp：新增",
+          "符号 exp：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'exp', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 gdc.bytes：新增",
+          "符号 gdc.bytes：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'gdc.bytes', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 gdc.canon：新增",
+          "符号 gdc.canon：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'gdc.canon', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 gdc.decode：新增",
+          "符号 gdc.decode：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'gdc.decode', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 has_ticket：新增",
+          "符号 has_ticket：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'has_ticket', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 held：新增",
+          "符号 held：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'held', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 inh_rejected：新增",
+          "符号 inh_rejected：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'inh_rejected', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 map：新增",
+          "符号 map：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'map', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 mapbytes：新增",
+          "符号 mapbytes：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'mapbytes', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 measured：新增",
+          "符号 measured：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'measured', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 obs：新增",
+          "符号 obs：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'obs', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 probes：新增",
+          "符号 probes：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'probes', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 ready：新增",
+          "符号 ready：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'ready', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 regbytes：新增",
+          "符号 regbytes：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'regbytes', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 signoff：新增",
+          "符号 signoff：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'signoff', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 spawned：新增",
+          "符号 spawned：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'spawned', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 z7.findings：新增",
+          "符号 z7.findings：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'function', 'name': 'z7.findings', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 z7.green：新增",
+          "符号 z7.green：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'z7.green', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}",
+          "符号 zero_write：新增",
+          "符号 zero_write：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'zero_write', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': ''}"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "PGL-15",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:808ee2b6e9ebb779",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
