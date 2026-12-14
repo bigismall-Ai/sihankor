@@ -1332,7 +1332,7 @@ CERT_USAGE = 'certificates.py（无参核全部在册证书）｜--selftest｜--
 
 def main(argv: list[str]) -> int:
     # 问用法（--help／-h，唯一一个参数）只回用法文本、不跑证书闸、不写任何生成件。
-    if argv[:1] in (['--help'], ['-h']):
+    if argv in (['--help'], ['-h']):
         print('用法：python3 ' + CERT_USAGE)
         return emit('usage', CERT_USAGE, 2)
     if argv[:1] == ['--selftest']:

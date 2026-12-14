@@ -301,7 +301,7 @@ def cmd_check(draft_arg: str) -> int:
 
 def main(argv: list[str]) -> int:
     # 问用法（--help／-h，唯一一个参数）只回用法文本、不起入库动作、不写任何文件。
-    if argv[:1] in (['--help'], ['-h']):
+    if argv in (['--help'], ['-h']):
         return emit('usage', USAGE, 2)
     if not argv:
         return emit('usage', USAGE, 2)

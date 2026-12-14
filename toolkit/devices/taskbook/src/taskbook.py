@@ -3339,7 +3339,7 @@ def main(argv: list[str]) -> int:
     if not argv:
         _print_usage()
         return emit('usage', 'usage', '无参显用法', 2)
-    if argv[:1] in (['--help'], ['-h']):
+    if argv in (['--help'], ['-h']):
         # 问用法（唯一一个参数）只回用法文本、不加载政策件、不起任何子命令、不写任何文件。
         _print_usage()
         return emit('usage', 'usage', '显用法', 2)
