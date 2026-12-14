@@ -3,7 +3,7 @@
     "closure_digest": "cl:4f53cda18c2baa0c",
     "dedup_digest": "dd:4f53cda18c2baa0c",
     "facts": 0,
-    "identities_digest": "idx:7c52db7b026b0d60",
+    "identities_digest": "idx:c815ee72af6373c2",
     "identities_stable": 1,
     "lint_digest": "gl:4f53cda18c2baa0c",
     "neighbors_digest": "nb:448343e84030adf0",
@@ -16,7 +16,7 @@
         "asset_id": "A4",
         "basis": "批 32：同请求 high→941／low→243 思考 token，掉分验证见批 32 报告",
         "declared": "low",
-        "file_sha256": "ca9e2ed51da8f9e4f56668102ea2c2adc6742ac7d63d942742f7b10097d83c52",
+        "file_sha256": "75cc1265274538389c939502086ddcea7b250e68075dd10bfaca0c1b9cfa0295",
         "note": "只绑 bugfix 主档；bugfix_nodes 同值另行适用，不并入本条",
         "path": "engine/runtime/config/tasks.toml",
         "pointer": "task.bugfix.reasoning_effort",
@@ -32,15 +32,15 @@
       "kinds": []
     }
   ],
-  "content_hash": "pp:9fb49580a4aa5e73",
+  "content_hash": "pp:41a932ea3139e3a1",
   "dedup_scan": [],
   "disposition": "packet",
   "gloss_lint": [],
   "identity_table": [
     [
       "assert:A4",
-      "ca9e2ed51da8f9e4f56668102ea2c2adc6742ac7d63d942742f7b10097d83c52",
-      "ca9e2ed51da8f9e4f56668102ea2c2adc6742ac7d63d942742f7b10097d83c52"
+      "75cc1265274538389c939502086ddcea7b250e68075dd10bfaca0c1b9cfa0295",
+      "75cc1265274538389c939502086ddcea7b250e68075dd10bfaca0c1b9cfa0295"
     ]
   ],
   "neighbors": {
@@ -50,7 +50,7 @@
     "sim": null,
     "topk": 8
   },
-  "packet_hash": "ph:0f98de388e617a1b",
+  "packet_hash": "ph:22b6c8cd345de2c0",
   "policy": {
     "id": "signoff-policy",
     "version": "sp:d7c3c4990eb4c8ed"
