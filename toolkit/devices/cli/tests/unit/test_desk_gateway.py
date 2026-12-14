@@ -508,6 +508,100 @@ class TimeoutCapTest(unittest.TestCase):
                          dg.MSG_TIMEOUT_OVER_CAP % (float(over), dg.TIMEOUT_CAP))
 
 
+class _HelpProc:
+    """替身子进程：按给定 stdout／stderr／退码回——测「问怎么用」归一化（不真起进程）。"""
+
+    def __init__(self, stdout='', stderr='', returncode=0):
+        self.argv = []
+        self.args = []
+        self.kwargs = {}
+        self.pid = 2147480000          # 不存在的 pid：不收尾、不误判活组
+        self.returncode = returncode
+        self.timeouts = []
+        self._stdout = stdout
+        self._stderr = stderr
+
+    def communicate(self, input=None, timeout=None):
+        self.timeouts.append(timeout)
+        return self._stdout, self._stderr
+
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        self.returncode = -9
+
+
+class HelpNormalizationTest(unittest.TestCase):
+    """甲-4 第二步：argv 恰为 ``--help``／``-h`` 时总台归一化，各台仍答各家的。
+
+    归一化口径：设备退码 0／2 且有输出 → 信封 status=ok、退码按 0 报、用法文本原样进
+    ``help`` 键；真出错（退码既非 0 也非 2，或输出为空）不装成功——退码照实透传，
+    relay 记设备侧错（3）。混参与非「问怎么用」的调用一律不动。
+    """
+
+    #: 非 help 调用的信封键集（改前既有形状；无 help 键——逐键同改前）。
+    _ENV_KEYS = {'tool', 'version', 'status', 'device', 'route', 'device_exit_code',
+                 'device_envelope', 'detail', 'observe_duration', 'observe_timed_out',
+                 'observe_stdout_tail', 'observe_stderr_tail', 'job_id', 'slot', 'streams'}
+
+    def _call_help(self, proc, argv=('--help',)):
+        with mock.patch.object(dg.subprocess, 'Popen', return_value=proc):
+            return dg.call(spec(cli={'argv': list(argv)}))
+
+    def test_rc2_with_usage_is_normalized(self):
+        """负例①：设备回用法、退码 2 → 总台回 ok、按 0、help 键有文本。"""
+        proc = _HelpProc(stdout='usage: foo [--bar]\n', returncode=2)
+        env = self._call_help(proc)
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(env['device_exit_code'], 0)
+        self.assertEqual(env['help'], 'usage: foo [--bar]\n')
+        self.assertEqual(dg.relay_exit(env), 0)
+
+    def test_rc0_with_text_is_normalized(self):
+        """负例②：设备退码 0 → 同上（-h 同款）。"""
+        proc = _HelpProc(stdout='  -h, --help  show this help message and exit\n', returncode=0)
+        env = self._call_help(proc, argv=('-h',))
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(env['device_exit_code'], 0)
+        self.assertEqual(env['help'], '  -h, --help  show this help message and exit\n')
+        self.assertEqual(dg.relay_exit(env), 0)
+
+    def test_crash_is_device_side_error_not_faked(self):
+        """负例③：设备崩了（退码 1、无用法）→ 仍回设备侧错，不装成功。"""
+        proc = _HelpProc(stdout='', stderr='boom\n', returncode=1)
+        env = self._call_help(proc)
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(env['device_exit_code'], 1)
+        self.assertNotIn('help', env)
+        self.assertEqual(dg.relay_exit(env), 3)      # 设备侧错透传
+
+    def test_empty_output_clean_rc_is_not_faked(self):
+        """空输出（退码 0）也不装成功：明报设备答 --help 却无输出。"""
+        proc = _HelpProc(stdout='', stderr='', returncode=0)
+        env = self._call_help(proc)
+        self.assertEqual(env['status'], 'error')
+        self.assertEqual(env['reason'], dg.MSG_HELP_EMPTY)
+        self.assertNotIn('help', env)
+
+    def test_mixed_argv_untouched(self):
+        """负例④：混参 → 与改前同码（不归一化、无 help 键）。"""
+        proc = _HelpProc(stdout='usage: foo\n', returncode=2)
+        env = self._call_help(proc, argv=('--list', '--help'))
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(env['device_exit_code'], 2)
+        self.assertNotIn('help', env)
+        self.assertEqual(dg.relay_exit(env), 3)      # 改前同码
+
+    def test_non_help_envelope_keys_unchanged(self):
+        """负例⑤：不是「问怎么用」的调用 → 信封与改前逐键相同（无 help 键）。"""
+        proc = _HelpProc(stdout='{"tool":"x"}\n', returncode=0)
+        with mock.patch.object(dg.subprocess, 'Popen', return_value=proc):
+            env = dg.call(spec(cli={'argv': ['list']}))
+        self.assertEqual(set(env), self._ENV_KEYS)
+        self.assertEqual(env['status'], 'ok')
+        self.assertEqual(env['device_exit_code'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()
