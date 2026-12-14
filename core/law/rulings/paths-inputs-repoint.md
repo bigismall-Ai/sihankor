@@ -1,6 +1,6 @@
-# 路径表八个失效旧地址改指现址（paths-inputs-repoint）（待签）
+# 路径表八个失效旧地址改指现址（paths-inputs-repoint）
 
-本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
+签发人：moc（用户 2026-12-13「后面都是你代签就好了」授权 ZCode 代签，ZCode 代跑）。
 
 ## 一、为什么改指
 
@@ -32,8 +32,8 @@
 
 ## 四、如实记
 
-- 起草出自本单（ZCode 发 R40-W7-paths 收尾小批二），未经人审——按银标口径记：本件为草稿，读数逐条对表，判断性措辞待签前由人复核。
+- 起草出自本单（ZCode 发 R40-W7-paths 收尾小批二），ZCode 签前逐条复核。银标口径：读数与起草者一致，非与用户逐条核过。
 - 出处逐条：旧值失效为本批在工作区根逐个 `test -e`（全假）；新值在盘为本批逐个 `test -f`（全真）；sha256 为 `shasum -a 256` 现算。消费者结论为仓内 `grep` `plan_ref`／`inputs` 与 `pathreg`、`hardcoding-guard` 源码阅读（`pathreg` 只读 `[[paths]]`、不读 `inputs`／`plan_ref`）。置信度：失效／在盘，高；sha256，高；「无代码消费者」，高（仓内 grep 无命中，仅仓外演练辅助脚本 `verify_paths.py`／`bring_declared_inputs.py` 读这两项）；`verify_path_map.py` 的现址取「r9 仓内快照唯一同名件」，中等（rig 工作集无同名件，故选快照副本，理由已在上文写明）。
-- 未签字：本件首行留「（待签）」，签发由 ZCode 经办（`ruling sign`），本件不署、不落账。
+- 签发：ZCode 代签（`ruling sign`），随本批提交入册。
 
-来源：本单（ZCode 发 R40-W7-paths 收尾小批二）起草，设备实跑读数与文件指纹对表；法源件改动的签核留由 ZCode 经办。
+来源：本单（ZCode 发 R40-W7-paths 收尾小批二）起草，设备实跑读数与文件指纹对表。

@@ -1,6 +1,6 @@
-# 两张性质测试证书重钉指纹（axioms-pin-refresh）（待签）
+# 两张性质测试证书重钉指纹（axioms-pin-refresh）
 
-本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
+签发人：moc（用户 2026-12-13「后面都是你代签就好了」授权 ZCode 代签，ZCode 代跑）。
 
 ## 一、为什么重钉
 
@@ -25,8 +25,9 @@
 
 ## 四、如实记
 
-- 起草出自本单（R40-W7-wrap 收尾小批一），未经人审——按银标口径记：本件为草稿，读数逐条对表，判断性措辞待签前由人复核。
+- 起草出自本单（R40-W7-wrap 收尾小批一），ZCode 签前逐条复核。银标口径：读数与起草者一致，非与用户逐条核过。
 - 出处逐条：证书四格与 `hash` 语义见 `core/law/axioms/CERTIFICATE-SCHEMA.md`「验货门」「证据档」两节；hash 取值写法见 `core/law/rulings/lean-gate.md` §三（取 `--print-hash` 值、写进 toml 后提交）；改前改后读数为本批设备实跑输出（`python3 sih certificates`）；「为何漂」的提交链为 `git log` 现查。置信度：读数字面复核，高；提交链，高；「不在本件范围」的边界取自工单口径，高。
-- 未签字：本件首行留「（待签）」，签发由 ZCode 经办（`ruling sign`），本件不署、不落账。
+- 签发：ZCode 代签（`ruling sign`），随本批提交入册。
+- 后续（R40-W7-lean，2026-12-14）：缓存脚本第 70 行已改经键取分析档现址，按分析档钉的 v4.35.0 跑证书检查 46 张全过——第三节所说 CONV-01／07 的 env_missing 已消，见 `core/law/rulings/lean-cache-script-repoint.md`。
 
-来源：本单（ZCode 发 R40-W7-wrap 收尾小批一）起草，设备实跑读数对表；法源件改动的签核留由 ZCode 经办。
+来源：本单（ZCode 发 R40-W7-wrap 收尾小批一）起草，设备实跑读数对表。
