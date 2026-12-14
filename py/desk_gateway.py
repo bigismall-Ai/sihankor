@@ -18,7 +18,8 @@
 
 信封：``tool/version/status/device/device_envelope/device_exit_code/route/detail/reason``
 ＋ ``observe_duration``／``observe_timed_out``／``observe_stdout_tail``／``observe_stderr_tail``
-（外加过渡键 ``streams``，仅在 ``payload.return_streams`` 时出现）。
+（外加过渡键 ``streams``，仅在 ``payload.return_streams`` 时出现；argv 恰为
+``--help``／``-h`` 时另加固定键 ``help``＝设备用法文本原样，退码按 0 报）。
 退码域 {0,1,2,3}：0 转成且设备成／1 设备闸类拒透传／2 总台自身错／3 设备侧错透传。
 """
 from __future__ import annotations
@@ -86,6 +87,7 @@ MSG_API_IMPORT = "设备 %s 的包名 %r 导不进来（导入面缺位）：%s"
 MSG_API_UNSUPPORTED = ("设备 %s 名册缺 import_name／entry 栏"
                        "——face=api 不可用（先补栏再调）")
 MSG_TIMEOUT = "超时（%ss）：设备进程被停"
+MSG_HELP_EMPTY = "设备答 --help／-h 却没有任何输出：不把空回当成功"
 
 _OK = "ok"
 _ERROR = "error"
@@ -113,7 +115,7 @@ def _tail(text: str) -> str:
 def _envelope(status, *, device="", route="cli", device_envelope=None,
               device_exit_code=None, detail="", reason=None, duration=0.0,
               timed_out=False, stdout_tail="", stderr_tail="", streams=None,
-              job_id=None, slot=None):
+              job_id=None, slot=None, help_text=None):
     env = {"tool": TOOL, "version": VERSION, "status": status,
            "device": device if isinstance(device, str) else "",
            "route": route if route in ("api", "cli") else "cli",
@@ -131,6 +133,8 @@ def _envelope(status, *, device="", route="cli", device_envelope=None,
     if streams is not None:
         env["streams"] = {"stdout": str(streams[0] or ""),
                           "stderr": str(streams[1] or "")}
+    if help_text is not None:        # 「问怎么用」归一化：用法文本原样放这一固定键
+        env["help"] = str(help_text)
     return env
 
 
@@ -652,6 +656,17 @@ def _validate(spec):
     return tool, payload, face, cli_pkg, Path(project_dir)
 
 
+#: 「问怎么用」的调用令牌：argv **恰为**这两个单令牌之一（混参不算）。
+HELP_ARGV = (["--help"], ["-h"])
+
+
+def _is_help_query(cli_pkg, route) -> bool:
+    """调用单的 argv 恰为 ``--help``／``-h`` 一个参数＝「问怎么用」（只对命令行面）。"""
+    if route != "cli" or not isinstance(cli_pkg, dict):
+        return False
+    return list(cli_pkg.get("argv") or []) in HELP_ARGV
+
+
 def _route(spec, started):
     def elapsed():
         return time.perf_counter() - started
@@ -689,9 +704,26 @@ def _route(spec, started):
 
     stdout = proc.stdout or ""
     stderr = proc.stderr or ""
+    help_text = None
+    code = proc.returncode
+    if _is_help_query(cli_pkg, route):
+        # 各台仍答各家的；总台只在回信时归一化：用法文本（退码 0／2 且有输出）
+        # 原样放 help 键、退码按 0 报。真出错（退码既非 0 也非 2，或空输出）
+        # 不装成功——退码照实透传，relay 记设备侧错。
+        text = stdout if stdout.strip() else stderr
+        if code in (0, 2) and text.strip():
+            help_text = text
+            code = 0
+        elif code == 0:
+            return _error(MSG_HELP_EMPTY, device=tool, route=route,
+                          duration=elapsed(),
+                          stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
+                          job_id=getattr(proc, "job_id", ""),
+                          slot=getattr(proc, "slot", ""))
     return _envelope(_OK, device=tool, route=route,
                      device_envelope=_last_json(stdout),
-                     device_exit_code=proc.returncode,
+                     device_exit_code=code,
+                     help_text=help_text,
                      stdout_tail=_tail(stdout), stderr_tail=_tail(stderr),
                      duration=elapsed(), streams=(stdout, stderr) if streams else None,
                      job_id=getattr(proc, "job_id", ""), slot=getattr(proc, "slot", ""))
