@@ -16,6 +16,7 @@ import hashlib
 import os
 import subprocess
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -23,10 +24,42 @@ HERE = Path(__file__).resolve().parent
 SCRIPT = HERE / "setup_shared_cache.sh"
 TOOLCHAIN = "leanprover/lean4:v4.35.0\n"
 
+# 夹具键表件名与分析档键：位置值一律从仓里真键表按键取，不写字面位置。
+CORE_DIR = "core"
+PATHS_FILE = "paths.toml"
+LEAN_KEY = "formal_lean_workspace"
+
+
+def _repo_root_with_key_table() -> Path:
+    for candidate in (HERE, *HERE.parents):
+        if (candidate / CORE_DIR / PATHS_FILE).is_file():
+            return candidate
+    raise AssertionError(f"找不到 {CORE_DIR}/{PATHS_FILE}（从 {HERE} 向上）")
+
+
+def _lean_ws_current() -> str:
+    table = _repo_root_with_key_table() / CORE_DIR / PATHS_FILE
+    doc = tomllib.loads(table.read_text(encoding="utf-8"))
+    for row in doc.get("paths", []):
+        if row.get("id") == LEAN_KEY:
+            return str(row["current"])
+    raise AssertionError(f"键表里没有键 {LEAN_KEY}")
+
+
+# 分析档工作区（仓相对）：夹具树与各例断言共用这一个常量。
+LEAN_WS = _lean_ws_current()
+
 
 def make_worktree(root: Path, manifest: str = '{"version":"1.0.0","packages":[]}\n') -> Path:
-    pkg = root / "lean" / "analysis"
-    pkg.mkdir(parents=True)
+    """建新布局树：树根自带 core/paths.toml（指 LEAN_WS），分析档目录落在该键值处。"""
+    (root / CORE_DIR).mkdir(parents=True, exist_ok=True)
+    (root / CORE_DIR / PATHS_FILE).write_text(
+        f'[[paths]]\nid = "{LEAN_KEY}"\ncurrent = "{LEAN_WS}"\n'
+        f'target = "{LEAN_WS}"\nkind = "directory"\n',
+        encoding="utf-8",
+    )
+    pkg = root / LEAN_WS
+    pkg.mkdir(parents=True, exist_ok=True)
     (pkg / "lean-toolchain").write_text(TOOLCHAIN, encoding="utf-8")
     (pkg / "lake-manifest.json").write_text(manifest, encoding="utf-8")
     return root
@@ -60,7 +93,7 @@ class SharedCacheTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def link(self) -> Path:
-        return self.wt / "lean" / "analysis" / ".lake" / "packages"
+        return self.wt / LEAN_WS / ".lake" / "packages"
 
     def test_symlink_and_seed(self) -> None:
         cp = run_setup("--worktree", str(self.wt), "--shared", str(self.shared),
@@ -68,7 +101,7 @@ class SharedCacheTest(unittest.TestCase):
         self.assertEqual(cp.returncode, 0, cp.stderr)
         self.assertTrue(self.link().is_symlink())
         target = Path(os.path.realpath(self.link()))
-        expected = self.shared / "mathlib" / key_of(self.wt / "lean" / "analysis") / "packages"
+        expected = self.shared / "mathlib" / key_of(self.wt / LEAN_WS) / "packages"
         self.assertEqual(target, Path(os.path.realpath(expected)))
         self.assertTrue((target / "mathlib" / "dummy.olean").is_file())
 
@@ -84,7 +117,7 @@ class SharedCacheTest(unittest.TestCase):
         self.assertEqual(len(list((self.shared / "mathlib").iterdir())), 1)
 
         # 换 manifest＝换键：链接变、旧键缓存保留。
-        (self.wt / "lean" / "analysis" / "lake-manifest.json").write_text(
+        (self.wt / LEAN_WS / "lake-manifest.json").write_text(
             '{"version":"1.0.0","packages":[{"name":"mathlib"}]}\n', encoding="utf-8")
         third = run_setup(*args)
         self.assertEqual(third.returncode, 0, third.stderr)
@@ -94,7 +127,7 @@ class SharedCacheTest(unittest.TestCase):
         self.assertEqual(len(list((self.shared / "mathlib").iterdir())), 2)
 
     def test_adopts_existing_local_packages(self) -> None:
-        local = self.wt / "lean" / "analysis" / ".lake" / "packages"
+        local = self.wt / LEAN_WS / ".lake" / "packages"
         (local / "mathlib").mkdir(parents=True)
         (local / "mathlib" / "local.olean").write_text("y", encoding="utf-8")
         cp = run_setup("--worktree", str(self.wt), "--shared", str(self.shared))
@@ -110,14 +143,14 @@ class SharedCacheTest(unittest.TestCase):
         self.assertEqual(cp.returncode, 0, cp.stderr)
         self.assertIn("dry-run", cp.stdout)
         self.assertFalse(self.shared.exists())
-        self.assertFalse((self.wt / "lean" / "analysis" / ".lake").exists())
+        self.assertFalse((self.wt / LEAN_WS / ".lake").exists())
 
     def test_rollback_restores_local_dir(self) -> None:
-        local = self.wt / "lean" / "analysis" / ".lake" / "packages"
+        local = self.wt / LEAN_WS / ".lake" / "packages"
         (local / "mathlib").mkdir(parents=True)
         (local / "mathlib" / "local.olean").write_text("y", encoding="utf-8")
         # 共享缓存同键已有 mathlib → 触发「本地目录改名留档」再建链；在链接前注入故障。
-        cached = self.shared / "mathlib" / key_of(self.wt / "lean" / "analysis") / "packages" / "mathlib"
+        cached = self.shared / "mathlib" / key_of(self.wt / LEAN_WS) / "packages" / "mathlib"
         cached.mkdir(parents=True)
         (cached / "cached.olean").write_text("z", encoding="utf-8")
         env = dict(os.environ, SIH_CACHE_FAULT="before-link")
@@ -146,13 +179,13 @@ class SharedCacheTest(unittest.TestCase):
             os.chmod(ro, 0o755)
         self.assertNotEqual(cp.returncode, 0)
         self.assertIn("不可写", cp.stderr)
-        self.assertFalse((self.wt / "lean" / "analysis" / ".lake").exists())
+        self.assertFalse((self.wt / LEAN_WS / ".lake").exists())
 
     def test_idempotent_with_readonly_cache(self) -> None:
         args = ("--worktree", str(self.wt), "--shared", str(self.shared),
                 "--seed-from", str(self.seed))
         self.assertEqual(run_setup(*args).returncode, 0)
-        key_dir = self.shared / "mathlib" / key_of(self.wt / "lean" / "analysis")
+        key_dir = self.shared / "mathlib" / key_of(self.wt / LEAN_WS)
         os.chmod(key_dir, 0o555)
         try:
             cp = run_setup(*args)
