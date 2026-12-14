@@ -370,9 +370,10 @@ def _selftest_prior_and_logr() -> bool:
             print(f"  [{'PASS' if good else 'FAIL'}] INT-13/负例（ε₀={eps0}，smax={s}，格量化置恒等）：π₀(same)={pi_same} 底质量 {floor_same}、π₀(diff) 底质量 {floor_diff}，须各≥ε₀/2={eps0 / 2}")
         n = 3
         got = _run_task_probe(td, eps0=Fraction(1, 100), score=Fraction(1, 4))['p9_cum_mis']
-        want = round(n * (math.log(0.25) - math.log(0.5)), 3)
+        want_raw = n * (math.log(0.25) - math.log(0.5))
+        want = round(want_raw, 3)
         want_if_b1 = round(n * (math.log(0.25) - math.log(1.0)), 3)
-        good = abs(got - want) < 0.0015 and want_if_b1 != want and abs(want - want_if_b1 - n * math.log(2)) < 1e-06
+        good = abs(got - want) < 0.0015 and want_if_b1 != want and abs(want_raw - n * (math.log(0.25) - math.log(1.0)) - n * math.log(2)) < 1e-09
         ok &= good
         print(f"  [{'PASS' if good else 'FAIL'}] INT-14/负例：P9 读数 {got} 须＝Σ(log e−log 0.5)＝{want}（基线改 1.0 则读数＝{want_if_b1}，差 {n}·log2）")
     return ok
