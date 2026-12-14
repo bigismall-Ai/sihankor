@@ -18,6 +18,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 
 """
 from __future__ import annotations
+import desk_wake as _wake
 import json
 import os
 import tempfile
@@ -102,10 +103,8 @@ class TransportDeathProbeTest(unittest.TestCase):
         self.assertFalse(runnermod._transport_death({'session_dir': '', 'reason': '验收未过：节点 node-1 红'}))
 
     def test_transport_reason_codes_are_in_the_law_closure(self):
-        """判据用的两个 reason_code 都在法源闭集内（core/law/context-kinds.toml）。"""
-        kinds = Path('/private/tmp/core/law/context-kinds.toml')
-        if not kinds.is_file():
-            self.skipTest('法源件不在场')
+        """判据用的两个 reason_code 都在法源闭集内（core/law/context-kinds.toml）。取仓内件，不读临时目录。"""
+        kinds = _wake.path_join('core_law', 'context-kinds.toml')
         text = kinds.read_text(encoding='utf-8')
         for code in runnermod.TRANSPORT_REASON_CODES:
             self.assertIn(f'"{code}"', text, code)
