@@ -31,7 +31,10 @@ RUNTIME = _wake.path('engine_runtime')
 REGISTRY = _wake.path('core_law') / 'enforcement-registry.toml'
 WIRING = _wake.path('core_law') / 'gate-wiring.toml'
 BEFORE = {'broken_total': 74, 'redlist': 105, 'batch': 55}
-BUCKET_TOTAL = 82
+#: 接门批桶内总数（接门数＋留红数）。**这个数会随登记册改**：2026-12-14 R40-INT5b
+#: 由 82 改为 77——意图族五行（INT-08／13／14／19／20）broken→enforced（gate-selftest
+#: 钉，不算机核接门），五条随之离开「接门数＋留红数」两列，桶内总数少五；不是放松。
+BUCKET_TOTAL = 77
 BATCH = '接门批'
 
 def _registry() -> dict:
@@ -138,7 +141,10 @@ class GateRunnerExam(unittest.TestCase):
         self.assertEqual(res.get('device_exit_code'), 0, f'接门门红：{out[-400:]}')
         payload = json.loads([ln for ln in out.splitlines() if ln.startswith('{')][-1])
         self.assertGreaterEqual(payload['detail']['machine_nails'], 30, '机核钉太少')
-        self.assertGreaterEqual(payload['detail']['red_coded'], 30, '留红码行太少')
+        # 留红码行数＝broken 面各行皆有闭集留红码的现数。**这个数会随登记册改**：
+        # 2026-12-14 R40-INT5b 由 30 改为 26——意图族五行 broken→enforced 后整行离
+        # broken 面（「每条 broken 行必带留红码」另由 test_broken_count_dropped 逐行钉）。
+        self.assertGreaterEqual(payload['detail']['red_coded'], 26, '留红码行太少')
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
