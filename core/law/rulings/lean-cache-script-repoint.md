@@ -1,6 +1,6 @@
-# 共享缓存脚本旧路径改指分析档现址（lean-cache-script-repoint）（待签）
+# 共享缓存脚本旧路径改指分析档现址（lean-cache-script-repoint）
 
-本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
+签发人：moc（用户 2026-12-13「后面都是你代签就好了」授权 ZCode 代签，ZCode 代跑）。
 
 ## 一、为什么改
 
@@ -25,8 +25,9 @@
 
 ## 四、如实记
 
-- 起草出自本单（R40-W7-lean 收尾小批三），未经人审——按银标口径：读数逐条对表，判断性措辞待签前由人复核；本件未签字。
+- 起草出自本单（R40-W7-lean 收尾小批三），ZCode 签前逐条复核。银标口径：读数与起草者一致，非与用户逐条核过。
 - 出处逐条：搬家对应见 `experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/r10/path-map-final.csv:276-283`；键位与取法见 `core/paths.toml` 键 `formal_lean_workspace`（补登注记「法源证书检查命令 … 据此取位，不再写死位置」）；先例见 `toolkit/devices/hardcoding-guard/src/hardcoding_guard.py` 头注与 `KEY_TABLE_PARTS`；改前改后证书读数与本机缓存键为本批设备实跑。置信度：文件事实与读数字面复核，高；同类排查的「活取位」判定按消费面读码核对，中高（逐条已列）。
-- 未签字：签发由 ZCode 经办（`ruling sign`），本件不署、不落账。
+- 签发：ZCode 代签（`ruling sign`），随本批提交入册。
+- 后续（R40-W7-lean2，2026-12-14）：第三节所列余下四处活取位，①②④已改指现位并真跑验证（见 `core/law/rulings/nonpython-oldpath-repoint.md`）；③`engine/runtime/config/tasks.toml` 那两行因该件是资产 A4（签核包整件绑文件指纹），须重产重签后再落，另批办理。
 
-来源：本单（ZCode 发 R40-W7-lean 收尾小批三）起草，设备实跑读数对表；裁定的签核留由 ZCode 经办。
+来源：本单（ZCode 发 R40-W7-lean 收尾小批三）起草，设备实跑读数对表。

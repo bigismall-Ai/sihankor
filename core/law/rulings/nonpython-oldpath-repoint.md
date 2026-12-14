@@ -1,6 +1,6 @@
-# 非 Python 件里余下四处活取位旧路径改指现位（nonpython-oldpath-repoint）（待签）
+# 非 Python 件里余下四处活取位旧路径改指现位（nonpython-oldpath-repoint）
 
-本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
+签发人：moc（用户 2026-12-13「后面都是你代签就好了」授权 ZCode 代签，ZCode 代跑）。
 
 ## 一、为什么改
 
@@ -22,8 +22,8 @@
 
 ## 四、如实记
 
-- 起草出自本单（R40-W7-lean2 收尾小批四），未经人审——按银标口径：读数逐条对表，判断性措辞待签前由人复核；本件未签字。③因资产 A4 整件签的拦截如实记「未落地」，并给出现正式入口与真跑读数；签署与重签由 ZCode 经办。
+- 起草出自本单（R40-W7-lean2 收尾小批四），ZCode 签前逐条复核。银标口径：读数与起草者一致，非与用户逐条核过。③因资产 A4 整件签的拦截如实记「未落地」，并给出现正式入口与真跑读数；签署与重签由 ZCode 经办。
 - 出处逐条：搬家对应见 `experiments/rigs/redesign-2026-12-05/rehearsal-p4-r9/r10/path-map-final.csv`（`lean/analysis` 系与 `runtime/sihruntime/blobstore.py`、`runtime/tests/test_ctx_batch66_blobinfra.py` 各旧→新行）；键位见 `core/paths.toml` 的 `formal_lean_workspace` 与 `file_py_lean_sketch_py`；命令行册现名现位见 `core/law/cli-registry.toml` 的 `lean-sketch`／`guide`／`handbook`；资产 A4 见 `core/law/assets.toml`。置信度：文件事实与读数字面复核，高；③的「未落地＝A4 整件签拦截」按提交闸原始报错核对，高；②退出 1 归因「基线陈旧」，按克隆跑后 `generated/lean` 逐字节未变佐证，中高。
-- 未签字：签发由 ZCode 经办（`ruling sign`），本件不署、不落账。
+- 签发：ZCode 代签（`ruling sign`），随本批提交入册。
 
-来源：本单（ZCode 发 R40-W7-lean2 收尾小批四）起草，设备实跑读数对表；裁定的签核留由 ZCode 经办。
+来源：本单（ZCode 发 R40-W7-lean2 收尾小批四）起草，设备实跑读数对表。
