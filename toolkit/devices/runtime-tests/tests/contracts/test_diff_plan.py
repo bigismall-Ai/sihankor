@@ -201,17 +201,21 @@ class ForDiffPlan(unittest.TestCase):
     def test_helper_picked_by_owner_dir_never_runs(self):
         """⑦b 真范围：R2 祖先 owner 行是辅助件时，它只进 helpers、绝不进 files[]。
 
-        取历史上的 R177 唤醒面那一笔（`32a424fd`，全仓句柄换值面，含 runtime-tests 源件）——
-        改该设备 src 会落到 owner＝设备目录那一行，而表里那一行恰是辅助模块。
+        取本批那个范围（`3a70564c..2668f2d7`：第五波八支并入集成支）——改 runtime-tests
+        设备 src 时 R2 落到「祖先目录 owner」行，而表里那一行恰是辅助模块：
+        修前它被当测试件收进 files[]（跑不出用例即 FAIL），修后只进 helpers。
         """
         target = Path(tempfile.mkdtemp(prefix='diff-helper-range-')) / 'plan.json'
-        code, last = _run(['--for-diff', '32a424fd^..32a424fd', '--out', str(target)])
+        code, last = _run(['--for-diff', '3a70564c..2668f2d7', '--out', str(target)])
         self.assertEqual(code, 0, last.get('detail'))
         self.assertGreater(last['detail']['for_diff']['changed'], 0)
         doc = json.loads(target.read_text(encoding='utf-8'))
-        self.assertGreater(len(doc['helpers']), 0, '该范围里辅助件一件都没单列（辅助件又被当测试件收进件表）')
-        self.assertEqual(sorted(doc['files']), sorted(set(doc['files'])), '件表有重复件')
+        fixtures = {r['path'] for r in _rows() if (r.get('kind') or '').strip() == 'fixture'}
+        self.assertEqual(len(doc['helpers']), 1, f'该范围应恰有一个辅助件被单列：{doc["helpers"]}')
+        self.assertIn(doc['helpers'][0], fixtures, '单列的辅助件不是表里的夹具／辅助件行')
+        self.assertEqual(len(doc['files']), doc['count'])
         self.assertEqual(set(doc['files']) & set(doc['helpers']), set(), '辅助件同时进了件表')
+        self.assertEqual(sorted(doc['files']), sorted(set(doc['files'])), '件表有重复件')
         for rel in doc['helpers']:
             self.assertTrue(rt._is_helper(rel), f'{rel} 不是辅助件却被单列进 helpers')
 
