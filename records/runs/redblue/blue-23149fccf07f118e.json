@@ -1,0 +1,23 @@
+{
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/batch12-20261208/breakfix-zc/hygiene-plan-20261215",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s",
+    "--model",
+    "minimax/MiniMax-M4"
+  ],
+  "backend": "mcode-exec",
+  "model": "minimax/MiniMax-M4",
+  "output_hash": "sha256:23149fccf07f118efc278e2db427f8993fca8926ff9618a8255011005593e6cc",
+  "prompt_sha256": "0957913bd67a7425018fe02652d55f1379070d320c2dee3a83c4e02d6da5b040",
+  "returncode": 0,
+  "seat": "blue",
+  "stderr": "",
+  "stdout": "1. H0＋H1 对\"掩盖\"的防护基本够，对\"误删\"仍停在人为禁令，缺三样：备份位置、演练对象、机械护栏。备份与 sha256 清单现在落在检出内的 `experiments/rigs/.../backup/`，它本身就是 H1 待归类的非生成物、也会被后续 clean/切分支/清理批波及，必须落检出之外并复核；演练只恢复了分支，没恢复页与 `index.sqlite`（后者有 `-shm` 在写，直接 tar 可能是撕裂副本，需 `sqlite3 .backup` 或停写后复制，演练要跑到 `verify-pages` 绿）；\"禁 `git clean -x*`／`reset --hard`\"无强制手段，应配机械护栏（清洁操作包装脚本或把运行根移出检出）＋ H4 用页数/sha 清单做\"删了能发现\"。掩盖面还有两处要先判：`core/law/intent-events.ndjson` 在法源路径下，若是追加式证据链，ignore 会让它脱离评审面，应改落运行目录而不是忽略；`records/ledger/archive/` 的两个旧 ndjson 在判\"运行归档\"前须对账链核验。隐藏面审计要逐页 `git check-ignore -v` 证明 414 页确实命中新规则，并证明 2 个种子页仍被跟踪。\n\n2. 四门槛方向对，洞在 stash、未推实证、`--force` 和活动判定。stash 是仓库级共享、不随 worktree 删除消失，但会引用被删分支的提交，删前须快照 `git stash list` 并把 `refs/stash` 与 reflog 一并打进 bundle、设 gc 保护期；\"已并入 integ-1\"不等于已推远端（integ-1 本身可能只在本地），保底要用 `git ls-remote` 或 `git bundle verify` 实证，tag 只在本地盘上不算保底、bundle 要拷出检出；detached 工地须按 HEAD sha 显式打 tag/bundle 并演练 checkout 该 sha，且明令禁用 `git worktree remove --force`（脏树会诱使人加 `--force` 绕过门槛）；两条已并脏工地要逐件归类为生成物/运行产物/真工作，只有 status 空才进候选；\"近 N 分钟无写入\"的 N 未定义且会误判暂停中的 agent，应改为\"不在任何未结工单/报告名单＋无 `.git/worktrees` 锁＋负责人签核\"，lsof 只作辅助；H0 读数到 H2 之间状态会漂移，批量删前必须重跑门槛；试点只演练了恢复分支，没演练恢复被删工地里的 ignored 文件（target/、页），要么纳入备份要么明文接受丢失。\n\n3. 影子两波可行，但有两个会锁死的洞：append-only 账不能事后修，影子期落的 sealed/returned 必须带明确来源标记（`mode=shadow` 或另落独立 ndjson），否则日后无法区分影子行与真实行；上限方面，\"被拒怎么办\"必须在影子结束前定死并落账（queued/rejected 都要有行、有责任人、有 TTL），否则\"连续两波无绕过\"不可验证。更关键的是方案没定义租约过期与回收：波次崩了没写 returned，租约会永久 active 把 `deposit_max_active=12` 的名额占死，需要 expired 语义＋清道夫＋对账（`lease derive` 与在制名单不一致即红灯）。\"裸 `git worktree add` 列为红灯\"只是发现不是阻断，真正阻断要靠建场入口唯一化（把建场收进 taskbook、派单脚本不得直接 add），且红灯要即时通知人而不是只落报告。并发峰值应在 H0 就量（47 工地还在、证据未失），等 H3 影子再量时 H2 已经把证据删掉了。\n\n4. H4 可执行，但有自伤和单点两处硬伤：巡检脚本与报告若落在检出内，它自己就制造非账本杂项、与 T1\"归零\"直接冲突，还可能被 H1/H2 的\"非生成物\"归类移走或删掉，必须落检出之外或进明文白名单；只读巡检与写页进程并发，`git status`/页枚举会读到中间态，需要重试与容忍窗口，否则误报必然出现；crontab＋relay 是单机单点，机器休眠或会话结束就静默停检，需要\"巡检自身的存活读数\"（上次运行时间戳＋超时告警）。升门四条件里\"连续两波零误报\"没有波次定义与证据留痕，\"责任人＝主编排\"是 agent 不是人，缺人类升级路径；H0 白名单要有版本与哈希并带到期，只豁免冻结存量、不能被悄悄扩项。建议 H4 的只读项从 H0 之后就以报告模式先跑，给 H2 批量删除当独立看门，而不是等 H3 完成才上线。\n\n5. 短期方案可接受，但停写窗口的操作顺序写反了，长期方案不该推到另案。真正的风险不是 `git clean -x*`，而是\"在活写入进程下切分支\"：写页进程 20:31 仍在写，切树会让被跟踪文件在写入中途变化，`git switch` 也可能因 tracked 文件被覆盖而失败。正确次序是先 lsof 确认句柄归零并观察一个窗口无新页 mtime → 停写后再做一次页备份与 sha 清单 → 切 master → 核对页数/sha 与 `verify-pages` 全绿 → 才允许恢复写入，且恢复前 ignore 提交必须已在 master 上。\"主检出不做开发\"要机械执行（`core.hooksPath` 指到全拒钩子或等效门），只写进文档等于没约束。更优解是现在就迁到专用运行 worktree：若账本路径可用配置/环境变量指定，414 页只是复制＋校验的小工程，无需改法源，主检出即可干净切回 master、彻底消除\"切分支撞写入\"；只有当账本代码把仓库相对路径写死时才需走裁定——这一点应在 H0 读码确认，而不是默认推到长期另案。\n\n6. 顺序与验收还有四处漏。顺序上 H2 批量删除排在 H3 之前，会先删掉并发峰值证据，并在\"仍可裸 add\"的窗口里只删不防，建议 H0 就量并发、H3 影子（或至少裸 add 红灯）先于 H2 批量；\"等 r40w41 出报告\"是无超时的外部阻塞条件，而在制名单里还有 r47w41，应改为由 H0 清单生成在制集合、每批删除前重跑门槛。回滚面只有 ignore 提交可 revert，163 分支的批量删除没有批量恢复演练与中止判据（试点只覆盖 1 例），master 快进前要记录原 sha 并确认未分叉、未被他人引用。验收口径自相矛盾：T1 要求非账本杂项归零，但 H0 清单/备份/巡检脚本/rigs 日志本身就是非账本件，必须先定义计入口径与豁免路径。还缺一条\"对象不丢\"的硬验收（删除前后 `git fsck --unreachable` 与对象数对比）、一条流程条款（新增运行路径必须同时登记 ignore＋生成器清单，12-04 搬家漏 ignore 就是这类缺口），以及对\"hookgate 只审暂存面、未跟踪面无闸\"这一根因的处理——H4 是唯一兜底，所以它不能只 report_only 两个月就撤。\n",
+  "task": "red-book-v0.2-vs-blue-book-v0.2"
+}

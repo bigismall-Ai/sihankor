@@ -1,0 +1,23 @@
+{
+  "argv_head": [
+    "mcode",
+    "exec",
+    "--cwd",
+    "/Users/moc/workspaces/SiAgent/experiments/rigs/redesign-2026-12-05/batch12-20261208/breakfix-zc/hygiene-plan-20261215",
+    "--permission",
+    "off",
+    "--timeout",
+    "600s",
+    "--model",
+    "minimax/MiniMax-M4"
+  ],
+  "backend": "mcode-exec",
+  "model": "minimax/MiniMax-M4",
+  "output_hash": "sha256:9af1a7e2421570b24041c28c7091b31c5f2f6a1c212bcb76e16a996409d14102",
+  "prompt_sha256": "2c7099ebee1a7a09765e206d5702aac9b248432b73c28be937ebdb4fccff4405",
+  "returncode": 0,
+  "seat": "blue",
+  "stderr": "",
+  "stdout": "1. H1 不足以止血，它只改可见性：`pages/` 被忽略后 414 页仍在盘上继续增长，`git status --porcelain` 归零是读数口径变化而非卫生改善，验收必须改用 `git status --porcelain --ignored` 的增量与页数增长率来证明\"没被掩盖\"；掩盖风险至少三处——若 `ledger verify-pages`／`oqc` 靠 `git ls-files --others` 或 status 枚举页，忽略后会把 414 页当不存在而假绿（未确认枚举源是文件系统 glob 还是 git 之前，\"账面仍绿\"不成立）、`pages/` 里 2 个被跟踪种子页与忽略规则并存会造成同目录半跟踪（后续 `git add -A` 静默跳过新页，种子页改动却仍会突然冒出来）、忽略规则是版本化内容，只在落到某分支后才对挂在该分支的 worktree 生效，47 个工地不会同时变净（要立即全局生效只能走 `.git/info/exclude`，而那是不可审计的本地态，与\"由正式工位提交\"冲突）；遗漏的生成物至少包括 `records/ledger/archive/`、`core/law/intent-events.ndjson`、`experiments/rigs/*` 续跑日志、`_data_inventory/`，这些不能按\"生成物\"一并忽略，须逐件判归属；补强：H1 验收加\"忽略前后页文件数与 sha 集合不变\"的机械比对，并把 2 个种子页的去留（迁出 `pages/` 或取消跟踪）写成明文决定，不留半跟踪态。\n\n2. H2 三门槛不够防误删：`status --porcelain` 空不等于干净（忽略件、stash、reflog-only 提交、detached HEAD、子模块都漏检），且本仓无远端，\"留 sha 清单\"不是备份——reflog 过期后 sha 会被 gc，必须先 `git bundle create` 或打 tag 并做一次恢复演练；\"无活动进程\"是 22:40 的快照，须补 lsof／进程 cwd 证据、静默窗口与人工签核，否则 22:40 之后复工的波次会被误拆；`git branch -d` 的判定基准是执行所在 worktree 的 HEAD，而主检出仍在 `law/main-aligned-20261207`，直接删会误判或被拒，须逐条用 `git merge-base --is-ancestor <tip> arch/p4-zc-integ-1` 判定后再删；更根本的是租约账停在 12-04，\"无在制报告\"没有机械证据，必须与报告清单／工单交叉核对；补强第四条门槛：清单内该工地近 N 小时无写入且负责人签核，并先只拆 1 个验证可恢复，再批量。\n\n3. 租约接线现在硬强制会卡死派单：48 工地 0 登记意味着\"未登记即禁止\"会让全部在制当场失效，而 `deposit_max_active=12` 低于实测 24 峰值，seal 若为阻断前置就会在峰值被拒；建议先一次性对账补登 47 个存量工地为 `expired`／`clean`（明标\"补登\"而非伪造 `sealed`），过渡期 seal 非阻断只告警记债，等 H2 清完且连续两波在途 ≤12 再升为阻断；不改押金上限走裁定是对的，但方案 a)（靠每日 returned 压到 ≤12）不是免费的——它依赖 H3 尚未建成的 returned 回路，必须先建回路再压峰值；上线前还须定义\"被拒怎么办\"（排队，还是带理由放行并落账），否则当天就会出现绕过路径。\n\n4. 闸门落点：提交钩子层无效（只审暂存面、未跟踪件不可见、主检出根本不提交），方案这一判断成立；有效且不误伤的落点是\"独立例行巡检（只读）＋批次收尾/oqc 边界\"，阻断对象是批次收尾而不是某人的提交；升门前置条件应写死四条——读数连续两波零误报且每条有责任人与修复命令、数据源本身不陈旧（检查②\"未登记 worktree=0\" 在 H3 未验证前必然长期红，不能先升门）、每条检查的失败动作已定义、report-only 有到期日与决定人；缺最后一条就会重演 12-04 之后租约账永久漂移的同一失败模式。\n\n5. 主检出切回 master 与账页仍被写不兼容：切分支不停止写入，只是靠忽略遮蔽，真风险是运行数据与 git 工作树同处一地——`git clean -xdf`／`reset --hard`／切分支碰到 `pages/` 里 2 个被跟踪种子页会拒绝或覆盖，且切分支会改变工作树内容，可能破坏账本对 `records/ledger/**` 的路径假设（须先 diff 两 ref 的 `records/ledger` 树）；更优运行落位是让账本写入走独立 runtime worktree 或仓外目录（固定 ref、不参与开发），主检出只读并明令禁 clean/reset；切分支前用 lsof／进程 cwd 确认写账进程不依赖旧分支，并确认 sqlite 句柄与账本路径声明在切换后仍有效。\n\n6. 顺序风险三处：H1 先忽略会让 H2 的\"status 空\"门槛被隐藏件伪造（必须用 `--ignored` 口径或先清点再忽略）、H2 大规模删除先于 H3 接线会让窗口期内新工地重新累积从而无法归因 T4、H4 的检查②依赖 H3、检查③依赖 H2，两者都验完才能谈升门；另 master 快进到 `3e2d8425` 若早于 H1 提交，ignore 规则不在 master 上而 H1 又要求由正式工位提交，会出现\"规则在分支、master 仍脏\"的空窗，建议把 ignore 提交作为快进的前置或同批；漏项：(a) 没有权威\"在制登记册\"——48 工地 0 租约正是缺它，H2 的只读清单应直接作为租约账补登种子，否则漂移必然复发；(b) sha 清单不等于备份，需 bundle/tag 加恢复演练；(c) 414 页与 `index.sqlite` 的增长、磁盘与备份策略无人负责；(d) 并入时由谁落 `returned` 未指定执行者；(e) T4 的\"登记率 100%\"缺分母定义与机械算法；(f) 2 个种子页的长期归属仍未决。\n",
+  "task": "red-book-vs-blue-book"
+}
