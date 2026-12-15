@@ -45,7 +45,7 @@ entrypoints = [
 depends_on = [
 ]
 
-acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=toolkit/devices/signoff/src python3 -m unittest discover -s toolkit/devices/signoff/tests"
+acceptance_cmd = "env PYTHONDONTWRITEBYTECODE=1 SIH_DESK_PROJECT_DIR=. PYTHONPATH=$(python3 -c \"import sys;sys.path.insert(0,'py');import boot;print(':'.join(boot.import_surface_dirs()))\") python3 toolkit/devices/runtime-tests/src/_wake_child.py discover -s toolkit/devices/signoff/tests/contracts -v"
 card = "toolkit/devices/signoff/card.toml"
 spec = "toolkit/devices/signoff/SPEC.md"
 src = "toolkit/devices/signoff/src"
