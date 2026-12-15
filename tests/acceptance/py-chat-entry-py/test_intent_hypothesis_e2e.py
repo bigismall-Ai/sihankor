@@ -169,8 +169,9 @@ class NegativeFour(_Base):
         prm = self._params()
         h = self._h()
         if deliver:
-            import chat_worker as cw
-            self.eng.worker = cw.make_worker_seat('scripted', lambda _t: None)
+            # E4 后 via=scripted 占位只降级不交付（软证落地、不进自动 verdict），
+            # 故交付态夹具改用 via=fixture 的确定性演员（产品行为不动）。
+            self.eng.worker = ce._fixture_worker_seat(lambda _t: None)
         self.eng.feed(E2E_INTENT)
         self.eng.plan_build()
         self.eng.plan_confirm()
