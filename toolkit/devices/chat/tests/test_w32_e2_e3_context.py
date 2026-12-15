@@ -1,11 +1,13 @@
-"""R44-W32 E2／E3 回归考题（chat_worker）：前序自述与脚本 stdout 进上下文、20K 字符
-上限、超时如实。
+"""R44-W32 E2／E3 回归考题（chat_worker）：前序自述与脚本 stdout 进上下文、超大
+材料走 token 预算／指针卡／逐出留痕、超时如实。
 
 E2——D1 只传前序落点文件内容，`edit.proposed.note`（自检说明）里的答案不传、执行脚本
 的 stdout 不传给下游：两者都进上下文（自述行／前序脚本运行输出段），code 族 τ=code
 的非测试脚本真跑一次并把 run_command/run_exit/run_stdout 写进 evidence.checked。
-E3——59K 字符一次硬塞导致无返回：拼文超 MAX_CTX_CHARS(20000) 即头尾截断（中段省略
-记数）；超时/无返回如实进缺席播报（「超时/无返回」），不误报业务校验。
+E3——59K 字符一次硬塞导致无返回：R45-W35 起改由法源装配器按 token 预算执法——整份
+材料留指针卡（ref＋preview）、超份额候选段真实逐出并留闭集 why；旧 20K 头尾硬截断
+与「…（截断）上下文超过」字样退役。超时/无返回如实进缺席播报（「超时/无返回」），
+不误报业务校验。
 
 夹具一切落 tempfile 临时目录（不写死仓路径、不碰状态面）；干活循环用最小账面驱动真
 Runner，演员是确定性夹具（零真模型零网络）。
@@ -17,10 +19,18 @@ import _wake_stub
 _wake_stub.ensure()
 
 import tempfile  # noqa: E402
+import tomllib  # noqa: E402
 import unittest  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import chat_worker as cw  # noqa: E402
+import desk_wake  # noqa: E402 唤醒面取位（真面或最小桩，由 _wake_stub 定）
+
+
+def _dropped_why() -> set[str]:
+    """逐出 why 闭集现读法源（测试不抄闭集字面量；位置按键取）。"""
+    law = desk_wake.path_join("core_law", "context-kinds.toml")
+    return set(tomllib.loads(law.read_text(encoding="utf-8"))["dropped_why"]["closed"])
 
 
 class _Sess:
@@ -151,28 +161,39 @@ class CharCapTest(unittest.TestCase):
     def tearDown(self) -> None:
         self._td.cleanup()
 
-    def test_59k_content_capped_at_20000(self):
+    def test_59k_content_token_budget_pointer_and_drop(self):
         lines = [f"row{i:05d} " + "x" * 23 for i in range(2000)]   # 2000 行×约 30 字符
         (self.root / "big.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         task = {"no": 1, "anchor": "a1", "text": "读 big.txt", "tau": "doc",
                 "target": "big.txt"}
+        art = self.root / "artifacts"
         ctx = cw.assemble_context(task, events=[], plan=None, rejected_cases=[],
-                                  root=self.root)
-        self.assertLessEqual(ctx["chars"], cw.MAX_CTX_CHARS)
+                                  root=self.root, artifacts_dir=art)
+        closed = _dropped_why()
+        self.assertLessEqual(ctx["tokens"], ctx["budget"])
         self.assertIs(ctx["truncated"], True)
-        self.assertIn("（截断）", ctx["text"])
-        self.assertIn(f"上下文超过 {cw.MAX_CTX_CHARS} 字符，中段省略", ctx["text"])
+        self.assertIn("artifact:", ctx["text"])
+        self.assertTrue(ctx["dropped"])
+        self.assertTrue(all(d["why"] in closed for d in ctx["dropped"]))
+        self.assertNotIn("…（截断）上下文超过", ctx["text"])
         self.assertEqual(ctx["chars"], len(ctx["text"]))
+        ref = next(x for x in ctx["text"].splitlines() if x.startswith("artifact:"))
+        digest = ref.split("artifact:", 1)[1].split(".json", 1)[0]
+        pointed = art / f"{digest}.json"
+        self.assertTrue(pointed.is_file() and pointed.stat().st_size > 0)
+        after = ctx["text"].split(ref, 1)[1].strip()
+        self.assertTrue(after)
 
-    def test_short_content_not_capped(self):
+    def test_short_content_no_truncation(self):
         (self.root / "small.txt").write_text("一小段\n", encoding="utf-8")
         task = {"no": 1, "anchor": "a1", "text": "读 small.txt", "tau": "doc",
                 "target": "small.txt"}
         ctx = cw.assemble_context(task, events=[], plan=None, rejected_cases=[],
                                   root=self.root)
-        self.assertLess(ctx["chars"], cw.MAX_CTX_CHARS)
+        self.assertIs(ctx["truncated"], False)
         self.assertIs(ctx["char_truncated"], False)
         self.assertNotIn("中段省略", ctx["text"])
+        self.assertNotIn("…（截断）上下文超过", ctx["text"])
 
 
 class TimeoutDetailTest(unittest.TestCase):
