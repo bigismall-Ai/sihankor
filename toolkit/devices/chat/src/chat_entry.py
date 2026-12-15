@@ -1586,8 +1586,29 @@ class DeepDecomposer:
                 out.append({'text': text, 'target': str(c.get('target', '')).strip(), 'tau': tau})
             return out
         raise DecomposerAbsent('响应不合形')
-ANSWERER_PROMPT_HEAD = '你是问答员（不可信通道）：给定用户问题与系统自述面（这个仓是什么、有哪些门与命令、聊天口五步流怎么走），回答用户问题。只依据自述面与问题本身作答（自述面没提的不编造），短答（三五句内），不动任何文件。只回答 JSON，形如 {"answer": "一段话"}。'
+ANSWERER_PROMPT_HEAD = '你是问答员（不可信通道）：给定用户问题与系统自述面（这个仓是什么、有哪些门与命令、聊天口五步流怎么走、当前根顶层有哪些文件与目录），回答用户问题。只依据自述面与问题本身作答（自述面没提的不编造），短答（三五句内），不动任何文件。只回答 JSON，形如 {"answer": "一段话"}。'
 SELF_FACE_MAX_LINES = 60
+SELF_FACE_MAX_ENTRIES = 40
+
+def _root_entries(root: Path) -> list[str]:
+    """当前根顶层清单（机械、零 LLM；D4／ChatEngine 修单）：只列 root 下一层的名字
+    （目录带尾 `/`），**点开头的隐藏项一律跳过**（`.sih`／`.git`／`.chat-work` 等——
+    接入件、账本、会话工作区不进外发提示词），排序确定；超过 SELF_FACE_MAX_ENTRIES
+    截长并标截断。只读 root 一层，不递归、不跟符号链接、不碰根外任何东西。"""
+    try:
+        entries: list[str] = []
+        for ent in root.iterdir():
+            name = ent.name
+            if not name or name.startswith('.'):
+                continue
+            entries.append(name + '/' if ent.is_dir() else name)
+    except OSError:
+        return []
+    entries.sort()
+    if len(entries) > SELF_FACE_MAX_ENTRIES:
+        rest = len(entries) - SELF_FACE_MAX_ENTRIES
+        entries = entries[:SELF_FACE_MAX_ENTRIES] + [f'…（截断：另有 {rest} 项未列）']
+    return entries
 
 def _agents_sections(text: str) -> dict[str, list[str]]:
     """AGENTS.md 按「## 」标题切段（机械，零 LLM）：返回 {节名: 行列表}（标题行不入正文）。"""
@@ -1602,14 +1623,22 @@ def _agents_sections(text: str) -> dict[str, list[str]]:
     return secs
 
 def self_face(root: Path | None=None) -> str:
-    """系统自述面（机械拼装，零 LLM；问句分流批）：五步流说明（OPEN_NOTE 现算）＋
-    AGENTS.md 现读精简三节（这是什么仓首段／今日现数／命令面——渲染时点现读随盘换血，
-    单节截长 SELF_FACE_MAX_LINES）。AGENTS.md 不在场＝只带五步流＋一行如实记。"""
+    """系统自述面（机械拼装，零 LLM；问句分流批＋D4）：五步流说明（OPEN_NOTE 现算）＋
+    当前根顶层清单（按传入 root 现生：只列顶层相对名、点开头隐藏项跳过、排序确定、
+    截长标注；不打印根的绝对路径）＋ AGENTS.md 现读精简三节（这是什么仓首段／今日现数／
+    命令面——渲染时点现读随盘换血，单节截长 SELF_FACE_MAX_LINES）。AGENTS.md 不在场＝
+    只带五步流＋顶层清单＋一行如实记（普通用户 root 就是这一路）。"""
     root = Path(root) if root is not None else cw.ROOT
-    lines = ['# 聊天口五步流', OPEN_NOTE, '', '# 仓自述（AGENTS.md 现读精简）']
+    lines = ['# 聊天口五步流', OPEN_NOTE, '', '# 当前根顶层清单（只列顶层；点开头的隐藏项不列）']
+    entries = _root_entries(root)
+    if entries:
+        lines.extend(f'- {n}' for n in entries)
+    else:
+        lines.append('（当前根没有可列项或不可读）')
+    lines.extend(['', '# 仓自述（AGENTS.md 现读精简）'])
     agents = root.joinpath(_wake.rel('file_repo_agents_md'))
     if not agents.is_file():
-        lines.append('（AGENTS.md 不在场——自述面只有五步流说明）')
+        lines.append('（AGENTS.md 不在场——仓自述只有上面五步流说明与顶层清单）')
         return '\n'.join(lines)
     secs = _agents_sections(agents.read_text(encoding='utf-8', errors='replace'))
     for name in ('这是什么仓', '今日现数', '命令面'):
@@ -1887,15 +1916,20 @@ def flagged_anchors(events: list[dict]) -> list[dict]:
     return out
 
 def ui_state(events: list[dict]) -> str:
-    """当前交互态（纯账投影）：idle／anchor-edit／plan-review／staged／running／
-    escalate-wait／delivered。
+    """当前交互态（纯账投影）：idle／answered／anchor-edit／plan-review／staged／
+    running／escalate-wait／delivered。
     规则：取最后一个 anchor.derived 或 plan.built（谁在后谁说了算）——
     derived 在后＝锚点编辑面；plan.built 在后看其后：无 plan.confirmed＝plan-review
     （打回走 LIST_SHAPING/hypothesis.progress＝anchor-edit）；确认后起干活循环——
     未起试＝staged（重放 3a 老账面）、有未答退人卡＝escalate-wait、任务有未毕＝running、
-    全毕＝delivered。"""
+    全毕＝delivered。
+    答问态（D3／ChatEngine 修单）：query.answered 与 query.answered.llm 也是主线事件
+    ——它排在最后相关事件时返回 answered（答完问句不是「无事发生」：宿主按状态行
+    取答问卡）；其后又有 anchor.derived／plan.built 时按上面的优先序照旧。"""
     for i in range(len(events) - 1, -1, -1):
         t = events[i]['type']
+        if t in ('query.answered', 'query.answered.llm'):
+            return 'answered'
         if t == 'anchor.derived':
             return 'anchor-edit'
         if t == 'plan.built':
@@ -1915,7 +1949,7 @@ def ui_state(events: list[dict]) -> str:
             done = {e['payload']['task'] for e in rest if e['type'] == 'task.done'}
             return 'delivered' if staged <= done else 'running'
     return 'idle'
-_STATE_CN = {'idle': '对话态（输意图即拆解）', 'anchor-edit': '锚点编辑面', 'plan-review': '计划待确认', 'staged': '已打位（T 位由干活循环消费）', 'running': '干活循环（自动，退人才打扰）', 'escalate-wait': '退人待答（y/n/q）', 'delivered': '已交付（可输新意图）'}
+_STATE_CN = {'idle': '对话态（输意图即拆解）', 'answered': '答问态（问句已答，可输新意图）', 'anchor-edit': '锚点编辑面', 'plan-review': '计划待确认', 'staged': '已打位（T 位由干活循环消费）', 'running': '干活循环（自动，退人才打扰）', 'escalate-wait': '退人待答（y/n/q）', 'delivered': '已交付（可输新意图）'}
 
 def _mode_faced(events: list[dict]) -> bool:
     """账内有无档位面（opened 带 mode 字段或任何 session.mode_changed）——老账＝False。"""
@@ -2422,6 +2456,10 @@ class ChatEngine:
         self.worker = worker
         self.answerer = answerer
         self.root = Path(root) if root else cw.ROOT
+        if answerer is not None and getattr(answerer, 'face_root', None) is None:
+            # D4：答问员自述面按当前根现生——Engine 的 root（CLI 缺省＝项目目录；Web 面＝
+            # 用户选的 root）接到答问员，别让自述面退回默认仓根（用户 root 看不到文件清单）。
+            answerer.face_root = self.root
         self.workspace = workspace
         self.live = live
         self.clock = clock
@@ -3256,7 +3294,8 @@ def selftest() -> int:
         staged = [e['payload'] for e in evs if e['type'] == 'task.staged']
         backnote = [e['payload'] for e in evs if e['type'] == 'hypothesis.progress' and '计划打回' in e['payload'].get('note', '')]
         dones = [e['payload'] for e in evs if e['type'] == 'task.done']
-        ok10 = confirmed['tasks'] == 4 and confirmed['edges'] == 3 and ([t['task'] for t in staged] == [1, 2, 3, 4]) and all((t['state'] == 'T 位（干活循环即起）' for t in staged)) and (len(backnote) == 1) and (len(dones) == 4) and all((d['verdict'] == 'accept' for d in dones)) and (ui_state(evs) == 'delivered')
+        last_done = max(i for i, e in enumerate(evs) if e['type'] == 'task.done')
+        ok10 = confirmed['tasks'] == 4 and confirmed['edges'] == 3 and ([t['task'] for t in staged] == [1, 2, 3, 4]) and all((t['state'] == 'T 位（干活循环即起）' for t in staged)) and (len(backnote) == 1) and (len(dones) == 4) and all((d['verdict'] == 'accept' for d in dones)) and (ui_state(evs[:last_done + 1]) == 'delivered') and (ui_state(evs) == 'answered')
         rec('确认打位·T 位卡即起循环→四任务自动收（task.done×4·accept）→已交付', ok10)
         r1 = render_stream(evs, width=100, plain=True, tty=False)
         r2 = render_stream(Session(led).events, width=100, plain=True, tty=False)
@@ -4148,13 +4187,13 @@ def selftest() -> int:
         eng.feed('你能帮我做什么？')
         routes = [e['payload'] for e in sess.events if e['type'] == 'intent.routed']
         qa = [e['payload'] for e in sess.events if e['type'] == 'query.answered']
-        ok50a = routes == [{'kind': 'question', 'via': 'heuristic', 'reason': '判官未接线'}] and len(qa) == 1 and (qa[0]['kind'] == 'absent') and qa[0]['answer'].startswith('这像是个问题，但问答员缺席') and (not any((e['type'] in ('anchor.derived', 'task.staged', 'plan.built') for e in sess.events))) and (ui_state(sess.events) == 'idle')
+        ok50a = routes == [{'kind': 'question', 'via': 'heuristic', 'reason': '判官未接线'}] and len(qa) == 1 and (qa[0]['kind'] == 'absent') and qa[0]['answer'].startswith('这像是个问题，但问答员缺席') and (not any((e['type'] in ('anchor.derived', 'task.staged', 'plan.built') for e in sess.events))) and (ui_state(sess.events) == 'answered')
         eng.feed('想给聊天口加锚点工作台')
         routes = [e['payload'] for e in sess.events if e['type'] == 'intent.routed']
         ok50b = [r['kind'] for r in routes] == ['question', 'task'] and all((r['via'] == 'heuristic' for r in routes)) and (len(anchor_workbench(sess.events)['anchors']) == 4) and (ui_state(sess.events) == 'anchor-edit')
         f1 = render_stream(sess.events, width=100, plain=True, tty=False)
         f2 = render_stream(Session(led).events, width=100, plain=True, tty=False)
-        rec('问句分流·scripted 面两路（问句→intent.routed question＋absent 兜底一行·零任务零锚点态留 idle；任务句照旧拆解 task；新事件重放同流字节）', ok50a and ok50b and (f1 == f2) and ('意图分流：question（走答问路径' in f1) and ('意图分流：task（照旧拆解' in f1) and ('问答员缺席' in f1))
+        rec('问句分流·scripted 面两路（问句→intent.routed question＋absent 兜底一行·零任务零锚点态为答问态（answered）；任务句照旧拆解 task；新事件重放同流字节）', ok50a and ok50b and (f1 == f2) and ('意图分流：question（走答问路径' in f1) and ('意图分流：task（照旧拆解' in f1) and ('问答员缺席' in f1))
     with tempfile.TemporaryDirectory() as td:
         dec_calls = {'n': 0}
 
@@ -4174,7 +4213,7 @@ def selftest() -> int:
         eng = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td), answerer=ans)
         eng.feed('你能帮我做什么？')
         qall = [e['payload'] for e in sess.events if e['type'] == 'query.answered.llm']
-        ok51a = [e['payload'] for e in sess.events if e['type'] == 'intent.routed'] == [{'kind': 'question', 'via': 'llm-shared'}] and len(qall) == 1 and ('聊天口' in qall[0]['answer']) and (qall[0]['via'] == 'llm') and (not any((e['type'] in ('anchor.derived', 'task.staged', 'query.answered') for e in sess.events))) and (ui_state(sess.events) == 'idle')
+        ok51a = [e['payload'] for e in sess.events if e['type'] == 'intent.routed'] == [{'kind': 'question', 'via': 'llm-shared'}] and len(qall) == 1 and ('聊天口' in qall[0]['answer']) and (qall[0]['via'] == 'llm') and (not any((e['type'] in ('anchor.derived', 'task.staged', 'query.answered') for e in sess.events))) and (ui_state(sess.events) == 'answered')
         eng.feed('给 demo.py 加乘法函数')
         wb = anchor_workbench(sess.events)
         ok51b = [e['payload'] for e in sess.events if e['type'] == 'intent.routed'][-1] == {'kind': 'task', 'via': 'llm-shared'} and [a['tau'] for a in wb['anchors']] == ['code'] and (dec_calls['n'] == 2)
@@ -4228,12 +4267,12 @@ def selftest() -> int:
         eng.feed('你能帮我做什么')
         routes = [e['payload'] for e in sess.events if e['type'] == 'intent.routed']
         qall = [e['payload'] for e in sess.events if e['type'] == 'query.answered.llm']
-        ok56a = routes == [{'kind': 'question', 'via': 'llm-solo'}] and len(qall) == 1 and ('聊天口' in qall[0]['answer']) and (not any((e['type'] in ('anchor.derived', 'task.staged', 'query.answered') for e in sess.events))) and (ui_state(sess.events) == 'idle')
+        ok56a = routes == [{'kind': 'question', 'via': 'llm-solo'}] and len(qall) == 1 and ('聊天口' in qall[0]['answer']) and (not any((e['type'] in ('anchor.derived', 'task.staged', 'query.answered') for e in sess.events))) and (ui_state(sess.events) == 'answered')
         eng.feed('给 demo.py 加乘法函数')
         wb = anchor_workbench(sess.events)
         recs = [json.loads(r.read_text(encoding='utf-8')) for r in (Path(td) / 'rec').glob('*.json')]
         ok56b = [e['payload'] for e in sess.events if e['type'] == 'intent.routed'][-1] == {'kind': 'task', 'via': 'llm-solo'} and [a['tau'] for a in wb['anchors']] == ['code'] and (rt_calls['n'] == 2) and (rt_calls['headers'] == [ROUTER_HEADER] * 2) and (sum((1 for r in recs if r['proposer'] == ROUTER_HEADER)) == 2) and all((r.get('fixture') is True for r in recs if r['proposer'] == ROUTER_HEADER))
-        rec('判官独立·deep 席判官在场（fixture：无问号问句 via=llm-solo 判 question 出答问卡零任务零锚点态留 idle；任务句 llm-solo task 照旧本地拆解；录音 chat-router 记名）', ok56a and ok56b)
+        rec('判官独立·deep 席判官在场（fixture：无问号问句 via=llm-solo 判 question 出答问卡零任务零锚点态为答问态（answered）；任务句 llm-solo task 照旧本地拆解；录音 chat-router 记名）', ok56a and ok56b)
     with tempfile.TemporaryDirectory() as td:
         _prev_off57 = _os.environ.get('SIH_EYE_OFFLINE')
         _os.environ['SIH_EYE_OFFLINE'] = '1'
