@@ -3,8 +3,8 @@
 # 判据住本件，py/redblue.py 只求值——代码零私设规则（闭集、门槛、词表全部现读）。
 # version 不写字面量（照公理册规矩）：政策指纹＝本件全文哈希，机器派生（前缀 rb:）；
 #   改一字即换版本：改判据＝修订，必须走裁定（RUL redblue-tool-law），不许静默。
-# 修订链 [[superseded]]（同 signoff-policy §五 口径）：链上当前零条（首版）。
-# 授权链：RUL redblue-tool-law（待签）→ 本件 → py/redblue.py（编排器执法面）
+# 修订链 [[superseded]]（同 signoff-policy §五 口径）：2026-12-16 扩后端闭集（见裁定 §九）。
+# 授权链：RUL redblue-tool-law（2026-12-16 已签发）→ 本件 → py/redblue.py（编排器执法面）
 #   ＋ runtime/tests/test_redblue_tool.py（考题面：纯机械，不真调后端）。
 # 来历：2026-11-15 用户裁定「跨厂模型的区别 facet 已证错——同模型红蓝对抗的代码要先搭起来」；
 #   主编排修正口径：必要条件是独立性（上下文隔离、互不见稿），不是厂牌——本件即该论断的
@@ -16,15 +16,15 @@ ruling = "redblue-tool-law"
 fingerprint_prefix = "rb:"          # 指纹机器派生前缀（代码不写字面量版本）
 superseded = []                      # 修订链（首版零条）
 
-# ── 后端闭集（v1 两种，可扩；扩＝改本件＋随裁定）──
+# ── 后端闭集（2026-12-16 扩至四种；扩＝改本件＋随裁定）──
 [backend]
-kinds = ["mcode-exec", "zcode-prompt"]
+kinds = ["mcode-exec", "zcode-prompt", "opencode-exec", "doubao-exec"]
 default = "mcode-exec"
 timeout_seconds = 600                # 单席会话超时（秒）
 permission = "off"                   # 交给后端的权限档（红蓝任务＝只读分析面）
 model_default = ""                   # 空＝用后端缺省模型；两席同后端同缺省＝同模型仍成立
 # 探活（零 token 的 CLI 自报调用）：探活失败即「后端不在场」——如实记缺席行，不冒充。
-probe = { "mcode-exec" = ["mcode", "--version"], "zcode-prompt" = ["zcode", "version"] }
+probe = { "mcode-exec" = ["mcode", "--version"], "zcode-prompt" = ["zcode", "version"], "opencode-exec" = ["opencode", "--version"], "doubao-exec" = ["doubao", "--version"] }
 
 # 会话调用形状：args 里的占位符 {cwd}／{permission}／{timeout} 由代码代入
 #   （{timeout} 代成「<秒>s」——mcode 的 --timeout 收时长串）；
@@ -39,6 +39,18 @@ cmd = "zcode"
 args = ["-p", "--cwd", "{cwd}"]
 model_flag = ""                      # 实测 zcode 0.16.9 无 --model 开关（/model 是会话内斜杠命令）
 note = "两席同走该后端缺省模型＝仍同模型；模型开关缺失属已知形态差异，不影响独立性论断。"
+
+[backend.spec.opencode-exec]
+cmd = "opencode"
+args = ["run", "--format", "json", "--auto"]
+model_flag = "--model"
+note = "opencode CLI v2.2.0：任务书作末位位置参数，子进程 cwd 由调用方设为工地；--auto 允许在租约工区内自动施工。"
+
+[backend.spec.doubao-exec]
+cmd = "doubao"
+args = ["-C", "{cwd}", "--permission-mode", "always_allow", "--output-format", "stream-json", "-p"]
+model_flag = ""                      # doubao 要求提示词紧跟 -p；build_argv 在末位前插 model_flag，故本版不传模型开关（账号缺省 Auto）
+note = "doubao CLI v2.40.2：-p 后紧跟任务书全文；缺省模型 Auto；模型开关接线候后续批（见 redblue-tool-law §九）。"
 
 # ── 独立性条款（必要条件＝独立性，不是厂牌）──
 [independence]

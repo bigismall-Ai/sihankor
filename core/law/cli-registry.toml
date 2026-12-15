@@ -453,7 +453,7 @@ import_name = "redblue"
 entry = "main"
 usage = "红蓝对抗编排器（redblue）——同模型红蓝对抗：两席独立会话＋机械差异对表＋实验台账。"
 in_gates = false
-note = "红蓝工具批（RUL redblue-tool-law，待签）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 <toolkit_devices>/redblue/test_redblue_tool.py）"
+note = "红蓝工具批（RUL redblue-tool-law，2026-12-16 已签发；后端闭集含 mcode-exec／zcode-prompt／opencode-exec／doubao-exec）：同模型红蓝对抗编排器——两席各起一次独立后端调用（互不可见对方任务书，零交叉引用）、判卷零 LLM 的机械差异对表（差异四类逐字比）、差异表是两稿纯函数（可重放逐字节同）、台账只追加（字段闭集＋哈希链）、缺席闭集如实记缺席行不冒充；判据住 core/law/redblue-tool.toml；子命令 run／diff／stats／templates／--selftest；非独立门（考题面在 <toolkit_devices>/redblue/test_redblue_tool.py）"
 
 [[cli]]
 name = "taskbook"

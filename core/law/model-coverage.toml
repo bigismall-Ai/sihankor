@@ -2051,7 +2051,7 @@ site = "toolkit/devices/evolution/src/evolution.py"
 note = "第 13 册《进化控制册》执法点：定时器段装载即验：delivery 必须 emit-event（投事件不启 run）（法条 EVC-06）。"
 
 # ===== 数模升级清单（机器维护段）· 起 =====
-# 机器维护段——校准器现算重写（py/model_coverage.py --calibrate），手改即漂移即红。
+# 机器维护段——校准器现算重写（模型覆盖门 --calibrate），手改即漂移即红。
 # 入队＝anchor=ruling 的机关（RUL 可当锚，但最终要有承载的数学模型）；
 # 出队＝该机关补齐 fact 锚换锚（fact 补齐即出队，不手维护）。
 
@@ -2221,7 +2221,7 @@ status = "已签发"
 name = "redblue"
 ruling = "redblue-tool-law"
 since = "2026-11-19"
-status = "待签"
+status = "已签发"
 
 [[upgrade_queue]]
 name = "ruling"

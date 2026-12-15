@@ -1,6 +1,6 @@
 id	impl	ruling	prov	sig_sha16	spec_sha16	spec_sections	watch
-chat-entry	toolkit/devices/chat/src/chat_entry.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	cb229c26a3f9f7c4	9085a09cf2cde0cb	一	gate:聊天口
-chat-web	toolkit/devices/chat/src/chat_web.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	4e31da9997edc28b	6bb35f88f285f31a	一	gate:聊天口
+chat-entry	toolkit/devices/chat/src/chat_entry.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	cb229c26a3f9f7c4	a6ff4b1d3f44ef8a	一	gate:聊天口
+chat-web	toolkit/devices/chat/src/chat_web.py:main	chat-entry-mvp1	core/law/rulings/chat-entry-mvp1.md	4e31da9997edc28b	79886862c91cd6df	一	gate:聊天口
 clock_pair	toolkit/devices/ironbird/src/ironbird/devices.py:dev_clock_pair	iron-bird-laws	core/law/rulings/iron-bird-laws.md	efba3c8f21884232	db43a6f14cb11ca4	三	
 context_assembler	toolkit/devices/context-assembler/src/context_assembler.py:main	context-assembler	core/law/rulings/context-assembler.md	80f2f0cfd566ffd9	361898d1b44f7168	二	gate:装配
 diff_time	toolkit/devices/ironbird/src/ironbird/devices.py:dev_diff_time	iron-bird-laws	core/law/rulings/iron-bird-laws.md	ffaf281f0dfa1326	9ad7a9dfe5babe1f	三	

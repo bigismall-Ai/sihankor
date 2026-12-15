@@ -1,4 +1,4 @@
-# 同模型红蓝对抗工具立制（后端闭集、独立性条款、台账与缺席闭集）（待签）
+# 同模型红蓝对抗工具立制（后端闭集、独立性条款、台账与缺席闭集）
 
 本件是裁定叙事的冷档；法源件只留裁定指针。签发即生效，签发前为草稿。
 
@@ -52,7 +52,7 @@
 
 ## 八、边界（本批不做）
 
-- 不 push、不合并、不 sign——本件待签，签发与终签留给用户。
+- 本件于 2026-12-16 经用户令「按推荐包全批并签」签发（见 §九）；终签归用户。
 - 红蓝任务书内容本批只给模板样例；真红蓝对垒归主编排另派。
 - C-1 签名语义不碰（本工具不碰签名面）。
 - 烧 token 仅冒烟一单。
@@ -70,3 +70,13 @@
 
 ——红蓝效果的主导杠杆＝任务书工程（红书蓝书的引导结构、证据要求、反模式），不是采样统计；facet 的统计口径不搬（那是判断题范式的工具）。噪声/温度类度量不立项。
 来源：2026-11-15 红蓝工具批（分支 law/redblue-tool）——用户裁定原话「跨厂模型的区别 facet 已证错——同模型红蓝对抗的代码要先搭起来」＋主编排修正口径「必要条件是独立性（上下文隔离、互不见稿），不是厂牌」；签发人与日期见提交信息。
+
+## 九、修订（2026-12-16）：后端闭集扩至四种（用户令）
+
+- 用户原话（2026-12-16）：「按推荐包全批并签」，另外施工opencode和doubao cli都要加入。
+- 后端闭集由 `["mcode-exec", "zcode-prompt"]` 扩为 `["mcode-exec", "zcode-prompt", "opencode-exec", "doubao-exec"]`；四者仍受本件同一后端独立性与同模型条款约束；缺省仍为 `mcode-exec`。
+- `opencode-exec`：`opencode run --format json --auto --model <model> <书>`；探活 `opencode --version`。
+- `doubao-exec`：`doubao -C <cwd> --permission-mode always_allow --output-format stream-json -p <书>`；探活 `doubao --version`。因 doubao CLI 要求提示词紧跟 `-p` 且 `redblue.build_argv` 把模型开关放在末位提示词之前，本版 `model_flag=""`（用账号缺省模型 Auto）；模型开关接线候后续批。
+- 签发：本件首行已去「（待签）」；同笔更新 `core/law/redblue-tool.toml`、`core/law/cli-registry.toml` 对应 note、`core/law/model-coverage.toml` 状态（如机检要求）。
+
+来源：2026-12-16 用户令「按推荐包全批并签」＋「施工opencode和doubao cli都要加入」；同笔修订 core/law/redblue-tool.toml 后端闭集；ZCode 监务编排代签，签发日期见提交信息。
