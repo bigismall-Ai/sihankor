@@ -85,6 +85,7 @@ output 里，证据却只有一句「官方命令输出里没有这个节点的�
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shlex
@@ -479,6 +480,11 @@ def wall_clock_timed_out(result: dict) -> bool:
 _DOCKER_WORKER_PATCH = "/tmp/sih_worker.diff"
 _DOCKER_TEST_PATCH = "/tmp/sih_test.patch"
 
+#: 结构化前置事实名：工人补丁在判卷容器里打不上（预演／应用）——覆盖类别现读册子
+#: `[coverage].structural` 的同名条目（patch_error；不算分子）。判卷器把它写进
+#: `coverage_structural`，跑批面按册子映射成覆盖类，不落残差类 not_found。
+STRUCTURAL_PATCH_APPLY_ERROR = "patch_apply_error"
+
 
 def _question_env(question) -> dict:
     """题目的环境形段（env.form／env.image／env.host…）。"""
@@ -596,27 +602,57 @@ def _container_git_apply_cmd(remote_path: str, repo_dir: str = DOCKER_REPO_DIR) 
             f'git apply --whitespace=nowarn {shlex.quote(remote_path)}')
 
 
+def _container_git_apply_check_cmd(remote_path: str, repo_dir: str = DOCKER_REPO_DIR) -> str:
+    """容器内**预演**补丁的命令（`git apply --check`：只验打不打得上，不动工作树）。
+
+    与 `_container_git_apply_cmd` 同一基底、同一补丁件、同一 `--whitespace` 档——
+    预演读数即应用读数（起测前拦下打不上的补丁，不把它记成残差类）。
+    """
+    return (f'cd {shlex.quote(repo_dir)} && '
+            f'git apply --check --whitespace=nowarn {shlex.quote(remote_path)}')
+
+
 def _docker_apply_patch(container: str, local_path: Path, remote_path: str,
-                         *, repo_dir: str = DOCKER_REPO_DIR) -> dict:
+                         *, repo_dir: str = DOCKER_REPO_DIR, precheck: bool=False) -> dict:
     """把补丁件 cp 进容器并 git apply（官方 harness 口径：补丁打进 /testbed）。
 
     返回 {"applied": bool, "error": str}——打不上就是打不上（不吞、不糊）。
     **批㉛**：另带机器故障读数（`machine_fault`／`machine_reason`）——容器死了／
     docker 没起来时，「补丁打不上」的真因是机器故障，不是「没交卷」。
+    **bench-feedback-fix**：`precheck`＝应用前先 `git apply --check` 预演（同一容器、
+    同一基底、同一补丁件）——预演打不上就不应用，返回带 `precheck_failed`（非机器
+    故障）；另回传 `sha256`＝**实际 cp 进容器的补丁件字节**指纹（判卷器读入对账）。
     """
     cp = _docker(["cp", str(local_path), f"{container}:{remote_path}"], timeout=300)
     if cp["returncode"] != 0:
         fault, detail = machine_fault(cp)
         return {"applied": False, "error": (cp["output"] or "").strip()[-400:],
-                "machine_fault": fault, "machine_reason": detail}
+                "machine_fault": fault, "machine_reason": detail, "sha256": _file_sha256(local_path)}
+    if precheck:
+        pre = _docker(["exec", container, "bash", "-lc",
+                       _container_git_apply_check_cmd(remote_path, repo_dir)], timeout=300)
+        if pre["returncode"] != 0:
+            fault, detail = machine_fault(pre)
+            return {"applied": False, "error": (pre["output"] or "").strip()[-400:],
+                    "machine_fault": fault, "machine_reason": detail,
+                    "precheck_failed": not fault, "sha256": _file_sha256(local_path)}
     res = _docker(["exec", container, "bash", "-lc",
                    _container_git_apply_cmd(remote_path, repo_dir)], timeout=300)
     if res["returncode"] == 0:
         return {"applied": True, "error": "", "machine_fault": False,
-                "machine_reason": ""}
+                "machine_reason": "", "sha256": _file_sha256(local_path)}
     fault, detail = machine_fault(res)
     return {"applied": False, "error": (res["output"] or "").strip()[-400:],
-            "machine_fault": fault, "machine_reason": detail}
+            "machine_fault": fault, "machine_reason": detail,
+            "sha256": _file_sha256(local_path)}
+
+
+def _file_sha256(path: Path) -> str:
+    """补丁件字节的 sha256（读不到＝空串——指纹缺席如实留空，不猜）。"""
+    try:
+        return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    except OSError:
+        return ""
 
 
 #: 测试补丁的头（`diff --git a/<路径> b/<路径>`）——**目标路径**（b 侧）就是
@@ -2806,9 +2842,11 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
             out["conda_layout"] = dict(conda)
             if worker_file is not None:
                 applied = _docker_apply_patch(container, worker_file,
-                                              _DOCKER_WORKER_PATCH)
+                                              _DOCKER_WORKER_PATCH, precheck=True)
                 out["patch_applied"] = applied["applied"]
                 out["patch_error"] = applied["error"]
+                if applied.get("sha256"):
+                    out["judge_patch_sha256"] = applied["sha256"]
                 if not applied["applied"]:
                     # 批㉛：补丁这一步死在**docker 这一层**（容器没了／daemon
                     # 报错）＝机器故障，不是「没交卷」——如实记，不算模型头上。
@@ -2818,9 +2856,16 @@ def judge_docker_nodes(question, *, patch_text: str | None = None,
                         out["reason"] = _machine_reason_body(
                             fspec0, str(applied.get("machine_reason") or ""))
                         return _stamp_failure_class(out, fspec0, mclass)
-                    # 补丁打不上＝没交卷（与本地判卷同款口径：fail，不冒充环境坏）。
-                    out["reason"] = f"补丁打不上：{applied['error']}"
-                    return _stamp_failure_class(out)
+                    # bench-feedback-fix：补丁打不上（预演拦下，或应用时才发现）
+                    # ＝**结构化前置事实**（覆盖类走册子 [coverage].structural 的
+                    # patch_apply_error），**不落残差类 not_found**——判卷没发生，
+                    # 不计「验收节点没过」，不起测；理由仍带「补丁打不上」原话。
+                    where = "预演" if applied.get("precheck_failed") else "应用"
+                    out["verdict"] = "fail"
+                    out["failure_class"] = ""
+                    out["coverage_structural"] = STRUCTURAL_PATCH_APPLY_ERROR
+                    out["reason"] = f"补丁打不上（{where}）：{applied['error']}"[:500]
+                    return out
             else:
                 out["reason"] = "无补丁（对账臂：只打测试补丁）"
 
