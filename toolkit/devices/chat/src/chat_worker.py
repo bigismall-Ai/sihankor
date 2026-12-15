@@ -6,10 +6,14 @@
   Worker（干活人）——上下文自动抽取（落点文件全文≤2000 行截断记档／无落点＝任务句＋
     同 τ 前序产出摘要＋任务句探针／**前序已成功（task.done=accept）任务落点文件全文**
     ——跨 τ、按任务号升序、每份带来源标注一行，总量沿用 MAX_CTX_LINES 上限截断记档，
-    只读 root 内相对路径＝R42-W21 D1）＋干活调用（LlmWorker：LlmProposer 同款底座——
-    端点三级解析 env→本机暗格→政策缺省、缺席闭集五值、curl 子进程传输、录音面
-    generated/model/proposal-recordings/ 续用、预算自守 budget_calls/budget_tokens
-    先例）＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞）。
+    只读 root 内相对路径＝R42-W21 D1；E2 批：前序任务 edit.proposed 的自述（note）进
+    上下文〔>1000 字符截断〕，code 族真跑的 run_stdout 也进下游上下文；E3 批：拼文
+    超 MAX_CTX_CHARS(20000) 字符即确定性头尾截断（中段省略记数、truncated 旗）＋
+    干活调用（LlmWorker：LlmProposer 同款底座——端点三级解析 env→本机暗格→政策
+    缺省、缺席闭集五值、curl 子进程传输、录音面 generated/model/proposal-recordings/
+    续用、预算自守 budget_calls/budget_tokens 先例；超时/无返回如实进缺席播报 .detail）
+    ＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞；E4 批：其
+    via=scripted 占位产出只降级不交付——软证落地退人，不进自动 verdict）。
   Executor（执行器，安全优先）——工作区隔离缺省（文件写 .chat-work/<sid>/、检查在
     工作区跑，真仓路径只读）；--live 旗才允许写真仓（写前逐文件记 before 哈希）；
     写前撞源拦（R42-W21 D2）：提案落点与**本任务上下文读入的源文件**同路径即拒
@@ -18,11 +22,12 @@
     收表执法（路径白名单外→退人①受保护面；.py 内容 lint＝py_compile→红自动拒；
     非 .py 不跑 py_compile——check 与 vet 同规）；
     检查执法按落点扩展名族选型（问句分流批修正＝τ 与落点文件类型不校对：.py→
-    py_compile〔名带 test 或内容含测试框架字样再加真跑，超时 60s〕；.toml→toml 机械
-    解析；.md/.txt/.rst/无扩展名及其余扩展名→存在且非空）——τ 只作规划排序用，不进
-    执法面；τ 与扩展名族不符时按扩展名执法并在 evidence.checked 里记 tau_corrected
-    （原 τ→实际执法型），不判红不重试——命令、退出码、输出尾部进事件＝check 型硬证
-    （ANC-08/09：证据分型闭集、证据件必带种类）。
+    py_compile〔名带 test 或内容含测试框架字样再加真跑；E2 批：τ=code 的非测试脚本
+    也真跑一次，run_command/run_exit/run_stdout 进证据〕；.toml→toml 机械解析；
+    .md/.txt/.rst/无扩展名及其余扩展名→E1 内容检查〔非空＋无占位字样＋任务句声明
+    字段齐〕）——τ 只作规划排序用，不进执法面；τ 与扩展名族不符时按扩展名执法并在
+    evidence.checked 里记 tau_corrected（原 τ→实际执法型），不判红不重试——命令、
+    退出码、输出尾部进事件＝check 型硬证（ANC-08/09：证据分型闭集、证据件必带种类）。
 
 治理静默＋退人触发面闭集（规格⑤执法面，五值；与 chat_entry 事件词表注释同批冻结）：
     受保护面（①真仓写入非 --live〔绝对路径／越级路径即真仓写入面〕／路径在保护清单
@@ -66,10 +71,68 @@ ProposerAbsent = cp.ProposerAbsent  # 干活人缺席闭集＝提案员同款五
 
 WORKER_HEADER = "chat-worker"
 MAX_CTX_LINES = 2000                # 上下文截断线：≤2000 行，超出截断记档
+MAX_CTX_CHARS = 20000               # 上下文字符上限（E3）：超限头尾截断（中段省略记数）
 RETRY_MAX = 2                       # 机械红重试上限（首试之外再试 2 次）
 QUARANTINE_HOURS = 72               # 隔离期限（ANC-05 带复核与期限；照 @1 卡先例 72h）
 CHECK_TIMEOUT = 60                  # 可跑测试文件超时（秒）
 TAIL_LEN = 200                      # 硬证输出尾部截长
+RUN_STDOUT_LEN = 4000               # code 族真跑 stdout 进证据/上下文的截长（E2）
+
+# 文档族内容验收（E1）：非空不够——占位字样即判红（文本文档族）。
+DOC_PLACEHOLDER_WORDS = ('待填', '占位', '请自行运行', '请运行', '未提供')
+
+# 文档族内容验收脚本（E1，自含 -c）：①非空（os.path.getsize）；②无占位字样（命中写
+# stderr 点名）；③argv[2:] 声明的字段须在文本中出现（ASCII 大小写不敏感）。失败退 1、
+# 成功退 0。脚本内零双引号（chat_entry 拼 shell 串安全）；命令显示串保留 getsize 字样
+# （既有 selftest 'getsize' in command 依赖）。
+DOC_CHECK_CODE = (
+    "import sys,os\n"
+    "path = sys.argv[1]\n"
+    "fields = sys.argv[2:]\n"
+    "try:\n"
+    "    text = open(path, encoding='utf-8', errors='replace').read()\n"
+    "except OSError as e:\n"
+    "    print('读不了文件：' + str(e), file=sys.stderr)\n"
+    "    sys.exit(1)\n"
+    "if not os.path.getsize(path) > 0:\n"
+    "    print('文件为空', file=sys.stderr)\n"
+    "    sys.exit(1)\n"
+    "words = " + repr(DOC_PLACEHOLDER_WORDS) + "\n"
+    "hits = [w for w in words if w in text]\n"
+    "if hits:\n"
+    "    print('命中占位字样：' + '、'.join(hits), file=sys.stderr)\n"
+    "    sys.exit(1)\n"
+    "low = text.lower()\n"
+    "missing = [f for f in fields if f.lower() not in low]\n"
+    "if missing:\n"
+    "    print('缺声明字段：' + '、'.join(missing), file=sys.stderr)\n"
+    "    sys.exit(1)\n"
+    "sys.exit(0)\n"
+)
+
+# 任务句声明字段提取（E1）：触发词「字段|列名|列」后 ≥2 个 ASCII 标识符以
+# /／、,，和与| 分隔（覆盖「表格两列 name/value」「字段 name、value」
+# 「列名：name,value」「两列（name／value）」四类写法）；不猜、未命中回 []。
+_DECL_FIELDS_RE = re.compile(
+    r"(?:字段|列名|列)\s*[:：]?\s*[（(]?\s*"
+    r"[A-Za-z_][A-Za-z0-9_]*"
+    r"(?:\s*(?:[／/、,，|]|和|与)\s*[A-Za-z_][A-Za-z0-9_]*)+"
+)
+
+
+def declared_fields(task_text: str) -> list[str]:
+    """任务句里机械提取声明的字段（按出现顺序去重；未声明＝[]）。
+
+    E1 文档族验收面：任务句声明了字段（如「表格两列 name/value」），文档正文必须逐字段
+    出现——词表只认 ASCII 标识符，只来自任务句，不猜不补。
+    """
+    out: list[str] = []
+    for m in _DECL_FIELDS_RE.finditer(str(task_text or "")):
+        tail = re.sub(r"^(?:字段|列名|列)\s*[:：]?\s*[（(]?", "", m.group(0))
+        for name in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", tail):
+            if name not in out:
+                out.append(name)
+    return out
 
 # 检查执法选型（问句分流批修正）：执法按落点扩展名族选型，τ 只作规划排序用——
 # .py→code 族（py_compile；看着像测试文件再真跑）／.toml→config 族（机械解析）／
@@ -235,6 +298,14 @@ def _last_proposal_path(events: list, no: int) -> str:
     return out
 
 
+def _last_check_payload(events: list, no: int) -> dict | None:
+    """某任务最近一条 evidence.checked payload（E2：前序脚本运行输出进下游上下文）。"""
+    for e in reversed(events):
+        if e["type"] == "evidence.checked" and e["payload"].get("task") == no:
+            return e["payload"]
+    return None
+
+
 def assemble_context(task: dict, *, events: list, plan: dict | None,
                      rejected_cases: list, root: Path = ROOT,
                      out_root: Path | None = None) -> dict:
@@ -290,6 +361,9 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                                  if e["type"] == "edit.proposed"
                                  and e["payload"].get("task") == t["no"]), None)
                     body.append(f"· T{t['no']} {t['text']}（落点 {prop.get('path') if prop else '—'}）")
+                    note = str((prop or {}).get("note") or "").strip()      # E2 前序自述进上下文
+                    if note:
+                        body.append(f"· 自述：{note[:1000]}{'…' if len(note) > 1000 else ''}")
     if plan:
         priors = sorted((t for t in plan.get("tasks", [])
                          if t["no"] < task["no"] and t["no"] in done_ok),
@@ -301,6 +375,14 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                 rel = _ctx_rel(_last_proposal_path(events, t["no"])
                                or str(t.get("target", "") or ""))
                 body.append(f"· 来源 T{t['no']}「{t['text']}」落点 {rel or '—'}")
+                budget -= 1
+                prop = next((e["payload"] for e in events
+                             if e["type"] == "edit.proposed"
+                             and e["payload"].get("task") == t["no"]), None)
+                note = str((prop or {}).get("note") or "").strip()          # E2 前序自述
+                if note:
+                    body.append(f"· 自述：{note[:1000]}{'…' if len(note) > 1000 else ''}")
+                    budget -= 1
                 if not rel:
                     body.append("（落点路径不可读入〔绝对路径/越级〕——跳过）")
                     continue
@@ -325,6 +407,22 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                 prior_truncated = prior_truncated or trunc
                 body.append(chunk)
                 prior_paths.append(rel)
+                ev = _last_check_payload(events, t["no"])                   # E2 脚本 stdout
+                if ev is not None and ev.get("run_command"):
+                    body.append(f"# 前序脚本运行输出（T{t['no']}，"
+                                f"exit={ev.get('run_exit', '—')}）")
+                    budget -= 1
+                    run_out = str(ev.get("run_stdout") or "").strip()
+                    out_lines = (run_out or "（无 stdout）").splitlines()
+                    if budget <= 0:
+                        body.append(f"（前序运行输出上下文已达 {MAX_CTX_LINES} 行上限——未贴）")
+                        prior_truncated = True
+                        continue
+                    if len(out_lines) > budget:
+                        out_lines = out_lines[:budget]
+                        prior_truncated = True
+                    budget -= len(out_lines)
+                    body.append("\n".join(out_lines))
         posts = [e["post"] for e in plan.get("edges", []) if e.get("to") == task["no"]]
         if posts:
             body.append("# 边契约后置条款（ANC-02）")
@@ -342,10 +440,24 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                 body.append(f"· T{e['payload']['task']} 提案 {prop['path']}"
                             f"（{e['payload'].get('reason', '机械红')}）")
     text = "\n".join(body)
+    char_truncated = False
+    if len(text) > MAX_CTX_CHARS:                    # E3：20K 字符上限看内容不单看行
+        head = text[:MAX_CTX_CHARS // 2]
+        tail, marker = "", ""
+        for _ in range(3):                           # 标记里省略计数随尾长收敛（确定性）
+            omitted = len(text) - len(head) - len(tail)
+            marker = (f"\n…（截断）上下文超过 {MAX_CTX_CHARS} 字符，"
+                      f"中段省略 {omitted} 字符\n")
+            avail = max(0, MAX_CTX_CHARS - len(head) - len(marker))
+            tail = text[-avail:] if avail else ""
+        text = head + marker + tail
+        char_truncated = True
+        truncated = True
     return {"source": source, "lines": nlines, "chars": len(text),
             "truncated": truncated, "sha": cp.sha16(text), "text": text,
             "original": original, "source_path": source_path,
-            "prior_paths": prior_paths, "prior_truncated": prior_truncated}
+            "prior_paths": prior_paths, "prior_truncated": prior_truncated,
+            "char_truncated": char_truncated}
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -388,21 +500,35 @@ class LlmWorker:
             raise ProposerAbsent("端点未配置")
         if self.budget.over_line():
             raise ProposerAbsent("预算上限")
-        resp = self.transport(
-            f"{self.base}/chat/completions",
-            {"Content-Type": "application/json",
-             "Authorization": f"Bearer {self.api_key}".rstrip(),
-             "x-opencode-session": WORKER_HEADER},
-            {"model": self.model,
-             "messages": [{"role": "system", "content": WORKER_PROMPT_HEAD},
-                          {"role": "user", "content": ctx["text"]}],
-             "temperature": 0},
-            self.timeout)
+        try:
+            resp = self.transport(
+                f"{self.base}/chat/completions",
+                {"Content-Type": "application/json",
+                 "Authorization": f"Bearer {self.api_key}".rstrip(),
+                 "x-opencode-session": WORKER_HEADER},
+                {"model": self.model,
+                 "messages": [{"role": "system", "content": WORKER_PROMPT_HEAD},
+                              {"role": "user", "content": ctx["text"]}],
+                 "temperature": 0},
+                self.timeout)
+        except ProposerAbsent:
+            raise                                    # 缺席闭集原样抛（不许改写理由）
+        except (TimeoutError, subprocess.TimeoutExpired) as e:
+            # E3：超时/无返回如实——理由仍在闭集（端点不可达），细节挂 .detail 进播报
+            err = ProposerAbsent("端点不可达")
+            err.detail = "超时/无返回"
+            raise err from e
         try:
             raw = resp["choices"][0]["message"].get("content") or ""
             tokens = int(resp.get("usage", {}).get("total_tokens", 0))
         except (KeyError, IndexError, TypeError, ValueError) as e:
-            raise ProposerAbsent("响应不合形") from e
+            err = ProposerAbsent("响应不合形")          # E3：无返回细节如实挂 .detail
+            err.detail = "无返回"
+            raise err from e
+        if not str(raw).strip():
+            err = ProposerAbsent("响应不合形")
+            err.detail = "无返回"
+            raise err
         self.budget.spend(tokens)
         qh = cp.query_hash(ctx["text"])
         rh = cp.response_hash(qh, raw)
@@ -479,7 +605,9 @@ class WorkerSeat:
                 raise                          # 闭集值照传——Runner 转退人③
             if self.active is self.primary:
                 self.absent_reason = e.reason
-                self._note_sink(f"干活人缺席（原因：{e.reason}）——回退剧本演员顶位"
+                detail = str(getattr(e, "detail", "") or "")
+                reason = e.reason + (f"·{detail}" if detail else "")
+                self._note_sink(f"干活人缺席（原因：{reason}）——回退剧本演员顶位"
                                 "（缺席如实记，流不瘫）")
                 self.active = self.fallback
             return self.active.work(task, ctx)
@@ -559,11 +687,16 @@ class Executor:
         return {"live": self.live, "before_sha": before,
                 "after_sha": cp.sha16(content), "workspace": ws_rel}
 
-    def check(self, tau: str, path: str) -> dict:
-        """检查执法（按落点扩展名族选型，问句分流批修正）：真跑命令，命令＋退出码＋
-        输出尾部＝check 型硬证；τ 与扩展名族不符时附 tau_corrected（原 τ→实际执法型）
-        ——按扩展名执法不判红不重试。命令面用相对路径（cwd＝工作区/真仓）——账面
-        字节确定（绝对路径随机器漂移）。"""
+    def check(self, tau: str, path: str, task_text: str = '') -> dict:
+        """检查执法（按落点扩展名族选型，问句分流批修正；E1/E2 批补内容验收与真跑）：
+        真跑命令，命令＋退出码＋输出尾部＝check 型硬证；τ 与扩展名族不符时附
+        tau_corrected（原 τ→实际执法型）——按扩展名执法不判红不重试。doc 族＝非空＋
+        无占位字样＋任务句声明字段齐（DOC_CHECK_CODE；task_text 缺省空＝只查前两项，
+        旧两参调用保持兼容）。code 族 py_compile 之后：看着像测试文件照旧真跑，另对
+        τ=code 的非测试脚本也真跑一次（命中/失败如实进 check；run_command/run_exit/
+        run_stdout 进证据与下游上下文）。命令面用相对路径（cwd＝工作区/真仓）——账面
+        字节确定（绝对路径随机器漂移）。
+        """
         ws = self.root if self.live else self.workspace
         py = sys.executable
 
@@ -574,21 +707,21 @@ class Executor:
                 out = ((proc.stdout or "") + (proc.stderr or "")).strip()
                 return {"kind": "check", "verdict": "pass" if proc.returncode == 0 else "fail",
                         "command": " ".join(cmd), "exit": proc.returncode,
-                        "tail": out[-TAIL_LEN:]}
+                        "tail": out[-TAIL_LEN:],
+                        "run_stdout": (proc.stdout or "").strip()[:RUN_STDOUT_LEN]}
             except subprocess.TimeoutExpired as e:
                 out = str(e.stdout or b"" or "") + str(e.stderr or b"" or "")
                 return {"kind": "check", "verdict": "fail", "command": " ".join(cmd),
-                        "exit": -1, "tail": (f"超时 {timeout}s；" + out)[-TAIL_LEN:]}
+                        "exit": -1, "tail": (f"超时 {timeout}s；" + out)[-TAIL_LEN:],
+                        "run_stdout": str(e.stdout or "")[:RUN_STDOUT_LEN]}
 
         ext = Path(str(path)).suffix.lower().lstrip(".")
         enforce = ENFORCE_OF_EXT.get(ext, "doc")       # 扩展名族→执法型（缺省 doc 族）
         if enforce == "config":                        # .toml：机械解析
             ev = run([py, "-c", "import tomllib,sys; tomllib.load(open(sys.argv[1], 'rb'))",
                       path])
-        elif enforce == "doc":                         # 文档族（.md/.txt/.rst/无扩展名…）：存在且非空
-            ev = run([py, "-c",
-                      "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1)",
-                      path])
+        elif enforce == "doc":                         # 文档族：非空＋无占位＋声明字段齐
+            ev = run([py, "-c", DOC_CHECK_CODE, path, *declared_fields(task_text)])
         else:                                          # code 族（.py）：py_compile 起步（硬证）
             ev = first = run([py, "-m", "py_compile", path])
             if first["verdict"] == "pass":
@@ -596,14 +729,18 @@ class Executor:
                     content = (ws / path).read_text(encoding="utf-8", errors="replace")
                 except OSError:
                     content = ""
-                if Path(path).name.startswith("test") or "def test_" in content \
-                        or "unittest" in content:      # 看着像测试文件＝真跑（超时 60s）
+                looks_test = (Path(path).name.startswith("test") or "def test_" in content
+                              or "unittest" in content)
+                if looks_test or str(tau) == "code":
+                    # 看着像测试文件照旧真跑；E2：τ=code 的非测试脚本也真跑一次
                     second = run([py, path])
                     ev = {"kind": "check",
                           "verdict": "pass" if second["verdict"] == "pass" else "fail",
                           "command": f"{first['command']}；{second['command']}",
                           "exit": second["exit"],
-                          "tail": (first["tail"] + "｜" + second["tail"])[-TAIL_LEN:]}
+                          "tail": (first["tail"] + "｜" + second["tail"])[-TAIL_LEN:],
+                          "run_command": second["command"], "run_exit": second["exit"],
+                          "run_stdout": second.get("run_stdout", "")}
         if ENFORCE_OF_TAU.get(str(tau), "code") != enforce:
             ev["tau_corrected"] = f"{tau}→{enforce}"   # τ 纠偏留痕（不判红不重试）
         return ev
@@ -749,6 +886,18 @@ class Runner:
                               f"T{no} 干活人报无改动（{prop.get('note', '')}）——"
                               "无硬证而任务要收口", no)
                 return
+            if prop.get("via") == "scripted":
+                # E4：剧本演员占位产出＝软证降级——只落提案账，不写盘/不 vet/不 check/
+                # 不自动 verdict、不自动 task.done；人工 y/n/q 既有落账路径照旧收尾。
+                self.sess.append("edit.proposed",
+                                 {"task": no, "attempt": attempt, "path": prop["path"],
+                                  "sha": cp.sha16(prop["content"]),
+                                  "bytes": len(prop["content"].encode("utf-8")),
+                                  "note": prop.get("note", ""), "via": "scripted"})
+                self._surface("软证落地",
+                              f"T{no} 剧本演员占位产出（via=scripted）——降级未交付，"
+                              "待人工处置", no)
+                return                               # _pending_prop 不设（自动面绝不 accept）
             self.sess.append("edit.proposed",
                              {"task": no, "attempt": attempt, "path": prop["path"],
                               "sha": cp.sha16(prop["content"]),
@@ -802,13 +951,19 @@ class Runner:
         return self.root if self.executor.live else self.workspace
 
     # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
-    def _record_check(self, no: int, attempt: int, tau: str, path: str) -> dict:
+    def _record_check(self, no: int, attempt: int, tau: str, path: str,
+                      task_text: str = '') -> dict:
         """检查执法落账（evidence.checked）：命令＋退出码＋输出尾部＝check 硬证；τ 与
-        落点扩展名族不符时附 tau_corrected（原 τ→实际执法型，问句分流批——不判红）。"""
-        ev = self.executor.check(tau, path)
+        落点扩展名族不符时附 tau_corrected（原 τ→实际执法型，问句分流批——不判红）。
+        E2：code 族真跑的 run_command/run_exit/run_stdout 一并进证据（无则不写）。"""
+        ev = self.executor.check(tau, path, task_text)
         payload = {"task": no, "attempt": attempt, "kind": ev["kind"],
                    "verdict": ev["verdict"], "command": ev["command"],
                    "exit": ev["exit"], "tail": ev["tail"]}
+        if ev.get("run_command"):
+            payload["run_command"] = ev["run_command"]
+            payload["run_exit"] = ev.get("run_exit", -1)
+            payload["run_stdout"] = ev.get("run_stdout", "")
         if ev.get("tau_corrected"):
             payload["tau_corrected"] = ev["tau_corrected"]
         self.sess.append("evidence.checked", payload)
@@ -891,7 +1046,8 @@ class Runner:
                          {"task": no, "attempt": attempt, "path": prop["path"],
                           "live": ex["live"], "before_sha": ex["before_sha"],
                           "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
-        ev = self._record_check(no, attempt, task["tau"], prop["path"])
+        ev = self._record_check(no, attempt, task["tau"], prop["path"],
+                                str(task.get("text", "") or ""))
         if ev["verdict"] == "pass":
             self.sess.append("verdict.auto",
                              {"task": no, "attempt": attempt, "verdict": "accept",
@@ -1019,7 +1175,8 @@ class Runner:
                              {"task": no, "attempt": attempt, "path": prop["path"],
                               "live": ex["live"], "before_sha": ex["before_sha"],
                               "after_sha": ex["after_sha"], "workspace": ex["workspace"]})
-            self._record_check(no, attempt, task["tau"], prop["path"])
+            self._record_check(no, attempt, task["tau"], prop["path"],
+                               str(task.get("text", "") or ""))
         self.sess.append("task.done",
                          {"task": no, "verdict": "accept",
                           "attempts": self.attempts_of(no),

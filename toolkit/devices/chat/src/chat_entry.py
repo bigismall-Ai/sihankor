@@ -2513,10 +2513,16 @@ class ChatEngine:
         return self._runner
 
     def resume(self) -> None:
-        """续跑干活循环（断线重开／退人答后由外部调用）；毕后顺手结持久面（判定落定回写）。"""
+        """续跑干活循环（断线重开／退人答后由外部调用）；毕后顺手结持久面（判定落定回写）。
+        干活调用缺席（裸 worker 路径）如实报到错误面（E3：超时/无返回不再误报成业务
+        校验）；WorkerSeat 正常路径仍回退剧本演员（剧本占位只降级不交付）。"""
         if self.worker is not None:
             try:
                 self.runner().run()
+            except cw.ProposerAbsent as e:
+                detail = str(getattr(e, 'detail', '') or '')
+                self.err(f'干活调用缺席：{e.reason}'
+                         + (f'（{detail}）' if detail else '') + '——未执行')
             finally:
                 self._settle_memory()
 
@@ -2663,7 +2669,8 @@ class ChatEngine:
           从 intent-chain-params.toml [hypothesis] 现读）或不在账
           →封口拒（AGT-17：没认准不许开工），只进 err 不进账；
         - accept_cmds：按确认计划逐任务机械编译（同 chat_worker.Executor.check 的
-          扩展名族选型：code 族 py_compile／config 族 tomllib 解析／doc 族非空），
+          扩展名族选型：code 族 py_compile／config 族 tomllib 解析／doc 族内容检查
+          〔非空＋无占位字样＋任务句声明字段齐，命令码同一 DOC_CHECK_CODE〕），
           provenance="compiled"；无落点任务编译不出命令＝包线空→封口拒（AGT-17 包线非空）；
         - sealed_hash＝包线（除哈希自身）canonical JSON 全文哈希，照仓里 sha16 口径
           （与 runtime/sihruntime/workorder.envelope_sha16 同式——两件同口径不 import）；
@@ -2713,7 +2720,9 @@ class ChatEngine:
             if enforce == 'config':
                 cmd = f"""python3 -c "import tomllib,sys; tomllib.load(open(sys.argv[1], 'rb'))" {target}"""
             elif enforce == 'doc':
-                cmd = f'python3 -c "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1]) > 0 else 1)" {target}'
+                decl = cw.declared_fields(str(t.get('text') or ''))
+                cmd = f'python3 -c "{cw.DOC_CHECK_CODE}" {target}' + \
+                    ''.join(f' {name}' for name in decl)
             else:
                 cmd = f'python3 -m py_compile {target}'
             accept_cmds.append({'cmd': cmd, 'provenance': compiled_prov})
@@ -3028,6 +3037,34 @@ def drive(sess: Session, seat, line: str, *, engine: Engine | None=None) -> None
     eng = engine if engine is not None else Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None))
     eng.feed(line)
 
+class _FixtureWorker:
+    """自测夹具演员（via=fixture）：按 τ/落点产合法内容（无占位字样、字段齐）——E4 批
+    起剧本演员占位产出只降级不交付（软证落地），凡考自动收/重试/持久面的自测改走本件
+    （剧本演员仍作缺席回退件，其降级面另有专测）。"""
+
+    def work(self, task: dict, ctx: dict) -> dict:
+        target = str(task.get('target') or '').strip()
+        if target and cw.whitelist_problem(target) is None:
+            if target.endswith('.py'):
+                content = 'x = 1\n'
+            elif target.endswith('.toml'):
+                content = 'k = 1\n'
+            else:
+                content = f'# 夹具产出\n\n按任务「{task["text"]}」写入。\n'
+            return {'path': target, 'content': content,
+                    'note': '夹具：按落点整文件重写', 'via': 'fixture'}
+        if task['tau'] in ('code', 'test'):
+            return {'path': f"stubs/{task['anchor']}-fx.py", 'content': 'x = 1\n',
+                    'note': '夹具：最小可过检件', 'via': 'fixture'}
+        return {'path': f"notes/{task['anchor']}-fx.md",
+                'content': f'# 夹具产出\n\n按任务「{task["text"]}」写入。\n',
+                'note': '夹具：说明件', 'via': 'fixture'}
+
+
+def _fixture_worker_seat(note_sink):
+    """自测用干活人席位（夹具演员主席＋剧本演员回退）：自动收面自测不依赖剧本占位。"""
+    return cw.WorkerSeat(_FixtureWorker(), cw.ScriptedWorker(), note_sink)
+
 class KeyReader:
     """TTY＝首键路由（cbreak 读一键；y/n/e/i/q 即键，其余进 cooked 读整行）；管道＝逐行。"""
     KEYS = ('y', 'n', 'e', 'i', 'q')
@@ -3144,7 +3181,7 @@ def _build_scenario(td: Path, clock_ts: float) -> Path:
     sess.append('session.opened', {'sid': format(int(clock_ts), 'x'), 'source': 'scripted'})
     sess.append('hypothesis.progress', {'note': OPEN_NOTE})
     seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda text: sess.append('hypothesis.progress', {'note': text}))
-    eng = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=td)
+    eng = Engine(sess, seat, lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=td)
     for line in ('链况', '想给聊天口加锚点工作台', 'a2', '锚点工作台 3a 形态写进铭牌（已核）', 'd1', 'i', '给新流补一条导出测试', '3 7', 'e', 'n', '', 'y', '链况'):
         eng.feed(line)
     sess.append('session.closed', {})
@@ -3268,7 +3305,7 @@ def selftest() -> int:
         _os.environ['SIH_CHAT_FILL_PYTHON'] = '/nonexistent/fill-python'
         try:
             seat = DecomposerSeat(make_seat('deep'), ScriptedDecomposer(), lambda text: sess.append('hypothesis.progress', {'note': text}), mids=(make_seat('llm', recordings_dir=Path(td) / 'rec7'),))
-            eng7 = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td))
+            eng7 = Engine(sess, seat, lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td))
 
             def _absent_notes() -> list[str]:
                 return [e['payload']['note'] for e in sess.events if e['type'] == 'hypothesis.progress' and '拆解席缺席' in e['payload'].get('note', '')]
@@ -3318,7 +3355,7 @@ def selftest() -> int:
         s3 = Session(led3, clock=lambda: CLOCK)
         s3.append('session.opened', {'sid': 'st', 'source': 'scripted'})
         s3.append('hypothesis.progress', {'note': OPEN_NOTE})
-        eng = Engine(s3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td) / 'states-root')
+        eng = Engine(s3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td) / 'states-root')
         path = [ui_state(s3.events)]
         eng.feed('新的意图')
         path.append(ui_state(s3.events))
@@ -3456,7 +3493,7 @@ def selftest() -> int:
         sess.append('session.opened', {'sid': 'sm', 'source': 'scripted'})
         sess.append('hypothesis.progress', {'note': OPEN_NOTE})
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
-        eng19 = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td))
+        eng19 = Engine(sess, seat, lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td))
         for line in ('想给聊天口加锚点工作台', '1 3', 'e', 'y'):
             drive(sess, seat, line, engine=eng19)
         evs = sess.events
@@ -3647,7 +3684,7 @@ def selftest() -> int:
         ev_test_bad = ex.check('test', 'stubs/test_bad.py')
         ev_doc = ex.check('doc', 'notes/d.md')
         ev_doc_empty = ex.check('doc', 'notes/empty.md')
-        rec('检查执法·τ 对应（code=py_compile；test=compile＋名带 test 真跑〔尾部进硬证〕；doc=存在非空）', ev_code['kind'] == 'check' and ev_code['verdict'] == 'pass' and ('py_compile' in ev_code['command']) and (ev_code['exit'] == 0) and (ev_not_run['command'].count('py_compile') == 1) and ('；' not in ev_not_run['command']) and (ev_test_ok['verdict'] == 'pass') and (ev_test_bad['verdict'] == 'fail') and (ev_test_bad['exit'] == 1) and ('AssertionError' in ev_test_bad['tail']) and (ev_doc['verdict'] == 'pass') and (ev_doc_empty['verdict'] == 'fail'))
+        rec('检查执法·τ 对应（code=py_compile；test=compile＋名带 test 真跑〔尾部进硬证〕；doc=内容检查〔非空＋无占位字样＋声明字段齐〕）', ev_code['kind'] == 'check' and ev_code['verdict'] == 'pass' and ('py_compile' in ev_code['command']) and (ev_code['exit'] == 0) and (ev_not_run['command'].count('py_compile') == 1) and ('；' not in ev_not_run['command']) and (ev_test_ok['verdict'] == 'pass') and (ev_test_bad['verdict'] == 'fail') and (ev_test_bad['exit'] == 1) and ('AssertionError' in ev_test_bad['tail']) and (ev_doc['verdict'] == 'pass') and (ev_doc_empty['verdict'] == 'fail'))
     with tempfile.TemporaryDirectory() as td:
         root = Path(td) / 'repo'
         root.mkdir()
@@ -3694,13 +3731,48 @@ def selftest() -> int:
             _plan1(sess)
             eng.feed('y')
             notes = [e['payload'].get('note', '') for e in sess.events if e['type'] == 'hypothesis.progress' and '干活人缺席' in e['payload'].get('note', '')]
+            esc = [e['payload'] for e in sess.events if e['type'] == 'escalate.surfaced']
+            degraded = [e['payload'] for e in sess.events if e['type'] == 'edit.proposed' and e['payload'].get('via') == 'scripted']
+            auto_bad = [e['type'] for e in sess.events if e['type'] in ('edit.executed', 'evidence.checked', 'verdict.auto', 'task.done')]
+            ok_abs = len(notes) == 1 and '端点未配置' in notes[0] and (wseat.absent_reason == '端点未配置') and esc and (esc[-1]['trigger'] == '软证落地') and ('降级未交付' in esc[-1]['detail']) and degraded and (auto_bad == []) and (ui_state(sess.events) == 'escalate-wait')
+            eng.feed('y')
             done = [e['payload'] for e in sess.events if e['type'] == 'task.done']
-            rec('干活人·缺席回退（无端点→剧本顶位·一行进流·任务照收＝probe 不瘫精神）', len(notes) == 1 and '端点未配置' in notes[0] and (wseat.absent_reason == '端点未配置') and done and (done[-1]['verdict'] == 'accept'))
+            rec('干活人·缺席回退（无端点→剧本顶位·一行进流·剧本占位降级不交付〔软证落地退人〕·人工 y 才 trace 收下）', ok_abs and done and (done[-1]['verdict'] == 'accept') and done[-1]['evidence'].startswith('trace:软证') and (ui_state(sess.events) == 'delivered'))
         finally:
             if _prev_off is None:
                 _os.environ.pop('SIH_EYE_OFFLINE', None)
             else:
                 _os.environ['SIH_EYE_OFFLINE'] = _prev_off
+    with tempfile.TemporaryDirectory() as td:
+        sess = Session(Path(td) / 'texc.ndjson', clock=lambda: CLOCK)
+        sess.append('session.opened', {'sid': 'texc', 'source': 'scripted'})
+        seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None)
+
+        def _timeout_transport(url, headers, payload, timeout):
+            raise TimeoutError('fixture：端点不回')
+        wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), policy_llm={'budget_calls': 4, 'budget_tokens': 8000, 'timeout_seconds': 1}, transport=_timeout_transport, recordings_dir=Path(td) / 'rec')
+        eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
+        _plan1(sess)
+        eng.feed('y')
+        notes = [e['payload'].get('note', '') for e in sess.events if e['type'] == 'hypothesis.progress' and '干活人缺席' in e['payload'].get('note', '')]
+        esc = [e['payload'] for e in sess.events if e['type'] == 'escalate.surfaced']
+        auto_bad = [e['type'] for e in sess.events if e['type'] in ('edit.executed', 'evidence.checked', 'verdict.auto', 'task.done')]
+        rec('超时如实·超时转缺席「端点不可达·超时/无返回」进播报＋剧本占位降级不交付（零自动收）', len(notes) == 1 and '超时/无返回' in notes[0] and '端点不可达' in notes[0] and esc and (esc[-1]['trigger'] == '软证落地') and ('降级未交付' in esc[-1]['detail']) and (auto_bad == []) and (ui_state(sess.events) == 'escalate-wait'), '；'.join(notes))
+
+        class _BareAbsentWorker:
+            """裸 worker（不经席位）：缺席直抛 ProposerAbsent（带 .detail）——考 resume 报错面。"""
+
+            def work(self, task, ctx):
+                err = cw.ProposerAbsent('端点不可达')
+                err.detail = '超时/无返回'
+                raise err
+        sess2 = Session(Path(td) / 'bare.ndjson', clock=lambda: CLOCK)
+        sess2.append('session.opened', {'sid': 'bare', 'source': 'scripted'})
+        errs2: list[str] = []
+        eng2 = Engine(sess2, seat, errs2.append, worker=_BareAbsentWorker(), root=Path(td))
+        _plan1(sess2)
+        eng2.feed('y')
+        rec('裸 worker 缺席·resume 报到错误面（干活调用缺席：端点不可达（超时/无返回）——未执行），不吞不误报业务校验、零 task.done', any(('干活调用缺席' in x and '超时/无返回' in x and '未执行' in x for x in errs2)) and (not any((e['type'] == 'task.done' for e in sess2.events))), '；'.join(errs2))
     with tempfile.TemporaryDirectory() as td:
         led = _build_scenario(Path(td), CLOCK)
         evs = Session(led).events
@@ -3986,7 +4058,7 @@ def selftest() -> int:
 
             def decompose(self, intent):
                 return [{'text': '原句复述检测', 'target': '', 'tau': 'code'}]
-        eng = Engine(sess, DecomposerSeat(_Dup(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t})), lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td), gate=gk)
+        eng = Engine(sess, DecomposerSeat(_Dup(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t})), lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td), gate=gk)
         eng.feed('意图句')
         ok54a = ui_state(sess.events) == 'anchor-edit' and anchor_workbench(sess.events)['anchors'] == [] and ([f['case'] for f in flagged_anchors(sess.events)] == ['树良构'])
         eng.anchor_op('add', text='手加一条可执行锚点')
@@ -4013,7 +4085,7 @@ def selftest() -> int:
         sess = Session(Path(td) / 'rescue.ndjson', clock=lambda: CLOCK)
         sess.append('session.opened', {'sid': 'rs', 'source': 'scripted'})
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
-        eng = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td))
+        eng = Engine(sess, seat, lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td))
         eng.feed('想给聊天口加锚点工作台')
         ok41a = [f['id'] for f in flagged_anchors(sess.events)] == ['a5'] and flagged_anchors(sess.events)[0]['case'] == 'r1'
         msg = eng.anchor_op('rescue', 'a5')
@@ -4069,7 +4141,7 @@ def selftest() -> int:
         sess.append('session.opened', {'sid': 'rp', 'source': 'scripted'})
         mem = ChatMemory(Path(td) / 'mem.toml', writable=True)
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
-        eng = Engine(sess, seat, lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td), memory=mem)
+        eng = Engine(sess, seat, lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td), memory=mem)
         for line in ('想给聊天口加锚点工作台', 'd1', 'd2', 'd3'):
             eng.feed(line)
         eng.anchor_op('rescue', 'a5')
@@ -4086,7 +4158,7 @@ def selftest() -> int:
         errs: list[str] = []
         sess = Session(Path(td) / 'g.ndjson', clock=lambda: CLOCK)
         _mkopen(sess)
-        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), errs.append, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td))
+        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), errs.append, worker=_fixture_worker_seat(lambda _t: None), root=Path(td))
         eng.feed('意图甲')
         s1 = ui_state(sess.events)
         eng.feed('')
@@ -4095,7 +4167,7 @@ def selftest() -> int:
         ok45a = eng.mode == 'guided' and s1 == 'anchor-edit' and (s2 == 'plan-review') and (ui_state(sess.events) == 'delivered')
         sess2 = Session(Path(td) / 's.ndjson', clock=lambda: CLOCK)
         _mkopen(sess2, 'semi')
-        eng2 = Engine(sess2, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td), mode='semi')
+        eng2 = Engine(sess2, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td), mode='semi')
         eng2.feed('意图乙')
         t1 = ui_state(sess2.events)
         eng2.feed('e')
@@ -4103,7 +4175,7 @@ def selftest() -> int:
         ok45b = t1 == 'anchor-edit' and ui_state(sess2.events) == 'delivered' and (conf['by'] == 'auto:semi')
         sess3 = Session(Path(td) / 'a.ndjson', clock=lambda: CLOCK)
         _mkopen(sess3, 'auto')
-        eng3 = Engine(sess3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td), mode='auto')
+        eng3 = Engine(sess3, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=Path(td), mode='auto')
         eng3.feed('意图丙')
         conf3 = next((e['payload'] for e in sess3.events if e['type'] == 'plan.confirmed'))
         ok45c = eng3.mode == 'auto' and ui_state(sess3.events) == 'delivered' and (conf3['by'] == 'auto')
@@ -4136,7 +4208,7 @@ def selftest() -> int:
         sess = Session(Path(td) / 'm.ndjson', clock=lambda: CLOCK)
         _mkopen(sess)
         errs = []
-        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), errs.append, worker=cw.make_worker_seat('scripted', lambda _t: None), root=Path(td))
+        eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), errs.append, worker=_fixture_worker_seat(lambda _t: None), root=Path(td))
         bad = eng.set_mode('vibe')
         r1 = eng.set_mode('auto')
         r2 = eng.set_mode('auto')
@@ -4162,7 +4234,7 @@ def selftest() -> int:
         def _auto_flow(led: Path, root: Path) -> None:
             sess = Session(led, clock=lambda: CLOCK)
             sess.append('session.opened', {'sid': 'au2', 'source': 'scripted', 'mode': 'auto'})
-            eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=cw.make_worker_seat('scripted', lambda _t: None), root=root, mode='auto')
+            eng = Engine(sess, DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: None), lambda _m: None, worker=_fixture_worker_seat(lambda _t: None), root=root, mode='auto')
             eng.feed('想给聊天口加锚点工作台')
             eng.feed('再来一件事')
         led1, led2 = (Path(td) / 'a1.ndjson', Path(td) / 'a2.ndjson')
@@ -4336,7 +4408,7 @@ def selftest() -> int:
         retries = [e for e in sess.events if e['type'] == 'retry.counted']
         done = [e['payload'] for e in sess.events if e['type'] == 'task.done']
         ok53b = evid and evid[-1].get('tau_corrected') == 'code→doc' and (evid[-1]['verdict'] == 'pass') and ('getsize' in evid[-1]['command']) and (not retries) and done and (done[-1]['verdict'] == 'accept') and (done[-1]['attempts'] == 1) and (root / '.chat-work' / 'tc' / 'docs' / 'usage.md').is_file()
-        rec('τ 纠偏·检查执法按扩展名族（code+.md→doc 非空检查一次过＋tau_corrected 留痕；config+.toml 对族无纠偏；无扩展名→doc；端到端零重试零退人）', ok53a and ok53b)
+        rec('τ 纠偏·检查执法按扩展名族（code+.md→doc 内容检查一次过＋tau_corrected 留痕；config+.toml 对族无纠偏；无扩展名→doc；端到端零重试零退人）', ok53a and ok53b)
     with tempfile.TemporaryDirectory() as td:
         led = Path(td) / 'wo.ndjson'
         sess = Session(led, clock=lambda: CLOCK)
@@ -4392,7 +4464,7 @@ def selftest() -> int:
         sess.append('session.opened', {'sid': 'life', 'source': 'scripted'})
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda text: sess.append('hypothesis.progress', {'note': text}))
         errs55: list[str] = []
-        eng = ChatEngine(sess, seat, errs55.append, worker=cw.make_worker_seat('scripted', lambda _t: None), root=td)
+        eng = ChatEngine(sess, seat, errs55.append, worker=_fixture_worker_seat(lambda _t: None), root=td)
         intent_text = '给聊天口接假设生命周期'
         _ie55p = Path(td) / 'intent-events.ndjson'
         _prev_ie55 = _os.environ.get('SIH_INTENT_EVENTS')
