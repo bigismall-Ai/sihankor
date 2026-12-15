@@ -272,24 +272,35 @@ def expand(root: Path, ref: str, start: int=1, end: int | None=None, *, store=No
     return result
 
 def search(root: Path, pattern: str, glob: str='*.py') -> dict:
-    """按正则搜索（非法正则退回字面子串）；`datarow\\(` 这类写法可命中。"""
+    """按正则搜索（非法正则退回字面子串）；`datarow\\(` 这类写法可命中。
+
+    返回面（RET-01／RET-02）：
+      * ``count``＝本次返回条数、``total``＝全部命中数、``truncated``＝``total > count``；
+      * ``form``＝``"regex"``／``"literal"``，``fallback``＝非法正则真退回字面即 ``True``；
+      * 每条命中带 ``sha16``＝该文件内容（UTF-8 文本）的指纹（一次读入、按行复用，不重复读盘）。
+    """
     root = Path(root).resolve()
+    form = 'regex'
+    fallback = False
     try:
         rx = re.compile(pattern)
     except re.error:
         rx = None
+        form, fallback = ('literal', True)
     hits = []
     for p in sorted(root.rglob(glob)):
         if not p.is_file() or '__pycache__' in p.parts or '.git' in p.parts:
             continue
         try:
-            lines = p.read_text(encoding='utf-8').splitlines()
+            text = p.read_text(encoding='utf-8')
         except UnicodeDecodeError:
             continue
-        for no, line in enumerate(lines, 1):
+        file_sha = sha16(text)
+        for no, line in enumerate(text.splitlines(), 1):
             if rx.search(line) if rx else pattern in line:
-                hits.append({'path': str(p.relative_to(root)), 'line': no, 'text': line.strip()})
-    return {'pattern': pattern, 'count': len(hits), 'matches': hits[:20]}
+                hits.append({'path': str(p.relative_to(root)), 'line': no, 'text': line.strip(), 'sha16': file_sha})
+    shown = hits[:20]
+    return {'pattern': pattern, 'form': form, 'fallback': fallback, 'count': len(shown), 'total': len(hits), 'truncated': len(hits) > len(shown), 'matches': shown}
 
 def glob_paths(root: Path, pattern: str, base: str='.', limit: int=GLOB_LIMIT_DEFAULT) -> dict:
     """按路径模式列文件，返回 `{paths:[{path,size,mtime}], truncated, ...}`。"""
@@ -327,9 +338,10 @@ def glob_paths(root: Path, pattern: str, base: str='.', limit: int=GLOB_LIMIT_DE
     except (OSError, ValueError) as exc:
         raise DeviceError(f'glob 失败：{exc}') from exc
     rows.sort(key=lambda row: row['path'])
-    truncated = len(rows) > cap
+    total = len(rows)
+    truncated = total > cap
     rows = rows[:cap]
-    return {'pattern': pat, 'base': str(base or '.'), 'paths': rows, 'count': len(rows), 'limit': cap, 'truncated': truncated}
+    return {'pattern': pat, 'base': str(base or '.'), 'paths': rows, 'count': len(rows), 'total': total, 'omitted': total - len(rows), 'limit': cap, 'truncated': truncated}
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """关掉自动重定向：由 webfetch 自己逐跳校验后再跟。"""
@@ -2110,7 +2122,12 @@ def _symbol_entries(root: Path, deadline: float) -> list[tuple[str, str, int, st
     return entries
 
 def symbol_search(root: Path, query: str, kind: str='def', k: int=20, path_prefix: str='') -> dict:
-    """按名字找定义／引用／调用点；返回 results（score 降序，前 k 条）。"""
+    """按名字找定义／引用／调用点；返回 results（score 降序，前 k 条）。
+
+    返回面：``count``＝返回条数、``total``＝总命中、``truncated``＝``total > count``；
+    每条结果带 ``line_text``（该行原文去首尾空白、截 200 字符；读不到即空串）与
+    ``sha16``（该文件内容指纹，同一文件只读一次）。
+    """
     root = Path(root).resolve()
     if not isinstance(query, str) or not query.strip():
         raise DeviceError('symbol_search 缺 query（不能为空）')
@@ -2139,6 +2156,21 @@ def symbol_search(root: Path, query: str, kind: str='def', k: int=20, path_prefi
     rows.sort(key=lambda row: (-row['score'], row['path'], row['lineno'], row['symbol']))
     truncated = len(rows) > cap
     results = rows[:cap]
+    file_views: dict[str, tuple[str, list[str]]] = {}
+    for row in results:
+        view = file_views.get(row['path'])
+        if view is None:
+            try:
+                text = (root / row['path']).read_text(encoding='utf-8')
+                view = (sha16(text), text.splitlines())
+            except (OSError, UnicodeDecodeError):
+                view = ('', [])
+            file_views[row['path']] = view
+        file_sha, lines = view
+        idx = int(row['lineno']) - 1
+        line = lines[idx].strip() if 0 <= idx < len(lines) else ''
+        row['line_text'] = line[:200]
+        row['sha16'] = file_sha
     return {'query': q, 'kind': kind_name, 'results': results, 'count': len(results), 'total': len(rows), 'truncated': truncated}
 MEMORY_SCOPES = ('agent', 'project', 'user')
 MEMORY_ACTIONS = ('read', 'append', 'edit', 'forget', 'stats', 'compact', 'verify', 'quarantine_list', 'promote')
