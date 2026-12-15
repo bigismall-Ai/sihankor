@@ -2,3 +2,8 @@ index.sqlite
 index.sqlite-*
 .emit-lock
 *.tmp
+
+# 仓务卫生 H1（2026-12-15）：活页账运行数据（页与冻结归档）生成面不入 git；
+# 2 个种子页已跟踪保持跟踪不变；H0 已有检出外备份与逐页 sha256 钉死值。
+pages/
+archive/

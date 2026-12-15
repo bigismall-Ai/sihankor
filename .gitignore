@@ -1,6 +1,9 @@
 __pycache__/
 .DS_Store
 rust/**/target/
+# 仓务卫生 H1（2026-12-15）：Rust 内核构建产物落位（与 rust/**/target/ 同口径，生成器产出不入 git）
+engine/kernel/target/
+
 drafts/
 
 eye-onnx.local.toml
