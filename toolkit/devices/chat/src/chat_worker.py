@@ -3,15 +3,17 @@
 触发面才退人审阅。3a 的 task.staged T 位由本件消费（锚点工作台确认计划即起循环）。
 
 两件设备：
-  Worker（干活人）——上下文自动抽取（落点文件全文≤2000 行截断记档／无落点＝任务句＋
-    同 τ 前序产出摘要＋任务句探针／**前序已成功（task.done=accept）任务落点文件全文**
-    ——跨 τ、按任务号升序、每份带来源标注一行，总量沿用 MAX_CTX_LINES 上限截断记档，
-    只读 root 内相对路径＝R42-W21 D1；E2 批：前序任务 edit.proposed 的自述（note）进
-    上下文〔>1000 字符截断〕，code 族真跑的 run_stdout 也进下游上下文；E3 批：拼文
-    超 MAX_CTX_CHARS(20000) 字符即确定性头尾截断（中段省略记数、truncated 旗）＋
-    干活调用（LlmWorker：LlmProposer 同款底座——端点三级解析 env→本机暗格→政策
-    缺省、缺席闭集五值、curl 子进程传输、录音面 generated/model/proposal-recordings/
-    续用、预算自守 budget_calls/budget_tokens 先例；超时/无返回如实进缺席播报 .detail）
+  Worker（干活人）——上下文自动抽取（R45-W35 起走法源 context-first 真装配：候选小节
+    交 runtime/sihruntime/context 与 context_assembler，按 core/law/context-kinds.toml
+    的种类／双闸预算／逐出 why 闭集求值；超生效上限转指针卡（ref＋preview），超大材料
+    切候选段由装配器真实保留/逐出并留痕——不再有本地行/字符硬截断）。接入种类：
+    charter／project-rule／tool-def／task／tool-result（落点、探针、**前序已成功
+    task.done=accept 落点全文**跨 τ 按任务号升序）／history（前序摘要、note、run_stdout、
+    已否案）／verify-result／memory／session-legacy；只读 root 内相对路径＝R42-W21 D1。
+    E2：note 与 code 族 run_stdout 进下游上下文（预算内逐字可见，不够才指针/逐出）；
+    E3：超时/无返回如实进缺席播报 .detail。干活调用（LlmWorker：LlmProposer 同款底座
+    ——端点三级解析 env→本机暗格→政策缺省、缺席闭集五值、curl 子进程传输、录音面
+    generated/model/proposal-recordings/续用、预算自守 budget_calls/budget_tokens 先例）
     ＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞；E4 批：其
     via=scripted 占位产出只降级不交付——软证落地退人，不进自动 verdict）。
   Executor（执行器，安全优先）——工作区隔离缺省（文件写 .chat-work/<sid>/、检查在
@@ -56,6 +58,7 @@ from __future__ import annotations
 import desk_wake as _wake
 import datetime as _dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -70,8 +73,9 @@ RECORDINGS_DIR = cp.RECORDINGS_DIR
 ProposerAbsent = cp.ProposerAbsent  # 干活人缺席闭集＝提案员同款五值（照抄不复立）
 
 WORKER_HEADER = "chat-worker"
-MAX_CTX_LINES = 2000                # 上下文截断线：≤2000 行，超出截断记档
-MAX_CTX_CHARS = 20000               # 上下文字符上限（E3）：超限头尾截断（中段省略记数）
+CTX_AGENT_ID = "chat-worker"
+CTX_WORKER_TOOLS = ("read_file", "write_file", "expand")   # PLATES 里真实存在的能力
+CTX_SEGMENT_CHARS = 6000            # 超大材料切候选段的段长（非预算判据；留/逐由装配器按法源判）
 RETRY_MAX = 2                       # 机械红重试上限（首试之外再试 2 次）
 QUARANTINE_HOURS = 72               # 隔离期限（ANC-05 带复核与期限；照 @1 卡先例 72h）
 CHECK_TIMEOUT = 60                  # 可跑测试文件超时（秒）
@@ -226,6 +230,101 @@ def _ts(iso: str) -> float:
 
 
 # ─────────────────────────────────────────────────────────────────────────
+# 法源上下文装配机器（R45-W35）：只借 runtime/sihruntime/context 的装载与装配面，
+# 种类注册表、双闸预算、逐出 why 闭集与指针逻辑一律读法源；本件零私设判据。
+# ─────────────────────────────────────────────────────────────────────────
+_CTX_MODULE = None
+_CTX_DEFAULT_KINDS = None
+_CTX_DEFAULT_ASSEMBLER = None
+_CTX_ENV_KEY = None
+
+
+def _ctx_module():
+    """惰性加载 sihruntime.context；env 指向改变即重置其装载缓存（测试可指缺件）。"""
+    global _CTX_MODULE, _CTX_DEFAULT_KINDS, _CTX_DEFAULT_ASSEMBLER, _CTX_ENV_KEY
+    if _CTX_MODULE is None:
+        import sihruntime.context as mod
+        _CTX_MODULE = mod
+        # 缺省位按仓内相对位取（env 只作显式覆盖；缺件即拒载，不留兜底）
+        _CTX_DEFAULT_KINDS = Path(_wake.path_join("core_law", "context-kinds.toml"))
+        _CTX_DEFAULT_ASSEMBLER = Path(_wake.path("file_py_context_assembler_py"))
+        _CTX_ENV_KEY = (_CTX_DEFAULT_KINDS, _CTX_DEFAULT_ASSEMBLER)
+    mod = _CTX_MODULE
+    key = (os.environ.get("SIH_CONTEXT_KINDS"), os.environ.get("SIH_CONTEXT_ASSEMBLER"))
+    want_kinds = Path(key[0]) if key[0] else _CTX_DEFAULT_KINDS
+    want_module = Path(key[1]) if key[1] else _CTX_DEFAULT_ASSEMBLER
+    if key != _CTX_ENV_KEY or want_kinds != mod.KINDS or want_module != mod.LAW_MODULE:
+        mod.KINDS = want_kinds
+        mod.LAW_MODULE = want_module
+        mod._MOD = None
+        mod._REG = None
+        mod._REG_MTIME = None
+        _CTX_ENV_KEY = key
+    return mod
+
+
+class _ArtifactSink:
+    """会话物件库写入面（只写程序化内容；规范形＋sha16 文件名由本件求值）。
+
+    装配器解析指针时按库根 inode 账自动登记（`_resolve_ref(register=True)`），本件
+    不另立登记规则；同名物件内容不符即拒（CTX-16：库已损坏或物件被换过）。
+    """
+
+    def __init__(self, root: Path):
+        self.root = Path(root)
+        self.root.mkdir(parents=True, exist_ok=True)
+
+    def put(self, obj) -> str:
+        body = json.dumps(obj, ensure_ascii=False, sort_keys=True)
+        digest = cp.sha16(body)
+        path = self.root / f"{digest}.json"
+        if path.is_file():
+            if path.read_text(encoding="utf-8", errors="replace") != body:
+                raise WorkerError(f"上下文物件库同名物件内容不符：{digest}（CTX-16）")
+            return digest
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text(body, encoding="utf-8")
+        os.replace(tmp, path)
+        return digest
+
+
+def _ctx_error(exc: Exception) -> WorkerError:
+    """底层拒装 → WorkerError：保留原始 CTX 编号；没写编号的按拒因归类补既有编号。"""
+    msg = str(exc)
+    if "CTX-" in msg:
+        return WorkerError(f"上下文装配失败：{msg}")
+    low = msg.lower()
+    if any(k in low for k in ("单元", "指针", "ref", "pointer")):
+        code = "CTX-16"
+    elif any(k in low for k in ("注册表", "种类", "kind", "未在声明")):
+        code = "CTX-15"
+    elif any(k in low for k in ("预算", "份额", "budget", "over-share", "over-total")):
+        code = "CTX-02"
+    else:
+        code = "CTX-02"
+    return WorkerError(f"上下文装配失败（{code}）：{msg}")
+
+
+def _ascii_id(raw, *, prefix: str) -> str:
+    """规范 id 片段（CTX-04：只许 ASCII）；中文等非白名单字符压成 '_'，空则给兜底。"""
+    out = re.sub(r"[^A-Za-z0-9._:#-]+", "_", str(raw or "")).strip("_")
+    return out or prefix
+
+
+def _ctx_budget(explicit: int | None) -> int:
+    """本轮上下文预算：显式值优先；缺省现读法源预算册 [agent.writer].context_tokens。"""
+    budget = explicit
+    if budget is None:
+        try:
+            budget = int(budget_policy.agent_budget("writer")["context_tokens"])
+        except Exception as exc:                     # noqa: BLE001 — 预算册缺件即拒载
+            raise WorkerError(f"上下文预算取不到（CTX-02）：{exc}") from exc
+    if isinstance(budget, bool) or not isinstance(budget, int) or budget <= 0:
+        raise WorkerError(f"上下文预算非法（CTX-02）：{budget!r}（须正整数）")
+    return budget
+
+
+# ─────────────────────────────────────────────────────────────────────────
 # 写白名单：路径机械查（触发①受保护面的执法面）
 # ─────────────────────────────────────────────────────────────────────────
 def whitelist_problem(path: str) -> str | None:
@@ -251,15 +350,6 @@ def whitelist_problem(path: str) -> str | None:
 # ─────────────────────────────────────────────────────────────────────────
 # 上下文自动抽取（规格④）：落点文件全文／无落点＝任务句＋同 τ 前序产出＋探针
 # ─────────────────────────────────────────────────────────────────────────
-def _read_capped(path: Path) -> tuple[str, bool, int]:
-    """读文件全文，超 MAX_CTX_LINES 行截断（截断记档返回：截文＋截断旗＋源文件行数）。"""
-    text = path.read_text(encoding="utf-8", errors="replace")
-    lines = text.splitlines()
-    if len(lines) <= MAX_CTX_LINES:
-        return text, False, len(lines)
-    return "\n".join(lines[:MAX_CTX_LINES]) + "\n…（截断）", True, len(lines)
-
-
 def _ctx_rel(path: str) -> str:
     """上下文读入路径安全面（D1/D2）：只认 root 内相对路径——空／绝对路径／盘符／越级
     （..）一律拒（返回空串＝不可读入，调用方如实跳过）。"""
@@ -306,159 +396,451 @@ def _last_check_payload(events: list, no: int) -> dict | None:
     return None
 
 
+def _text_chunks(text: str, size: int) -> list[str]:
+    """按字符切候选段（切片不是预算判据；留/逐由法源装配器判）。"""
+    size = max(1, int(size))
+    return [text[i:i + size] for i in range(0, len(text), size)]
+
+
+def _material_sections(text: str, *, id_prefix: str, source: str, label: str,
+                       sink: "_ArtifactSink", cm) -> list[dict]:
+    """一份材料 → 候选小节：整份指针卡（# 排序在前）＋超大材料的候选段。
+
+    整份小节正文＝规范 JSON 文本（filtered_from 指同一物件库原文，CTX-05 逐字子集）；
+    超生效上限时由装配器按法源转指针卡（ref＋preview，kind 不换装）。候选段只是把
+    超大材料切成「可能进热面」的段，让装配器真实保留/逐出并留痕——本件不自算预算。
+    """
+    full = f"{label}\n{text}" if label else text
+    digest = sink.put(full)
+    ref = f"artifact:{digest}.json"
+    sections: list[dict] = [{
+        "id": f"{id_prefix}#{digest[:8]}", "kind": "tool-result",
+        "tokens": cm.section_tokens(json.dumps(full, ensure_ascii=False), source, "task"),
+        "source": source, "serves": "task",
+        "content": json.dumps(full, ensure_ascii=False),
+        "version": cp.sha16(full), "ref": ref, "filtered_from": ref}]
+    if len(full) > CTX_SEGMENT_CHARS:
+        for i, chunk in enumerate(_text_chunks(full, CTX_SEGMENT_CHARS)):
+            cdigest = sink.put(chunk)
+            cref = f"artifact:{cdigest}.json"
+            sections.append({
+                "id": f"{id_prefix}.{i:02d}.{cdigest[:8]}", "kind": "tool-result",
+                "tokens": cm.section_tokens(json.dumps(chunk, ensure_ascii=False),
+                                            source, "task"),
+                "source": source, "serves": "task",
+                "content": json.dumps(chunk, ensure_ascii=False),
+                "version": cp.sha16(chunk), "ref": cref, "filtered_from": cref})
+    return sections
+
+
+def _rule_sections(constraints: list[dict], cm) -> list[dict]:
+    """计划边后置条款/约束 → project-rule 小节（id 规范成 ASCII，重复即补序号）。"""
+    out: list[dict] = []
+    seen: set[str] = set()
+    for i, row in enumerate(constraints):
+        if not isinstance(row, dict):
+            continue
+        text = str(row.get("text") or "").strip()
+        if not text:
+            continue
+        cid = _ascii_id(row.get("id") or f"r{i}", prefix=f"r{i}")
+        while cid in seen:
+            cid = f"{cid}_{i}"
+        seen.add(cid)
+        out.append({"id": f"rule:{cid}", "kind": "project-rule",
+                    "tokens": cm.section_tokens(text, "plan.toml"),
+                    "source": "plan.toml", "content": text,
+                    "version": cp.sha16(text)})
+    return out
+
+
+def _fallback_rule_section(cm) -> dict:
+    """无计划边时的既有 worker 规矩（从 WORKER_PROMPT_HEAD 摘录，保证种类真接线）。"""
+    text = ("# 干活工人规矩\n"
+            "· 路径须在写白名单内（相对路径、不得越级；不进 tests/ core/law/ "
+            "generated/ .chat-work/ 保护面）\n"
+            "· 已否提案不得复用；上下文给了落点文件就基于它改")
+    return {"id": "rule:worker-baseline", "kind": "project-rule",
+            "tokens": cm.section_tokens(text, "plan.toml"),
+            "source": "plan.toml", "content": text, "version": cp.sha16(text)}
+
+
+def _hist_note_line(lines: list[str], refs: list[str], events: list, t: dict,
+                    sink: "_ArtifactSink") -> None:
+    """前序自述行（>1000 字截为摘要，不丢原文 ref）；无 note 时摘要行自存一份 ref。"""
+    prop = next((e["payload"] for e in events
+                 if e["type"] == "edit.proposed"
+                 and e["payload"].get("task") == t["no"]), None)
+    note = str((prop or {}).get("note") or "").strip()
+    if note:
+        lines.append(f"· 自述：{note[:1000]}{'…' if len(note) > 1000 else ''}")
+        refs.append(f"artifact:{sink.put(note)}.json")
+    else:
+        refs.append(f"artifact:{sink.put(lines[-1])}.json")
+
+
+def _history_section(lines: list[str], refs: list[str], *, section_id: str,
+                     sink: "_ArtifactSink", cm) -> dict | None:
+    """历史摘要小节（summary 类：refs 必须可解；无外部 refs 时把摘要自存一份）。"""
+    text = "\n".join(x for x in lines if str(x).strip())
+    if not text.strip():
+        return None
+    if not refs:
+        refs = [f"artifact:{sink.put(text)}.json"]
+    return {"id": section_id, "kind": "history",
+            "tokens": cm.section_tokens(text, "ledger"),
+            "source": "ledger", "content": text, "refs": list(refs),
+            "version": cp.sha16(text)}
+
+
+def _verify_result_text(events: list, no: int) -> str | None:
+    """最近一条 evidence.checked → 验收结果正文（优先本任务，其次前序任务）。"""
+    ev = _last_check_payload(events, no)
+    if ev is None:
+        for e in reversed(events):
+            if e["type"] == "evidence.checked":
+                ev = e["payload"]
+                break
+    if ev is None:
+        return None
+    lines = [f"# 验收结果 T{ev.get('task')} 第 {ev.get('attempt')} 试"
+             f"（{ev.get('kind', 'check')}·{ev.get('verdict', '—')}）",
+             f"命令：{ev.get('command', '—')}",
+             f"退出码：{ev.get('exit', '—')}",
+             "输出尾部：", str(ev.get("tail") or "")]
+    if ev.get("run_command"):
+        lines += [f"运行命令：{ev.get('run_command')}",
+                  f"运行退出：{ev.get('run_exit', '—')}",
+                  "运行输出：", str(ev.get("run_stdout") or "")]
+    return "\n".join(lines)
+
+
+def _memory_rows(memory_entries) -> list[dict]:
+    """聊天记忆条目归一：list／ChatMemory.history 两形都收。"""
+    if memory_entries is None:
+        return []
+    if isinstance(memory_entries, (list, tuple)):
+        return [x for x in memory_entries if isinstance(x, dict)]
+    rows = getattr(memory_entries, "history", None)
+    return [x for x in (rows or []) if isinstance(x, dict)]
+
+
+def _match_tokens(text: str) -> set[str]:
+    """任务/记忆匹配词面：ASCII 标识符（≥3 字）＋CJK 相邻二字。"""
+    low = str(text or "").lower()
+    out = set(re.findall(r"[a-z0-9_]{3,}", low))
+    cjk = "".join(ch for ch in str(text or "") if "\u4e00" <= ch <= "\u9fff")
+    out.update(cjk[i:i + 2] for i in range(len(cjk) - 1))
+    return out
+
+
+def _memory_hit(query: str, entry: dict) -> bool:
+    """按任务词检索/匹配：落点同名或词面命中才出节（无命中不出节）。"""
+    text = str(entry.get("text") or "")
+    target = str(entry.get("target") or "")
+    if target and target in str(query or ""):
+        return True
+    q = _match_tokens(query)
+    e = _match_tokens(text) | _match_tokens(target)
+    common = q & e
+    ascii_hits = [t for t in common if t.isascii()]
+    cjk_hits = [t for t in common if not t.isascii()]
+    return bool(ascii_hits) or len(cjk_hits) >= 2
+
+
+def _memory_sections(memory_entries, task: dict, cm) -> list[dict]:
+    """命中的聊天记忆 → kind=memory、match=hit（id 用 ASCII 规范形 memory:<sha16>）。"""
+    query = str(task.get("text") or "")
+    out: list[dict] = []
+    for entry in _memory_rows(memory_entries):
+        if not _memory_hit(query, entry):
+            continue
+        text = str(entry.get("text") or "").strip()
+        if not text:
+            continue
+        content = f"记忆命中：{text}"
+        if str(entry.get("target") or "").strip():
+            content += f"（落点 {entry['target']}）"
+        if str(entry.get("verdict") or "").strip():
+            content += f"（裁决 {entry['verdict']}）"
+        digest = cp.sha16(content)
+        out.append({"id": f"memory:{digest}", "kind": "memory",
+                    "tokens": cm.section_tokens(content, "memory", "task"),
+                    "source": "memory", "serves": "task", "content": content,
+                    "match": "hit", "query": query[:400], "version": digest})
+    return out
+
+
+def _render_cards(cards: list[dict]) -> str:
+    """装配结果 → 模型可见正文：入选小节逐节渲染（指针卡给 ref＋preview）。
+
+    verify-result／tool-result 的 inline 正文是规范 JSON 文本（物件库原文），
+    这里解码回纯文本交给模型；指针卡的 preview 照卡面（逐字出自 ref 原文）。
+    被逐出的正文不进本串。
+    """
+    parts: list[str] = []
+    for card in cards:
+        if card.get("mode") == "pointer":
+            txt = "\n".join(x for x in (str(card.get("ref") or ""),
+                                        str(card.get("preview") or "")) if x)
+        else:
+            txt = str(card.get("content") or "")
+            if card.get("kind") in ("tool-result", "verify-result"):
+                try:
+                    obj = json.loads(txt)
+                except (TypeError, json.JSONDecodeError):
+                    obj = txt
+                if isinstance(obj, str):
+                    txt = obj
+        if txt.strip():
+            parts.append(txt)
+    return "\n".join(parts)
+
+
 def assemble_context(task: dict, *, events: list, plan: dict | None,
                      rejected_cases: list, root: Path = ROOT,
-                     out_root: Path | None = None) -> dict:
-    """机械拼上下文（零 LLM）：落点文件在场→全文（≤2000 行截断记档）；无落点→任务句＋
-    同 τ 前序任务产出摘要＋任务句提到的仓内现存文件（探针）；另**前序已成功（task.done
-    verdict=accept）任务落点文件全文**（R42-W21 D1：跨 τ、按任务号升序、每份带来源标注
-    一行；总量沿用 MAX_CTX_LINES 上限截断记档；落点不在场／读不了如实跳过不炸；只读
-    root 内相对路径——绝对路径与 .. 一律拒）。out_root＝前序产出实际落地根（隔离面＝
-    工作区镜像，--live＝真仓；缺省＝root——读面仍限 root 内）。另附已否案清单（词册
-    种子案＋本会话机械红退案）与边契约后置条款（ANC-02 边必带 post——本任务作为边尾的
-    后置义务进上下文）。返回量面（行/字符/截断/指纹/上下文源路径/前序产出读数）。"""
+                     out_root: Path | None = None, budget: int | None = None,
+                     memory_entries=None, memory=None, session_legacy: dict | None = None,
+                     artifacts_dir: Path | None = None) -> dict:
+    """机械装配上下文（零 LLM）：一切判据走法源 context-kinds／context-slots。
+
+    候选小节交给 runtime/sihruntime/context 的 registry()／_assembler()，由
+    context_assembler.assemble() 按法源求值：种类闭集、min(单元, 份额×预算) 双闸、
+    超限转指针卡（ref＋preview）、逐出 why 闭集留痕。本件不再有行/字符硬截断，
+    也不自算预算；拒装（CTX-xx）一律抛 WorkerError（保留原始编号），绝不静默返回
+    空上下文或兜底手拼。
+
+    接入的候选种类：charter（WORKER_PROMPT_HEAD）／project-rule（计划边后置条款或
+    worker 基线规矩）／tool-def（PLATES 里真实存在的工具）／task／tool-result（落点、
+    探针、前序产出全文；超大材料切候选段）／history（前序摘要、note、脚本 stdout、
+    已否案）／verify-result（最近 evidence.checked）／memory（聊天记忆命中）／
+    session-legacy（park 遗产，有料才出节）。
+
+    返回旧调用方仍用的键（source/lines/chars/truncated/sha/text/original/source_path/
+    prior_paths/prior_truncated…），并带本轮 kinds／tokens／budget／dropped。
+    """
     root = Path(root)
     out_root = Path(out_root) if out_root is not None else root
-    target = str(task.get("target", "") or "").strip()
-    body: list[str] = [f"# 任务 T{task['no']}（τ={task['tau']}，锚 {task['anchor']}）",
-                       task["text"]]
-    original: str | None = None
-    source, truncated, nlines = "no-target", False, 0
-    source_path = ""                                  # 本任务上下文读入的源文件（D2 判据面）
-    prior_paths: list[str] = []
-    prior_truncated = False
-    done_ok = {p["task"] for e in events if e["type"] == "task.done"
-               for p in [e["payload"]] if p.get("verdict") == "accept"}
-    if target and (root / target).is_file():
-        original, truncated, nlines = _read_capped(root / target)
-        nlines = min(nlines, MAX_CTX_LINES)          # 载入面行数（截断记档：truncated 旗）
-        source = "target-file"
-        source_path = _ctx_rel(target)
-        body.append(f"# 落点文件 {target} 全文{'（超 2000 行截断）' if truncated else ''}")
-        body.append(original)
-    else:
-        if target:
-            body.append(f"# 落点 {target} 不在场（新建文件面）")
-        for m in re.findall(r"[A-Za-z0-9_./-]+\.[A-Za-z0-9]+", task["text"]):
-            if ".." in m or m.startswith("/"):
-                continue
-            if (root / m).is_file():
-                probe, ptrunc, plines = _read_capped(root / m)
-                original, truncated, nlines = probe, ptrunc, min(plines, MAX_CTX_LINES)
-                source = "text-probe"
-                source_path = _ctx_rel(m)
-                body.append(f"# 任务句提到文件 {m} 全文{'（超 2000 行截断）' if ptrunc else ''}")
-                body.append(probe)
-                break
+    budget = _ctx_budget(budget)
+    mem = memory_entries if memory_entries is not None else memory
+    artdir = Path(artifacts_dir) if artifacts_dir is not None else out_root / ".ctx-artifacts"
+    sink = _ArtifactSink(artdir)
+    try:
+        cm = _ctx_module()
+        reg = cm.registry()
+        mod = cm._assembler()
+        sections: list[dict] = []
+
+        # charter：chat worker 章程（actor id 固定）
+        charter = WORKER_PROMPT_HEAD
+        sections.append({"id": f"charter:{CTX_AGENT_ID}", "kind": "charter",
+                         "tokens": cm.section_tokens(charter, "agents.toml"),
+                         "source": "agents.toml", "content": charter,
+                         "version": cp.sha16(charter)})
+
+        # project-rule：计划边后置条款／计划约束；无料时装 worker 基线规矩
+        constraints: list[dict] = []
         if plan:
-            prior = [t for t in plan.get("tasks", [])
-                     if t["tau"] == task["tau"] and t["no"] < task["no"]
-                     and t["no"] in done_ok]
-            if prior:
-                body.append("# 同 τ 前序任务产出（摘要）")
-                for t in prior:
-                    prop = next((e["payload"] for e in events
-                                 if e["type"] == "edit.proposed"
-                                 and e["payload"].get("task") == t["no"]), None)
-                    body.append(f"· T{t['no']} {t['text']}（落点 {prop.get('path') if prop else '—'}）")
-                    note = str((prop or {}).get("note") or "").strip()      # E2 前序自述进上下文
-                    if note:
-                        body.append(f"· 自述：{note[:1000]}{'…' if len(note) > 1000 else ''}")
-    if plan:
-        priors = sorted((t for t in plan.get("tasks", [])
-                         if t["no"] < task["no"] and t["no"] in done_ok),
-                        key=lambda t: t["no"])
-        if priors:
-            body.append("# 前序已成功任务产出（全文·跨 τ·按任务号升序）")
-            budget = MAX_CTX_LINES                   # 前序产出总量上限（与既有上限同线）
-            for t in priors:
-                rel = _ctx_rel(_last_proposal_path(events, t["no"])
-                               or str(t.get("target", "") or ""))
-                body.append(f"· 来源 T{t['no']}「{t['text']}」落点 {rel or '—'}")
-                budget -= 1
-                prop = next((e["payload"] for e in events
-                             if e["type"] == "edit.proposed"
-                             and e["payload"].get("task") == t["no"]), None)
-                note = str((prop or {}).get("note") or "").strip()          # E2 前序自述
-                if note:
-                    body.append(f"· 自述：{note[:1000]}{'…' if len(note) > 1000 else ''}")
-                    budget -= 1
-                if not rel:
-                    body.append("（落点路径不可读入〔绝对路径/越级〕——跳过）")
+            for i, edge in enumerate(plan.get("edges") or []):
+                if not isinstance(edge, dict) or edge.get("to") != task["no"]:
                     continue
-                f = _ctx_file(root, out_root, rel) or _ctx_file(root, root, rel)
-                if f is None:
-                    body.append("（落点文件不在场或越 root——跳过）")
+                post = str(edge.get("post") or "").strip()
+                if post:
+                    constraints.append({"id": f"edge-{i}-post", "text": post})
+            for j, row in enumerate(plan.get("constraints") or []):
+                if isinstance(row, dict) and str(row.get("text") or "").strip():
+                    constraints.append({"id": str(row.get("id") or f"constraint-{j}"),
+                                        "text": str(row["text"]).strip()})
+        rules = _rule_sections(constraints, cm)
+        sections.extend(rules or [_fallback_rule_section(cm)])
+
+        # task：任务正文（超限由 task_section 转指针卡，不走旧行截断）
+        task_text = (f"# 任务 T{task['no']}（τ={task['tau']}，锚 {task['anchor']}）\n"
+                     f"{task['text']}")
+        sections.append(cm.task_section(task_text, store=sink, reg=reg, budget=budget))
+
+        # tool-def：PLATES 里真实存在且相关的能力
+        for name in CTX_WORKER_TOOLS:
+            plate = cm.PLATES.get(name)
+            if plate is None:
+                continue
+            text = f"{name}｜{plate['sig']}｜{plate['spec']}"
+            sections.append({"id": f"tool-def:{name}", "kind": "tool-def",
+                             "tokens": cm.section_tokens(text, "devices.PLATES"),
+                             "source": "devices.PLATES", "content": text,
+                             "match": "hit", "query": f"charter:{CTX_AGENT_ID}",
+                             "version": cp.sha16(text)})
+
+        # 落点／探针材料（full 不截断；超限由装配器转指针/逐出候选段）
+        target = str(task.get("target", "") or "").strip()
+        original: str | None = None
+        source, source_path = "no-target", ""
+        if target and (root / target).is_file():
+            original = (root / target).read_text(encoding="utf-8", errors="replace")
+            source, source_path = "target-file", _ctx_rel(target)
+            sections.extend(_material_sections(
+                original, id_prefix="tool:target", source="chat_worker:target-file",
+                label=f"# 落点文件 {target} 全文", sink=sink, cm=cm))
+        else:
+            for m in re.findall(r"[A-Za-z0-9_./-]+\.[A-Za-z0-9]+", task["text"]):
+                if ".." in m or m.startswith("/"):
                     continue
-                if budget <= 0:
-                    body.append(f"（前序产出上下文已达 {MAX_CTX_LINES} 行上限——"
-                                "后续前序产出未贴）")
+                if (root / m).is_file():
+                    original = (root / m).read_text(encoding="utf-8", errors="replace")
+                    source, source_path = "text-probe", _ctx_rel(m)
+                    sections.extend(_material_sections(
+                        original, id_prefix="tool:probe",
+                        source="chat_worker:text-probe",
+                        label=f"# 任务句提到文件 {m} 全文", sink=sink, cm=cm))
                     break
-                try:
-                    chunk, trunc, _n = _read_capped(f)
-                except OSError:
-                    body.append("（落点文件读不了——跳过）")
-                    continue
-                lines = chunk.splitlines()
-                if len(lines) > budget:
-                    chunk = "\n".join(lines[:budget]) + "\n…（截断）"
-                    trunc = True
-                budget -= min(len(lines), budget)
-                prior_truncated = prior_truncated or trunc
-                body.append(chunk)
-                prior_paths.append(rel)
-                ev = _last_check_payload(events, t["no"])                   # E2 脚本 stdout
-                if ev is not None and ev.get("run_command"):
-                    body.append(f"# 前序脚本运行输出（T{t['no']}，"
-                                f"exit={ev.get('run_exit', '—')}）")
-                    budget -= 1
-                    run_out = str(ev.get("run_stdout") or "").strip()
-                    out_lines = (run_out or "（无 stdout）").splitlines()
-                    if budget <= 0:
-                        body.append(f"（前序运行输出上下文已达 {MAX_CTX_LINES} 行上限——未贴）")
-                        prior_truncated = True
-                        continue
-                    if len(out_lines) > budget:
-                        out_lines = out_lines[:budget]
-                        prior_truncated = True
-                    budget -= len(out_lines)
-                    body.append("\n".join(out_lines))
-        posts = [e["post"] for e in plan.get("edges", []) if e.get("to") == task["no"]]
-        if posts:
-            body.append("# 边契约后置条款（ANC-02）")
-            body.extend(f"· {p}" for p in posts)
-    body.append("# 已否案（不得复用）")
-    for c in rejected_cases:
-        body.append(f"·「{c['text']}」——{c['why']}")
-    for e in events:
-        if e["type"] == "verdict.auto" and e["payload"].get("verdict") == "reject":
+
+        # 前序已成功任务落点全文（跨 τ、按任务号升序、只读 root 内相对路径）
+        done_ok = {p["task"] for e in events if e["type"] == "task.done"
+                   for p in [e["payload"]] if p.get("verdict") == "accept"}
+        prior_paths: list[str] = []
+        prior_ids: list[str] = []
+        prior_files: dict[int, str] = {}
+        prior_read: dict[int, bool] = {}
+        priors: list[dict] = []
+        if plan:
+            priors = sorted((t for t in plan.get("tasks", [])
+                             if t["no"] < task["no"] and t["no"] in done_ok),
+                            key=lambda t: t["no"])
+        for t in priors:
+            rel = _ctx_rel(_last_proposal_path(events, t["no"])
+                           or str(t.get("target", "") or ""))
+            prior_files[t["no"]] = rel
+            prior_read[t["no"]] = False
+            if not rel:
+                continue
+            f = _ctx_file(root, out_root, rel) or _ctx_file(root, root, rel)
+            if f is None:
+                continue
+            try:
+                body = f.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            prior_read[t["no"]] = True
+            prior_paths.append(rel)
+            secs = _material_sections(
+                body, id_prefix=f"tool:prior.T{t['no']}",
+                source="chat_worker:prior-output",
+                label=f"# 来源 T{t['no']}「{t['text']}」落点 {rel}", sink=sink, cm=cm)
+            sections.extend(secs)
+            prior_ids.extend(s["id"] for s in secs)
+
+        # history：前序摘要／note／脚本 stdout；已否案单独一节（不抢摘要预算）
+        hist_lines: list[str] = []
+        hist_refs: list[str] = []
+        same_tau = [t for t in priors if t["tau"] == task["tau"]]
+        cross_tau = [t for t in priors if t["tau"] != task["tau"]]
+        for t in same_tau:
+            if not hist_lines:
+                hist_lines.append("# 同 τ 前序任务产出（摘要）")
+            rel = prior_files.get(t["no"], "")
+            hist_lines.append(f"· T{t['no']} {t['text']}（落点 {rel or '—'}）")
+            _hist_note_line(hist_lines, hist_refs, events, t, sink)
+        for t in cross_tau:
+            if "# 前序已成功任务产出（全文·跨 τ·按任务号升序）" not in hist_lines:
+                hist_lines.append("# 前序已成功任务产出（全文·跨 τ·按任务号升序）")
+            rel = prior_files.get(t["no"], "")
+            hist_lines.append(f"· 来源 T{t['no']}「{t['text']}」落点 {rel or '—'}")
+            _hist_note_line(hist_lines, hist_refs, events, t, sink)
+            if not rel:
+                hist_lines.append("（落点路径不可读入〔绝对路径/越级〕——跳过）")
+            elif not prior_read.get(t["no"]):
+                hist_lines.append("（落点文件不在场或越 root——跳过）")
+        for t in priors:
+            ev = _last_check_payload(events, t["no"])
+            if ev is not None and ev.get("run_command"):
+                out = str(ev.get("run_stdout") or "").strip()
+                hist_lines.append(f"# 前序脚本运行输出（T{t['no']}，"
+                                  f"exit={ev.get('run_exit', '—')}）")
+                hist_lines.append(out or "（无 stdout）")
+                hist_refs.append(f"artifact:{sink.put(out or '（无 stdout）')}.json")
+        hist = _history_section(hist_lines, hist_refs, section_id="history:000-summary",
+                                sink=sink, cm=cm)
+        if hist is not None:
+            sections.append(hist)
+        rej_lines: list[str] = []
+        rej_refs: list[str] = []
+        if rejected_cases:
+            rej_lines.append("# 已否案（不得复用）")
+            for c in rejected_cases:
+                line = f"·「{c.get('text', '')}」——{c.get('why', '')}"
+                rej_lines.append(line)
+                rej_refs.append(f"artifact:{sink.put(line)}.json")
+        for e in events:
+            p = e["payload"]
+            if e["type"] != "verdict.auto" or p.get("verdict") != "reject":
+                continue
             prop = next((x["payload"] for x in events
                          if x["type"] == "edit.proposed"
-                         and x["payload"].get("task") == e["payload"].get("task")
-                         and x["payload"].get("attempt") == e["payload"].get("attempt")), None)
+                         and x["payload"].get("task") == p.get("task")
+                         and x["payload"].get("attempt") == p.get("attempt")), None)
             if prop and not prop.get("no_change"):
-                body.append(f"· T{e['payload']['task']} 提案 {prop['path']}"
-                            f"（{e['payload'].get('reason', '机械红')}）")
-    text = "\n".join(body)
-    char_truncated = False
-    if len(text) > MAX_CTX_CHARS:                    # E3：20K 字符上限看内容不单看行
-        head = text[:MAX_CTX_CHARS // 2]
-        tail, marker = "", ""
-        for _ in range(3):                           # 标记里省略计数随尾长收敛（确定性）
-            omitted = len(text) - len(head) - len(tail)
-            marker = (f"\n…（截断）上下文超过 {MAX_CTX_CHARS} 字符，"
-                      f"中段省略 {omitted} 字符\n")
-            avail = max(0, MAX_CTX_CHARS - len(head) - len(marker))
-            tail = text[-avail:] if avail else ""
-        text = head + marker + tail
-        char_truncated = True
-        truncated = True
-    return {"source": source, "lines": nlines, "chars": len(text),
+                line = (f"· T{p.get('task')} 提案 {prop.get('path')}"
+                        f"（{p.get('reason', '机械红')}）")
+                rej_lines.append(line)
+                rej_refs.append(f"artifact:{sink.put(line)}.json")
+        rej = _history_section(rej_lines, rej_refs, section_id="history:999-rejected",
+                               sink=sink, cm=cm)
+        if rej is not None:
+            sections.append(rej)
+
+        # verify-result：最近 evidence.checked（本任务优先，其次前序）
+        vtext = _verify_result_text(events, task["no"])
+        if vtext:
+            sec = cm.verify_result_section(vtext, store=sink)
+            if sec is not None:
+                sections.append(sec)
+
+        # memory：聊天记忆命中才出节
+        sections.extend(_memory_sections(mem, task, cm))
+
+        # session-legacy：park 遗产有料才出节
+        if session_legacy:
+            sec = cm.session_legacy_section(session_legacy, store=sink)
+            if sec is not None:
+                sections.append(sec)
+
+        plan_doc = {"task": {"budget": budget, "agent": CTX_AGENT_ID,
+                             "round": task["no"]},
+                    "section": sections}
+        mod.declare_slots(plan_doc, reg)
+        res = mod.assemble(plan_doc, reg, artdir, allow_foreign=True)
+    except WorkerError:
+        raise
+    except Exception as exc:                          # noqa: BLE001 — 拒装一律失败关闭
+        raise _ctx_error(exc) from exc
+
+    cards = list(res["sections"])
+    text = _render_cards(cards)
+    kept = {c["id"]: c for c in cards}
+    dropped_ids = {d.get("id") for d in res["dropped"] or []}
+    prior_truncated = any(
+        i in dropped_ids or kept.get(i, {}).get("mode") == "pointer"
+        for i in prior_ids)
+    truncated = (bool(res["dropped"]) or prior_truncated
+                 or any(c.get("mode") == "pointer" for c in cards))
+    kinds: list[str] = []
+    for card in cards:
+        kind = str(card.get("kind") or "")
+        if kind and kind not in kinds:
+            kinds.append(kind)
+    candidate_match = {str(s.get("id")): str(s.get("match", "")) for s in sections}
+    rows = [{"id": c["id"], "kind": c["kind"], "mode": c["mode"],
+             "tokens": c["tokens"],
+             "match": c.get("match") or candidate_match.get(c["id"], "")}
+            for c in cards]
+    return {"source": source, "lines": len(text.splitlines()), "chars": len(text),
             "truncated": truncated, "sha": cp.sha16(text), "text": text,
             "original": original, "source_path": source_path,
             "prior_paths": prior_paths, "prior_truncated": prior_truncated,
-            "char_truncated": char_truncated}
-
+            "char_truncated": False, "kinds": kinds,
+            "tokens": int(res["used_tokens"]), "budget": int(budget),
+            "dropped": list(res["dropped"] or []), "sections": rows,
+            "artifacts_dir": str(artdir)}
 
 # ─────────────────────────────────────────────────────────────────────────
 # 干活人席位：LlmWorker（LLM）＋ScriptedWorker（剧本演员保底）＋缺席回退
@@ -762,7 +1144,8 @@ class Runner:
     全部判定进账（无声≠无痕）。"""
 
     def __init__(self, sess, seat, *, root: Path = ROOT, workspace: Path,
-                 live: bool = False, rejected_cases: list, clock=time.time):
+                 live: bool = False, rejected_cases: list, clock=time.time,
+                 memory=None, session_legacy: dict | None = None):
         self.sess = sess
         self.seat = seat
         self.root = Path(root)
@@ -770,6 +1153,8 @@ class Runner:
         self.executor = Executor(self.root, self.workspace, live=live)
         self.rejected_cases = rejected_cases
         self.clock = clock
+        self.memory = memory                        # 聊天记忆（history 条目按任务词命中才出节）
+        self.session_legacy = session_legacy        # park 遗产（有料才经 session-legacy 出节）
         self._pending_prop = None                    # (task, attempt, prop) 引擎内存（正文不进账）
         self._ctx_cache: dict[tuple, dict] = {}
 
@@ -931,17 +1316,27 @@ class Runner:
                       and e["payload"].get("attempt") == attempt)
             ctx = assemble_context(task, events=self.sess.events[:idx],
                                    plan=self.plan(), rejected_cases=self.rejected_cases,
-                                   root=self.root, out_root=self._ctx_out_root())
+                                   root=self.root, out_root=self._ctx_out_root(),
+                                   memory_entries=self.memory,
+                                   session_legacy=self.session_legacy,
+                                   artifacts_dir=self._ctx_artifacts_dir())
         else:
             ctx = assemble_context(task, events=self.sess.events, plan=self.plan(),
                                    rejected_cases=self.rejected_cases, root=self.root,
-                                   out_root=self._ctx_out_root())
+                                   out_root=self._ctx_out_root(),
+                                   memory_entries=self.memory,
+                                   session_legacy=self.session_legacy,
+                                   artifacts_dir=self._ctx_artifacts_dir())
             self.sess.append("ctx.assembled",
                              {"task": no, "attempt": attempt, "source": ctx["source"],
                               "lines": ctx["lines"], "chars": ctx["chars"],
                               "truncated": ctx["truncated"], "ctx_sha": ctx["sha"],
                               "prior_files": len(ctx.get("prior_paths") or []),
-                              "prior_truncated": bool(ctx.get("prior_truncated"))})
+                              "prior_truncated": bool(ctx.get("prior_truncated")),
+                              "kinds": list(ctx.get("kinds") or []),
+                              "tokens": int(ctx.get("tokens", 0)),
+                              "budget": int(ctx.get("budget", 0)),
+                              "dropped": list(ctx.get("dropped") or [])})
         self._ctx_cache[ckey] = ctx
         return ctx
 
@@ -949,6 +1344,10 @@ class Runner:
         """前序产出实际落地根（R42-W21 D1）：隔离面＝工作区镜像；--live＝真仓。
         读面仍限 root 内（assemble_context 里逐路径越 root 即拒）。"""
         return self.root if self.executor.live else self.workspace
+
+    def _ctx_artifacts_dir(self) -> Path:
+        """上下文物件库落工作区（--live 也不写进真仓根——隔离产物只落工作区）。"""
+        return self.workspace / ".ctx-artifacts"
 
     # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
     def _record_check(self, no: int, attempt: int, tau: str, path: str,

@@ -61,8 +61,8 @@ py/chat_web.py 为 Web 宿主——同账同投影，TUI 流与 Web 页面出自
   ② 拆解＋判同＋归一成锚点——人可改/删/加（锚点编辑面）
   ③ 按选中锚点任务规划（确定性规划器：一锚一任务起步、τ 定序 code→config→test→doc、
      边带前/后置机械契约照 ANC-02 形）；确认即起干活循环（y 之后不再逐步要人）
-  ④ 自动抽上下文喂 LLM 干活（py/chat_worker.py：落点文件全文≤2000 行截断记档／无落点＝
-     任务句＋同 τ 前序产出摘要＋任务句探针；干活调用＝LlmProposer 同款底座——三级解析、
+  ④ 自动抽上下文喂 LLM 干活（py/chat_worker.py：走法源 context-first 真装配——种类／
+     双闸 token 预算／超限指针卡／逐出留痕；干活调用＝LlmProposer 同款底座——三级解析、
      缺席闭集六值〔含守卫拒载〕、curl 传输、录音面 proposal-recordings/ 续用、预算自守）
   ⑤ 治理默认对人不可见、只有闭集触发面才退人审阅（五触发见下）——自动收/自动退流里
      仅一行，全部判定进账（无声≠无痕）
@@ -2509,7 +2509,7 @@ class ChatEngine:
             sid = next((str(e['payload'].get('sid', 'x')) for e in self.sess.events if e['type'] == 'session.opened'), 'x')
             ws = self.root / self.workspace if self.workspace else self.root / '.chat-work' / sid
             rejected = self.memory.rejected if self.memory is not None else REJECTED_CASES
-            self._runner = cw.Runner(self.sess, self.worker, root=self.root, workspace=ws, live=self.live, rejected_cases=rejected, clock=self.clock)
+            self._runner = cw.Runner(self.sess, self.worker, root=self.root, workspace=ws, live=self.live, rejected_cases=rejected, clock=self.clock, memory=self.memory)
         return self._runner
 
     def resume(self) -> None:
@@ -3712,7 +3712,11 @@ def selftest() -> int:
         big.write_text('\n'.join((f'l{i} = {i}' for i in range(2500))) + '\n', encoding='utf-8')
         task = {'no': 1, 'anchor': 'a1', 'text': '改 big.py', 'tau': 'code', 'target': 'big.py'}
         ctx = cw.assemble_context(task, events=[], plan=None, rejected_cases=REJECTED_CASES, root=root)
-        ok31a = ctx['source'] == 'target-file' and ctx['truncated'] is True and (ctx['lines'] == cw.MAX_CTX_LINES) and ('（截断）' in ctx['text']) and ('改测试断言' in ctx['text'])
+        ok31a = (ctx['source'] == 'target-file' and ctx['truncated'] is True
+                 and int(ctx['tokens']) <= int(ctx['budget'])
+                 and ('artifact:' in ctx['text']) and bool(ctx['dropped'])
+                 and ('改测试断言' in ctx['text'])
+                 and ('…（截断）上下文超过' not in ctx['text']))
         task2 = {'no': 2, 'anchor': 'a2', 'text': '给 demo.py 修 bug 顺带写说明', 'tau': 'code', 'target': ''}
         (root / 'demo.py').write_text('def add(a, b):\n    return a - b\n', encoding='utf-8')
         ctx2 = cw.assemble_context(task2, events=[], plan=None, rejected_cases=REJECTED_CASES, root=root)

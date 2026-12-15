@@ -51,7 +51,7 @@ AGT-51	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-51.toml:5
 AGT-52	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-52.toml:5
 AGT-53	agent-runtime.toml	2	0	tests/fixtures/witness/AGT-53.toml:5
 ANC-01	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-01.toml:5
-ANC-02	anchor-algebra.toml	10	0	tests/fixtures/witness/ANC-02.toml:5
+ANC-02	anchor-algebra.toml	8	0	tests/fixtures/witness/ANC-02.toml:5
 ANC-03	anchor-algebra.toml	2	0	tests/fixtures/witness/ANC-03.toml:5
 ANC-04	anchor-algebra.toml	3	0	tests/fixtures/witness/ANC-04.toml:6
 ANC-05	anchor-algebra.toml	13	0	tests/fixtures/witness/ANC-05.toml:6
@@ -82,10 +82,10 @@ CONV-05	session-convergence.toml	3	0	engine/runtime/sihruntime/liveness.py:634
 CONV-06	session-convergence.toml	2	0	tests/fixtures/witness/CONV-06.toml:6
 CONV-07	session-convergence.toml	9	0	engine/runtime/sihruntime/mirror.py:5
 CTX-01	context.toml	4	0	engine/runtime/sihruntime/context.py:9
-CTX-02	context.toml	8	1	engine/runtime/sihruntime/context.py:9
+CTX-02	context.toml	12	1	engine/runtime/sihruntime/context.py:9
 CTX-03	context.toml	19	0	engine/runtime/sihruntime/context.py:9
-CTX-04	context.toml	15	0	engine/runtime/sihruntime/context.py:9
-CTX-05	context.toml	25	0	engine/runtime/sihruntime/context.py:10
+CTX-04	context.toml	16	0	engine/runtime/sihruntime/context.py:9
+CTX-05	context.toml	26	0	engine/runtime/sihruntime/context.py:10
 CTX-06	context.toml	6	0	tests/fixtures/witness/CTX-06.toml:5
 CTX-07	context.toml	9	0	tests/fixtures/witness/CTX-07.toml:5
 CTX-08	context.toml	3	0	tests/fixtures/witness/CTX-08.toml:5
@@ -95,8 +95,8 @@ CTX-11	context.toml	3	0	tests/fixtures/witness/CTX-11.toml:5
 CTX-12	context.toml	5	0	tests/fixtures/witness/CTX-12.toml:5
 CTX-13	context.toml	4	0	tests/fixtures/witness/CTX-13.toml:5
 CTX-14	context.toml	8	0	engine/runtime/sihruntime/budget_policy.py:90
-CTX-15	context.toml	13	0	engine/runtime/sihruntime/context.py:10
-CTX-16	context.toml	59	0	engine/runtime/sihruntime/artifacts.py:6
+CTX-15	context.toml	14	0	engine/runtime/sihruntime/context.py:10
+CTX-16	context.toml	62	0	engine/runtime/sihruntime/artifacts.py:6
 CTX-17	context.toml	47	0	engine/runtime/sihruntime/context.py:12
 CTX-18	context.toml	24	3	engine/runtime/sihruntime/context.py:89
 CTX-19	context.toml	17	3	engine/runtime/sihruntime/devices.py:67

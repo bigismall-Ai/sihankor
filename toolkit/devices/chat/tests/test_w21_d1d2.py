@@ -14,10 +14,18 @@ import _wake_stub
 _wake_stub.ensure()
 
 import tempfile  # noqa: E402
+import tomllib  # noqa: E402
 import unittest  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 import chat_worker as cw  # noqa: E402
+import desk_wake  # noqa: E402 唤醒面取位（真面或最小桩，由 _wake_stub 定）
+
+
+def _dropped_why() -> set[str]:
+    """逐出 why 闭集现读法源（测试不抄闭集字面量；位置按键取）。"""
+    law = desk_wake.path_join("core_law", "context-kinds.toml")
+    return set(tomllib.loads(law.read_text(encoding="utf-8"))["dropped_why"]["closed"])
 
 
 class _Sess:
@@ -87,36 +95,47 @@ class PriorOutputContextTest(unittest.TestCase):
         self.assertEqual(ctx["prior_paths"], ["out1.md"])
         self.assertFalse(ctx["prior_truncated"])
 
-    def test_prior_output_truncated_at_context_line_cap(self):
-        """单个前序产出超 MAX_CTX_LINES 行：截断到上限并沿既有 truncated 记档。"""
-        big = "\n".join(f"row{i}" for i in range(cw.MAX_CTX_LINES + 500)) + "\n"
+    def test_prior_output_over_unit_becomes_pointer_and_drops(self):
+        """单个超大前序产出：整份材料留指针卡（ref＋preview）、超份额的候选段
+        由装配器真实逐出并留合法 why；不再走旧行截断。"""
+        big = "\n".join(f"row{i:05d} " + "x" * 23 for i in range(2000)) + "\n"
         (self.root / "big.md").write_text(big, encoding="utf-8")
         plan = _plan((1, "code", "big.md", "先落大件"),
                      (2, "doc", "second.md", "再用大件"))
         ctx = self._ctx(plan["tasks"][1], _done(1, path="big.md"), plan)
+        closed = _dropped_why()
+        self.assertTrue(ctx["truncated"])
         self.assertTrue(ctx["prior_truncated"])
-        self.assertIn("…（截断）", ctx["text"])
-        self.assertLessEqual(ctx["text"].count("row"), cw.MAX_CTX_LINES)
-        self.assertNotIn(f"row{cw.MAX_CTX_LINES + 499}", ctx["text"])
+        self.assertLessEqual(ctx["tokens"], ctx["budget"])
+        self.assertTrue(ctx["dropped"])
+        self.assertTrue(all(d["why"] in closed for d in ctx["dropped"]))
+        self.assertIn("artifact:", ctx["text"])
+        self.assertNotIn("…（截断）上下文超过", ctx["text"])
+        self.assertNotIn("…（截断）", ctx["text"])
+        self.assertEqual(ctx["prior_paths"], ["big.md"])
+        ref = next(x for x in ctx["text"].splitlines() if x.startswith("artifact:"))
+        digest = ref.split("artifact:", 1)[1].split(".json", 1)[0]
+        art = Path(ctx["artifacts_dir"]) / f"{digest}.json"
+        self.assertTrue(art.is_file() and art.stat().st_size > 0)
 
     def test_prior_output_total_budget_across_tasks(self):
-        """多份前序产出总量不无界涨：合计仍守 MAX_CTX_LINES 行上限。"""
-        half = cw.MAX_CTX_LINES // 2 + 400
-        (self.root / "a.md").write_text("\n".join(f"a{i}" for i in range(half)) + "\n",
-                                       encoding="utf-8")
-        (self.root / "b.md").write_text("\n".join(f"b{i}" for i in range(half)) + "\n",
-                                       encoding="utf-8")
+        """多份超大前序产出：总预算守 min(份额×预算) 与总额，逐出有闭集 why 留痕。"""
+        chunk = "\n".join(f"a{i:05d} " + "x" * 23 for i in range(1200)) + "\n"
+        (self.root / "a.md").write_text(chunk, encoding="utf-8")
+        (self.root / "b.md").write_text(chunk.replace("a", "b"), encoding="utf-8")
         plan = _plan((1, "code", "a.md", "甲件"),
                      (2, "config", "b.md", "乙件"),
                      (3, "doc", "third.md", "并用甲乙"))
         events = _done(1, path="a.md") + _done(2, path="b.md")
         ctx = self._ctx(plan["tasks"][2], events, plan)
+        closed = _dropped_why()
         self.assertEqual(ctx["prior_paths"], ["a.md", "b.md"])
         self.assertTrue(ctx["prior_truncated"])
-        rows = [ln for ln in ctx["text"].splitlines()
-                if ln.startswith("a") and ln[1:].isdigit()
-                or ln.startswith("b") and ln[1:].isdigit()]
-        self.assertLessEqual(len(rows), cw.MAX_CTX_LINES)
+        self.assertLessEqual(ctx["tokens"], ctx["budget"])
+        self.assertTrue(ctx["dropped"])
+        self.assertTrue(all(d["why"] in closed for d in ctx["dropped"]))
+        self.assertIn("artifact:", ctx["text"])
+        self.assertNotIn("…（截断）上下文超过", ctx["text"])
 
     def test_only_accepted_prior_tasks_feed_content(self):
         """只取 task.done verdict=accept：拒／隔离的前序产出不进（连摘要也算已否面）。"""
