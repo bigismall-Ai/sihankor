@@ -62,12 +62,17 @@ class ProposerError(Exception):
     """提案员不合口径（缺席理由越闭集）——构造/调用即拒，fail-closed。"""
 
 class ProposerAbsent(Exception):
-    """提案员缺席（闭集理由，照眼窝 EyeAbsent 先例）——如实记，chat_entry 回退剧本演员。"""
+    """提案员缺席（闭集理由，照眼窝 EyeAbsent 先例）——如实记，chat_entry 回退剧本演员。
 
-    def __init__(self, reason: str):
+    detail 是可选的人话补充（例：传输层「超时/无返回」），只供播报，不参与闭集判定；
+    str(e) 仍是 reason（既有断言／播报口径零改）。
+    """
+
+    def __init__(self, reason: str, detail: str=''):
         if reason not in ABSENT_REASONS:
             raise ProposerError(f'缺席理由越闭集：{reason!r}（{list(ABSENT_REASONS)}）')
         self.reason = reason
+        self.detail = str(detail or '')
         super().__init__(reason)
 
 def sha16(s: str) -> str:
@@ -144,7 +149,8 @@ def resolve_endpoint(policy_llm: dict | None=None) -> tuple[str, str, str, str]:
     return (r.base_url, r.model, r.api_key, seats.legacy_source(r.source, doc=doc))
 
 def _curl_transport(url: str, headers: dict, payload: dict, timeout: int) -> dict:
-    """curl 子进程 POST JSON：rc=22（--fail-with-body）＝端点报错；其余非零/起不来＝端点
+    """curl 子进程 POST JSON：rc=22（--fail-with-body）＝端点报错；rc=28（--max-time 到点）
+    与子进程自身超时＝端点不可达，detail 标注「超时/无返回」；其余非零/起不来＝端点
     不可达；HTTP 200 但正文非 JSON＝响应不合形（调用方归档为缺席）。"""
     data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
     cmd = ['curl', '-sS', '--fail-with-body', '--max-time', str(int(timeout)), '-X', 'POST', url, '--data-binary', '@-']
@@ -152,12 +158,16 @@ def _curl_transport(url: str, headers: dict, payload: dict, timeout: int) -> dic
         cmd += ['-H', f'{k}: {v}']
     try:
         proc = subprocess.run(cmd, input=data, capture_output=True, timeout=timeout + 10)
-    except (FileNotFoundError, subprocess.TimeoutExpired, OSError) as e:
+    except subprocess.TimeoutExpired as e:
+        raise ProposerAbsent('端点不可达', detail='超时/无返回') from e
+    except (FileNotFoundError, OSError) as e:
         raise ProposerAbsent('端点不可达') from e
+    if proc.returncode == 28:
+        raise ProposerAbsent('端点不可达', detail='超时/无返回')
     if proc.returncode == 22:
         raise ProposerAbsent('端点报错')
     if proc.returncode != 0:
-        raise ProposerAbsent('端点不可达')
+        raise ProposerAbsent('端点不可达', detail=f'rc={proc.returncode}')
     try:
         return json.loads(proc.stdout.decode('utf-8'))
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
