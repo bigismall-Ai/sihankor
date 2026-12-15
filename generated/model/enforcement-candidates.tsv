@@ -265,9 +265,9 @@ RBL-05	redblue.toml	2	0	tests/fixtures/witness/RBL-05.toml:5
 RBL-06	redblue.toml	2	0	tests/fixtures/witness/RBL-06.toml:5
 RBL-07	redblue.toml	2	0	tests/fixtures/witness/RBL-07.toml:5
 RET-01	retrieval.toml	3	0	engine/runtime/sihruntime/devices.py:324
-RET-02	retrieval.toml	3	0	engine/runtime/sihruntime/devices.py:324
+RET-02	retrieval.toml	4	0	engine/runtime/sihruntime/devices.py:324
 RET-03	retrieval.toml	2	0	tests/fixtures/witness/RET-03.toml:5
-RET-04	retrieval.toml	2	0	tests/fixtures/witness/RET-04.toml:5
+RET-04	retrieval.toml	3	0	engine/runtime/sihruntime/search_backends.py:359
 RET-05	retrieval.toml	2	0	tests/fixtures/witness/RET-05.toml:5
 RET-06	retrieval.toml	2	0	tests/fixtures/witness/RET-06.toml:5
 RET-07	retrieval.toml	5	0	engine/runtime/sihruntime/cli.py:1236

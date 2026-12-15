@@ -74,6 +74,42 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+_WHITESPACE_RE = re.compile(r"\s+")
+
+
+def canon_query(query: str) -> str:
+    """RET-02 查询规范形：任意连续空白折叠成单个空格并去首尾。
+
+    只按 Python ``\\s``（含全角空格等 Unicode 空白）折叠；不改大小写、不做
+    同义词／标点替换。幂等：``canon_query(canon_query(x)) == canon_query(x)``；
+    空串保持空串。
+    """
+    return _WHITESPACE_RE.sub(" ", str(query or "")).strip()
+
+
+def _url_key(url: str) -> str:
+    """去重键：优先复用 ``webindex.normalize_url``；它返回空串时退回原 strip 值。"""
+    text = str(url or "").strip()
+    if not text:
+        return ""
+    from . import webindex
+    return webindex.normalize_url(text) or text
+
+
+def _dedupe_by_url(rows: list[dict]) -> tuple[list[dict], int]:
+    """按规范化 URL 去重（保留首次出现）；无 url 的行原样保留，不额外丢。"""
+    seen: set[str] = set()
+    kept: list[dict] = []
+    for row in rows:
+        key = _url_key(row.get("url"))
+        if key:
+            if key in seen:
+                continue
+            seen.add(key)
+        kept.append(row)
+    return kept, len(rows) - len(kept)
+
+
 def _default_transport(method: str, url: str, headers: dict | None = None,
                        body: bytes | None = None, timeout: int = SEARCH_TIMEOUT) -> dict:
     """默认出网口（urllib；系统代理照环境变量走）。"""
@@ -318,7 +354,11 @@ def _short_link(url: str) -> float:
 
 
 def score_rows(query: str, rows: list[dict]) -> list[dict]:
-    """朴素重排：0.6 词面 + 0.3 新鲜度 + 0.1 短链；返回带 score 的降序副本。"""
+    """朴素重排：0.6 词面 + 0.3 新鲜度 + 0.1 短链；返回带 score 的降序副本。
+
+    RET-04：同分时按 ``url``／``title``／``snippet_sha16`` 升序确定性兜底，
+    结果与输入行顺序无关。
+    """
     scored = []
     for row in rows:
         score = (0.6 * _lexical(query, row)
@@ -330,7 +370,12 @@ def score_rows(query: str, rows: list[dict]) -> list[dict]:
         if "score" not in item:
             item["score"] = item["rerank_score"]
         scored.append(item)
-    scored.sort(key=lambda item: item["rerank_score"], reverse=True)
+    scored.sort(key=lambda item: (
+        -item["rerank_score"],
+        str(item.get("url") or ""),
+        str(item.get("title") or ""),
+        str(item.get("snippet_sha16") or ""),
+    ))
     return scored
 
 
@@ -343,7 +388,7 @@ def search(query: str, k: int = 8, backend: str | None = None,
     z-score 归一 → 重排（SPEC v2 §10）；降级由回执的 `partial`／
     `missing_leaves`／`no_stats` 标注，只有全部卷不可用才报错。
     """
-    text = str(query or "").strip()
+    text = canon_query(query)
     if not text:
         raise SearchBackendError("websearch 缺 query（搜索词不能为空）")
     try:
@@ -364,10 +409,11 @@ def search(query: str, k: int = 8, backend: str | None = None,
             raise SearchBackendError(str(exc)) from exc
         except Exception as exc:
             raise SearchBackendError(f"跨包检索失败：{exc}") from exc
-        out.update({"backend": "local", "k": cap, "count":
-                    len(out.get("results") or []),
-                    "fetched_at": _now_iso()})
-        text_rows = out.get("results") or []
+        text_rows, dropped = _dedupe_by_url(out.get("results") or [])
+        out["results"] = text_rows
+        out.update({"backend": "local", "query": text, "k": cap,
+                    "count": len(text_rows), "fetched_at": _now_iso(),
+                    "dropped_duplicates": dropped})
         if rerank_enabled():
             text_rows = score_rows(text, text_rows)
             out["results"] = text_rows
@@ -387,6 +433,7 @@ def search(query: str, k: int = 8, backend: str | None = None,
     except Exception as exc:  # 后端解析等意外统一归一
         raise SearchBackendError(f"{name} 后端失败：{exc}") from exc
     rows = [row for row in rows if row.get("url")]
+    rows, dropped = _dedupe_by_url(rows)
     total_seen = len(rows)
     rows = rows[:cap]
     reranked = rerank_enabled()
@@ -395,4 +442,5 @@ def search(query: str, k: int = 8, backend: str | None = None,
     return {"backend": name, "query": text, "fetched_at": _now_iso(),
             "results": rows, "count": len(rows), "k": cap,
             "reranked": reranked, "status": "ok",
-            "total_seen": total_seen, "truncated": total_seen > len(rows)}
+            "total_seen": total_seen, "truncated": total_seen > len(rows),
+            "dropped_duplicates": dropped}
