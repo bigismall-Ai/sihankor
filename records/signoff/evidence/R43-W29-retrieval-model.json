@@ -1,0 +1,645 @@
+{
+  "basis": {
+    "evidence_digest": "ed:ee050178b9cff0b3",
+    "facts": 326,
+    "identities_stable": 318
+  },
+  "changes": [
+    {
+      "detail_digest": "dg:a2d5268ee6842ac5",
+      "fact_id": "RET-01",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:2af5bce292122ab0",
+      "fact_id": "RET-02",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:b8fe263f633bdfd1",
+      "fact_id": "RET-03",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:ae93ab836b1f2ad3",
+      "fact_id": "RET-04",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:04fb54070048e142",
+      "fact_id": "RET-05",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:872044c31507f38d",
+      "fact_id": "RET-06",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:a6de15459a7e3169",
+      "fact_id": "RET-07",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:29ef15133cd2352f",
+      "fact_id": "RET-08",
+      "kinds": [
+        "added"
+      ]
+    },
+    {
+      "detail_digest": "dg:db338c4ff60f2cf5",
+      "fact_id": "symbols:before",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:76db58960186d3b3",
+      "fact_id": "symbols:canon_query",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:920f49805248ba60",
+      "fact_id": "symbols:fallback",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:5e66f3eb9699fba7",
+      "fact_id": "symbols:file",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:53952ed4e95af15c",
+      "fact_id": "symbols:file_sha",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:0942f41104ff0f64",
+      "fact_id": "symbols:hit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e408d785fe2d9830",
+      "fact_id": "symbols:in_repo",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8a51559ffad12f99",
+      "fact_id": "symbols:line_span",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:44be0c23aad890d4",
+      "fact_id": "symbols:matchable",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:f6688f59ebf5f321",
+      "fact_id": "symbols:order_key",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:834347162ff5e329",
+      "fact_id": "symbols:path",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c3c3bdaa68b67557",
+      "fact_id": "symbols:query_form",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:905633d362cd0048",
+      "fact_id": "symbols:rel",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:65d94beb0c00cbeb",
+      "fact_id": "symbols:retrieval",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:11494ab5d7ce7b84",
+      "fact_id": "symbols:returned",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:e0d8b64afa5f0f20",
+      "fact_id": "symbols:sha",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:8a459a1e97a3c22b",
+      "fact_id": "symbols:shape",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:6c37b02bfc2f5e2f",
+      "fact_id": "symbols:sorted",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:66af049c932d7d16",
+      "fact_id": "symbols:truncated",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:c422da3f94da5bdc",
+      "fact_id": "symbols:unit",
+      "kinds": [
+        "symbols_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:827555bc0944b068",
+      "fact_id": "terms:backref",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d8b31b2b3c1345dd",
+      "fact_id": "terms:envelope",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1ae83e3fd5481d1e",
+      "fact_id": "terms:query-canon",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:b91aa57a8eb84450",
+      "fact_id": "terms:rank-order",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:1827558862e11435",
+      "fact_id": "terms:retrieval-index",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:d5640a0b8def5e9a",
+      "fact_id": "terms:retrieval-unit",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:fb1cf7bb47a63d1e",
+      "fact_id": "terms:side-effect",
+      "kinds": [
+        "terms_changed"
+      ]
+    },
+    {
+      "detail_digest": "dg:bb40543e22bc3280",
+      "fact_id": "terms:truncation",
+      "kinds": [
+        "terms_changed"
+      ]
+    }
+  ],
+  "disposition": "evidence",
+  "evidence": {
+    "digest": "ed:ee050178b9cff0b3",
+    "items": {
+      "derive_counterexample": {
+        "affected": [
+          "CTX-03",
+          "RET-01",
+          "RET-02",
+          "RET-03",
+          "RET-04",
+          "RET-05",
+          "RET-06",
+          "RET-07",
+          "RET-08",
+          "RT-04",
+          "RT-09"
+        ],
+        "edges": [
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "CTX-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-19 ← CTX-03 ∧ CTX-18",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "CTX-23 ← CTX-03",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-01 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-02 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-03 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-04 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-05 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-06 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-07 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "不适用：无上游（根公式，无父真子假可搜）",
+            "edge": "RET-08 ← （根）",
+            "red": false,
+            "status": "not_applicable",
+            "verdict": "not_applicable"
+          },
+          {
+            "basis": "有限模型内未找到反例（非证明）",
+            "counterexample": null,
+            "edge": "RT-04 ← AUD-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          },
+          {
+            "basis": "夹具不足以判定",
+            "counterexample": null,
+            "edge": "RT-09 ← RT-04",
+            "red": false,
+            "status": "holds",
+            "verdict": "yellow"
+          }
+        ],
+        "ok": true,
+        "red": [],
+        "scanned_edges": 13,
+        "total_edges": 197
+      },
+      "expected_false": {
+        "count": 11,
+        "missing_added": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-03",
+            "id": "C-CTX-03-b",
+            "note": "丢了却没记：静默截断。"
+          },
+          {
+            "fact": "RET-01",
+            "id": "RET01-02",
+            "note": "文件指纹对不上文件正文的哈希：闭形被破。"
+          },
+          {
+            "fact": "RET-02",
+            "id": "RET02-02",
+            "note": "再归一换了结果（非幂等）：规范形被破。"
+          },
+          {
+            "fact": "RET-03",
+            "id": "RET03-02",
+            "note": "命中了但指纹没记账：回指断了。"
+          },
+          {
+            "fact": "RET-04",
+            "id": "RET04-02",
+            "note": "同分兜底键说 x 先，却把 x 排在 y 之后：全序被破。"
+          },
+          {
+            "fact": "RET-05",
+            "id": "RET05-02",
+            "note": "返回少于总数却没有标明截断：丢弃无痕。"
+          },
+          {
+            "fact": "RET-06",
+            "id": "RET06-02",
+            "note": "两条不同命中却指向同一单元：重复留条。"
+          },
+          {
+            "fact": "RET-07",
+            "id": "RET07-02",
+            "note": "人改过却与重渲逐字节同：手改未留痕。"
+          },
+          {
+            "fact": "RET-08",
+            "id": "RET08-02",
+            "note": "真口的副作用没声明：各报各的被抹平。"
+          },
+          {
+            "fact": "RT-09",
+            "id": "B3-10",
+            "note": "回指 a9 不在溯源里：断链。"
+          },
+          {
+            "fact": "RT-04",
+            "id": "RC-07",
+            "note": "有一句的回指链断着：断链即隐边。"
+          }
+        ]
+      },
+      "identity_wave": {
+        "changed": [],
+        "missing": [],
+        "ok": true,
+        "rows": []
+      },
+      "lean_semantic": {
+        "baseline": 13,
+        "degrade": 9,
+        "fallback_books": [
+          "retrieval"
+        ],
+        "legacy_books": [],
+        "ok": true,
+        "reason": "绿；降级 9 ≤ 基线 13",
+        "typed_books": [
+          "agent-runtime",
+          "anchor-algebra",
+          "blobstore",
+          "context",
+          "evidence",
+          "evolution-control",
+          "feedback",
+          "intent",
+          "layer-boundary",
+          "lease",
+          "ledger",
+          "memory",
+          "merge-review",
+          "nameplate-registry",
+          "redblue",
+          "roundtrip-closure",
+          "seat",
+          "session-convergence",
+          "shell-isolation",
+          "signoff",
+          "taskbook",
+          "tide-transaction"
+        ]
+      },
+      "semantic_diff": {
+        "lines": [
+          "RET-01：added 从 None 改成 'si:9db25b76b41af559'",
+          "RET-02：added 从 None 改成 'si:2b475374b2a8e34c'",
+          "RET-03：added 从 None 改成 'si:cae950af347978d2'",
+          "RET-04：added 从 None 改成 'si:6cc2fd9f7ccc54f3'",
+          "RET-05：added 从 None 改成 'si:725261af8045af3c'",
+          "RET-06：added 从 None 改成 'si:3c6496b67c617242'",
+          "RET-07：added 从 None 改成 'si:33c4df4215f13ac3'",
+          "RET-08：added 从 None 改成 'si:934f3a691f82c555'",
+          "符号 before：新增",
+          "符号 before：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'before', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> id'}",
+          "符号 canon_query：新增",
+          "符号 canon_query：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'canon_query', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content'}",
+          "符号 fallback：新增",
+          "符号 fallback：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'fallback', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content'}",
+          "符号 file：新增",
+          "符号 file：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'file', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 file_sha：新增",
+          "符号 file_sha：<row> 从 None 改成 {'arity': 1, 'defined_in': 'RET-01', 'kind': 'function', 'name': 'file_sha', 'note': '项位被套用，按函数记；左侧出现位：RET-01（文件指纹）。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 hit：新增",
+          "符号 hit：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'hit', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 in_repo：新增",
+          "符号 in_repo：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'in_repo', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 line_span：新增",
+          "符号 line_span：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'line_span', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> prod count count'}",
+          "符号 matchable：新增",
+          "符号 matchable：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'matchable', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content'}",
+          "符号 order_key：新增",
+          "符号 order_key：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'order_key', 'note': '同分兜底键（路径＋行段的可比序）；项位被套用，按函数记，定义候裁。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> count'}",
+          "符号 path：新增",
+          "符号 path：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'path', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 query_form：新增",
+          "符号 query_form：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'query_form', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> content'}",
+          "符号 rel：新增",
+          "符号 rel：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'rel', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id -> count'}",
+          "符号 retrieval：新增",
+          "符号 retrieval：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'retrieval', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'id'}",
+          "符号 returned：新增",
+          "符号 returned：<row> 从 None 改成 {'arity': 2, 'defined_in': '', 'kind': 'predicate', 'name': 'returned', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id -> content'}",
+          "符号 sha：新增",
+          "符号 sha：<row> 从 None 改成 {'arity': 1, 'defined_in': 'RET-01', 'kind': 'function', 'name': 'sha', 'note': '项位被套用，按函数记；左侧出现位：RET-01（段原文指纹）。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id -> content'}",
+          "符号 shape：新增",
+          "符号 shape：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'function', 'name': 'shape', 'note': '项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'content -> set content'}",
+          "符号 sorted：新增",
+          "符号 sorted：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'sorted', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 truncated：新增",
+          "符号 truncated：<row> 从 None 改成 {'arity': 1, 'defined_in': '', 'kind': 'predicate', 'name': 'truncated', 'note': '布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。', 'role': 'primitive', 'status': 'proposed', 'term': '', 'type': 'set id'}",
+          "符号 unit：新增",
+          "符号 unit：<row> 从 None 改成 {'arity': 1, 'defined_in': 'RET-01', 'kind': 'function', 'name': 'unit', 'note': '项位被套用，按函数记；左侧出现位：RET-01（检索单元四元组）。', 'role': 'defined', 'status': 'proposed', 'term': '', 'type': 'id -> prod content (prod (prod count count) (prod content content))'}",
+          "词条 backref：新增",
+          "词条 envelope：新增",
+          "词条 query-canon：新增",
+          "词条 rank-order：新增",
+          "词条 retrieval-index：新增",
+          "词条 retrieval-unit：新增",
+          "词条 side-effect：新增",
+          "词条 truncation：新增"
+        ],
+        "ok": true
+      },
+      "tide_closure": {
+        "dangling": [],
+        "deleted": [],
+        "downstream": [],
+        "ok": true,
+        "reason": "本批无删除，第七件不要求",
+        "required": false
+      },
+      "witness_bidirectional": {
+        "missing": [],
+        "ok": true,
+        "rows": [
+          {
+            "fact": "CTX-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 2,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-01",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-02",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-03",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-05",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-06",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-07",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RET-08",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RT-04",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          },
+          {
+            "fact": "RT-09",
+            "fails": [],
+            "negative": 1,
+            "positive": 1,
+            "run_ok": true
+          }
+        ]
+      }
+    },
+    "missing": []
+  },
+  "packet_hash": "ph:63ff7ccd1fc8f4f6",
+  "policy": {
+    "id": "signoff-policy",
+    "version": "sp:d7c3c4990eb4c8ed"
+  },
+  "tier": "E1",
+  "tier_name": "内容类：新增／修改公式、符号、种类、词册、推导边、类型（证据包机器签）"
+}
