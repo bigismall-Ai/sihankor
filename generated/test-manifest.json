@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "8a56eace729b5bddde95153174fbb40cd6802da32f7ce72f142168acdde217e1",
-  "count": 465,
+  "owner_table_sha256": "096a2c395d5eb16eae2c0981f4468d3942a8477a2511369b4ceececeab455280",
+  "count": 466,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -469,7 +469,8 @@
     "toolkit/devices/chat/tests/test_w32_e1_e4_content_gate.py",
     "toolkit/devices/chat/tests/test_w32_e2_e3_context.py",
     "toolkit/devices/chat/tests/test_w33_timeout_detail.py",
-    "toolkit/devices/chat-entry/tests/unit/test_w32_workorder_accept_cmds.py"
+    "toolkit/devices/chat-entry/tests/unit/test_w32_workorder_accept_cmds.py",
+    "toolkit/devices/chat/tests/test_w35_context_first.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3288,6 +3289,12 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
+    },
+    "toolkit/devices/chat/tests/test_w35_context_first.py": {
+      "owner": "toolkit/devices/chat/src/chat_worker.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [
