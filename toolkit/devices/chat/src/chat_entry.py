@@ -2396,6 +2396,10 @@ def render_stream(events: list[dict], *, width: int, plain: bool=False, tty: boo
 _NUMS = re.compile('\\d+(?: \\d+)*$')
 _A_OP = re.compile('a(\\d+)$')
 _D_OP = re.compile('d(\\d+)$')
+#: 零锚点澄清问句（D5 修，R42-W23）：拆不出锚点时不甩内部黑话就闷住，给一句用户看得懂的
+#: 反问（问清指哪份文件／想改哪方面）；只走既有出口（流＝hypothesis.progress 一行＋err 提示面），
+#: 不编造锚点、不新增事件型、不改三档语义。
+ZERO_ANCHOR_ASK = '这次没拆出能动手的事项——您具体想改哪个文件、改哪一方面？说细一点（比如「把 demo.py 里的 greet 改成中文」），我就照办。'
 
 class ChatEngine:
     """引擎（终端无关，TUI 与 Web 共用——Web 面抽取自本类，TUI 原功能不破）：账＋
@@ -2505,6 +2509,14 @@ class ChatEngine:
         aid = f'a{n}'
         return next((a for a in anchor_workbench(self.sess.events)['anchors'] if a['id'] == aid), None)
 
+    def _ask_zero_anchor(self) -> str:
+        """零锚点＝给用户一句人话澄清问句（D5）：走既有出口——流里落一行
+        hypothesis.progress（Web/TUI 流投影同面可见）＋err 提示面（TUI 就地提示）；
+        态仍停锚点编辑面，不编造锚点、不改三档语义、不新增事件型。"""
+        self.sess.append('hypothesis.progress', {'note': ZERO_ANCHOR_ASK})
+        self.err(ZERO_ANCHOR_ASK)
+        return ZERO_ANCHOR_ASK
+
     def _handoff(self, use_marks: bool) -> None:
         wb = anchor_workbench(self.sess.events)
         ids = [a['id'] for a in wb['anchors']]
@@ -2513,7 +2525,7 @@ class ChatEngine:
             if marked:
                 ids = marked
         if not ids:
-            self.err('（锚点全删了——i 加一条，或直接输新意图重拆）')
+            self._ask_zero_anchor()
             return
         self.sess.append('anchor.selected', {'ids': ids, 'stage': 'handoff'})
         chosen = [a for a in wb['anchors'] if a['id'] in ids]
@@ -2939,7 +2951,7 @@ class ChatEngine:
         if st != 'anchor-edit':
             return f'（规划只在锚点编辑面起——当前态：{_STATE_CN.get(st, st)}）'
         if not anchor_workbench(self.sess.events)['anchors']:
-            return '（锚点全删了——加一条，或直接输新意图重拆）'
+            return self._ask_zero_anchor()
         self._handoff(use_marks=True)
         self._auto_confirm_after_handoff(start=False)
         return ''
