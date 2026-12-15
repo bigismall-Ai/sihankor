@@ -58,11 +58,13 @@ B34_BUDGETS: dict[str, dict[str, int]] = {'writer': {'calls': 0, 'tokens': 0, 'c
 PRE_MIGRATION_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 4, 'tokens': 8000}}
 B30_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 4, 'tokens': 0}}
 B34_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 0, 'tokens': 0}}
-BASELINE_DIGEST = 'a6860a4cdc917162d76c01c147855b844f6e492069adde8a635baaf286be269b'
+BASELINE_DIGEST = '9839c449033a26d03b1256bf11c1fbec2af2095e10b98490a9bad562d7501ca4'
 # 重钉史：1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719（原基线）
 # → a6860a4c…（R43-W30 检索返回面变更，2026-12-15；事件数仍 179）
+# → 9839c449…（R43-W31 合并后 tools._summary 新增摘要键，2026-12-15；事件数仍 179）
 BASELINE_EVENTS = 179
 # 重钉史：25465（原基线）→ 35580（R43-W30 结果体变大，上下文估算读数随之升；预算判定未变）
+# → 35580（R43-W31 合并后摘要键不影响上下文估算读数，tokens 未变）
 BASELINE_IN_TOKENS = 35580
 
 def _git(cwd: Path, *args: str) -> str:
