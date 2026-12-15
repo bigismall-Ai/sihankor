@@ -59,6 +59,9 @@ FAILURE_EXCERPT_MAX_LINES = 160
 FAILURE_EXCERPT_MAX_CHARS = 12000
 GLOB_LIMIT_DEFAULT = 200
 GLOB_SKIP_DIRS = frozenset({'.git', 'node_modules', '.venv', '__pycache__'})
+# search 扫描面跳过目录：与 symbol_search 的 SYMBOL_SKIP_DIRS 同集合（R46-W37 P1-2）；
+# 只扩 search 的扫描面，不改 GLOB_SKIP_DIRS 语义（glob_paths 行为不动）。
+SEARCH_SKIP_DIRS = frozenset({'.git', 'node_modules', '.venv', '__pycache__', 'build', 'dist'})
 FETCH_TIMEOUT = 30
 FETCH_MAX_REDIRECTS = 3
 FETCH_MAX_BYTES = 2 * 1024 * 1024
@@ -271,13 +274,63 @@ def expand(root: Path, ref: str, start: int=1, end: int | None=None, *, store=No
         result['next_start'] = cut + 1
     return result
 
+def _search_gitignore_rules(root: Path) -> list[str]:
+    """读工作树根 `.gitignore` 的**简单规则**（R46-W37 扫描面）。
+
+    简单规则口径（不支持否定与通配，遇即跳过不炸）：
+      * 空行与 `#` 注释行跳过；
+      * `!` 否定行不支持——跳过（简单规则不做否定）；
+      * 含 `*`／`?`／`[`／`]` 的通配行不支持——跳过（简单规则不做通配）；
+      * 去首尾空白、去开首 `/`、去末尾 `/`（目录规则按同一条匹配）；
+      * 无斜杠的规则按「相对路径任一段名相等」匹配（文件或目录都跳过）；
+      * 含斜杠的规则按「相对路径等于该规则，或以 `<规则>/` 开头」匹配。
+    读不到（缺件／非 UTF-8）即空规则。
+    """
+    entry = None
+    try:
+        for candidate in root.iterdir():
+            if candidate.name == '.gitignore' and candidate.is_file():
+                entry = candidate
+                break
+    except OSError:
+        return []
+    if entry is None:
+        return []
+    rules: list[str] = []
+    for line in _ignore_lines(entry):
+        if line.startswith('!'):
+            continue
+        if any((ch in line for ch in '*?[]')):
+            continue
+        line = line.lstrip('/').rstrip('/')
+        if line:
+            rules.append(line)
+    return rules
+
+def _search_ignored(rel_posix: str, rules: list[str]) -> bool:
+    """按简单规则判一条相对路径是否被工作树根 `.gitignore` 忽略。"""
+    parts = rel_posix.split('/')
+    for rule in rules:
+        if '/' in rule:
+            if rel_posix == rule or rel_posix.startswith(rule + '/'):
+                return True
+        elif rule in parts:
+            return True
+    return False
+
 def search(root: Path, pattern: str, glob: str='*.py') -> dict:
     """按正则搜索（非法正则退回字面子串）；`datarow\\(` 这类写法可命中。
 
     返回面（RET-01／RET-02）：
       * ``count``＝本次返回条数、``total``＝全部命中数、``truncated``＝``total > count``；
       * ``form``＝``"regex"``／``"literal"``，``fallback``＝非法正则真退回字面即 ``True``；
-      * 每条命中带 ``sha16``＝该文件内容（UTF-8 文本）的指纹（一次读入、按行复用，不重复读盘）。
+      * 每条命中是检索单元四元组 ``path``／``line_span``／``file_sha``／``sha``，另保留旧键
+        ``line``／``text``／``sha16``（``text``＝``line.strip()``；``file_sha``／``sha16``＝
+        整文件 UTF-8 文本的 ``sha16``；``sha``＝该行**原文**——不含行尾换行、保留行首缩进——
+        的 ``sha16``）。一次读入、按行复用，不重复读盘。
+    扫描面（W37 P1-2）：跳过目录与 ``SYMBOL_SKIP_DIRS`` 同集合（``.git``／``node_modules``／
+    ``.venv``／``__pycache__``／``build``／``dist``）；并应用工作树根 ``.gitignore`` 的简单规则
+    （不支持否定与通配，见 ``_search_gitignore_rules``）。
     """
     root = Path(root).resolve()
     form = 'regex'
@@ -287,9 +340,19 @@ def search(root: Path, pattern: str, glob: str='*.py') -> dict:
     except re.error:
         rx = None
         form, fallback = ('literal', True)
+    rules = _search_gitignore_rules(root)
     hits = []
-    for p in sorted(root.rglob(glob)):
-        if not p.is_file() or '__pycache__' in p.parts or '.git' in p.parts:
+    for p in sorted(root.rglob(glob), key=lambda q: q.as_posix()):
+        if not p.is_file():
+            continue
+        rp = p.resolve()
+        if rp != root and root not in rp.parents:
+            continue
+        rel = rp.relative_to(root)
+        if any((part in SEARCH_SKIP_DIRS for part in rel.parts[:-1])):
+            continue
+        rel_posix = rel.as_posix()
+        if _search_ignored(rel_posix, rules):
             continue
         try:
             text = p.read_text(encoding='utf-8')
@@ -298,7 +361,7 @@ def search(root: Path, pattern: str, glob: str='*.py') -> dict:
         file_sha = sha16(text)
         for no, line in enumerate(text.splitlines(), 1):
             if rx.search(line) if rx else pattern in line:
-                hits.append({'path': str(p.relative_to(root)), 'line': no, 'text': line.strip(), 'sha16': file_sha})
+                hits.append({'path': str(rel), 'line': no, 'text': line.strip(), 'sha16': file_sha, 'file_sha': file_sha, 'line_span': {'start': no, 'end': no}, 'sha': sha16(line)})
     shown = hits[:20]
     return {'pattern': pattern, 'form': form, 'fallback': fallback, 'count': len(shown), 'total': len(hits), 'truncated': len(hits) > len(shown), 'matches': shown}
 
@@ -2125,8 +2188,10 @@ def symbol_search(root: Path, query: str, kind: str='def', k: int=20, path_prefi
     """按名字找定义／引用／调用点；返回 results（score 降序，前 k 条）。
 
     返回面：``count``＝返回条数、``total``＝总命中、``truncated``＝``total > count``；
-    每条结果带 ``line_text``（该行原文去首尾空白、截 200 字符；读不到即空串）与
-    ``sha16``（该文件内容指纹，同一文件只读一次）。
+    每条结果是检索单元四元组 ``path``／``line_span``／``file_sha``／``sha``，另保留旧键
+    ``line_text``（该行原文去首尾空白、截 200 字符；读不到即空串）与 ``sha16``
+    （该文件内容指纹，同一文件只读一次＝``file_views`` 缓存）。``sha``＝源文件该行**原文**
+    （不含行尾换行、截 200 之前的完整行）的 ``sha16``——故 ``line_text`` 的截断不影响 ``sha``。
     """
     root = Path(root).resolve()
     if not isinstance(query, str) or not query.strip():
@@ -2168,9 +2233,12 @@ def symbol_search(root: Path, query: str, kind: str='def', k: int=20, path_prefi
             file_views[row['path']] = view
         file_sha, lines = view
         idx = int(row['lineno']) - 1
-        line = lines[idx].strip() if 0 <= idx < len(lines) else ''
-        row['line_text'] = line[:200]
+        raw_line = lines[idx] if 0 <= idx < len(lines) else ''
+        row['line_text'] = raw_line.strip()[:200]
         row['sha16'] = file_sha
+        row['file_sha'] = file_sha
+        row['line_span'] = {'start': int(row['lineno']), 'end': int(row['lineno'])}
+        row['sha'] = sha16(raw_line)
     return {'query': q, 'kind': kind_name, 'results': results, 'count': len(results), 'total': len(rows), 'truncated': truncated}
 MEMORY_SCOPES = ('agent', 'project', 'user')
 MEMORY_ACTIONS = ('read', 'append', 'edit', 'forget', 'stats', 'compact', 'verify', 'quarantine_list', 'promote')
