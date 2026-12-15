@@ -272,22 +272,22 @@ class RunnerImportSurfaceTest(unittest.TestCase):
         return subprocess.run([sys.executable, str(_chat_src() / name)], input=stdin, capture_output=True, text=True, timeout=180, env=env)
 
     def test_fill_runner_subprocess_ignores_shadow(self):
-        """填卡桥子进程：坏件在 PYTHONPATH 首，接线件里 import 的 model_assets 仍是 canonical，握手＋作业照常。"""
+        """填卡桥子进程：坏件在 PYTHONPATH 首，接线件里 import 的 model_assets 仍是 canonical（守卫按册点名拒载），不报 AttributeError。
+
+        wiring 落在树外临时目录——canonical `model_assets.resolve_asset` 的守卫按册拒载仓外绝对路径
+        （stderr 点名「[model-assets] 拒载点名」→ 退出码 3）；坏件根本没有 load_law，改前在这里就 AttributeError。"""
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             bad = self._bad_surface(tmp)
             wiring = tmp / 'wiring'
             wiring.mkdir()
-            marker = tmp / 'chosen.txt'
-            (wiring / 'fill_ort_server.py').write_text('import model_assets as _ma\nfrom pathlib import Path as _P\n' + f"_P({str(marker)!r}).write_text(str(getattr(_ma, '__file__', '')), encoding='utf-8')\n" + 'class FillFace:\n    def generate(self, prompt):\n        return {\'content\': \'ok\', \'n_gen_tokens\': 1, \'truncated\': False, \'clamped_to_ceiling\': False}\n', encoding='utf-8')
+            (wiring / 'fill_ort_server.py').write_text('', encoding='utf-8')
             proc = self._run_runner('chat_fill_runner.py', tmp, bad, {'SIH_CHAT_FILL_WIRING': str(wiring)}, stdin='{"prompt": "x"}\n')
             self.assertNotIn('AttributeError', proc.stderr, proc.stderr)
             self.assertNotIn('ModuleNotFoundError', proc.stderr, proc.stderr)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            lines = [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
-            self.assertTrue(lines and lines[0].get('hello'), lines)
-            self.assertTrue(lines[-1].get('ok'), lines)
-            self.assertEqual(Path(marker.read_text(encoding='utf-8').strip()).resolve(), _canonical_model_assets().resolve())
+            self.assertEqual(proc.returncode, 3, proc.stderr)
+            self.assertIn('[model-assets] 拒载点名', proc.stderr, proc.stderr)
+            self.assertNotIn('load_law', proc.stderr, proc.stderr)
 
     def test_tower_runner_subprocess_ignores_shadow(self):
         """判同塔子进程：坏件在 PYTHONPATH 首，走到 canonical 的缺席闭集（退出码 3 点名模型件不在场），不报 AttributeError。"""
@@ -301,12 +301,15 @@ class RunnerImportSurfaceTest(unittest.TestCase):
             self.assertTrue('模型件不在场' in proc.stderr or '依赖不在' in proc.stderr, proc.stderr)
 
     def test_judge_runner_subprocess_ignores_shadow(self):
-        """判桥子进程：onnx 依赖以同名桩件满足，坏 model_assets 在 PYTHONPATH 首——走到 canonical 的缺席闭集，不报 AttributeError。"""
+        """判桥子进程：onnx 依赖以同名桩件满足，坏 model_assets 在 PYTHONPATH 首——走到 canonical 的缺席闭集，不报 AttributeError。
+
+        桩 onnxruntime 的 InferenceSession 一装即抛 FileNotFoundError（桩不装真模型）→ 两席都落
+        「模型件不在场／装载失败」缺席闭集 → 退出码 3；全程不出现 model_assets 的 AttributeError。"""
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             bad = self._bad_surface(tmp)
             (bad / 'numpy.py').write_text('', encoding='utf-8')
-            (bad / 'onnxruntime.py').write_text('def set_default_logger_severity(level):\n    pass\n', encoding='utf-8')
+            (bad / 'onnxruntime.py').write_text('def set_default_logger_severity(level):\n    pass\n\n\nclass SessionOptions:\n    pass\n\n\nclass InferenceSession:\n    def __init__(self, *a, **k):\n        raise FileNotFoundError("模型件不在场（桩：onnxruntime 假件不装真模型）")\n', encoding='utf-8')
             (bad / 'tokenizers.py').write_text('class Tokenizer:\n    pass\n', encoding='utf-8')
             proc = self._run_runner('chat_judge_runner.py', tmp, bad)
             self.assertNotIn('AttributeError', proc.stderr, proc.stderr)
