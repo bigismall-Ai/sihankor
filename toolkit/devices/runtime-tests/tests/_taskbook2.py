@@ -17,9 +17,11 @@ import json
 import subprocess
 from pathlib import Path
 
+import desk_wake as _wake
+
 GUIDE_STUB = '#!/usr/bin/env python3\n"""替身 guide（单测用）：渲 AGENTS.md。"""\nfrom pathlib import Path\n\nPath("AGENTS.md").write_text("AGENTS-STUB-CANONICAL\\n", encoding="utf-8")\n'
 
-SIH_STUB = '#!/usr/bin/env python3\n"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""\nimport sys\nfrom pathlib import Path\n\nCANON = "HANDBOOK-STUB-CANONICAL\\n"\np = Path("docs/HANDBOOK.md")\nif "--check" in sys.argv:\n    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)\np.parent.mkdir(parents=True, exist_ok=True)\np.write_text(CANON, encoding="utf-8")\n'
+SIH_STUB = ('#!/usr/bin/env python3\n"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""\nimport sys\nfrom pathlib import Path\n\nCANON = "HANDBOOK-STUB-CANONICAL\\n"\np = Path("' + _wake.rel('generated', 'handbook', 'HANDBOOK.md') + '")\nif "--check" in sys.argv:\n    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)\np.parent.mkdir(parents=True, exist_ok=True)\np.write_text(CANON, encoding="utf-8")\n')
 
 GATES_STUB = '#!/usr/bin/env python3\n"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""\nimport json\n\nprint("  [stub] gates 替身跑完")\nprint(json.dumps({"tool": "gates", "status": "ok",\n                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))\n'
 
@@ -80,8 +82,8 @@ def _fake_agent(with_commit: bool=True, msg: str='feat: tb2 假后端微批（�
             probe.mkdir(parents=True, exist_ok=True)
             (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-            (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-            (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
+            (cwd / _wake.rel('generated', 'handbook')).mkdir(parents=True, exist_ok=True)
+            (cwd / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
             _git(cwd, 'add', '-A')
             _git(cwd, 'commit', '--no-verify', '-m', msg)
         out_path.write_text(CANNED_OUTPUT, encoding='utf-8')

@@ -60,7 +60,7 @@ def _sandbox_policy(tmp: Path) -> Path:
     gates = _wake.rel('gates_src')
     guide = _wake.rel('file_py_guide_py')
     sih = _wake.rel('file_runtime_bin_sih')
-    han = _wake.rel('docs', 'HANDBOOK.md')
+    han = _wake.rel('generated', 'handbook', 'HANDBOOK.md')
     exam_glob = _wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py')
     patches = (
         ('gates_cmd = ["gates"]\n# 重渲落点',
@@ -417,8 +417,8 @@ class ResultPageTest(GateBase):
             probe.mkdir(parents=True, exist_ok=True)
             (probe / 'test_tb2_probe.py').write_text('import unittest\n\n\nclass T(unittest.TestCase):\n    def test_green(self):\n        self.assertTrue(True)\n', encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-            (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-            (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
+            (cwd / _wake.rel('generated', 'handbook')).mkdir(parents=True, exist_ok=True)
+            (cwd / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
             _git(cwd, 'add', '-A')
             _git(cwd, 'commit', '--no-verify', '-m', 'feat: tb2 假后端微批（考题件＋补笔）')
             out_path.write_text('', encoding='utf-8')

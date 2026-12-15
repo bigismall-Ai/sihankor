@@ -79,7 +79,7 @@ def _policy() -> dict:
     policy['collect']['gates_cmd'] = list(profile['gates_cmd'])
     policy['collect']['rerender'] = [
         {'path': _wake.rel('file_repo_agents_md'), 'cmd': [sys.executable, _wake.rel('file_py_guide_py'), '--agents']},
-        {'path': _wake.rel('docs', 'HANDBOOK.md'), 'cmd': [sys.executable, _wake.rel('file_runtime_bin_sih'), 'handbook']},
+        {'path': _wake.rel('generated', 'handbook', 'HANDBOOK.md'), 'cmd': [sys.executable, _wake.rel('file_runtime_bin_sih'), 'handbook']},
     ]
     return policy
 
@@ -168,8 +168,8 @@ class Taskbook2CollectTest(unittest.TestCase):
                 probe.mkdir(parents=True, exist_ok=True)
                 (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
                 (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-                (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-                (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
+                (cwd / _wake.rel('generated', 'handbook')).mkdir(parents=True, exist_ok=True)
+                (cwd / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
                 _git(cwd, 'add', '-A')
                 _git(cwd, 'commit', '--no-verify', '-m', 'feat: tb2 假后端微批（考题件＋补笔）')
                 out_path.write_text('', encoding='utf-8')
@@ -195,8 +195,8 @@ class Taskbook2CollectTest(unittest.TestCase):
                 probe.mkdir(parents=True, exist_ok=True)
                 (probe / 'test_tb2_probe.py').write_text(PROBE_GREEN, encoding='utf-8')
                 (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-                (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-                (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
+                (cwd / _wake.rel('generated', 'handbook')).mkdir(parents=True, exist_ok=True)
+                (cwd / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
                 _git(cwd, 'add', '-A')
                 _git(cwd, 'commit', '--no-verify', '-m', 'feat: tb2 假后端微批（考题件＋补笔）')
                 out_path.write_text('', encoding='utf-8')

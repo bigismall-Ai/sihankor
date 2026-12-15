@@ -103,7 +103,7 @@ def _sandbox_policy(tmp: Path) -> Path:
     gates = _wake.rel('gates_src')
     guide = _wake.rel('file_py_guide_py')
     sih = _wake.rel('file_runtime_bin_sih')
-    han = _wake.rel('docs', 'HANDBOOK.md')
+    han = _wake.rel('generated', 'handbook', 'HANDBOOK.md')
     exam_glob = _wake.rel('toolkit_devices', 'taskbook', 'tests', '**', 'test_*.py')
     patches = (
         ('gates_cmd = ["gates"]\n# 重渲落点',
@@ -610,7 +610,7 @@ class LeaseDriftOverrideTest(unittest.TestCase):
                 if not key_only:
                     self.assertIn(expect_named, msg, f'{name} 拒载时没点名越界的值')
 _GUIDE_STUB = '#!/usr/bin/env python3\n"""替身 guide（单测用）：渲 AGENTS.md。"""\nfrom pathlib import Path\n\nPath("AGENTS.md").write_text("AGENTS-STUB-CANONICAL\\n", encoding="utf-8")\n'
-_SIH_STUB = '#!/usr/bin/env python3\n"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""\nimport sys\nfrom pathlib import Path\n\nCANON = "HANDBOOK-STUB-CANONICAL\\n"\np = Path("docs/HANDBOOK.md")\nif "--check" in sys.argv:\n    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)\np.parent.mkdir(parents=True, exist_ok=True)\np.write_text(CANON, encoding="utf-8")\n'
+_SIH_STUB = ('#!/usr/bin/env python3\n"""替身 runtime/bin/sih（单测用）：渲 HANDBOOK（--check ＝ 逐字节对表）。"""\nimport sys\nfrom pathlib import Path\n\nCANON = "HANDBOOK-STUB-CANONICAL\\n"\np = Path("' + _wake.rel('generated', 'handbook', 'HANDBOOK.md') + '")\nif "--check" in sys.argv:\n    sys.exit(0 if p.is_file() and p.read_text(encoding="utf-8") == CANON else 1)\np.parent.mkdir(parents=True, exist_ok=True)\np.write_text(CANON, encoding="utf-8")\n')
 _GATES_STUB = '#!/usr/bin/env python3\n"""替身 gates（单测用）：出与真 gates 同形的末行 JSON。"""\nimport json\n\nprint("  [stub] gates 替身跑完")\nprint(json.dumps({"tool": "gates", "status": "ok",\n                  "detail": {"failed": []}, "forms_pending": []}, ensure_ascii=False))\n'
 _PROBE_GREEN = '"""收口闸探针（租约接线面沙箱夹具）：一行绿。"""\n\nimport unittest\n\n\nclass LeaseProbeTest(unittest.TestCase):\n    def test_probe_green(self):\n        self.assertTrue(True)\n'
 _GOOD_SPEC = '# 租约接线微批 · 施工图（mcode 任务书，2026-11-16）\n\n> 你在 /tmp/lease-sandbox/repo-wt-lease（git worktree，基线 master，分支 law/lease）干活。\n> 一句话目标：**把租约接上任务书的建场与收工**。用户裁定（2026-11-16）：「按你的建议。」\n> 先读：py/taskbook.py、core/law/lease-policy.toml。\n\n## 设计（定死，别另起）\n\n1. 建场即签约：dispatch 建场成功后落一行 sealed。\n2. 收工即归还：collect 合并成功后落一行 returned。\n\n## 执行受阻协议\n\n宿主闸挡解释器时：绕行命令 `uv run --no-project --python-preference only-system python3` 优先用。\n\n## 考题（先红后绿，新测试件 runtime/tests/test_lease.py）\n\n先红：接线面无 sealed 行／returned 行。\n\n## 验收（照抄进报告）\n\n`cd runtime && python3 -m unittest discover -s tests`；仓根 `python3 py/gates.py` 对照零回归。\n\n## 边界\n\n不 push、不合并、不 sign。commit（--no-verify）：`feat: 租约接线微批`\n\n## 报告格式\n\n①先红后绿摘录 ②改动清单 ③考题实跑 ④验收照抄 ⑤偏差如实 ⑥遗留\n\n## 补笔条款\n\n重渲落点：AGENTS.md 与 HANDBOOK.md；重渲时序：最终提交之后跑。\n'
@@ -631,8 +631,8 @@ def _fake_agent(repo: Path, with_commit: bool=True):
             probe.mkdir(parents=True, exist_ok=True)
             (probe / 'test_lease_probe.py').write_text(_PROBE_GREEN, encoding='utf-8')
             (cwd / 'AGENTS.md').write_text('AGENTS-STUB-CANONICAL\n', encoding='utf-8')
-            (cwd / 'docs').mkdir(parents=True, exist_ok=True)
-            (cwd / 'docs' / 'HANDBOOK.md').write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
+            (cwd / _wake.rel('generated', 'handbook')).mkdir(parents=True, exist_ok=True)
+            (cwd / _wake.rel('generated', 'handbook', 'HANDBOOK.md')).write_text('HANDBOOK-STUB-CANONICAL\n', encoding='utf-8')
             _git(cwd, 'add', '-A')
             _git(cwd, 'commit', '--no-verify', '-m', 'feat: lease 假后端微批（考题件＋补笔）')
         out_path.write_text('假后端产出：一单完工的工作。\n')
