@@ -2,7 +2,7 @@
 
 全部离线：出网件走假 transport；不联网、不碰真实索引与 HOME。
 
-覆盖（9 例）：
+覆盖（10 例）：
   一 后端返 12 条、k=8：count=8／total_seen=12／truncated=True，行仍带旧归一字段；
   二 后端返 5 条、k=8：count=5／total_seen=5／truncated=False；
   三 无 url 的行按旧口径先滤掉、不进 total_seen；
@@ -12,7 +12,8 @@
   六 摘要 glob：旧三键＋total／omitted；
   七 摘要 symbol_search：保持旧五键不变；
   八 摘要 websearch：旧五键＋total_seen／truncated；
-  九 空／缺字段的模拟结果喂摘要不抛错（缺 total_seen 给 0、缺 truncated 给 False）。
+  九 空／缺字段的模拟结果喂摘要不抛错（缺 total_seen 给 0、缺 truncated 给 False）；
+  十 packs 分支补 total_seen／truncated（上游截断前总数不回传，不臆造截断标记）。
 """
 from __future__ import annotations
 import desk_wake as _wake
