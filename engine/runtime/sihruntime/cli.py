@@ -868,13 +868,15 @@ def cmd_webindex(args) -> int:
 
     批 61：`migrate`（正文进 blobstore／FTS contentless／链接图压缩）、
     `rebuild-links`（按需重建链接图）、`export`（导出冷档，可选 brotli-11）。
+    R46-W38：`render-index`（从语料重渲索引投影给逻辑指纹）、`verify-index`
+    （现存倒排 vs 现算重渲＋不进仓；`ok=False` 时退出码非 0）。
     输出末行单行 JSON（与 `bin/sih` 其他命令一致）。`--pack <leaf>` 时卷与
     参数取自包的 domain.toml；`--root` 是行业包根（domainpacks 目录）。
     """
     from . import webindex as store
 
     op = args.wi_op
-    root = args.pack_root
+    root = getattr(args, "pack_root", None)
     try:
         if op == "add":
             seeds = args.seed or []
@@ -909,6 +911,11 @@ def cmd_webindex(args) -> int:
         elif op == "export":
             out = store.export(path=args.path, out=args.out,
                                codec=args.codec, level=args.level)
+        elif op == "render-index":
+            out = store.render_index(path=args.path, pack=args.pack,
+                                     out=args.out)
+        elif op == "verify-index":
+            out = store.verify_index(path=args.path, pack=args.pack)
         else:
             raise store.WebIndexError(f"webindex 未知操作：{op!r}")
     except store.WebIndexError as exc:
@@ -924,8 +931,9 @@ def cmd_webindex(args) -> int:
         raise
     out = dict(out)
     out["op"] = op
-    _emit("ok", out)
-    return 0
+    status = "ok" if (op != "verify-index" or out.get("ok")) else "red"
+    _emit(status, out)
+    return 0 if status == "ok" else 1
 
 
 def cmd_handbook(args) -> int:
@@ -1222,6 +1230,22 @@ def build_parser() -> argparse.ArgumentParser:
                     help="导出编码器（热路径仍用 zstd）")
     ex.add_argument("--level", type=int, default=None, help="压缩级别")
     ex.set_defaults(func=cmd_webindex)
+
+    ri = wi.add_parser(
+        "render-index",
+        help="R46-W38：从卷内语料重渲索引投影（RET-07 可重渲＋幂等）")
+    ri.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
+    ri.add_argument("--pack", default=None, help="行业包叶名（取包卷）")
+    ri.add_argument("--out", default=None,
+                    help="把重渲结果落成一枚新卷（不覆盖原卷／既有卷）")
+    ri.set_defaults(func=cmd_webindex)
+
+    vi = wi.add_parser(
+        "verify-index",
+        help="R46-W38：核现存倒排 vs 现算重渲指纹＋是否在仓（ok=False 退出非 0）")
+    vi.add_argument("--path", default=None, help="卷路径（覆盖默认卷）")
+    vi.add_argument("--pack", default=None, help="行业包叶名（取包卷）")
+    vi.set_defaults(func=cmd_webindex)
 
     # 批 65：记忆库运维（compact／stats／verify），末行单行 JSON。
     # 批 84：加 `add`／`list`——不经过会话也能写／读 project scope（开工前用）。
