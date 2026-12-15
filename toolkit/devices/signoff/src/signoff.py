@@ -3288,8 +3288,8 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
             近邻清单对表（夹具经 audit_face／audit_snap 注入世界，缺省盘上现况）；
             验单面＝包内冻结热集∪撤单生效集。
             身份漂移归因（RUL drift-attribution）：sim／确定提名不符不直接判红，先在
-            已签包的身份变迁链里找路；成功落 drift_attributed 过程事件（record_attribution
-            缺省＝仅生产台账写、夹具临时账本不写），失败才红并点名缺链。
+            已签包的身份变迁链里找路；成功落 drift_attributed 过程事件（体检默认不写账；
+            要留归因行须显式传 record_attribution=True），失败才红并点名缺链。
     资产节（批 87）：core/law/assets.toml 逐条 vs 现盘与已签包——声明值、文件 sha、
             path、pointer 任一不符即「资产漂移」；声明 path／pointer 不在场即缺失（红）；
             尚无签核事件只报 unsigned（不红）。
@@ -3592,7 +3592,7 @@ def check(ledger_path: Path=DEFAULT_LEDGER, policy: dict | None=None, packet_dir
         asset_counts[status] = sum((1 for row in asset_rows if row['status'] == status))
     asset_counts['rows'] = asset_rows
     asset_counts['problems'] = asset_problems
-    do_record = record_attribution if record_attribution is not None else ledger_path == DEFAULT_LEDGER
+    do_record = record_attribution is True
     n_drift_recorded = 0
     if do_record and drift_attr:
         n_drift_recorded = record_drift_events(ledger_path, drift_attr, pol, events)

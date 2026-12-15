@@ -527,6 +527,7 @@ def render(root: Path | None=None) -> str:
     lines.append(f"- 资产漂移：{ac.get('drift', 0)}")
     lines.append(f"- 资产未签：{ac.get('unsigned', 0)}")
     lines.append(f"- 资产缺失：{ac.get('missing', 0)}")
+    lines.append('- 资产面：封存旧账（切换后页签不入本表；页账真签见包仓）')
     lines.append('')
     lines += [SECTIONS[1], '', '| 能力面 | 工具数 | 预算(calls/tokens/ctx) | 判据 | 挂在哪张计划的哪步 |', '|---|---|---|---|---|']
     for row in model['caps']:
