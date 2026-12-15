@@ -58,9 +58,12 @@ B34_BUDGETS: dict[str, dict[str, int]] = {'writer': {'calls': 0, 'tokens': 0, 'c
 PRE_MIGRATION_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 4, 'tokens': 8000}}
 B30_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 4, 'tokens': 0}}
 B34_SCENES = {'bench.writer': {'calls': 0, 'tokens': 0}, 'chat.session': {'calls': 0, 'tokens': 0}}
-BASELINE_DIGEST = '1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719'
+BASELINE_DIGEST = 'a6860a4cdc917162d76c01c147855b844f6e492069adde8a635baaf286be269b'
+# 重钉史：1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719（原基线）
+# → a6860a4c…（R43-W30 检索返回面变更，2026-12-15；事件数仍 179）
 BASELINE_EVENTS = 179
-BASELINE_IN_TOKENS = 25465
+# 重钉史：25465（原基线）→ 35580（R43-W30 结果体变大，上下文估算读数随之升；预算判定未变）
+BASELINE_IN_TOKENS = 35580
 
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(['git', *args], cwd=str(cwd), capture_output=True, text=True, check=True)
@@ -141,6 +144,13 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     **纪元名规整（批81，2026-11-30）**：纪元名的哈希段是「铭牌表长什么样」的
     指纹＝**派生量**——新增任何工具都会变它，**行为不变**。故比对面只剥哈希段，
     **纪元型 `exec@2:` 仍被钉住**（型变了照样红——那才是行为漂移）。
+
+    **R43-W30 检索返回面（2026-12-15）**：`search` 返回体补 `total`／`truncated`／
+    `form`／`fallback`／每条命中 `sha16`，`count` 改回「本次返回条数」
+    （RET-01／RET-02）。同剧本账本的 `tool.returned` search 摘要与结果体哈希随之变，
+    输入估算读数据由 25465 升到 35580（估算按上下文文本算，预算判定未变）。
+    照前例**只重钉比对面**（哈希 `1a819e31…` → `a6860a4c…`；输入读数 25465 → 35580），
+    断言一条不删、一条不放宽。
     """
     out = []
     forms = {str(tmp), str(Path(tmp).resolve())}

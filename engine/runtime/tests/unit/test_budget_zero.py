@@ -54,9 +54,12 @@ REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_ALIAS = _wake.path_join('runtime_config', 'agents.toml')
 RULING_QUOTE = '预算不可越的数值可以改成 0，就是不设预算'
 RULING_DATE = '2026-11-14'
-BASELINE_DIGEST = '1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719'
+BASELINE_DIGEST = 'a6860a4cdc917162d76c01c147855b844f6e492069adde8a635baaf286be269b'
+# 重钉史：1a819e31c6753821fb4e827bcb1bbbf8fb632f330b752278e6154dee4ecf1719（原基线）
+# → a6860a4c…（R43-W30 检索返回面变更，2026-12-15；事件数仍 179，只 hash 重钉）
 BASELINE_EVENTS = 179
-BASELINE_IN_TOKENS = 25465
+BASELINE_IN_TOKENS = 35580
+# 重钉史：25465（原基线）→ 35580（R43-W30 结果体变大，上下文估算读数随之升；预算判定未变）
 
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(['git', *args], cwd=str(cwd), capture_output=True, text=True, check=True)
@@ -137,6 +140,14 @@ def _normalize(events: list[dict], tmp: Path) -> list[dict]:
     影响（批81 机械证明：HEAD 树与本批树同场景跑，归一化后 179 事件逐条同形，
     唯一差异＝那两处纪元名）。故比对面只剥哈希段，**纪元型 `exec@2:` 仍被钉住**
     （型变了照样红——那才是行为漂移）。
+
+    **R43-W30 检索返回面（2026-12-15）**：`search` 返回体补 `total`／`truncated`／
+    `form`／`fallback`／每条命中 `sha16`，`count` 改回「本次返回条数」
+    （RET-01／RET-02）。同剧本账本随之变形的只有 `tool.returned` 的 search 摘要
+    与结果体哈希；另因结果体变大，本轮输入的估算读数据由 25465 升到 35580
+    （估算按上下文文本算，属派生量，不是预算判定变了）。照前例**只重钉比对面**
+    （哈希 `1a819e31…` → `a6860a4c…`；输入读数 25465 → 35580），断言一条不删、
+    一条不放宽。
     """
     out = []
     forms = {str(tmp), str(Path(tmp).resolve())}
