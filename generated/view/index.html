@@ -1,4 +1,4 @@
-<!-- source: identities@2e7eef8dec567567 template@vt:38adb09820f40e06 -->
+<!-- source: identities@8cc5125d900b8108 template@vt:1039dbbfc3afccfa -->
 <!doctype html><html lang=zh><meta charset=utf-8>
 <title>司衡模型总览</title>
 <style>
@@ -25,19 +25,19 @@ a.backref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px
 a.backref:hover{text-decoration:underline}
 </style>
 <header><h1>司衡模型总览</h1>
-<p>生成物，勿手改 · 源 identities@2e7eef8dec567567 template@vt:38adb09820f40e06 · 公式 318 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
+<p>生成物，勿手改 · 源 identities@8cc5125d900b8108 template@vt:1039dbbfc3afccfa · 公式 326 条 · 公理 8 条 · 模板 core/law/view-template.toml（RUL view-template）</p></header>
 <main>
 <div class=cards>
-<div class=card><div class='n '>318</div><div class=k>公式</div></div>
+<div class=card><div class='n '>326</div><div class=k>公式</div></div>
 <div class=card><div class='n '>8</div><div class=k>公理</div></div>
 <div class=card><div class='n '>0</div><div class=k>有出处且有见证</div></div>
 <div class=card><div class='n '>0</div><div class=k>缺出处</div></div>
-<div class=card><div class='n no'>318</div><div class=k>缺见证</div></div>
+<div class=card><div class='n no'>326</div><div class=k>缺见证</div></div>
 <div class=card><div class='n no'>38</div><div class=k>待定义符号</div></div>
 </div>
 <h2>红黄灯</h2><table><tr><th>项</th><th>数量</th><th>点名</th></tr>
 <tr class=><td>缺材料出处（且不在存量表）</td><td>0</td><td>—</td></tr>
-<tr class=bad><td>缺见证（且不在存量表）</td><td>318</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
+<tr class=bad><td>缺见证（且不在存量表）</td><td>326</td><td>AGT-01、AGT-02、AGT-03、AGT-04、AGT-05、AGT-06、AGT-07、AGT-08、AGT-10、AGT-11、AGT-12、AGT-13、AGT-14、AGT-15、AGT-16、AGT-17、AGT-18、AGT-19、AGT-20、AGT-21…</td></tr>
 <tr class=bad><td>符号待定义</td><td>38</td><td>abs、candidates、coalesce、compare、deadline、declared_scope、declared_slot、deliver、delivered、due、emit_event、fingerprint、form_of、frozen_fingerprint、human_signed、law_source、lesson、lossless_ok、lossless_tried、measure…</td></tr>
 </table>
 <p class=muted>「存量」＝通道建成前就在册的公式（见 core/law/coverage.toml 存量表），出处与见证尚未补誊；不是漏显示，也不拿默认值冒充。</p>
@@ -272,6 +272,17 @@ a.backref:hover{text-decoration:underline}
 <tr id='f-AGT-51' class=bad><td><code>AGT-51</code></td><td>桥在盘才起缺席如实</td><td><code>(∀ b ∈ sg_Bridges . sg.started(b) → (sg.on_disk(b) ∧ sg.python_present(b))) ∧ (∀ b ∈ sg_Bridges . ¬ sg.python_present(b) → sg.absent_kind(b) ∈ sg_AbsentKinds)</code><details><summary>人话</summary>桥要脚本与解释器都在盘才起，缺一样就是缺席如实记。</details></td><td><code>si:3c29aad83</code></td><td>✓ M-297</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-297">M-297</a></td></tr>
 <tr id='f-AGT-52' class=bad><td><code>AGT-52</code></td><td>chat 腿影子读数不改席</td><td><code>∀ i ∈ sg_Intents . ((sg.shadow(i) → sg.seat_after(i) = sg.seat_before(i)) ∧ (sg.decision(i) ∈ sg_ChatActions) ∧ (sg.decision(i) = sg_absent_value → ¬ sg.reads_max(i)))</code><details><summary>人话</summary>影子档只记账不动手，缺席行里不许出现最大分。</details></td><td><code>si:20a1431f0</code></td><td>✓ M-298</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-298">M-298</a></td></tr>
 <tr id='f-AGT-53' class=bad><td><code>AGT-53</code></td><td>闸账键集即字段闭集</td><td><code>(∀ r ∈ sg_Rows . (sg.row_keys(r) ⊆ sg_LedgerFields ∧ sg.append_only(r))) ∧ (∀ k ∈ sg_RequiredKeys . k ∈ sg_LedgerFields)</code><details><summary>人话</summary>闸账每行只带声明过的键，只追加不改写。</details></td><td><code>si:95fdb0da0</code></td><td>✓ M-299</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-299">M-299</a></td></tr>
+</table>
+<h2>检索（单元、查询、排序、截断、索引、五口同形）　<code>retrieval</code></h2>
+<table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
+<tr id='f-RET-01' class=bad><td><code>RET-01</code></td><td>检索单元闭形</td><td><code>unit(h) = (path(h), line_span(h), file_sha(h), sha(h)) ∧ sha(h) = hash(text(unit(h))) ∧ file_sha(h) = hash(file(h))</code><details><summary>人话</summary>每次命中都带路径、行段、文件指纹与段原文指纹。</details></td><td><code>si:9db25b76b</code></td><td>✓ M-330</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-330">M-330</a></td></tr>
+<tr id='f-RET-02' class=bad><td><code>RET-02</code></td><td>查询规范形幂等</td><td><code>canon_query(canon_query(q)) = canon_query(q) ∧ query_form(q) ∈ query_forms ∧ (¬matchable(q) → declared(fallback(q)))</code><details><summary>人话</summary>查询归一后再归一不变，匹配不了的要明说退成了什么。</details></td><td><code>si:2b475374b</code></td><td>✓ M-331</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-331">M-331</a></td></tr>
+<tr id='f-RET-03' class=bad><td><code>RET-03</code></td><td>命中须回指</td><td><code>hit(h, q) → match(canon_query(q), text(unit(h))) ∧ recorded(a, t, sha(h))</code><details><summary>人话</summary>每条命中都要指得回一个单元的原文，指纹照旧记账。</details></td><td><code>si:cae950af3</code></td><td>✓ M-332</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-332">M-332</a></td></tr>
+<tr id='f-RET-04' class=bad><td><code>RET-04</code></td><td>排序确定</td><td><code>sorted(H) ∧ (∀ h1 ∈ H . ∀ h2 ∈ H . (rel(h1) &gt; rel(h2) → before(h1, h2)) ∧ (rel(h1) = rel(h2) ∧ h1 ≠ h2 → (before(h1, h2) ⟺ order_key(h1) &lt; order_key(h2))))</code><details><summary>人话</summary>同分也得分出先后，顺序按路径与行段定得住。</details></td><td><code>si:6cc2fd9f7</code></td><td>✓ M-333</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-333">M-333</a></td></tr>
+<tr id='f-RET-05' class=bad><td><code>RET-05</code></td><td>工具截断留痕</td><td><code>returned(H, q) → (declared(total(q)) ∧ (count(H) &lt; total(q) → (truncated(H) ∧ dropped(H, q) ∧ logged(H))))</code><details><summary>人话</summary>工具返回要有总数，截断要标明并留下丢弃痕迹。</details></td><td><code>si:725261af8</code></td><td>✓ M-334</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-334">M-334</a></td></tr>
+<tr id='f-RET-06' class=bad><td><code>RET-06</code></td><td>单元唯一</td><td><code>returned(H, q) → (∀ h1 ∈ H . ∀ h2 ∈ H . (unit(h1) = unit(h2) → h1 = h2))</code><details><summary>人话</summary>同一次返回里，同一单元只留一条。</details></td><td><code>si:3c6496b67</code></td><td>✓ M-335</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-335">M-335</a></td></tr>
+<tr id='f-RET-07' class=bad><td><code>RET-07</code></td><td>索引可重渲</td><td><code>project(index) ∧ idempotent(index) ∧ ¬in_repo(index) ∧ (hand_edited(out(index)) → hash(out(index)) ≠ hash(render(index)))</code><details><summary>人话</summary>索引从语料重算，跑两遍一个样，不进仓，人改即对不上。</details></td><td><code>si:33c4df421</code></td><td>✓ M-336</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-336">M-336</a></td></tr>
+<tr id='f-RET-08' class=bad><td><code>RET-08</code></td><td>五口同形</td><td><code>(∃ d . retrieval(d)) ∧ (∀ d . retrieval(d) → shape(out(d)) = envelope) ∧ (∀ d . retrieval(d) → (declared_effect(d) ∧ declared_risk(d)))</code><details><summary>人话</summary>检索各口回执同一张信封，副作用与风险照旧各报各的。</details></td><td><code>si:934f3a691</code></td><td>✓ M-337</td><td><span class=no>—</span></td><td>←<a class=backref href="#m-M-337">M-337</a></td></tr>
 </table>
 <h2>进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）　<code>evolution-control</code></h2>
 <table><tr><th>编号</th><th>人话</th><th>公式</th><th>身份</th><th>出处</th><th>见证</th><th>回指</th></tr>
@@ -611,6 +622,14 @@ a.backref:hover{text-decoration:underline}
 <tr id='m-M-327'><td><code>M-327</code></td><td>解析序与缺席：解析成则端点来源与钥匙来源各落闭集且分开记（不混源）；解析不成则缺席原因必被点名。执法点＝seats.py 的 resolve／resolve_role／resolve_access（共用 _resolve_segment）；行为钉＝seats.py --selftest 解析八例（env 压接入件、端点面整级回落不混源、空钥匙报钥匙未配置、端点空串报端点未配置、隔离开关拔线等）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-03"><code>SEAT-03</code></a></td><td class=muted></td></tr>
 <tr id='m-M-328'><td><code>M-328</code></td><td>探活判据：结果只在 probe_results 闭集里取；401／403 只归钥匙过期或钥匙无效（过期优先、认不出按无效）。执法点＝seats.py 的 probe（分类助手 _auth_error_text 按 auth_error_fields 扫三字段）；行为钉＝seats.py --selftest 探活五例（401 expired／invalid／真体 api_key_expired／500 端点报错／传输不可达）＋摘要不带钥匙卫生例。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-04"><code>SEAT-04</code></a></td><td class=muted></td></tr>
 <tr id='m-M-329'><td><code>M-329</code></td><td>克隆态教义：派席表不在场＝零席位且缺席如实点名（工具照跑）；派席表在场而接入件不在场＝引用落空＝拒载。执法点＝seats.py 的 load_registry／cmd_list；行为钉＝seats.py --selftest 克隆态例（无 .sih＝零席位、引用仍拒、list 退出 0）＋test_seat_parity.py::SeatParityTest::test_live_access_matches_providers（克隆态如实跳过）。</td><td>—</td><td class=ok>derived</td><td><a href="#f-SEAT-05"><code>SEAT-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-330'><td><code>M-330</code></td><td>每次命中都是一个带路径、行段、文件指纹与段原文指纹的检索单元，两个指纹各由文件与段原文哈希算出。</td><td>检索单元、指纹</td><td class=ok>derived</td><td><a href="#f-RET-01"><code>RET-01</code></a></td><td class=muted></td></tr>
+<tr id='m-M-331'><td><code>M-331</code></td><td>查询归一两遍与一遍同形，查询形落在闭集内；匹配不了时必须声明退成了什么形。</td><td>查询规范形</td><td class=ok>derived</td><td><a href="#f-RET-02"><code>RET-02</code></a></td><td class=muted></td></tr>
+<tr id='m-M-332'><td><code>M-332</code></td><td>命中必须匹配到某个单元原文，且该单元的段指纹按代理轮次记进账本。</td><td>回指、检索单元、指纹</td><td class=ok>derived</td><td><a href="#f-RET-03"><code>RET-03</code></a></td><td class=muted></td></tr>
+<tr id='m-M-333'><td><code>M-333</code></td><td>相关度高者排在前面；相关度相同但不同命中，按路径与行段合成的兜底键定全序。</td><td>排序</td><td class=ok>derived</td><td><a href="#f-RET-04"><code>RET-04</code></a></td><td class=muted></td></tr>
+<tr id='m-M-334'><td><code>M-334</code></td><td>检索口返回必须报总命中数；返回条数少于总命中时必须标明截断并留下丢弃痕迹。</td><td>截断</td><td class=ok>derived</td><td><a href="#f-RET-05"><code>RET-05</code></a></td><td class=muted></td></tr>
+<tr id='m-M-335'><td><code>M-335</code></td><td>同一次返回里，若两条命中的检索单元相同，则它们必是同一条命中——不许重复留两条。</td><td>检索单元</td><td class=ok>derived</td><td><a href="#f-RET-06"><code>RET-06</code></a></td><td class=muted></td></tr>
+<tr id='m-M-336'><td><code>M-336</code></td><td>检索索引是投影且重渲幂等、不进仓；人手改过索引产物后，其指纹必与重渲结果对不上。</td><td>索引、幂等</td><td class=ok>derived</td><td><a href="#f-RET-07"><code>RET-07</code></a></td><td class=muted></td></tr>
+<tr id='m-M-337'><td><code>M-337</code></td><td>至少有一个检索口；每个检索口的回执顶层键集相同；副作用与风险仍由各口分别声明。</td><td>信封、副作用</td><td class=ok>derived</td><td><a href="#f-RET-08"><code>RET-08</code></a></td><td class=muted></td></tr>
 </table>
 <p class=muted>材料册规格：core/law/material-schema.md；公式行回指列与本表落点列互为锚点（f-⇄m-）。</p>
 </main></html>

@@ -1,0 +1,75 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET05-01"
+fact = "RET-05"
+expected = true
+note = "返回 3 条、总 10 条，截断已标明并留丢弃痕迹。"
+[case.assign]
+H = ["a", "b", "c"]
+q = "q1"
+[[case.fn]]
+name = "returned"
+args = ["[a, b, c]", "q1"]
+value = true
+[[case.fn]]
+name = "total"
+args = ["q1"]
+value = 10
+[[case.fn]]
+name = "count"
+args = ["[a, b, c]"]
+value = 3
+[[case.fn]]
+name = "truncated"
+args = ["[a, b, c]"]
+value = true
+[[case.fn]]
+name = "dropped"
+args = ["[a, b, c]", "q1"]
+value = true
+[[case.fn]]
+name = "logged"
+args = ["[a, b, c]"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["10"]
+value = true
+
+[[case]]
+id = "RET05-02"
+fact = "RET-05"
+expected = false
+note = "返回少于总数却没有标明截断：丢弃无痕。"
+[case.assign]
+H = ["a", "b", "c"]
+q = "q1"
+[[case.fn]]
+name = "returned"
+args = ["[a, b, c]", "q1"]
+value = true
+[[case.fn]]
+name = "total"
+args = ["q1"]
+value = 10
+[[case.fn]]
+name = "count"
+args = ["[a, b, c]"]
+value = 3
+[[case.fn]]
+name = "truncated"
+args = ["[a, b, c]"]
+value = false
+[[case.fn]]
+name = "dropped"
+args = ["[a, b, c]", "q1"]
+value = true
+[[case.fn]]
+name = "logged"
+args = ["[a, b, c]"]
+value = true
+[[case.fn]]
+name = "declared"
+args = ["10"]
+value = true

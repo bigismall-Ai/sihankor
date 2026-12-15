@@ -1,0 +1,95 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET04-01"
+fact = "RET-04"
+expected = true
+note = "同分时按兜底键定序，两个方向都对得上。"
+[case.assign]
+H = ["x", "y"]
+[case.domains]
+x = ["x"]
+y = ["y"]
+[[case.fn]]
+name = "sorted"
+args = ["[x, y]"]
+value = true
+[[case.fn]]
+name = "rel"
+args = ["x"]
+value = 5
+[[case.fn]]
+name = "rel"
+args = ["y"]
+value = 5
+[[case.fn]]
+name = "order_key"
+args = ["x"]
+value = 1
+[[case.fn]]
+name = "order_key"
+args = ["y"]
+value = 2
+[[case.fn]]
+name = "before"
+args = ["x", "y"]
+value = true
+[[case.fn]]
+name = "before"
+args = ["y", "x"]
+value = false
+[[case.fn]]
+name = "before"
+args = ["x", "x"]
+value = false
+[[case.fn]]
+name = "before"
+args = ["y", "y"]
+value = false
+
+[[case]]
+id = "RET04-02"
+fact = "RET-04"
+expected = false
+note = "同分兜底键说 x 先，却把 x 排在 y 之后：全序被破。"
+[case.assign]
+H = ["x", "y"]
+[case.domains]
+x = ["x"]
+y = ["y"]
+[[case.fn]]
+name = "sorted"
+args = ["[x, y]"]
+value = true
+[[case.fn]]
+name = "rel"
+args = ["x"]
+value = 5
+[[case.fn]]
+name = "rel"
+args = ["y"]
+value = 5
+[[case.fn]]
+name = "order_key"
+args = ["x"]
+value = 1
+[[case.fn]]
+name = "order_key"
+args = ["y"]
+value = 2
+[[case.fn]]
+name = "before"
+args = ["x", "y"]
+value = false
+[[case.fn]]
+name = "before"
+args = ["y", "x"]
+value = false
+[[case.fn]]
+name = "before"
+args = ["x", "x"]
+value = false
+[[case.fn]]
+name = "before"
+args = ["y", "y"]
+value = false

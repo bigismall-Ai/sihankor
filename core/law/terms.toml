@@ -2312,3 +2312,67 @@ aliases = []
 definition = "工单快照已经封口，是冻结锚。"
 status = "proposed"
 anchor = "内部术语，豁免待裁。"
+
+[[term]]
+id = "retrieval-unit"
+cn = "检索单元"
+aliases = []
+definition = "一次命中指出的路径、行段、文件指纹与段原文指纹四元。"
+status = "proposed"
+anchor = "信息检索：检索单元（retrieval unit）与片段指纹（snippet fingerprint）。"
+
+[[term]]
+id = "backref"
+cn = "回指"
+aliases = []
+definition = "命中指回一个检索单元原文的引用关系。"
+status = "proposed"
+anchor = "信息检索：回指（back-reference）；文档定位锚（locator）。"
+
+[[term]]
+id = "query-canon"
+cn = "查询规范形"
+aliases = []
+definition = "查询字符串归一后固定的形，再归一结果不变。"
+status = "proposed"
+anchor = "数学：规范形（canonical form）／幂等（idempotence）。"
+
+[[term]]
+id = "rank-order"
+cn = "排序"
+aliases = []
+definition = "命中之间的先后次序，先比相关度，同分再比路径与行段。"
+status = "proposed"
+anchor = "信息检索：排序（ranking）与同分兜底（tie-breaking）。"
+
+[[term]]
+id = "truncation"
+cn = "截断"
+aliases = []
+definition = "工具返回条数少于总命中时，标明并记下被丢弃的部分。"
+status = "proposed"
+anchor = "信息检索：截断（truncation）与结果总数（total hits）。"
+
+[[term]]
+id = "retrieval-index"
+cn = "索引"
+aliases = []
+definition = "从语料重算、不进仓、可反复重渲的检索索引。"
+status = "proposed"
+anchor = "信息检索：倒排索引（inverted index）；工程实践：生成物可重渲（regenerable artifact）。"
+
+[[term]]
+id = "envelope"
+cn = "信封"
+aliases = []
+definition = "检索各口共用的回执顶层键集，正文载荷各自保留。"
+status = "proposed"
+anchor = "工业实践：响应信封（response envelope）／统一包装（common wrapper）。"
+
+[[term]]
+id = "side-effect"
+cn = "副作用"
+aliases = []
+definition = "一次调用对被检索对象状态造成的变化。"
+status = "proposed"
+anchor = "工程实践：副作用（side effect）——纯函数与有效应调用的区分。"

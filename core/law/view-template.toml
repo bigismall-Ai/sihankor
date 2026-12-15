@@ -70,6 +70,12 @@ title = "代理运行时（章程、预算、轮次、交接、提交）"
 book = "agent-runtime"
 
 [[section]]
+id = "book-retrieval"
+kind = "book"
+title = "检索（单元、查询、排序、截断、索引、五口同形）"
+book = "retrieval"
+
+[[section]]
 id = "book-evolution-control"
 kind = "book"
 title = "进化控制册（负反馈回路六律：误差／死区／执行／回测／基线锚／定时）"

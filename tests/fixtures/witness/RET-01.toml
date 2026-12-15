@@ -1,0 +1,89 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET01-01"
+fact = "RET-01"
+expected = true
+note = "四元对齐、段指纹与文件指纹都对得上。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "unit"
+args = ["h1"]
+value = ["p", "s", "fs", "sh"]
+[[case.fn]]
+name = "path"
+args = ["h1"]
+value = "p"
+[[case.fn]]
+name = "line_span"
+args = ["h1"]
+value = "s"
+[[case.fn]]
+name = "file_sha"
+args = ["h1"]
+value = "fs"
+[[case.fn]]
+name = "sha"
+args = ["h1"]
+value = "sh"
+[[case.fn]]
+name = "text"
+args = ["[p, s, fs, sh]"]
+value = "orig"
+[[case.fn]]
+name = "hash"
+args = ["orig"]
+value = "sh"
+[[case.fn]]
+name = "file"
+args = ["h1"]
+value = "fname"
+[[case.fn]]
+name = "hash"
+args = ["fname"]
+value = "fs"
+
+[[case]]
+id = "RET01-02"
+fact = "RET-01"
+expected = false
+note = "文件指纹对不上文件正文的哈希：闭形被破。"
+[case.assign]
+h = "h1"
+[[case.fn]]
+name = "unit"
+args = ["h1"]
+value = ["p", "s", "fs", "sh"]
+[[case.fn]]
+name = "path"
+args = ["h1"]
+value = "p"
+[[case.fn]]
+name = "line_span"
+args = ["h1"]
+value = "s"
+[[case.fn]]
+name = "file_sha"
+args = ["h1"]
+value = "fs"
+[[case.fn]]
+name = "sha"
+args = ["h1"]
+value = "sh"
+[[case.fn]]
+name = "text"
+args = ["[p, s, fs, sh]"]
+value = "orig"
+[[case.fn]]
+name = "hash"
+args = ["orig"]
+value = "sh"
+[[case.fn]]
+name = "file"
+args = ["h1"]
+value = "fname"
+[[case.fn]]
+name = "hash"
+args = ["fname"]
+value = "fsX"

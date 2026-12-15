@@ -3806,3 +3806,42 @@ kind = "tool"
 coverage = "provisional"
 since = "2026-12-13"
 reason = "先码后法候补数学模型：页根注入件（ledger-page-root：页根解析钉在 core/law/ledger-policy.toml 的 [page.production]，各入口经同一件取）是入口地基，执法登记册无在册法条锚——先码后法，待承载模型入册后换锚。2026-12-13 R40-G3 上命令行册时同批挂本通行证"
+
+# ── 检索模型书入册批（R43-W29，2026-12-15）：五个检索口的法源通行证 ──
+# 锚统一挂 RET-08（五口同形）——该条是唯一以 retrieval(d) 量化覆盖全部五口的法条（实质承接，不硬凑）。
+# 机关名逐字等于登记册 enforcers；W30／W31 补行为钉后由接门批升格。
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:search"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RET-08"
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:glob_paths"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RET-08"
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:symbol_search"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RET-08"
+
+[[unit]]
+name = "engine/runtime/sihruntime/search_backends.py:search"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RET-08"
+
+[[unit]]
+name = "engine/runtime/sihruntime/devices.py:webindex"
+kind = "engine"
+coverage = "modeled"
+anchor = "fact"
+fact_id = "RET-08"

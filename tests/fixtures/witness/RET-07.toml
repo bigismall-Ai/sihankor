@@ -1,0 +1,81 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET07-01"
+fact = "RET-07"
+expected = true
+note = "索引是投影、幂等、不进仓；人改后指纹对不上重渲。"
+[case.assign]
+index = "idx"
+[[case.fn]]
+name = "project"
+args = ["idx"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["idx"]
+value = true
+[[case.fn]]
+name = "in_repo"
+args = ["idx"]
+value = false
+[[case.fn]]
+name = "out"
+args = ["idx"]
+value = "orig"
+[[case.fn]]
+name = "hand_edited"
+args = ["orig"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["idx"]
+value = "rend"
+[[case.fn]]
+name = "hash"
+args = ["orig"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["rend"]
+value = "h2"
+
+[[case]]
+id = "RET07-02"
+fact = "RET-07"
+expected = false
+note = "人改过却与重渲逐字节同：手改未留痕。"
+[case.assign]
+index = "idx"
+[[case.fn]]
+name = "project"
+args = ["idx"]
+value = true
+[[case.fn]]
+name = "idempotent"
+args = ["idx"]
+value = true
+[[case.fn]]
+name = "in_repo"
+args = ["idx"]
+value = false
+[[case.fn]]
+name = "out"
+args = ["idx"]
+value = "orig"
+[[case.fn]]
+name = "hand_edited"
+args = ["orig"]
+value = true
+[[case.fn]]
+name = "render"
+args = ["idx"]
+value = "rend"
+[[case.fn]]
+name = "hash"
+args = ["orig"]
+value = "h1"
+[[case.fn]]
+name = "hash"
+args = ["rend"]
+value = "h1"

@@ -1,0 +1,79 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET03-01"
+fact = "RET-03"
+expected = true
+note = "命中匹配到单元原文，指纹也记在账上。"
+[case.assign]
+h = "h1"
+q = "q1"
+a = "ag"
+t = 3
+[[case.fn]]
+name = "hit"
+args = ["h1", "q1"]
+value = true
+[[case.fn]]
+name = "canon_query"
+args = ["q1"]
+value = "cq"
+[[case.fn]]
+name = "unit"
+args = ["h1"]
+value = "u1"
+[[case.fn]]
+name = "text"
+args = ["u1"]
+value = "orig"
+[[case.fn]]
+name = "match"
+args = ["cq", "orig"]
+value = true
+[[case.fn]]
+name = "sha"
+args = ["h1"]
+value = "sh"
+[[case.fn]]
+name = "recorded"
+args = ["ag", "3", "sh"]
+value = true
+
+[[case]]
+id = "RET03-02"
+fact = "RET-03"
+expected = false
+note = "命中了但指纹没记账：回指断了。"
+[case.assign]
+h = "h1"
+q = "q1"
+a = "ag"
+t = 3
+[[case.fn]]
+name = "hit"
+args = ["h1", "q1"]
+value = true
+[[case.fn]]
+name = "canon_query"
+args = ["q1"]
+value = "cq"
+[[case.fn]]
+name = "unit"
+args = ["h1"]
+value = "u1"
+[[case.fn]]
+name = "text"
+args = ["u1"]
+value = "orig"
+[[case.fn]]
+name = "match"
+args = ["cq", "orig"]
+value = true
+[[case.fn]]
+name = "sha"
+args = ["h1"]
+value = "sh"
+[[case.fn]]
+name = "recorded"
+args = ["ag", "3", "sh"]
+value = false

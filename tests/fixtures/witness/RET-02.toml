@@ -1,0 +1,67 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET02-01"
+fact = "RET-02"
+expected = true
+note = "再归一不变、形在闭集、可匹配故不触发退回声明。"
+[case.assign]
+q = "q1"
+query_forms = ["literal", "regex"]
+[[case.fn]]
+name = "canon_query"
+args = ["q1"]
+value = "cq"
+[[case.fn]]
+name = "canon_query"
+args = ["cq"]
+value = "cq"
+[[case.fn]]
+name = "query_form"
+args = ["q1"]
+value = "literal"
+[[case.fn]]
+name = "matchable"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "fallback"
+args = ["q1"]
+value = "literal_fb"
+[[case.fn]]
+name = "declared"
+args = ["literal_fb"]
+value = true
+
+[[case]]
+id = "RET02-02"
+fact = "RET-02"
+expected = false
+note = "再归一换了结果（非幂等）：规范形被破。"
+[case.assign]
+q = "q1"
+query_forms = ["literal", "regex"]
+[[case.fn]]
+name = "canon_query"
+args = ["q1"]
+value = "cq"
+[[case.fn]]
+name = "canon_query"
+args = ["cq"]
+value = "cq2"
+[[case.fn]]
+name = "query_form"
+args = ["q1"]
+value = "literal"
+[[case.fn]]
+name = "matchable"
+args = ["q1"]
+value = true
+[[case.fn]]
+name = "fallback"
+args = ["q1"]
+value = "literal_fb"
+[[case.fn]]
+name = "declared"
+args = ["literal_fb"]
+value = true

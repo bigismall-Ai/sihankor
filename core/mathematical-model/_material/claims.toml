@@ -2346,3 +2346,59 @@ text = "克隆态教义：派席表不在场＝零席位且缺席如实点名（
 terms = []
 disposition = "derived"
 derived_to = ["SEAT-05"]
+
+[[claim]]
+id = "M-330"
+text = "每次命中都是一个带路径、行段、文件指纹与段原文指纹的检索单元，两个指纹各由文件与段原文哈希算出。"
+terms = ["检索单元", "指纹"]
+disposition = "derived"
+derived_to = ["RET-01"]
+
+[[claim]]
+id = "M-331"
+text = "查询归一两遍与一遍同形，查询形落在闭集内；匹配不了时必须声明退成了什么形。"
+terms = ["查询规范形"]
+disposition = "derived"
+derived_to = ["RET-02"]
+
+[[claim]]
+id = "M-332"
+text = "命中必须匹配到某个单元原文，且该单元的段指纹按代理轮次记进账本。"
+terms = ["回指", "检索单元", "指纹"]
+disposition = "derived"
+derived_to = ["RET-03"]
+
+[[claim]]
+id = "M-333"
+text = "相关度高者排在前面；相关度相同但不同命中，按路径与行段合成的兜底键定全序。"
+terms = ["排序"]
+disposition = "derived"
+derived_to = ["RET-04"]
+
+[[claim]]
+id = "M-334"
+text = "检索口返回必须报总命中数；返回条数少于总命中时必须标明截断并留下丢弃痕迹。"
+terms = ["截断"]
+disposition = "derived"
+derived_to = ["RET-05"]
+
+[[claim]]
+id = "M-335"
+text = "同一次返回里，若两条命中的检索单元相同，则它们必是同一条命中——不许重复留两条。"
+terms = ["检索单元"]
+disposition = "derived"
+derived_to = ["RET-06"]
+
+[[claim]]
+id = "M-336"
+text = "检索索引是投影且重渲幂等、不进仓；人手改过索引产物后，其指纹必与重渲结果对不上。"
+terms = ["索引", "幂等"]
+disposition = "derived"
+derived_to = ["RET-07"]
+
+[[claim]]
+id = "M-337"
+text = "至少有一个检索口；每个检索口的回执顶层键集相同；副作用与风险仍由各口分别声明。"
+terms = ["信封", "副作用"]
+disposition = "derived"
+derived_to = ["RET-08"]

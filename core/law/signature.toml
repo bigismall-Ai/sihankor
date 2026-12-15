@@ -10121,3 +10121,242 @@ role = "primitive"
 type = "count"
 term = ""
 note = "零元常量：零席位（0 元函数位，type 取自 sorts 的 count；R36-Y2 清黄批）"
+
+# ── 检索模型书入册批（R43-W29，2026-12-15）：RET-01..08 新符号（机器判读 kind／arity，待裁）──
+[[symbol]]
+name = "unit"
+kind = "function"
+arity = 1
+defined_in = "RET-01"
+status = "proposed"
+role = "defined"
+type = "id -> prod content (prod (prod count count) (prod content content))"
+term = ""
+note = "项位被套用，按函数记；左侧出现位：RET-01（检索单元四元组）。"
+
+[[symbol]]
+name = "path"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "line_span"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> prod count count"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "file_sha"
+kind = "function"
+arity = 1
+defined_in = "RET-01"
+status = "proposed"
+role = "defined"
+type = "id -> content"
+term = ""
+note = "项位被套用，按函数记；左侧出现位：RET-01（文件指纹）。"
+
+[[symbol]]
+name = "sha"
+kind = "function"
+arity = 1
+defined_in = "RET-01"
+status = "proposed"
+role = "defined"
+type = "id -> content"
+term = ""
+note = "项位被套用，按函数记；左侧出现位：RET-01（段原文指纹）。"
+
+[[symbol]]
+name = "file"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "hit"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> content"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "canon_query"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "query_form"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "matchable"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "fallback"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "rel"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> count"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "before"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> id"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "order_key"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id -> count"
+term = ""
+note = "同分兜底键（路径＋行段的可比序）；项位被套用，按函数记，定义候裁。"
+
+[[symbol]]
+name = "sorted"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "returned"
+kind = "predicate"
+arity = 2
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id -> content"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "truncated"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "set id"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "in_repo"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "retrieval"
+kind = "predicate"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "id"
+term = ""
+note = "布尔位出现，按谓词记；无左侧出现位（原始符号，定义候裁）。"
+
+[[symbol]]
+name = "shape"
+kind = "function"
+arity = 1
+defined_in = ""
+status = "proposed"
+role = "primitive"
+type = "content -> set content"
+term = ""
+note = "项位被套用，按函数记；无左侧出现位（原始符号，定义候裁）。"
+
+[[freevar]]
+name = "query_forms"
+type = "set content"
+facts = ["RET-02"]
+note = "RET-02 的查询形闭集（正则／字面二型等）；纯项位裸名，按自由参数记。"
+
+[[freevar]]
+name = "index"
+type = "id"
+facts = ["RET-07"]
+note = "RET-07 的检索索引对象；纯项位裸名，按自由参数记。"
+
+[[freevar]]
+name = "envelope"
+type = "set content"
+facts = ["RET-08"]
+note = "RET-08 的五口回执顶层键集＝{query|pattern, total, count, truncated, results}（webfetch 另计，正文载荷各自保留）；纯项位裸名，按自由参数记。"

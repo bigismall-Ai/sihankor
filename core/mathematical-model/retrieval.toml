@@ -1,0 +1,65 @@
+# 检索族（retrieval）——检索单元的闭形、查询规范形、命中回指、排序、截断、去重、索引可重渲与五口同形。
+# 来历：R43-W26 调研（检索面归一化缺口）＋R43-W28 独立审阅（mcode · MiniMax-M4）修正版核心 8 条；
+#   原 09／10／11／12 已被 CTX-16／CTX-09＋ANC-10／AGT-03＋ONT-22 覆盖，删而不补。
+# 按「先立书后改码」：本册只立法源，码面（W30／W31）在别的工作树并行、后合并。
+# 版本不写字面量：由生成物头部的 model@<内容哈希> 表达。
+# 按符号门修：span／form 与既有自由变量撞名，改名 line_span／query_form（表达式据此改，语义不变）；RET-07 只覆盖 code_index。
+
+[model]
+name = "retrieval"
+
+[[formula]]
+fact_id = "RET-01"
+semantic_label = "检索单元闭形"
+expression = "unit(h) = (path(h), line_span(h), file_sha(h), sha(h)) ∧ sha(h) = hash(text(unit(h))) ∧ file_sha(h) = hash(file(h))"
+gloss = "每次命中都带路径、行段、文件指纹与段原文指纹。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "RET-02"
+semantic_label = "查询规范形幂等"
+expression = "canon_query(canon_query(q)) = canon_query(q) ∧ query_form(q) ∈ query_forms ∧ (¬matchable(q) → declared(fallback(q)))"
+gloss = "查询归一后再归一不变，匹配不了的要明说退成了什么。"
+axiom_context = ["AX-ALPHA", "AX-REP"]
+
+[[formula]]
+fact_id = "RET-03"
+semantic_label = "命中须回指"
+expression = "hit(h, q) → match(canon_query(q), text(unit(h))) ∧ recorded(a, t, sha(h))"
+gloss = "每条命中都要指得回一个单元的原文，指纹照旧记账。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "RET-04"
+semantic_label = "排序确定"
+expression = "sorted(H) ∧ (∀ h1 ∈ H . ∀ h2 ∈ H . (rel(h1) > rel(h2) → before(h1, h2)) ∧ (rel(h1) = rel(h2) ∧ h1 ≠ h2 → (before(h1, h2) ⟺ order_key(h1) < order_key(h2))))"
+gloss = "同分也得分出先后，顺序按路径与行段定得住。"
+axiom_context = ["AX-CANON-SUBSET"]
+
+[[formula]]
+fact_id = "RET-05"
+semantic_label = "工具截断留痕"
+expression = "returned(H, q) → (declared(total(q)) ∧ (count(H) < total(q) → (truncated(H) ∧ dropped(H, q) ∧ logged(H))))"
+gloss = "工具返回要有总数，截断要标明并留下丢弃痕迹。"
+axiom_context = ["AX-APPEND"]
+
+[[formula]]
+fact_id = "RET-06"
+semantic_label = "单元唯一"
+expression = "returned(H, q) → (∀ h1 ∈ H . ∀ h2 ∈ H . (unit(h1) = unit(h2) → h1 = h2))"
+gloss = "同一次返回里，同一单元只留一条。"
+axiom_context = ["AX-HASH"]
+
+[[formula]]
+fact_id = "RET-07"
+semantic_label = "索引可重渲"
+expression = "project(index) ∧ idempotent(index) ∧ ¬in_repo(index) ∧ (hand_edited(out(index)) → hash(out(index)) ≠ hash(render(index)))"
+gloss = "索引从语料重算，跑两遍一个样，不进仓，人改即对不上。"
+axiom_context = ["AX-CANON-SUBSET", "AX-HASH"]
+
+[[formula]]
+fact_id = "RET-08"
+semantic_label = "五口同形"
+expression = "(∃ d . retrieval(d)) ∧ (∀ d . retrieval(d) → shape(out(d)) = envelope) ∧ (∀ d . retrieval(d) → (declared_effect(d) ∧ declared_risk(d)))"
+gloss = "检索各口回执同一张信封，副作用与风险照旧各报各的。"
+axiom_context = ["AX-CANON-SUBSET"]

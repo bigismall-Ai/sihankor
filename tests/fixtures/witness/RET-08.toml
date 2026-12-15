@@ -1,0 +1,101 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET08-01"
+fact = "RET-08"
+expected = true
+note = "两口中一真一假；真口回执同信封，副作用与风险各报齐。"
+[case.assign]
+envelope = ["k1", "k2"]
+[case.domains]
+d = ["a", "b"]
+[[case.fn]]
+name = "retrieval"
+args = ["a"]
+value = true
+[[case.fn]]
+name = "retrieval"
+args = ["b"]
+value = false
+[[case.fn]]
+name = "out"
+args = ["a"]
+value = "o_a"
+[[case.fn]]
+name = "out"
+args = ["b"]
+value = "o_b"
+[[case.fn]]
+name = "shape"
+args = ["o_a"]
+value = ["k1", "k2"]
+[[case.fn]]
+name = "shape"
+args = ["o_b"]
+value = ["k1", "k2"]
+[[case.fn]]
+name = "declared_effect"
+args = ["a"]
+value = true
+[[case.fn]]
+name = "declared_risk"
+args = ["a"]
+value = true
+[[case.fn]]
+name = "declared_effect"
+args = ["b"]
+value = true
+[[case.fn]]
+name = "declared_risk"
+args = ["b"]
+value = true
+
+[[case]]
+id = "RET08-02"
+fact = "RET-08"
+expected = false
+note = "真口的副作用没声明：各报各的被抹平。"
+[case.assign]
+envelope = ["k1", "k2"]
+[case.domains]
+d = ["a", "b"]
+[[case.fn]]
+name = "retrieval"
+args = ["a"]
+value = true
+[[case.fn]]
+name = "retrieval"
+args = ["b"]
+value = false
+[[case.fn]]
+name = "out"
+args = ["a"]
+value = "o_a"
+[[case.fn]]
+name = "out"
+args = ["b"]
+value = "o_b"
+[[case.fn]]
+name = "shape"
+args = ["o_a"]
+value = ["k1", "k2"]
+[[case.fn]]
+name = "shape"
+args = ["o_b"]
+value = ["k1", "k2"]
+[[case.fn]]
+name = "declared_effect"
+args = ["a"]
+value = false
+[[case.fn]]
+name = "declared_risk"
+args = ["a"]
+value = true
+[[case.fn]]
+name = "declared_effect"
+args = ["b"]
+value = true
+[[case.fn]]
+name = "declared_risk"
+args = ["b"]
+value = true

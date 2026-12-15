@@ -1,4 +1,4 @@
-<!-- source: ledger@51bb9e63a41e56d2 -->
+<!-- source: ledger@47c1213f8150c57c -->
 # 潮汐事务 · 模型索引（生成物，勿手改）
 
 - AGT-01｜代理必有章程｜alpha_normalized｜`start(a) → registered(charter(a))`｜人话：没有章程的代理不许开工。｜公理：AX-CANON-SUBSET｜回指：←M-120
@@ -266,6 +266,14 @@
 - RBL-05｜运行账哈希链｜alpha_normalized｜`∀ e ∈ rb_Rows . rb.digest(e) = rb.row_hash(rb.prev_of(e), rb.task_of(e), rb.body_of(e))`｜人话：每行哈希由前指针、任务号与行体重算，改一行即对不上。｜公理：AX-HASH｜回指：←M-290
 - RBL-06｜缺席分流｜alpha_normalized｜`∀ x ∈ rb_Rows . ((rb.probe_dead(x) → rb.absent_kind(x) = rb_absent_backend) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) = rb_rc_timeout → rb.absent_kind(x) = rb_absent_timeout) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ rb.marked(x) → rb.absent_kind(x) = rb_absent_credential) ∧ (¬ rb.probe_dead(x) ∧ rb.rc(x) ≠ rb_rc_timeout ∧ ¬ rb.marked(x) → rb.absent_kind(x) = rb_absent_failed) ∧ rb.absent_kind(x) ∈ rb_AbsenceKinds)`｜人话：后端没探到、超时、撞凭证墙、调用失败，四种缺席各有判据。｜公理：｜回指：←M-291
 - RBL-07｜产物三件与录音｜alpha_normalized｜`∀ e ∈ rb_Rows . ((rb.ok_row(e) → (rb.written_red(e) ∧ rb.written_blue(e) ∧ rb.written_diff(e) ∧ rb.recorded_both(e))) ∧ (rb.absent_row(e) → (¬ rb.written_red(e) ∧ ¬ rb.written_blue(e))))`｜人话：跑成了三件产物加两席录音一件不少，没跑成不留空稿。｜公理：｜回指：←M-292
+- RET-01｜检索单元闭形｜alpha_normalized｜`unit(h) = (path(h), line_span(h), file_sha(h), sha(h)) ∧ sha(h) = hash(text(unit(h))) ∧ file_sha(h) = hash(file(h))`｜人话：每次命中都带路径、行段、文件指纹与段原文指纹。｜公理：AX-HASH｜回指：←M-330
+- RET-02｜查询规范形幂等｜alpha_normalized｜`canon_query(canon_query(q)) = canon_query(q) ∧ query_form(q) ∈ query_forms ∧ (¬matchable(q) → declared(fallback(q)))`｜人话：查询归一后再归一不变，匹配不了的要明说退成了什么。｜公理：AX-ALPHA、AX-REP｜回指：←M-331
+- RET-03｜命中须回指｜alpha_normalized｜`hit(h, q) → match(canon_query(q), text(unit(h))) ∧ recorded(a, t, sha(h))`｜人话：每条命中都要指得回一个单元的原文，指纹照旧记账。｜公理：AX-HASH｜回指：←M-332
+- RET-04｜排序确定｜alpha_normalized｜`sorted(H) ∧ (∀ h1 ∈ H . ∀ h2 ∈ H . (rel(h1) > rel(h2) → before(h1, h2)) ∧ (rel(h1) = rel(h2) ∧ h1 ≠ h2 → (before(h1, h2) ⟺ order_key(h1) < order_key(h2))))`｜人话：同分也得分出先后，顺序按路径与行段定得住。｜公理：AX-CANON-SUBSET｜回指：←M-333
+- RET-05｜工具截断留痕｜alpha_normalized｜`returned(H, q) → (declared(total(q)) ∧ (count(H) < total(q) → (truncated(H) ∧ dropped(H, q) ∧ logged(H))))`｜人话：工具返回要有总数，截断要标明并留下丢弃痕迹。｜公理：AX-APPEND｜回指：←M-334
+- RET-06｜单元唯一｜alpha_normalized｜`returned(H, q) → (∀ h1 ∈ H . ∀ h2 ∈ H . (unit(h1) = unit(h2) → h1 = h2))`｜人话：同一次返回里，同一单元只留一条。｜公理：AX-HASH｜回指：←M-335
+- RET-07｜索引可重渲｜alpha_normalized｜`project(index) ∧ idempotent(index) ∧ ¬in_repo(index) ∧ (hand_edited(out(index)) → hash(out(index)) ≠ hash(render(index)))`｜人话：索引从语料重算，跑两遍一个样，不进仓，人改即对不上。｜公理：AX-CANON-SUBSET、AX-HASH｜回指：←M-336
+- RET-08｜五口同形｜alpha_normalized｜`(∃ d . retrieval(d)) ∧ (∀ d . retrieval(d) → shape(out(d)) = envelope) ∧ (∀ d . retrieval(d) → (declared_effect(d) ∧ declared_risk(d)))`｜人话：检索各口回执同一张信封，副作用与风险照旧各报各的。｜公理：AX-CANON-SUBSET｜回指：←M-337
 - RT-01｜溯源钉版本｜alpha_normalized｜`src(form) ⊆ M ∧ prov(form) = hash(canon(material))`｜人话：公式认精矿不认土，认材料的规范格式指纹。｜公理：AX-HASH｜回指：←M-084
 - RT-02｜覆盖｜alpha_normalized｜`∀ m . minted(m) → ∃ v . m ∈ trace(v)`｜人话：炼过的话必有回声，丢了就是静默丢失。｜公理：AX-PAIRING｜回指：←M-085
 - RT-03｜无走私｜alpha_normalized｜`∀ v . terms(v) ⊆ terms(src(form.of(v))) ∪ syms(form.of(v))`｜人话：人话里的词要么矿里有，要么公式里有。｜公理：AX-LEX｜回指：←M-086

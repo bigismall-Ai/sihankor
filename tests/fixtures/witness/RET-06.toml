@@ -1,0 +1,49 @@
+# 入库通道写入的见证夹具
+
+[[case]]
+id = "RET06-01"
+fact = "RET-06"
+expected = true
+note = "两条命中单元不同，各留一条，不违规。"
+[case.assign]
+H = ["x", "y"]
+q = "q1"
+[case.domains]
+x = ["x"]
+y = ["y"]
+[[case.fn]]
+name = "returned"
+args = ["[x, y]", "q1"]
+value = true
+[[case.fn]]
+name = "unit"
+args = ["x"]
+value = "ux"
+[[case.fn]]
+name = "unit"
+args = ["y"]
+value = "uy"
+
+[[case]]
+id = "RET06-02"
+fact = "RET-06"
+expected = false
+note = "两条不同命中却指向同一单元：重复留条。"
+[case.assign]
+H = ["x", "y"]
+q = "q1"
+[case.domains]
+x = ["x"]
+y = ["y"]
+[[case.fn]]
+name = "returned"
+args = ["[x, y]", "q1"]
+value = true
+[[case.fn]]
+name = "unit"
+args = ["x"]
+value = "same"
+[[case.fn]]
+name = "unit"
+args = ["y"]
+value = "same"

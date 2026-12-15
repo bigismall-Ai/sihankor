@@ -2923,3 +2923,79 @@ note = "克隆态教义：派席表不在场＝零席位且缺席如实点名（
 enforcers = ["toolkit/devices/model-assets/src/seats.py:load_registry", "toolkit/devices/model-assets/src/seats.py:cmd_list"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
+
+# ── 检索模型书入册批（R43-W29，2026-12-15）：RET-01..08 八行，旧行零改 ──
+# 运行时代码改造在 W30／W31（别的工作树），本批未落行为钉——一律如实 pure_law＋test-appears，不谎报 enforced。
+
+[[entry]]
+fact_id = "RET-01"
+book = "retrieval.toml"
+status = "pure_law"
+note = "检索单元闭形：四元组＋段指纹＋文件指纹。执法点＝search／symbol_search 命中面回填（W30 候补行为钉），本批只落法源声明，不谎报 enforced。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:symbol_search"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-02"
+book = "retrieval.toml"
+status = "pure_law"
+note = "查询规范形幂等：canon_query 再归一不变、形落闭集、不匹配声明退形。执法点＝search／search_backends 的查询归一（W30 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/search_backends.py:search"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-03"
+book = "retrieval.toml"
+status = "pure_law"
+note = "命中须回指：命中匹配单元原文且段指纹按代理轮次入账。执法点＝search／symbol_search 命中与记账（W30 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:symbol_search"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-04"
+book = "retrieval.toml"
+status = "pure_law"
+note = "排序确定：相关度降序，同分按路径＋行段兜底键定全序。执法点＝symbol_search 定序与 search_backends 定序（W31 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:symbol_search", "engine/runtime/sihruntime/search_backends.py:search"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-05"
+book = "retrieval.toml"
+status = "pure_law"
+note = "工具截断留痕：报总命中数，条数少于总数时标明截断并留丢弃痕迹。执法点＝search／glob_paths／symbol_search 返回面（W30 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:glob_paths", "engine/runtime/sihruntime/devices.py:symbol_search"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-06"
+book = "retrieval.toml"
+status = "pure_law"
+note = "单元唯一：同一单元在同次返回里只留一条。执法点＝search／webindex 去重（W31 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:webindex"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+
+[[entry]]
+fact_id = "RET-07"
+book = "retrieval.toml"
+status = "pure_law"
+note = "索引可重渲：投影、重渲幂等、不进仓、人改即指纹对不上。执法面只覆盖 code_index（实测成立）；webindex 语料不在仓内、可重算未证，其侧如实记 broken（deadline W30 补证），不写成满足。"
+enforcers = ["engine/runtime/sihruntime/devices.py:webindex"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
+deadline = "W30"
+
+[[entry]]
+fact_id = "RET-08"
+book = "retrieval.toml"
+status = "pure_law"
+note = "五口同形：search／glob_paths／symbol_search／search_backends 的 search／webindex 回执同一顶层信封（顶层键集＝query|pattern,total,count,truncated,results，webfetch 另计），正文载荷各自保留，副作用与风险各口自报、不抹 AGT-10。执法点＝五个检索口返回面（W31 候补行为钉）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:glob_paths", "engine/runtime/sihruntime/devices.py:symbol_search", "engine/runtime/sihruntime/search_backends.py:search", "engine/runtime/sihruntime/devices.py:webindex"]
+watchers = ["执法登记"]
+upgrade_when = "test-appears"
