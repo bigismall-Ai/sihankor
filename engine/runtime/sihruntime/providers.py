@@ -567,8 +567,9 @@ TRANSPORT_ERROR_PREFIX = "[{kind}] "
 #: ——账上从此分得清「推理烧穿」与「服务端拒答／空回」（批㉒取证 §四.1 的
 #: 机制推断就卡在这个缺口上：26/26 的零输出只有一句「content 空且无 tool_calls」）。
 DISCRIMINATOR_KEYS = ("finish_reason", "reasoning_present", "reasoning_len",
-                       "reasoning_head", "message_keys", "prompt_tokens",
-                       "completion_tokens", "reasoning_tokens", "total_tokens")
+                       "reasoning_head", "reasoning_sha256", "message_keys",
+                       "prompt_tokens", "completion_tokens", "reasoning_tokens",
+                       "total_tokens")
 
 
 #: 快照身份键闭集（P0-5 模型快照身份批，2026-12-01）——回包里**能钉住「这局真实
@@ -601,11 +602,25 @@ def response_identity(raw: dict) -> dict:
     return out
 
 
+def _reasoning_text_of(message: dict) -> str:
+    """回包 message → reasoning 全文（`reasoning_content` ＞ `reasoning`；读不出＝空串，不猜）。
+
+    bench-feedback-fix：全文只随响应交上层入物件库（`response_ref` 可取回），
+    **不进账行**——账行只留判别位（head 80 字＋len＋全宽 sha256）。
+    """
+    message = message if isinstance(message, dict) else {}
+    reasoning = message.get("reasoning_content")
+    if reasoning is None:
+        reasoning = message.get("reasoning")
+    return str(reasoning or "")
+
+
 def response_discriminators(raw: dict) -> dict:
     """回包 → **三判别位**（纯函数；读不出的位不落键，不猜）。
 
     `finish_reason`：choices[0].finish_reason（缺＝空串，不落键）；
-    `reasoning_content` 有无：present（bool）＋len＋前 80 字（head）；
+    `reasoning_content` 有无：present（bool）＋len＋前 80 字（head）＋全文全宽 sha256
+    （bench-feedback-fix：账上能对表全文指纹、取回全文靠 response_ref 物件）；
     `usage`：prompt_tokens／completion_tokens／reasoning_tokens／total_tokens
     （服务端给了才落，不倒推不编）。
     """
@@ -619,14 +634,12 @@ def response_discriminators(raw: dict) -> dict:
     finish = str(first.get("finish_reason") or "") if isinstance(first, dict) else ""
     if finish:
         out["finish_reason"] = finish
-    reasoning = message.get("reasoning_content")
-    if reasoning is None:
-        reasoning = message.get("reasoning")
-    reasoning = str(reasoning or "")
+    reasoning = _reasoning_text_of(message)
     out["reasoning_present"] = bool(reasoning.strip())
     out["reasoning_len"] = len(reasoning)
     if reasoning:
         out["reasoning_head"] = reasoning[:80]
+        out["reasoning_sha256"] = hashlib.sha256(reasoning.encode("utf-8")).hexdigest()
     if message:
         out["message_keys"] = sorted(str(k) for k in message.keys())
     usage = raw.get("usage")
@@ -704,11 +717,15 @@ class TransportError(ProviderError):
 
     def __init__(self, kind: str, error: str, detail: str = "",
                  discriminators: dict | None = None,
-                 request_retries: int | None = None):
+                 request_retries: int | None = None,
+                 reasoning_text: str | None = None):
         self.kind = str(kind or "")
         self.error = str(error or "")[:200]
         self.detail = str(detail or "")
         self.discriminators = dict(discriminators or {})
+        # bench-feedback-fix：provider 已拿到的 reasoning **全文**随死因走（不进
+        # 异常文本、不进账行——网关面据此入物件库、账上只留 reasoning_ref 指针）。
+        self.reasoning_text = str(reasoning_text or "")
         try:
             self.request_retries = int(request_retries) if request_retries is not None else 0
         except (TypeError, ValueError):
@@ -1998,16 +2015,19 @@ def _wire_payload(built: dict, wire: str, stream: bool) -> dict:
     """渲染结果 → 本 wire 的真身（协议翻译层）。
 
     缺省组合（openai×非流）＝**原样返回 built**（一个字节都不动——老路零变化）；
-    openai×流＝体里补 `"stream": true`；anthropic×两态＝整份体翻译成 anthropic 形。
-    返回体的 `body`／`body_hash` 同步重算——「所见即所哈希」：发出去的字节就是
-    被哈希的字节。
+    openai×流＝体里补 `"stream": true`＋`"stream_options": {"include_usage": true}`
+    （bench-feedback-fix：流式末片带 usage，token 账不靠估算兜底；服务端不回时
+    端口面按既有估算口径记账——见 `complete()`）；anthropic×两态＝整份体翻译成
+    anthropic 形。返回体的 `body`／`body_hash` 同步重算——「所见即所哈希」：
+    发出去的字节就是被哈希的字节。
     """
     payload = built.get("payload") if isinstance(built, dict) else None
     payload = payload if isinstance(payload, dict) else {}
     if wire == WIRE_ANTHROPIC:
         payload = _anthropic_payload(payload, stream=bool(stream))
     elif stream:
-        payload = {**payload, "stream": True}
+        payload = {**payload, "stream": True,
+                   "stream_options": {"include_usage": True}}
     else:
         return built
     body = json.dumps(payload, **JSON_OPTS)
@@ -2309,6 +2329,9 @@ class OpenAICompatible:
             # 批㉓ R1：回包三判别位（finish_reason／reasoning_content 有无／usage）
             # 现读服务端——「推理烧穿」与「服务端空回」从此在账上可分。
             disc = response_discriminators(raw)
+            # bench-feedback-fix：reasoning 全文随响应交上层（入物件库，response_ref 可取回）；
+            # 账行（model.responded.responded）只留判别位，不塞全文字节。
+            reasoning_text = _reasoning_text_of(message)
             if not calls:
                 content = message.get("content") or ""
                 # 批㉑乙 E1：**模型零输出**（content 空且无 tool_calls）——可观测的
@@ -2323,7 +2346,7 @@ class OpenAICompatible:
                     raise TransportError(
                         zero_output_kind(disc),
                         "模型零输出：content 空且无 tool_calls（可观测的没出字）",
-                        discriminators=disc)
+                        discriminators=disc, reasoning_text=reasoning_text)
                 response = _final(content)
                 break
             # 批 78：一轮可请求多个工具（OpenAI 协议天然支持）。逐个解析；
@@ -2382,11 +2405,17 @@ class OpenAICompatible:
                                  say=message.get("content") or "", unc=0.2)
                 response["calls"] = parsed
             break
-        usage = {"tokens": int(raw.get("usage", {}).get("total_tokens", 0))}
+        raw_usage = raw.get("usage") if isinstance(raw.get("usage"), dict) else {}
+        # bench-feedback-fix：流式服务端可能不回 usage——token 账**不许静默归零**：
+        # 流式且回包缺 total_tokens 时不落 `tokens` 键，网关按既有估算口径记账
+        # （output_source=estimate、tokens=input_tokens）；非流式老路逐字节不变
+        # （无 usage 仍记 tokens=0，与改前一致）。
+        usage = {}
+        if raw_usage.get("total_tokens") or not self.stream:
+            usage["tokens"] = int(raw_usage.get("total_tokens", 0))
         # 批 32：把供应商的用量拆分写全（此前只取 total_tokens，缓存与思考两项被丢）。
         # 口径：`tokens` 保持旧义（总 token），新字段只是**如实抄录**；供应商没给
         # 的字段记 0，不推算、不编（`prompt_tokens` 缺失时也不拿 total−completion 倒推）。
-        raw_usage = raw.get("usage") or {}
         def _int_field(mapping, key):
             try:
                 return max(0, int(mapping.get(key, 0) or 0))
@@ -2400,6 +2429,10 @@ class OpenAICompatible:
             raw_usage.get("completion_tokens_details") or {}, "reasoning_tokens")
         # 批 32：把完整用量（含拆分字段）随响应交给网关落账；`tokens` 仍在这张表里。
         response["usage"] = usage
+        # bench-feedback-fix：reasoning 全文随响应交上层入物件库（final 回合与工具回合
+        # 都盖；`model.answered.response_ref` 可取回全文）。账行不塞全文字节。
+        if reasoning_text:
+            response["reasoning_text"] = reasoning_text
         # 截断／重塑不静默：交回 engine 落账（CTX-03），调用方接口不变。
         response["dropped_history"] = built["dropped_history"]
         response["history_total"] = built["history_total"]

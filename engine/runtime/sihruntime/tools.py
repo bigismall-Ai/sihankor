@@ -1094,6 +1094,11 @@ class Tools:
             disc = getattr(exc, 'discriminators', None)
             if isinstance(disc, dict) and disc:
                 failed['responded'] = dict(disc)
+            # bench-feedback-fix：provider 已拿到的 reasoning 全文入物件库，账上只留
+            # reasoning_ref 指针（失败／截断回包的推理原文可取回——不塞进账行）。
+            rtext = getattr(exc, 'reasoning_text', None)
+            if isinstance(rtext, str) and rtext:
+                failed['reasoning_ref'] = self.artifacts.put({'kind': 'model_failed_reasoning', 'reasoning_text': rtext})
             retries = getattr(exc, 'request_retries', None)
             if retries is not None:
                 failed['request_retries'] = int(retries)
