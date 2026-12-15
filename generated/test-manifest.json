@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "0f84362591cf7ac1c8c523caa9e8a0d280a172eb274a4fc96fd0e8ad42c0a1aa",
-  "count": 461,
+  "owner_table_sha256": "8a56eace729b5bddde95153174fbb40cd6802da32f7ce72f142168acdde217e1",
+  "count": 465,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -465,7 +465,11 @@
     "toolkit/devices/chat-entry/tests/unit/test_w22_d3d4_answer_state_face.py",
     "toolkit/devices/chat-entry/tests/unit/test_w23_anchor_zero_clarify.py",
     "engine/runtime/tests/unit/test_w30_search_return_face.py",
-    "engine/runtime/tests/unit/test_w31_websearch_return_face.py"
+    "engine/runtime/tests/unit/test_w31_websearch_return_face.py",
+    "toolkit/devices/chat/tests/test_w32_e1_e4_content_gate.py",
+    "toolkit/devices/chat/tests/test_w32_e2_e3_context.py",
+    "toolkit/devices/chat/tests/test_w33_timeout_detail.py",
+    "toolkit/devices/chat-entry/tests/unit/test_w32_workorder_accept_cmds.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3260,6 +3264,30 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "selftest"
+    },
+    "toolkit/devices/chat/tests/test_w32_e1_e4_content_gate.py": {
+      "owner": "toolkit/devices/chat/src/chat_worker.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat/tests/test_w32_e2_e3_context.py": {
+      "owner": "toolkit/devices/chat/src/chat_worker.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat/tests/test_w33_timeout_detail.py": {
+      "owner": "toolkit/devices/chat/src/chat_proposer.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_w32_workorder_accept_cmds.py": {
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "cross"
     }
   },
   "fixtures": [
