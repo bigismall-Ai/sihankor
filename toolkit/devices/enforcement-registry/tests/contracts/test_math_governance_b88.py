@@ -8,7 +8,7 @@
   ① 两条公式在册、公理挂靠正确（AGT-40→AX-CANON-SUBSET＋AX-APPEND；
      INT-27→AX-HASH＋AX-CANON-SUBSET）；
   ② 执法登记两条**恰一行**、status=enforced、enforcer／test／runned_by 齐；
-  ③ 机械扫描读数：formulas=318、hit=318、每条公式恰一行登记；
+  ③ 机械扫描读数：formulas=326、hit=326、每条公式恰一行登记；
   ④ 旧公式 ID／表达式逐字节不变（只允许尾部新增——前缀 sha256 钉死基线读数）；
   ⑤ 既有 coverage 考卷与 b88a 桥考卷零回红（两个既有考卷真跑）。
 
@@ -28,10 +28,11 @@ from pathlib import Path
 import enforcement_registry as er
 REPO = _wake.project_dir(Path(__file__))
 RUNTIME = _wake.path('engine_runtime')
-FORMULA_TOTAL = 318
-# 现值 318（2026-12-13 自算三面同数：core/mathematical-model 22 本共 318 条 formula、
-# core/law/enforcement-registry.toml 318 行 entry、generated/model/identities.tsv 318 行数据）。
-# 旧写法 320 是 NPL-03／NPL-07 整条退役前的数；两条按已签裁定
+FORMULA_TOTAL = 326
+# 现值 326（2026-12-15 自算三面同数：core/mathematical-model 23 本共 326 条 formula、
+# core/law/enforcement-registry.toml 326 行 entry、generated/model/identities.tsv 326 行数据）。
+# 旧写法 318（2026-12-13 旧值）；R43-W29 新书 retrieval.toml 8 条（318→326）。
+# 更早旧写法 320 是 NPL-03／NPL-07 整条退役前的数；两条按已签裁定
 # core/law/rulings/npl03-07-retirement-landing.md（落地提交 82852b89）退役，差额 2 条。
 PREFIX_SHA256 = {'core/mathematical-model/agent-runtime.toml': ('\n# ── AGT-40 ', 'dd57000a800587613c5e9950c6f432469e1376b1a87a05837bc624f7de2caa6b'), 'core/mathematical-model/intent.toml': ('\n# ── INT-27 ', '7ef775d307141a41dc306f54fea67fa170873414fa13cd2dd9acd0c0b9ea7e08')}
 AXIOM_CONTEXT = {'AGT-40': {'AX-CANON-SUBSET', 'AX-APPEND'}, 'INT-27': {'AX-HASH', 'AX-CANON-SUBSET'}}
@@ -149,7 +150,7 @@ class EnforcementEntry(unittest.TestCase):
             self.assertEqual(self.rows(fid)[0].get('enforcers'), refs, f'{fid} 执法点清单不合')
 
 class ScanReading(unittest.TestCase):
-    """③ 机械扫描读数：formulas=318、hit=318、每条公式恰一行登记。"""
+    """③ 机械扫描读数：formulas=326、hit=326、每条公式恰一行登记。"""
 
     def test_scan_counts(self):
         books, stats = er.scan_formulas()

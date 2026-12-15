@@ -47,7 +47,10 @@ RUNTIME = _wake.path('engine_runtime')
 REAL_CAPS = DEFAULT_CAPABILITIES
 REAL_PLAN = _wake.path_join('runtime_config', 'plan.toml')
 PLAN_TMPL = '[plan.nudge]\ndescription = "无提案收口夹具：单步调查"\nprofile = "long_horizon_bugfix"\n{ratio_line}\n[[plan.nudge.step]]\nid = "investigate"\ncapability = "implementer"\nneeds = []\n'
-BASELINE_SHA256 = '8a0c18ab8992cf7801302b52a6c5ee19eb32015dcdf7af8baa1f6d6283e57756'
+BASELINE_SHA256 = 'cfde2d1904ed1a4b763caca796c1a5d6c65813606b1c8665335adce9b84583dd'
+# 重钉史：8a0c18ab8992cf7801302b52a6c5ee19eb32015dcdf7af8baa1f6d6283e57756（修前基线）
+# → cfde2d19…（R43-W30/W31 检索返回面新增 fields（total/truncated/sha16/form/fallback/
+#   total_seen）使关态请求流变更，2026-12-15 重钉；关态无收口提醒断言不动）
 
 def _git(cwd: Path, *args: str) -> str:
     proc = subprocess.run(['git', *args], cwd=Path(cwd), capture_output=True, text=True)
