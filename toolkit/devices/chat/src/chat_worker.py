@@ -4,12 +4,17 @@
 
 两件设备：
   Worker（干活人）——上下文自动抽取（落点文件全文≤2000 行截断记档／无落点＝任务句＋
-    同 τ 前序产出摘要＋任务句探针）＋干活调用（LlmWorker：LlmProposer 同款底座——
+    同 τ 前序产出摘要＋任务句探针／**前序已成功（task.done=accept）任务落点文件全文**
+    ——跨 τ、按任务号升序、每份带来源标注一行，总量沿用 MAX_CTX_LINES 上限截断记档，
+    只读 root 内相对路径＝R42-W21 D1）＋干活调用（LlmWorker：LlmProposer 同款底座——
     端点三级解析 env→本机暗格→政策缺省、缺席闭集五值、curl 子进程传输、录音面
     generated/model/proposal-recordings/ 续用、预算自守 budget_calls/budget_tokens
     先例）＋剧本演员保底（ScriptedWorker，缺席回退先例：顶位＋一行进流＋粘滞）。
   Executor（执行器，安全优先）——工作区隔离缺省（文件写 .chat-work/<sid>/、检查在
     工作区跑，真仓路径只读）；--live 旗才允许写真仓（写前逐文件记 before 哈希）；
+    写前撞源拦（R42-W21 D2）：提案落点与**本任务上下文读入的源文件**同路径即拒
+    （任务句探针读入的输入件——拒绝覆写；落点自己原文原样回写——零改动覆写亦拒；
+    落点原文有真改动＝正常编辑照放；不自动改名、不静默写同名；走既有机械红／退人通道）；
     收表执法（路径白名单外→退人①受保护面；.py 内容 lint＝py_compile→红自动拒；
     非 .py 不跑 py_compile——check 与 vet 同规）；
     检查执法按落点扩展名族选型（问句分流批修正＝τ 与落点文件类型不校对：.py→
@@ -192,21 +197,72 @@ def _read_capped(path: Path) -> tuple[str, bool, int]:
     return "\n".join(lines[:MAX_CTX_LINES]) + "\n…（截断）", True, len(lines)
 
 
+def _ctx_rel(path: str) -> str:
+    """上下文读入路径安全面（D1/D2）：只认 root 内相对路径——空／绝对路径／盘符／越级
+    （..）一律拒（返回空串＝不可读入，调用方如实跳过）。"""
+    p = str(path or "").strip().replace("\\", "/")
+    if not p or p.startswith("/") or re.match(r"^[A-Za-z]:", p):
+        return ""
+    parts = [x for x in p.split("/") if x not in ("", ".")]
+    if not parts or any(x == ".." for x in parts):
+        return ""
+    return "/".join(parts)
+
+
+def _ctx_file(root: Path, base: Path, rel: str) -> Path | None:
+    """相对路径→root 内现存件（越 root 面／不在场＝None；读入面不炸）。"""
+    if not rel:
+        return None
+    try:
+        path = (Path(base) / rel).resolve()
+        path.relative_to(Path(root).resolve())       # 越 root ⇒ ValueError
+    except (OSError, ValueError):
+        return None
+    return path if path.is_file() else None
+
+
+def _last_proposal_path(events: list, no: int) -> str:
+    """某任务最后一次带落点的提案路径（终态提案面；没有＝空串）。"""
+    out = ""
+    for e in events:
+        if e["type"] != "edit.proposed":
+            continue
+        p = e["payload"]
+        if p.get("task") != no or p.get("no_change"):
+            continue
+        if str(p.get("path") or "").strip():
+            out = str(p["path"]).strip()
+    return out
+
+
 def assemble_context(task: dict, *, events: list, plan: dict | None,
-                     rejected_cases: list, root: Path = ROOT) -> dict:
+                     rejected_cases: list, root: Path = ROOT,
+                     out_root: Path | None = None) -> dict:
     """机械拼上下文（零 LLM）：落点文件在场→全文（≤2000 行截断记档）；无落点→任务句＋
-    同 τ 前序任务产出摘要＋任务句提到的仓内现存文件（探针，如「修 demo.py 的 bug」）。
-    另附已否案清单（词册种子案＋本会话机械红退案）与边契约后置条款（ANC-02 边必带
-    post——本任务作为边尾的后置义务进上下文）。返回量面（行/字符/截断/指纹）。"""
+    同 τ 前序任务产出摘要＋任务句提到的仓内现存文件（探针）；另**前序已成功（task.done
+    verdict=accept）任务落点文件全文**（R42-W21 D1：跨 τ、按任务号升序、每份带来源标注
+    一行；总量沿用 MAX_CTX_LINES 上限截断记档；落点不在场／读不了如实跳过不炸；只读
+    root 内相对路径——绝对路径与 .. 一律拒）。out_root＝前序产出实际落地根（隔离面＝
+    工作区镜像，--live＝真仓；缺省＝root——读面仍限 root 内）。另附已否案清单（词册
+    种子案＋本会话机械红退案）与边契约后置条款（ANC-02 边必带 post——本任务作为边尾的
+    后置义务进上下文）。返回量面（行/字符/截断/指纹/上下文源路径/前序产出读数）。"""
+    root = Path(root)
+    out_root = Path(out_root) if out_root is not None else root
     target = str(task.get("target", "") or "").strip()
     body: list[str] = [f"# 任务 T{task['no']}（τ={task['tau']}，锚 {task['anchor']}）",
                        task["text"]]
     original: str | None = None
     source, truncated, nlines = "no-target", False, 0
+    source_path = ""                                  # 本任务上下文读入的源文件（D2 判据面）
+    prior_paths: list[str] = []
+    prior_truncated = False
+    done_ok = {p["task"] for e in events if e["type"] == "task.done"
+               for p in [e["payload"]] if p.get("verdict") == "accept"}
     if target and (root / target).is_file():
         original, truncated, nlines = _read_capped(root / target)
         nlines = min(nlines, MAX_CTX_LINES)          # 载入面行数（截断记档：truncated 旗）
         source = "target-file"
+        source_path = _ctx_rel(target)
         body.append(f"# 落点文件 {target} 全文{'（超 2000 行截断）' if truncated else ''}")
         body.append(original)
     else:
@@ -219,12 +275,11 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                 probe, ptrunc, plines = _read_capped(root / m)
                 original, truncated, nlines = probe, ptrunc, min(plines, MAX_CTX_LINES)
                 source = "text-probe"
+                source_path = _ctx_rel(m)
                 body.append(f"# 任务句提到文件 {m} 全文{'（超 2000 行截断）' if ptrunc else ''}")
                 body.append(probe)
                 break
         if plan:
-            done_ok = {p["task"] for e in events if e["type"] == "task.done"
-                       for p in [e["payload"]] if p.get("verdict") == "accept"}
             prior = [t for t in plan.get("tasks", [])
                      if t["tau"] == task["tau"] and t["no"] < task["no"]
                      and t["no"] in done_ok]
@@ -235,6 +290,45 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
                                  if e["type"] == "edit.proposed"
                                  and e["payload"].get("task") == t["no"]), None)
                     body.append(f"· T{t['no']} {t['text']}（落点 {prop.get('path') if prop else '—'}）")
+    if plan:
+        priors = sorted((t for t in plan.get("tasks", [])
+                         if t["no"] < task["no"] and t["no"] in done_ok),
+                        key=lambda t: t["no"])
+        if priors:
+            body.append("# 前序已成功任务产出（全文·跨 τ·按任务号升序）")
+            budget = MAX_CTX_LINES                   # 前序产出总量上限（与既有上限同线）
+            for t in priors:
+                rel = _ctx_rel(_last_proposal_path(events, t["no"])
+                               or str(t.get("target", "") or ""))
+                body.append(f"· 来源 T{t['no']}「{t['text']}」落点 {rel or '—'}")
+                if not rel:
+                    body.append("（落点路径不可读入〔绝对路径/越级〕——跳过）")
+                    continue
+                f = _ctx_file(root, out_root, rel) or _ctx_file(root, root, rel)
+                if f is None:
+                    body.append("（落点文件不在场或越 root——跳过）")
+                    continue
+                if budget <= 0:
+                    body.append(f"（前序产出上下文已达 {MAX_CTX_LINES} 行上限——"
+                                "后续前序产出未贴）")
+                    break
+                try:
+                    chunk, trunc, _n = _read_capped(f)
+                except OSError:
+                    body.append("（落点文件读不了——跳过）")
+                    continue
+                lines = chunk.splitlines()
+                if len(lines) > budget:
+                    chunk = "\n".join(lines[:budget]) + "\n…（截断）"
+                    trunc = True
+                budget -= min(len(lines), budget)
+                prior_truncated = prior_truncated or trunc
+                body.append(chunk)
+                prior_paths.append(rel)
+        posts = [e["post"] for e in plan.get("edges", []) if e.get("to") == task["no"]]
+        if posts:
+            body.append("# 边契约后置条款（ANC-02）")
+            body.extend(f"· {p}" for p in posts)
     body.append("# 已否案（不得复用）")
     for c in rejected_cases:
         body.append(f"·「{c['text']}」——{c['why']}")
@@ -247,15 +341,11 @@ def assemble_context(task: dict, *, events: list, plan: dict | None,
             if prop and not prop.get("no_change"):
                 body.append(f"· T{e['payload']['task']} 提案 {prop['path']}"
                             f"（{e['payload'].get('reason', '机械红')}）")
-    if plan:
-        posts = [e["post"] for e in plan.get("edges", []) if e.get("to") == task["no"]]
-        if posts:
-            body.append("# 边契约后置条款（ANC-02）")
-            body.extend(f"· {p}" for p in posts)
     text = "\n".join(body)
     return {"source": source, "lines": nlines, "chars": len(text),
             "truncated": truncated, "sha": cp.sha16(text), "text": text,
-            "original": original}
+            "original": original, "source_path": source_path,
+            "prior_paths": prior_paths, "prior_truncated": prior_truncated}
 
 
 # ─────────────────────────────────────────────────────────────────────────
@@ -673,7 +763,7 @@ class Runner:
                               "reason": "断线重入·提案正文不在场（重新起试）"})
             self._retry_or_surface(task, attempt, "断线重入")
             return
-        self._vet_execute_check(task, attempt)
+        self._vet_execute_check(task, attempt, ctx)
 
     def _ensure_ctx(self, task: dict, attempt: int) -> dict:
         no = task["no"]
@@ -692,16 +782,24 @@ class Runner:
                       and e["payload"].get("attempt") == attempt)
             ctx = assemble_context(task, events=self.sess.events[:idx],
                                    plan=self.plan(), rejected_cases=self.rejected_cases,
-                                   root=self.root)
+                                   root=self.root, out_root=self._ctx_out_root())
         else:
             ctx = assemble_context(task, events=self.sess.events, plan=self.plan(),
-                                   rejected_cases=self.rejected_cases, root=self.root)
+                                   rejected_cases=self.rejected_cases, root=self.root,
+                                   out_root=self._ctx_out_root())
             self.sess.append("ctx.assembled",
                              {"task": no, "attempt": attempt, "source": ctx["source"],
                               "lines": ctx["lines"], "chars": ctx["chars"],
-                              "truncated": ctx["truncated"], "ctx_sha": ctx["sha"]})
+                              "truncated": ctx["truncated"], "ctx_sha": ctx["sha"],
+                              "prior_files": len(ctx.get("prior_paths") or []),
+                              "prior_truncated": bool(ctx.get("prior_truncated"))})
         self._ctx_cache[ckey] = ctx
         return ctx
+
+    def _ctx_out_root(self) -> Path:
+        """前序产出实际落地根（R42-W21 D1）：隔离面＝工作区镜像；--live＝真仓。
+        读面仍限 root 内（assemble_context 里逐路径越 root 即拒）。"""
+        return self.root if self.executor.live else self.workspace
 
     # —— 收表→执行→检查→判定（一段机械流；①放行后续跑同路）——
     def _record_check(self, no: int, attempt: int, tau: str, path: str) -> dict:
@@ -716,7 +814,36 @@ class Runner:
         self.sess.append("evidence.checked", payload)
         return ev
 
-    def _vet_execute_check(self, task: dict, attempt: int) -> None:
+    @staticmethod
+    def _same_content(a: str, b: str) -> bool:
+        """原样回写判：去行尾换行差异后逐字节相等（＝零改动覆写）。"""
+        return a.rstrip("\n") == b.rstrip("\n")
+
+    def _source_collision(self, ctx: dict, path: str, content: str) -> str:
+        """R42-W21 D2 写前拦（受控错误；不自动改名、不静默写同名）：提案落点与**本任务
+        上下文读入的源文件**同一路径时拒，走既有机械红／退人通道。
+
+        等价判据（同路径为前提）二选一即拦：
+          a) 源是任务句探针读入的输入件（source=text-probe）——落点不是本任务要写的
+             对象，而是在覆写输入源（隔离面造同名副本／--live 覆写原件）；
+          b) 源是落点自己（source=target-file）且提案内容与读入原文一致——零改动回写：
+             只为造同名副本（隔离面）或空覆写原件（--live），不是真编辑。
+        落点自己原文有真改动（source=target-file 且内容变了）＝正常编辑，照放（既有
+        只读→改→写真仓能力不动；chat-entry --selftest 的 --live 改值例依赖此面）。
+        """
+        norm = _ctx_rel(path)
+        src = _ctx_rel(str(ctx.get("source_path") or ""))
+        if not norm or not src or norm != src:
+            return ""
+        if ctx.get("source") == "text-probe":
+            return (f"落点是任务输入源文件本身（{src}＝任务句读入的上下文源），拒绝覆写"
+                    "（不自动改名、不静默写同名——产出请落别的路径）")
+        if self._same_content(content, str(ctx.get("original") or "")):
+            return (f"落点是任务输入源文件本身（{src}＝落点自己，提案内容与读入原文一致＝"
+                    "零改动回写），拒绝覆写（不自动改名、不静默写同名）")
+        return ""
+
+    def _vet_execute_check(self, task: dict, attempt: int, ctx: dict) -> None:
         no = task["no"]
         win = self._win()
         prop = (self._pending_prop[2] if self._pending_prop is not None
@@ -752,6 +879,13 @@ class Runner:
         if _last(win, "verdict.auto",
                  lambda p: p.get("task") == no and p.get("attempt") == attempt) is not None:
             return                                  # 该试已判（重入面）
+        collide = self._source_collision(ctx, prop["path"], prop["content"])
+        if collide:                                 # R42-W21 D2：落点撞自家读入源＝写前拦
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": collide})
+            self._retry_or_surface(task, attempt, collide)
+            return                                  # 不自动改名、不静默写同名
         ex = self.executor.write(prop["path"], prop["content"])
         self.sess.append("edit.executed",
                          {"task": no, "attempt": attempt, "path": prop["path"],
@@ -869,7 +1003,10 @@ class Runner:
             self._retry_or_surface(task, attempt, reason)
 
     def _human_accept_last(self, no: int) -> None:
-        """④答 y：人力收下最后一次提案——若未执行先照落地（执行＋检查如实记），再收。"""
+        """④答 y：人力收下最后一次提案——若未执行先照落地（执行＋检查如实记），再收。
+
+        撞源拦（D2）只挂自动面（`_vet_execute_check`）：这里是人力 y 明示放行（人已看过
+        提案正文），不静默、不再是「无提示写同名」，故照原样落地。"""
         task = next((t for t in self.tasks() if t["no"] == no), None)
         attempt = self.attempts_of(no)
         executed = _last(self.sess.events, "edit.executed",
