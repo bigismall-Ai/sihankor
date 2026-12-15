@@ -430,8 +430,8 @@ class LongRequestTransportTest(unittest.TestCase):
             prov = providers.OpenAICompatible(server.url(), '', 'm', transport=providers._http_sse, stream=True, timeout=5)
             gw = sitools.Tools(Ledger(tmp / 'ledger.ndjson'), Artifacts(tmp / 'artifacts'), {'writer': {'id': 'writer', 'budget': {'tokens': 0}}}, tmp / 'work')
             resp = gw.model_call('writer', 1, prov, dict(REQUEST, estimate_tokens=321))
+            row = next(ev['payload'] for ev in gw.ledger.events if ev['type'] == 'model.responded')
         self.assertNotIn('tokens', resp['usage'], resp['usage'])
-        row = next(ev['payload'] for ev in gw.ledger.events if ev['type'] == 'model.responded')
         self.assertEqual(row['output_source'], 'estimate', row)
         self.assertEqual(row['tokens'], 321, row)
 
@@ -466,6 +466,7 @@ class ReasoningFullTextTest(unittest.TestCase):
             eng._record_answer(s, {'id': 'writer'}, {'id': 's1'}, 1, resp)
             answered = next(ev['payload'] for ev in s.ledger.events if ev['type'] == 'model.answered')
             back = s.artifacts.get(answered['response_ref'])
+            row = next(ev['payload'] for ev in gw.ledger.events if ev['type'] == 'model.responded')
         self.assertEqual(resp['reasoning_text'], REASONING)
         self.assertEqual(back['reasoning_text'], REASONING)
         disc = resp['responded']
@@ -473,7 +474,6 @@ class ReasoningFullTextTest(unittest.TestCase):
         self.assertEqual(disc['reasoning_len'], len(REASONING))
         self.assertEqual(disc['reasoning_sha256'], hashlib.sha256(REASONING.encode('utf-8')).hexdigest())
         self.assertNotIn(REASONING, json.dumps(disc, ensure_ascii=False))
-        row = next(ev['payload'] for ev in gw.ledger.events if ev['type'] == 'model.responded')
         self.assertNotIn(REASONING, json.dumps(row, ensure_ascii=False))
         self.assertEqual(row['responded']['reasoning_sha256'], hashlib.sha256(REASONING.encode('utf-8')).hexdigest())
 
@@ -503,10 +503,13 @@ class ReasoningFullTextTest(unittest.TestCase):
             with self.assertRaises(sitools.Reject) as caught:
                 gw.model_call('writer', 1, prov, dict(REQUEST))
             failed = next(ev['payload'] for ev in gw.ledger.events if ev['type'] == 'model.failed')
+            # 物件库（sqlite＋镜像件）住在临时目录里：取回必须在 with 内——目录清理后再读只是靠已删文件的
+            # fd 偶然放行（本机偶绿、他机 disk I/O error 的假绿），不是契约。
+            back = gw.artifacts.get(failed['reasoning_ref'])
         self.assertEqual(caught.exception.rule, 'AGT-05')
         self.assertEqual(failed['responded']['finish_reason'], 'length')
         self.assertIn('reasoning_ref', failed, failed)
-        self.assertEqual(gw.artifacts.get(failed['reasoning_ref'])['reasoning_text'], REASONING)
+        self.assertEqual(back['reasoning_text'], REASONING)
 
 
 if __name__ == '__main__':
