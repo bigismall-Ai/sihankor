@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "988930b002fbc51e5ee974aa1d2e61510dc3d39ba5a56c56022a4ccb46dd6c18",
-  "count": 456,
+  "owner_table_sha256": "39c3da91ff1185e99150296448090b2427c62d01b07118b2764385a39000fe58",
+  "count": 459,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -460,7 +460,10 @@
     "toolkit/devices/lean-sketch/tests/test_lean_sketch.py",
     "toolkit/devices/lean-isolation/tests/test_check_isolation.py",
     "toolkit/devices/runtime-tests/tests/contracts/test_diff_plan.py",
-    "toolkit/devices/cli/tests/unit/test_desk_gateway_jobs.py"
+    "toolkit/devices/cli/tests/unit/test_desk_gateway_jobs.py",
+    "toolkit/devices/chat/tests/test_w21_d1d2.py",
+    "toolkit/devices/chat-entry/tests/unit/test_w22_d3d4_answer_state_face.py",
+    "toolkit/devices/chat-entry/tests/unit/test_w23_anchor_zero_clarify.py"
   ],
   "entries": {
     "engine/runtime/tests/unit/test_accept_env.py": {
@@ -3225,6 +3228,24 @@
         "pathreg_src"
       ],
       "dispatch": "cross"
+    },
+    "toolkit/devices/chat/tests/test_w21_d1d2.py": {
+      "owner": "toolkit/devices/chat/src/chat_worker.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_w22_d3d4_answer_state_face.py": {
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
+    "toolkit/devices/chat-entry/tests/unit/test_w23_anchor_zero_clarify.py": {
+      "owner": "toolkit/devices/chat/src/chat_entry.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     }
   },
   "fixtures": [
