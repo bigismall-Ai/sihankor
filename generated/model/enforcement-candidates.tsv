@@ -270,7 +270,7 @@ RET-03	retrieval.toml	2	0	tests/fixtures/witness/RET-03.toml:5
 RET-04	retrieval.toml	2	0	tests/fixtures/witness/RET-04.toml:5
 RET-05	retrieval.toml	2	0	tests/fixtures/witness/RET-05.toml:5
 RET-06	retrieval.toml	2	0	tests/fixtures/witness/RET-06.toml:5
-RET-07	retrieval.toml	2	0	tests/fixtures/witness/RET-07.toml:5
+RET-07	retrieval.toml	5	0	engine/runtime/sihruntime/cli.py:1236
 RET-08	retrieval.toml	2	0	tests/fixtures/witness/RET-08.toml:5
 RT-01	roundtrip-closure.toml	4	0	tests/fixtures/witness/roundtrip-closure.toml:6
 RT-02	roundtrip-closure.toml	17	0	tests/fixtures/witness/roundtrip-closure.toml:86

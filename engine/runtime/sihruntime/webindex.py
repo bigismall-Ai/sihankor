@@ -1518,6 +1518,228 @@ def stats(path: str | Path | None = None, *, pack: str | None = None,
     return out
 
 
+# ---------------------------------------------------------------------------
+# 索引可重渲（RET-07，R46-W38）：语料 → 确定性投影 → 逻辑指纹
+#   投影   docs 行＋blobstore 正文 → 重算 FTS 倒排（同一词表、同一分词器）
+#   幂等   同一卷两次重渲得同一 render_sha16（纯函数，不掺 mtime／页字节）
+#   不进仓 in_repo 机械判断（卷路径任一祖先有 .git 即判不通过）
+#   人改   actual（卷里现存的倒排）≠ rendered（现算重渲）即对不上
+# ---------------------------------------------------------------------------
+#: docs 投影字段：决定索引输出的语料面（id／source_id 不进指纹——与正则无关）。
+_RENDER_DOC_FIELDS = ("url", "domain", "title", "body_sha16", "content_sha16",
+                      "lang", "pack", "fetched_at", "published")
+
+
+def _volume_path(path: str | Path | None, pack: str | None) -> Path:
+    """卷路径：显式 `path` 优先，其次 `pack`→`pack_path`，否则 `index_path`。"""
+    if path:
+        return Path(path).expanduser()
+    if pack:
+        return pack_path(pack)
+    return index_path()
+
+
+def _open_volume_readonly(db: Path) -> sqlite3.Connection:
+    """只读打开卷（`mode=ro`）：核验不写原卷，缺卷照实报错。"""
+    if not db.is_file():
+        raise WebIndexError(f"卷不存在：{db}")
+    uri = "file:" + urllib.parse.quote(str(db), safe="/:") + "?mode=ro"
+    try:
+        conn = sqlite3.connect(uri, uri=True, timeout=15)
+    except sqlite3.Error as exc:
+        raise WebIndexError(f"打不开索引：{db}（{exc}）") from exc
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def _render_docs(conn: sqlite3.Connection) -> list[dict]:
+    """语料投影：docs 行按 url 规范排序（不含 id／source_id，与文档身份无关）。"""
+    try:
+        rows = conn.execute(
+            "SELECT url, domain, title, body_sha16, content_sha16, lang, pack,"
+            " fetched_at, published FROM docs ORDER BY url").fetchall()
+    except sqlite3.Error as exc:
+        raise WebIndexError(f"读语料失败（docs 表不可用）：{exc}") from exc
+    return [{key: ("" if row[key] is None else str(row[key]))
+             for key in _RENDER_DOC_FIELDS} for row in rows]
+
+
+def _fts_postings(conn: sqlite3.Connection) -> list[list]:
+    """倒排统计（词项级）：term → 全卷出现次数。
+
+    口径用 `sum(cnt)` 而非逐文档 docid：contentless 卷的内部 docid 会随
+    删／插复用、并不等于 docs.id；词项总频次才是与文档身份无关的稳定读数
+    （同一语料增量维护与整卷重渲必得同一张表）。
+    """
+    try:
+        rows = conn.execute(
+            "SELECT term, sum(cnt) FROM docs_vocab GROUP BY term"
+            " ORDER BY term").fetchall()
+    except sqlite3.Error as exc:
+        raise WebIndexError(f"读倒排统计失败（docs_vocab 不可用）：{exc}") from exc
+    return [[str(row[0]), int(row[1] or 0)] for row in rows]
+
+
+def _logic_sha16(docs: list[dict], fts: list[list], terms_sha16: str) -> str:
+    """逻辑指纹：语料投影＋倒排统计＋词表指纹的规范哈希（不掺文件／页字节）。"""
+    payload = json.dumps({"docs": docs, "fts": fts, "terms_sha16": terms_sha16},
+                         ensure_ascii=False, sort_keys=True)
+    return sha16(payload)
+
+
+def _render_projection(conn: sqlite3.Connection, codec, tokenizer: str,
+                       docs: list[dict]) -> list[list]:
+    """在 `:memory:` 里按建索引侧同一套逻辑重算倒排（不联网、不落盘、不动原卷）。
+
+    复用现行件：词表编码 `codec.mask`（同 `_remask_docs` 的口径）＋FTS5 建表
+    语句 `_FTS_SQL`／词项表 `_VOCAB_SQL`；正文按 body_sha16 从 blobstore 取回。
+    """
+    mem = sqlite3.connect(":memory:")
+    try:
+        mem.execute(_FTS_SQL.format(tokenizer=tokenizer or "unicode61"))
+        mem.execute(_VOCAB_SQL)
+        for index, doc in enumerate(docs, start=1):
+            body = _load_body(doc["body_sha16"], conn)
+            title = doc["title"]
+            if codec is not None:
+                title = codec.mask(title, TERMS_WIDTH, prefixes=True)
+                body = codec.mask(body, TERMS_WIDTH, prefixes=True)
+            mem.execute("INSERT INTO docs_fts(rowid,title,body) VALUES(?,?,?)",
+                        (index, title, body))
+        return _fts_postings(mem)
+    finally:
+        mem.close()
+
+
+def _repo_root(path: Path) -> Path | None:
+    """卷路径任一祖先含 `.git`（目录或 worktree 的 gitfile）即算「在仓里」。"""
+    for parent in Path(path).expanduser().resolve().parents:
+        if (parent / ".git").exists():
+            return parent
+    return None
+
+
+def _terms_count(codec) -> int:
+    if codec is None:
+        return 0
+    return len(codec.words) if codec.words else 0
+
+
+def _write_render(out: str | Path, db: Path, src: sqlite3.Connection,
+                  codec, meta: dict, tokenizer: str,
+                  rendered_sha16: str) -> str:
+    """把重渲投影落成一枚真卷（可选 `out`）：正文经 blobstore 重写、同正文同 sha16。
+
+    不改原卷、不覆盖既有卷；落盘后自检「新卷 actual 指纹＝重渲指纹」，不符即抛。
+    """
+    target = Path(out).expanduser()
+    if target.resolve() == db.resolve():
+        raise WebIndexError(f"重渲落点不许是原卷：{target}")
+    if target.exists():
+        raise WebIndexError(f"重渲落点已存在（不改既有卷）：{target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    conn, written = _connect(target, tokenizer=tokenizer)
+    try:
+        with conn:
+            for row in src.execute(
+                    "SELECT id, kind, locator, include, exclude, requires_auth,"
+                    " pack, lang, max_depth, added_at, updated_at, status, note"
+                    " FROM sources ORDER BY id").fetchall():
+                conn.execute(
+                    "INSERT OR REPLACE INTO sources(id, kind, locator, include,"
+                    " exclude, requires_auth, pack, lang, max_depth, added_at,"
+                    " updated_at, status, note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    tuple(row))
+            for row in src.execute(
+                    "SELECT url, title, body_sha16, content_sha16, lang, pack,"
+                    " fetched_at, published, source_id FROM docs ORDER BY url"
+            ).fetchall():
+                body = _load_body(row["body_sha16"], src)
+                _index_doc(conn, row["source_id"], row["url"], row["title"],
+                           body, row["content_sha16"], row["fetched_at"],
+                           lang=row["lang"], pack=row["pack"])
+                if row["published"] is not None:
+                    conn.execute("UPDATE docs SET published=? WHERE url=?",
+                                 (row["published"], row["url"]))
+            for key, value in meta.items():
+                conn.execute(
+                    "INSERT OR REPLACE INTO pack_meta(key, value) VALUES(?,?)",
+                    (key, value))
+            if codec is not None:
+                sha = str(meta.get(TERMS_META_KEY) or "")
+                _remask_docs(conn, codec, sha)
+                _write_terms(conn, str(meta.get(TERMS_PAYLOAD_KEY) or ""), sha,
+                             str(meta.get(TERMS_SOURCE_KEY) or ""), codec)
+        actual = _logic_sha16(_render_docs(conn), _fts_postings(conn),
+                              str(meta.get(TERMS_META_KEY) or ""))
+        if actual != rendered_sha16:
+            raise WebIndexError(
+                f"重渲落盘自检不符：{written}（actual={actual} render={rendered_sha16}）")
+        return str(written)
+    finally:
+        conn.close()
+
+
+def render_index(path: str | Path | None = None, *, pack: str | None = None,
+                 out: str | Path | None = None) -> dict:
+    """从卷内语料重渲一份索引投影并给逻辑指纹（RET-07「可重渲＋幂等」）。
+
+    只读原卷；同一卷连跑两次返回同一 `render_sha16`。`out` 给了就把重渲
+    结果落成一枚新卷（自检不符即抛，绝不覆盖原卷／既有卷）。
+    """
+    db = _volume_path(path, pack)
+    conn = _open_volume_readonly(db)
+    try:
+        codec, meta = _read_terms(conn)
+        tokenizer = _fts_tokenizer(conn) or "unicode61"
+        docs = _render_docs(conn)
+        fts = _render_projection(conn, codec, tokenizer, docs)
+        terms_sha16 = str(meta.get(TERMS_META_KEY) or "")
+        sha = _logic_sha16(docs, fts, terms_sha16)
+        report = {"path": str(db), "render_sha16": sha, "docs": len(docs),
+                  "terms": _terms_count(codec), "terms_sha16": terms_sha16,
+                  "tokenizer": tokenizer, "fts_terms": len(fts),
+                  "render_terms_source":
+                      "volume" if codec is not None else "none"}
+        if out:
+            report["out"] = _write_render(out, db, conn, codec, meta,
+                                          tokenizer, sha)
+        return report
+    finally:
+        conn.close()
+
+
+def verify_index(path: str | Path | None = None, *,
+                 pack: str | None = None) -> dict:
+    """核原卷：现存倒排指纹 vs 现算重渲指纹；且卷不许在仓内。
+
+    `ok` 仅在 `actual == rendered` 且 `not in_repo` 时为 True。校验不过不吞：
+    照实给两枚指纹与 `ok=False`；读盘／SQLite 错抛 `WebIndexError`。
+    词表件本身被篡改（payload 与 terms_sha16 不符）属失败关闭：`_read_terms`
+    抛 `TermsError`（`WebIndexError` 子类），不降级成「两枚指纹」。
+    """
+    db = _volume_path(path, pack)
+    conn = _open_volume_readonly(db)
+    try:
+        codec, meta = _read_terms(conn)
+        tokenizer = _fts_tokenizer(conn) or "unicode61"
+        docs = _render_docs(conn)
+        terms_sha16 = str(meta.get(TERMS_META_KEY) or "")
+        actual = _logic_sha16(docs, _fts_postings(conn), terms_sha16)
+        rendered_fts = _render_projection(conn, codec, tokenizer, docs)
+    finally:
+        conn.close()
+    rendered = _logic_sha16(docs, rendered_fts, terms_sha16)
+    root = _repo_root(db)
+    in_repo = root is not None
+    return {"ok": bool(actual == rendered and not in_repo),
+            "path": str(db), "actual_sha16": actual,
+            "rendered_sha16": rendered, "render_sha16": rendered,
+            "in_repo": in_repo, "in_repo_root": str(root) if root else "",
+            "docs": len(docs), "terms": _terms_count(codec),
+            "terms_sha16": terms_sha16, "tokenizer": tokenizer,
+            "fts_terms": len(rendered_fts)}
+
 
 # ---------------------------------------------------------------------------
 # 爬虫
