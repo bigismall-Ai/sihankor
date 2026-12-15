@@ -297,7 +297,16 @@ class CloseGateTest(unittest.TestCase):
         subprocess.run(['git', '-C', str(REPO_ROOT), 'worktree', 'prune'], capture_output=True, text=True)
 
     def _base_commit(self) -> str:
-        """收口被核对象的基点提交号：本地 base 分支取不到（detached 克隆）就用远端跟踪引用。"""
+        """收口被核对象的基点提交号：**优先本树自身的尖**（HEAD）。
+
+        基点＝被测树自身的尖：收口闸跑的是本树的码，基点须与码同源；master 落后时取
+        master 会让手册／AGENTS 的重渲码与基点树错位（补笔第 3 步 handbook --check 误红）。
+        取不到 HEAD（空仓）再退回本地 base 分支／远端跟踪引用（detached 克隆缺基线）。
+        """
+        proc = subprocess.run(['git', '-C', str(REPO_ROOT), 'rev-parse', '--verify', '--quiet', 'HEAD'], capture_output=True, text=True)
+        sha = proc.stdout.strip()
+        if proc.returncode == 0 and sha:
+            return sha
         base = str(self.policy['close']['base_branch'])
         for ref in (base, f'origin/{base}'):
             proc = subprocess.run(['git', '-C', str(REPO_ROOT), 'rev-parse', '--verify', '--quiet', ref], capture_output=True, text=True)
