@@ -373,6 +373,11 @@ def search(query: str, k: int = 8, backend: str | None = None,
             out["results"] = text_rows
             out["count"] = len(text_rows)
         out["reranked"] = rerank_enabled()
+        # 截断留痕：`domainpacks.search_packs` 在内部按 k 截断且不回传截断前
+        # 总数，本条分支只能看到切片后的条数——如实报回执可见条数，不臆造
+        # 截断前总数（要真总数须改 domainpacks，不在本单范围）。
+        out["total_seen"] = len(out.get("results") or [])
+        out["truncated"] = False
         return out
     name = pick_backend(backend)
     try:
@@ -381,10 +386,13 @@ def search(query: str, k: int = 8, backend: str | None = None,
         raise
     except Exception as exc:  # 后端解析等意外统一归一
         raise SearchBackendError(f"{name} 后端失败：{exc}") from exc
-    rows = [row for row in rows if row.get("url")][:cap]
+    rows = [row for row in rows if row.get("url")]
+    total_seen = len(rows)
+    rows = rows[:cap]
     reranked = rerank_enabled()
     if reranked:
         rows = score_rows(text, rows)
     return {"backend": name, "query": text, "fetched_at": _now_iso(),
             "results": rows, "count": len(rows), "k": cap,
-            "reranked": reranked, "status": "ok"}
+            "reranked": reranked, "status": "ok",
+            "total_seen": total_seen, "truncated": total_seen > len(rows)}

@@ -960,15 +960,15 @@ class Tools:
         if tool == 'expand':
             return {'ref': result['ref'], 'start': result['start'], 'end': result['end'], 'total_lines': result['total_lines'], 'truncated': result.get('truncated', False)}
         if tool == 'search':
-            return {'pattern': result['pattern'], 'count': result['count']}
+            return {'pattern': result.get('pattern'), 'form': result.get('form'), 'fallback': bool(result.get('fallback')), 'count': result.get('count'), 'total': result.get('total'), 'truncated': bool(result.get('truncated'))}
         if tool == 'glob':
-            return {'pattern': result.get('pattern'), 'count': result.get('count'), 'truncated': bool(result.get('truncated'))}
+            return {'pattern': result.get('pattern'), 'count': result.get('count'), 'truncated': bool(result.get('truncated')), 'total': result.get('total'), 'omitted': result.get('omitted')}
         if tool == 'webfetch':
             return {'url': result.get('final_url') or result.get('url'), 'status': result.get('status'), 'sha16': result.get('sha16'), 'truncated': bool(result.get('truncated'))}
         if tool == 'websearch':
             rows = result.get('results') or []
             urls = [str(row.get('url') or '') for row in rows]
-            return {'url': urls[0] if urls else '', 'status': result.get('status', 'ok'), 'sha16': sha16(canonical_json(rows)), 'backend': result.get('backend'), 'count': result.get('count', len(rows))}
+            return {'url': urls[0] if urls else '', 'status': result.get('status', 'ok'), 'sha16': sha16(canonical_json(rows)), 'backend': result.get('backend'), 'count': result.get('count', len(rows)), 'total_seen': result.get('total_seen', 0), 'truncated': bool(result.get('truncated'))}
         if tool == 'propose_patch':
             return {'path': result['path'], 'kind': result.get('kind'), 'changed': result['changed'], 'old_sha': result['old_sha'], 'new_sha': result['new_sha']}
         if tool == 'apply_patch':
