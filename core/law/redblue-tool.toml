@@ -49,8 +49,8 @@ note = "opencode CLI v2.2.0：任务书作末位位置参数，子进程 cwd 由
 [backend.spec.doubao-exec]
 cmd = "doubao"
 args = ["-C", "{cwd}", "--permission-mode", "always_allow", "--output-format", "stream-json", "-p"]
-model_flag = ""                      # doubao 要求提示词紧跟 -p；build_argv 在末位前插 model_flag，故本版不传模型开关（账号缺省 Auto）
-note = "doubao CLI v2.40.2：-p 后紧跟任务书全文；缺省模型 Auto；模型开关接线候后续批（见 redblue-tool-law §九）。"
+model_flag = "--model"               # doubao 要求提示词紧跟 -p；build_argv 在 -p 形后端把 model_flag 插在 -p 前（见 redblue-tool-law §十）
+note = "doubao CLI v2.40.2：-p 后紧跟任务书全文；build_argv 对末项为 -p 的后端把 --model <model> 插在 -p 前（见 redblue-tool-law §十）。"
 
 # ── 独立性条款（必要条件＝独立性，不是厂牌）──
 [independence]

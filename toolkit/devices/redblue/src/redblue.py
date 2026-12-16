@@ -270,13 +270,20 @@ def build_prompt(book_text: str, seat: str, policy: dict) -> str:
     return (preamble + '\n\n' + book_text).strip() + '\n'
 
 def build_argv(spec: dict, *, cwd: str, model: str, timeout: int, prompt: str, policy: dict) -> list[str]:
-    """按政策件形状造 argv：占位符代入，任务书全文作末位定位参数。"""
+    """按政策件形状造 argv：占位符代入，任务书全文作末位定位参数。
+
+    形态只按 args 判：末项恰为 `-p` 的后端（doubao 形）要求提示词紧跟 `-p`，
+    故模型开关插在 `-p` 之前；其余形（mcode／opencode 形）模型开关落在 args 之后、prompt 之前。
+    """
     args: list[str] = []
     for token in spec.get('args', []):
         args.append(token.replace('{cwd}', str(cwd)).replace('{permission}', str(policy['backend']['permission'])).replace('{timeout}', f'{int(timeout)}s'))
     flag = str(spec.get('model_flag', '') or '')
-    if flag and model:
-        args += [flag, model]
+    model_args = [flag, str(model)] if (flag and model) else []
+    if args and args[-1] == '-p':
+        args = args[:-1] + model_args + ['-p']
+    else:
+        args += model_args
     args.append(prompt)
     return [str(spec['cmd'])] + args
 

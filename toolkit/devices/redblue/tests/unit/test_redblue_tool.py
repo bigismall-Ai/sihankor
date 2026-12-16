@@ -17,6 +17,7 @@ python3 py/runtime_tests.py --run-manifest <清单件>（清单 schema sihankor-
 from __future__ import annotations
 import desk_wake as _wake
 import ast
+import copy
 import json
 import sys
 import tempfile
@@ -282,6 +283,97 @@ class RedblueToolTest(unittest.TestCase):
         row['absent_reason'] = '机器人不高兴'
         with self.assertRaises(redblue.RedblueError):
             redblue.append_ledger_row(row, led, self.policy)
+class BuildArgvShapeTest(unittest.TestCase):
+    """argv 构造形态（W71 批）：模型开关须插在「末位提示词参数」之前，不得落到 -p 之后。
+
+    doubao 形（args 末项恰为 `-p`）要求提示词紧跟 `-p`：`--model X` 必须插在 `-p` 之前。
+    只按 args 末项形态判断，不按后端名硬编码。
+    """
+
+    CWD = '/tmp/w71-cwd'
+    MODEL = 'stub-model-x'
+    PROMPT = '任务书全文作末位定位参数\n'
+
+    def setUp(self):
+        self.policy = redblue.load_policy()
+
+    def _argv(self, spec: dict, *, model: str=None, prompt: str=None) -> list[str]:
+        return redblue.build_argv(spec, cwd=self.CWD, model=self.MODEL if model is None else model, timeout=600, prompt=self.PROMPT if prompt is None else prompt, policy=self.policy)
+
+    def _spec_mcode(self) -> dict:
+        return {'cmd': 'mcode', 'args': ['exec', '--cwd', '{cwd}', '--permission', '{permission}', '--timeout', '{timeout}'], 'model_flag': '--model'}
+
+    def _spec_opencode(self) -> dict:
+        return {'cmd': 'opencode', 'args': ['run', '--format', 'json', '--auto'], 'model_flag': '--model'}
+
+    def _spec_doubao(self) -> dict:
+        return {'cmd': 'doubao', 'args': ['-C', '{cwd}', '--permission-mode', 'always_allow', '--output-format', 'stream-json', '-p'], 'model_flag': '--model'}
+
+    def test_mcode_shape_model_before_prompt(self):
+        """mcode 形（末项非 -p）：模型开关在 args 之后、prompt 之前——旧行为不回归。"""
+        expected = ['mcode', 'exec', '--cwd', self.CWD, '--permission', str(self.policy['backend']['permission']), '--timeout', '600s', '--model', self.MODEL, self.PROMPT]
+        self.assertEqual(self._argv(self._spec_mcode()), expected)
+
+    def test_opencode_shape_model_before_prompt(self):
+        """opencode 形（末项非 -p）：同上，模型在 prompt 之前。"""
+        expected = ['opencode', 'run', '--format', 'json', '--auto', '--model', self.MODEL, self.PROMPT]
+        self.assertEqual(self._argv(self._spec_opencode()), expected)
+
+    def test_doubao_shape_model_inserted_before_p(self):
+        """doubao 形（末项 -p）：模型开关插在 -p 之前，prompt 仍紧跟 -p 且为末位。"""
+        expected = ['doubao', '-C', self.CWD, '--permission-mode', 'always_allow', '--output-format', 'stream-json', '--model', self.MODEL, '-p', self.PROMPT]
+        argv = self._argv(self._spec_doubao())
+        self.assertEqual(argv, expected)
+        self.assertEqual(argv[-2], '-p', '提示词必须紧跟 -p 之后')
+        self.assertEqual(argv[-1], self.PROMPT)
+
+    def test_neg_empty_model_inserts_nothing_doubao(self):
+        """model 为空：doubao 形 argv 与旧形逐字节同——不得出现 --model。"""
+        argv = self._argv(self._spec_doubao(), model='')
+        self.assertNotIn('--model', argv)
+        self.assertNotIn(self.MODEL, argv)
+        self.assertEqual(argv, ['doubao', '-C', self.CWD, '--permission-mode', 'always_allow', '--output-format', 'stream-json', '-p', self.PROMPT])
+        self.assertEqual(argv[-1], self.PROMPT)
+
+    def test_neg_empty_model_inserts_nothing_opencode(self):
+        """model 为空：非 -p 形同样不插模型参数，prompt 仍末位。"""
+        argv = self._argv(self._spec_opencode(), model='')
+        self.assertEqual(argv, ['opencode', 'run', '--format', 'json', '--auto', self.PROMPT])
+        self.assertNotIn('--model', argv)
+        self.assertEqual(argv[-1], self.PROMPT)
+
+    def test_neg_empty_flag_inserts_no_model_name(self):
+        """model_flag 为空：即便给了模型 id 也不插任何模型参数（argv 里不得出现模型名）。"""
+        for spec in (self._spec_doubao(), self._spec_opencode(), self._spec_mcode()):
+            bare = dict(spec)
+            bare['model_flag'] = ''
+            argv = self._argv(bare)
+            self.assertNotIn(self.MODEL, argv, f'{spec["cmd"]}：空 model_flag 却带进了模型名')
+            self.assertNotIn('--model', argv)
+            self.assertEqual(argv[-1], self.PROMPT, f'{spec["cmd"]}：prompt 须仍是末位')
+
+    def test_run_level_doubao_shape_uses_new_order(self):
+        """run 层：席位调用真的用到新顺序（假 runner 捕获 argv，不联网不调真模型）。"""
+        policy = copy.deepcopy(self.policy)
+        policy['backend']['spec']['mcode-exec'] = self._spec_doubao()
+        red = Path(tempfile.mkdtemp(prefix='sih-w71-')) / 'r.md'
+        blue = red.with_name('b.md')
+        red.write_text(RED_BOOK, encoding='utf-8')
+        blue.write_text(BLUE_BOOK, encoding='utf-8')
+        calls: list[list[str]] = []
+        runner = _runner_for('1. 机制一复述\n2. 机制二复述\n3. 机制三复述\n', '1. 防守论断一复述\n4. 防守论断四复述\n', calls)
+        tmp = tempfile.TemporaryDirectory(prefix='sih-w71-run-')
+        self.addCleanup(tmp.cleanup)
+        result = redblue.run(red, blue, backend='mcode-exec', cwd=str(Path(tmp.name)), model=self.MODEL, out_dir=Path(tmp.name) / 'out', policy=policy, runner=runner, prober=_ok_prober, ledger_path=Path(tmp.name) / 'ledger.ndjson', recording_dir=Path(tmp.name) / 'rec')
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(len(calls), 2)
+        for i, argv in enumerate(calls):
+            self.assertEqual(argv[-2], '-p', f'席位调用未按新顺序：{argv}')
+            self.assertEqual(argv[-3], self.MODEL, f'模型 id 须紧在 -p 之前：{argv}')
+            self.assertEqual(argv[-4], '--model')
+            book = '红队攻击书' if i == 0 else '蓝队防守书'
+            self.assertIn(book, argv[-1], '末位须仍是本席任务书全文')
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

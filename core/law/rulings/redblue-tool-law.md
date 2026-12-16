@@ -80,3 +80,12 @@
 - 签发：本件首行已去「（待签）」；同笔更新 `core/law/redblue-tool.toml`、`core/law/cli-registry.toml` 对应 note、`core/law/model-coverage.toml` 状态（如机检要求）。
 
 来源：2026-12-16 用户令「按推荐包全批并签」＋「施工opencode和doubao cli都要加入」；同笔修订 core/law/redblue-tool.toml 后端闭集；ZCode 监务编排代签，签发日期见提交信息。
+
+## 十、修订（2026-12-16）：doubao 模型开关接线（用户令工具链修复）
+
+- 用户原话（2026-12-16）：「RET按你的建议走，工具链的修复可以先做起来。」
+- §九「模型开关接线候后续批」由本段收口：`toolkit/devices/redblue/src/redblue.py::build_argv` 按 args 末项形态判断——末项恰为 `-p` 时把 `[model_flag, model]` 插在 `-p` 之前，其余后端保持模型参数在 args 后、prompt 前；`model_flag` 为空或 `model` 为空时不插任何模型参数，argv 与旧形一致。
+- `core/law/redblue-tool.toml` 的 `[backend.spec.doubao-exec] model_flag` 由空串改为 `"--model"`；`mcode-exec`／`opencode-exec` 行为不变；不改后端闭集、不按后端名硬编码。
+- 机械验证：`toolkit/devices/redblue/tests/unit/test_redblue_tool.py` 新增 `BuildArgvShapeTest` 七例（mcode/opencode/doubao 三形、空 model 两负例、空 flag 负例、run 层假 runner 捕获 argv），修前 2 例失败、修后 21 例全部通过（失败 0）；报告见 `experiments/rigs/r50-toolchain-construct/REPORT-zc-w71-redblue-doubao.md`。
+
+来源：2026-12-16 用户令「RET按你的建议走，工具链的修复可以先做起来。」；同笔修订 core/law/redblue-tool.toml `[backend.spec.doubao-exec]` model_flag 与 note；ZCode 监务编排代签，签发日期见提交信息。
