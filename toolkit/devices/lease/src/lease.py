@@ -9,6 +9,10 @@
     python3 lease.py append --ledger 账路 --row <整行 json>  # 写面：追一行租约账
     python3 lease.py derive [--ledger 账路] [--repo 仓根]    # 读面：推导租约现势
     python3 lease.py policy             # 读面：现读政策件（状态／事件／账字段闭集）
+    python3 lease.py shadow-status [--repo 仓根] [--ledger 影子账路]  # 影子租约账现势（H3a·mode=shadow）
+    python3 lease.py shadow-seal --branch … --base-commit … [--repo 仓根] [--ledger 影子账路]
+    python3 lease.py shadow-returned <lease_id> [--branch …] [--repo 仓根] [--ledger 影子账路]
+    python3 lease.py shadow-expired <lease_id> [--repo 仓根] [--ledger 影子账路]
     python3 lease.py --selftest        # 负例自证（闸可杀：坏料必被抓住）
 退出码：0＝绿；1＝有红；2＝用法错。
 stdout 末行输出单行 JSON（tool/status/detail/forms_pending）。
@@ -528,6 +532,189 @@ def append_event(draft: dict, path: Path, policy: dict) -> dict:
     with path.open('a', encoding='utf-8') as fh:
         fh.write(json.dumps(body, ensure_ascii=False, sort_keys=True) + '\n')
     return body
+
+# ==========================================================================
+# 影子租约账（H3a）——独立账件、mode=shadow、只追加＋哈希链；不碰正式账／法源。
+# 正式账（records/ledger/lease/lease.ndjson）的读写路径一字不改；影子期事件只落
+# 自己的账件（缺省 records/ledger/lease/lease-shadow.ndjson，环境变量
+# SIH_LEASE_SHADOW_PATH 可指位，显式 path 优先）；绝不写正式账、不落合成行。
+# ==========================================================================
+SHADOW_MODE = 'shadow'
+SHADOW_PATH_ENV = 'SIH_LEASE_SHADOW_PATH'
+
+def _shadow_fields(policy: dict) -> list[str]:
+    """影子账行体字段闭集＝政策件账字段（去掉 prev/hash）＋ mode。"""
+    return body_fields(policy) + ['mode']
+
+def shadow_ledger_path(policy: dict, repo: Path, path: Path | None=None) -> Path:
+    """影子账路：显式 path ＞ 环境变量 SIH_LEASE_SHADOW_PATH（非空）＞ 仓内缺省。
+
+    缺省＝政策件登记账路（[ledger].path）同目录下的 ‹账名›-shadow.ndjson
+    （现政策件＝repo/records/ledger/lease/lease-shadow.ndjson）。不碰正式账。
+    """
+    if path is not None and str(path).strip():
+        return Path(path).expanduser()
+    env = os.environ.get(SHADOW_PATH_ENV, '')
+    if env.strip():
+        return Path(env.strip()).expanduser()
+    ledger_rel = Path(str(policy['ledger']['path']))
+    return Path(repo) / ledger_rel.with_name(ledger_rel.stem + '-shadow.ndjson')
+
+def load_shadow(path: Path, policy: dict) -> tuple[list[dict], list[str]]:
+    """装载影子账并即验（越型／缺键／非 shadow／事件越闭集／断链＝红单；不生成文件）。"""
+    fields = set(policy['ledger']['fields']) | {'mode'}
+    events = list(policy['events']['closed_set'])
+    rows: list[dict] = []
+    problems: list[str] = []
+    p = Path(path)
+    if not p.exists():
+        return (rows, problems)
+    for i, line in enumerate(p.read_text(encoding='utf-8').splitlines(), start=1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            problems.append(f'第 {i} 行不是 JSON（{exc}）')
+            continue
+        if not isinstance(row, dict):
+            problems.append(f'第 {i} 行不是对象')
+            continue
+        extra = sorted(set(row) - fields)
+        missing = sorted(fields - set(row))
+        if extra:
+            problems.append(f'第 {i} 行多键 {extra}（影子账字段闭集）')
+        if missing:
+            problems.append(f'第 {i} 行缺键 {missing}（影子账字段闭集）')
+        if row.get('mode') != SHADOW_MODE:
+            problems.append(f"第 {i} 行 mode 不是 {SHADOW_MODE!r}：{row.get('mode')!r}")
+        if row.get('event') not in events:
+            problems.append(f"第 {i} 行事件越闭集 {events}：{row.get('event')!r}")
+        rows.append(row)
+    if rows:
+        problems.extend(chain_problems(rows, policy))
+    return (rows, problems)
+
+def _append_shadow(draft: dict, path: Path, policy: dict) -> dict:
+    """追加一行影子账（字段闭集越型即拒；prev/hash 由本件补；只追加不改历史行）。"""
+    body_ok = set(_shadow_fields(policy))
+    body = dict(draft)
+    body['mode'] = SHADOW_MODE
+    extra = sorted(set(body) - body_ok)
+    missing = sorted(body_ok - set(body))
+    if extra or missing:
+        raise LeaseError(f'影子租约账行字段越闭集：多键 {extra}／缺键 {missing}（须 {sorted(body_ok)}）')
+    if body.get('event') not in policy['events']['closed_set']:
+        raise LeaseError(f"影子租约账事件越闭集 {policy['events']['closed_set']}：{body.get('event')!r}")
+    path = Path(path)
+    rows, problems = load_shadow(path, policy)
+    if problems:
+        raise LeaseError('影子租约账装载红：' + '；'.join(problems[:3]))
+    body['prev'] = str(rows[-1]['hash']) if rows else str(policy['ledger']['genesis'])
+    body['hash'] = row_hash(body, body['prev'])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a', encoding='utf-8') as fh:
+        fh.write(json.dumps(body, ensure_ascii=False, sort_keys=True) + '\n')
+    return body
+
+def shadow_derive(rows: list[dict], policy: dict, ahead) -> list[dict]:
+    """影子租约现势：与正式 derive 同一口径（事件对＋单遍配对），另带 mode/last_ts。"""
+    leases = derive(rows, policy, ahead)
+    last_ts: dict[str, str] = {}
+    for row in rows:
+        lid = str(row.get('lease_id', ''))
+        if lid:
+            last_ts[lid] = str(row.get('ts', ''))
+    for L in leases:
+        L['mode'] = SHADOW_MODE
+        L['last_ts'] = last_ts.get(str(L.get('lease_id', '')), '')
+    return leases
+
+def _shadow_exclusive(leases: list[dict], branch: str, policy: dict) -> str:
+    """影子排他：同 branch 至多一张「未归还且未到期」的影子租约。"""
+    released = set(policy['states'].get('terminal_states', []))
+    ev = str(policy['sweep'].get('expired_event', 'expired'))
+    expired_state = str(policy['states'].get('event_state', {}).get(ev, ev))
+    released.add(expired_state)
+    for L in leases:
+        if str(L.get('branch')) != branch:
+            continue
+        if str(L.get('state')) not in released:
+            return f"分支 {branch} 上已有未归还的影子租约 {L.get('lease_id')}（state={L.get('state')}）"
+    return ''
+
+def _unique_shadow_lease_id(rows: list[dict], branch: str, base_commit: str, ts: str) -> str:
+    """影子租约号：沿用 _new_lease_id 形状；同秒撞号时加盐避免与既有号相重。"""
+    seen = {str(r.get('lease_id', '')) for r in rows}
+    lease_id = _new_lease_id(branch, base_commit, ts)
+    salt = 0
+    while lease_id in seen:
+        salt += 1
+        lease_id = 'ls-' + sha16(f'{branch}|{base_commit}|{ts}|{salt}')
+    return lease_id
+
+def shadow_seal(*, branch: str, base_commit: str, holder: str, worktree: str, run_id: str, policy: dict, repo: Path, note: str='', path: Path | None=None) -> dict:
+    """影子签约：排他（同 branch 未归还/未到期即拒）＋押金（在手数达上限即拒）过才落影子行。
+
+    只写影子账（mode=shadow），不碰正式租约账、不写页账、不改法源。
+    """
+    if not branch or not base_commit:
+        raise LeaseError('签约缺分支或缺基线 commit——拒签（影子）')
+    shadow = shadow_ledger_path(policy, repo, path)
+    rows, problems = load_shadow(shadow, policy)
+    if problems:
+        raise LeaseError('影子租约账装载红：' + '；'.join(problems[:3]))
+    master_ref = str(policy['params'].get('master_ref', 'master'))
+    leases = shadow_derive(rows, policy, ahead_fn(repo, master_ref))
+    excl = _shadow_exclusive(leases, branch, policy)
+    if excl:
+        raise LeaseError(f'排他（LSE-01·影子）：{excl}——拒签')
+    dep = check_deposit(leases, policy)
+    if dep:
+        raise LeaseError(f'押金（LSE-06·影子）：{dep}——拒签')
+    ts = _utc_now()
+    lease_id = _unique_shadow_lease_id(rows, branch, base_commit, ts)
+    draft = {'lease_id': lease_id, 'event': str(policy['wiring']['dispatch_event']), 'ts': ts, 'branch': branch, 'base_commit': base_commit, 'worktree': worktree, 'holder': holder, 'sealed_at': ts, 'run_id': run_id, 'note': note or f'影子建场即签约（基线 {base_commit[:12]}）'}
+    return _append_shadow(draft, shadow, policy)
+
+def shadow_returned(lease_id: str, *, policy: dict, repo: Path, note: str='', run_id: str='', branch: str='', path: Path | None=None) -> dict:
+    """影子归还：追加 returned 行（找不到 lease_id／分支不符／已终态即抛 LeaseError）。"""
+    shadow = shadow_ledger_path(policy, repo, path)
+    rows, problems = load_shadow(shadow, policy)
+    if problems:
+        raise LeaseError('影子租约账装载红：' + '；'.join(problems[:3]))
+    master_ref = str(policy['params'].get('master_ref', 'master'))
+    leases = {str(L['lease_id']): L for L in shadow_derive(rows, policy, ahead_fn(repo, master_ref))}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f'影子租约 {lease_id} 不在场——归还无对象')
+    if branch and branch != str(L['branch']):
+        raise LeaseError(f"影子租约 {lease_id} 的分支是 {L['branch']}，与指定的 {branch} 不符——归还拒")
+    if str(L['state']) in policy['states'].get('terminal_states', []):
+        raise LeaseError(f"影子租约 {lease_id} 已是终态（{L['state']}）——不许再归还")
+    ts = _utc_now()
+    draft = {'lease_id': str(lease_id), 'event': str(policy['wiring']['collect_merged_event']), 'ts': ts, 'branch': branch or str(L['branch']), 'base_commit': str(L['base_commit']), 'worktree': str(L['worktree']), 'holder': str(L['holder']), 'sealed_at': str(L['sealed_at']), 'run_id': run_id or str(L['run_id']), 'note': note or '影子收工即归还'}
+    return _append_shadow(draft, shadow, policy)
+
+def shadow_expired(lease_id: str, *, policy: dict, repo: Path, note: str='', path: Path | None=None) -> dict:
+    """影子到期对账：追加 expired 行留痕（终态／已到期即拒；不碰正式账）。"""
+    shadow = shadow_ledger_path(policy, repo, path)
+    rows, problems = load_shadow(shadow, policy)
+    if problems:
+        raise LeaseError('影子租约账装载红：' + '；'.join(problems[:3]))
+    master_ref = str(policy['params'].get('master_ref', 'master'))
+    leases = {str(L['lease_id']): L for L in shadow_derive(rows, policy, ahead_fn(repo, master_ref))}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f'影子租约 {lease_id} 不在场——到期对账无对象')
+    ev = str(policy['sweep'].get('expired_event', 'expired'))
+    if str(L['state']) in policy['states'].get('terminal_states', []):
+        raise LeaseError(f"影子租约 {lease_id} 已是终态（{L['state']}）——不许再落到期")
+    if str(L['state']) == ev:
+        raise LeaseError(f'影子租约 {lease_id} 已是到期态（{ev}）——不重复落行')
+    ts = _utc_now()
+    draft = {'lease_id': str(lease_id), 'event': ev, 'ts': ts, 'branch': str(L['branch']), 'base_commit': str(L['base_commit']), 'worktree': str(L['worktree']), 'holder': str(L['holder']), 'sealed_at': str(L['sealed_at']), 'run_id': str(L['run_id']), 'note': note or '影子到期对账留痕'}
+    return _append_shadow(draft, shadow, policy)
 
 def ahead_fn(repo: Path, master_ref: str='master'):
     """返回一个漂移函数：给一张租约，算主分支比它的基线前进了几个提交。"""
@@ -1137,6 +1324,98 @@ def cmd_cancel(policy: dict, repo: Path, argv: list[str]) -> int:
     print(f"  已正规取消 {row['lease_id']}：{row['note']}")
     return emit('ok', row, 0)
 
+def _shadow_cli_target(policy: dict, argv: list[str]) -> tuple[Path, Path]:
+    """影子子命令的两个路径参数：`--ledger <影子账路>`（显式优先）／`--repo <仓根>`。"""
+    ledger_arg = _arg_value(argv, '--ledger')
+    repo = _repo_arg(argv)
+    path = Path(ledger_arg).expanduser() if ledger_arg else None
+    return (shadow_ledger_path(policy, repo, path), repo)
+
+def _positional_args(argv: list[str], valued: tuple[str, ...]=()) -> list[str]:
+    """取位置参数（跳过具名旗与其值；只认空白分隔、不吃下一个参数当值）。"""
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a in valued:
+            i += 2
+            continue
+        if a.startswith('--'):
+            i += 1
+            continue
+        out.append(a)
+        i += 1
+    return out
+
+def cmd_shadow_status(policy: dict, argv: list[str]) -> int:
+    """影子读面：装载影子账（装载即验：字段/事件闭集＋哈希链）并推导现势。"""
+    shadow, repo = _shadow_cli_target(policy, argv)
+    rows, problems = load_shadow(shadow, policy)
+    master_ref = str(policy['params'].get('master_ref', 'master'))
+    leases = shadow_derive(rows, policy, ahead_fn(repo, master_ref))
+    print(f"  影子租约 {len(leases)} 张｜影子账 {len(rows)} 行｜账路 {shadow}")
+    for L in leases:
+        print(f"  {L['lease_id']:<16} {L['state']:<9} 漂移{L['drift']:>4}  {L['branch']:<24} {L['holder']}")
+    for p in problems:
+        print(f'  [RED] {p}')
+    detail = {'mode': SHADOW_MODE, 'ledger': str(shadow), 'rows': len(rows), 'leases': leases, 'problems': list(problems)}
+    if problems:
+        return emit('reject', detail, 1)
+    return emit('ok', detail, 0)
+
+def cmd_shadow_seal(policy: dict, argv: list[str]) -> int:
+    """影子写面：签一张影子租约（排他＋押金过才落影子行）。"""
+    shadow, repo = _shadow_cli_target(policy, argv)
+    branch = _arg_value(argv, '--branch')
+    base_commit = _arg_value(argv, '--base-commit')
+    holder = _arg_value(argv, '--holder')
+    worktree = _arg_value(argv, '--worktree')
+    run_id = _arg_value(argv, '--run-id')
+    note = _arg_value(argv, '--note')
+    if not branch or not base_commit:
+        return emit('usage', 'lease shadow-seal --branch <分支> --base-commit <基线> [--holder <持有者>] [--worktree <工地>] [--run-id <run>] [--note <注>] [--repo <仓根>] [--ledger <影子账路>]', 2)
+    try:
+        row = shadow_seal(branch=branch, base_commit=base_commit, holder=holder, worktree=worktree, run_id=run_id, policy=policy, repo=repo, note=note, path=shadow)
+    except LeaseError as exc:
+        print(f'  [RED] {exc}')
+        return emit('reject', {'reason': str(exc), 'ledger': str(shadow), 'mode': SHADOW_MODE}, 1)
+    print(f"  影子已签 {row['lease_id']}（{row['branch']}）→ {shadow}")
+    return emit('ok', row, 0)
+
+def cmd_shadow_returned(policy: dict, argv: list[str]) -> int:
+    """影子写面：落一行影子归还（returned）。"""
+    shadow, repo = _shadow_cli_target(policy, argv)
+    lease_id = _arg_value(argv, '--lease-id')
+    if not lease_id:
+        positional = _positional_args(argv, ('--branch', '--run-id', '--note', '--repo', '--ledger'))
+        if len(positional) != 1 or not positional[0].strip():
+            return emit('usage', 'lease shadow-returned <lease_id> [--branch <分支>] [--run-id <run>] [--note <注>] [--repo <仓根>] [--ledger <影子账路>]', 2)
+        lease_id = positional[0]
+    try:
+        row = shadow_returned(lease_id, policy=policy, repo=repo, note=_arg_value(argv, '--note'), run_id=_arg_value(argv, '--run-id'), branch=_arg_value(argv, '--branch'), path=shadow)
+    except LeaseError as exc:
+        print(f'  [RED] {exc}')
+        return emit('reject', {'reason': str(exc), 'ledger': str(shadow), 'mode': SHADOW_MODE}, 1)
+    print(f"  影子已归还 {row['lease_id']}（{row['branch']}）→ {shadow}")
+    return emit('ok', row, 0)
+
+def cmd_shadow_expired(policy: dict, argv: list[str]) -> int:
+    """影子写面：到期对账留痕（expired）。"""
+    shadow, repo = _shadow_cli_target(policy, argv)
+    lease_id = _arg_value(argv, '--lease-id')
+    if not lease_id:
+        positional = _positional_args(argv, ('--note', '--repo', '--ledger'))
+        if len(positional) != 1 or not positional[0].strip():
+            return emit('usage', 'lease shadow-expired <lease_id> [--note <注>] [--repo <仓根>] [--ledger <影子账路>]', 2)
+        lease_id = positional[0]
+    try:
+        row = shadow_expired(lease_id, policy=policy, repo=repo, note=_arg_value(argv, '--note'), path=shadow)
+    except LeaseError as exc:
+        print(f'  [RED] {exc}')
+        return emit('reject', {'reason': str(exc), 'ledger': str(shadow), 'mode': SHADOW_MODE}, 1)
+    print(f"  影子已到期对账 {row['lease_id']}（{row['branch']}）→ {shadow}")
+    return emit('ok', row, 0)
+
 def selftest() -> int:
     """负例自证（闸可杀）：坏料必被抓住——不自己证明自己。"""
     out: list[tuple[str, bool, str]] = []
@@ -1208,6 +1487,14 @@ def main(argv: list[str]) -> int:
         return cmd_derive(policy, args[1:])
     if args[0] == 'policy':
         return cmd_policy(policy)
+    if args[0] == 'shadow-status':
+        return cmd_shadow_status(policy, args[1:])
+    if args[0] == 'shadow-seal':
+        return cmd_shadow_seal(policy, args[1:])
+    if args[0] == 'shadow-returned':
+        return cmd_shadow_returned(policy, args[1:])
+    if args[0] == 'shadow-expired':
+        return cmd_shadow_expired(policy, args[1:])
     return emit('usage', f'不认得子命令 {args[0]!r}', 2)
 if __name__ == '__main__':
     sys.exit(main(sys.argv[1:]))
