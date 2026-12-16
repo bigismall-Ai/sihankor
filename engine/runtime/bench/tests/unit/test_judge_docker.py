@@ -217,7 +217,11 @@ class LifecycleTest(DockerJudgeBase):
                 kinds.append('cp')
             elif verb == 'exec':
                 joined = ' '.join(call)
-                if 'git apply' in joined:
+                # bench-feedback-fix：工人补丁应用前多一道 `git apply --check` 预演——
+                # 单列为 precheck，不算 apply（真应用仍恰两次：工人 → 测试）。
+                if 'git apply --check' in joined:
+                    kinds.append('precheck')
+                elif 'git apply' in joined:
                     kinds.append('apply')
                 elif 'checkout --' in joined:
                     kinds.append('reset')
@@ -242,6 +246,11 @@ class LifecycleTest(DockerJudgeBase):
         reset_at = kinds.index('reset')
         self.assertLess(applies[0], reset_at, kinds)
         self.assertLess(reset_at, applies[1], kinds)
+        # 预演恰一次，且在工人补丁真应用之前、起测之前。
+        prechecks = [i for i, k in enumerate(kinds) if k == 'precheck']
+        self.assertEqual(len(prechecks), 1, kinds)
+        self.assertLess(prechecks[0], applies[0], kinds)
+        self.assertLess(applies[0], kinds.index('node'), kinds)
 
     def test_container_name_is_deterministic_and_has_session(self):
         """容器名确定性（含会话 id）——可重入，不堆野容器。"""
@@ -270,7 +279,7 @@ class PatchOrderTest(DockerJudgeBase):
         self.assertTrue(copies[0][-1].startswith(copies[1][-1].split(':')[0] + ':'))
         self.assertTrue(copies[0][-2].endswith('worker.diff'))
         self.assertTrue(copies[1][-2].endswith('test.patch'))
-        applies = [c[-1] for c in stub.docker_calls if c[1] == 'exec' and 'git apply' in ' '.join(c)]
+        applies = [c[-1] for c in stub.docker_calls if c[1] == 'exec' and 'git apply' in ' '.join(c) and 'git apply --check' not in ' '.join(c)]
         self.assertEqual(len(applies), 2)
         self.assertIn('sih_worker.diff', applies[0])
         self.assertIn('sih_test.patch', applies[1])

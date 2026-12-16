@@ -2063,6 +2063,15 @@ def _judge_model_patch(question, target: Path, patch_text: str, patch_error: str
         if lock.get('blocked'):
             return _patch_locked_verdict(lock)
         out = judgemod.judge_docker_nodes(question, patch_text=patch_text, session_id=session_id)
+        # bench-feedback-fix：待判补丁指纹（抽取处现算）＋判卷器读入指纹对账＋结构化
+        # 「补丁打不上」→ rejected（不收卷、不起测、不落残差类）。
+        out = dict(out or {})
+        out['patch_sha256'] = hashlib.sha256(patch_text.encode('utf-8')).hexdigest()
+        got = str(out.get('judge_patch_sha256') or '')
+        if got and got != out['patch_sha256']:
+            return ('rejected', f"补丁指纹不符：抽取处 {out['patch_sha256'][:16]}… ≠ 判卷器读入 {got[:16]}…（待判补丁与判卷器实际打进去的字节不是同一份——不收卷、不判分）", _cov_judged(out, cov, judgemod.STRUCTURAL_PATCH_APPLY_ERROR), None)
+        if str(out.get('coverage_structural') or '') == judgemod.STRUCTURAL_PATCH_APPLY_ERROR:
+            return ('rejected', f"判卷未起测｜{str(out.get('reason') or '补丁打不上').strip()}", _cov_judged(out, cov, judgemod.STRUCTURAL_PATCH_APPLY_ERROR), None)
         verdict = 'pass' if str(out.get('verdict')) == 'pass' else 'fail'
         return (verdict, _judge_reason(out), _cov_judged(out, cov), None)
     repo = target / 'repo'
@@ -2089,7 +2098,36 @@ def _judge_model_patch(question, target: Path, patch_text: str, patch_error: str
             return ('fail', f"补丁打不上：{applied['error']}", _cov_judged({}, cov, 'patch_apply_error'), None)
         out = judgemod.judge(question, work, python=python)
     verdict = 'pass' if str(out.get('verdict')) == 'pass' else 'fail'
-    return (verdict, _judge_reason(out), _cov_judged(out, cov), None)
+    detail = _cov_judged(out, cov)
+    detail['patch_sha256'] = hashlib.sha256(patch_text.encode('utf-8')).hexdigest()
+    return (verdict, _judge_reason(out), detail, None)
+
+def _reconcile_disk_patch(verdict: str, reason: str, judged: dict, patch_text: str, diff_path: str | Path | None) -> tuple[str, str, dict]:
+    """落盘补丁件 `patches/<slug>.diff` 与待判 `patch_text` **字节对账**（bench-feedback-fix）。
+
+    盘上件在 → 读字节现算 sha256，与 patch_text 的 sha256 对表；不等 ＝ 判卷判的不是
+    落盘那份 → rejected（覆盖类走册子 [coverage].structural 的 patch_apply_error，
+    理由点名指纹）；相等或盘上无件 → 三元组**原样返回**（既有判读一字不动）。
+    成绩账 31 列闭集不扩：指纹只进判卷明细（judged.patch_sha256／judged.diff_sha256）。
+    """
+    if not diff_path:
+        return (verdict, reason, judged)
+    try:
+        disk = Path(str(diff_path)).read_bytes()
+    except OSError:
+        return (verdict, reason, judged)
+    want_bytes = patch_text.encode('utf-8')
+    if disk == want_bytes:
+        return (verdict, reason, judged)
+    want = hashlib.sha256(want_bytes).hexdigest()
+    got = hashlib.sha256(disk).hexdigest()
+    name = Path(str(diff_path)).name
+    out = dict(judged or {})
+    out['coverage_class'] = _coverage_class(judgemod.STRUCTURAL_PATCH_APPLY_ERROR, coverage_spec())
+    out.setdefault('failure_class', out.get('failure_class') or '')
+    out['patch_sha256'] = want
+    out['diff_sha256'] = got
+    return ('rejected', f'补丁指纹不符：落盘 {name} 的字节与待判 patch_text 不是同一份（盘 {got[:16]}… ≠ 抽取 {want[:16]}…）——不收卷', out)
 
 def _grant_commit_approval(eng, sid: str) -> bool:
     """无人考场的 commit 人签代批（捞分先例自动化，2026-11-17）。
@@ -2456,6 +2494,9 @@ def _run_real_inner(bank, qid: str, *, provider: str, max_tokens: int | None=Non
         verdict, reason, judged, judge_kind = _judge_model_patch(question, target, patch_text, patch_error, sid)
         if judge_kind:
             kind = judge_kind
+        # bench-feedback-fix：判的是抽取处的 patch_text，落盘的 patches/<slug>.diff 是同一份
+        # 的留痕——两处字节对账，不等即不收卷（指纹只进判卷明细，不扩成绩账列）。
+        verdict, reason, judged = _reconcile_disk_patch(verdict, reason, judged, patch_text, diff_path)
         if verdict == 'rejected':
             status = 'rejected'
         machine = machine_fault_reason(judged, reason)

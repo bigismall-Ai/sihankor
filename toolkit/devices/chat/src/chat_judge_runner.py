@@ -32,11 +32,53 @@ MAXLEN = 128
 CROSS_BATCH = 16
 GATE_BATCH = 1
 
+def _import_model_assets():
+    """导入仓内 canonical `model_assets`（带 chat_raw_values 的那份）——自搭导入面，不靠机器垫片。
+
+    病根（warmup20 审计 §八建议 1）：裸 `import model_assets` 在某些导入路径下会被
+    runtime 侧同名同文持有件（缺 chat_raw_values）遮住，线上一直靠 /srv 的
+    sitecustomize 垫片续命。本件按本件 `__file__` 所在树取位：先找到本树的引导面
+    （仓根下同时有 boot.py 与 desk_wake.py 的目录），再经总台键表取 `seats_src`
+    所在目录（＝canonical 设备 src），插到 sys.path 最前再导入；sys.modules 里
+    名字已被别的件占住的，摘掉重导。引导面不在场／取位失败 → 退裸导入（行为与
+    改前一致）。不写死绝对路径、不复制第二份 model_assets、不放宽资产守卫。
+    """
+    import importlib
+    here = Path(__file__).resolve()
+    root = here
+    while not (root / '.git').exists():
+        if root.parent == root:
+            root = None
+            break
+        root = root.parent
+    surface = None
+    if root is not None:
+        for cand in root.iterdir():
+            if cand.is_dir() and (cand / 'boot.py').is_file() and (cand / 'desk_wake.py').is_file():
+                surface = cand
+                break
+    try:
+        if surface is not None and str(surface) not in sys.path:
+            sys.path.insert(0, str(surface))
+        import boot
+        entry = Path(boot.paths(boot.repo_root(here)).get('seats_src'))
+    except (ImportError, SystemExit, OSError, ValueError, KeyError, AttributeError):
+        return importlib.import_module('model_assets')
+    canonical = entry.parent if entry.is_file() else entry
+    if str(canonical) in sys.path:
+        sys.path.remove(str(canonical))
+    sys.path.insert(0, str(canonical))
+    occupied = sys.modules.get('model_assets')
+    want = (canonical / 'model_assets.py').resolve()
+    if occupied is not None and Path(getattr(occupied, '__file__', '') or '').resolve() != want:
+        sys.modules.pop('model_assets', None)
+    return importlib.import_module('model_assets')
+
 def _resolve() -> dict | None:
     """模型件解析（模型资产入仓批 2026-11-14 五级）：env SIH_CHAT_C7X_*/SIH_CHAT_GATE_*
     → 接入件 .sih/keys.toml [chat-judge] → 本机暗格 [chat-models] → 参数件 [chat-models]
     → 清单缺省 core/law/model-assets.toml。仓外绝对路径＝stderr 点名拒载（None→退出码 3）。"""
-    import model_assets as ma
+    ma = _import_model_assets()
     try:
         law = ma.load_law()
     except ma.ModelAssetError as exc:

@@ -264,10 +264,10 @@ EXEMPTIONS: tuple[dict, ...] = (
      "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
      "reason": "纯标准库件自定位上溯（导入期只靠 __file__ 往上找 core/law，无唤醒面；引唤醒面即改行为）——"
                "裁定第一节第四条②「用不了唤醒面的件照旧计、由人登记豁免」；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
-    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2458, 2471],
+    {"file": "engine/runtime/sihruntime/providers.py", "lines": [2491, 2504],
      "lits": ["路径分段表达式 / 'core'", "路径分段表达式 / 'core'"], "class": "segment_rebuild",
      "reason": "同上：纯标准库件自定位上溯（seat_policy 读法源前的仓根查找，无唤醒面）——裁定第一节第四条②；"
-               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
+               "ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行；bench-feedback-fix 批行号随动重核，ZCode 2026-12-15 批准"},
     {"file": "engine/runtime/bench/swebench/ingest_bank.py", "lines": [47],
      "lits": ["parents[N] 数层级"], "class": "level_count",
      "reason": "独立脚本（不是总台唤醒的设备件，导入期按 __file__ 定位 bench 目录，无唤醒面）——裁定第一节第四条②；"
