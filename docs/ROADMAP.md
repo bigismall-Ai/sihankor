@@ -83,3 +83,11 @@
 - 搜索工具修复线 R46-W37／W38／W39 在建，未并入主干（如实记「进行中」）。
 
 修订：2026-12-15（R46-W40 只追加本节，既有正文未改；本件为规划冷档，非法源）。
+
+## 2026-12-16 现状补记（RET 执法钉收口）
+
+- 检索族执法钉：R50-W72 在真机运行时门既有 pin 文件 `tests/acceptance/runtime-sihruntime/test_mvp.py` 末尾追加 `RetrievalPins`（13 例：RET-01／RET-02／RET-04／RET-05／RET-06／RET-07；全件 48 例通过、失败 0），登记册六行转 `enforced`（挂裁定 `core/law/rulings/retrieval-enforcement-pins.md`，watchers 增「真机运行时」）；RET-03／RET-08 仍 `pure_law` 候补行为钉。
+- 搜索工具修复线 R46-W37／W38／W39 行为面已在树（56 例通过）并由上述 pin 接入门；W38 补上 webindex 可重渲面，RET-07 旧 broken／deadline 注记清账。
+- 未改 `core/law/gate-wiring.toml`（已签政策面；钉走既有 pin 文件路线）。
+
+修订：2026-12-16（R50-W72／RET 执法钉收口；只追加本节，既有正文未改；本件为规划冷档，非法源）。

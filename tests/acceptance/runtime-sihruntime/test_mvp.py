@@ -551,6 +551,286 @@ class ContextLedger(unittest.TestCase):
             res = eng.replay(sess.dir.name)
             self.assertTrue(res['ok'], res['problems'])
             self.assertFalse([x for x in res['problems'] if '超 token 预算' in x], res['problems'])
+class RetrievalPins(unittest.TestCase):
+    """检索行为钉（RET-01／RET-02／RET-04／RET-05／RET-06／RET-07）。
+
+    每条法条一组机械判据（正负兼有），落在本 pin 面供执法登记册对表：
+      * RET-01 检索单元闭形：search／symbol_search 命中行带 path／line_span／file_sha／sha，
+        且 file_sha＝整文件 sha16、sha＝原行（含缩进）sha16、行文对得上原文；
+      * RET-02 查询规范形：canon_query 幂等＋空白折叠；非法正则显式退形 literal；
+      * RET-04 排序确定：score_rows 同分按 url／title／snippet_sha16 升序且与输入顺序无关，
+        devices.search 同一临时树连跑两次逐项相同；
+      * RET-05 工具截断留痕：search／glob_paths／symbol_search 截断时 total／count／
+        omitted／truncated 如实；
+      * RET-06 单元唯一：同一 URL（归一后相同）在一次返回里只留首次一条；
+      * RET-07 索引可重渲：临时卷 render_index 两次同指纹、verify_index 干净卷 ok、
+        手改 docs.title 即 actual≠rendered、卷落在临时仓内即 ok=False。
+
+    全部离线：临时目录夹具＋假 transport＋临时索引卷；不联网、不调真模型、不读密钥、
+    不碰生产页根、不碰 records/。只钉机械面，不放宽断言、不表达实现偏差。
+    """
+
+    ENV_KEYS = ('SIH_SEARCH_URL', 'SIH_SEARCH_BACKEND', 'SIH_SEARCH_RERANK')
+
+    def setUp(self):
+        import os
+        self._saved = {key: os.environ.get(key) for key in self.ENV_KEYS}
+        for key in self.ENV_KEYS:
+            os.environ.pop(key, None)
+        os.environ['SIH_SEARCH_URL'] = 'http://localhost:8080'
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+
+    def tearDown(self):
+        import os
+        self._tmp.cleanup()
+        for key, value in self._saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+    def _write(self, rel: str, text: str) -> Path:
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding='utf-8')
+        return path
+
+    def test_ret01_search_unit_carries_closed_form_fields(self):
+        """RET-01：search 命中行四元组齐，file_sha＝整文件指纹、sha＝原行（含缩进）指纹。"""
+        from sihruntime.canon import sha16
+        from sihruntime.devices import search
+        src = 'def add(a, b):\n    needle_marker = 1\n    return a + b\n'
+        self._write('pkg/unit.py', src)
+        raw = '    needle_marker = 1'
+        out = search(self.root, 'needle_marker')
+        self.assertEqual(out['count'], 1)
+        row = out['matches'][0]
+        for key in ('path', 'line_span', 'file_sha', 'sha'):
+            self.assertIn(key, row)
+        self.assertEqual(row['path'], 'pkg/unit.py')
+        self.assertEqual(row['file_sha'], sha16(src), 'file_sha 须是整文件 UTF-8 文本的 sha16')
+        self.assertEqual(row['sha'], sha16(raw), 'sha 须是原行（保缩进、不含行尾换行）的 sha16')
+        self.assertNotEqual(row['sha'], sha16(raw.strip()), 'sha 不许退化成去缩进行文的指纹')
+        self.assertEqual(row['text'], raw.strip(), 'text 对得上原文该行')
+        span = row['line_span']
+        self.assertEqual(span, {'start': 2, 'end': 2})
+        self.assertLessEqual(span['start'], row['line'], 'line_span 闭区间须含该行')
+        self.assertGreaterEqual(span['end'], row['line'], 'line_span 闭区间须含该行')
+
+    def test_ret01_symbol_search_unit_carries_closed_form_fields(self):
+        """RET-01：symbol_search 命中行四元组齐，line_text／sha 对得上源文件该行原文。"""
+        from sihruntime.canon import sha16
+        from sihruntime.devices import symbol_search
+        src = 'class Widget:\n    def beta(self):\n        return 1\n'
+        raw = '    def beta(self):'
+        self._write('pkg/syms.py', src)
+        out = symbol_search(self.root, 'beta', kind='def')
+        self.assertGreaterEqual(out['count'], 1)
+        row = out['results'][0]
+        for key in ('path', 'line_span', 'file_sha', 'sha'):
+            self.assertIn(key, row)
+        self.assertEqual(row['path'], 'pkg/syms.py')
+        self.assertEqual(row['file_sha'], sha16(src))
+        self.assertEqual(row['sha'], sha16(raw))
+        self.assertNotEqual(row['sha'], sha16(raw.strip()))
+        self.assertEqual(row['line_text'], raw.strip())
+        span = row['line_span']
+        self.assertEqual(span, {'start': 2, 'end': 2})
+        self.assertLessEqual(span['start'], row['lineno'])
+        self.assertGreaterEqual(span['end'], row['lineno'])
+
+    def test_ret02_canon_query_is_idempotent_and_folds_whitespace(self):
+        """RET-02：canon_query 连跑两次相同；空白（含全角空格）折叠成单空格。"""
+        from sihruntime import search_backends
+        once = search_backends.canon_query('  alpha \t\n  beta   gamma  ')
+        self.assertEqual(once, 'alpha beta gamma')
+        for text in ('  alpha   beta  ', '检索　模型\t书', '   ', '', 'Hello   WORLD'):
+            first = search_backends.canon_query(text)
+            second = search_backends.canon_query(first)
+            self.assertEqual(second, first, text)
+        self.assertEqual(search_backends.canon_query('检索　模型\t书'), '检索 模型 书')
+        self.assertEqual(search_backends.canon_query('   '), '')
+        self.assertEqual(search_backends.canon_query('Hello   WORLD'), 'Hello WORLD', '不许改写大小写')
+
+    def test_ret02_search_declares_regex_and_literal_fallback(self):
+        """RET-02：合法正则 form=regex／fallback=False；非法正则退形 literal／fallback=True 且仍按字面命中。"""
+        from sihruntime.devices import search
+        self._write('a.py', 'def alpha():\n    return 1\n')
+        self._write('b.py', 'items = [1, 2]\n')
+        good = search(self.root, r'def \w+')
+        self.assertEqual(good['form'], 'regex')
+        self.assertIs(good['fallback'], False)
+        self.assertTrue(good['matches'], '合法正则须按正则命中')
+        bad = search(self.root, '[')
+        self.assertEqual(bad['form'], 'literal', '非法正则必须显式声明退成字面')
+        self.assertIs(bad['fallback'], True)
+        self.assertTrue(bad['matches'], '退回字面后仍须按子串命中')
+        self.assertIn('[', bad['matches'][0]['text'])
+
+    def test_ret04_score_rows_tie_break_is_deterministic(self):
+        """RET-04：score_rows 同分按 url／title／snippet_sha16 升序，且与输入顺序无关。"""
+        from sihruntime import search_backends
+        from sihruntime.canon import sha16
+
+        def row(title, url, snippet):
+            return {'title': title, 'url': url, 'snippet': snippet,
+                    'published': None, 'engine': 't', 'snippet_sha16': sha16(snippet)}
+        a = row('same', 'https://a.example/1', 'same snip')
+        b = row('same', 'https://b.example/2', 'same snip')
+        left = search_backends.score_rows('zzz', [dict(b), dict(a)])
+        right = search_backends.score_rows('zzz', [dict(a), dict(b)])
+        self.assertEqual(left[0]['rerank_score'], left[1]['rerank_score'], '两条须真同分')
+        self.assertEqual([r['url'] for r in left], ['https://a.example/1', 'https://b.example/2'])
+        self.assertEqual([r['url'] for r in left], [r['url'] for r in right], '顺序与输入无关')
+        t_alpha = row('alpha', 'https://t.example/x', 'same snip')
+        t_beta = row('beta', 'https://t.example/x', 'same snip')
+        for rows in ([dict(t_beta), dict(t_alpha)], [dict(t_alpha), dict(t_beta)]):
+            out = search_backends.score_rows('zzz', rows)
+            self.assertEqual([r['title'] for r in out], ['alpha', 'beta'], '同 url 同分按 title 升序')
+        s_a = row('same', 'https://t.example/x', 'snip A')
+        s_b = row('same', 'https://t.example/x', 'snip B')
+        expected = sorted([s_a['snippet_sha16'], s_b['snippet_sha16']])
+        for rows in ([dict(s_b), dict(s_a)], [dict(s_a), dict(s_b)]):
+            out = search_backends.score_rows('zzz', rows)
+            self.assertEqual([r['snippet_sha16'] for r in out], expected, '同 url／title 同分按 snippet_sha16 升序')
+
+    def test_ret04_devices_search_is_stable_on_same_tree(self):
+        """RET-04：同一临时树连跑两次 search，返回面逐项相同（不随遍历顺序漂）。"""
+        import json
+        from sihruntime.devices import search
+        for i in range(3):
+            self._write(f'd{i}.py', f'needle_marker = {i}\n')
+        first = search(self.root, 'needle_marker')
+        second = search(self.root, 'needle_marker')
+        self.assertEqual(json.dumps(first, sort_keys=True, ensure_ascii=False),
+                         json.dumps(second, sort_keys=True, ensure_ascii=False))
+        self.assertEqual([r['path'] for r in first['matches']],
+                         sorted(r['path'] for r in second['matches']))
+
+    def test_ret05_search_truncation_leaves_trace(self):
+        """RET-05：search 超 20 命中时 total＞count、truncated=True、count==len(matches)。"""
+        from sihruntime.devices import search
+        for i in range(25):
+            self._write(f'f{i:02d}.py', f'value = {i}  # needle_marker\n')
+        out = search(self.root, 'needle_marker')
+        self.assertGreater(out['total'], out['count'], 'total＝全部命中数，须大于返回条数')
+        self.assertEqual(out['count'], 20)
+        self.assertIs(out['truncated'], True)
+        self.assertEqual(out['count'], len(out['matches']))
+
+    def test_ret05_glob_paths_limit_leaves_trace(self):
+        """RET-05：glob_paths 带 limit 截断时 total／count／omitted／truncated 如实。"""
+        from sihruntime.devices import glob_paths
+        for i in range(5):
+            self._write(f'g{i}.py', 'x\n')
+        out = glob_paths(self.root, '**/*.py', limit=2)
+        self.assertEqual(out['total'], 5, 'total＝截断前总数')
+        self.assertEqual(out['count'], 2)
+        self.assertEqual(out['omitted'], out['total'] - out['count'], 'omitted＝丢掉的条数')
+        self.assertIs(out['truncated'], True)
+        self.assertEqual(out['limit'], 2)
+        self.assertEqual(out['count'], len(out['paths']))
+
+    def test_ret05_symbol_search_k_truncation_leaves_trace(self):
+        """RET-05：symbol_search 带 k=1 截断时 total＞count、truncated=True。"""
+        from sihruntime.devices import symbol_search
+        self._write('syms.py', 'def alpha():\n    return 1\n\ndef alphabet():\n    return 2\n\ndef myalpha():\n    return 3\n')
+        out = symbol_search(self.root, 'alpha', kind='def', k=1)
+        self.assertEqual(out['count'], 1)
+        self.assertGreater(out['total'], out['count'])
+        self.assertIs(out['truncated'], True)
+        self.assertEqual(out['count'], len(out['results']))
+
+    def test_ret06_search_keeps_one_unit_per_url(self):
+        """RET-06：假 transport 回重复 URL（大小写／utm／fragment 归一后同一单元）只留首次一条，dropped_duplicates 如实。"""
+        import json
+        from sihruntime import search_backends, webindex
+        rows = [
+            {'title': 'first', 'url': 'https://x.example/a', 'content': 's1', 'publishedDate': '2026-11-01'},
+            {'title': 'case', 'url': 'https://X.Example/a#frag', 'content': 's2', 'publishedDate': '2026-11-01'},
+            {'title': 'utm', 'url': 'https://x.example/a?utm_source=t', 'content': 's3', 'publishedDate': '2026-11-01'},
+            {'title': 'other', 'url': 'https://x.example/b', 'content': 's4', 'publishedDate': '2026-11-01'},
+        ]
+
+        def transport(method, url, headers=None, body=None, timeout=None):
+            return {'status': 200, 'headers': {'Content-Type': 'application/json'},
+                    'body': json.dumps({'results': rows}).encode('utf-8')}
+        out = search_backends.search('alpha', k=8, backend='searxng', transport=transport)
+        self.assertEqual([r['url'] for r in out['results']],
+                         ['https://x.example/a', 'https://x.example/b'])
+        self.assertEqual(out['results'][0]['title'], 'first', '须保留首次出现那条')
+        self.assertEqual(out['count'], 2)
+        self.assertEqual(out['dropped_duplicates'], 2, '丢掉的两条须如实记账')
+        keys = [webindex.normalize_url(r['url']) for r in out['results']]
+        self.assertEqual(len(keys), len(set(keys)), '同一次返回里同一单元只留一条')
+
+    def _build_volume(self, db: Path) -> Path:
+        """RET-07 夹具：临时卷直接走 _connect／_index_doc／rebuild_terms 落语料（不抓网）。"""
+        from sihruntime import webindex
+        from sihruntime.canon import sha16
+        docs = [('https://pin.example/a', '合同与刑法',
+                 '本合同自签订之日起生效。刑法第二百六十四条规定盗窃罪的量刑。'),
+                ('https://pin.example/b', '算法说明',
+                 'graph traversal algorithm and quick_sort implementation notes。')]
+        conn, _path = webindex._connect(db, tokenizer='unicode61')
+        try:
+            with conn:
+                for url, title, body in docs:
+                    webindex._index_doc(conn, 1, url, title, body,
+                                        sha16(f'{title}\n{body}'),
+                                        '2026-01-01T00:00:00Z')
+        finally:
+            conn.close()
+        webindex.rebuild_terms(db)
+        return db
+
+    def test_ret07_render_index_is_idempotent_and_clean_volume_verifies(self):
+        """RET-07：同一临时卷 render_index 两次同指纹；干净卷 verify_index 判一致。"""
+        from sihruntime import webindex
+        db = self._build_volume(self.root / 'webindex-pin.sqlite')
+        first = webindex.render_index(db)
+        second = webindex.render_index(db)
+        self.assertEqual(first['render_sha16'], second['render_sha16'], '重渲须幂等：两次同指纹')
+        self.assertEqual(first['docs'], 2)
+        self.assertGreater(first['fts_terms'], 0)
+        report = webindex.verify_index(db)
+        self.assertIs(report['ok'], True)
+        self.assertIs(report['in_repo'], False, '临时卷在仓外')
+        self.assertEqual(report['actual_sha16'], first['render_sha16'])
+
+    def test_ret07_hand_edited_title_mismatches_render(self):
+        """RET-07：手改 docs.title 后 verify_index 判不一致（ok=False、actual≠rendered）。"""
+        import sqlite3
+        from sihruntime import webindex
+        db = self._build_volume(self.root / 'webindex-edit.sqlite')
+        before = webindex.render_index(db)
+        conn = sqlite3.connect(str(db))
+        try:
+            with conn:
+                conn.execute('UPDATE docs SET title=? WHERE url=?',
+                             ('手改标题（hand edited）', 'https://pin.example/a'))
+        finally:
+            conn.close()
+        report = webindex.verify_index(db)
+        self.assertIs(report['ok'], False)
+        self.assertNotEqual(report['actual_sha16'], report['rendered_sha16'])
+        self.assertNotEqual(report['actual_sha16'], before['render_sha16'])
+
+    def test_ret07_volume_inside_repo_is_not_ok(self):
+        """RET-07：卷路径落在（临时）仓内即 in_repo=True、ok=False，虽 actual==rendered。"""
+        from sihruntime import webindex
+        repo = self.root / 'fake-repo'
+        repo.mkdir()
+        (repo / '.git').mkdir()
+        db = self._build_volume(repo / 'webindex.sqlite')
+        report = webindex.verify_index(db)
+        self.assertIs(report['in_repo'], True)
+        self.assertEqual(report['in_repo_root'], str(repo.resolve()))
+        self.assertIs(report['ok'], False)
+        self.assertEqual(report['actual_sha16'], report['rendered_sha16'])
+
+
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}

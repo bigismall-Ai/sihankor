@@ -151,3 +151,13 @@
 - 生成物与机械投影（`AGENTS.md`／`generated/handbook/HANDBOOK.md`／`generated/view/index.html`）已验新鲜（三条 `--check` 一致），勿手改（对表记录，非未了项）。
 
 修订：2026-12-15（R46-W40 只追加本节，既有正文未改）。
+
+## 2026-12-16 对表（RET 执法钉收口）
+
+- [x] 检索模型书 RET-01／RET-02／RET-04／RET-05／RET-06／RET-07 已在 `core/law/enforcement-registry.toml` 转 `enforced`（R50-W72 在真机运行时门既有 pin 文件 `tests/acceptance/runtime-sihruntime/test_mvp.py` 追加 `RetrievalPins` 13 例，本文件全跑 48 例通过、失败 0；登记册六行挂裁定 `retrieval-enforcement-pins`）。RET-03（账本逐命中回指）与 RET-08（五口同信封总测试）仍如实保留 `pure_law`＋`upgrade_when = "test-appears"`，见裁定 §四。
+- [x] RET-07 登记行旧缺口（`webindex` 可重渲未证）已由 R46-W38 行为面补上并由 `RetrievalPins` 钉住（`render_index` 幂等、`verify_index` 干净卷 ok／手改不一致／仓内卷拒）；不再记 broken／deadline W30。
+- [x] 搜索工具缺口：R46-W37（本地检索忽略面／检索单元字段）、W38（webindex 渲染与校验）、W39（websearch 归一／去重／排序兜底）行为测试已在树（56 例通过），并已由 `RetrievalPins` 接入真机运行时门 pin。
+- 静态项目文档（`README.md`／`docs/ROADMAP.md`／`docs/BACKLOG.md`）仍不在潮汐事务、也不在机械投影覆盖面，随批人工对表（沿用上节记录，非未了项）。
+- 生成物与机械投影（`AGENTS.md`／`generated/handbook/HANDBOOK.md`／`generated/view/index.html`）随提交门自动续鲜核对，勿手改。
+
+修订：2026-12-16（R50-W72／RET 执法钉收口；只追加本节，既有正文未改）。

@@ -2926,30 +2926,34 @@ upgrade_when = "test-appears"
 
 # ── 检索模型书入册批（R43-W29，2026-12-15）：RET-01..08 八行，旧行零改 ──
 # 运行时代码改造在 W30／W31（别的工作树），本批未落行为钉——一律如实 pure_law＋test-appears，不谎报 enforced。
+# 2026-12-16（R50-W72＋RET 执法钉收口）：RET-01/02/04/05/06/07 六条有行为钉且接入真机运行时门 pin（tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins），转 enforced；
+# RET-03（账本逐命中回指）与 RET-08（五口同信封总测试）仍缺实证，如实保留 pure_law；裁定见 core/law/rulings/retrieval-enforcement-pins.md。
 
 [[entry]]
 fact_id = "RET-01"
 book = "retrieval.toml"
-status = "pure_law"
-note = "检索单元闭形：四元组＋段指纹＋文件指纹。执法点＝search／symbol_search 命中面回填（W30 候补行为钉），本批只落法源声明，不谎报 enforced。"
+status = "enforced"
+note = "检索单元闭形：四元组＋段指纹＋文件指纹。执法点＝search／symbol_search 命中面回填；行为钉＝真机运行时门 RetrievalPins（RET-01 两例：search 与 symbol_search 命中行 path/line_span/file_sha/sha 齐、file_sha＝整文件指纹、sha＝原行含缩进指纹；W72，2026-12-16）。"
 enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:symbol_search"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-01 检索单元闭形（search／symbol_search 四元组与指纹）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-02"
 book = "retrieval.toml"
-status = "pure_law"
-note = "查询规范形幂等：canon_query 再归一不变、形落闭集、不匹配声明退形。执法点＝search／search_backends 的查询归一（W30 候补行为钉）。"
-enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/search_backends.py:search"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+status = "enforced"
+note = "查询规范形幂等：canon_query 再归一不变、形落闭集、不匹配声明退形。执法点＝search／search_backends 的查询归一；行为钉＝真机运行时门 RetrievalPins（RET-02 两例：canon_query 连跑幂等并折叠空白；合法正则 form=regex/fallback=False、非法正则退 literal/fallback=True 仍按字面命中；W72）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/search_backends.py:canon_query", "engine/runtime/sihruntime/search_backends.py:search"]
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-02 查询规范形幂等与退形声明", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-03"
 book = "retrieval.toml"
 status = "pure_law"
-note = "命中须回指：命中匹配单元原文且段指纹按代理轮次入账。执法点＝search／symbol_search 命中与记账（W30 候补行为钉）。"
+note = "命中须回指：命中匹配单元原文且段指纹按代理轮次入账。执法点＝search／symbol_search 命中与记账（W30 候补行为钉）；账本逐命中回指尚未补行为钉，本轮如实保留 pure_law（见 retrieval-enforcement-pins §四）。"
 enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:symbol_search"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
@@ -2957,45 +2961,48 @@ upgrade_when = "test-appears"
 [[entry]]
 fact_id = "RET-04"
 book = "retrieval.toml"
-status = "pure_law"
-note = "排序确定：相关度降序，同分按路径＋行段兜底键定全序。执法点＝symbol_search 定序与 search_backends 定序（W31 候补行为钉）。"
-enforcers = ["engine/runtime/sihruntime/devices.py:symbol_search", "engine/runtime/sihruntime/search_backends.py:search"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+status = "enforced"
+note = "排序确定：相关度降序，同分按路径＋行段兜底键定全序。执法点＝symbol_search 定序、search_backends 定序与 devices.search 稳定输出；行为钉＝真机运行时门 RetrievalPins（RET-04 两例：score_rows 同分按 url/title/snippet_sha16 升序且与输入顺序无关；同临时树两次 search 逐字节同；W72）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:symbol_search", "engine/runtime/sihruntime/search_backends.py:search", "engine/runtime/sihruntime/search_backends.py:score_rows"]
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-04 排序确定（同分兜底与重跑稳定）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-05"
 book = "retrieval.toml"
-status = "pure_law"
-note = "工具截断留痕：报总命中数，条数少于总数时标明截断并留丢弃痕迹。执法点＝search／glob_paths／symbol_search 返回面（W30 候补行为钉）。"
+status = "enforced"
+note = "工具截断留痕：报总命中数，条数少于总数时标明截断并留丢弃痕迹。执法点＝search／glob_paths／symbol_search 返回面；行为钉＝真机运行时门 RetrievalPins（RET-05 三例：search 超 20 命中 total>count/truncated/count=len(matches)、glob_paths limit 截断四字段齐、symbol_search k=1 截断留痕；W72）。"
 enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:glob_paths", "engine/runtime/sihruntime/devices.py:symbol_search"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-05 工具截断留痕（search／glob_paths／symbol_search）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-06"
 book = "retrieval.toml"
-status = "pure_law"
-note = "单元唯一：同一单元在同次返回里只留一条。执法点＝search／webindex 去重（W31 候补行为钉）。"
-enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:webindex"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
+status = "enforced"
+note = "单元唯一：同一单元在同次返回里只留一条。执法点＝search_backends.search 返回去重与 webindex/search 入口；行为钉＝真机运行时门 RetrievalPins（RET-06：假 transport 返回归一后重复 URL，只留首次一条、dropped_duplicates 如实；W72）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:webindex", "engine/runtime/sihruntime/search_backends.py:search"]
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-06 单元唯一（归一 URL 只留首条）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-07"
 book = "retrieval.toml"
-status = "pure_law"
-note = "索引可重渲：投影、重渲幂等、不进仓、人改即指纹对不上。执法面只覆盖 code_index（实测成立）；webindex 语料不在仓内、可重算未证，其侧如实记 broken（deadline W30 补证），不写成满足。"
-enforcers = ["engine/runtime/sihruntime/devices.py:webindex"]
-watchers = ["执法登记"]
-upgrade_when = "test-appears"
-deadline = "W30"
+status = "enforced"
+note = "索引可重渲：投影、重渲幂等、不进仓、人改即指纹对不上。执法点＝webindex.render_index/verify_index（W38 已补 webindex 可重算面，原 code_index 面照旧）；行为钉＝真机运行时门 RetrievalPins（RET-07 三例：render_index 两次同指纹、干净卷 verify_index ok、手改 docs.title 即 ok=False、卷在仓内 in_repo=True/ok=False；W72）。"
+enforcers = ["engine/runtime/sihruntime/devices.py:webindex", "engine/runtime/sihruntime/webindex.py:render_index", "engine/runtime/sihruntime/webindex.py:verify_index"]
+tests = [{ type = "gate-selftest", ref = "tests/acceptance/runtime-sihruntime/test_mvp.py::RetrievalPins RET-07 索引可重渲（幂等／人改即不一致）", runned_by = "真机运行时" }]
+watchers = ["执法登记", "真机运行时"]
+ruling = "retrieval-enforcement-pins"
 
 [[entry]]
 fact_id = "RET-08"
 book = "retrieval.toml"
 status = "pure_law"
-note = "五口同形：search／glob_paths／symbol_search／search_backends 的 search／webindex 回执同一顶层信封（顶层键集＝query|pattern,total,count,truncated,results，webfetch 另计），正文载荷各自保留，副作用与风险各口自报、不抹 AGT-10。执法点＝五个检索口返回面（W31 候补行为钉）。"
+note = "五口同形：search／glob_paths／symbol_search／search_backends 的 search／webindex 回执同一顶层信封（顶层键集＝query|pattern,total,count,truncated,results，webfetch 另计），正文载荷各自保留，副作用与风险各口自报、不抹 AGT-10。执法点＝五个检索口返回面（W31 候补行为钉）；五口同信封总测试尚未补，本轮如实保留 pure_law（见 retrieval-enforcement-pins §四）。"
 enforcers = ["engine/runtime/sihruntime/devices.py:search", "engine/runtime/sihruntime/devices.py:glob_paths", "engine/runtime/sihruntime/devices.py:symbol_search", "engine/runtime/sihruntime/search_backends.py:search", "engine/runtime/sihruntime/devices.py:webindex"]
 watchers = ["执法登记"]
 upgrade_when = "test-appears"
