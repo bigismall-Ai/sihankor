@@ -2,8 +2,8 @@
   "schema": "sihankor-test-manifest@1",
   "generated_by": "runtime-tests --gen-manifest",
   "owner_table": "toolkit/devices/runtime-tests/config/ownership.csv",
-  "owner_table_sha256": "fa31e01cddafefc3b16cd1095ce413fcd0b764211d1c33645650b773382af935",
-  "count": 469,
+  "owner_table_sha256": "3786c9703223c9fa29d163ac4a1727b461c4d4c649e2ce85e5481ce99450eda0",
+  "count": 471,
   "files": [
     "engine/runtime/tests/unit/test_accept_env.py",
     "engine/runtime/tests/unit/test_accept_retry_loop.py",
@@ -209,6 +209,7 @@
     "toolkit/devices/lease/tests/unit/test_lease_cancel.py",
     "toolkit/devices/lease/tests/unit/test_lease_cancel_db_runs.py",
     "toolkit/devices/lease/tests/unit/test_lease_ledger_db.py",
+    "toolkit/devices/lease/tests/unit/test_lease_shadow.py",
     "toolkit/devices/ledger/tests/properties/test_ledgerdb.py",
     "toolkit/devices/lesion/tests/unit/test_lesion.py",
     "engine/runtime/tests/contracts/test_live2_taskdone_shape.py",
@@ -287,6 +288,7 @@
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_merge_gate.py",
     "toolkit/devices/taskbook/tests/contracts/test_taskbook_profile.py",
     "toolkit/devices/taskbook/tests/unit/test_taskbook_runs_db.py",
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_lease_shadow.py",
     "engine/runtime/tests/unit/test_tool_rejection_delivery.py",
     "engine/runtime/sihruntime/tests/unit/test_trace.py",
     "engine/runtime/sihruntime/tests/unit/test_trace_chain_escape.py",
@@ -1703,6 +1705,12 @@
       "import_keys": [],
       "dispatch": "cross"
     },
+    "toolkit/devices/lease/tests/unit/test_lease_shadow.py": {
+      "owner": "toolkit/devices/lease/src/lease.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
+    },
     "toolkit/devices/ledger/tests/properties/test_ledgerdb.py": {
       "owner": "toolkit/devices/ledger/src/ledgerdb.py",
       "kind": "property",
@@ -2170,6 +2178,12 @@
       "kind": "unit",
       "import_keys": [],
       "dispatch": "cross"
+    },
+    "toolkit/devices/taskbook/tests/unit/test_taskbook_lease_shadow.py": {
+      "owner": "toolkit/devices/taskbook/src/taskbook.py",
+      "kind": "unit",
+      "import_keys": [],
+      "dispatch": "selftest"
     },
     "engine/runtime/tests/unit/test_tool_rejection_delivery.py": {
       "owner": "engine/runtime/sihruntime",

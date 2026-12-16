@@ -1455,6 +1455,14 @@ def _import_lease():
     import lease
     return lease
 
+def _lease_shadow_on() -> bool:
+    """影子租约模式开关：环境变量 ``SIH_LEASE_SHADOW_PATH`` 非空即影子模式。
+
+    影子账路一律经 ``lease.shadow_ledger_path`` 解析（不在本件另写路径推导）；
+    未设＝旧正式账路径，读写语义一字不变（H3a 接线口径）。
+    """
+    return bool(str(os.environ.get('SIH_LEASE_SHADOW_PATH', '') or '').strip())
+
 def _import_model_snapshot():
     """复用模型快照身份件（金丝雀台账读面的真身在那件——本面不重造，P0-5）。"""
     if str(_wake.path('py_face')) not in sys.path:
@@ -2041,18 +2049,29 @@ def _work_emit_result(d: dict, event: str, *, ts: str, policy: dict, commit: str
     except PageLedgerError as exc:
         raise PolicyError(f'work_result 页发射红（fail-closed）——退人：{exc}') from exc
 
-def _work_dispatch_rollback(*, lease_mod, lease_policy, lease_id: str, repo: Path, wt_dir: Path, rec_dir: Path, br: str, pid: int, out_path: Path, reason: str) -> dict:
-    """work_dispatch 发射红回滚：取消租约→终止会话→拆场删分支——不留半行。
+def _lease_row_for_return(leases: list[dict], *, run_id: str, branch: str) -> dict | None:
+    """收工归还定位：先按 run_id（同单精确绑定），再退回 branch（旧账无 run 绑定）。
 
-    各步 best-effort 不互相阻断（页账整体坏形时租约取消页也写不出——如实记，
-    租约 sweep 兜底；会话不在场＝无需终止）。回滚读数随拒派 detail 点名。
+    旧实现只按 branch 取 hit[-1]，同分支有旧 expired／新 sealed 并存时可能误配；
+    这里把 run_id 放第一顺位，branch 只作兜底（两者都跳过已 returned 的行）。
+    """
+    live = [L for L in leases if str(L.get('state', '')) != 'returned']
+    if run_id:
+        hits = [L for L in live if str(L.get('run_id', '')) == str(run_id)]
+        if hits:
+            return hits[-1]
+    hits = [L for L in live if str(L.get('branch', '')) == str(branch)]
+    return hits[-1] if hits else None
+
+def _work_dispatch_rollback(*, lease_mod, lease_policy, lease_id: str, repo: Path, wt_dir: Path, rec_dir: Path, br: str, pid: int, out_path: Path, reason: str) -> dict:
+    """派单失败回滚：终止会话→取消租约（影子模式落影子取消行）→拆场删分支删录制。
+
+    各步 best-effort 不互相阻断（租约取消红如实记，sweep 兜底）。``lease_id`` 为空＝
+    尚未签约（并发满位／seal 失败）——此时没有租约行可取消，只回滚已建工地/分支/录制，
+    不制造裸建场。拆场优先 ``git worktree remove``（不加 --force）；脏到拆不动才退
+    rmtree＋prune（等价清场），并把读数随拒派 detail 点名。
     """
     steps: list[str] = []
-    try:
-        lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=reason)
-        steps.append('租约已取消')
-    except lease_mod.LeaseError as exc:
-        steps.append(f'租约取消红（sweep 兜底）：{exc}')
     proc = _SESSIONS.pop(str(out_path), None)
     if proc is not None:
         try:
@@ -2073,17 +2092,38 @@ def _work_dispatch_rollback(*, lease_mod, lease_policy, lease_id: str, repo: Pat
                 steps.append(f'会话终止红：{exc}')
         else:
             steps.append('会话不在场（无需终止）')
-    shutil.rmtree(wt_dir, ignore_errors=True)
-    shutil.rmtree(rec_dir, ignore_errors=True)
-    _git(['worktree', 'prune'], repo)
-    code, out = _git(['branch', '-D', br], repo)
-    steps.append('工地已拆' if not Path(wt_dir).exists() else '工地拆除红（手工清）')
-    if code == 0:
-        steps.append('分支已删')
-    elif 'not found' in out:
-        steps.append('分支已不在场（租约取消已清）')
+    if lease_id:
+        try:
+            if _lease_shadow_on():
+                lease_mod.shadow_cancelled(lease_id, policy=lease_policy, repo=repo, reason=reason)
+                steps.append('影子租约已取消')
+            else:
+                lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=reason)
+                steps.append('租约已取消')
+        except lease_mod.LeaseError as exc:
+            steps.append(f'租约取消红（sweep 兜底）：{exc}')
     else:
-        steps.append('分支删除红（手工清）')
+        steps.append('无租约行（未签成——无需取消）')
+    if Path(wt_dir).exists():
+        code, out = _git(['worktree', 'remove', str(wt_dir)], repo)
+        if code != 0:
+            shutil.rmtree(wt_dir, ignore_errors=True)
+            _git(['worktree', 'prune'], repo)
+            steps.append(f'工地 remove 红，已等价清场（rmtree＋prune）：{out[-200:]}')
+        else:
+            steps.append('工地已拆（git worktree remove）')
+    else:
+        _git(['worktree', 'prune'], repo)
+        steps.append('工地不在场（已 prune）')
+    shutil.rmtree(rec_dir, ignore_errors=True)
+    steps.append('录制目录已清' if not Path(rec_dir).exists() else '录制目录清理红（手工清）')
+    code, out = _git(['branch', '-D', br], repo)
+    if code == 0:
+        steps.append('本单新建分支已删')
+    elif 'not found' in out:
+        steps.append('分支已不在场')
+    else:
+        steps.append(f'分支删除红（手工清）：{out[-200:]}')
     return {'steps': steps}
 
 def read_pages_for_stream(stream: str) -> list[dict]:
@@ -2524,9 +2564,18 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str='', branc
     if wt_dir.exists():
         return {'status': 'reject', 'detail': {'reason': f'worktree 路径已在场：{wt_dir}'}}
     lease_mod = _import_lease()
+    shadow_mode = _lease_shadow_on()
     try:
         lease_policy = lease_mod.load_policy()
-        lease_mod.precheck(branch=br, policy=lease_policy, repo=repo)
+        if shadow_mode:
+            # 影子模式：建场前**不读正式账拦人**（正式账有僵尸押金风险）——只验影子账
+            # 自身可装载；排他／押金由后面的 shadow_seal 在影子账内判（拒则整场回滚）。
+            shadow_path = lease_mod.shadow_ledger_path(lease_policy, repo)
+            _srows, _sproblems = lease_mod.load_shadow(shadow_path, lease_policy)
+            if _sproblems:
+                raise lease_mod.LeaseError('影子租约账装载红：' + '；'.join(_sproblems[:3]))
+        else:
+            lease_mod.precheck(branch=br, policy=lease_policy, repo=repo)
     except lease_mod.LeaseError as exc:
         return {'status': 'reject', 'detail': {'reason': f'租约闸红——拒派（建场前）：{exc}'}}
     code, out = _git(['worktree', 'add', '-b', br, str(wt_dir), base], repo)
@@ -2563,11 +2612,9 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str='', branc
         conc_policy = conc.load_policy()
         conc_slot = conc.acquire('construction', repo, conc_policy)
     except conc.ConcurrencyError as exc:
-        try:
-            lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=f'并发满位自动取消未起会话工地：{exc}')
-        except lease_mod.LeaseError:
-            pass
-        return {'status': 'reject', 'detail': {'reason': f'并发闸红——拒派（未起会话）：{exc}', 'worktree': str(wt_dir), 'branch': br, 'lease_id': lease_id}}
+        # 此路径尚未签约（lease_id 未赋值）——不许拿 lease_id 去取消；只回滚已建工地。
+        rolled = _work_dispatch_rollback(lease_mod=lease_mod, lease_policy=lease_policy, lease_id='', repo=repo, wt_dir=wt_dir, rec_dir=rec_dir, br=br, pid=0, out_path=out_path, reason=f'并发满位自动回滚未签工地：{exc}')
+        return {'status': 'reject', 'detail': {'reason': f'并发闸红——拒派（未起会话；已回滚工地）：{exc}', 'worktree': f'{wt_dir}（已回滚）', 'branch': f'{br}（已回滚）', 'rollback': rolled}}
     runner = runner or _default_session_runner
     _SESSION_ENV[str(out_path)] = child_env(cfg, os.environ, backend=str(backend))
     try:
@@ -2582,9 +2629,14 @@ def dispatch(spec_path: Path, *, policy: dict, backend: str, seat: str='', branc
         raise
     (rec_dir / 'session.json').write_text(json.dumps({'run_id': run_id, 'pid': pid, 'backend': backend, 'seat': seat, 'started_at': _utc_now(), 'argv_head': argv[:-1], 'prompt_sha256': _sha256_text(prompt), 'worktree': str(wt_dir), 'stdout': str(out_path), 'stderr': str(err_path), 'diagnostics_dir': diagnostics_dir}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     try:
-        lease_row = lease_mod.seal(branch=br, base_commit=site_base, holder=seat or 'unknown', worktree=str(wt_dir), run_id=run_id, policy=lease_policy, repo=repo, note='taskbook dispatch 建场即签约')
+        if shadow_mode:
+            lease_row = lease_mod.shadow_seal(branch=br, base_commit=site_base, holder=seat or 'unknown', worktree=str(wt_dir), run_id=run_id, policy=lease_policy, repo=repo, note='taskbook dispatch 建场即签约（影子账）')
+        else:
+            lease_row = lease_mod.seal(branch=br, base_commit=site_base, holder=seat or 'unknown', worktree=str(wt_dir), run_id=run_id, policy=lease_policy, repo=repo, note='taskbook dispatch 建场即签约')
     except lease_mod.LeaseError as exc:
-        return {'status': 'reject', 'detail': {'reason': f'租约闸红——拒派（工地已建，未签约）：{exc}', 'worktree': str(wt_dir), 'branch': br}}
+        # seal 失败时工地已建、会话已起——回滚到底，避免裸建场（不留半行）。
+        rolled = _work_dispatch_rollback(lease_mod=lease_mod, lease_policy=lease_policy, lease_id='', repo=repo, wt_dir=wt_dir, rec_dir=rec_dir, br=br, pid=pid, out_path=out_path, reason=f'签约失败自动回滚：{exc}')
+        return {'status': 'reject', 'detail': {'reason': f'租约闸红——拒派（签约失败，已回滚工地）：{exc}', 'worktree': f'{wt_dir}（已回滚）', 'branch': f'{br}（已回滚）', 'rollback': rolled}}
     lease_id = str(lease_row.get('lease_id', ''))
     row_ts = _utc_now()
     if gate is not None and gate.get('verdict') == 'pass':
@@ -2953,17 +3005,29 @@ def cancel(run_id: str, *, policy: dict, repo_dir: Path | None=None, reason: str
         return {'status': 'reject', 'detail': {'reason': f'{run_id} 已合并——不许取消'}}
     d = disp[-1]
     lease_mod = _import_lease()
+    shadow_mode = _lease_shadow_on()
     try:
         lease_policy = lease_mod.load_policy()
-        lease_ledger = repo / str(lease_policy['ledger']['path'])
-        lease_rows, lease_problems = lease_mod._load_rows_default(lease_ledger, lease_policy)
-        if lease_problems:
-            raise lease_mod.LeaseError('租约账装载红：' + '；'.join(lease_problems[:3]))
-        sealed = [r for r in lease_rows if str(r.get('run_id')) == run_id and r.get('event') == lease_policy['wiring']['dispatch_event']]
-        if not sealed:
-            raise lease_mod.LeaseError(f'租约账里没有 {run_id} 的 sealed 行')
-        lease_id = str(sealed[-1]['lease_id'])
-        event = lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=reason or 'taskbook 正规取消零提交废弃工单')
+        if shadow_mode:
+            shadow_path = lease_mod.shadow_ledger_path(lease_policy, repo)
+            lease_rows, lease_problems = lease_mod.load_shadow(shadow_path, lease_policy)
+            if lease_problems:
+                raise lease_mod.LeaseError('影子租约账装载红：' + '；'.join(lease_problems[:3]))
+            sealed = [r for r in lease_rows if str(r.get('run_id')) == run_id and r.get('event') == lease_policy['wiring']['dispatch_event']]
+            if not sealed:
+                raise lease_mod.LeaseError(f'影子租约账里没有 {run_id} 的 sealed 行（影子模式不读写正式账）')
+            lease_id = str(sealed[-1]['lease_id'])
+            event = lease_mod.shadow_cancelled(lease_id, policy=lease_policy, repo=repo, reason=reason or 'taskbook 正规取消零提交废弃工单（影子账）')
+        else:
+            lease_ledger = repo / str(lease_policy['ledger']['path'])
+            lease_rows, lease_problems = lease_mod._load_rows_default(lease_ledger, lease_policy)
+            if lease_problems:
+                raise lease_mod.LeaseError('租约账装载红：' + '；'.join(lease_problems[:3]))
+            sealed = [r for r in lease_rows if str(r.get('run_id')) == run_id and r.get('event') == lease_policy['wiring']['dispatch_event']]
+            if not sealed:
+                raise lease_mod.LeaseError(f'租约账里没有 {run_id} 的 sealed 行')
+            lease_id = str(sealed[-1]['lease_id'])
+            event = lease_mod.cancel(lease_id, policy=lease_policy, repo=repo, reason=reason or 'taskbook 正规取消零提交废弃工单')
     except lease_mod.LeaseError as exc:
         return {'status': 'reject', 'detail': {'reason': f'租约取消拒：{exc}', 'run_id': run_id}}
     if not any((str(r.get('run_id')) == run_id and r.get('event') == 'cancelled' for r in rows)):
@@ -3072,20 +3136,36 @@ def _collect_impl(run_id: str, *, policy: dict, repo_dir: Path | None=None, main
         return {'status': 'reject', 'detail': {'reason': f"机械合并收尾中止：{mf.get('abort')}", 'run_id': run_id, 'abort': mf.get('abort'), 'steps': steps_all, 'merge_detail': mf.get('detail', {})}}
     lease_status = {'status': 'skipped', 'reason': '没找到对应租约'}
     lease_mod = _import_lease()
+    shadow_mode = _lease_shadow_on()
     try:
         lease_policy = lease_mod.load_policy()
-        lrows, lproblems = lease_mod._load_rows_default(lease_mod.ledger_path(lease_policy, repo), lease_policy)
-        if lproblems:
-            lease_status = {'status': 'error', 'reason': '租约账装载红：' + '；'.join(lproblems[:3])}
-        else:
-            master_ref = str(lease_policy['params'].get('master_ref', 'master'))
-            lleases = lease_mod.derive(lrows, lease_policy, lease_mod.ahead_fn(repo, master_ref))
-            hit = [L for L in lleases if str(L.get('branch', '')) == str(d.get('branch', '')) and str(L.get('state', '')) != 'returned']
-            if hit:
-                lrow = lease_mod.returned(str(hit[-1]['lease_id']), policy=lease_policy, repo=repo, run_id=run_id, branch=str(d.get('branch', '')), note='taskbook collect 合并成功——收工即归还')
-                lease_status = {'status': 'ok', 'lease_id': str(lrow.get('lease_id', '')), 'event': str(lrow.get('event', ''))}
+        if shadow_mode:
+            shadow_path = lease_mod.shadow_ledger_path(lease_policy, repo)
+            lrows, lproblems = lease_mod.load_shadow(shadow_path, lease_policy)
+            if lproblems:
+                lease_status = {'status': 'error', 'reason': '影子租约账装载红：' + '；'.join(lproblems[:3])}
             else:
-                lease_status = {'status': 'skipped', 'reason': '没找到对应租约'}
+                master_ref = str(lease_policy['params'].get('master_ref', 'master'))
+                lleases = lease_mod.shadow_derive(lrows, lease_policy, lease_mod.ahead_fn(repo, master_ref))
+                hit = _lease_row_for_return(lleases, run_id=run_id, branch=str(d.get('branch', '')))
+                if hit:
+                    lrow = lease_mod.shadow_returned(str(hit['lease_id']), policy=lease_policy, repo=repo, run_id=run_id, branch=str(d.get('branch', '')), note='taskbook collect 合并成功——收工即归还（影子账）')
+                    lease_status = {'status': 'ok', 'lease_id': str(lrow.get('lease_id', '')), 'event': str(lrow.get('event', '')), 'mode': 'shadow'}
+                else:
+                    lease_status = {'status': 'skipped', 'reason': '影子账里没找到对应租约'}
+        else:
+            lrows, lproblems = lease_mod._load_rows_default(lease_mod.ledger_path(lease_policy, repo), lease_policy)
+            if lproblems:
+                lease_status = {'status': 'error', 'reason': '租约账装载红：' + '；'.join(lproblems[:3])}
+            else:
+                master_ref = str(lease_policy['params'].get('master_ref', 'master'))
+                lleases = lease_mod.derive(lrows, lease_policy, lease_mod.ahead_fn(repo, master_ref))
+                hit = _lease_row_for_return(lleases, run_id=run_id, branch=str(d.get('branch', '')))
+                if hit:
+                    lrow = lease_mod.returned(str(hit['lease_id']), policy=lease_policy, repo=repo, run_id=run_id, branch=str(d.get('branch', '')), note='taskbook collect 合并成功——收工即归还')
+                    lease_status = {'status': 'ok', 'lease_id': str(lrow.get('lease_id', '')), 'event': str(lrow.get('event', ''))}
+                else:
+                    lease_status = {'status': 'skipped', 'reason': '没找到对应租约'}
     except lease_mod.LeaseError as exc:
         lease_status = {'status': 'error', 'reason': str(exc)}
     if lease_status.get('status') == 'error':

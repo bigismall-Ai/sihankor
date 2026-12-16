@@ -716,6 +716,32 @@ def shadow_expired(lease_id: str, *, policy: dict, repo: Path, note: str='', pat
     draft = {'lease_id': str(lease_id), 'event': ev, 'ts': ts, 'branch': str(L['branch']), 'base_commit': str(L['base_commit']), 'worktree': str(L['worktree']), 'holder': str(L['holder']), 'sealed_at': str(L['sealed_at']), 'run_id': str(L['run_id']), 'note': note or '影子到期对账留痕'}
     return _append_shadow(draft, shadow, policy)
 
+def shadow_cancelled(lease_id: str, *, policy: dict, repo: Path, reason: str='', path: Path | None=None) -> dict:
+    """影子取消：追加 cancelled 行（终态／不在场即拒；不碰正式账、不拆场）。
+
+    最小事面：清场与安全闸（会话已停／零提交／工作树干净）归调用方（taskbook
+    dispatch 回滚与正规取消自己拆场）；本件只保证影子账里的生命周期可追溯。
+    """
+    shadow = shadow_ledger_path(policy, repo, path)
+    rows, problems = load_shadow(shadow, policy)
+    if problems:
+        raise LeaseError('影子租约账装载红：' + '；'.join(problems[:3]))
+    master_ref = str(policy['params'].get('master_ref', 'master'))
+    leases = {str(L['lease_id']): L for L in shadow_derive(rows, policy, ahead_fn(repo, master_ref))}
+    L = leases.get(str(lease_id))
+    if L is None:
+        raise LeaseError(f'影子租约 {lease_id} 不在场——取消无对象')
+    ev = str(policy['cancel']['event'])
+    if str(L['state']) in policy['states'].get('terminal_states', []):
+        if str(L['state']) == ev:
+            prior = [r for r in rows if str(r.get('lease_id')) == str(lease_id) and r.get('event') == ev]
+            if prior:
+                return prior[-1]
+        raise LeaseError(f"影子租约 {lease_id} 已是终态（{L['state']}）——不许取消")
+    ts = _utc_now()
+    draft = {'lease_id': str(lease_id), 'event': ev, 'ts': ts, 'branch': str(L['branch']), 'base_commit': str(L['base_commit']), 'worktree': str(L['worktree']), 'holder': str(L['holder']), 'sealed_at': str(L['sealed_at']), 'run_id': str(L['run_id']), 'note': reason or '影子正规取消（零提交废弃工地）'}
+    return _append_shadow(draft, shadow, policy)
+
 def ahead_fn(repo: Path, master_ref: str='master'):
     """返回一个漂移函数：给一张租约，算主分支比它的基线前进了几个提交。"""
 
