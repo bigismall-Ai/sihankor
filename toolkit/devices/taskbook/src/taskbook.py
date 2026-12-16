@@ -2321,12 +2321,18 @@ def summarize_runs(rows: list[dict], policy: dict) -> dict:
     return {'rows': len(rows), 'by_event': by_event, 'runs': list(per_run.values())}
 
 def _default_session_runner(argv: list[str], cwd: Path, out_path: Path, err_path: Path, pass_fds: tuple[int, ...]=()) -> int:
-    """真起后端会话（异步子进程）——返回 pid；输出落盘，收稿归 collect。"""
+    """真起后端会话（异步子进程）——返回 pid；输出落盘，收稿归 collect。
+
+    ``start_new_session=True``：后端**自成会话／进程组**——总台 ``_run_job`` 在设备进程
+    退出后按设备进程组 killpg 收尾（防超时孙进程成孤儿），后端若同组会被连带杀掉
+    （2026-12-16 两次派单零输出实锤）。脱离后 session_pid 不变，cancel／expire／回滚
+    按 pid 终止照旧。``pass_fds`` 里的并发槽 fd 照传，不吞。
+    """
     out_fh = open(out_path, 'w', encoding='utf-8')
     err_fh = open(err_path, 'w', encoding='utf-8')
     env = _SESSION_ENV.pop(str(out_path), None)
     try:
-        proc = subprocess.Popen(argv, cwd=str(cwd), stdout=out_fh, stderr=err_fh, stdin=subprocess.DEVNULL, env=env, pass_fds=pass_fds)
+        proc = subprocess.Popen(argv, cwd=str(cwd), stdout=out_fh, stderr=err_fh, stdin=subprocess.DEVNULL, env=env, pass_fds=pass_fds, start_new_session=True)
     finally:
         out_fh.close()
         err_fh.close()

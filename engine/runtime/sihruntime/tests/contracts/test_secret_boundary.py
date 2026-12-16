@@ -20,9 +20,11 @@ from __future__ import annotations
 import desk_wake as _wake
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
+import tomllib
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +39,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _ledger_mode import session_pin
 KEYS_REL = str((rt_guard.load_toml(rt_guard.SEATS_POLICY)[0].get('schema') or {}).get('keys_rel') or '.sih/keys.toml')
 FAKE_SECRET = 'sk-abcdefghijklmnopqrstuvwx'
+
+def _point_mcode_probe_at_self(rb_text: str) -> tuple[str, int]:
+    """把 probe 行里 mcode-exec 的探活指向本解释器——四后端单行 probe 形态也可靠。
+
+    现形 probe 是单行多后端（mcode-exec／zcode-prompt／opencode-exec／doubao-exec），
+    旧「两后端整行精确替换」对不上（替换静默落空，探活仍调机器上的 mcode）。改按行
+    定位＋只换 mcode-exec 一项：其余后端原样保留，探活不依赖机器装了 mcode。
+    返回（新文本，命中次数）。
+    """
+    pat = re.compile(r'"mcode-exec"\s*=\s*\[[^\]]*\]')
+    lines: list[str] = []
+    hits = 0
+    for line in rb_text.splitlines(keepends=True):
+        if line.lstrip().startswith('probe ='):
+            line, n = pat.subn('"mcode-exec" = [%s, "--version"]' % json.dumps(sys.executable), line)
+            hits += n
+        lines.append(line)
+    return ''.join(lines), hits
 
 def _events(ledger: Ledger, kind: str) -> list[dict]:
     return [ev for ev in ledger.events if ev['type'] == kind]
@@ -419,7 +439,8 @@ class ProductionWiringTest(unittest.TestCase):
         rb_src = Path(taskbook.ROOT) / 'core' / 'law' / 'redblue-tool.toml'
         rb_text = rb_src.read_text(encoding='utf-8')
         rb_text = rb_text.replace('cmd = "mcode"\nargs = ["exec", "--cwd", "{cwd}", "--permission", "{permission}", "--timeout", "{timeout}"]\nmodel_flag = "--model"', f'cmd = "{sys.executable}"\nargs = ["{script}", "{{cwd}}"]\nmodel_flag = ""')
-        rb_text = rb_text.replace('probe = { "mcode-exec" = ["mcode", "--version"], "zcode-prompt" = ["zcode", "version"] }', f'probe = {{ "mcode-exec" = ["{sys.executable}", "--version"], "zcode-prompt" = ["zcode", "version"] }}')
+        rb_text, probe_hits = _point_mcode_probe_at_self(rb_text)
+        self.assertEqual(probe_hits, 1, '探活替换没打上（probe 行形态变了？——四后端单行也得换）')
         rb_file = self.tmp / 'redblue-tool.toml'
         rb_file.write_text(rb_text, encoding='utf-8')
         policy = taskbook.load_policy()
@@ -452,6 +473,22 @@ class ProductionWiringTest(unittest.TestCase):
         child_env = json.loads(env_file.read_text(encoding='utf-8'))
         for name in ('MINIMAX_API_KEY', 'SIH_API_KEY', 'SIH_SEAT_MINIMAX_API_KEY', 'SIH_CALL_CAPABILITY'):
             self.assertNotIn(name, child_env, f'子进程环境里还留着 {name}')
+
+    def test_15b_probe_rewrite_targets_self_test_on_four_backend_line(self):
+        """四后端单行 probe：替换只动 mcode-exec、其余原样——无 mcode 的 PATH 假设下也成立。"""
+        text = ('[backend]\n'
+                'probe = { "mcode-exec" = ["mcode", "--version"], "zcode-prompt" = ["zcode", "version"], '
+                '"opencode-exec" = ["opencode", "--version"], "doubao-exec" = ["doubao", "--version"] }\n')
+        new_text, hits = _point_mcode_probe_at_self(text)
+        self.assertEqual(hits, 1, '四后端单行 probe 没被替换到（夹具对现形 probe 失效）')
+        probe = tomllib.loads(new_text)['backend']['probe']
+        self.assertEqual(probe['mcode-exec'], [sys.executable, '--version'],
+                         '探活没指向本解释器——机器没装 mcode 时这会假红')
+        expected = {'zcode-prompt': ['zcode', 'version'],
+                    'opencode-exec': ['opencode', '--version'],
+                    'doubao-exec': ['doubao', '--version']}
+        for name, argv in expected.items():
+            self.assertEqual(probe[name], argv, f'{name} 探活被误改')
 if __name__ == '__main__':
     unittest.main()
 __wake__ = {'tool': 'runtime-tests', 'env': {}, 'ledger': 'sandbox'}
