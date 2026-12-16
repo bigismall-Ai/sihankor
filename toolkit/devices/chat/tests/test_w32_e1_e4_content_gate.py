@@ -133,10 +133,11 @@ class ScriptedDegradeTest(unittest.TestCase):
         sess = _Sess()
         runner = self._runner(sess)
         runner.run()
-        runner.answer("y")
+        runner.answer("y", actor="user:moc", actor_source="ui")   # A5：无 actor 不落账
         done = [e["payload"] for e in sess.events if e["type"] == "task.done"]
         self.assertEqual(len(done), 1)
-        self.assertEqual(done[0]["verdict"], "accept")
+        # W69 R24'/A5 新法：剧本演员占位即便人力 y 也只退回、不得 accept（旧期望 accept 冲突）
+        self.assertEqual(done[0]["verdict"], "reject")
         self.assertTrue(str(done[0]["evidence"]).startswith("trace:软证"))
         # 人工收下＝trace（不是伪造硬证）：仍零 edit.executed／evidence.checked
         self.assertEqual([e["type"] for e in sess.events
@@ -146,7 +147,7 @@ class ScriptedDegradeTest(unittest.TestCase):
         sess = _Sess()
         runner = self._runner(sess)
         runner.run()
-        runner.answer("n")
+        runner.answer("n", actor="user:moc", actor_source="ui")   # A5：无 actor 不落账
         vas = [e["payload"] for e in sess.events if e["type"] == "verdict.auto"]
         retries = [e["payload"] for e in sess.events if e["type"] == "retry.counted"]
         dones = [e["payload"] for e in sess.events if e["type"] == "task.done"

@@ -208,7 +208,7 @@ EXEMPTIONS: tuple[dict, ...] = (
      "reason": "仓外绝对路径：判同塔／填卡器另起解释器的 venv 解释器位（仓外 experiments 下的另一工程）——"
                "已签裁定 core/law/rulings/hardcoding-guard-scope.md 第一节第二条「指向仓根之外的绝对路径不计 position_literal」，"
                "拦截器后缀判定偏保守才计；ZCode 登记（R40-G1，2026-12-13）。行号随件变，件一改须重核本行"},
-    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [233, 1238],
+    {"file": "toolkit/devices/chat/src/chat_entry.py", "lines": [233, 1265],
      "lits": ["位置串字面量 'py/chat_entry.py'", "位置串字面量 'py/chat_entry.py'"], "class": "position_literal",
      "reason": "旧名串（'py/chat_entry.py' 的历史锚）：写进生成面（拆解样本的落点）与工作区落点的历史锚，键表只有旧→新的别名映射、"
                "没有读旧串的接口，改成新名就变生成面字节——裁定第一节第一条「不是拿去开文件、拼仓内路径的串不计」＋"

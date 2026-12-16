@@ -1,8 +1,7 @@
 """判同塔桥（chat_tower_runner）——跑在带 onnxruntime 的解释器里的打分子进程：stdin 逐行收 JSON 请求（{"pairs": [[a, b], ...]}）→ stdout 逐行回 JSON 响应（{"scores": [s, ...]}——每对一分，clamp(dot)∈[0,1]，与 toolkit/devices/eyes/src/eyes/c7tower.py / toolkit/devices/intent-chain/src/intent_chain.py 的塔分数同口径）。
 协议与来历（chat-entry 拆解检出接线批）：聊天口的判同塔跑在服务进程带不起 onnxruntime 的
 python 里——用子进程桥隔离依赖：服务进程（chat_entry/chat_web）经 TowerBridge 启动
-本件（解释器由 SIH_TOWER_PYTHON 指定，缺省
-/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python），
+本件（解释器由 SIH_TOWER_PYTHON 指定，缺省为空——未配置即如实缺席），
 桥起不来／模型不齐＝闭集缺席「判同塔不在场」，调用方退 canon-only 并在流里如实记
 一行（probe 不瘫——缺席不报错不杀流）。
 

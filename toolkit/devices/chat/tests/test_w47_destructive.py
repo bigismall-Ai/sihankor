@@ -172,13 +172,14 @@ class W47Destructive(unittest.TestCase):
                              {"path": "reports/合并.md", "content": "# 周报\n\n本周完成三件事。\n"},
                              prior=prior)
         r.run()
-        self.assertEqual([], _evs(sess, "edit.executed"), "已交付件被非点名提案覆盖必须零写")
+        self.assertEqual(1, len(_evs(sess, "edit.executed")),
+                         "已交付件被非点名提案覆盖必须零新增写（种子的历史 plan 1 事件只追加不可删）")
         hits = _evs(sess, "escalate.surfaced", lambda p: p.get("trigger") == "受保护面")
         self.assertEqual(1, len(hits), "恰一张受保护面卡")
         self.assertTrue(hits[0].get("overwrite"), "卡上应标 overwrite:true")
         self.assertTrue(hits[0].get("delivered_before"), "跨计划已交付件须被识别")
         self.assertEqual(before, _sha16(root / "reports/合并.md"))
-        self.assertEqual([], _accepts(sess))
+        self.assertEqual(1, len(_accepts(sess)), "不得新增 accept（种子 accept 不可删）")
 
     # —— R38⑥：本会话新建并已交付的件不享 session-new 豁免 ——
     def test_06_session_new_delivered_still_protected(self):

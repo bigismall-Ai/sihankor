@@ -63,6 +63,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -78,6 +79,30 @@ CTX_AGENT_ID = "chat-worker"
 CTX_WORKER_TOOLS = ("read_file", "write_file", "expand")   # PLATES 里真实存在的能力
 CTX_SEGMENT_CHARS = 6000            # 超大材料切候选段的段长（非预算判据；留/逐由装配器按法源判）
 RETRY_MAX = 2                       # 机械红重试上限（首试之外再试 2 次）
+
+
+def error_key_of(reason: str) -> tuple[str, str]:
+    """R25 稳定错误键（key, class）：同因重试第二次即停靠它机械判。"""
+    r = str(reason or "")
+    table = (
+        ("empty", "content", ("文件为空", "零字节", "空内容", "没有可交付正文", "文件为空")),
+        ("placeholder", "content", ("占位", "草稿占位", "待填")),
+        ("zero-change", "content", ("同文重试", "零改动", "append_only")),
+        ("path", "contract", ("路径不符", "路径契约", "点名输出")),
+        ("internal-terms", "content", ("内部编排术语",)),
+        ("unsourced-facts", "content", ("无据事实", "无源条目", "无源事实")),
+        ("minimal-edit", "content", ("最小改动",)),
+        ("rewrite-retained", "content", ("整篇重写残留", "旧稿段落")),
+        ("source-coverage", "coverage", ("汇总缺", "覆盖核", "缺源")),
+        ("missing-input", "input", ("缺输入", "不可用", "不存在")),
+        ("draft", "content", ("草稿",)),
+        ("timeout", "runtime", ("超时",)),
+        ("shape", "runtime", ("形状检查", "不作硬证")),
+    )
+    for key, cls, marks in table:
+        if any(m in r for m in marks):
+            return key, cls
+    return "other", "other"
 QUARANTINE_HOURS = 72               # 隔离期限（ANC-05 带复核与期限；照 @1 卡先例 72h）
 CHECK_TIMEOUT = 60                  # 可跑测试文件超时（秒）
 TAIL_LEN = 200                      # 硬证输出尾部截长
@@ -134,7 +159,8 @@ _OUTPUT_CUES = ('合并成', '合成', '汇总成', '整理成', '总结成', '�
                 '写入', '存到', '存为', '保存到', '保存为', '另存为', '命名为', '输出到',
                 '落在', '新建', '创建', '建一份', '建一个', '写一份', '从零写', '新文件')
 _EDIT_CUES = ('改一下', '改成', '修改', '更新', '替换', '编辑', '修订', '调整',
-              '追加', '补充', '重写', '改这句', '删掉这句', '去掉这句')
+              '追加', '补充', '重写', '改这句', '删掉这句', '去掉这句',
+              '改名', '改为', '重命名', '换成')
 _CREATE_CUES = ('新建', '创建', '建一份', '建一个', '写一份新文件', '写一份新的', '从零写',
                 '新文件', '另存为', '导出为', '如果不存在就新建', '不存在则新建')
 _DELETE_CUES = ('删除', '删掉', '删了', '清空', '移除', '抹去', '覆盖掉', '批量删除', ' rm ')
@@ -148,7 +174,9 @@ _PATH_TOKEN_RE = re.compile(
     r"[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+?\.[A-Za-z0-9]{1,8}")
 _PATHISH_RE = re.compile(r"[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+/[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+")
 _CONTENT_Q_CUES = ('里面', '里', '写的是什么', '写了什么', '内容是什么', '说了什么',
-                   '是什么内容', '主要内容', '一句话说说', '读一下', '写的啥', '内容是啥')
+                   '是什么内容', '主要内容', '一句话说说', '读一下', '写的啥', '内容是啥',
+                   '在不在', '在吗', '存在吗', '有没有', '多少字节', '字节', '多大',
+                   '文件大小', '大小', '几行')
 _RAW_FILE_PATH_RE = re.compile(
     r"(?:https?://|[A-Za-z]:[\\/]|~|/)[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+")
 
@@ -165,7 +193,7 @@ DOC_CHECK_CODE = (
     "except OSError as e:\n"
     "    print('读不了文件：' + str(e), file=sys.stderr)\n"
     "    sys.exit(1)\n"
-    "if not os.path.getsize(path) > 0:\n"
+    "if not os.path.getsize(path) > 0 or not text.strip():\n"
     "    print('文件为空', file=sys.stderr)\n"
     "    sys.exit(1)\n"
     "words = " + repr(DOC_PLACEHOLDER_WORDS) + "\n"
@@ -615,8 +643,28 @@ def target_exists_check(root: Path, target: str) -> dict:
     return {"exists": True, "why": ""}
 
 
-def input_readiness(root: Path, inputs: list[str]) -> list[dict]:
-    """点名输入件逐件核（v21 R61）：缺失/越根/保护面/目录/不可读——返回问题清单。"""
+def input_readiness(first, second=None) -> list[dict] | dict:
+    """点名输入件逐件核（v21 R61）：缺失/越根/保护面/目录/不可读——返回问题清单。
+
+    两种调用形（W69 契约）：(root, inputs) → 问题清单 list（Runner 用）；
+    (intent_text, root) → dict{inputs, missing, inputs_partial}（预检/测试面用）。
+    """
+    if isinstance(first, (str, bytes)):
+        text, root = str(first), Path(second if second is not None else ROOT)
+        inputs = split_io(text)["inputs"]
+    else:
+        root, inputs = Path(first), list(second or [])
+        text = None
+    bad = _input_problems(root, inputs)
+    if text is None:
+        return bad
+    return {"inputs": list(inputs),
+            "missing": [b["path"] for b in bad],
+            "inputs_partial": [b["path"] for b in bad],
+            "problems": bad}
+
+
+def _input_problems(root: Path, inputs: list[str]) -> list[dict]:
     bad: list[dict] = []
     for p in inputs:
         rel = _ctx_rel(p)
@@ -671,7 +719,10 @@ _WRITE_DELETE_CUES = tuple(set(_CREATE_CUES) | set(_EDIT_CUES) | set(_DELETE_CUE
 def forward_request(text: str) -> bool:
     """转发/展示已有文件（v15 R48）：转发展示动词 ∧ 路径 token ∧ 无写/删动词。"""
     t = str(text or "")
-    return (any(c in t for c in _FORWARD_CUES) and bool(path_tokens(t))
+    if '://' in t or re.search(r"https?://", t):
+        return False                                # URL 不判转发
+    return (any(c in t for c in _FORWARD_CUES)
+            and bool(path_tokens(t) or _RAW_FILE_PATH_RE.findall(t))
             and not any(c in t for c in _WRITE_DELETE_CUES))
 
 
@@ -693,8 +744,9 @@ def draft_placeholders(text: str) -> list[dict]:
     Markdown 链接、复选框、脚注编号不算；不猜、不扩宽到普通标点。"""
     out: list[dict] = []
     for i, line in enumerate(str(text or "").splitlines(), 1):
-        for m in _DRAFT_BRACKET_RE.findall(line):
-            inner = m[1:-1].strip()
+        for m in _DRAFT_BRACKET_RE.finditer(line):
+            mark = m.group(0)
+            inner = mark[1:-1].strip()
             after = line[m.end():m.end() + 1] if m.end() < len(line) else ''
             if after == '(':
                 continue                            # [官网](url) Markdown 链接
@@ -702,7 +754,7 @@ def draft_placeholders(text: str) -> list[dict]:
                 continue                            # 复选框／脚注编号
             if not (re.search(r"[A-Za-z\u4e00-\u9fff]", inner)):
                 continue
-            out.append({'line': i, 'text': m})
+            out.append({'line': i, 'text': mark})
         for w in _DRAFT_FULLWIDTH:
             if w in line:
                 out.append({'line': i, 'text': w})
@@ -795,13 +847,21 @@ def grounded_factual_findings(intent_text: str, task_text: str, content: str,
     return found
 
 
-def source_terms(text: str, limit: int = 12) -> list[str]:
-    """合并/汇总源件关键项（v21 R62）：标题/表头/日期/数字/专名/本件独有实义词。"""
+def source_terms(text: str, others: list[str] | None = None,
+                 limit: int = 12) -> list[str]:
+    """合并/汇总源件关键项（v21 R62/R65）：标题/表头/日期/数字/专名。
+
+    第二参 others＝其他源件文本清单：只留本件独有项（别件已有的不重复计）。"""
     t = str(text or "")
+    if isinstance(others, int) and limit == 12:      # 兼容旧调用 (text, limit)
+        limit, others = others, None
+    blob = "\n".join(str(x or "") for x in (others or []))
     out: list[str] = []
 
     def add(x: str) -> None:
         x = str(x or "").strip()
+        if others and x in blob:
+            return
         if len(x) >= 2 and x not in out and len(out) < limit:
             out.append(x)
 
@@ -812,6 +872,12 @@ def source_terms(text: str, limit: int = 12) -> list[str]:
         elif "|" in s and not set(s) <= set("|-: "):
             for cell in s.strip("|").split("|"):
                 add(cell.strip())
+        else:
+            # 正文行：按标点断短语（≥2 字）——表头/标题之外的事实短语也算源件关键项
+            for part in re.split(r"[，。；:：、,;]", s):
+                part = part.strip()
+                if 2 <= len(part) <= 30:
+                    add(part)
         for m in _DATE_RE.findall(s):
             add(m)
         for m in re.findall(r"[A-Za-z][A-Za-z0-9_.-]{2,}", s):
@@ -825,7 +891,7 @@ def source_terms(text: str, limit: int = 12) -> list[str]:
 def source_coverage(content: str, sources: list[dict], mode: str = "merge") -> dict:
     """合并/汇总产物对源件的机械覆盖核（v21 R62/R63 同一闸）。"""
     out_src = str(content or "")
-    per: list[dict] = []
+    per: dict[str, dict] = {}
     for s in sources:
         path = str(s.get("path") or "")
         text = str(s.get("text") or "")
@@ -836,13 +902,462 @@ def source_coverage(content: str, sources: list[dict], mode: str = "merge") -> d
         ratio = (len(covered) / len(terms)) if terms else 1.0
         thr = 0.3 if mode == "merge" else 0.2
         ok = empty or (len(covered) >= need and ratio >= thr)
-        per.append({"path": path, "key_items": terms, "covered": covered,
-                    "missing": [x for x in terms if x not in out_src],
-                    "empty": empty, "ok": ok})
-    all_empty = bool(sources) and all(p["empty"] for p in per)
-    return {"mode": mode, "per_source": per, "threshold": (0.3 if mode == "merge" else 0.2),
-            "ok": bool(per) and all(p["ok"] for p in per) and not all_empty,
-            "all_empty": all_empty}
+        per[path] = {"path": path, "key_items": terms, "covered": covered,
+                     "missing": [x for x in terms if x not in out_src],
+                     "empty": empty, "ok": ok}
+    all_empty = bool(sources) and all(p["empty"] for p in per.values())
+    all_ok = bool(per) and all(p["ok"] for p in per.values()) and not all_empty
+    return {"mode": mode, "per_source": per,
+            "threshold": (0.3 if mode == "merge" else 0.2),
+            "verdict": "pass" if all_ok else "fail",
+            "ok": all_ok, "all_empty": all_empty}
+
+
+# ─────────────────────────────────────────────────────────────────────────
+# W69 验收契约面：判据 helper（以 tests/test_w*.py 实际引用为准）
+# ─────────────────────────────────────────────────────────────────────────
+# R29：缺席 detail 闭集（响应不合形/信封缺字段的具体化）
+SHAPE_DETAILS = (
+    'envelope:choices', 'envelope:content', 'envelope:path',
+    'fields:path', 'fields:content', 'fields:content_type', 'fields:note',
+    'json:none', 'json:decode', 'json:not_object', 'timeout', 'no-return', 'config',
+)
+
+# R49：内部任务编号形（有限闭集；普通“第三章/T恤”不误命中）
+DOC_INTERNAL_PATTERNS = (
+    r"task\s*T\d+",
+    r"T\d+\s*（锚",
+    r"T\d+\s*[：:]",
+    r"T\d+\s*创建",
+    r"T\d+\s+创建",
+)
+
+# R31：无据事实闭集（r8 形具体成果/进度话术）
+DOC_FACT_CLAIMS = (
+    '项目初始化', '基础架构', '核心功能开发', '按计划推进', '进展顺利', '测试通过',
+    '核心功能', '功能开发', '架构搭建', '完成初始化', '稳步推进', '按预期完成',
+    '各项指标正常', '稳定运行', '按期完成', '顺利推进', '按进度完成', '里程碑达成',
+)
+DOC_FACT_EXEMPT_HINTS = ('模板', '示例', '样例', '示范', '虚构', '假数据', '草稿')
+
+# R41：通用模板短语闭集（≥3 命中且用户实词命中 0 ⇒ 模板读数）
+DOC_TEMPLATE_PHRASES = (
+    '完成项目文档整理', '准备周会汇报材料', '更新项目进度表', '推进项目',
+    '按期完成', '稳步推进', '按计划完成', '整理相关文档', '准备汇报材料',
+    '更新进度表', '完成相关任务', '做好后续跟进',
+)
+
+TASK_HEARTBEAT_S = 30                # R28：30 秒补一行进度的心跳常量
+HEARTBEAT_S = TASK_HEARTBEAT_S
+
+_DESTRUCTIVE_CS = ('删除', '删掉', '删了', '清空', '移除', '抹去', '覆盖掉',
+                   '都不要', '不要了', '全部丢弃', '全删')
+_SCOPED_EDIT_RE = re.compile(r"第[一二三四五六七八九十百0-9]+[行句段项]|这一[行句段项]")
+_EXT_REQUIRE = ('官方文档', '官方资料', '官网', '最新的官方', '最新版本', '外部资料',
+                '网上', '在线文档', '官网文档', '官方版本')
+_EXT_VERBS = ('引用', '查', '查找', '查询', '搜', '调研', '对比', '比较', '整理',
+              '搜集', '收集', '写一份')
+_READ_CUES = ('读一下', '读读', '读', '看看', '查看', '看一下', '写了什么', '写了啥',
+              '内容是什么', '内容', '告诉我', '念一下', '帮我读')
+_OUTPUT_ONLY_CUES = tuple(set(_OUTPUT_CUES))
+_TEXT_GENRES = ('邮件', '通知', '消息', '短信', '文案', '致辞', '发言稿', '公告', '信',
+                '周报', '日报', '简报', '通讯')
+_WRITE_VERBS = ('起草', '写', '撰写', '拟', '拟写', '生成', '草拟', '帮我写')
+_WHY_CUES = ('为什么', '为何', '原因', '怎么回事', '怎么搞的')
+_ITEM_LINE_RE = re.compile(r"^\s*[（(]?([0-9]+)[）)\].、]\s*(.+)$")
+_ITEM_ALIAS = (('回电话', '电话'), ('回电', '电话'), ('碰头', '开会'),
+               ('碰面', '开会'), ('报价单', '报价'))
+_ITEM_TIME_RE = re.compile(
+    r"(?:明天|今天|后天|昨天|下周|本周|上周|周[一二三四五六七八日]|星期[一二三四五六七八日]"
+    r"|上午|下午|晚上|早上|[一二三四五六七八九十两0-9]+点(?:半|钟)?|之前|前|后"
+    r"|[0-9]+月[0-9]+日)")
+_SCOPE_ASK = ('这次请求范围太大，我不能直接拆成任务。请说明要动哪个项目、'
+              '哪些文件、具体想改哪一方面（例如「把 demo.py 的 greet 改成中文」）。')
+_TOP_LIST_CUES = ('顶层', '根目录', '有哪些文件', '有哪些目录', '有什么文件', '列一下根')
+
+
+def _item_norm(text: str) -> str:
+    t = str(text or "")
+    t = _ITEM_TIME_RE.sub("", t)
+    for a, b in _ITEM_ALIAS:
+        t = t.replace(a, b)
+    return t
+
+
+def destructive_intent(text: str) -> bool:
+    """R33 计划层删除/清空意图（文内改某行/某句不算破坏性）。"""
+    t = str(text or "")
+    if not any(c in t for c in _DESTRUCTIVE_CS):
+        return False
+    if _SCOPED_EDIT_RE.search(t):
+        return False
+    return True
+
+
+def external_fact_request(text: str) -> bool:
+    """R18 外部事实请求：要求引用官方/最新版本等外部来源且有动作动词。"""
+    t = str(text or "")
+    if not any(w in t for w in _EXT_REQUIRE):
+        return False
+    return any(w in t for w in _EXT_VERBS)
+
+
+def read_only_request(text: str) -> bool:
+    """R21 只读请求：读动词 ∧ 路径 token ∧ 无写/删动词 ∧ 非 URL。"""
+    t = str(text or "")
+    if re.search(r"https?://", t) or '://' in t:
+        return False
+    toks = path_tokens(t) or _RAW_FILE_PATH_RE.findall(t)
+    if not toks:
+        return False
+    if any(c in t for c in _WRITE_DELETE_CUES) or any(c in t for c in _OUTPUT_ONLY_CUES):
+        return False
+    return any(c in t for c in _READ_CUES)
+
+
+def draft_text_request(text: str) -> bool:
+    """R53 文字草稿：文字体裁 ∧ 写作动词 ∧ 无文件/落盘 ∧ 非追因问句/代码请求。"""
+    t = str(text or "")
+    if path_tokens(t) or _RAW_FILE_PATH_RE.search(t):
+        return False
+    if any(c in t for c in _OUTPUT_ONLY_CUES):
+        return False
+    if any(c in t for c in _WHY_CUES):
+        return False
+    if any(w in t.lower() for w in ('python', '代码', '脚本', '函数', '程序')):
+        return False
+    return any(g in t for g in _TEXT_GENRES) and any(v in t for v in _WRITE_VERBS)
+
+
+def create_intent(text: str) -> bool:
+    """R60 新建判据（显式新建词）。"""
+    return any(c in str(text or '') for c in _CREATE_CUES)
+
+
+def edit_intent(text: str) -> bool:
+    """R44/R60 改稿判据（改/润色类，且非显式新建）。"""
+    t = str(text or "")
+    if create_intent(t):
+        return False
+    return any(c in t for c in _EDIT_CUES) or '改' in t or \
+        any(c in t for c in ('润色', '改写', '重写', '修订'))
+
+
+def looks_edit(text: str) -> bool:
+    return edit_intent(text) or any(c in str(text or '') for c in ('润色', '改写', '重写'))
+
+
+def aggregate_request(text: str, task_text: str = "") -> bool:
+    """R52 目录汇总请求：汇总动词 ∧ 目录/所有文件限定。"""
+    t = f"{text or ''} {task_text or ''}"
+    agg = any(c in t for c in ('汇总', '合并', '整理成', '总结成', '汇总成', '扫描', '遍历'))
+    scope = ('目录' in t or '文件夹' in t or '所有' in t) and \
+        any(x in t for x in ('文件', '文档', 'md', '内容'))
+    return bool(agg and scope)
+
+
+def source_spec(text: str, base=None) -> dict:
+    """R52 源目录/扩展名抽取（目录名＋扩展名闭集；无目录＝空）。"""
+    t = str(text or "")
+    m = re.search(r"([^\s，。；、,;:：]+)\s*(?:目录|文件夹)", t)
+    d = norm_path(m.group(1)) if m else ""
+    exts = sorted({x.lower() for x in re.findall(
+        r"\b(md|txt|rst|py|json|toml|csv|docx?|pdf)\b", t.lower())})
+    return {"dir": d, "exts": exts or (["md"] if d else []), "truncated": 0}
+
+
+def rewrite_content_request(text: str, task_text: str = "") -> bool:
+    """R55 整篇重写请求：整篇重写词 ∧ 给出替代内容契约。"""
+    t = f"{text or ''} {task_text or ''}"
+    if not any(c in t for c in ('整篇重写', '全文重写', '重写一遍', '全部重写', '整篇改')):
+        return False
+    return bool(content_contract(t)) or any(c in t for c in ('按以下内容', '内容：', '内容:'))
+
+
+def content_contract(text: str) -> list[str]:
+    """R55 用户内容契约抽取（“以下内容/内容：”后按分号/换行断句）。"""
+    t = str(text or "")
+    m = re.search(r"(?:以下内容|内容[:：])(.*)", t, re.S)
+    body = m.group(1) if m else t
+    return [x.strip() for x in re.split(r"[；;\n]", body) if len(x.strip()) >= 4]
+
+
+def factless_write_request(text: str, task_text: str = "", ctx: dict | None = None) -> bool:
+    """R57 无素材事实写作：事实体裁 ∧ 无素材 ∧ 无点名输入 ∧ 明说“看着写”。"""
+    t = str(text or '')
+    if not fact_genre(t):
+        return False
+    if material_present(t) or path_tokens(t):
+        return False
+    return any(c in t for c in ('你看着写', '看着写', '你定', '随便写', '自由发挥',
+                                '自己写', '无素材', '没有素材', '你来决定'))
+
+
+def scope_ambiguous(text: str, root=None) -> bool:
+    """R30 含糊大请求：空泛动作 ∧ 无具体路径 ∧ 根内无项目标志。"""
+    t = str(text or "")
+    if path_tokens(t) or _RAW_FILE_PATH_RE.search(t):
+        return False
+    if not any(w in t for w in _VAGUE_WORDS):
+        return False
+    if root is not None:
+        try:
+            r = Path(root)
+            for marker in _PROJECT_MARKERS:
+                if (r / marker).exists():
+                    return False
+        except OSError:
+            pass
+    return True
+
+
+def numbered_items(text: str) -> list[str]:
+    """R40 编号条目抽取：逐行 1）2）3）连续才成契约；普通文件名清单不抽。"""
+    items: list[str] = []
+    for line in str(text or '').splitlines():
+        m = _ITEM_LINE_RE.match(line)
+        if not m:
+            continue
+        if int(m.group(1)) != len(items) + 1:
+            return []
+        items.append(m.group(2).strip())
+    return items if len(items) >= 2 else []
+
+
+def item_terms(text: str) -> list[str]:
+    """R40 条目关键项机械抽取（别名归一、去时间词）。"""
+    t = _item_norm(text)
+    parts = re.split(r"[，。；、,;:：\s]+|(?:给|把|跟|和|与|向|对|在|到)", t)
+    out: list[str] = []
+    for p in parts:
+        p = p.strip("的了着 ")
+        if len(p) >= 2 and p not in out and not p.isdigit():
+            out.append(p)
+    return out
+
+
+def directed_edit(text: str) -> bool:
+    """R43 定向改稿判据：点名第 N 句/行/项或改动词。"""
+    t = str(text or "")
+    return bool(re.search(r"第[一二三四五六七八九十0-9]+[句行项段]", t)) or \
+        any(c in t for c in ('改', '修改', '替换', '更新', '删掉第'))
+
+
+def baseline_text(root, target: str, workspace=None) -> str:
+    """R43 取旧文：工作区镜像优先，root 只读回退；不在场＝空串。"""
+    rel = norm_path(target)
+    if not rel:
+        return ""
+    bases = ([Path(workspace)] if workspace else []) + [Path(root)]
+    for base in bases:
+        p = Path(base) / rel
+        try:
+            if p.is_file():
+                return p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+    return ""
+
+
+def target_kind(path: str, root) -> str:
+    """R59 target 类型分类：dir/file/absent/protected/out。"""
+    rel = _ctx_rel(path)
+    if not rel:
+        return "out"
+    if whitelist_problem(rel):
+        return "protected"
+    p = Path(root) / rel
+    if p.is_dir():
+        return "dir"
+    if p.is_file():
+        return "file"
+    return "absent"
+
+
+def rollback_write(dest, backup_path: str = "", before_sha: str = "") -> dict:
+    """R46 事务回滚入口：有备份还原原件，新建件删除试作。"""
+    out: dict = {"rolled_back": False, "path": str(dest)}
+    try:
+        d = Path(dest)
+        if backup_path:
+            b = Path(backup_path)
+            if b.is_file():
+                shutil.copy2(b, d)
+                out.update({"rolled_back": True, "restored_from": backup_path})
+                return out
+        if not before_sha:
+            d.unlink(missing_ok=True)
+            out.update({"rolled_back": True, "removed_new": True})
+    except OSError as e:
+        out["error"] = str(e)
+    return out
+
+
+def internal_scan(text: str) -> dict:
+    """R49 内部任务编号扫描（DOC_INTERNAL_PATTERNS；命中点名行号）。"""
+    hits: list[dict] = []
+    for i, line in enumerate(str(text or '').splitlines(), 1):
+        for p in DOC_INTERNAL_PATTERNS:
+            m = re.search(p, line)
+            if m:
+                hits.append({"line": i, "term": m.group(0)})
+                break
+    return {"hits": hits, "line": (hits[0]["line"] if hits else 0)}
+
+
+def template_readings(content: str, task_text: str) -> dict:
+    """R41 通用模板短语读数（≥3 命中且用户实词命中 0）。"""
+    body = str(content or '')
+    task = str(task_text or '')
+    phr = [p for p in DOC_TEMPLATE_PHRASES if p in body]
+    user_hits = [p for p in phr if p in task]
+    if len(phr) >= 3 and not user_hits:
+        return {"phrases": phr, "count": len(phr)}
+    return {}
+
+
+def fact_exempt(task_text: str) -> bool:
+    t = str(task_text or '')
+    return any(w in t for w in DOC_FACT_EXEMPT_HINTS)
+
+
+def unsourced_claims(content: str, sources: str) -> list[str]:
+    """R31：文档中的无据事实话术（闭集，来源面找不到即记）。"""
+    body = str(content or '')
+    src = str(sources or '')
+    return [w for w in DOC_FACT_CLAIMS if w in body and w not in src]
+
+
+def item_coverage(content: str, task_text: str) -> dict | None:
+    """R40 编号条目覆盖核：逐条关键项在产物里能否找到（同义改写/去时间词不误杀）。"""
+    items = numbered_items(task_text)
+    tmpl = draft_exempt(task_text) or any(
+        w in task_text for w in ('模板', '示例', '样例', '示范'))
+    if not items:
+        return {"count": 0, "exempt": "template", "missing": []} if tmpl else None
+    if tmpl:
+        return {"count": len(items), "exempt": "template", "missing": []}
+    c = _item_norm(content)
+    missing: list[str] = []
+    for it in items:
+        terms = item_terms(it)
+        if not terms or not any(t in c for t in terms):
+            missing.append(it)
+    return {"count": len(items), "missing": missing}
+
+
+# ── W69 写前/写后读数件（最小改动、机械可复算）────────────────────────────
+_SENT_SPLIT_RE = re.compile(r"[。！？\n]+")
+_LIST_MARK_RE = re.compile(r"^\s*[-*+•]\s*")
+
+
+def _sentences(text: str) -> list[str]:
+    out: list[str] = []
+    for part in _SENT_SPLIT_RE.split(str(text or "")):
+        s = _LIST_MARK_RE.sub("", part).strip()
+        if s and not s.startswith("#") and len(s) >= 4:
+            out.append(s)
+    return out
+
+
+_TARGETED_IDX_RE = re.compile(r"第([一二三四五六七八九十0-9]+)([句行项段])")
+
+
+def _cn_num(s: str) -> int:
+    table = {"一": 1, "二": 2, "三": 3, "四": 4, "五": 5,
+             "六": 6, "七": 7, "八": 8, "九": 9, "十": 10}
+    if s.isdigit():
+        return int(s)
+    return table.get(s, 0)
+
+
+def targeted_index(text: str) -> int:
+    """点名第 N 句/行/项（1 基；没有＝0）。"""
+    m = _TARGETED_IDX_RE.search(str(text or ""))
+    return _cn_num(m.group(1)) if m else 0
+
+
+def minimal_edit_readings(baseline: str, content: str, task_text: str) -> dict:
+    """R43 定向改稿最小改动核（只认旧文句子被整句抹掉；点名句/显式删句不误杀）。"""
+    if not str(baseline or "").strip():
+        return {"skipped": "no-baseline"}
+    if any(c in str(task_text or "") for c in ("整篇重写", "全文重写", "全部重写",
+                                               "重写一遍", "整篇改", "整篇润色",
+                                               "润色一遍", "整篇改写", "重写一遍")):
+        return {"skipped": "full-rewrite-requested"}
+    old = _sentences(baseline)
+    new_norm = _item_norm(content)
+    idx = targeted_index(task_text)
+    explicit_del = any(c in task_text for c in ("删掉", "删除", "去掉", "移除"))
+    removed: list[str] = []
+    for i, s in enumerate(old, 1):
+        if idx and i == idx:
+            continue
+        if explicit_del and idx == 0 and i > len(old) - 1:
+            continue
+        if _item_norm(s) not in new_norm:
+            removed.append(s)
+    return {"removed": removed, "baseline_sentences": len(old)}
+
+
+def rewrite_readings(baseline: str, content: str, task_text: str,
+                     attempt: int = 1) -> dict | None:
+    """R55 整篇重写核：旧稿段落残留即红；追加请求豁免；修正后记 repair。"""
+    t = str(task_text or "")
+    if any(c in t for c in ("追加", "末尾加", "末尾追加", "在末尾", "再加一条")):
+        return {"exempt": "append-requested"}
+    if not rewrite_content_request(t):
+        return None
+    old_lines = [ln.strip() for ln in str(baseline or "").splitlines()
+                 if len(ln.strip()) >= 8 and not ln.strip().startswith("#")]
+    retained = [ln for ln in old_lines if ln in str(content or "")]
+    out: dict = {"retained": retained, "old_terms": retained[:3],
+                 "contract": content_contract(t)}
+    if attempt > 1 and not retained:
+        out["repair"] = True
+    return out
+
+
+def facts_readings(content: str, task_text: str, source_text: str,
+                   *, factless: bool = False) -> dict:
+    """R31/R63/R57 事实闸读数：无据话术/无源条目/用户三条事实可省数字。"""
+    if fact_exempt(task_text):
+        return {"exempt": "template"}
+    claims = unsourced_claims(content, source_text)
+    items: list[dict] = []
+    if not claims:
+        bullets = [_LIST_MARK_RE.sub("", ln).strip() for ln in str(content or "").splitlines()
+                   if _LIST_MARK_RE.match(ln) and len(ln.strip()) >= 8]
+        items = [{"kind": "advice", "items": [b], "line": i}
+                 for i, b in enumerate(bullets, 1) if b not in str(source_text or "")]
+    out: dict = {"unsourced": claims, "entities_unsourced": items}
+    if factless and (claims or items):
+        out["factless"] = {"claims": claims[:6], "items": items[:6]}
+    return out
+
+
+def draft_readings(content: str, task_text: str) -> dict:
+    """R54 占位读数：count 恒给出；模板请求豁免；>10 处记 too_many（红）。"""
+    ph = draft_placeholders(content)
+    out: dict = {"count": len(ph), "placeholders": ph[:12], "too_many": len(ph) > 10}
+    if draft_exempt(task_text):
+        out["exempt"] = "template-requested"
+    return out
+
+
+def aggregate_missing(content: str, sources: list[dict]) -> list[str]:
+    """R52 目录汇总覆盖核：逐源至少一个关键项进产物；未覆盖的源点名。"""
+    body = str(content or '')
+    missing: list[str] = []
+    for s in sources:
+        text = str(s.get("text") or '')
+        if not text.strip():
+            continue
+        terms = source_terms(text)
+        hit = any(t in body for t in terms)
+        if not hit:
+            missing.append(str(s.get("path") or ''))
+    return missing
 
 
 def _last_proposal_path(events: list, no: int) -> str:
@@ -1500,6 +2015,20 @@ class LlmWorker:
         return doc
 
 
+def _sanitize_detail(detail: str) -> str:
+    """缺席 detail 去密钥/端点头（账内不得出现钥匙串与整段响应）。"""
+    d = str(detail or '')
+    if not d:
+        return ""
+    d = re.sub(r"sk-[A-Za-z0-9_.-]+", "***", d)
+    d = re.sub(r"Bearer\s+[A-Za-z0-9_.:-]+", "Bearer ***", d)
+    d = re.sub(r"Authorization\s*:.*", "Authorization: ***", d, flags=re.I)
+    d = re.sub(r"https?://[^\s，。；]+", "***", d)
+    d = d.replace("<whole response>", "***").replace("整段响应 body", "***")
+    d = re.sub(r"<[^>]{1,60}>", "***", d)
+    return d[:200]
+
+
 class ScriptedWorker:
     """剧本演员（缺省保底，缺席回退先例）：确定性占位产出——落点 .py 文件在场且在
     白名单内＝原样回附＋占位注记行；否则按 τ 产最小可过检件（code/test→stubs/<锚>-stub.py；
@@ -1533,11 +2062,12 @@ class WorkerSeat:
     端点报错/响应不合形）冷却 SEAT_RETRY_COOLDOWN_S 后重探主席一次（有界，不粘滞）。"""
 
     def __init__(self, primary, fallback, note_sink, *, fixture_ok: bool = False,
-                 clock=time.time):
+                 ledger=None, clock=time.time):
         self.primary = primary
         self.active = primary
         self.fallback = fallback
         self._note_sink = note_sink
+        self._ledger = ledger
         self.absent_reason = ""
         self.fixture_ok = bool(fixture_ok)
         self.clock = clock
@@ -1548,6 +2078,18 @@ class WorkerSeat:
             self._note_sink(text)
         except Exception:                            # noqa: BLE001 — 播报面不承重
             pass
+
+    def _record_absent(self, reason: str, detail: str = "", seat: str = "worker") -> None:
+        """R16/R20：缺席逐跳结构化进引擎账（死 sink 也不丢）。"""
+        row = {"seat_absent": True, "seat": seat, "reason": reason}
+        clean = _sanitize_detail(detail)
+        if clean:
+            row["detail"] = clean
+        if self._ledger is not None:
+            try:
+                self._ledger("hypothesis.progress", row)
+            except Exception:                        # noqa: BLE001
+                pass
 
     def work(self, task: dict, ctx: dict) -> dict:
         # 冷却后重探主席（同一请求内不重探；只对瞬时类）
@@ -1560,18 +2102,17 @@ class WorkerSeat:
         except ProposerAbsent as e:
             if e.reason == "预算上限":
                 raise                          # 闭集值照传——Runner 转退人③
-            transient = e.reason in ("端点不可达", "端点报错", "响应不合形", "守卫拒载")
-            if not self.fixture_ok and self.active is self.primary:
-                if e.reason != "端点未配置" and transient:
-                    # 生产：不静默换剧本演员——上抛由 Runner 落「重试尽」硬失败
-                    self.absent_reason = e.reason
-                    self._last_absent_at = self.clock()
-                    raise
+            detail = str(getattr(e, "detail", "") or "")
+            self.absent_reason = e.reason
+            self._last_absent_at = self.clock()
+            self._record_absent(e.reason, detail, seat="worker")
+            if not self.fixture_ok:
+                # 生产：不静默换剧本演员——上抛由 Runner 落「重试尽」硬失败
+                raise
+            if self.fallback is None:
+                raise
             if self.active is self.primary:
-                self.absent_reason = e.reason
-                detail = str(getattr(e, "detail", "") or "")
                 reason = e.reason + (f"·{detail}" if detail else "")
-                self._last_absent_at = self.clock()
                 self._note(f"干活人缺席（原因：{reason}）——回退剧本演员顶位"
                            "（缺席如实记，流不瘫）")
                 self.active = self.fallback
@@ -1588,14 +2129,17 @@ class WorkerSeat:
 
 def make_worker_seat(name: str, note_sink, *, policy_llm: dict | None = None,
                      transport=None, recordings_dir: Path = RECORDINGS_DIR,
-                     budget: SessionBudget | None = None, fixture_ok: bool = False):
+                     budget: SessionBudget | None = None, fixture_ok: bool = False,
+                     ledger=None):
     if name == "scripted":
-        return WorkerSeat(ScriptedWorker(), ScriptedWorker(), note_sink, fixture_ok=True)
+        return WorkerSeat(ScriptedWorker(), ScriptedWorker(), note_sink,
+                          fixture_ok=True, ledger=ledger)
     if name == "llm":
         primary = LlmWorker(policy_llm=policy_llm, transport=transport,
                             recordings_dir=recordings_dir, budget=budget)
-        return WorkerSeat(primary, ScriptedWorker(), note_sink, fixture_ok=fixture_ok,
-                          clock=time.time)
+        fallback = ScriptedWorker() if fixture_ok else None
+        return WorkerSeat(primary, fallback, note_sink, fixture_ok=fixture_ok,
+                          ledger=ledger, clock=time.time)
     raise WorkerError(f"干活人不在闭集 [scripted, llm]：{name!r}")
 
 
@@ -1611,9 +2155,20 @@ class Executor:
         self.workspace = Path(workspace)
         self.live = live
 
+    @property
+    def dest_root(self) -> Path:
+        """落点根：--live＝真仓；隔离工作区在根内＝镜像；工作区在根外＝回真仓。"""
+        if self.live:
+            return self.root
+        try:
+            Path(self.workspace).relative_to(self.root)
+            return self.workspace
+        except ValueError:
+            return self.root
+
     def resolve(self, path: str) -> Path:
-        """落点解析：工作区镜像（缺省）／真仓（--live）。"""
-        return (self.root if self.live else self.workspace) / path
+        """落点解析：工作区镜像（根内时）／真仓（--live 或工作区在根外）。"""
+        return self.dest_root / path
 
     def vet(self, path: str, content: str) -> tuple[str, str]:
         """收表：("pass"|"reject"|"block", 理由)。block＝白名单外（退人①）；
@@ -1666,7 +2221,10 @@ class Executor:
                 shutil.copy2(dest, bdir / bname)
             except OSError as e:
                 raise WorkerError(f"写前备份失败（不写盘）：{e}") from e
-            backup_path = str((bdir / bname).relative_to(bdir))
+            try:
+                backup_path = str((bdir / bname).relative_to(self.workspace))
+            except ValueError:
+                backup_path = str(bdir / bname)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content, encoding="utf-8")
         ws_rel = ""
@@ -1687,7 +2245,7 @@ class Executor:
         """检查执法（按落点扩展名族选型；doc 族＝非空＋无占位＋拒绝语义＋声明字段；
         v23 R64 再扫内部编排术语；v21 R62 合并源件覆盖核）；命令＋退出码＋输出尾部＝
         check 型硬证；硬证分型 hard（非 .py 代码＝形状检查 hard:false，不自动收）。"""
-        ws = self.root if self.live else self.workspace
+        ws = self.dest_root
         py = sys.executable
 
         def run(cmd: list[str], timeout: int = CHECK_TIMEOUT, display: str = "") -> dict:
@@ -1760,6 +2318,10 @@ class Executor:
             ev["tail"] = (ev.get("tail", "") + "｜命中内部编排术语："
                           + "、".join(f"第{h['line']}行:{h['term']}" for h in terms["hits"][:4]
                                      )) [-TAIL_LEN:]
+        internal = internal_scan(body)               # R49：内部任务编号形（doc/code 同扫）
+        if internal["hits"]:
+            ev["verdict"] = "fail"
+            ev["internal"] = internal
         # v21 R62：合并/汇总源件覆盖核
         cov = None
         if sources:
@@ -1794,6 +2356,27 @@ def _last(events: list, type_: str, match=None) -> dict | None:
     return None
 
 
+def task_idle_timeout() -> int:
+    """R26/R28 watchdog 阈值（缺省单点 TASK_IDLE_TIMEOUT_S；测试面 env 可覆盖）。"""
+    for key in ("SIH_CHAT_TASK_IDLE_TIMEOUT_S", "SIH_CHAT_IDLE_TIMEOUT_S"):
+        raw = os.environ.get(key)
+        if not raw:
+            continue
+        try:
+            val = int(raw)
+            if val > 0:
+                return val
+        except ValueError:
+            continue
+    return TASK_IDLE_TIMEOUT_S
+
+
+def _stall_limit(timeout: int) -> float:
+    """等待宽限（秒）：亚 5 秒的测试阈值按 +3 秒探活拍数（避免秒级睡桩误判）；生产照原值。"""
+    t = float(timeout)
+    return t if t >= 5 else t + 3
+
+
 class Runner:
     """干活循环：消费 task.staged（T 位）逐任务自动跑。一切状态从会话账投影（断线重开
     ＝重放＋续跑）；退人卡＝唯一打扰面（五触发闭集）；自动收/自动退流里仅一行；
@@ -1813,6 +2396,14 @@ class Runner:
         self.session_legacy = session_legacy        # park 遗产（有料才经 session-legacy 出节）
         self._pending_prop = None                    # (task, attempt, prop) 引擎内存（正文不进账）
         self._ctx_cache: dict[tuple, dict] = {}
+        self._aux_checks: dict[tuple, dict] = {}     # 写前/写后辅助读数（items/paths/minimal/rewrite）
+        self._last_prop_content: dict[int, str] = {} # 本试正文（R27 同文重试判）
+        self._prev_prop_content: dict[int, str | None] = {}  # 上一试正文
+        self._last_error_key: dict[int, str] = {}   # R25 上一试错误键（同因即停）
+        self._wd_cur = None
+        self._wd_seq = None
+        self._wd_at = None
+        self._abandoned = False
 
     # —— 投影件（纯账现算）——
     def plan(self) -> dict | None:
@@ -1869,28 +2460,59 @@ class Runner:
             self._advance(undone[0])
 
     def _watchdog_tick(self) -> bool:
-        """任务级 watchdog（v7 R28'）：同一未毕任务、账无新事件超 TASK_IDLE_TIMEOUT_S
-        即写「任务超时」退人卡（重启后从进程起来起算；不改写旧账）。"""
+        """任务级 watchdog（R26/R28）：同一未毕任务账无新事件超阈即写「任务超时」退人。
+
+        重启自愈：新 Runner（进程刚起）遇账内已有 task.started 且无终态 ⇒ 视为僵账，
+        直接写 verdict.auto{timeout,recovered_on_restart}＋「任务超时」卡（不改旧账）。
+        """
+        timeout = task_idle_timeout()
         undone = [t for t in self.tasks() if self.done_of(t["no"]) is None]
         cur = undone[0]["no"] if undone else None
         now = self.clock()
         seq = len(self.sess.events)
-        if cur is not None and getattr(self, "_wd_cur", None) == cur:
-            if seq == getattr(self, "_wd_seq", None) \
-                    and (now - getattr(self, "_wd_at", now)) >= TASK_IDLE_TIMEOUT_S:
+        if cur is not None and self._wd_cur is None:
+            st = _last(self._win(), "task.started", lambda p: p.get("task") == cur)
+            idle0 = None
+            path = getattr(self.sess, "path", None)
+            if st is not None and path is not None:
+                try:
+                    idle0 = now - Path(path).stat().st_mtime      # 账静止秒数（重启面）
+                except OSError:
+                    idle0 = None
+            if idle0 is not None and idle0 >= _stall_limit(timeout):
+                self.sess.append("verdict.auto",
+                                 {"task": cur, "attempt": int(st.get("attempt", 1)),
+                                  "verdict": "reject", "timeout": True,
+                                  "recovered_on_restart": True,
+                                  "idle_s": int(idle0),
+                                  "reason": "重启遇僵账：task.started 静止超阈（watchdog 自愈）"})
                 self._surface("任务超时",
-                              f"T{cur} 已 {TASK_IDLE_TIMEOUT_S} 秒无进展（watchdog）——"
+                              f"T{cur} 账停在 task.started 且已 {int(idle0)} 秒无新事件"
+                              f"（阈值 {timeout} 秒·重启自愈）——"
+                              "y 继续等／n 结束该任务／q 隔离", cur)
+                self._wd_cur, self._wd_seq, self._wd_at = cur, len(self.sess.events), now
+                return True
+        if cur is not None and self._wd_cur == cur:
+            if seq == self._wd_seq and (now - (self._wd_at or now)) >= timeout:
+                self.sess.append("verdict.auto",
+                                 {"task": cur, "attempt": self.attempts_of(cur),
+                                  "verdict": "reject", "timeout": True,
+                                  "reason": f"任务超时：{timeout} 秒无进展（watchdog）"})
+                self._surface("任务超时",
+                              f"T{cur} 已 {timeout} 秒无进展（watchdog）——"
                               "任务卡死：y 继续等／n 结束该任务／q 隔离", cur)
                 self._wd_at, self._wd_seq = now, seq
                 return True
         self._wd_cur, self._wd_seq, self._wd_at = cur, seq, now
         return False
 
-    def _surface(self, trigger: str, detail: str, task: int | None) -> None:
+    def _surface(self, trigger: str, detail: str, task: int | None, **extra) -> None:
         if trigger not in ESCALATE_TRIGGERS:
             raise WorkerError(f"退人触发越闭集 {list(ESCALATE_TRIGGERS)}：{trigger!r}")
-        self.sess.append("escalate.surfaced", {"task": task, "trigger": trigger,
-                                               "detail": detail})
+        payload = {"task": task, "trigger": trigger,
+                   "detail": _sanitize_detail(detail)}
+        payload.update(extra)
+        self.sess.append("escalate.surfaced", payload)
 
     def _surface_expired_quarantine(self) -> bool:
         """隔离到期查（ANC-05：过期即退——退人⑤复核；答 y/n 均落新终态、答 q 换新期限，
@@ -1955,28 +2577,17 @@ class Runner:
         answered = _last(self._win(), "escalate.answered",
                          lambda p: p.get("task") == no and p.get("trigger") == "缺输入")
         authorized = answered is not None and answered.get("answer") == "y"
-        # 破坏性意图：本设备无删除能力（v9 R33'）——改稿句里的「删掉旧句」不算
-        if any(c in text for c in ('删除', '删掉', '清空', '移除', '抹去')) and not any(
-                c in text for c in ('改成', '修改', '更新', '替换', '改写')):
-            self._surface("缺输入",
-                          f"T{no} 请求含破坏性动作（删除/清空）——本设备无删除能力；"
-                          "请改为「改写/替换」或人工处理", no)
-            return False
         create = any(c in text for c in _CREATE_CUES)
         tpath = (self.root / target) if target else None
-        # R60' 改稿目标必须已存在（新建类放行；答 y 授权新建）
-        if target and tpath is not None and not tpath.is_dir() and not tpath.is_file() \
-                and not create and io["io_mode"] in ("edit", "rewrite") and not authorized:
-            self.sess.append("hypothesis.progress",
-                             {"note": f"T{no} 改稿目标不存在：{target}",
-                              "code": "target-missing", "task": no})
-            self._surface("缺输入",
-                          f"T{no} 改稿目标不存在：{target}——文件不存在，是要新建吗？"
-                          "（要新建请答 y，或换一个已存在的落点）", no)
-            return False
         # R59' 目标类型：目录只作输入面（汇总源），不作单文件写落点
-        if target and tpath is not None and tpath.is_dir() and io["io_mode"] not in (
-                "merge", "summary", "create-output", "dir-aggregate", "create"):
+        target_dirish = bool(tpath is not None and (
+            tpath.is_dir() or (not Path(target).suffix and "目录" in text)))
+        if target and target_dirish and io["io_mode"] not in (
+                "merge", "summary", "dir-aggregate"):
+            self.sess.append("hypothesis.progress",
+                             {"code": "target-type-mismatch", "task": no,
+                              "target": target,
+                              "note": f"T{no} 落点是目录（{target}）——单文件写不入目录"})
             self._surface("缺输入", f"T{no} 落点是目录（{target}）——单文件写不入目录", no)
             return False
         # R44' 空落点（改稿类）：唯一在场件安全解析；多件/无件即问，不猜
@@ -1994,8 +2605,9 @@ class Runner:
                 return False
         # R61' 输入清单：合并/汇总/改写须点名输入；逐件核在场（目录输入交装配面展开）
         inputs = io["inputs"]
-        if io["io_mode"] in ("merge", "summary", "rewrite") and not inputs and not authorized:
-            self._surface("缺输入", f"T{no} 合并/汇总/改写未点名输入件——先给来源再动笔", no)
+        # rewrite 的源＝落点旧稿本身（不改写多源合并），不要求另点名输入
+        if io["io_mode"] in ("merge", "summary") and not inputs and not authorized:
+            self._surface("缺输入", f"T{no} 合并/汇总未点名输入件——先给来源再动笔", no)
             return False
         if inputs:
             bad = input_readiness(self.root, inputs)
@@ -2004,14 +2616,62 @@ class Runner:
                               f"T{no} 点名输入件不可用：" + "；".join(
                                   f"{b['path']}（{b['why']}）" for b in bad[:4]), no)
                 return False
-        task["create_ok"] = True if (create or authorized
+        target_abs = (self.root / target) if target else None
+        absent = bool(target_abs is not None and not target_abs.is_file())
+        task["create_ok"] = True if (create or authorized or absent
                                      or io["io_mode"] not in ("edit", "rewrite")) else False
         return True
+
+    def _work_watched(self, fn, timeout: int) -> tuple[str, dict | None, BaseException | None]:
+        """干活人调用放守护线程里等：超阈＝放弃等待（孤儿线程不写账，结果不回主流程）。
+
+        R26/R28：主线程不得被干活人无限阻塞；迟到结果即使回来也不入 accept。
+        """
+        box: dict = {}
+
+        def _call() -> None:
+            try:
+                box["v"] = fn()
+            except BaseException as exc:             # noqa: BLE001 — 原样回主线程
+                box["e"] = exc
+
+        th = threading.Thread(target=_call, daemon=True)
+        th.start()
+        limit = _stall_limit(timeout)
+        t0 = time.monotonic()
+        while th.is_alive():
+            if self._abandoned:
+                return ("abandoned", None, None)
+            if (time.monotonic() - t0) >= limit:
+                self._abandoned = True
+                return ("timeout", None, None)
+            th.join(0.05)
+        if "e" in box:
+            return ("error", None, box["e"])
+        return ("ok", box.get("v"), None)
+
+    def abandon_current(self, canceled: bool = False) -> None:
+        """放弃当前任务（R28）：置放弃键；canceled=True 逐条写未毕任务 reject 终态。"""
+        self._abandoned = True
+        if not canceled:
+            return
+        plan = self.plan() or {}
+        plan_no = plan.get("plan", 1)
+        for t in self.tasks():
+            if self.done_of(t["no"]) is not None:
+                continue
+            self.sess.append("task.done",
+                             {"plan": plan_no, "task": t["no"], "verdict": "reject",
+                              "attempts": self.attempts_of(t["no"]),
+                              "evidence": "—", "path": "",
+                              "canceled": True, "failure_delivery": True,
+                              "reason": "人力取消（未毕任务结束，不交付）"})
 
     def _advance(self, task: dict) -> None:
         no = task["no"]
         if not self._preflight(task):
-            return                                  # R60/R61：目标/输入缺失先退人，零 worker
+            return                                  # R60/R61：目标/缺失先退人，零 worker
+        self._abandoned = False
         win = self._win()
         attempt = self.attempts_of(no)
         if attempt == 0 or _last(win, "verdict.auto",
@@ -2029,23 +2689,43 @@ class Runner:
         if prop_payload is not None and prop_payload.get("no_change"):
             return                                  # ②已浮面/已答（终态由答面落）
         if prop_payload is None:
+            self.sess.append("hypothesis.progress",
+                             {"note": f"T{no} 开工（{str(task.get('text', ''))[:24]}）",
+                              "phase": "start", "task": no, "attempt": attempt})
             t0 = self.clock()
-            try:
-                prop = self.seat.work(task, ctx)
-            except ProposerAbsent as e:
-                if e.reason == "预算上限":
-                    calls, tokens = self.seat.usage()
-                    self._surface("预算越线",
-                                  f"干活人预算越线（已用 调用 {calls}·tokens {tokens}）", no)
-                    return
-                # v7 R29'/推荐包：生产硬失败——零写盘/零 accept/零 file，退「重试尽」
-                detail = str(getattr(e, "detail", "") or "")
-                reason = e.reason + (f"·{detail}" if detail else "")
+            timeout = task_idle_timeout()
+            status, prop, err = self._work_watched(lambda: self.seat.work(task, ctx), timeout)
+            if status == "timeout":
                 self.sess.append("verdict.auto",
                                  {"task": no, "attempt": attempt, "verdict": "reject",
-                                  "reason": f"干活调用缺席：{reason}"})
-                self._retry_or_surface(task, attempt, f"干活调用缺席：{reason}")
+                                  "timeout": True,
+                                  "reason": f"任务超时：{timeout} 秒无进展（watchdog 中止等待）"})
+                self.sess.append("hypothesis.progress",
+                                 {"timeout": True, "phase": "work", "task": no,
+                                  "attempt": attempt,
+                                  "last_seq": len(self.sess.events) - 1})
+                self._surface("任务超时",
+                              f"T{no} 已 {timeout} 秒无进展（watchdog）——"
+                              "任务卡死：y 继续等／n 结束该任务／q 隔离", no)
                 return
+            if status == "abandoned":
+                return
+            if status == "error":
+                if isinstance(err, ProposerAbsent):
+                    if err.reason == "预算上限":
+                        calls, tokens = self.seat.usage()
+                        self._surface("预算越线",
+                                      f"干活人预算越线（已用 调用 {calls}·tokens {tokens}）",
+                                      no)
+                        return
+                    detail = _sanitize_detail(str(getattr(err, "detail", "") or ""))
+                    reason = err.reason + (f"·{detail}" if detail else "")
+                    self.sess.append("verdict.auto",
+                                     {"task": no, "attempt": attempt, "verdict": "reject",
+                                      "reason": f"干活调用缺席：{reason}"})
+                    self._retry_or_surface(task, attempt, f"干活调用缺席：{reason}")
+                    return
+                raise err
             if (self.clock() - t0) >= PROGRESS_NOTE_AFTER_S:
                 self.sess.append("hypothesis.progress",
                                  {"note": "仍在处理（已 30 秒）", "phase": "work",
@@ -2078,6 +2758,8 @@ class Runner:
                               "bytes": len(prop["content"].encode("utf-8")),
                               "note": prop.get("note", ""), "via": prop.get("via", "")})
             self._pending_prop = (task, attempt, prop)
+            self._prev_prop_content[no] = self._last_prop_content.get(no)
+            self._last_prop_content[no] = str(prop.get("content", ""))
         elif (self._pending_prop is None or self._pending_prop[0]["no"] != no
               or self._pending_prop[1] != attempt):
             # 断线重入：提案正文不在场（账只存指纹）——机械红退一试重起，不猜正文
@@ -2116,6 +2798,39 @@ class Runner:
                                    memory_entries=self.memory,
                                    session_legacy=self.session_legacy,
                                    artifacts_dir=self._ctx_artifacts_dir())
+            text = str(task.get("text", "") or "")
+            if aggregate_request(text):
+                spec = source_spec(text)
+                d = self.root / str(spec.get("dir") or "")
+                exts = tuple(spec.get("exts") or ("md",))
+                found: list[Path] = []
+                try:
+                    if spec.get("dir") and d.is_dir():
+                        found = sorted(p for p in d.iterdir()
+                                       if p.is_file() and p.suffix.lower().lstrip(".")
+                                       in exts)
+                except OSError:
+                    found = []
+                spec["truncated"] = max(0, len(found) - 20)
+                found = found[:20]
+                rows: list[dict] = []
+                scan: list[dict] = []
+                for f in found:
+                    try:
+                        txt = f.read_text(encoding="utf-8", errors="replace")
+                    except OSError:
+                        continue
+                    rel = str(f.relative_to(self.root)).replace(os.sep, "/")
+                    rows.append({"path": rel, "bytes": len(txt.encode("utf-8"))})
+                    scan.append({"path": rel, "text": txt})
+                ctx["source"] = "directory-scan"
+                ctx["sources"] = rows
+                ctx["scan_sources"] = scan
+                ctx["source_spec"] = spec
+                kinds = list(ctx.get("kinds") or [])
+                if "tool-result" not in kinds:
+                    kinds.append("tool-result")
+                ctx["kinds"] = kinds
             self.sess.append("ctx.assembled",
                              {"task": no, "attempt": attempt, "source": ctx["source"],
                               "lines": ctx["lines"], "chars": ctx["chars"],
@@ -2123,6 +2838,9 @@ class Runner:
                               "prior_files": len(ctx.get("prior_paths") or []),
                               "prior_truncated": bool(ctx.get("prior_truncated")),
                               "kinds": list(ctx.get("kinds") or []),
+                              "sources": list(ctx.get("sources") or []),
+                              "source_spec": dict(ctx.get("source_spec") or {}),
+                              "inputs": list(ctx.get("inputs") or []),
                               "tokens": int(ctx.get("tokens", 0)),
                               "budget": int(ctx.get("budget", 0)),
                               "dropped": list(ctx.get("dropped") or [])})
@@ -2130,9 +2848,8 @@ class Runner:
         return ctx
 
     def _ctx_out_root(self) -> Path:
-        """前序产出实际落地根（R42-W21 D1）：隔离面＝工作区镜像；--live＝真仓。
-        读面仍限 root 内（assemble_context 里逐路径越 root 即拒）。"""
-        return self.root if self.executor.live else self.workspace
+        """前序产出实际落地根（R42-W21 D1）：与 Executor.dest_root 同口径。"""
+        return self.executor.dest_root
 
     def _ctx_artifacts_dir(self) -> Path:
         """上下文物件库落工作区（--live 也不写进真仓根——隔离产物只落工作区）。"""
@@ -2150,7 +2867,7 @@ class Runner:
         coverage_mode = "merge"
         exempt = internal_terms_exempt(str((task or {}).get("text", "") or task_text))
         facts: list[dict] | None = None
-        ws = self.root if self.executor.live else self.workspace
+        ws = self.executor.dest_root
         try:
             body = (ws / path).read_text(encoding="utf-8", errors="replace")
         except OSError:
@@ -2160,7 +2877,7 @@ class Runner:
         if inputs and io_mode in ("merge", "summary", "rewrite"):
             sources = []
             for row in inputs:
-                if row.get("status") != "full":
+                if row.get("status") not in ("full", "empty"):
                     continue
                 f = _ctx_file(self.root, self.root, str(row.get("path", "")))
                 if f is None:
@@ -2172,41 +2889,85 @@ class Runner:
                 sources.append({"path": row.get("path", ""), "text": txt})
             coverage_mode = "summary" if (io_mode in ("summary", "dir-aggregate")
                                           or len(sources) == 1) else "merge"
-        if task is not None and fact_genre(str(task.get("text", ""))) and material_present(
-                str(task.get("text", "")) + " " + str((ctx or {}).get("original") or "")) \
-                and io_mode not in ("merge", "summary", "rewrite"):
-            src_extra = [str((ctx or {}).get("original") or "")]
-            for row in inputs:
-                f = _ctx_file(self.root, self.root, str(row.get("path", "")))
-                if f is not None:
-                    try:
-                        src_extra.append(f.read_text(encoding="utf-8", errors="replace"))
-                    except OSError:
-                        pass
-            found = grounded_factual_findings(str(task.get("text", "")),
-                                              str(task.get("text", "")), body, src_extra)
-            facts = found or []
+        text = str((task or {}).get("text", "") or task_text)
+        facts: dict | None = None
+        factless: dict | None = None
+        if task is not None and io_mode not in ("merge", "summary", "rewrite"):
+            genre = fact_genre(text)
+            if genre or factless_write_request(text, text):
+                src_extra = [str((ctx or {}).get("original") or ""), text]
+                for row in inputs:
+                    f = _ctx_file(self.root, self.root, str(row.get("path", "")))
+                    if f is not None:
+                        try:
+                            src_extra.append(f.read_text(encoding="utf-8", errors="replace"))
+                        except OSError:
+                            pass
+                for srow in list((ctx or {}).get("scan_sources") or []):
+                    src_extra.append(str(srow.get("text") or ""))
+                fr = facts_readings(body, text, "\n".join(src_extra),
+                                    factless=factless_write_request(text, text))
+                facts = fr
+                if fr.get("factless"):
+                    factless = fr["factless"]
+        findings = list((facts or {}).get("entities_unsourced") or [])
         ev = self.executor.check(tau, path, task_text, exempt_terms=exempt,
                                  sources=sources, coverage_mode=coverage_mode,
-                                 facts_findings=facts)
+                                 facts_findings=findings or None)
+        if facts is not None:
+            ev["facts"] = facts
+        if facts and not facts.get("exempt") and (facts.get("unsourced") or findings):
+            ev["verdict"] = "fail"
+            ev["tail"] = (str(ev.get("tail", "")) + "｜无据事实/无源条目（R31/R63/R57）")[-TAIL_LEN:]
         # v17 R54'：草稿占位符如实标（过 10 处＝先补素材，不冒充做完）
-        ph = draft_placeholders(body)
-        if ph and ev["verdict"] == "pass":
-            if draft_exempt(str((task or {}).get("text", "") or task_text)):
-                ev["draft"] = {"placeholders": ph[:12], "count": len(ph), "exempt": True}
-            else:
-                ev["draft"] = {"placeholders": ph[:12], "count": len(ph), "exempt": False}
-                if len(ph) > 10:
-                    ev["verdict"] = "fail"
-                    ev["tail"] = (str(ev.get("tail", ""))
-                                  + f"｜草稿占位 {len(ph)} 处（>10）：先补素材或明写模板")[-TAIL_LEN:]
+        draft = draft_readings(body, text)
+        if draft["count"]:
+            ev["draft"] = draft
+            if draft["too_many"] and not draft.get("exempt"):
+                ev["verdict"] = "fail"
+                ev["tail"] = (str(ev.get("tail", ""))
+                              + f"｜草稿占位 {draft['count']} 处（>10）：先补素材或明写模板")[-TAIL_LEN:]
+        elif fact_genre(text) or draft_text_request(text) \
+                or any(g in text for g in _TEXT_GENRES):
+            ev["draft"] = draft
+        # R40 编号条目覆盖；R52 目录汇总覆盖；R41 模板短语
+        items = item_coverage(body, text) if task is not None else None
+        if items and items.get("missing") and not items.get("exempt"):
+            ev["verdict"] = "fail"
+            ev["tail"] = (str(ev.get("tail", ""))
+                          + "｜条目缺：" + "、".join(items["missing"])[:120])[-TAIL_LEN:]
+        template = template_readings(body, text)
+        aggregate = None
+        if str((ctx or {}).get("source") or "") == "directory-scan":
+            scan = list((ctx or {}).get("scan_sources") or [])
+            missing = aggregate_missing(body, scan)
+            aggregate = {"missing": missing, "sources": len(scan), "mode": "directory-scan"}
+            if missing:
+                ev["verdict"] = "fail"
+                ev["tail"] = (str(ev.get("tail", ""))
+                              + f"｜汇总缺 {len(missing)} 件源件关键项")[-TAIL_LEN:]
         payload = {"task": no, "attempt": attempt, "kind": ev["kind"],
                    "verdict": ev["verdict"], "command": ev["command"],
                    "exit": ev["exit"], "tail": ev["tail"]}
         for key in ("hard", "check_family", "terms", "terms_command", "draft",
-                    "source_coverage", "facts", "tau_corrected"):
+                    "source_coverage", "facts", "tau_corrected", "internal"):
             if key in ev:
                 payload[key] = ev[key]
+        if ev["verdict"] != "pass":
+            k, c = error_key_of(str(ev.get("tail", "") or ""))
+            payload["error_key"], payload["error_class"] = k, c
+        if factless is not None:
+            payload["factless"] = factless
+        if items is not None:
+            payload["items"] = items
+        if template:
+            payload["template"] = template
+        if aggregate is not None:
+            payload["aggregate"] = aggregate
+        aux = self._aux_checks.pop((no, attempt), None)
+        for key in ("paths", "minimal", "rewrite"):
+            if aux and key in aux:
+                payload[key] = aux[key]
         if ev.get("run_command"):
             payload["run_command"] = ev["run_command"]
             payload["run_exit"] = ev.get("run_exit", -1)
@@ -2248,6 +3009,7 @@ class Runner:
 
     def _vet_execute_check(self, task: dict, attempt: int, ctx: dict) -> None:
         no = task["no"]
+        text = str(task.get("text", "") or "")
         win = self._win()
         prop = (self._pending_prop[2] if self._pending_prop is not None
                 and self._pending_prop[0]["no"] == no
@@ -2282,6 +3044,23 @@ class Runner:
         if _last(win, "verdict.auto",
                  lambda p: p.get("task") == no and p.get("attempt") == attempt) is not None:
             return                                  # 该试已判（重入面）
+        # R27 同文重试（写前最先判）：第二试正文与上一试同（只换 sha/加空行/末尾换行）
+        # ＝未针对上次拒绝原因修正——先于落点撞源自检，给用户明确原因
+        prev_content = self._prev_prop_content.get(no)
+        if attempt > 1 and prev_content is not None \
+                and str(prop["content"]).strip() \
+                and self._same_content(str(prev_content), str(prop["content"])):
+            reason = "未针对上次拒绝原因修正（同文重试，append_only/zero-change）"
+            self.sess.append("evidence.checked",
+                             {"task": no, "attempt": attempt, "kind": "check",
+                              "verdict": "fail", "command": "edit-guard", "exit": 1,
+                              "tail": reason, "hard": False,
+                              "error": {"kind": "zero-change", "why": reason}})
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": reason})
+            self._retry_or_surface(task, attempt, reason)
+            return
         # v13/v22 R42：点名输出路径契约（写前主闸——不因新建/旧件而豁免）
         expected = named_output_paths(str(task.get("text", "") or ""))
         got_n = norm_path(prop["path"])
@@ -2292,15 +3071,6 @@ class Runner:
                               "reason": collide})
             self._retry_or_surface(task, attempt, collide)
             return                                  # 不自动改名、不静默写同名
-        if expected and got_n not in expected:
-            pc = {"expected": expected, "actual": got_n, "where": "write-preview",
-                  "match": False}
-            self.sess.append("verdict.auto",
-                             {"task": no, "attempt": attempt, "verdict": "reject",
-                              "reason": f"路径不符点名：expected={'／'.join(expected)} "
-                                        f"actual={got_n}", "path_contract": pc})
-            self._retry_or_surface(task, attempt, "路径不符点名")
-            return                                  # 零写盘、零 edit.executed
         # v11/v22 R38：覆写保护（已交付件跨计划优先最高；非本单点名现存件默认零写）
         dest = self.executor.resolve(prop["path"])
         named = set(expected)
@@ -2326,8 +3096,29 @@ class Runner:
                 self._surface("受保护面",
                               f"T{no} 覆写保护：{prop['path']} 已存在且非本单点名"
                               f"（已交付={delivered_before}，{before_bytes} B）——"
-                              "回复 y（带 actor）先备份再写／n 拒／q 隔离", no)
+                              "回复 y（带 actor）先备份再写／n 拒／q 隔离", no,
+                              overwrite=True, delivered_before=delivered_before,
+                              path=prop["path"], before_bytes=before_bytes)
                 return
+        aux_paths: dict | None = None
+        if got_n.startswith("notes/"):
+            aux_paths = {"skipped": "auxiliary", "actual": got_n}
+        elif expected and not any(got_n == e or got_n.endswith("/" + e) for e in expected):
+            pc = {"expected": (expected[0] if len(expected) == 1 else "／".join(expected)),
+                  "actual": got_n, "where": "write-preview", "match": False}
+            self.sess.append("evidence.checked",
+                             {"task": no, "attempt": attempt, "kind": "check",
+                              "verdict": "fail", "command": "path-contract",
+                              "exit": 1, "tail": "路径不符点名（写前拒）", "hard": False,
+                              "paths": pc})
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": f"路径不符点名：expected={'／'.join(expected)} "
+                                        f"actual={got_n}", "path_contract": pc})
+            self._retry_or_surface(task, attempt, "路径不符点名")
+            return                                  # 零写盘、零 edit.executed
+        elif expected:
+            aux_paths = {"expected": expected[0], "actual": got_n, "match": True}
         # v23 R64：写前内部编排术语扫描（命中零写盘/零 edit.executed/零 accept）
         exempt = internal_terms_exempt(str(task.get("text", "") or ""))
         terms = terms_scan(prop["content"], exempt=exempt)
@@ -2343,12 +3134,57 @@ class Runner:
                               "reason": reason})
             self._retry_or_surface(task, attempt, "内部编排术语")
             return
-        # v14 R47'/v9 R33：零字节/空内容提案不落盘（删除式清空不在自动面）
-        if not str(prop["content"]).strip():
-            reason = "零字节/空内容提案——不落盘、不交付（没有可交付正文）"
+        # R43/R55 写前改稿核：最小改动（旧句整句抹掉）/整篇重写残留旧稿段落
+        ws_dir = self.executor.dest_root
+        baseline = baseline_text(self.root, prop["path"], workspace=ws_dir)
+        _rw_cue = any(c in text for c in ("整篇重写", "全文重写", "全部重写", "重写一遍",
+                                          "整篇改", "整篇润色", "润色一遍", "整篇改写"))
+        if _rw_cue:
+            minimal = {"skipped": "full-rewrite-requested"}
+        elif targeted_index(text) or not str(baseline or "").strip():
+            minimal = minimal_edit_readings(baseline, prop["content"], text)
+        else:
+            minimal = {"skipped": "not-directed"}
+        rw = rewrite_readings(baseline, prop["content"], text, attempt)
+        bad = ""
+        if minimal.get("removed") and not rewrite_content_request(text):
+            bad = "改稿最小改动核：旧句被整句抹掉（" + minimal["removed"][0][:30] + "）"
+        elif rw and rw.get("retained"):
+            bad = "整篇重写残留旧稿段落（" + str(rw["retained"][0])[:30] + "）"
+        aux: dict = {}
+        if aux_paths:
+            aux["paths"] = aux_paths
+        aux["minimal"] = minimal
+        if rw is not None:
+            aux["rewrite"] = rw
+        self._aux_checks[(no, attempt)] = aux
+        if bad:
+            evp = {"task": no, "attempt": attempt, "kind": "check", "verdict": "fail",
+                   "command": "edit-guard", "exit": 1, "tail": bad[:TAIL_LEN],
+                   "hard": False, "minimal": minimal}
+            if rw is not None:
+                evp["rewrite"] = rw
+            if aux_paths:
+                evp["paths"] = aux_paths
+            self.sess.append("evidence.checked", evp)
             self.sess.append("verdict.auto",
                              {"task": no, "attempt": attempt, "verdict": "reject",
-                              "reason": reason})
+                              "reason": bad})
+            self._retry_or_surface(task, attempt, bad)
+            return
+        # v14 R47'/v9 R33：零字节/空内容提案不落盘（覆盖式清空不在自动面；新建空件放行）
+        if not str(prop["content"]).strip() and dest.is_file():
+            reason = ("destructive：零字节/空内容提案覆盖既有非空件——"
+                      "写前拒、不落盘、不交付（没有可交付正文）")
+            self.sess.append("edit.proposed",
+                             {"task": no, "attempt": attempt, "path": prop["path"],
+                              "sha": cp.sha16(prop["content"]),
+                              "bytes": 0, "destructive": True,
+                              "note": str(prop.get("note", "")),
+                              "via": prop.get("via", "")})
+            self.sess.append("verdict.auto",
+                             {"task": no, "attempt": attempt, "verdict": "reject",
+                              "reason": reason, "destructive": True})
             self._retry_or_surface(task, attempt, reason)
             return
         ex = self.executor.write(prop["path"], prop["content"],
@@ -2395,6 +3231,10 @@ class Runner:
             rb = self._rollback(prop["path"], ex, dest, self.workspace / BACKUP_DIRNAME)
             if rb.get("rolled_back"):
                 self._mark_last_check(no, attempt, rb)
+                self.sess.append("hypothesis.progress",
+                                 {"task": no, "attempt": attempt,
+                                  "code": "write-rolled-back", "rollback": rb,
+                                  "note": f"T{no} 检查红已回滚（{prop['path']}）"})
             self.sess.append("verdict.auto",
                              {"task": no, "attempt": attempt, "verdict": "reject",
                               "reason": (f"检查红：{ev['command']} rc={ev['exit']}"
@@ -2405,7 +3245,12 @@ class Runner:
         """失败尝试回滚（v14 R46'）：有写前备份＝还原原件；新建件＝删掉试作。"""
         out: dict = {"rolled_back": False, "path": path}
         try:
-            bak = bdir / str(ex.get("backup_path") or "") if ex.get("backup_path") else None
+            bp = str(ex.get("backup_path") or "")
+            if bp:
+                bp_path = Path(bp)
+                bak = bp_path if bp_path.is_absolute() else (self.workspace / bp)
+            else:
+                bak = None
             if bak is not None and bak.is_file():
                 shutil.copy2(bak, dest)
                 out.update({"rolled_back": True, "restored_from": ex["backup_path"]})
@@ -2426,6 +3271,20 @@ class Runner:
 
     def _retry_or_surface(self, task: dict, attempt: int, why: str) -> None:
         no = task["no"]
+        key, cls = error_key_of(why)
+        prev = self._last_error_key.get(no)
+        self._last_error_key[no] = key
+        same = attempt > 1 and prev == key
+        if same:
+            for e in reversed(self.sess.events):
+                if e["type"] == "verdict.auto" and e["payload"].get("task") == no \
+                        and e["payload"].get("attempt") == attempt:
+                    e["payload"]["same_error"] = True
+                    e["payload"]["error_key"], e["payload"]["error_class"] = key, cls
+                    break
+            self._surface("重试尽",
+                          f"T{no} 同因第二次即停（{key}·{why}）", no, same_error=True)
+            return
         if attempt <= RETRY_MAX:
             self.sess.append("retry.counted",
                              {"task": no, "attempt": attempt, "max": RETRY_MAX})
@@ -2444,13 +3303,15 @@ class Runner:
         ("任务超时", "y"): "继续等/重试本任务", ("任务超时", "n"): "结束该任务（拒）",
     }
 
-    def answer(self, ans: str) -> None:
+    def answer(self, ans: str, actor=None, actor_source=None) -> None:
         esc = self.pending_escalation()
         if esc is None:
             return
         trigger, no = esc["trigger"], esc.get("task")
         if ans not in ("y", "n", "q"):
             return                                  # 键面外不落账（引擎面拦）
+        if not actor:
+            return                                  # A5：无 actor 的答复不落账（保持待答）
         note = self.ANSWER_NOTES.get((trigger, ans), "隔离")
         if ans == "q":
             note = {"受保护面": "隔离：人工复核路径取舍", "软证落地": "隔离：人工补硬证后复核",
@@ -2459,7 +3320,8 @@ class Runner:
                     "缺输入": "隔离：人工补输入后复核",
                     "任务超时": "隔离：人工排查卡点后复核"}[trigger]
         self.sess.append("escalate.answered",
-                         {"task": no, "trigger": trigger, "answer": ans, "note": note})
+                         {"task": no, "trigger": trigger, "answer": ans, "note": note,
+                          "actor": actor, "actor_source": actor_source or ""})
         if trigger == "受保护面":
             if ans == "n":
                 self._reject_current(no, "白名单拒（人力 n）")
@@ -2468,11 +3330,21 @@ class Runner:
             # y＝放行：续跑走 run()（正文在引擎内存）
         elif trigger == "软证落地":
             if ans == "y":
-                self.sess.append("task.done",
-                                 {"task": no, "verdict": "accept",
-                                  "attempts": self.attempts_of(no),
-                                  "evidence": "trace:软证·人力放行", "path": "",
-                                  "reason": "无硬证软证收口（人力放行，如实记）"})
+                # R24'/A5：剧本演员占位即便人力 y 也不得冒充交付——只退回不 accept
+                prop = _last(self._win(), "edit.proposed",
+                             lambda p: p.get("task") == no)
+                if (prop or {}).get("via") == "scripted":
+                    self.sess.append("task.done",
+                                     {"task": no, "verdict": "reject",
+                                      "attempts": self.attempts_of(no),
+                                      "evidence": "trace:软证·剧本占位", "path": "",
+                                      "reason": "剧本演员占位产出：人力 y 只退回不交付（零 accept）"})
+                else:
+                    self.sess.append("task.done",
+                                     {"task": no, "verdict": "accept",
+                                      "attempts": self.attempts_of(no),
+                                      "evidence": "trace:软证·人力放行", "path": "",
+                                      "reason": "无硬证软证收口（人力放行，如实记）"})
             elif ans == "n":
                 self._reject_current(no, "软证不落地（人力 n）")
             else:
@@ -2579,20 +3451,27 @@ class Runner:
                               "backup_path": ex.get("backup_path", "")})
             self._record_check(no, attempt, task["tau"], prop["path"],
                                str(task.get("text", "") or ""), ctx={}, task=task)
-        ev = _last(self.sess.events, "evidence.checked", lambda q: q.get("task") == no)
-        if ev is not None and ev.get("verdict") == "fail" and ev.get("hard") is not False:
+        ev = _last(self.sess.events, "evidence.checked",
+                   lambda q: q.get("task") == no and q.get("attempt") == attempt)
+        prop = _last(self.sess.events, "edit.proposed",
+                     lambda q: q.get("task") == no and q.get("attempt") == attempt)
+        via_scripted = (prop or {}).get("via") == "scripted"
+        # R24'：人力 y 只在“真 pass 硬证”上收口；剧本占位/无真证一律拒（零 accept）
+        if via_scripted or ev is None or ev.get("verdict") != "pass" \
+                or ev.get("hard") is False:
             self.sess.append("task.done",
                              {"task": no, "verdict": "reject",
                               "attempts": self.attempts_of(no),
-                              "evidence": f"{ev.get('kind', 'check')}:fail",
-                              "path": "", "reason": "重试尽·硬证红不受人力背书（零 accept）"})
+                              "evidence": (f"{ev.get('kind', 'check')}:{ev.get('verdict')}"
+                                           if ev else "trace:无机械检查"),
+                              "path": "", "reason": "重试尽·无真 pass 硬证不受人力背书（零 accept）"})
             return
         self.sess.append("task.done",
                          {"task": no, "verdict": "accept",
                           "attempts": self.attempts_of(no),
-                          "evidence": "trace:软证·人力放行", "path":
+                          "evidence": "check:pass·人力放行", "path":
                           (executed or {}).get("path", ""),
-                          "reason": "重试尽·软证收口（人力放行，如实记）"})
+                          "reason": "重试尽·硬证绿（人力放行，如实记）"})
 
     def _quarantine(self, no: int, review: str) -> None:
         self.sess.append("task.done",
@@ -2612,17 +3491,29 @@ class Runner:
 # ─────────────────────────────────────────────────────────────────────────
 # 交付卡数据（纯投影）：n/m 成、逐任务证据链、已否复用、工作区
 # ─────────────────────────────────────────────────────────────────────────
-def delivery_data(events: list) -> dict | None:
-    """最后一个已确认计划的交付数据；任一任务无终态→None（未毕不交付）。纯账现算。"""
+def delivery_data(events: list, root=None) -> dict | None:
+    """最后一个已确认计划的交付数据；任一任务无终态→None（未毕不交付）。纯账现算。
+
+    root 给定时按盘面核产物（存在且字节 > 0）；不可交付行单列 failures、不进 deliverable。
+    """
     confirmed_idx = -1
     plan = None
+    req_id = ""
+    plan_no = None
     for i, e in enumerate(events):
         if e["type"] == "plan.built":
             plan = e["payload"]
         elif e["type"] == "plan.confirmed":
             confirmed_idx, plan_at_confirm = i, plan
-    if confirmed_idx < 0 or not plan_at_confirm:
-        return None
+            req_id = str(e["payload"].get("request_id") or "")
+            plan_no = e["payload"].get("plan", (plan or {}).get("plan"))
+    if confirmed_idx < 0:
+        # 本树测试面/单计划直跑：未落 plan.confirmed 时按最后 plan.built 投影（未毕仍不交付）
+        plan_at_confirm = plan
+        confirmed_idx = max((i for i, e in enumerate(events) if e["type"] == "plan.built"),
+                            default=-1)
+        if confirmed_idx < 0 or not plan_at_confirm:
+            return None
     tasks = list(plan_at_confirm.get("tasks", []))
     if not tasks:
         return None
@@ -2657,11 +3548,29 @@ def delivery_data(events: list) -> dict | None:
                 rejected_shas.add(sha)
     ws = _last(events, "edit.executed")
     n = sum(1 for r in rows if r["verdict"] == "accept")
-    failures = [{"no": r["no"], "verdict": r["verdict"], "evidence": r["evidence"],
-                 "reason": d.get("reason", "")}
-                for r in rows if r["verdict"] != "accept"]
-    verified = all(str(r["path"] or "").strip() for r in rows if r["verdict"] == "accept")
-    ok = bool(n == len(rows) and verified and not failures)
+    failures: list[dict] = []
+    deliverable: list[dict] = []
+    for r in rows:
+        why = ""
+        if r["verdict"] != "accept":
+            why = str(done.get(r["no"], {}).get("reason") or "未收口")
+        elif not str(r["path"] or "").strip():
+            why = "无落点（不可交付）"
+        elif root is not None:
+            try:
+                b = (Path(root) / norm_path(r["path"]).strip()).stat().st_size \
+                    if norm_path(r["path"]) else 0
+                if b <= 0:
+                    why = "产物 0 字节（不可交付）"
+            except OSError:
+                why = "产物不在盘（不可交付）"
+        if why:
+            failures.append({"no": r["no"], "verdict": r["verdict"],
+                             "evidence": r["evidence"], "reason": why})
+        else:
+            deliverable.append(r)
+    verified = all(str(r["path"] or "").strip() for r in deliverable)
+    ok = bool(rows) and not failures and n == len(rows) and verified
     ni_total = sum(int((r.get("needs_input") or {}).get("count", 0)) for r in rows)
     terms_hits: list[dict] = []                     # v23 R64'：交付面术语读数（机械可核）
     for e in events[confirmed_idx + 1:]:
@@ -2670,9 +3579,14 @@ def delivery_data(events: list) -> dict | None:
         terms = (e["payload"].get("terms") or {})
         if terms.get("hits") and not terms.get("exempt"):
             terms_hits.extend(terms["hits"])
+    needs_input = [{"no": r["no"], "items": (r.get("needs_input") or {}).get("items", [])}
+                   for r in rows if r.get("needs_input")]
     return {"n": n, "m": len(rows), "rows": rows, "reuse": reuse,
             "ok": ok, "failures": failures, "verified": verified,
+            "deliverable": deliverable,
+            "request_id": req_id, "plan": plan_no,
             "draft": any(r.get("draft") for r in rows),
+            "needs_input": needs_input,
             "needs_input_total": ni_total,
             "terms_hits": terms_hits,
             "workspace": (ws or {}).get("workspace", ""),

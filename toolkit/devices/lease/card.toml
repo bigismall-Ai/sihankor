@@ -20,6 +20,12 @@ inputs = [
   { name = "reason", kind = "cli-flag", required = false, contract = "cli-text@1" },
   { name = "fix", kind = "cli-flag", required = false, contract = "cli-switch@1" },
   { name = "selftest", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "base-commit", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "branch", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "holder", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "note", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "run-id", kind = "cli-flag", required = false, contract = "cli-switch@1" },
+  { name = "worktree", kind = "cli-flag", required = false, contract = "cli-switch@1" },
 ]
 
 outputs = [

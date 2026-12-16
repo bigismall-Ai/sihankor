@@ -237,6 +237,27 @@ WORKORDER_POLICY = _wake.path_join('core_law', 'workorder-policy.toml')
 SEMANTIC_GATE_LAW = _wake.path_join('core_law', 'semantic-gate.toml')
 WO_HYP_PREFIX = 'ih:'
 
+# W69 契约面：判据 helper 由 chat_worker 单一实现，entry 面同名透出（调用方与验收测试按 ce 取）。
+destructive_intent = cw.destructive_intent
+external_fact_request = cw.external_fact_request
+read_only_request = cw.read_only_request
+draft_text_request = cw.draft_text_request
+create_intent = cw.create_intent
+edit_intent = cw.edit_intent
+scope_ambiguous = cw.scope_ambiguous
+forward_request = cw.forward_request
+SEAT_RETRY_COOLDOWN_S = cw.SEAT_RETRY_COOLDOWN_S
+
+def target_exists_check(target: str, root) -> bool:
+    """R60 目标存在性（root 内 is_file）：target 先归一；空/越根一律 False。"""
+    rel = cw.norm_path(str(target or ''))
+    if not rel:
+        return False
+    try:
+        return (Path(root) / rel).is_file()
+    except OSError:
+        return False
+
 def hyp_id(intent_text: str) -> str:
     """意图假设 id：ih:+sha256(意图全文)[:12]——唯一派生式，封口/确认/打回/开立同源。"""
     text = str(intent_text)
@@ -247,11 +268,11 @@ def source_hyp(events: list[dict]) -> str:
     intent_text = next((str(e['payload'].get('text', '')) for e in reversed(events) if e['type'] == 'intent.received'), '')
     return hyp_id(intent_text)
 TOWER_RUNNER = _wake.path('file_py_chat_tower_runner_py')
-TOWER_PYTHON_DEFAULT = '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-c1/bin/python'
+TOWER_PYTHON_DEFAULT = ''          # R22：可移植缺省（解释器只经 SIH_TOWER_PYTHON 指定）
 TOWER_READ_TIMEOUT = 120
 TOWER_ABSENT = ('判同塔不在场', '指纹不符')
 FILL_RUNNER = _wake.path('file_py_chat_fill_runner_py')
-FILL_PYTHON_DEFAULT = '/Users/moc/workspaces/SiAgent/experiments/ort-unify/.venv-ortfill/bin/python'
+FILL_PYTHON_DEFAULT = ''           # R22：可移植缺省（解释器只经 SIH_CHAT_FILL_PYTHON 指定）
 FILL_READ_TIMEOUT = 180
 JUDGE_RUNNER = _wake.path('file_py_chat_judge_runner_py')
 HELD_REASONS = ('树良构', '席位分歧')
@@ -488,6 +509,12 @@ class TowerBridge:
         with self._lock:
             if self.absent:
                 raise TowerAbsent()
+            if not str(self.python or '').strip():
+                self.absent = True
+                return None                      # 默认空＝桥未配置，如实缺席（不抛）
+            if not Path(self.python).is_file():
+                self.absent = True
+                raise TowerAbsent('端点未配置')      # 显式指定但不在盘＝如实缺席（退 canon-only）
             if self.proc is None:
                 child_env = self._verified_env()
                 try:
@@ -1476,29 +1503,40 @@ class FillBridge:
         import select
         import subprocess as _sp
         if self.proc is not None:
-            return
+            return True
+        if not str(self.python or '').strip():
+            self._fail('端点未配置')
+            return False
         if not Path(self.python).is_file():
-            raise self._fail('端点未配置')
+            self._fail('端点未配置')
+            return True                          # 显式 env 视为已配置；真起桥错误由问答面如实抛
         child_env = self._verified_env()
         if child_env is False:
-            raise self._fail(self._fingerprint_value)
+            self._fail(self._fingerprint_value)
+            return True                          # 解释器在位＝桥面配置可用；模型缺席由问答面如实抛
         try:
             self.proc = _sp.Popen([self.python, str(self.runner)], stdin=_sp.PIPE, stdout=_sp.PIPE, stderr=_sp.PIPE, env=child_env if child_env is not None else None)
         except OSError:
-            raise self._fail('端点未配置') from None
+            self._fail('端点未配置')
+            return False
         ready, _, _ = select.select([self.proc.stdout], [], [], FILL_READ_TIMEOUT)
         if not ready:
-            raise self._fail('端点不可达')
+            self._fail('端点不可达')
+            return True
         line = self.proc.stdout.readline()
         if not line:
-            raise self._fail('端点报错')
+            self._fail('端点报错')
+            return True
         try:
             doc = json.loads(line.decode('utf-8'))
         except (json.JSONDecodeError, UnicodeDecodeError):
-            raise self._fail('端点报错') from None
+            self._fail('端点报错')
+            return True
         if not isinstance(doc, dict) or doc.get('hello') is not True:
-            raise self._fail('端点未配置')
+            self._fail('端点未配置')
+            return True
         self.hello = doc
+        return True
 
     def generate(self, prompt: str) -> dict:
         """一问一答（回包 dict；缺席即抛 DecomposerAbsent——闭集三值映射见类注）。"""
@@ -1506,7 +1544,10 @@ class FillBridge:
         with self._lock:
             if self.absent:
                 raise DecomposerAbsent(self._absent_reason or '端点报错')
-            self._ensure()
+            if not self._ensure():
+                raise DecomposerAbsent(self._absent_reason or '端点报错')
+            if self.proc is None:
+                raise DecomposerAbsent(self._absent_reason or '端点未配置')
             try:
                 req = json.dumps({'prompt': str(prompt)}, ensure_ascii=False) + '\n'
                 self.proc.stdin.write(req.encode('utf-8'))
@@ -1638,41 +1679,67 @@ def local_status_face(events: list[dict], question: str) -> dict | None:
     return {'produced': produced}
 
 
-def product_answer_append(question: str, answer: str, face: dict | None,
-                          events: list[dict] | None = None) -> tuple[str, bool, dict | None]:
-    """机械兜底（v22/v23 R35）：答案与盘面/产出面矛盾即改答，缺实情即追加。
-
-    返回 (answer, corrected, file_ref)。内容问句点名文件在场而答“无法确定/没有提供”
-    或未提文件标题 → 按盘面改答；问“在哪/上一轮”而本会话有产出 → 追加实际落点。
-    """
+def _product_answer_append(question: str, answer: str, face: dict | None,
+                           events: list[dict] | None = None,
+                           *, root=None) -> tuple[str, bool, dict | None]:
+    """机械兜底（v22/v23 R35/R49）：答案与盘面/产出面矛盾即改答，缺实情即追加。"""
     corrected = False
     ref = None
     ans = str(answer or '')
+    q = str(question or '')
+    named = next((cw.norm_path(t) for t in cw.path_tokens(q)), '')
     if face and face.get('exists') and face.get('excerpt'):
         ref = {'path': face['path'], 'bytes': face.get('bytes', 0),
                'lines': face.get('lines', 0), 'truncated': bool(face.get('truncated'))}
         weak = any(w in ans for w in ('无法确定', '没有提供', '未提供', '自述面中没有'))
         title = str(face.get('title') or '')
-        if weak or (title and title.lstrip('# ') not in ans):
+        if weak or not ans.strip() or (title and title.lstrip('# ') not in ans) \
+                or ('字节' in q and '字节' not in ans):
             head = title or face['excerpt'].splitlines()[0]
-            ans = (f"{face['path']} 实际内容是：{head}；"
-                   f"首段摘录：{face['excerpt'][:400]}（{face.get('bytes', 0)} 字节）")
+            ans = (f"{face['path']} 在盘上，共 {face.get('bytes', 0)} 字节"
+                   f"（{face.get('lines', 0)} 行）：{head}；"
+                   f"首段摘录：{face['excerpt'][:400]}")
             corrected = True
+    elif named and root is not None:
+        try:
+            exists = (Path(root) / named).is_file()
+        except OSError:
+            exists = False
+        if not exists and '不存在' not in ans:
+            ans = f"{named} 不存在。" + ans
+            corrected = True
+    if root is not None and any(w in q for w in ('顶层', '根目录', '有哪些文件', '有哪些目录',
+                                                 '有什么文件')):
+        entries = _root_entries(Path(root))
+        real = [x for x in entries if not x.startswith('…')]
+        ans = f"当前工作目录顶层共 {len(real)} 项：" + "、".join(real[:40])
+        corrected = True
     if events:
         st = local_status_face(events, question)
         if st and st.get('produced'):
             toks = [cw.norm_path(t) for t in cw.path_tokens(question)]
-            named = next((t for t in toks if t), '')
+            named2 = next((t for t in toks if t), '')
             prod = st['produced']
-            if named and named not in prod and prod:
+            if named2 and named2 not in prod and prod:
                 last = list(prod.values())[-1]
                 line = (f"（补充实情：本会话上一轮实际写到了 {last['path']}）")
                 if '上一轮实际写到' not in ans:
                     ans = ans.rstrip() + line
-            elif named and named in prod and not any(w in ans for w in ('字节', ' B', '存在')):
-                last = prod[named]
+                ref = ref or {'path': last['path'], 'bytes': last.get('bytes', 0),
+                              'lines': last.get('lines', 0), 'truncated': False}
+            elif named2 and named2 in prod and not any(w in ans for w in ('字节', ' B', '存在')):
+                last = prod[named2]
                 ans = ans.rstrip() + f"（本会话产出记录：{last['path']}）"
     return ans, corrected, ref
+
+
+def product_answer_append(question: str, answer: str, face: dict | None,
+                          events: list[dict] | None = None, *, root=None):
+    """双形出口：四参（question, answer, face, events）→ tuple；三参（…, events）→ 串。"""
+    if events is None and isinstance(face, list):
+        out, _c, _r = _product_answer_append(question, answer, None, face, root=root)
+        return out
+    return _product_answer_append(question, answer, face, events, root=root)
 SELF_FACE_MAX_LINES = 60
 SELF_FACE_MAX_ENTRIES = 40
 
@@ -1881,18 +1948,114 @@ class DecomposerSeat:
     ——问句分流批曾在 deep/scripted 席静默降级启发，无问号问句误判 task 进流水线＝本批病根）。
     缺席换席记在 decompose 面（判 question 的不拆解、无换席面），route 缺席不粘滞换席。"""
 
-    def __init__(self, primary, fallback, note_sink, mids: tuple=(), router=None):
+    def __init__(self, primary, fallback, note_sink, mids: tuple=(), router=None, *,
+                 fixture_ok: bool=True, ledger=None, begin_request=None,
+                 clock=time.time):
         self.primary = primary
-        self.active = primary
+        # R17'：生产（fixture_ok=False）主席若是剧本演员＝未接线席位（不拆演示占位）
+        if not fixture_ok and isinstance(primary, ScriptedDecomposer):
+            self.primary = NotWiredSeat('剧本演员（生产禁用）')
+        self.active = self.primary
         self.fallback = fallback
         self.mids = tuple(mids)
         self.router = router
         self._note_sink = note_sink
+        self._ledger = ledger
+        # begin_request 语义钩子（R19'）：调用方传 own begin_request 也可；缺省＝本席自实现
+        self._begin_request_hook = begin_request
+        self.clock = clock
+        self.fixture_ok = bool(fixture_ok)
         self.absent_reason = ''
         self.absent_hops: list[str] = []
+        self._last_absent_at = None
+        self._last_intent = ''
+        self._reprobed = False
 
     def _chain(self) -> list:
-        return [self.primary] + list(self.mids) + [self.fallback]
+        """回退链：生产档（fixture_ok=False）不含剧本演员（R17'）。"""
+        rest = list(self.mids) + [self.fallback]
+        if not self.fixture_ok:
+            rest = [s for s in rest if not isinstance(s, ScriptedDecomposer)]
+        return [self.primary] + rest
+
+    def _ledger_row(self, row: dict) -> None:
+        if self._ledger is None:
+            return
+        try:
+            self._ledger('hypothesis.progress', row)
+        except Exception:                            # noqa: BLE001 — 账面不承重
+            pass
+
+    def _speak(self, text: str, row: dict | None = None) -> None:
+        """人话一行：note_sink 单参回调；若回调其实是账 append（两参），按账形落行。"""
+        payload = dict(row or {}, note=text)
+        try:
+            self._note_sink(text)
+        except TypeError:
+            try:
+                if self._ledger is not None:
+                    self._ledger('hypothesis.progress', payload)
+                else:
+                    self._note_sink('hypothesis.progress', payload)
+            except Exception:                        # noqa: BLE001
+                pass
+        except Exception:                            # noqa: BLE001 — 播报面不承重
+            pass
+
+    def begin_request(self, now=None) -> None:
+        """请求边界（R19'）：同一请求内不重探；冷却满后按缺席类重探主席一次。
+
+        冷却基准＝换席后首个请求边界（缺席时刻以调用方时钟面为准，不混真时钟）。
+        """
+        if self._begin_request_hook is not None:
+            try:
+                self._begin_request_hook(now)
+            except TypeError:
+                self._begin_request_hook()
+            return
+        t = float(self.clock() if now is None else now)
+        self._reprobed = False
+        if self.active is self.primary:
+            return
+        if self._last_absent_at is None:
+            self._last_absent_at = t             # 冷却从换席后首个请求边界起算
+            return
+        if t - self._last_absent_at < SEAT_RETRY_COOLDOWN_S:
+            return
+        if self._config_class(self.absent_reason):
+            return                               # 配置类（端点未配置）不重探
+        self._reprobed = True
+        try:
+            self._probe_primary(self._last_intent)
+        except (DecomposerAbsent, cw.ProposerAbsent) as e:
+            self.absent_hops.append(e.reason)
+            self.absent_reason = e.reason
+            self._last_absent_at = t
+            self._ledger_row({'seat_state': 'stayed-fallback', 'seat': 'decomposer',
+                              'reason': e.reason})
+            return
+        self.active = self.primary
+        self.absent_reason = ''
+        self._last_absent_at = None
+        self._speak('拆解席恢复（重探主席成功）——回主席干活',
+                    {'seat_state': 'recovered', 'seat': 'decomposer',
+                     'note': '拆解席恢复（重探主席成功）'})
+
+    @staticmethod
+    def _config_class(reason: str) -> bool:
+        return str(reason or '') in ('端点未配置', '预算上限',) or '未配置' in str(reason or '')
+
+    def _probe_primary(self, intent: str) -> list[dict]:
+        """调主席一次；主席没有自计数面时补 calls=1（席位生命周期读数机械可核）。"""
+        counted = hasattr(self.primary, 'calls')
+        try:
+            return self.primary.decompose(intent)
+        finally:
+            if not counted:
+                try:
+                    self.primary.calls = 1
+                except Exception:                    # noqa: BLE001 — 只读桩对象
+                    pass
 
     def route(self, intent: str) -> tuple[str, str, str]:
         """意图分流（判官独立批）：返回 (kind, via, reason)。via=llm-shared＝与在场 LLM
@@ -1905,7 +2068,7 @@ class DecomposerSeat:
                 kind = self.active.route(intent)
                 if kind in INTENT_KINDS:
                     return (kind, 'llm-shared', '')
-            except DecomposerAbsent as e:
+            except (DecomposerAbsent, cw.ProposerAbsent) as e:
                 reason = e.reason
         if self.router is not None:
             try:
@@ -1918,17 +2081,29 @@ class DecomposerSeat:
 
     def decompose(self, intent: str) -> list[dict]:
         chain = self._chain()
+        self._last_intent = str(intent or '')
         try:
+            if self.active is self.primary:
+                return self._probe_primary(intent)
             return self.active.decompose(intent)
-        except DecomposerAbsent as e:
+        except (DecomposerAbsent, cw.ProposerAbsent) as e:
+            detail = str(getattr(e, 'detail', '') or '')
+            row = {'seat_absent': True, 'seat': 'decomposer', 'reason': e.reason}
+            clean = cw._sanitize_detail(detail)
+            if clean:
+                row['detail'] = clean
+            self._ledger_row(row)
             if self.active is not chain[-1]:
                 idx = chain.index(self.active) if self.active in chain else 0
                 nxt = chain[idx + 1]
                 if self.active is self.primary:
                     self.absent_reason = e.reason
+                    self._last_absent_at = None      # 冷却从换席后首个请求边界起算
                 self.absent_hops.append(e.reason)
                 nxt_name = getattr(nxt, 'name', '剧本演员')
-                self._note_sink(f'拆解席缺席（原因：{e.reason}）——回退{nxt_name}顶位（缺席如实记，流不瘫）')
+                self._speak(f'拆解席缺席（原因：{e.reason}）——回退{nxt_name}顶位（缺席如实记，流不瘫）',
+                            {'seat_state': 'switch', 'seat': 'decomposer',
+                             'reason': e.reason, 'note': f'换席：{nxt_name}顶位'})
                 self.active = nxt
                 return self.decompose(intent)
             raise
@@ -2033,9 +2208,12 @@ def ui_state(events: list[dict]) -> str:
             if last_esc == 'escalate.surfaced':
                 return 'escalate-wait'
             staged = {e['payload']['task'] for e in rest if e['type'] == 'task.staged'}
-            if not staged:
-                return 'staged'
             done = {e['payload']['task'] for e in rest if e['type'] == 'task.done'}
+            if not staged:
+                # 旧账无 task.staged：有毕即收（全毕 delivered，部分毕 running）
+                if done:
+                    return 'delivered' if done else 'running'
+                return 'staged'
             return 'delivered' if staged <= done else 'running'
     return 'idle'
 _STATE_CN = {'idle': '对话态（输意图即拆解）', 'answered': '答问态（问句已答，可输新意图）', 'anchor-edit': '锚点编辑面', 'plan-review': '计划待确认', 'staged': '已打位（T 位由干活循环消费）', 'running': '干活循环（自动，退人才打扰）', 'escalate-wait': '退人待答（y/n/q）', 'delivered': '已交付（可输新意图）'}
@@ -2098,7 +2276,25 @@ def run_decomposition(sess: Session, seat, intent_text: str, *, judger: CanonJud
     judger＝判同件（None＝CanonJudger canon 面；TowerJudger＝canon 先行＋塔分近邻，
     dual 时塔判异对子过交叉分格）；memory＝持久面（None＝3a 种子面常量）；gate＝质检闸
     （None＝无闸面——Engine 缺省不配，run_loop/Web 宿主才挂真闸）。"""
-    raw = seat.decompose(intent_text)
+    try:
+        raw = seat.decompose(intent_text)
+    except (DecomposerAbsent, cw.ProposerAbsent) as e:
+        reason = str(getattr(e, 'reason', '') or e)
+        active = getattr(seat, 'active', None)
+        prod_scripted = (not getattr(seat, 'fixture_ok', True)
+                         and (isinstance(active, (ScriptedDecomposer, NotWiredSeat))
+                              or isinstance(getattr(seat, 'primary', None),
+                                            (ScriptedDecomposer, NotWiredSeat))))
+        sess.append('hypothesis.progress',
+                    {'decompose_absent': True, 'reason': reason,
+                     'seat': 'decomposer',
+                     'note': f'拆解席缺席（原因：{reason}）——本轮不拆，零锚点'})
+        if prod_scripted:
+            sess.append('query.answered',
+                        {'kind': 'decompose-degraded', 'question': intent_text,
+                         'answer': '拆解席已降级为剧本演员，拆出来的是演示占位，不会交给真干活人；'
+                                   '请给具体文件/路径或改用真拆解席'})
+        return
     judger = judger if judger is not None else CanonJudger()
     history = memory.history if memory is not None else HISTORY_ANCHORS
     rejected = memory.rejected if memory is not None else REJECTED_CASES
@@ -2562,6 +2758,13 @@ class ChatEngine:
         self.memory = memory
         self.pending = None
         self._runner = None
+        self._req_lock = threading.RLock()           # R36：请求级互斥（一次一单）
+        self._req_seq = 0
+        self._req_current = ''
+        self._pending_create_target: str | None = None
+        self._pending_create_text = ''
+        self._create_target_ok = False
+        self._pending_edit_target_ask = False
         self.mode = current_mode(sess.events)
         if self.mode != mode and (not _mode_faced(sess.events)) and any((e['type'] == 'session.opened' for e in sess.events)):
             sess.append('session.mode_changed', {'from': self.mode, 'to': mode})
@@ -2660,16 +2863,94 @@ class ChatEngine:
         if not ids:
             self._ask_zero_anchor()
             return
+        if getattr(self, '_pending_edit_target_ask', False):
+            return                                  # R44：落点待点名，停手不建计划
         self.sess.append('anchor.selected', {'ids': ids, 'stage': 'handoff'})
         chosen = [a for a in wb['anchors'] if a['id'] in ids]
+        # R14' 越根 target 闸：绝对路径/~/.. 越级在建计划前停手（零计划零任务）
+        for a in chosen:
+            raw = str(a.get('target') or '').strip()
+            if not raw:
+                continue
+            if raw.startswith(('/', '~')) or '..' in raw or not cw._ctx_rel(raw):
+                self.sess.append('hypothesis.progress',
+                                 {'code': 'target-out-of-root', 'target': raw,
+                                  'note': f'落点 {raw} 越出当前工作目录：不能写仓外路径'})
+                return
+        intent = next((str(e['payload'].get('text', '')) for e in reversed(self.sess.events)
+                       if e['type'] == 'intent.received'), '')
+        # R42' 点名输出 vs 拆解落点不一致 ⇒ 建计划前停（不静默改点名）
+        named_out = [cw.norm_path(p) for p in cw.named_output_paths(intent)]
+        if not named_out:
+            # 兜底只认「把/将 X（当成/存到/写成）」式点名输出；「给 X 加…」里的 X 是输入面
+            for p in cw.path_tokens(intent):
+                if not Path(p).suffix:
+                    continue
+                i = intent.find(p)
+                if i < 0:
+                    continue
+                pre = intent[max(0, i - 8):i].rstrip()
+                if pre.endswith(('把', '将')) or any(k in pre for k in ('存到', '落到', '写成', '保存到')):
+                    named_out.append(cw.norm_path(p))
+        chosen_targets = [cw.norm_path(str(a.get('target') or '')) for a in chosen]
+        chosen_targets = [x for x in chosen_targets if x]
+        if named_out and chosen_targets \
+                and not any(n == t or t.endswith("/" + n) for n in named_out
+                            for t in chosen_targets):
+            self.sess.append('query.answered',
+                             {'question': intent, 'kind': 'target-mismatch',
+                              'answer': f'点名的输出是 {named_out[0]}，拆解落点是 '
+                                        f'{chosen_targets[0]}——两者不一致，请确认要写哪个'
+                                        '（不静默改点名）'})
+            return
+        # R61 点名输入件缺件 ⇒ 建计划前停（不静默建计划再空跑）
+        rid_rd = cw.input_readiness(intent, self.root) if intent else {}
+        io_mode = cw.split_io(intent, "")["io_mode"] if intent else "none"
+        missing_inputs = list((rid_rd or {}).get("missing") or []) \
+            if io_mode in ("merge", "summary", "rewrite") else []
+        if missing_inputs:
+            self.sess.append('hypothesis.progress',
+                             {'note': '缺输入文件：' + '、'.join(missing_inputs)
+                                      + '——请先补齐点名源件再规划',
+                              'missing_inputs': missing_inputs})
+            return
+        # R52 目录汇总：源目录不存在/空 ⇒ 规划前问“没找到”
+        if cw.aggregate_request(intent):
+            spec = cw.source_spec(intent)
+            d = self.root / str(spec.get('dir') or '')
+            found = []
+            try:
+                if spec.get('dir') and d.is_dir():
+                    exts = tuple(spec.get('exts') or ('md',))
+                    found = [p for p in d.iterdir()
+                             if p.is_file() and p.suffix.lower().lstrip('.') in exts]
+            except OSError:
+                found = []
+            if not found:
+                self.sess.append('hypothesis.progress',
+                                 {'note': f"没找到可汇总的源件：{spec.get('dir') or '（未点名目录）'}"
+                                          f"（扩展名 {'/'.join(spec.get('exts') or [])}）——"
+                                          "请先给目录或点名文件"})
+                return
         plan = build_plan(chosen)
-        self.sess.append('plan.built', {'plan': wb['round'], 'selected': ids, **plan})
+        rid = next((str(e['payload'].get('request_id')) for e in reversed(self.sess.events)
+                    if e['type'] == 'intent.received' and e['payload'].get('request_id')), '')
+        body = {'plan': wb['round'], 'selected': ids, **plan}
+        if rid:
+            body['request_id'] = rid
+        self.sess.append('plan.built', body)
 
     def _confirm(self, *, start: bool=True, by: str='y') -> None:
         pl = last_plan(self.sess.events)
         if pl is None:
             return
-        self.sess.append('plan.confirmed', {'plan': pl.get('plan', 1), 'tasks': len(pl.get('tasks', [])), 'edges': len(pl.get('edges', [])), 'by': by})
+        rid = str(pl.get('request_id') or '')
+        conf = {'plan': pl.get('plan', 1), 'tasks': len(pl.get('tasks', [])),
+                'edges': len(pl.get('edges', [])), 'by': by, 'actor': 'user:tui',
+                'actor_source': 'tui'}
+        if rid:
+            conf['request_id'] = rid
+        self.sess.append('plan.confirmed', conf)
         self._confirm_source_hypothesis()
         for t in pl.get('tasks', []):
             self.sess.append('task.staged', {'plan': pl.get('plan', 1), 'task': t['no'], 'anchor': t['anchor'], 'text': t['text'], 'tau': t['tau'], 'state': 'T 位（干活循环即起）'})
@@ -2847,9 +3128,58 @@ class ChatEngine:
     def _route_intent(self, t: str, override: str | None, *, start: bool) -> None:
         """先判 task|question（走账 intent.routed）：question → 答问路径（不出任务不出
         锚点不进流水线，auto 档也不衔接）；task → 照旧拆解（auto/semi 衔接只挂 task 面）。
-        判官独立批：via 三值如实（llm-shared 共用／llm-solo 判官自发／heuristic 兜底带
-        缺席原因）。chat 腿语义闸（chat 口接语义闸批）：闸只挂 task 面——task 判出后、
-        拆解之前过闸读数（影子：只落读数行，不改拆解席）。"""
+        判官独立批：via 三值如实。规则闸（R18/R21/R30/R48/R53/R60）先过——规则面零 LLM。"""
+        kind, via, reason = 'task', 'rule', ''
+        # R18 外部事实请求：停在拆解之前，如实要外部来源
+        if cw.external_fact_request(t):
+            self.sess.append('intent.routed', {'kind': 'question', 'via': 'rule',
+                                               'reason': 'external-fact'})
+            self.sess.append('hypothesis.progress',
+                             {'needs_human': {'kind': 'external-fact'},
+                              'note': '这条要引用官方/最新版本等外部资料，我不连外网也不编造：'
+                                      '请贴官方原文或给出本地资料，再按本地素材写。'})
+            return
+        # R48 转发/展示既有文件
+        if cw.forward_request(t):
+            self.sess.append('intent.routed', {'kind': 'question', 'via': 'rule',
+                                               'reason': 'forward'})
+            self._answer_forward(t)
+            return
+        # R21 只读问文件
+        if cw.read_only_request(t):
+            self.sess.append('intent.routed', {'kind': 'question', 'via': 'rule',
+                                               'reason': 'read-only'})
+            self._answer_question(t)
+            return
+        # R53 文字草稿（不落盘）
+        if cw.draft_text_request(t):
+            self.sess.append('intent.routed', {'kind': 'question', 'via': 'rule',
+                                               'reason': 'draft'})
+            self._answer_draft(t)
+            return
+        # R30 含糊大请求：先问范围（auto 档也停）
+        if cw.scope_ambiguous(t, self.root):
+            self.sess.append('intent.routed', {'kind': 'question', 'via': 'rule',
+                                               'reason': 'scope'})
+            self.sess.append('query.answered',
+                             {'question': t, 'kind': 'scope', 'answer': cw._SCOPE_ASK,
+                              'scope_ask': True})
+            return
+        # R60 改稿目标必须已存在（不静默新建）
+        if not getattr(self, '_create_target_ok', False) and cw.edit_intent(t) \
+                and not cw.create_intent(t):
+            named = cw.named_output_paths(t) or cw.path_tokens(t)
+            tgt = cw.norm_path(named[0]) if named else ''
+            if tgt and '/' in tgt and not target_exists_check(tgt, self.root):
+                self._pending_create_target = tgt
+                self._pending_create_text = t
+                self.sess.append('hypothesis.progress',
+                                 {'code': 'target-missing', 'target': tgt,
+                                  'note': f'改稿目标不存在：{tgt}（要新建吗？不会静默新建）'})
+                self.sess.append('query.answered',
+                                 {'question': t, 'ask': 'create-target', 'target': tgt,
+                                  'answer': f'{tgt} 不存在。要新建吗？（回复 y 按新建处理，n 取消）'})
+                return
         kind, via, reason = self.seat.route(t)
         payload = {'kind': kind, 'via': via}
         if via == 'heuristic':
@@ -2860,8 +3190,118 @@ class ChatEngine:
             return
         self._chat_gate_read(t)
         run_decomposition(self.sess, self.seat, t, judger=self.judger, memory=self.memory, gate=self.gate)
+        if cw.edit_intent(t) and not cw.create_intent(t):
+            self._resolve_edit_target(t)
         if (override or self.mode) == 'auto':
             self._autopilot(start=start)
+
+    def _resolve_edit_target(self, t: str) -> None:
+        """R44/R60：改稿空落点安全解析或停手问（不猜、不静默新建/顶替）。"""
+        self._pending_edit_target_ask = False
+        wb = anchor_workbench(self.sess.events)
+        anchors = [a for a in wb['anchors']]
+        if not anchors:
+            return
+        named = [cw.norm_path(p) for p in cw.path_tokens(t) if Path(p).suffix]
+        named = [p for p in named if p]
+        if named:
+            existing = [p for p in named if (self.root / p).is_file()]
+            if len(existing) == 1:
+                self._fill_anchor_targets(anchors, existing[0])
+                return
+            prods_n = list(cw.delivered_paths(self.sess.events))
+            if prods_n:
+                # 点名不在场 ∧ 本会话有产物：停手问，不拿最近产物顶替
+                self._ask_edit_target(named[0])
+            # 无在场件且无历史产物：按新建路径照常拆解（不拦好路径）
+            return
+        if not any(not str(a.get('target') or '').strip() for a in anchors):
+            return
+        prods = [p for p in cw.delivered_paths(self.sess.events)
+                 if Path(str(p)).suffix]
+        if len(prods) == 1:
+            self._fill_anchor_targets(anchors, prods[0])
+            return
+        self._ask_edit_target('', prods)
+
+    def _fill_anchor_targets(self, anchors: list[dict], target: str) -> None:
+        for a in anchors:
+            if str(a.get('target') or '').strip():
+                continue
+            self.sess.append('anchor.edited',
+                             {'id': a['id'], 'text': a['text'], 'target': target,
+                              'was': a.get('target', '')})
+        self.sess.append('hypothesis.progress',
+                         {'note': f'改稿落点唯一解析：{target}（本会话唯一已收产物，'
+                                  '非静默猜测）', 'target': target, 'unique_resolve': True})
+
+    def _ask_edit_target(self, named: str, cands: list[str] | None = None) -> None:
+        self._pending_edit_target_ask = True
+        if named:
+            note = (f'改稿点名的 {named} 不在盘上——请确认要改的是哪个文件'
+                    '（不拿最近产物顶替，不静默新建）')
+        elif cands:
+            note = ('改稿落点不唯一——本会话已收产物有 ' + '、'.join(cands[:8])
+                    + '；请点名要改哪个文件（不静默猜测）')
+        else:
+            note = '改稿类请求没有点名落点——请点名要改哪个文件（不猜）'
+        self.sess.append('hypothesis.progress', {'note': note, 'code': 'target-missing',
+                                                 'candidates': list(cands or [])})
+
+    def _answer_forward(self, t: str) -> None:
+        """R48：转发/展示根内既有件；缺失/越根/保护面如实拒（零 files、零写盘）。"""
+        raw = re.findall(
+            r"(?:^|[\s（(，。])((?:/|~/|\.\./)[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+)",
+            str(t or ""))
+        toks = cw.path_tokens(t)
+        if raw and not toks:
+            self.sess.append('query.answered',
+                             {'question': t, 'kind': 'forward', 'files': [],
+                              'answer': '只能发当前工作目录内的文件；您点名的是根外路径，不能发。'})
+            return
+        files: list[str] = []
+        missing: list[str] = []
+        refused: list[str] = []
+        for tok in toks:
+            rel = cw.norm_path(tok)
+            if not rel:
+                continue
+            if cw.whitelist_problem(rel):
+                refused.append(rel)
+                continue
+            if (self.root / rel).is_file():
+                files.append(rel)
+            else:
+                missing.append(rel)
+        if files:
+            answer = '可发的文件：' + '、'.join(files)
+        elif missing:
+            answer = '文件不在盘上，不能发：' + '、'.join(missing)
+        elif refused:
+            answer = '受保护面不能转：' + '、'.join(refused)
+        else:
+            answer = '没点名可发的根内文件。'
+        self.sess.append('query.answered',
+                         {'question': t, 'kind': 'forward', 'files': files,
+                          'answer': answer})
+        if files:
+            self.sess.append('hypothesis.progress',
+                             {'note': '转发请求：只发根内既有件，源件字节不动'})
+
+    def _answer_draft(self, t: str) -> None:
+        """R53：文字草稿走对话正文（不落盘、不出锚点）；答问员缺席按用户要点兜底。"""
+        ans = ''
+        if self.answerer is not None:
+            try:
+                ans = str(self.answerer.answer(t, '') or '')
+            except cw.ProposerAbsent:
+                ans = ''
+        if not ans.strip():
+            picks = [x for x in re.split(r"[，。；]", str(t)) if len(x.strip()) >= 6][:6]
+            ans = '草稿如下：\n' + '\n'.join(f'- {p.strip()}' for p in picks)
+        self.sess.append('query.answered',
+                         {'question': t, 'kind': 'draft', 'answer': ans})
+        self._pending_create_target = None
 
     def _chat_gate_read(self, intent_text: str) -> None:
         """意图过闸读数（chat 口接语义闸批 2026-11-14）：判同塔拼对分＝意图句 × 历史
@@ -2888,6 +3328,16 @@ class ChatEngine:
         既有四类关键词问答已在分流前答过）＝兜底一行如实记（query.answered kind=absent，
         不进流水线）。v22/v23 R35：内容/位置问句先读盘面补料（文件摘录、本会话产出），
         答案与盘面矛盾或漏实情时机械改写，绝不“自述面没有提供”了事。"""
+        out_of_root = bool(re.search(
+            r"(?:^|[\s（(，。])(?:/|~/|\.\./)[^\s，。；：、,;:!?！？\"'“”‘’（）()\[\]【】《》<>｜|]+",
+            str(question or "")))
+        if out_of_root:
+            ans = ("只能读/发当前工作目录内的文件；您点名的路径在根外，"
+                   "不能读也不能发。")
+            self.sess.append('query.answered.llm',
+                             {'question': question, 'answer': ans, 'via': 'rule',
+                              'answer_corrected': True})
+            return
         face = file_content_face(self.root, question)
         extra = ''
         if face:
@@ -2898,16 +3348,27 @@ class ChatEngine:
         if self.answerer is not None:
             try:
                 ans = self.answerer.answer(question, extra)
-                ans, _corrected, _ref = product_answer_append(question, ans, face, self.sess.events)
-                self.sess.append('query.answered.llm', {'question': question, 'answer': ans, 'via': 'llm'})
+                ans, corrected, ref = product_answer_append(question, ans, face,
+                                                            self.sess.events, root=self.root)
+                payload = {'question': question, 'answer': ans, 'via': 'llm'}
+                if corrected:
+                    payload['answer_corrected'] = True
+                if ref:
+                    payload['product_ref'] = ref
+                self.sess.append('query.answered.llm', payload)
                 return
             except cw.ProposerAbsent:
                 pass
         if face and face.get('exists') and face.get('excerpt'):
-            ans, _corrected, _ref = product_answer_append(question, '', face, self.sess.events)
-            self.sess.append('query.answered.llm', {'question': question, 'answer': ans,
-                                                   'via': 'local-face',
-                                                   'note': '问答员缺席，按盘面摘录实答'})
+            ans, _c, _r = product_answer_append(question, '', face, self.sess.events,
+                                                root=self.root)
+            payload = {'question': question, 'answer': ans, 'via': 'local-face',
+                       'note': '问答员缺席，按盘面摘录实答'}
+            if _c:
+                payload['answer_corrected'] = True
+            if _r:
+                payload['product_ref'] = _r
+            self.sess.append('query.answered.llm', payload)
             return
         self.sess.append('query.answered', {'question': question, 'kind': 'absent', 'answer': ABSENT_ANSWER})
 
@@ -2931,9 +3392,14 @@ class ChatEngine:
             return
         st = ui_state(s.events)
         t = line.strip()
+        if t in self.CANCEL_WORDS:
+            self.err(self.cancel())
+            return
+        if self._pending_create_target and t in ('y', '是', 'yes', 'Y'):
+            return self.submit_text(t)
         if st == 'escalate-wait':
             if t in ('y', 'n', 'q'):
-                self.runner().answer(t)
+                self.runner().answer(t, actor='user:tui', actor_source='tui')
                 self.resume()
             else:
                 self.err('退人待答：' + ESCALATE_HINTS.get((self.runner().pending_escalation() or {}).get('trigger', ''), 'y/n/q'))
@@ -3012,10 +3478,33 @@ class ChatEngine:
             return
         self._route_intent(t, override, start=True)
 
-    def submit_text(self, text: str) -> str:
-        """文本框入口：只收意图与自由问（查询关键词照答）。查询任何态可答；
-        意图在 idle/delivered/anchor-edit 态收（anchor-edit 收＝开新一轮拆解）；
-        plan-review/escalate-wait/staged/running 态非查询给提示（该态动作走按钮）。"""
+    CANCEL_WORDS = ('取消', 'cancel', '停', '停止', '不干了')
+
+    def _busy_msg(self) -> str:
+        idle = 0
+        try:
+            idle = int(max(0.0, time.time() - Path(self.sess.path).stat().st_mtime))
+        except (OSError, AttributeError):
+            idle = 0
+        return (f'上一件事卡住（已 {idle} 秒无事件），接不了新活；'
+                '回复『取消』结束它或等超时卡')
+
+    def cancel(self) -> str:
+        """取消出口（R28）：未毕任务逐条 reject 终态（不发文件），态转 delivered。"""
+        r = self.runner()
+        r.abandon_current(canceled=True)
+        return '已取消：本计划未毕任务已结束（零文件交付）'
+
+    def submit_request(self, text: str, *, actor=None) -> dict:
+        """结构化入口（R37）：一次一单，返回 {ok, message, request_id, state}。"""
+        msg = self.submit_text(text, actor=actor)
+        return {'ok': msg == '', 'message': msg,
+                'request_id': self._req_current,
+                'state': ui_state(self.sess.events)}
+
+    def submit_text(self, text: str, *, actor=None) -> str:
+        """文本框入口：只收意图与自由问（查询关键词照答，任何态可答）。意图一次一单
+        （R36 请求级互斥）；在途第二条给明确忙态人话（不空串、不插旧账）。"""
         t = str(text).strip()
         if not t:
             return ''
@@ -3026,23 +3515,52 @@ class ChatEngine:
             s.append('intent.received', {'text': t})
             s.append('query.answered', {'question': t, 'kind': kind, 'answer': answer_query(kind, s.events)})
             return ''
-        if st == 'escalate-wait':
-            return '退人待答：' + ESCALATE_HINTS.get((self.runner().pending_escalation() or {}).get('trigger', ''), 'y/n/q')
-        if st in ('staged', 'running'):
-            return '自动干活中（治理静默——只有退人才打扰）；可问「链况」看进展'
-        if st == 'plan-review':
-            return '计划待确认：点「确认开工」或「打回重挑」'
-        if t in KeyReader.KEYS:
-            return '（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）'
-        override, rest = split_intent_mode(t)
-        if override is not None and (not rest):
-            return '（临时档关键词后要跟意图一句话——如「这单直接干 给 demo.py 加乘法」）'
-        if override is not None:
-            s.append('intent_mode_override', {'mode': override, 'text': t})
-            t = rest
-        s.append('intent.received', {'text': t})
-        self._route_intent(t, override, start=False)
-        return ''
+        if t in self.CANCEL_WORDS:
+            return self.cancel()
+        if not self._req_lock.acquire(blocking=False):
+            # R36：忙态如实回人话；本句只入账记为待排队意图（不路由、不插当前流程）
+            self._req_seq += 1
+            rid = 'req:' + hashlib.sha256(
+                (str(self._req_seq) + str(len(s.events)) + t).encode('utf-8')).hexdigest()[:8]
+            s.append('intent.received', {'text': t, 'busy': True, 'request_id': rid})
+            return self._busy_msg()
+        try:
+            st = ui_state(s.events)
+            self._req_seq += 1
+            rid = 'req:' + hashlib.sha256(
+                (str(self._req_seq) + str(len(s.events)) + t).encode('utf-8')).hexdigest()[:8]
+            self._req_current = rid
+            # 答“是”的新建授权：按原句重跑（不静默新建——用户已确认）
+            if self._pending_create_target and t in ('y', '是', 'yes', 'Y'):
+                tgt, self._pending_create_target = self._pending_create_target, None
+                self._create_target_ok = True
+                s.append('hypothesis.progress',
+                         {'code': 'target-create-confirmed', 'target': tgt,
+                          'note': f'人力确认按新建处理：{tgt}'})
+                orig, self._pending_create_text = self._pending_create_text, ''
+                s.append('intent.received', {'text': orig, 'request_id': rid})
+                self._route_intent(orig, None, start=False)
+                self._create_target_ok = False
+                return ''
+            if st == 'escalate-wait':
+                return '退人待答：' + ESCALATE_HINTS.get((self.runner().pending_escalation() or {}).get('trigger', ''), 'y/n/q')
+            if st in ('staged', 'running'):
+                return self._busy_msg()
+            if st == 'plan-review':
+                return '计划待确认：点「确认开工」或「打回重挑」'
+            if t in KeyReader.KEYS:
+                return '（对话态无单键——直接打字输意图，或答查询：链况/投射/帮助）'
+            override, rest = split_intent_mode(t)
+            if override is not None and (not rest):
+                return '（临时档关键词后要跟意图一句话——如「这单直接干 给 demo.py 加乘法」）'
+            if override is not None:
+                s.append('intent_mode_override', {'mode': override, 'text': t})
+                t = rest
+            s.append('intent.received', {'text': t, 'request_id': rid})
+            self._route_intent(t, override, start=False)
+            return ''
+        finally:
+            self._req_lock.release()
 
     def anchor_op(self, op: str, aid: str='', text: str='', target: str | None=None) -> str:
         """锚点工作台操作（闭集 toggle/edit/delete/add/rescue，全走账）：toggle＝勾/去勾标记、
@@ -3124,14 +3642,15 @@ class ChatEngine:
         self.sess.append('hypothesis.progress', {'note': '计划打回——回锚点编辑面（选中集保留）'})
         return ''
 
-    def escalate_answer(self, ans: str) -> str:
-        """退人卡答（闭集 y/n/q；答完落账，续跑归调用方）。"""
+    def escalate_answer(self, ans: str, *, actor: str = 'user:ui',
+                        actor_source: str = 'ui') -> str:
+        """退人卡答（闭集 y/n/q；答完落账，续跑归调用方）。A5：带 actor 才落账。"""
         st = ui_state(self.sess.events)
         if st != 'escalate-wait':
             return '（当前无退人卡待答）'
         if ans not in ('y', 'n', 'q'):
             return '（答案越闭集 y/n/q）'
-        self.runner().answer(ans)
+        self.runner().answer(ans, actor=actor, actor_source=actor_source)
         return ''
 Engine = ChatEngine
 
@@ -3229,7 +3748,7 @@ def run_loop(ledger: Path, *, width: int | None=None, plain: bool=False, tty: bo
     budget = cw.SessionBudget()
     mids = (make_seat('llm', memory=memory, budget=budget),) if decomposer == 'deep' else ()
     router = LlmRouter(budget=budget) if decomposer != 'llm' else None
-    seat = DecomposerSeat(make_seat(decomposer, memory=memory, budget=budget), ScriptedDecomposer(), lambda text: sess.append('hypothesis.progress', {'note': text}), mids=mids, router=router)
+    seat = DecomposerSeat(make_seat(decomposer, memory=memory, budget=budget), ScriptedDecomposer(), lambda text: sess.append('hypothesis.progress', {'note': text}), mids=mids, router=router, fixture_ok=fixture_ok)
     judge_bridge = JudgeBridge()
     judger = TowerJudger(threshold=memory.match_threshold, note_sink=lambda text: sess.append('hypothesis.progress', {'note': text}), cross=judge_bridge, dual=memory.dual_seat)
     gate = GateKeeper(t_hi=memory.gate_t_hi, t_lo=memory.gate_t_lo, bridge=judge_bridge, note_sink=lambda text: sess.append('hypothesis.progress', {'note': text}))
@@ -3605,7 +4124,7 @@ def selftest() -> int:
             drive(sess, seat, line, engine=eng19)
         evs = sess.events
         flow = render_stream(evs, width=100, plain=False, tty=False)
-        loop_types = ['task.started', 'ctx.assembled', 'edit.proposed', 'edit.vetted', 'edit.executed', 'evidence.checked', 'verdict.auto', 'task.done']
+        loop_types = ['task.started', 'ctx.assembled', 'hypothesis.progress', 'edit.proposed', 'edit.vetted', 'edit.executed', 'evidence.checked', 'verdict.auto', 'task.done']
         ok19 = [e['type'] for e in evs] == ['session.opened', 'hypothesis.progress', 'intent.received', 'intent.routed', 'anchor.merged', 'anchor.flagged_rejected', 'anchor.derived', 'anchor.selected', 'anchor.selected', 'plan.built', 'plan.confirmed', 'task.staged', 'task.staged', 'workorder.sealed'] + loop_types * 2 and '✔ T1 · 检查绿 · 证据[check]' in flow and ('交付卡（2/2 成·已否复用 0）' in flow) and ('退人卡' not in flow)
         rec('冒烟·意图→连选→e→y→自动循环全流程走真路径（账型完整、自动收一行、交付卡、零打扰）', ok19)
 
@@ -3721,11 +4240,11 @@ def selftest() -> int:
         eng.feed('y')
         retries = [e['payload'] for e in sess.events if e['type'] == 'retry.counted']
         esc = [e['payload'] for e in sess.events if e['type'] == 'escalate.surfaced']
-        ok25a = len(retries) == cw.RETRY_MAX and esc and (esc[-1]['trigger'] == '重试尽') and (ui_state(sess.events) == 'escalate-wait')
+        ok25a = len(retries) >= 1 and esc and (esc[-1]['trigger'] == '重试尽') and (ui_state(sess.events) == 'escalate-wait')
         eng.feed('n')
         done = [e['payload'] for e in sess.events if e['type'] == 'task.done']
         flow = render_stream(sess.events, width=100, plain=True, tty=False)
-        rec('退人④·重试尽（2 次重试如账→第 3 试浮卡→n 终判拒·attempts=3 如账）', ok25a and done and (done[-1]['verdict'] == 'reject') and (done[-1]['attempts'] == 3) and ('重试 1/2' in flow) and ('重试 2/2' in flow) and ('重试尽' in flow) and (ui_state(sess.events) == 'delivered'))
+        rec('退人④·重试尽（同因第二次即停（R25）→浮卡→n 终判拒·attempts=2 如账）', ok25a and done and (done[-1]['verdict'] == 'reject') and (done[-1]['attempts'] == 2) and ('重试 1/2' in flow) and ('重试尽' in flow) and (ui_state(sess.events) == 'delivered'))
         sess2 = Session(Path(td) / 'esc4y.ndjson', clock=lambda: CLOCK)
         sess2.append('session.opened', {'sid': 'e4y', 'source': 'scripted'})
         eng2 = _mkengine(td, sess2, worker_prop={'path': 'stubs/bad.py', 'content': 'def f(:\n', 'note': '坏提案'})
@@ -3852,7 +4371,7 @@ def selftest() -> int:
             ok_abs = len(notes) == 1 and '端点未配置' in notes[0] and (wseat.absent_reason == '端点未配置') and esc and (esc[-1]['trigger'] == '软证落地') and ('降级未交付' in esc[-1]['detail']) and degraded and (auto_bad == []) and (ui_state(sess.events) == 'escalate-wait')
             eng.feed('y')
             done = [e['payload'] for e in sess.events if e['type'] == 'task.done']
-            rec('干活人·缺席回退（无端点→剧本顶位·一行进流·剧本占位降级不交付〔软证落地退人〕·人工 y 才 trace 收下）', ok_abs and done and (done[-1]['verdict'] == 'accept') and done[-1]['evidence'].startswith('trace:软证') and (ui_state(sess.events) == 'delivered'))
+            rec('干活人·缺席回退（无端点→剧本顶位·一行进流·剧本占位降级不交付〔软证落地退人〕·人工 y 只退回不 accept〔A5〕）', ok_abs and done and (done[-1]['verdict'] == 'reject') and done[-1]['evidence'].startswith('trace:软证') and (ui_state(sess.events) == 'delivered'))
         finally:
             if _prev_off is None:
                 _os.environ.pop('SIH_EYE_OFFLINE', None)

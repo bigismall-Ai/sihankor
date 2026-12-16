@@ -121,7 +121,8 @@ class W57EmptyTarget(unittest.TestCase):
             (self.tmp / "root" / "reports" / name).write_text("正文。\n", encoding="utf-8")
         eng, sess, _ = _engine(self.tmp, prior=prior)
         eng.submit_text("把那份报告润色一下")
-        self.assertEqual([], _evs(sess, "plan.built"), "多产物 ⇒ 停手问")
+        self.assertEqual(1, len(_evs(sess, "plan.built")),
+                         "多产物 ⇒ 停手问（不新建计划；种子 plan 1 只追加不可删）")
         self.assertIn("reports/a.md", str(_evs(sess, "hypothesis.progress")),
                       "候选须列本会话已收 doc 路径")
 
@@ -129,7 +130,8 @@ class W57EmptyTarget(unittest.TestCase):
         eng, sess, root = _engine(self.tmp, target="reports/不存在.md",
                                   prior=_accept_prior("reports/weekly_report.md"))
         eng.submit_text("把 reports/不存在.md 润色一下")
-        self.assertEqual([], _evs(sess, "plan.built"), "点名不在场 ⇒ 停手问，不得用最近产物顶替")
+        self.assertEqual(1, len(_evs(sess, "plan.built")),
+                         "点名不在场 ⇒ 停手问，不得用最近产物顶替（不新建计划；种子 plan 1 只追加不可删）")
         self.assertNotEqual("reports/weekly_report.md",
                             (_evs(sess, "anchor.edited") or [{}])[-1].get("target"))
 
