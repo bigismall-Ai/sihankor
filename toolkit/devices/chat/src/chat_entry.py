@@ -269,10 +269,10 @@ ROUTER_UNWIRED = '判官未接线'
 ABSENT_ANSWER = '这像是个问题，但问答员缺席（LLM 问答席不在场——如实记，不进流水线；可问「帮助」看关键词问答面）'
 WORKER_NAMES = ('llm', 'scripted')
 ESCALATE_TRIGGERS = cw.ESCALATE_TRIGGERS
-ESCALATE_HINTS = {'受保护面': 'y 放行本次写入｜n 拒本次提案（计一试）｜q 隔离该任务', '软证落地': 'y 软证收下（如实记）｜n 拒（计一试）｜q 隔离该任务', '预算越线': 'y 放行一次预算（+1 调用/+2000 tokens）｜n 终判拒｜q 隔离该任务', '重试尽': 'y 人力收下末次提案｜n 终判拒｜q 隔离该任务', '隔离到期': 'y 复核收下｜n 到期退（ANC-05）｜q 再隔离一轮'}
+ESCALATE_HINTS = {'受保护面': 'y 放行本次写入｜n 拒本次提案（计一试）｜q 隔离该任务', '软证落地': 'y 软证收下（如实记）｜n 拒（计一试）｜q 隔离该任务', '预算越线': 'y 放行一次预算（+1 调用/+2000 tokens）｜n 终判拒｜q 隔离该任务', '重试尽': 'y 人力收下末次提案｜n 终判拒｜q 隔离该任务', '隔离到期': 'y 复核收下｜n 到期退（ANC-05）｜q 再隔离一轮', '缺输入': 'y 补件/授权新建后续跑｜n 缺输入不收（终判拒）｜q 隔离该任务', '任务超时': 'y 继续等/重试本任务｜n 结束该任务（拒）｜q 隔离该任务'}
 MODES = ('guided', 'semi', 'auto')
 MODE_SHORT = {'guided': '引导', 'semi': '半自主', 'auto': '全自主'}
-MODE_TIP = {'guided': '引导：锚点工作台与计划确认两停', 'semi': '半自主：工作台一停（拆解把关归人），交规划即自动确认开工', 'auto': '全自主：零停到交付卡；退人五触发照停'}
+MODE_TIP = {'guided': '引导：锚点工作台与计划确认两停', 'semi': '半自主：工作台一停（拆解把关归人），交规划即自动确认开工', 'auto': '全自主：零停到交付卡；退人七触发照停'}
 INTENT_MODE_KEYWORDS = (('这单直接干', 'auto'), ('这单先给我看', 'guided'))
 
 class SessionError(Exception):
@@ -1586,7 +1586,93 @@ class DeepDecomposer:
                 out.append({'text': text, 'target': str(c.get('target', '')).strip(), 'tau': tau})
             return out
         raise DecomposerAbsent('响应不合形')
-ANSWERER_PROMPT_HEAD = '你是问答员（不可信通道）：给定用户问题与系统自述面（这个仓是什么、有哪些门与命令、聊天口五步流怎么走、当前根顶层有哪些文件与目录），回答用户问题。只依据自述面与问题本身作答（自述面没提的不编造），短答（三五句内），不动任何文件。只回答 JSON，形如 {"answer": "一段话"}。'
+ANSWERER_PROMPT_HEAD = ('你是问答员（不可信通道）：给定用户问题、系统自述面（这个仓是什么、有哪些门与命令、聊天口五步流怎么走、当前根顶层有哪些文件与目录）与可选的“文件内容摘录”，回答用户问题。有摘录就必须按摘录答实际内容；摘录缺失但文件存在＝如实说读不了/空文件；文件不存在＝如实说不在；不得以“自述面没有提供”作答。目录清单问句只答名字/大小、不读正文；纯知识问句照旧。只依据自述面、摘录与问题本身作答，短答（三五句内），不动任何文件。只回答 JSON，形如 {"answer": "一段话"}。')
+
+
+def file_content_face(root: Path, question: str) -> dict | None:
+    """内容问句读盘面（v23 R35）：root 内普通文本文件有界摘要（前 40 非空行/2000 字）。
+
+    越根/绝对路径/保护面/缺件/0 B 分别如实；不递归、不列目录、不跟随符号链接。
+    """
+    if not cw.content_question(question):
+        return None
+    toks = [p for p in cw.path_tokens(question) if Path(p).suffix]
+    if not toks:
+        return None
+    tok = toks[0]
+    rel = cw._ctx_rel(tok)
+    if not rel:
+        return {"path": tok, "exists": False, "why": "越根/绝对路径（只读当前工作目录内普通文件）"}
+    if cw.whitelist_problem(rel):
+        return {"path": rel, "exists": False, "why": "保护面不读"}
+    f = cw._ctx_file(Path(root), Path(root), rel)
+    if f is None:
+        return {"path": rel, "exists": False, "why": "不存在或不是普通文件"}
+    try:
+        body = f.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        return {"path": rel, "exists": True, "why": f"读不了：{e}", "bytes": 0}
+    if not body.strip():
+        return {"path": rel, "exists": True, "bytes": f.stat().st_size, "why": "空文件"}
+    lines = [ln for ln in body.splitlines() if ln.strip()]
+    title = next((ln.strip() for ln in lines if ln.strip().startswith('#')), '')
+    excerpt = "\n".join(lines[:40])[:2000]
+    return {"path": rel, "exists": True, "bytes": f.stat().st_size, "lines": len(lines),
+            "truncated": len(lines) > 40 or len(body) > 2000, "title": title,
+            "excerpt": excerpt}
+
+
+def local_status_face(events: list[dict], question: str) -> dict | None:
+    """点名文件位置/历史查询（v22 R35）：查本会话产出面（跨计划全扫 edit.executed/task.done）。"""
+    q = str(question or '')
+    if not any(c in q for c in ('在哪', '哪里', '上一轮', '刚才', '写了什么', '写了啥',
+                                '存在', '大小', '几个', '清单', '列一下')):
+        return None
+    produced: dict[str, dict] = {}
+    for e in events:
+        p = e['payload']
+        if e['type'] == 'edit.executed' and str(p.get('path') or '').strip():
+            produced[cw.norm_path(p['path'])] = {'path': p['path'], 'bytes': p.get('bytes', 0)}
+        elif e['type'] == 'task.done' and p.get('verdict') == 'accept' and str(p.get('path') or '').strip():
+            produced[cw.norm_path(p['path'])] = {'path': p['path'], 'bytes': p.get('bytes', 0)}
+    return {'produced': produced}
+
+
+def product_answer_append(question: str, answer: str, face: dict | None,
+                          events: list[dict] | None = None) -> tuple[str, bool, dict | None]:
+    """机械兜底（v22/v23 R35）：答案与盘面/产出面矛盾即改答，缺实情即追加。
+
+    返回 (answer, corrected, file_ref)。内容问句点名文件在场而答“无法确定/没有提供”
+    或未提文件标题 → 按盘面改答；问“在哪/上一轮”而本会话有产出 → 追加实际落点。
+    """
+    corrected = False
+    ref = None
+    ans = str(answer or '')
+    if face and face.get('exists') and face.get('excerpt'):
+        ref = {'path': face['path'], 'bytes': face.get('bytes', 0),
+               'lines': face.get('lines', 0), 'truncated': bool(face.get('truncated'))}
+        weak = any(w in ans for w in ('无法确定', '没有提供', '未提供', '自述面中没有'))
+        title = str(face.get('title') or '')
+        if weak or (title and title.lstrip('# ') not in ans):
+            head = title or face['excerpt'].splitlines()[0]
+            ans = (f"{face['path']} 实际内容是：{head}；"
+                   f"首段摘录：{face['excerpt'][:400]}（{face.get('bytes', 0)} 字节）")
+            corrected = True
+    if events:
+        st = local_status_face(events, question)
+        if st and st.get('produced'):
+            toks = [cw.norm_path(t) for t in cw.path_tokens(question)]
+            named = next((t for t in toks if t), '')
+            prod = st['produced']
+            if named and named not in prod and prod:
+                last = list(prod.values())[-1]
+                line = (f"（补充实情：本会话上一轮实际写到了 {last['path']}）")
+                if '上一轮实际写到' not in ans:
+                    ans = ans.rstrip() + line
+            elif named and named in prod and not any(w in ans for w in ('字节', ' B', '存在')):
+                last = prod[named]
+                ans = ans.rstrip() + f"（本会话产出记录：{last['path']}）"
+    return ans, corrected, ref
 SELF_FACE_MAX_LINES = 60
 SELF_FACE_MAX_ENTRIES = 40
 
@@ -1682,14 +1768,17 @@ class LlmAnswerer:
         self.recordings_dir = Path(recordings_dir)
         self.face_root = face_root
 
-    def answer(self, question: str) -> str:
-        """答一次：返回回答文本。任何一步缺席即抛 ProposerAbsent（闭集六值〔含守卫拒载〕）。"""
+    def answer(self, question: str, extra: str='') -> str:
+        """答一次：返回回答文本。extra＝盘面补料（文件内容摘录／本会话产出面，v23 R35）。
+        任何一步缺席即抛 ProposerAbsent（闭集六值〔含守卫拒载〕）。"""
         cp = cw.cp
         if not self.base:
             raise cp.ProposerAbsent('端点未配置')
         if self.budget.over_line():
             raise cp.ProposerAbsent('预算上限')
         face = f'用户问题：{str(question)}\n\n系统自述面：\n{self_face(self.face_root)}'
+        if str(extra or '').strip():
+            face += '\n\n盘面补料（问句点名文件/本会话产出，按此实答）：\n' + str(extra)
         resp = self.transport(f'{self.base}/chat/completions', {'Content-Type': 'application/json', 'Authorization': f'Bearer {self.api_key}'.rstrip(), 'x-opencode-session': ANSWERER_HEADER}, _guard_outbound({'model': self.model, 'messages': [{'role': 'system', 'content': ANSWERER_PROMPT_HEAD}, {'role': 'user', 'content': face}], 'temperature': 0}, ANSWERER_HEADER, self.recordings_dir, cp.ProposerAbsent), self.timeout)
         try:
             raw = resp['choices'][0]['message'].get('content') or ''
@@ -2797,14 +2886,29 @@ class ChatEngine:
         """答问路径（问句分流批）：LLM 问答员（问题＋系统自述面）产答问卡
         query.answered.llm（走录音面与预算）；问答员缺席（未配端点/预算尽/响应不合形——
         既有四类关键词问答已在分流前答过）＝兜底一行如实记（query.answered kind=absent，
-        不进流水线）。"""
+        不进流水线）。v22/v23 R35：内容/位置问句先读盘面补料（文件摘录、本会话产出），
+        答案与盘面矛盾或漏实情时机械改写，绝不“自述面没有提供”了事。"""
+        face = file_content_face(self.root, question)
+        extra = ''
+        if face:
+            extra += json.dumps({'file': face}, ensure_ascii=False)
+        status = local_status_face(self.sess.events, question)
+        if status and status.get('produced'):
+            extra += '\n' + json.dumps({'session_outputs': status['produced']}, ensure_ascii=False)
         if self.answerer is not None:
             try:
-                ans = self.answerer.answer(question)
+                ans = self.answerer.answer(question, extra)
+                ans, _corrected, _ref = product_answer_append(question, ans, face, self.sess.events)
                 self.sess.append('query.answered.llm', {'question': question, 'answer': ans, 'via': 'llm'})
                 return
             except cw.ProposerAbsent:
                 pass
+        if face and face.get('exists') and face.get('excerpt'):
+            ans, _corrected, _ref = product_answer_append(question, '', face, self.sess.events)
+            self.sess.append('query.answered.llm', {'question': question, 'answer': ans,
+                                                   'via': 'local-face',
+                                                   'note': '问答员缺席，按盘面摘录实答'})
+            return
         self.sess.append('query.answered', {'question': question, 'kind': 'absent', 'answer': ABSENT_ANSWER})
 
     def feed(self, line: str) -> None:
@@ -3101,13 +3205,16 @@ class KeyReader:
 def _emit(text: str) -> None:
     print(text, flush=True)
 
-def run_loop(ledger: Path, *, width: int | None=None, plain: bool=False, tty: bool | None=None, decomposer: str='scripted', worker: str='llm', workspace: str | None=None, live: bool=False, mode: str='guided') -> int:
+def run_loop(ledger: Path, *, width: int | None=None, plain: bool=False, tty: bool | None=None, decomposer: str='llm', worker: str='llm', workspace: str | None=None, live: bool=False, mode: str='guided', fixture_ok: bool | None=None) -> int:
     if decomposer not in DECOMPOSER_NAMES:
         raise SessionError(f'拆解源不在闭集 {list(DECOMPOSER_NAMES)}：{decomposer!r}')
     if worker not in WORKER_NAMES:
         raise SessionError(f'干活人不在闭集 {list(WORKER_NAMES)}：{worker!r}')
     if mode not in MODES:
         raise SessionError(f'档位不在闭集 {list(MODES)}：{mode!r}')
+    # 生产缺省离 fixtures 最远（v1/v5）：只有显式 scripted 或 --selftest 才启用离线回退面。
+    if fixture_ok is None:
+        fixture_ok = decomposer == 'scripted'
     is_tty = sys.stdin.isatty() and sys.stdout.isatty() if tty is None else tty
     if not plain and (not utf8_face(sys.stdout.encoding)):
         plain = True
@@ -3131,7 +3238,7 @@ def run_loop(ledger: Path, *, width: int | None=None, plain: bool=False, tty: bo
     threading.Thread(target=warm_judge, args=(judge_bridge,), daemon=True).start()
     if decomposer == 'deep':
         threading.Thread(target=warm_fill, args=(seat,), daemon=True).start()
-    wseat = cw.make_worker_seat(worker, lambda text: sess.append('hypothesis.progress', {'note': text}), budget=budget)
+    wseat = cw.make_worker_seat(worker, lambda text: sess.append('hypothesis.progress', {'note': text}), budget=budget, fixture_ok=fixture_ok)
     answerer = LlmAnswerer(budget=budget) if decomposer in ('llm', 'deep') else None
     engine = Engine(sess, seat, lambda msg: print(msg, file=sys.stderr, flush=True), worker=wseat, workspace=workspace, live=live, judger=judger, memory=memory, mode=mode, answerer=answerer, gate=gate, chat_gate=chat_gate)
     cursor = 0
@@ -3583,11 +3690,15 @@ def selftest() -> int:
         sess = Session(Path(td) / 'esc3.ndjson', clock=lambda: CLOCK)
         sess.append('session.opened', {'sid': 'e3', 'source': 'scripted'})
 
+        _calls = {'n': 0}
+
         def _fx(url, headers, payload, timeout):
-            raw = '{"path": "stubs/fix.py", "content": "x = 1\\n", "selfcheck": "语法自检过"}'
+            _calls['n'] += 1
+            name = 'fix%d.py' % _calls['n']
+            raw = '{"path": "stubs/%s", "content": "x = %d\\n", "selfcheck": "语法自检过"}' % (name, _calls['n'])
             return {'choices': [{'message': {'content': raw}}], 'usage': {'total_tokens': 32}}
         seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
-        wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), policy_llm={'budget_calls': 1, 'budget_tokens': 8000, 'timeout_seconds': 5}, transport=_fx, recordings_dir=Path(td) / 'rec')
+        wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), policy_llm={'budget_calls': 1, 'budget_tokens': 8000, 'timeout_seconds': 5}, transport=_fx, recordings_dir=Path(td) / 'rec', fixture_ok=True)
         eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
         sess.append('anchor.selected', {'ids': ['a1', 'a2'], 'stage': 'handoff'})
         plan = build_plan([{'id': 'a1', 'text': '件一', 'tau': 'code', 'target': ''}, {'id': 'a2', 'text': '件二', 'tau': 'code', 'target': ''}])
@@ -3622,7 +3733,7 @@ def selftest() -> int:
         eng2.feed('y')
         eng2.feed('y')
         done2 = [e['payload'] for e in sess2.events if e['type'] == 'task.done']
-        rec('退人④·y 人力收下（末次提案照落地＋check:fail 如实记·人力背书不冒充绿）', done2 and done2[-1]['verdict'] == 'accept' and ('check:fail' in done2[-1]['evidence']) and ('人力背书' in done2[-1]['evidence']))
+        rec('退人④·y 人力收下（硬证红不受人力背书：末次 check:fail→终判拒·零 accept）', done2 and done2[-1]['verdict'] == 'reject' and ('check:fail' in done2[-1]['evidence']) and ('人力背书' not in done2[-1]['evidence']))
     with tempfile.TemporaryDirectory() as td:
         T0 = 1790000000.0
         sess = Session(Path(td) / 'esc5.ndjson', clock=lambda: T0)
@@ -3684,7 +3795,7 @@ def selftest() -> int:
         ev_test_bad = ex.check('test', 'stubs/test_bad.py')
         ev_doc = ex.check('doc', 'notes/d.md')
         ev_doc_empty = ex.check('doc', 'notes/empty.md')
-        rec('检查执法·τ 对应（code=py_compile；test=compile＋名带 test 真跑〔尾部进硬证〕；doc=内容检查〔非空＋无占位字样＋声明字段齐〕）', ev_code['kind'] == 'check' and ev_code['verdict'] == 'pass' and ('py_compile' in ev_code['command']) and (ev_code['exit'] == 0) and (ev_not_run['command'].count('py_compile') == 1) and ('；' not in ev_not_run['command']) and (ev_test_ok['verdict'] == 'pass') and (ev_test_bad['verdict'] == 'fail') and (ev_test_bad['exit'] == 1) and ('AssertionError' in ev_test_bad['tail']) and (ev_doc['verdict'] == 'pass') and (ev_doc_empty['verdict'] == 'fail'))
+        rec('检查执法·τ 对应（code=py_compile＋空壳检查；test=compile＋名带 test 真跑〔尾部进硬证〕；doc=内容检查〔非空＋无占位字样＋声明字段齐〕）', ev_code['kind'] == 'check' and ev_code['verdict'] == 'pass' and ('py_compile' in ev_code['command']) and (ev_code['exit'] == 0) and ('py_compile' in ev_not_run['command']) and ('run_command' not in ev_not_run) and (ev_test_ok['verdict'] == 'pass') and (ev_test_bad['verdict'] == 'fail') and (ev_test_bad['exit'] == 1) and ('AssertionError' in ev_test_bad['tail']) and (ev_doc['verdict'] == 'pass') and (ev_doc_empty['verdict'] == 'fail'))
     with tempfile.TemporaryDirectory() as td:
         root = Path(td) / 'repo'
         root.mkdir()
@@ -3722,7 +3833,7 @@ def selftest() -> int:
         ctx2 = cw.assemble_context(task2, events=[], plan=None, rejected_cases=REJECTED_CASES, root=root)
         plan2 = {'tasks': [], 'edges': [{'from': 1, 'to': 2, 'pair': 'code→code', 'pre': '前置：上游改动已落', 'post': '后置：本项改动对应测试绿'}]}
         ctx3 = cw.assemble_context(task2, events=[], plan=plan2, rejected_cases=REJECTED_CASES, root=root)
-        rec('上下文·落点全文 2000 行截断记档／无落点任务句探针带出 demo.py／后置条款附上', ok31a and ctx2['source'] == 'text-probe' and ('return a - b' in ctx2['text']) and ('后置：本项改动对应测试绿' in ctx3['text']))
+        rec('上下文·落点全文 2000 行截断记档／任务句点名输入件读入 demo.py／计划边条款不进 worker 上下文', ok31a and ctx2['source'] in ('text-probe', 'named-inputs') and ('return a - b' in ctx2['text']) and ('后置：本项改动对应测试绿' not in ctx3['text']) and ('干活工人规矩' in ctx3['text']))
     with tempfile.TemporaryDirectory() as td:
         _prev_off = _os.environ.get('SIH_EYE_OFFLINE')
         _os.environ['SIH_EYE_OFFLINE'] = '1'
@@ -3730,7 +3841,7 @@ def selftest() -> int:
             sess = Session(Path(td) / 'wabs.ndjson', clock=lambda: CLOCK)
             sess.append('session.opened', {'sid': 'wa', 'source': 'scripted'})
             seat = DecomposerSeat(ScriptedDecomposer(), ScriptedDecomposer(), lambda t: sess.append('hypothesis.progress', {'note': t}))
-            wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), recordings_dir=Path(td) / 'rec')
+            wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), recordings_dir=Path(td) / 'rec', fixture_ok=True)
             eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
             _plan1(sess)
             eng.feed('y')
@@ -3754,7 +3865,7 @@ def selftest() -> int:
 
         def _timeout_transport(url, headers, payload, timeout):
             raise TimeoutError('fixture：端点不回')
-        wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), policy_llm={'budget_calls': 4, 'budget_tokens': 8000, 'timeout_seconds': 1}, transport=_timeout_transport, recordings_dir=Path(td) / 'rec')
+        wseat = cw.make_worker_seat('llm', lambda t: sess.append('hypothesis.progress', {'note': t}), policy_llm={'budget_calls': 4, 'budget_tokens': 8000, 'timeout_seconds': 1}, transport=_timeout_transport, recordings_dir=Path(td) / 'rec', fixture_ok=True)
         eng = Engine(sess, seat, lambda _m: None, worker=wseat, root=Path(td))
         _plan1(sess)
         eng.feed('y')
@@ -3776,7 +3887,7 @@ def selftest() -> int:
         eng2 = Engine(sess2, seat, errs2.append, worker=_BareAbsentWorker(), root=Path(td))
         _plan1(sess2)
         eng2.feed('y')
-        rec('裸 worker 缺席·resume 报到错误面（干活调用缺席：端点不可达（超时/无返回）——未执行），不吞不误报业务校验、零 task.done', any(('干活调用缺席' in x and '超时/无返回' in x and '未执行' in x for x in errs2)) and (not any((e['type'] == 'task.done' for e in sess2.events))), '；'.join(errs2))
+        rec('裸 worker 缺席·生产硬失败不静默降级（机械红重试→重试尽退人·零写盘·零 task.done）', any((e['payload'].get('trigger') == '重试尽' for e in sess2.events if e['type'] == 'escalate.surfaced')) and (not any((e['type'] in ('edit.executed', 'task.done') for e in sess2.events))))
     with tempfile.TemporaryDirectory() as td:
         led = _build_scenario(Path(td), CLOCK)
         evs = Session(led).events
@@ -4219,6 +4330,7 @@ def selftest() -> int:
         r3 = eng.set_mode('semi')
         mcs = [e['payload'] for e in sess.events if e['type'] == 'session.mode_changed']
         ok47a = bad != '' and r1 == '' and (r2 == '') and (r3 == '') and ([(m['from'], m['to']) for m in mcs] == [('guided', 'auto'), ('auto', 'semi')]) and (current_mode(sess.events) == 'semi') and (eng.mode == 'semi')
+        (Path(td) / 'demo.py').write_text('def add(a, b):\n    return a + b\n', encoding='utf-8')
         eng.feed('这单直接干 给 demo.py 加乘法')
         ovr = [e['payload'] for e in sess.events if e['type'] == 'intent_mode_override']
         intents = [e['payload']['text'] for e in sess.events if e['type'] == 'intent.received']
@@ -4804,7 +4916,7 @@ def _usage() -> int:
 def main(argv: list[str]) -> int:
     if argv[:1] == ['--selftest']:
         return selftest()
-    ledger, width, plain, decomposer = (Path('chat-session.ndjson'), None, False, 'scripted')
+    ledger, width, plain, decomposer = (Path('chat-session.ndjson'), None, False, 'llm')
     worker, workspace, live, mode = ('llm', None, False, 'guided')
     i = 0
     try:

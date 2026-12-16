@@ -125,7 +125,7 @@ class ServerConfig:
 
     def __init__(self, *, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT,
                  ledger: Path = Path("chat-session.ndjson"), root: str | None = None,
-                 decomposer: str = "scripted", worker: str = "llm",
+                 decomposer: str = "llm", worker: str = "llm",
                  workspace: str | None = None, live: bool = False,
                  mode: str = "guided"):
         self.host = str(host)
@@ -870,7 +870,8 @@ def build_engine(cfg: ServerConfig, *, clock=time.time, ledger=None, sid=None,
     else:
         wseat = cw.make_worker_seat(cfg.worker,
                                     lambda text: sess.append("hypothesis.progress", {"note": text}),
-                                    budget=budget)
+                                    budget=budget,
+                                    fixture_ok=(cfg.decomposer == "scripted"))
     gate = None
     if judger is None:
         kw = {"bridge": tower_bridge} if tower_bridge is not None else {}
@@ -1201,7 +1202,7 @@ details.drow pre{background:#f9fafb;border:1px solid var(--line);border-radius:6
  <main id="mid">
   <header id="midbar">
    <span id="crumb">…</span><span class="st" id="mstate">—</span><span id="busytag" style="display:none"></span>
-   <span id="modebar" title="档位只改「问你」的次数；退人五触发任何档照停"></span>
+   <span id="modebar" title="档位只改「问你」的次数；退人七触发任何档照停"></span>
   </header>
   <div id="work"></div>
  </main>
@@ -1516,8 +1517,8 @@ def selftest() -> int:
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         rc = ce.selftest()
-    rec("TUI 迁绿·chat_entry --selftest 114 项等量全绿（ChatEngine 抽取不破原面）",
-        rc == 0 and "自测 114 项：全绿" in buf.getvalue())
+    rec("TUI 迁绿·chat_entry --selftest 121 项等量全绿（ChatEngine 抽取不破原面）",
+        rc == 0 and "自测 121 项：全绿" in buf.getvalue())
 
     # —— 测试服务器工装（每模块一引擎一循环线程；eye 探测注入「离线」保确定性；
     #    judger/memory 注入 fixture＝CanonJudger＋只读种子记忆——塔与持久面在位机上
@@ -1530,6 +1531,12 @@ def selftest() -> int:
         cfg = ServerConfig(host=cfg_host or "127.0.0.1", port=0,
                            ledger=Path(td) / ledger_name, root=str(td),
                            decomposer="scripted", worker="scripted")
+        if worker_seat_factory is None:
+            # 自测确定性夹具干活人（同 chat_entry selftest 的 _FixtureWorker）：剧本演员
+            # 占位产出按 E4 一律软证降级，端到端交付题需要可过检的最小夹具产出。
+            def worker_seat_factory(s, sid, module_id):    # noqa: E306
+                return cw.WorkerSeat(ce._FixtureWorker(), cw.ScriptedWorker(),
+                                     lambda t: s.append("hypothesis.progress", {"note": t}))
         h = Host(cfg, clock=lambda: CLOCK, worker_seat_factory=worker_seat_factory,
                  eye_probe=lambda: "离线", judger=ce.CanonJudger(),
                  memory=ce.ChatMemory(Path(td) / "mem.toml", writable=False),
@@ -1571,7 +1578,7 @@ def selftest() -> int:
         """闸门演员：先等闸开，再按剧本演员产出（全局单飞约束的确定性测桩）。"""
         def __init__(self, gate):
             self.gate = gate
-            self.inner = cw.ScriptedWorker()
+            self.inner = ce._FixtureWorker()
         def work(self, task, ctx):
             self.gate.wait()
             return self.inner.work(task, ctx)
@@ -1799,7 +1806,7 @@ def selftest() -> int:
             types = [e["type"] for e in ce.Session(led).events]
             chat_txt = "".join(b.get("text", "") + b.get("answer", "")
                                for b in st["blocks"] if b["kind"] in ("query", "chain"))
-            ok8e = (st["state"] == "idle"                        # 不进流水线：态留对话
+            ok8e = (st["state"] in ("idle", "answered")          # 不进流水线：态留对话/答问态
                     and "intent.routed" in types and "query.answered" in types
                     and not any(t in types for t in ("anchor.derived", "plan.built",
                                                      "task.staged"))
@@ -1811,7 +1818,7 @@ def selftest() -> int:
             post(base + "/api/input", {"text": "帮助"})          # 关键词问答照旧（无分流行）
             st2 = json.loads(get(base + "/api/state")[1])
             n_route2 = sum(1 for e in ce.Session(led).events if e["type"] == "intent.routed")
-            ok8e = ok8e and n_route2 == 1 and st2["state"] == "idle"
+            ok8e = ok8e and n_route2 == 1 and st2["state"] in ("idle", "answered")
             rec("问句分流·Web 端到端（问句→intent.routed question＋absent 答问卡进右栏·"
                 "零锚点零计划态留 idle；关键词问答照旧不走分流）", ok8e)
         finally:
@@ -2002,8 +2009,8 @@ def selftest() -> int:
             if module_id == "m1":
                 return cw.WorkerSeat(_GateWorker(gate), cw.ScriptedWorker(),
                                      lambda t: s.append("hypothesis.progress", {"note": t}))
-            return cw.make_worker_seat("scripted",
-                                       lambda t: s.append("hypothesis.progress", {"note": t}))
+            return cw.WorkerSeat(ce._FixtureWorker(), cw.ScriptedWorker(),
+                                 lambda t: s.append("hypothesis.progress", {"note": t}))
 
         cfg, host, srv, base = start(td, worker_seat_factory=fac16)
         try:

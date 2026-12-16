@@ -101,7 +101,8 @@ class ContextContractTest(unittest.TestCase):
                               "tool-result", "history"})
         for kind in ("charter", "task", "tool-def", "project-rule"):
             self.assertIn(kind, ctx["kinds"])
-        self.assertIn("后置：本项改动对应测试绿", ctx["text"])
+        self.assertNotIn("后置：本项改动对应测试绿", ctx["text"])
+        self.assertIn("干活工人规矩", ctx["text"])
         self.assertLessEqual(ctx["tokens"], ctx["budget"])
         self.assertEqual(ctx["tokens"], sum(s["tokens"] for s in ctx["sections"]))
         self.assertTrue(all(d["why"] in _closed_whys() for d in ctx["dropped"]))

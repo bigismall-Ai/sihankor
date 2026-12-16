@@ -231,7 +231,7 @@ class TimeoutDetailTest(unittest.TestCase):
                                      "timeout_seconds": 1},
                          transport=_timeout_transport,
                          recordings_dir=Path(self._td.name) / "rec"),
-            cw.ScriptedWorker(), notes.append)
+            cw.ScriptedWorker(), notes.append, fixture_ok=True)
         sess.append("plan.built", {"plan": 1, "selected": ["a1"], "edges": [],
                                    "tasks": [{"no": 1, "anchor": "a1", "text": "产一件",
                                               "tau": "code", "target": ""}]})
