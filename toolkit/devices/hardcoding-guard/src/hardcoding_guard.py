@@ -359,6 +359,20 @@ EXEMPTIONS: tuple[dict, ...] = (
      "lits": ["位置串字面量 '工作区（project scope 落 <工作区>/.sih/；缺省＝当前目录）'"], "class": "position_literal",
      "reason": "帮助文案；件内有 importlib 导入故干净件判法认不出；ZCode 登记（R40-INT4，2026-12-14）。"
                "行号随件变，件一改须重核本行"},
+    # ── R49-W69 验收考题（33 个 chat 测试件）里的临时夹具布局串：不是本仓位置，按先例登记豁免（2026-12-16） ──
+    {"file": "toolkit/devices/chat/tests/test_w51_r12_chain.py", "lines": [109],
+     "lits": ["位置串字面量 'docs/a.md'"], "class": "position_literal",
+     "reason": "测试夹具里目标文件名（临时 root 下的 doc 任务目标），非本仓位置、不拿去开仓内文件；ZCode 登记（R49-W69，2026-12-16）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/tests/test_w51_scope.py", "lines": [93, 106],
+     "lits": ["位置串字面量 'py/x.py'", "位置串字面量 'py/x.py'"], "class": "position_literal",
+     "reason": "测试夹具里拆解候选目标（临时 root 下的 code 任务目标），非本仓位置；ZCode 登记（R49-W69，2026-12-16）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/tests/test_w59_forward_existing.py", "lines": [82, 83],
+     "lits": ["路径分段表达式 / 'tests'", "路径分段表达式 / 'tests'"], "class": "segment_rebuild",
+     "reason": "测试夹具在临时 root 下造 tests/x.md（转发源夹具），基底是 self.root 临时目录、不是仓根；ZCode 登记（R49-W69，2026-12-16）。行号随件变，件一改须重核本行"},
+    {"file": "toolkit/devices/chat/tests/test_w60_internal_markers.py", "lines": [85, 93, 96, 102, 113],
+     "lits": ["位置串字面量 'docs/说明.md'", "位置串字面量 'docs/说明.md'", "位置串字面量 'docs/说明.md'",
+              "位置串字面量 'docs/说明.md'", "位置串字面量 'docs/说明.md'"], "class": "position_literal",
+     "reason": "测试夹具里临时 root 下的文档目标路径（内部编号闸/占位词用例），非本仓位置；ZCode 登记（R49-W69，2026-12-16）。行号随件变，件一改须重核本行"},
 )
 
 
